@@ -3733,9 +3733,21 @@
       "totalColumn": "Total",
       "none": "No overdue records.",
       "snapshotsHeading": "Recently saved calculations",
-      "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes."
-    },
-    "snapshot": {
+    "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
+    "centreWide": "All classes",
+    "actions": "Actions",
+    "phone": "Phone",
+    "months": "months",
+    "noPhone": "No phone",
+    "open": "Open",
+    "edit": "Edit",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "status": "Status",
+    "active": "Active",
+    "hold": "Hold"
+  },
+  "snapshot": {
       "crumb": {
         "dues": "Overdue list"
       },

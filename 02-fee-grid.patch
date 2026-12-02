@@ -1,0 +1,407 @@
+--- a/src/app/[locale]/admin/students/fees-grid/page.tsx
++++ b/src/app/[locale]/admin/students/fees-grid/page.tsx
+@@ -1,5 +1,6 @@
+ import { CenterPrintButton } from "@/components/admin/center-print-button";
+ import { Link } from "@/i18n/navigation";
++import { dashboardDigits } from "@/lib/admin/digits";
+ import { formatNumber } from "@/lib/admin/format";
+ import { requireAdminPage } from "@/lib/admin/guard";
+ import { monthNames, type MonthTable } from "@/lib/admin/months";
+@@ -39,43 +40,54 @@
+   searchParams,
+ }: {
+   params: Promise<{ locale: string }>;
+-  searchParams: Promise<{ class?: string; year?: string }>;
++  searchParams: Promise<{ class?: string; year?: string; owing?: string; page?: string }>;
+ }) {
+-  await requireAdminPage();
+-  const months = monthNames(
+-      (await getTranslations("common")).raw("monthsShort") as MonthTable,
+-    ),
+-    daily = await getTranslations("daily"),
+-    t = await getTranslations("center");
++  const actor = await requireAdminPage();
++  const daily = await getTranslations("daily"),
++    t = await getTranslations("center"),
++    common = await getTranslations("common");
+   const { locale } = await params,
+     q = await searchParams,
+-    groups = await CenterClassGroup.find({ active: true })
+-      .select("name academicYear shift")
+-      .sort({ academicYear: -1, order: 1, "name.bn": 1 })
+-      .limit(200)
+-      .lean<
+-        {
+-          _id: unknown;
+-          name: { bn: string };
+-          academicYear: number;
+-          shift: string;
+-        }[]
+-      >(),
+-    year =
+-      Number(q.year) ||
+-      groups.find((g) => String(g._id) === q.class)?.academicYear ||
+-      dhakaCalendar(new Date()).year;
++    bn = locale === "bn",
++    digits = await dashboardDigits(actor.id);
++
++  const months = monthNames(common.raw("monthsShort") as MonthTable);
++
++  const groups = await CenterClassGroup.find({ active: true })
++    .select("name academicYear shift")
++    .sort({ academicYear: -1, order: 1, "name.bn": 1 })
++    .limit(200)
++    .lean<{
++      _id: unknown;
++      name: { bn: string; en?: string };
++      academicYear: number;
++      shift: string;
++    }[]>();
++  const selected = groups.find((g) => String(g._id) === q.class);
++  const now = dhakaCalendar(new Date());
++  const year = Number.isSafeInteger(Number(q.year))
++    ? Math.max(1900, Math.min(2200, Number(q.year)))
++    : (selected?.academicYear ?? now.year);
++  const owingOnly = q.owing === "1";
++
+   let sheet: Awaited<ReturnType<typeof getCenterSheet>> | null = null,
+     error = "";
+   if (q.class)
+     try {
+-      sheet = await getCenterSheet(q.class, year);
++      sheet = await getCenterSheet(String(q.class), year);
+     } catch {
+       error = t("grid.loadError");
+     }
+-  const numLocale = locale === "en" ? "en" : "bn";
+-  const totalPaid = sheet ? sheet.rows.reduce((a, r) => a + r.paid, 0) : 0;
+-  const totalDue = sheet ? sheet.rows.reduce((a, r) => a + r.due, 0) : 0;
++
++  let rows = sheet ? sheet.rows : [];
++  if (owingOnly) rows = rows.filter((r) => r.due > 0);
++  const totalPaid = rows.reduce((a, r) => a + r.paid, 0);
++  const totalDue = rows.reduce((a, r) => a + r.due, 0);
++
++  const yearOptions = Array.from(
++    { length: 7 },
++    (_, i) => now.year - 3 + i
++  );
+ 
+   return (
+     <div className="fg">
+@@ -95,8 +107,8 @@
+             <option value="">{t("grid.chooseClass")}</option>
+             {groups.map((g) => (
+               <option key={String(g._id)} value={String(g._id)}>
+-                {g.name.bn} · {formatNumber(g.academicYear, numLocale)}
+-                {g.shift ? ` · ${g.shift}` : ""}
++                {bn ? g.name.bn : (g.name.en || g.name.bn)} {g.shift || ""}{" "}
++                · {formatNumber(g.academicYear, digits)}
+               </option>
+             ))}
+           </select>
+@@ -104,12 +116,23 @@
+ 
+         <label className="fg-field fg-field-year">
+           {t("grid.yearLabel")}
++          <select className="fg-select" name="year" defaultValue={String(year)}>
++            {yearOptions.map((y) => (
++              <option key={String(y)} value={String(y)}>
++                {formatNumber(y, digits)}
++              </option>
++            ))}
++          </select>
++        </label>
++
++        <label className="fg-field fg-field-owing">
+           <input
+-            className="fg-input"
+-            name="year"
+-            inputMode="numeric"
+-            defaultValue={year}
++            type="checkbox"
++            name="owing"
++            value="1"
++            defaultChecked={owingOnly}
+           />
++          {t("grid.owingOnly")}
+         </label>
+ 
+         <button type="submit" className="fg-btn">
+@@ -136,16 +159,17 @@
+           <div className="fg-panel-head">
+             <div className="fg-panel-title">
+               <h2>
+-                {sheet.groupName} · {formatNumber(sheet.year, numLocale)}
++                {bn ? sheet.groupName : sheet.groupNameEn} ·{" "}
++                {formatNumber(sheet.year, digits)}
+               </h2>
+               <ul className="fg-stats">
+                 <li className="fg-stat fg-stat-paid">
+                   {t("grid.paidColumn")}
+-                  <b>{totalPaid}</b>
++                  <b>{formatNumber(totalPaid, digits)}</b>
+                 </li>
+                 <li className="fg-stat fg-stat-due">
+                   {t("grid.dueColumn")}
+-                  <b>{totalDue}</b>
++                  <b>{formatNumber(totalDue, digits)}</b>
+                 </li>
+               </ul>
+             </div>
+@@ -163,85 +187,89 @@
+             ))}
+           </ul>
+ 
+-          <div className="fg-scroll">
+-            <table className="fg-table">
+-              <thead>
+-                <tr>
+-                  <th className="fg-th-no">{t("serialShort")}</th>
+-                  <th className="fg-th-name">{t("grid.namePhoneColumn")}</th>
+-                  <th>{t("grid.admissionColumn")}</th>
+-                  {months.map((m) => (
+-                    <th key={m}>{m}</th>
+-                  ))}
+-                  <th>{t("grid.paidColumn")}</th>
+-                  <th>{t("grid.dueColumn")}</th>
+-                </tr>
+-              </thead>
+-              <tbody>
+-                {sheet.rows.map((r, i) => (
+-                  <tr key={r.id}>
+-                    <td className="fg-no">{i + 1}</td>
+-                    <td className="fg-name">
+-                      <Link href={`/admin/students/${r.id}`}>{r.name}</Link>
+-                      <small>{r.phone || "—"}</small>
+-                    </td>
+-                    <td className="fg-adm">
+-                      <Link
+-                        href={`/admin/students/collect?student=${r.id}&year=${year}&fee=admission`}>
+-                        <small
+-                          className={
+-                            r.admission.receipts.length
+-                              ? "fg-rcpt"
+-                              : "fg-rcpt fg-empty"
+-                          }>
+-                          {r.admission.receipts.join(", ") || "—"}
+-                        </small>
+-                        <strong
+-                          className={
+-                            r.admission.amount ? "fg-amt" : "fg-amt fg-empty"
+-                          }>
+-                          {r.admission.amount || "—"}
+-                        </strong>
+-                      </Link>
+-                    </td>
+-                    {r.cells.map((c, j) => (
+-                      <td className="fg-cell" data-status={c.status} key={j}>
+-                        <Link
+-                          href={`/admin/students/collect?student=${r.id}&year=${year}&month=${j + 1}`}>
+-                          <small
+-                            className={
+-                              c.receipts.length ? "fg-rcpt" : "fg-rcpt fg-empty"
+-                            }>
+-                            {c.receipts.join(", ") || "—"}
+-                          </small>
+-                          <strong
+-                            className={c.paid ? "fg-amt" : "fg-amt fg-empty"}>
+-                            {c.paid || "—"}
+-                          </strong>
+-                          <small className="fg-st">
+-                            {daily(names[c.status] || c.status)}
+-                          </small>
+-                        </Link>
+-                      </td>
++          {rows.length === 0 && (
++            <p className="fg-empty">
++              {owingOnly ? t("grid.noOwing") : t("grid.empty")}
++            </p>
++          )}
++
++          {rows.length > 0 && (
++            <div className="fg-scroll">
++              <table className="center-fee-grid fg-table">
++                <thead>
++                  <tr>
++                    <th className="fg-th-name">{t("grid.namePhoneColumn")}</th>
++                    {months.map((m) => (
++                      <th key={m}>{m}</th>
+                     ))}
+-                    <td className="fg-sum fg-sum-paid">{r.paid}</td>
+-                    <td className="fg-sum fg-sum-due">{r.due}</td>
++                    <th>{t("grid.admissionColumn")}</th>
++                    <th>{t("grid.paidColumn")}</th>
++                    <th>{t("grid.dueColumn")}</th>
+                   </tr>
+-                ))}
+-                <tr className="fg-total">
+-                  <th colSpan={2} className="fg-total-label">
+-                    {t("grid.monthlyTotals")}
+-                  </th>
+-                  <th>{sheet.admissionTotal}</th>
+-                  {sheet.totals.map((n, i) => (
+-                    <th key={i}>{n}</th>
++                </thead>
++                <tbody>
++                  {rows.map((r) => (
++                    <tr key={r.id}>
++                      <td className="fg-name">
++                        <Link href={`/admin/students/${r.id}`}>{r.name}</Link>
++                        <small>{r.phone || "—"}</small>
++                      </td>
++                      {r.cells.map((c, j) => (
++                        <td className="fg-cell" data-status={c.status} key={j}>
++                          <Link
++                            href={`/admin/students/collect?student=${r.id}&year=${year}&month=${j + 1}`}>
++                            <span className="cell-status" data-status={c.status}>
++                              {daily(names[c.status] || c.status)}
++                            </span>
++                            {c.paid > 0 && (
++                              <span className="cell-amt paid">
++                                {formatNumber(c.paid, digits)}
++                              </span>
++                            )}
++                            {c.due > 0 && (
++                              <span className="cell-amt due">
++                                {t("grid.dueColumn")} {formatNumber(c.due, digits)}
++                              </span>
++                            )}
++                            {c.advance > 0 && (
++                              <span className="cell-amt advance">
++                                {t("grid.advance")} {formatNumber(c.advance, digits)}
++                              </span>
++                            )}
++                            {c.overpayment > 0 && (
++                              <span className="cell-amt overpayment">
++                                {t("grid.overpayment")} {formatNumber(c.overpayment, digits)}
++                              </span>
++                            )}
++                          </Link>
++                        </td>
++                      ))}
++                      <td className="fg-adm">
++                        {r.admission.receipts.join(", ") || "—"}
++                      </td>
++                      <td className="fg-sum fg-sum-paid">
++                        {formatNumber(r.paid, digits)}
++                      </td>
++                      <td className="fg-sum fg-sum-due">
++                        {formatNumber(r.due, digits)}
++                      </td>
++                    </tr>
+                   ))}
+-                  <th>{totalPaid}</th>
+-                  <th>{totalDue}</th>
+-                </tr>
+-              </tbody>
+-            </table>
+-          </div>
++                  <tr className="fg-total">
++                    <th className="fg-total-label">
++                      {t("grid.monthlyTotals")}
++                    </th>
++                    {sheet.totals.map((n, i) => (
++                      <th key={i}>{formatNumber(n, digits)}</th>
++                    ))}
++                    <th>{formatNumber(sheet.admissionTotal, digits)}</th>
++                    <th>{formatNumber(totalPaid, digits)}</th>
++                    <th>{formatNumber(totalDue, digits)}</th>
++                  </tr>
++                </tbody>
++              </table>
++            </div>
++          )}
+         </section>
+       )}
+     </div>
+--- a/src/lib/center/sheet-view.ts
++++ b/src/lib/center/sheet-view.ts
+@@ -3,4 +3,4 @@
+ import {monthStatus,type FeeChange,type HoldPeriod,type YearMonth} from './month-status';
+ type Student={_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string};guardianPhone:string;startMonth:YearMonth;feeHistory:FeeChange[];holds:HoldPeriod[];status:string};
+ type Payment={student:mongoose.Types.ObjectId;type:string;month?:number;receiptNo?:string;amount:number};
+-export async function getCenterSheet(groupId:string,year:number){if(!mongoose.isValidObjectId(groupId)||!Number.isInteger(year)||year<1900||year>2200)throw Error('INVALID_INPUT');const group=await CenterClassGroup.findById(groupId).select('name academicYear').lean<{name:{bn:string};academicYear:number}>();if(!group)throw Error('CLASS_NOT_FOUND');const students=await CenterStudent.find({classGroup:groupId,status:{$in:['active','on_hold']}}).select('name studentId guardianPhone startMonth feeHistory holds status').sort({'name.bn':1,_id:1}).limit(1001).lean<Student[]>();if(students.length>1000)throw Error('TOO_MANY_STUDENTS');const ids=students.map(s=>s._id);const [payments,waivers,settings]=await Promise.all([CenterPayment.find({student:{$in:ids},academicYear:year,status:'valid',type:{$in:['monthly','admission']}}).select('student type month receiptNo amount').sort({createdAt:1,_id:1}).lean<Payment[]>(),CenterFeeWaiver.find({student:{$in:ids},year,status:{$ne:'void'}}).select('student month').lean<{student:mongoose.Types.ObjectId;month:number}[]>(),CenterSettings.findOne({key:'main'}).select('dueDay').lean<{dueDay:number}>()]);const rows=students.map(s=>{const items=payments.filter(p=>String(p.student)===String(s._id)),admission=items.filter(p=>p.type==='admission'),cells=Array.from({length:12},(_,i)=>{const m=i+1,lines=items.filter(p=>p.type==='monthly'&&p.month===m),paid=lines.reduce((n,p)=>n+p.amount,0);return {...monthStatus({month:{year,month:m},startMonth:s.startMonth,feeHistory:s.feeHistory,holds:s.holds||[],paid,waived:waivers.some(w=>String(w.student)===String(s._id)&&w.month===m),dueDay:settings?.dueDay??10}),receipts:lines.map(p=>p.receiptNo||'—')}});return {id:String(s._id),name:s.name.bn,phone:s.guardianPhone||'',studentId:s.studentId,status:s.status,admission:{receipts:admission.map(p=>p.receiptNo||'—'),amount:admission.reduce((n,p)=>n+p.amount,0)},cells,paid:items.reduce((n,p)=>n+p.amount,0),due:s.status==='active'?cells.reduce((n,c)=>n+(c.overdue?c.due:0),0):0}});const totals=Array.from({length:12},(_,i)=>rows.reduce((a,r)=>a+r.cells[i].paid,0)),admissionTotal=rows.reduce((a,r)=>a+r.admission.amount,0);if([...totals,admissionTotal,...rows.map(r=>r.paid),...rows.map(r=>r.due)].some(n=>!Number.isSafeInteger(n)))throw Error('UNSAFE_SUM');return {groupName:group.name.bn,groupId,year,rows,totals,admissionTotal}}
++export async function getCenterSheet(groupId:string,year:number){if(!mongoose.isValidObjectId(groupId)||!Number.isInteger(year)||year<1900||year>2200)throw Error('INVALID_INPUT');const group=await CenterClassGroup.findById(groupId).select('name academicYear').lean<{name:{bn:string;en?:string};academicYear:number}>();if(!group)throw Error('CLASS_NOT_FOUND');const students=await CenterStudent.find({classGroup:groupId,status:{$in:['active','on_hold']}}).select('name studentId guardianPhone startMonth feeHistory holds status').sort({'name.bn':1,_id:1}).limit(1001).lean<Student[]>();if(students.length>1000)throw Error('TOO_MANY_STUDENTS');const ids=students.map(s=>s._id);const [payments,waivers,settings]=await Promise.all([CenterPayment.find({student:{$in:ids},academicYear:year,status:'valid',type:{$in:['monthly','admission']}}).select('student type month receiptNo amount').sort({createdAt:1,_id:1}).lean<Payment[]>(),CenterFeeWaiver.find({student:{$in:ids},year,status:{$ne:'void'}}).select('student month').lean<{student:mongoose.Types.ObjectId;month:number}[]>(),CenterSettings.findOne({key:'main'}).select('dueDay').lean<{dueDay:number}>()]);const rows=students.map(s=>{const items=payments.filter(p=>String(p.student)===String(s._id)),admission=items.filter(p=>p.type==='admission'),cells=Array.from({length:12},(_,i)=>{const m=i+1,lines=items.filter(p=>p.type==='monthly'&&p.month===m),paid=lines.reduce((n,p)=>n+p.amount,0);return {...monthStatus({month:{year,month:m},startMonth:s.startMonth,feeHistory:s.feeHistory,holds:s.holds||[],paid,waived:waivers.some(w=>String(w.student)===String(s._id)&&w.month===m),dueDay:settings?.dueDay??10}),receipts:lines.map(p=>p.receiptNo||'—')}});return {id:String(s._id),name:s.name.bn,phone:s.guardianPhone||'',studentId:s.studentId,status:s.status,admission:{receipts:admission.map(p=>p.receiptNo||'—'),amount:admission.reduce((n,p)=>n+p.amount,0)},cells,paid:items.reduce((n,p)=>n+p.amount,0),due:s.status==='active'?cells.reduce((n,c)=>n+(c.overdue?c.due:0),0):0}});const totals=Array.from({length:12},(_,i)=>rows.reduce((a,r)=>a+r.cells[i].paid,0)),admissionTotal=rows.reduce((a,r)=>a+r.admission.amount,0);if([...totals,admissionTotal,...rows.map(r=>r.paid),...rows.map(r=>r.due)].some(n=>!Number.isSafeInteger(n)))throw Error('UNSAFE_SUM');return {groupName:group.name.bn,groupNameEn:group.name.en||group.name.bn,groupId,year,rows,totals,admissionTotal}}
+--- a/src/messages/bn.json
++++ b/src/messages/bn.json
+@@ -2182,7 +2182,12 @@
+       "admissionColumn": "ভর্তি",
+       "paidColumn": "জমা",
+       "dueColumn": "বকেয়া",
+-      "monthlyTotals": "মাসভিত্তিক জমা"
++      "monthlyTotals": "মাসভিত্তিক জমা",
++      "owingOnly": "শুধু বকেয়া আছে",
++      "noOwing": "এই ক্লাসে কারো বকেয়া নেই",
++      "empty": "কোনো শিক্ষার্থী নেই",
++      "advance": "অগ্রিম",
++      "overpayment": "অতিরিক্ত"
+     },
+     "print": "প্রিন্ট / PDF",
+     "restore": {
+@@ -3793,9 +3798,21 @@
+       "totalColumn": "মোট",
+       "none": "কোনো বকেয়া নেই।",
+       "snapshotsHeading": "সাম্প্রতিক সংরক্ষিত হিসাব",
+-      "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।"
+-    },
+-    "snapshot": {
++    "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
++    "centreWide": "সব ক্লাসের বকেয়া",
++    "actions": "কাজ",
++    "phone": "ফোন",
++    "months": "মাস",
++    "noPhone": "ফোন নেই",
++    "open": "খোলা",
++    "edit": "সম্পাদনা",
++    "call": "কল",
++    "whatsapp": "ওয়াটসঅ্যাপ",
++    "status": "অবস্থা",
++    "active": "সক্রিয়",
++    "hold": "হোল্ড"
++  },
++  "snapshot": {
+       "crumb": {
+         "dues": "বকেয়া তালিকা"
+       },
+--- a/src/messages/en.json
++++ b/src/messages/en.json
+@@ -2117,7 +2117,12 @@
+       "admissionColumn": "Admission",
+       "paidColumn": "Paid",
+       "dueColumn": "Due",
+-      "monthlyTotals": "Totals by month"
++      "monthlyTotals": "Totals by month",
++      "owingOnly": "Owing only",
++      "noOwing": "No one owes in this class",
++      "empty": "No students",
++      "advance": "Advance",
++      "overpayment": "Overpaid"
+     },
+     "print": "Print / PDF",
+     "restore": {
+@@ -3733,9 +3738,21 @@
+       "totalColumn": "Total",
+       "none": "No overdue records.",
+       "snapshotsHeading": "Recently saved calculations",
+-      "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes."
+-    },
+-    "snapshot": {
++    "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
++    "centreWide": "All classes",
++    "actions": "Actions",
++    "phone": "Phone",
++    "months": "months",
++    "noPhone": "No phone",
++    "open": "Open",
++    "edit": "Edit",
++    "call": "Call",
++    "whatsapp": "WhatsApp",
++    "status": "Status",
++    "active": "Active",
++    "hold": "Hold"
++  },
++  "snapshot": {
+       "crumb": {
+         "dues": "Overdue list"
+       },
