@@ -339,31 +339,6 @@
      },
      "print": "প্রিন্ট / PDF",
      "restore": {
-@@ -3793,9 +3798,21 @@
-       "totalColumn": "মোট",
-       "none": "কোনো বকেয়া নেই।",
-       "snapshotsHeading": "সাম্প্রতিক সংরক্ষিত হিসাব",
--      "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।"
--    },
--    "snapshot": {
-+    "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
-+    "centreWide": "সব ক্লাসের বকেয়া",
-+    "actions": "কাজ",
-+    "phone": "ফোন",
-+    "months": "মাস",
-+    "noPhone": "ফোন নেই",
-+    "open": "খোলা",
-+    "edit": "সম্পাদনা",
-+    "call": "কল",
-+    "whatsapp": "ওয়াটসঅ্যাপ",
-+    "status": "অবস্থা",
-+    "active": "সক্রিয়",
-+    "hold": "হোল্ড"
-+  },
-+  "snapshot": {
-       "crumb": {
-         "dues": "বকেয়া তালিকা"
-       },
 --- a/src/messages/en.json
 +++ b/src/messages/en.json
 @@ -2117,7 +2117,12 @@
@@ -380,28 +355,3 @@
      },
      "print": "Print / PDF",
      "restore": {
-@@ -3733,9 +3738,21 @@
-       "totalColumn": "Total",
-       "none": "No overdue records.",
-       "snapshotsHeading": "Recently saved calculations",
--      "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes."
--    },
--    "snapshot": {
-+    "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
-+    "centreWide": "All classes",
-+    "actions": "Actions",
-+    "phone": "Phone",
-+    "months": "months",
-+    "noPhone": "No phone",
-+    "open": "Open",
-+    "edit": "Edit",
-+    "call": "Call",
-+    "whatsapp": "WhatsApp",
-+    "status": "Status",
-+    "active": "Active",
-+    "hold": "Hold"
-+  },
-+  "snapshot": {
-       "crumb": {
-         "dues": "Overdue list"
-       },

@@ -2182,7 +2182,12 @@
       "admissionColumn": "ভর্তি",
       "paidColumn": "জমা",
       "dueColumn": "বকেয়া",
-      "monthlyTotals": "মাসভিত্তিক জমা"
+      "monthlyTotals": "মাসভিত্তিক জমা",
+      "owingOnly": "শুধু বকেয়া আছে",
+      "noOwing": "এই ক্লাসে কারো বকেয়া নেই",
+      "empty": "কোনো শিক্ষার্থী নেই",
+      "advance": "অগ্রিম",
+      "overpayment": "অতিরিক্ত"
     },
     "print": "প্রিন্ট / PDF",
     "restore": {

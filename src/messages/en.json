@@ -2117,7 +2117,12 @@
       "admissionColumn": "Admission",
       "paidColumn": "Paid",
       "dueColumn": "Due",
-      "monthlyTotals": "Totals by month"
+      "monthlyTotals": "Totals by month",
+      "owingOnly": "Owing only",
+      "noOwing": "No one owes in this class",
+      "empty": "No students",
+      "advance": "Advance",
+      "overpayment": "Overpaid"
     },
     "print": "Print / PDF",
     "restore": {
