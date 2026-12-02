@@ -1633,6 +1633,11 @@
       "classes": "Classes and batches"
     },
     "search": "Search menu",
+    "clearSearch": "Clear search",
+    "pinned": "Pinned",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "pinHint": "Tap ☆ beside any item you use often. It will stay here at the top.",
     "noMenuResults": "No menu items found",
     "menu": "Menu",
     "close": "Close menu",
