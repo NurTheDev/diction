@@ -416,7 +416,7 @@ export function DailyCollection({
               {results.map((x) => (
                 <li key={x.id}>
                   <button type="button" onClick={() => void choose(x.id)}>
-                    {x.nameBn} · {x.classBn} · {x.guardianPhone || x.studentId}
+                    {en ? x.nameEn : x.nameBn} · {en ? x.classEn : x.classBn} · {x.guardianPhone || x.studentId}
                   </button>
                 </li>
               ))}
@@ -498,7 +498,7 @@ export function DailyCollection({
               </div>
               <div className="daily-chips">
                 {entries.map(([m, a]) => (
-                  <span key={m}>
+                  <span key={m} className="chip-selected">
                     {months[Number(m) - 1]} · {currency}
                     {money(Number(num(a)) || 0)}{" "}
                     <button
