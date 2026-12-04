@@ -1,0 +1,403 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 1a116e7..b5d3ef4 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -1664,6 +1664,17 @@ img {
+   padding: 12px 14px;
+   margin: 15px 0;
+ }
++
++/* Backup all-clear: green instead of the default blue-grey. */
++.notice-box-ok {
++  font-size: 13px;
++  color: #059669;
++  background: #f0fdf7;
++  border: 1px solid #86efac;
++  border-radius: 9px;
++  padding: 12px 14px;
++  margin: 15px 0;
++}
+ @media (max-width: 700px) {
+   .form-layout {
+     grid-template-columns: 1fr;
+diff --git a/src/components/admin/backup-reminder.tsx b/src/components/admin/backup-reminder.tsx
+index f60763d..d8e39f9 100644
+--- a/src/components/admin/backup-reminder.tsx
++++ b/src/components/admin/backup-reminder.tsx
+@@ -6,6 +6,9 @@ import { getTranslations } from "next-intl/server";
+  * R6 slice 2 — the monthly reminder: a backup nobody took is a backup nobody has, so the Overview says
+  * so when the last export is older than a month, or has never happened. Only the Super Admin sees it —
+  * the reminder is addressed to the one role that can act on it.
++ *
++ * When the backup is fresh, a compact "all clear" chip takes its place so the superadmin never has to
++ * wonder whether they missed it.
+  */
+ export async function BackupReminder() {
+   const admin = await getAdmin();
+@@ -15,15 +18,22 @@ export async function BackupReminder() {
+     .lean<{ lastBackupAt?: Date } | null>();
+   const last = settings?.lastBackupAt;
+   const stale = !last || Date.now() - last.getTime() > 30 * 24 * 60 * 60 * 1000;
+-  if (!stale) return null;
+   const t = await getTranslations("center");
++  if (stale) {
++    return (
++      <div className="notice-box" role="status" data-backup-reminder>
++        <strong>{t("backup.reminder")}</strong>
++        <p>{t("backup.reminderHelp")}</p>
++        <Link className="admin-mini-button" href="/admin/backup">
++          {t("backup.title")}
++        </Link>
++      </div>
++    );
++  }
+   return (
+-    <div className="notice-box" role="status" data-backup-reminder>
+-      <strong>{t("backup.reminder")}</strong>
+-      <p>{t("backup.reminderHelp")}</p>
+-      <Link className="admin-mini-button" href="/admin/backup">
+-        {t("backup.title")}
+-      </Link>
++    <div className="notice-box notice-box-ok" role="status" data-backup-ok>
++      <strong>{t("backup.ok")}</strong>
++      <p>{t("backup.okHelp")}</p>
+     </div>
+   );
+ }
+diff --git a/src/components/admin/daily-operations.tsx b/src/components/admin/daily-operations.tsx
+index 1681e8c..dc7309d 100644
+--- a/src/components/admin/daily-operations.tsx
++++ b/src/components/admin/daily-operations.tsx
+@@ -5,6 +5,7 @@ import {
+   ArrowRight,
+   CalendarRange,
+   Contact,
++  FileText,
+   MessageSquare,
+   MessageSquareQuote,
+   Plus,
+@@ -133,7 +134,7 @@ export async function DailyOperations({
+     },
+   ] as const;
+ 
+-  /* The four verbs of a morning: money in, a visitor recorded, the class routine, a message sent. */
++  /* The verbs of a morning: collect a fee, check dues, register a visitor, the class routine, send an SMS, message a parent. */
+   const verbs = [
+     {
+       key: "centerDailyCash",
+@@ -141,6 +142,12 @@ export async function DailyOperations({
+       icon: Wallet,
+       label: t("operations.collect"),
+     },
++    {
++      key: "centerDues",
++      href: "/admin/students/dues",
++      icon: FileText,
++      label: t("operations.viewDues"),
++    },
+     {
+       key: "leads",
+       href: "/admin/leads?new=1",
+@@ -159,6 +166,12 @@ export async function DailyOperations({
+       icon: MessageSquareQuote,
+       label: t("operations.sendSms"),
+     },
++    {
++      key: "messages",
++      href: "/admin/messages",
++      icon: MessageSquare,
++      label: t("operations.messageParents"),
++    },
+   ].filter((verb) => permitted(verb.key, role));
+ 
+   return (
+diff --git a/src/messages/bn.json b/src/messages/bn.json
+index 9f3d86a..4ddedbc 100644
+--- a/src/messages/bn.json
++++ b/src/messages/bn.json
+@@ -197,7 +197,13 @@
+     "packageDesc": "একাধিক বিষয়ে পরিকল্পিত প্রস্তুতি নিতে গ্রুপ প্যাকেজ সম্পর্কে জানুন।",
+     "courseNote": "বিষয়, ব্যাচের সময়সূচি ও ফি সম্পর্কে নিশ্চিত তথ্যের জন্য আমাদের সঙ্গে যোগাযোগ করুন।",
+     "enroll": "ভর্তির তথ্য",
+-    "subjects": ["বাংলা", "ইংরেজি", "গণিত", "বিজ্ঞান", "অন্যান্য বিষয়"],
++    "subjects": [
++      "বাংলা",
++      "ইংরেজি",
++      "গণিত",
++      "বিজ্ঞান",
++      "অন্যান্য বিষয়"
++    ],
+     "subjectDetails": [
+       "ভাষার ভিত মজবুত করতে পরিকল্পিত চর্চা।",
+       "ভাষাগত দক্ষতা ও পাঠের নিয়মিত অনুশীলন।",
+@@ -363,7 +369,12 @@
+     "dob": "জন্ম তারিখ",
+     "gender": "লিঙ্গ",
+     "choose": "নির্বাচন করুন",
+-    "genders": ["নারী", "পুরুষ", "অন্যান্য", "উল্লেখ করতে অনিচ্ছুক"],
++    "genders": [
++      "নারী",
++      "পুরুষ",
++      "অন্যান্য",
++      "উল্লেখ করতে অনিচ্ছুক"
++    ],
+     "guardianName": "অভিভাবকের পূর্ণ নাম",
+     "phone": "মোবাইল নম্বর",
+     "phoneHelp": "বাংলাদেশি মোবাইল নম্বর দিন, যেমন 01XXXXXXXXX।",
+@@ -373,7 +384,11 @@
+     "grade": "শ্রেণি",
+     "school": "শিক্ষাপ্রতিষ্ঠানের নাম",
+     "medium": "মাধ্যম",
+-    "mediums": ["বাংলা মাধ্যম", "ইংরেজি মাধ্যম", "ইংলিশ ভার্সন"],
++    "mediums": [
++      "বাংলা মাধ্যম",
++      "ইংরেজি মাধ্যম",
++      "ইংলিশ ভার্সন"
++    ],
+     "previousResult": "পূর্ববর্তী ফলাফল (ঐচ্ছিক)",
+     "courseType": "কোর্সের ধরন",
+     "individual": "একক বিষয়",
+@@ -564,7 +579,11 @@
+     "previewText": "ডাটাবেস সংযোগের পর অনুমোদিত অ্যাডমিন এখানে প্রকৃত তথ্য দেখতে পারবেন।",
+     "previewLogin": "অ্যাডমিন লগ ইন",
+     "notifications": "নোটিফিকেশন সুবিধা পরবর্তী ধাপে",
+-    "tools": ["রিপোর্ট ও বিশ্লেষণ", "প্রশ্নব্যাংক", "অ্যাডমিন ভূমিকা ও অনুমতি"],
++    "tools": [
++      "রিপোর্ট ও বিশ্লেষণ",
++      "প্রশ্নব্যাংক",
++      "অ্যাডমিন ভূমিকা ও অনুমতি"
++    ],
+     "exportLimit": "CSV-তে ফিল্টার অনুযায়ী সর্বশেষ ৫,০০০টি আবেদন অন্তর্ভুক্ত হয়।",
+     "facultyTitle": "শিক্ষকমণ্ডলী পরিচালনা",
+     "facultyDesc": "দুই ভাষায় শিক্ষকের পরিচিতি যোগ করুন, সাজান ও প্রকাশ করুন।",
+@@ -1637,7 +1656,9 @@
+       "collect": "ফি জমা নিন",
+       "newVisitor": "নতুন ভিজিটর",
+       "routine": "ক্লাস রুটিন",
+-      "sendSms": "এসএমএস পাঠান"
++      "sendSms": "এসএমএস পাঠান",
++      "viewDues": "বাকি ফি দেখুন",
++      "messageParents": "অভিভাবককে মেসেজ করুন"
+     },
+     "site": {
+       "title": "সেন্টার ও ওয়েবসাইট",
+@@ -2213,7 +2234,9 @@
+       "lastNever": "এখনো কোনো ব্যাকআপ নেয়া হয়নি।",
+       "help": "ব্যাকআপ ফাইলে শিক্ষার্থী, ফি, রশিদ, পরীক্ষা ও এসএমএসের ইতিহাস থাকে; পাসওয়ার্ড হ্যাশ থাকে না। ফাইল নামানোর পর তারিখসহ নিরাপদ জায়গায় রাখুন।",
+       "reminder": "এক মাসের বেশি হয়ে গেছে — পুরো ডাটাবেসের ব্যাকআপ নামান।",
+-      "reminderHelp": "ব্যাকআপ না-থাকা মানে হারানোর পর কিছুই না-থাকা। এক ক্লিকে পুরো কপি নেমে আসে।"
++      "reminderHelp": "ব্যাকআপ না-থাকা মানে হারানোর পর কিছুই না-থাকা। এক ক্লিকে পুরো কপি নেমে আসে।",
++      "ok": "ব্যাকআপ আপ-টু-ডেট",
++      "okHelp": "শেষ ব্যাকআপ গত ৩০ দিনের ভেতর নেওয়া হয়েছে।"
+     },
+     "hold": "হোল্ড",
+     "unhold": "হোল্ড তুলুন",
+@@ -3440,7 +3463,12 @@
+       "resultSent": "সফল",
+       "monthSentUnit": "সফল"
+     },
+-    "steps": ["প্রাপক", "বার্তা", "প্রিভিউ", "পাঠানো"],
++    "steps": [
++      "প্রাপক",
++      "বার্তা",
++      "প্রিভিউ",
++      "পাঠানো"
++    ],
+     "stepWord": "ধাপ",
+     "titles": {
+       "receipt": "পেমেন্ট রসিদ এসএমএস",
+@@ -3801,21 +3829,21 @@
+       "totalColumn": "মোট",
+       "none": "কোনো বকেয়া নেই।",
+       "snapshotsHeading": "সাম্প্রতিক সংরক্ষিত হিসাব",
+-    "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
+-    "centreWide": "সব ক্লাসের বকেয়া",
+-    "actions": "কাজ",
+-    "phone": "ফোন",
+-    "months": "মাস",
+-    "noPhone": "ফোন নেই",
+-    "open": "খোলা",
+-    "edit": "সম্পাদনা",
+-    "call": "কল",
+-    "whatsapp": "ওয়াটসঅ্যাপ",
+-    "status": "অবস্থা",
+-    "active": "সক্রিয়",
+-    "hold": "হোল্ড"
+-  },
+-  "snapshot": {
++      "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
++      "centreWide": "সব ক্লাসের বকেয়া",
++      "actions": "কাজ",
++      "phone": "ফোন",
++      "months": "মাস",
++      "noPhone": "ফোন নেই",
++      "open": "খোলা",
++      "edit": "সম্পাদনা",
++      "call": "কল",
++      "whatsapp": "ওয়াটসঅ্যাপ",
++      "status": "অবস্থা",
++      "active": "সক্রিয়",
++      "hold": "হোল্ড"
++    },
++    "snapshot": {
+       "crumb": {
+         "dues": "বকেয়া তালিকা"
+       },
+diff --git a/src/messages/en.json b/src/messages/en.json
+index 48829c6..c8b5481 100644
+--- a/src/messages/en.json
++++ b/src/messages/en.json
+@@ -1079,8 +1079,92 @@
+     "conflict": "That email is already used by another account."
+   },
+   "audit": {
+-    "subjects": {"account": "Account", "achievement": "Achievement", "admission": "Admission", "admissions": "Admissions", "attendance": "Attendance", "backup": "Backup", "batch": "Batch", "booking": "Trial booking", "editorial": "Blog/notice", "exam": "Exam", "faculty": "Teacher", "fee": "Fee", "grading": "Grade scale", "hero": "Home banner", "lead": "Visitor", "material": "Study material", "media": "Media", "message": "Contact message", "portal": "Portal account", "practice": "Practice test", "proof": "Milestone", "result": "Result", "role": "Staff role", "routine": "Class routine", "slot": "Trial slot", "sms": "SMS", "staff": "Staff", "student": "Student", "site-content": "Website text", "course": "Course", "teacher-cv": "Teacher CV"},
+-    "verbs": {"activate": "turned on", "admission": "admitted", "allowed": "contact allowed", "archive": "archived", "autoretry": "auto retry", "blocked": "contact blocked", "cancel": "cancelled", "capacity": "capacity changed", "create": "created", "deactivate": "turned off", "delete": "deleted", "disable": "disabled", "duplicate": "copied", "edit": "edited", "enable": "enabled", "enroll": "enrolled", "export": "exported", "family": "family linked", "fields": "bulk edit", "import": "imported", "merge": "merged", "move": "moved", "note": "note added", "not_interested": "not interested", "partial": "partly sent", "password_change": "password changed", "prune": "old entries removed", "publish": "published", "queue": "queued", "read": "read", "record": "recorded", "replace": "replaced", "reset": "reset", "restore": "restored", "retry": "retried", "save": "saved", "send": "sent", "sent": "sent out", "settings": "settings changed", "shift": "shift changed", "status": "status changed", "template": "template changed", "test": "test", "toggle": "toggled", "trial": "trial", "undo": "undone", "unenroll": "unenrolled", "unpublish": "unpublished", "update": "updated", "upload": "uploaded", "void": "voided"},
++    "subjects": {
++      "account": "Account",
++      "achievement": "Achievement",
++      "admission": "Admission",
++      "admissions": "Admissions",
++      "attendance": "Attendance",
++      "backup": "Backup",
++      "batch": "Batch",
++      "booking": "Trial booking",
++      "editorial": "Blog/notice",
++      "exam": "Exam",
++      "faculty": "Teacher",
++      "fee": "Fee",
++      "grading": "Grade scale",
++      "hero": "Home banner",
++      "lead": "Visitor",
++      "material": "Study material",
++      "media": "Media",
++      "message": "Contact message",
++      "portal": "Portal account",
++      "practice": "Practice test",
++      "proof": "Milestone",
++      "result": "Result",
++      "role": "Staff role",
++      "routine": "Class routine",
++      "slot": "Trial slot",
++      "sms": "SMS",
++      "staff": "Staff",
++      "student": "Student",
++      "site-content": "Website text",
++      "course": "Course",
++      "teacher-cv": "Teacher CV"
++    },
++    "verbs": {
++      "activate": "turned on",
++      "admission": "admitted",
++      "allowed": "contact allowed",
++      "archive": "archived",
++      "autoretry": "auto retry",
++      "blocked": "contact blocked",
++      "cancel": "cancelled",
++      "capacity": "capacity changed",
++      "create": "created",
++      "deactivate": "turned off",
++      "delete": "deleted",
++      "disable": "disabled",
++      "duplicate": "copied",
++      "edit": "edited",
++      "enable": "enabled",
++      "enroll": "enrolled",
++      "export": "exported",
++      "family": "family linked",
++      "fields": "bulk edit",
++      "import": "imported",
++      "merge": "merged",
++      "move": "moved",
++      "note": "note added",
++      "not_interested": "not interested",
++      "partial": "partly sent",
++      "password_change": "password changed",
++      "prune": "old entries removed",
++      "publish": "published",
++      "queue": "queued",
++      "read": "read",
++      "record": "recorded",
++      "replace": "replaced",
++      "reset": "reset",
++      "restore": "restored",
++      "retry": "retried",
++      "save": "saved",
++      "send": "sent",
++      "sent": "sent out",
++      "settings": "settings changed",
++      "shift": "shift changed",
++      "status": "status changed",
++      "template": "template changed",
++      "test": "test",
++      "toggle": "toggled",
++      "trial": "trial",
++      "undo": "undone",
++      "unenroll": "unenrolled",
++      "unpublish": "unpublished",
++      "update": "updated",
++      "upload": "uploaded",
++      "void": "voided"
++    },
+     "section": "Accountability",
+     "title": "Activity log",
+     "description": "Recent recorded administrative actions.",
+@@ -1572,7 +1656,9 @@
+       "collect": "Collect a fee",
+       "newVisitor": "New visitor",
+       "routine": "Class routine",
+-      "sendSms": "Send an SMS"
++      "sendSms": "Send an SMS",
++      "viewDues": "View dues",
++      "messageParents": "Message parents"
+     },
+     "site": {
+       "title": "Centre & public site",
+@@ -2148,7 +2234,9 @@
+       "lastNever": "No backup has been taken yet.",
+       "help": "A backup file carries the students, fees, receipts, exams and SMS history; it never carries password hashes. Keep the downloaded file somewhere safe, with its date.",
+       "reminder": "It has been over a month — take a full backup of the database.",
+-      "reminderHelp": "A backup nobody took is a backup nobody has. One click downloads the whole copy."
++      "reminderHelp": "A backup nobody took is a backup nobody has. One click downloads the whole copy.",
++      "ok": "Backup is up to date",
++      "okHelp": "The last backup was taken within the past 30 days."
+     },
+     "hold": "Hold",
+     "unhold": "Lift hold",
+@@ -3741,21 +3829,21 @@
+       "totalColumn": "Total",
+       "none": "No overdue records.",
+       "snapshotsHeading": "Recently saved calculations",
+-    "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
+-    "centreWide": "All classes",
+-    "actions": "Actions",
+-    "phone": "Phone",
+-    "months": "months",
+-    "noPhone": "No phone",
+-    "open": "Open",
+-    "edit": "Edit",
+-    "call": "Call",
+-    "whatsapp": "WhatsApp",
+-    "status": "Status",
+-    "active": "Active",
+-    "hold": "Hold"
+-  },
+-  "snapshot": {
++      "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
++      "centreWide": "All classes",
++      "actions": "Actions",
++      "phone": "Phone",
++      "months": "months",
++      "noPhone": "No phone",
++      "open": "Open",
++      "edit": "Edit",
++      "call": "Call",
++      "whatsapp": "WhatsApp",
++      "status": "Status",
++      "active": "Active",
++      "hold": "Hold"
++    },
++    "snapshot": {
+       "crumb": {
+         "dues": "Overdue list"
+       },

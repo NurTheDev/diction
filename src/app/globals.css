@@ -1664,6 +1664,17 @@ img {
   padding: 12px 14px;
   margin: 15px 0;
 }
+
+/* Backup all-clear: green instead of the default blue-grey. */
+.notice-box-ok {
+  font-size: 13px;
+  color: #059669;
+  background: #f0fdf7;
+  border: 1px solid #86efac;
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin: 15px 0;
+}
 @media (max-width: 700px) {
   .form-layout {
     grid-template-columns: 1fr;
@@ -30045,7 +30056,11 @@ body:has(dialog.cm-modal[open]) {
     linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: 34px 34px;
   mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 72%);
-  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 45%,
+    #000 0%,
+    transparent 72%
+  );
 }
 .bvd-play:focus-visible {
   outline: 3px solid #ffd84d;
@@ -43393,7 +43408,10 @@ body:has(dialog.cm-modal[open]) {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .profile-tabs a:hover {
@@ -43574,7 +43592,10 @@ body:has(dialog.cm-modal[open]) {
   min-height: 90px;
   border-radius: 10px;
   padding: 10px;
-  transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s,
+    background 0.1s;
 }
 
 .daily-month:not(.chosen):hover {
@@ -43587,14 +43608,38 @@ body:has(dialog.cm-modal[open]) {
   background: color-mix(in srgb, #2e3192 12%, #fff) !important;
 }
 
-.daily-month.daily-paid { background: #dcfce7; color: #14532d; }
-.daily-month.daily-partial { background: #fef3c7; color: #78350f; }
-.daily-month.daily-due { background: #fee2e2; color: #991b1b; }
-.daily-month.daily-pending { background: #dbeafe; color: #1e40af; }
-.daily-month.daily-held { background: #e8e9eb; color: #4b5563; }
-.daily-month.daily-waived { background: #f2ecfd; color: #6f43a8; }
-.daily-month.daily-not_applicable { background: #f1f3f9; color: #4a5072; }
-.daily-month.daily-upcoming { background: #f3f4fb; color: #43488e; }
+.daily-month.daily-paid {
+  background: #dcfce7;
+  color: #14532d;
+}
+.daily-month.daily-partial {
+  background: #fef3c7;
+  color: #78350f;
+}
+.daily-month.daily-due {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.daily-month.daily-pending {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.daily-month.daily-held {
+  background: #e8e9eb;
+  color: #4b5563;
+}
+.daily-month.daily-waived {
+  background: #f2ecfd;
+  color: #6f43a8;
+}
+.daily-month.daily-not_applicable {
+  background: #f1f3f9;
+  color: #4a5072;
+}
+.daily-month.daily-upcoming {
+  background: #f3f4fb;
+  color: #43488e;
+}
 
 .daily-chips .chip-selected {
   background: #eef0ff;
@@ -43667,7 +43712,10 @@ body:has(dialog.cm-modal[open]) {
   min-height: 90px;
   border-radius: 10px;
   padding: 10px;
-  transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s,
+    background 0.1s;
   cursor: pointer;
 }
 
@@ -43682,14 +43730,38 @@ body:has(dialog.cm-modal[open]) {
 }
 
 /* Status colors for all month states */
-.daily-month.daily-paid { background: #dcfce7; color: #14532d; }
-.daily-month.daily-partial { background: #fef3c7; color: #78350f; }
-.daily-month.daily-due { background: #fee2e2; color: #991b1b; }
-.daily-month.daily-pending { background: #dbeafe; color: #1e40af; }
-.daily-month.daily-held { background: #e8e9eb; color: #4b5563; }
-.daily-month.daily-waived { background: #f2ecfd; color: #6f43a8; }
-.daily-month.daily-not_applicable { background: #f1f3f9; color: #4a5072; }
-.daily-month.daily-upcoming { background: #f3f4fb; color: #43488e; }
+.daily-month.daily-paid {
+  background: #dcfce7;
+  color: #14532d;
+}
+.daily-month.daily-partial {
+  background: #fef3c7;
+  color: #78350f;
+}
+.daily-month.daily-due {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.daily-month.daily-pending {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.daily-month.daily-held {
+  background: #e8e9eb;
+  color: #4b5563;
+}
+.daily-month.daily-waived {
+  background: #f2ecfd;
+  color: #6f43a8;
+}
+.daily-month.daily-not_applicable {
+  background: #f1f3f9;
+  color: #4a5072;
+}
+.daily-month.daily-upcoming {
+  background: #f3f4fb;
+  color: #43488e;
+}
 
 /* Month card text */
 .daily-month strong {
@@ -43763,7 +43835,9 @@ body:has(dialog.cm-modal[open]) {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, transform 0.1s;
+  transition:
+    background 0.15s,
+    transform 0.1s;
 }
 
 .daily-today-line .void-btn:hover {

@@ -89,6 +89,7 @@ export function PortalAccountForm() {
   return (
     <form className="academic-form admin-edit" action={action}>
       <p className="admin-help">{t("createUserHelp")}</p>
+      <p className="admin-help">{t("createUserLinkHint")}</p>
       <div className="admin-slot-grid">
         <label>
           {t("name")}

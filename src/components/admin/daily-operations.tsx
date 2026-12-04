@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CalendarRange,
   Contact,
+  FileText,
   MessageSquare,
   MessageSquareQuote,
   Plus,
@@ -133,13 +134,19 @@ export async function DailyOperations({
     },
   ] as const;
 
-  /* The four verbs of a morning: money in, a visitor recorded, the class routine, a message sent. */
+  /* The verbs of a morning: collect a fee, check dues, register a visitor, the class routine, send an SMS, message a parent. */
   const verbs = [
     {
       key: "centerDailyCash",
       href: "/admin/students/collect",
       icon: Wallet,
       label: t("operations.collect"),
+    },
+    {
+      key: "centerDues",
+      href: "/admin/students/dues",
+      icon: FileText,
+      label: t("operations.viewDues"),
     },
     {
       key: "leads",
@@ -158,6 +165,12 @@ export async function DailyOperations({
       href: "/admin/sms",
       icon: MessageSquareQuote,
       label: t("operations.sendSms"),
+    },
+    {
+      key: "messages",
+      href: "/admin/messages",
+      icon: MessageSquare,
+      label: t("operations.messageParents"),
     },
   ].filter((verb) => permitted(verb.key, role));
 
