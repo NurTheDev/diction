@@ -808,6 +808,7 @@ export function DailyCollection({
               </span>
               <button
                 type="button"
+                className="void-btn"
                 onClick={() => void voidReceipt(x.id, x.student)}>
                 {t("voidButton")}
               </button>
