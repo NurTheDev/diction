@@ -5019,7 +5019,8 @@
       "PAID": "Paid",
       "PARTIAL": "Partial",
       "PENDING": "This month",
-      "DUE": "Due"
+      "DUE": "Due",
+      "valid": "Valid"
     },
     "promptVoid": "Write the reason for voiding",
     "promptEdit": "Write the reason for the change",
@@ -5035,7 +5036,30 @@
     "reviseInvalid": "Check the details and the reason.",
     "reviseFailed": "The payment changed, or it could not be corrected.",
     "notRevised": "The change did not go through",
-    "taka": "Tk "
+    "taka": "Tk ",
+    "title": "Payment history",
+    "dialog": {
+      "reason": "Reason",
+      "amount": "Amount",
+      "note": "Note",
+      "save": "Save",
+      "cancel": "Cancel",
+      "voidLabel": "Void payment",
+      "editLabel": "Edit payment"
+    },
+    "stat": {
+      "collected": "Collected",
+      "paidMonths": "Paid months",
+      "dueMonths": "Due months",
+      "pendingMonths": "Pending months"
+    },
+    "section": {
+      "months": "Monthly status",
+      "ledger": "Payment ledger"
+    },
+    "ledger": {
+      "empty": "No payment records this year"
+    }
   },
   "reports": {
     "hub": {
