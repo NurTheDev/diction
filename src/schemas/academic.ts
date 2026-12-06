@@ -11,7 +11,7 @@ const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`$
 export const attendanceEntrySchema=z.object({student:idSchema,batch:idSchema,day,status:z.enum(['present','absent','late'])});
 export const markEntrySchema=z.object({student:idSchema,exam:idSchema,marks:z.preprocess(v=>typeof v==='string'&&v.trim()===''?undefined:v,z.coerce.number().finite().min(0).max(1000))});
 
-export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),password:securePassword,role:z.enum(['student','teacher','parent'])});
+export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),password:securePassword,role:z.enum(['student','teacher','parent']),grade:z.union([z.literal(''),grade]).default(''),school:z.string().trim().max(160).default(''),batch:z.union([z.literal(''),idSchema]).default('')}).superRefine((v,ctx)=>{if(v.role!=='student'||Boolean(v.grade)===Boolean(v.batch))return;ctx.addIssue({code:'custom',path:[v.grade?'batch':'grade'],message:'Choose both a class and a batch, or neither'});});
 
 export const editBatchSchema=createBatchSchema.omit({grade:true}).extend({id:idSchema});
 export const removeEnrollmentSchema=z.object({student:idSchema,batch:idSchema});

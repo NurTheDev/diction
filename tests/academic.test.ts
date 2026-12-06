@@ -11,6 +11,11 @@ assert.equal(markEntrySchema.safeParse({student:id,exam:id,marks:-1}).success,fa
 assert.equal(markEntrySchema.safeParse({student:id,exam:id,marks:''}).success,false);
 assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'short',role:'student'}).success,false);
 assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'superadmin'}).success,false);
+assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student'}).success,true);
+assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',grade:'8',school:'School',batch:id}).success,true);
+assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',grade:'8'}).success,false);
+assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',batch:id}).success,false);
+assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'test@example.com',password:'longstrongpassword',role:'teacher'}).success,true);
 const edited=editBatchSchema.parse({id,titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',teacher:id,scheduleBn:'',scheduleEn:'',grade:'12'});assert.equal('grade' in edited,false);
 assert.equal(removeEnrollmentSchema.safeParse({student:id,batch:'invalid'}).success,false);
 console.log('Academic validation tests passed.');

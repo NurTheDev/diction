@@ -90,9 +90,10 @@ export default async function Academics({
   }
   const teacherOptions = teachers.map(withEmail);
 
-  const batchOptions: Option[] = batches.map((b) => ({
+  const batchOptions: (Option & { grade: string })[] = batches.map((b) => ({
     id: String(b._id),
     name: `${locale === "bn" ? b.titleBn : b.titleEn} · ${t("class")} ${b.grade}`,
+    grade: b.grade,
   }));
   const batchNames = new Map(batchOptions.map((b) => [b.id, b.name]));
 
@@ -151,7 +152,7 @@ export default async function Academics({
             </h2>
           </div>
           <div className="academics-card-body">
-            <PortalAccountForm />
+            <PortalAccountForm batches={batchOptions} />
           </div>
         </section>
 
