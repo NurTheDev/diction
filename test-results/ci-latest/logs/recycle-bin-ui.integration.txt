@@ -1,0 +1,10 @@
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('table.admin-table tbody tr').filter({ hasText: 'Recycle sample undo' }).getByRole('button', { name: 'Delete', exact: true })
+
+    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:131:79) {
+  log: [
+    "  - waiting for locator('table.admin-table tbody tr').filter({ hasText: 'Recycle sample undo' }).getByRole('button', { name: 'Delete', exact: true })"
+  ],
+  name: 'TimeoutError'
+}

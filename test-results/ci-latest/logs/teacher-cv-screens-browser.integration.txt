@@ -1,0 +1,10 @@
+locator.click: Timeout 60000ms exceeded.
+Call log:
+  - waiting for locator('[data-cv-drawer][open]').locator('.overview-drawer-actions button.admin-danger-text').first()
+
+    at run (/home/runner/work/diction/diction/tests/teacher-cv-screens-browser.integration.ts:330:87) {
+  log: [
+    "  - waiting for locator('[data-cv-drawer][open]').locator('.overview-drawer-actions button.admin-danger-text').first()"
+  ],
+  name: 'TimeoutError'
+}

@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: the list prints the number itself for a signed-in admin, who calls from it (01712817090)
+    at run (/home/runner/work/diction/diction/tests/lead-screens-browser.integration.ts:224:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

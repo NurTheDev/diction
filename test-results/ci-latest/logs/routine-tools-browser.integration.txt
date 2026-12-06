@@ -1,0 +1,14 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'আজকের বার্তা পাঠান'
+- '{day} বার্তা পাঠান'
+
+    at run (/home/runner/work/diction/diction/tests/routine-tools-browser.integration.ts:690:12) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'আজকের বার্তা পাঠান',
+  expected: '{day} বার্তা পাঠান',
+  operator: 'strictEqual',
+  diff: 'simple'
+}

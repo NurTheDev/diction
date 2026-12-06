@@ -1,0 +1,19 @@
+AssertionError [ERR_ASSERTION]: and the shared number is previewed once, for both siblings
+    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:207:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'প্রদানকারী শিক্ষার্থী\n' +
+    '০১৭৩৩৩৩৩৩৩১\n' +
+    '\n' +
+    'ডিকশন কোচিং: প্রিয় অভিভাবক, প্রদানকারী শিক্ষার্থী এর সেপ্টেম্বর–নভেম্বর মাসের ৩০০০ টাকা বকেয়া আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন। যোগাযোগ: 01733330000\n' +
+    '\n' +
+    '৩ সেগমেন্ট · ৳১.৫০\n' +
+    'বোন শিক্ষার্থী ও ভাই শিক্ষার্থী\n' +
+    '০১৭৩৩৩৩৩৩৩২\n' +
+    '\n' +
+    'ডিকশন কোচিং: প্রিয় অভিভাবক, বোন শিক্ষার্থী ও ভাই শিক্ষার্থী এর সেপ্টেম্বর–নভেম্বর মাসের ৪৫০০ টাকা বকেয়া আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন। যোগাযোগ: 01733330000\n' +
+    '...',
+  expected: /01733333332/,
+  operator: 'match',
+  diff: 'simple'
+}

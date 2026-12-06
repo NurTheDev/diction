@@ -1,0 +1,10 @@
+locator.boundingBox: Timeout 60000ms exceeded.
+Call log:
+  - waiting for locator('form.admin-filter select[name=class]').first()
+
+    at run (/home/runner/work/diction/diction/tests/classroom-hub-browser.integration.ts:474:88) {
+  log: [
+    "  - waiting for locator('form.admin-filter select[name=class]').first()"
+  ],
+  name: 'TimeoutError'
+}
