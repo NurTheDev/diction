@@ -32,6 +32,8 @@ import bnMessages from '../src/messages/bn.json';
 import enMessages from '../src/messages/en.json';
 
 const read=(file:string):string=>readFileSync(file,'utf8');
+/* Source formatting (Prettier vs dense) is not behavior: compare token streams ignoring whitespace and quote style. */
+const has=(source:string,snippet:string):boolean=>source.replace(/\s+/g,'').replace(/"/g,"'").includes(snippet.replace(/\s+/g,''));
 const DAY=86400000;
 
 /* ── 1. F-16 · one number, two meanings, and a clearing that is an act ────────────────────────────── */
@@ -153,11 +155,11 @@ assert.ok(action.includes('teachers=teacherIds.map(entry=>new mongoose.Types.Obj
   'and one write stores all of it, so no half of a class is left for another screen to remember');
 
 /* ── 6. F-08/F-09 · what the write and the index say ──────────────────────────────────────────────── */
-assert.ok(action.includes('function shiftOf(words:string[],shifts:string[],current:string):string'),
+assert.ok(has(action,'function shiftOf(words:string[],shifts:string[],current:string):string'),
   'the shift word is derived, not remembered');
 assert.ok(/if\(shifts\.length\)\{[\s\S]{0,200}?words\[at\]/.test(action),
   'a ticked box decides it: the word is the first key\u2019s own Bangla label');
-assert.ok(action.includes('return words.includes(word)?\'\':word;'),
+assert.ok(has(action,"return words.includes(word)?'':word;"),
   'an unticked label is dropped, while a word that is none of the three is kept as its owner wrote it');
 assert.ok(/shiftKeyOfWord\(String\(current\.shift\|\|''\),words\)/.test(action),
   'and the first save of a class written before the boxes gives it the canonical key its word means');
@@ -166,11 +168,11 @@ assert.ok(shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmi
   &&action.includes('classShiftWords()'),
   'the labels are read from the catalog: no Bangla literal lives in the action');
 const model=read('src/models/CenterRecords.ts');
-assert.ok(model.includes("groupSchema.index({'name.bn':1,academicYear:1,shift:1},"
-  +'{unique:true,partialFilterExpression:{deletedAt:null,active:true}})'),
+const compactModel=model.replace(/\s+/g,'');
+assert.ok(/groupSchema\.index\(\{['"]name\.bn['"]:1,academicYear:1,shift:1,?\},\{(?:name:['"][^'"]+['"],)?unique:true,partialFilterExpression:\{deletedAt:null,active:true,?\},?\},?\)/.test(compactModel),
   'the name rule binds only the classes that are live and running, so an archived or binned class gives '
   +'its name back (F-09)');
-assert.ok(model.includes('feeFree:{type:Boolean,default:false}'),
+assert.ok(has(model,'feeFree:{type:Boolean,default:false}'),
   'and a class holds the sentence behind a zero: free, rather than not decided yet');
 const cron=read('src/lib/admin/cron.ts');
 assert.ok(cron.includes('CenterClassGroup.syncIndexes()'),
@@ -218,44 +220,44 @@ assert.ok(/if\(!fee&&!group\.feeFree\)/.test(hub),
 
 /* ── 9. F-07/F-11/F-12/F-14 · the screens the workflow runs through ───────────────────────────────── */
 const forms=read('src/components/admin/center-forms.tsx');
-assert.ok(forms.includes('const pickClass=(id:string):void=>')
-  &&forms.includes('monthlyFee:feeOf(id)||current.monthlyFee'),
+assert.ok(has(forms,'const pickClass=(id:string):void=>')
+  &&has(forms,'monthlyFee:feeOf(id)||current.monthlyFee'),
   'picking a class on an enrolment fills the fee that class advertises (F-07)');
-assert.ok(forms.includes('const [priced,setPriced]=useState(!presetClassId)'),
+assert.ok(has(forms,'const [priced,setPriced]=useState(!presetClassId)'),
   'and a form standing inside a class opens with that class\u2019s price already in the box');
-assert.ok(forms.includes('data-enroll-fee')&&forms.includes("t('feeFromClass')"),
+assert.ok(forms.includes('data-enroll-fee')&&has(forms,"t('feeFromClass')"),
   'saying where the number came from, so an operator knows it is a quote they may change');
-assert.ok(forms.includes('monthlyFee:number;feeFree:boolean'),
+assert.ok(has(forms,'monthlyFee:number;feeFree:boolean'),
   'the class list an enrolment picks from carries the price and the two meanings of a zero');
 const list=read('src/components/admin/center-student-list.tsx');
-assert.ok(list.includes('const PER_PAGE=20;')&&list.includes('Math.ceil(next.total/PER_PAGE)'),
+assert.ok(has(list,'const PER_PAGE=20;')&&has(list,'Math.ceil(next.total/PER_PAGE)'),
   'the pager and the read count a page by the same number (F-14)');
 assert.ok(/if\(!next\.items\.length&&next\.total>0&&target>lastPage\)\{target=lastPage;continue\}/.test(list),
   'and a page that has emptied under the operator\u2019s feet is stepped back from rather than shown');
-assert.ok(list.includes('const touched=useRef(false)')&&list.includes('if(!touched.current){setResult(initial);return}'),
+assert.ok(has(list,'const touched=useRef(false)')&&has(list,'if(!touched.current){setResult(initial);return}'),
   'a list held in client state adopts the server\u2019s re-read after a write, so a roster refreshes '
   +'without anybody reloading the page (F-11)');
-assert.ok(list.includes('search(result.page);'),
+assert.ok(has(list,'search(result.page);'),
   'unless the operator has driven it somewhere else, in which case their own filters are re-read');
 const row=read('src/components/admin/students-row.tsx');
-assert.ok(row.includes('const needsClass=student.status===\'removed\'&&!student.classActive;')
+assert.ok(has(row,"const needsClass=student.status==='removed'&&!student.classActive;")
   &&row.includes('data-restore-class'),
   'restoring a student whose class is closed or gone asks which running class they come back to (F-12)');
-assert.ok(row.includes('disabled={restorePending||!resumeMonth||(needsClass&&!restoreClass)}'),
+assert.ok(has(row,'disabled={restorePending||!resumeMonth||(needsClass&&!restoreClass)}'),
   'and will not write until one has been picked');
-assert.ok(row.includes('value={restoreReason}'),
+assert.ok(has(row,'value={restoreReason}'),
   'the reason is state, so a refusal leaves the sheet holding what the operator typed');
 const restoreForm=read('src/components/admin/center-restore-form.tsx');
 assert.ok(restoreForm.includes('data-restore-class')&&restoreForm.includes('name="classGroup"'),
   'the removed list\u2019s own restore door asks the same question, because it is the same student');
-assert.ok(doors.includes('let target=targetId,targetName={bn:\'\',en:\'\'};')
+assert.ok(has(doors,"let target=targetId,targetName={bn:'',en:''};")
   &&doors.includes("if(!found)throw Error('NO_CLASS')")
   &&/planClassTransfer\(/.test(doors),
   'and the restore carries the move with it, written by the same planner the move door uses');
 assert.ok(/classActive:!!group&&group\.active!==false/.test(doors),
   'the row knows whether its class is running before the sheet opens, rather than finding out on the write');
 assert.ok(/async function classScopeOf\(classId:string\):Promise<string>/.test(doors)
-  &&doors.includes('return await CenterClassGroup.exists({_id:id})?id:\'\';'),
+  &&has(doors,"return await CenterClassGroup.exists({_id:id})?id:'';"),
   'a search that cannot name its class is not scoped at all, rather than answered with a failure (F-15)');
 
 /* ── 10. what the browser bundle is allowed to hold ───────────────────────────────────────────────── */
@@ -330,7 +332,7 @@ assert.ok(doors.includes("if(resumeN<=leaveN)throw Error('INVALID_RESUME')"),
   'the door behind it refuses the same months the picker has already switched off, so the two cannot '
   +'disagree about what a restore may say');
 const moneyDoors=read('src/components/admin/student-money-doors.tsx');
-assert.ok(moneyDoors.includes('notBefore={hold?undefined:monthAfterWord(holdFrom)||undefined}')
+assert.ok(has(moneyDoors,'notBefore={hold?undefined:monthAfterWord(holdFrom)||undefined}')
   &&!moneyDoors.includes('function nextMonthWord'),
   'the lift door reads the same helper it used to keep a private copy of, because one rule held in two '
   +'files is a rule that drifts the first time one of them is edited');

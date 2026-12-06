@@ -186,6 +186,10 @@ const studentSchema = new Schema(
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     altPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
+    /* Optional contact/sign-in email, and the portal login issued with the enrolment. Both are
+       additive: students imported or enrolled before portal auto-provisioning have neither. */
+    email: { type: String, default: "", trim: true, lowercase: true, maxlength: 254 },
+    portalAccount: { type: Schema.Types.ObjectId, ref: "User" },
     address: { type: String, default: "", trim: true, maxlength: 500 },
     photo: {
       type: String,
@@ -233,6 +237,7 @@ const studentSchema = new Schema(
 );
 studentSchema.index({ classGroup: 1, status: 1, "name.bn": 1 });
 studentSchema.index({ guardianPhone: 1 });
+studentSchema.index({ portalAccount: 1 }, { sparse: true });
 studentSchema.index({ "name.bn": 1 });
 studentSchema.index({ "name.en": 1 });
 studentSchema.index({ "removal.purgeAt": 1 }, { sparse: true });

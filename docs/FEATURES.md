@@ -8,6 +8,7 @@ Consolidated from the former root files `ACHIEVEMENT-WORKFLOW.md`, `ADMIN-ROLES-
 
 ## Contents
 
+- [Student portal accounts (automatic provisioning)](#student-portal-accounts-automatic-provisioning)
 - [Achievements](#achievements)
 - [Admin roles, staff accounts and blog content](#admin-roles-staff-accounts-and-blog-content)
 - [Blog, public lecture sheets and student AI](#blog-public-lecture-sheets-and-student-ai)
@@ -169,3 +170,50 @@ On synthetic data, `npm run typecheck`, `npm test`, and `npm run build -- --webp
 - `STATUS.md` — what is actually working, partial, missing or blocked, module by module.
 - `HISTORY.md` — earlier feature checkpoints and design reviews, kept for context.
 - `G2-OPERATOR-SCREENS.md` — the operator's screens and the ten-step click checklist.
+
+---
+
+## Student portal accounts (automatic provisioning)
+
+Added 2026-12-06. Previously, `createCenterStudent` wrote only a `CenterStudent` record; a separate manual
+portal-account form was needed before a student could sign in, and the two records had no stored link.
+
+### What happens now
+
+- **One write, one transaction.** Saving the student form (`/admin/students?new=1`, or a class hub's
+  enrolment form) creates both the `CenterStudent` and a `student`-role `User` inside the same MongoDB
+  transaction. If the account write fails (including a duplicate email), the student record rolls back
+  too — there is never a half-created student without a login.
+- **Per-student temporary password.** Every account receives its own CSPRNG-generated 14-character
+  password (`XXXX-XXXX-XXXX`, unambiguous alphabet without `0/O/1/l/I`, guaranteed upper, lower and
+  digit), hashed with bcrypt cost 12. There is no shared default password. The plaintext password is
+  returned once in the server-action reply, shown in a copy-friendly card, and is never stored or
+  written to `CenterActivityLog` or `AdminAudit`.
+- **Forced first-login change.** New accounts carry `mustChangePassword: true`. `src/proxy.ts`
+  redirects any workspace request (`/admin`, `/teacher`, `/dashboard`, `/parent`) to
+  `/[locale]/account/security?forced=1`, and `getPortalUser` / `getStaff` / `getAdmin` refuse portal or
+  admin reads and writes while the flag is set. `changePassword` refuses re-using the temporary
+  password, clears `mustChangePassword`, and increments `sessionVersion` so the student signs in again
+  with their new password.
+- **Sign-in identifier fallback.** Email (new optional `CenterStudent.email` / `User.email`) is used
+  first, then the student's own mobile (`studentPhone`), then the student ID (`DC-XXXXXXXX`) stored as
+  `User.loginId`. A student with neither email nor phone can still sign in with their student ID.
+- **Shared family phone.** `User.phone` is unique. If `studentPhone` already belongs to another login
+  (for example, an older sibling), the phone is left off the new `User` and the card says so; sign-in
+  falls back to email or student ID. `portalResultStudents` resolves the exact `User.centerStudent`
+  reference first (falling back to exact phone matching only for older unlinked accounts), so siblings
+  on one number never see each other's results.
+- **Existing students and resets.** The student profile has a **Portal login** panel
+  (`provisionStudentAccount`) that creates a missing login for students enrolled/imported before this
+  change, or — only after explicit confirmation — issues a fresh temporary password, clears reset
+  tokens, and revokes all existing sessions. Removing a student deactivates their linked login;
+  restoring reactivates it.
+- **Legacy portal accounts.** `createPortalAccount` (`/admin/academics`) remains for legacy
+  `Batch`-based teacher/parent/student profiles so existing routes and tests are unchanged.
+
+### Verification
+
+- `npm run test:student:account` (also in `npm test`) — password generator, fallback rules, duplicate-key
+  mapping, schema compatibility, and transaction/auth source invariants.
+- `npm run test:student:account:db` — disposable replica set: partial unique indexes, transaction
+  rollback on account failure, sibling isolation on a shared phone, and sign-in lookup shapes.

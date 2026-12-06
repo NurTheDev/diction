@@ -43,7 +43,10 @@ export function shiftsOf(form:FormData):string[]{
     .filter(value=>(CLASS_SHIFTS as readonly string[]).includes(value));
   return CLASS_SHIFTS.filter(value=>picked.includes(value));
 }
-export const centerStudentSchema=z.object({nameBn:required,nameEn:z.string().trim().max(120),classGroup:z.string().regex(/^[a-f\d]{24}$/i),roll:z.string().trim().max(40),school:z.string().trim().max(160),guardianName:required,guardianPhone:phone,studentPhone:optPhone,altPhone:optPhone,address:optional,admissionDate:date,startYear:integer(1900,2200),startMonth:integer(1,12),monthlyFee:integer(0,100000000),notes:z.string().trim().max(3000)});
+/* Optional sign-in/contact email: empty stays '' so existing callers and imports are unaffected. */
+export const optEmail=z.preprocess(v=>typeof v==='string'?v.trim().toLowerCase():v===undefined||v===null?'':v,
+  z.union([z.literal(''),z.email().max(254)]));
+export const centerStudentSchema=z.object({nameBn:required,nameEn:z.string().trim().max(120),email:optEmail,classGroup:z.string().regex(/^[a-f\d]{24}$/i),roll:z.string().trim().max(40),school:z.string().trim().max(160),guardianName:required,guardianPhone:phone,studentPhone:optPhone,altPhone:optPhone,address:optional,admissionDate:date,startYear:integer(1900,2200),startMonth:integer(1,12),monthlyFee:integer(0,100000000),notes:z.string().trim().max(3000)});
 
 /* An imported student may have no admission date (the model allows ''); an edit must not force one to be invented. */
 export const centerStudentEditSchema=centerStudentSchema.omit({classGroup:true,startYear:true,startMonth:true,monthlyFee:true}).extend({admissionDate:date.or(z.literal(''))});

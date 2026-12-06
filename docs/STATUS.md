@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-06 (UX-A · student portal accounts):** `createCenterStudent` now creates the student's `User` login atomically in the same transaction, with a per-student CSPRNG temporary password, `mustChangePassword` enforced by middleware and guards, email → phone → student-ID sign-in fallback, direct `User.centerStudent` result linking, and a create/reset login door on the student profile. See `docs/FEATURES.md` → *Student portal accounts*. Code complete; disposable-DB/browser suites are blocked in this sandbox by the binary-download allowlist.
+
 ---
 
 ## 1. Cold start, run today on a clean checkout
