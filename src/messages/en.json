@@ -1545,6 +1545,18 @@
     "skip": "Skip introduction"
   },
   "achievement": {
+    "modern": {
+      "royal-indigo": "Royal Indigo",
+      "crimson-bold": "Crimson Bold",
+      "emerald-arch": "Emerald Arch",
+      "gold-elite": "Gold Elite",
+      "sky-fresh": "Sky Fresh",
+      "neon-night": "Neon Night",
+      "confetti-pop": "Confetti Pop",
+      "spotlight-circle": "Spotlight",
+      "certificate": "Certificate",
+      "notebook": "Notebook"
+    },
     "modernDesigns": "Contemporary posters",
     "classicDesigns": "Classic layouts",
     "title": "Prize & achievement cards",

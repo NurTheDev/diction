@@ -120,35 +120,31 @@ const labels = {
 /** The 10 new designs. The editor reads this list to render its template chips. */
 export const extraTemplates: ReadonlyArray<{
   id: ExtraTemplate;
-  label: string;
   from: string;
   to: string;
 }> = [
   {
     id: "royal-indigo",
-    label: "রয়্যাল ইন্ডিগো",
     from: "#2e3192",
     to: "#f6c945",
   },
   {
     id: "crimson-bold",
-    label: "ক্রিমসন বোল্ড",
     from: "#d91a21",
     to: "#ffffff",
   },
   {
     id: "emerald-arch",
-    label: "এমারেল্ড আর্চ",
     from: "#007a3d",
     to: "#d9f3e3",
   },
-  { id: "gold-elite", label: "গোল্ড এলিট", from: "#0b0e2c", to: "#e8b84a" },
-  { id: "sky-fresh", label: "স্কাই ফ্রেশ", from: "#0090c8", to: "#e3f5fc" },
-  { id: "neon-night", label: "নিয়ন নাইট", from: "#070920", to: "#22d3ee" },
-  { id: "confetti-pop", label: "কনফেটি পপ", from: "#fffaf0", to: "#d91a21" },
-  { id: "spotlight-circle", label: "স্পটলাইট", from: "#2e3192", to: "#ffd84d" },
-  { id: "certificate", label: "সার্টিফিকেট", from: "#fffdf5", to: "#b8892b" },
-  { id: "notebook", label: "নোটবুক", from: "#fffdf6", to: "#0090c8" },
+  { id: "gold-elite", from: "#0b0e2c", to: "#e8b84a" },
+  { id: "sky-fresh", from: "#0090c8", to: "#e3f5fc" },
+  { id: "neon-night", from: "#070920", to: "#22d3ee" },
+  { id: "confetti-pop", from: "#fffaf0", to: "#d91a21" },
+  { id: "spotlight-circle", from: "#2e3192", to: "#ffd84d" },
+  { id: "certificate", from: "#fffdf5", to: "#b8892b" },
+  { id: "notebook", from: "#fffdf6", to: "#0090c8" },
 ];
 
 const extraIds: ReadonlySet<string> = new Set(extraTemplates.map((t) => t.id));

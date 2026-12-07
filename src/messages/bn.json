@@ -1545,6 +1545,18 @@
     "skip": "শুরুতে যান"
   },
   "achievement": {
+    "modern": {
+      "royal-indigo": "রয়্যাল ইন্ডিগো",
+      "crimson-bold": "ক্রিমসন বোল্ড",
+      "emerald-arch": "এমারেল্ড আর্চ",
+      "gold-elite": "গোল্ড এলিট",
+      "sky-fresh": "স্কাই ফ্রেশ",
+      "neon-night": "নিয়ন নাইট",
+      "confetti-pop": "কনফেটি পপ",
+      "spotlight-circle": "স্পটলাইট",
+      "certificate": "সার্টিফিকেট",
+      "notebook": "নোটবুক"
+    },
     "modernDesigns": "আধুনিক পোস্টার",
     "classicDesigns": "ক্লাসিক ডিজাইন",
     "title": "পুরস্কার ও অর্জনের কার্ড",

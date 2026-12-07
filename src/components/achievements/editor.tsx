@@ -13,8 +13,7 @@ import {
 } from "./card";
 import { AchievementManager, type EditableDraft } from "./manager";
 
-/* The 5 classic templates use translated labels (t(x)).
-   The 10 new ones come from extraTemplates and carry their own label. */
+/* Poster IDs and palette live with the card; interface labels come from the locale catalog. */
 const templates: Template[] = [
   "champion",
   "bright-star",
@@ -737,7 +736,7 @@ export function AchievementEditor({
                     aria-pressed={data.template === tpl.id}
                     onClick={() => update("template", tpl.id)}>
                     <i className="tpl-dot" style={{ background: `linear-gradient(135deg, ${tpl.from} 50%, ${tpl.to} 50%)` }} />
-                    <span>{tpl.label}</span>
+                    <span>{t(`modern.${tpl.id}`)}</span>
                   </button>
                 ))}
               </div>
