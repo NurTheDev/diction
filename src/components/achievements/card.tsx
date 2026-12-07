@@ -237,6 +237,7 @@ export function AchievementCard({
       </div>
 
       <section className={`art-info${group ? " is-group" : ""}`}>
+        {extra && <div className="art-editorial-label" aria-hidden="true"><span>DICTION</span><i /><span>সাফল্যের গল্প</span></div>}
         <div className="art-meta">
           {data.showClass && <span>শ্রেণি · {data.className || "—"}</span>}
           {data.showDate && data.date && (

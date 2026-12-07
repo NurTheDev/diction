@@ -56,6 +56,24 @@ async function run(){
     const page=await context.newPage();await goto(page,path);assert.ok(!page.url().includes('/login'),`${account.role} login: ${page.url()}`);return page;
   }
   async function goto(page:Page,path:string){await page.goto(origin+path,{waitUntil:'domcontentloaded'});await page.waitForLoadState('networkidle',{timeout:30000}).catch(()=>{})}
+  // Print mode once hid the entire body and then hid the sheet's portal container.
+  // Exercise all three DOM placements, not just the teacher's page, with Chromium's print cascade.
+  async function assertPrintSheet(page:Page,expected:string){
+    await page.emulateMedia({media:'print'});
+    const state=await page.locator('.exam-routine-sheet').evaluate(sheet=>{
+      const cell=sheet.querySelector('.exam-routine-syllabus');
+      const style=getComputedStyle(sheet),cellStyle=cell&&getComputedStyle(cell);
+      const rect=sheet.getBoundingClientRect();
+      return {visibility:style.visibility,display:style.display,cellVisibility:cellStyle?.visibility,
+        width:rect.width,height:rect.height,hiddenAncestor:!!sheet.closest('[hidden]')||!![...function*(node:Element){while(node){yield node;node=node.parentElement!}}(sheet)].some(node=>getComputedStyle(node).display==='none')};
+    });
+    assert.equal(state.visibility,'visible');assert.equal(state.cellVisibility,'visible');
+    assert.ok(!state.hiddenAncestor&&state.display!=='none'&&state.width>400&&state.height>100,
+      `${expected} sheet has no printable box: ${JSON.stringify(state)}`);
+    const pdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
+    assert.ok(pdf.length>3000,`${expected} print PDF is unexpectedly empty`);
+    await page.emulateMedia({media:'screen'});
+  }
   const route=`/en/teacher/exam-routine?class=${group._id}&shift=morning&month=${month}`;
   const teacherPage=await login(teacher,route);
   await teacherPage.locator('.exam-routine-entry input[name=date]').fill(`${month}-10`);
@@ -70,9 +88,11 @@ async function run(){
   const linked=await CenterExam.findById(rows[0].exam).lean<{status:string;examShift:string;subjects:{passMarks:number}[]}|null>();
   assert.equal(linked?.status,'draft','publishing a schedule cannot publish exam results');
   assert.equal(linked?.examShift,'morning');assert.equal(linked?.subjects[0].passMarks,30);
+  await assertPrintSheet(teacherPage,'teacher');
   const childPage=await login(child,'/en/dashboard');
   assert.equal(await childPage.locator('[data-dashboard-exam-routine] .exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2');
   assert.ok(!(await childPage.content()).includes('PRIVATE_NOTE'));
+  await assertPrintSheet(childPage,'student dashboard');
   const noShift=await login(unassigned,'/en/dashboard/exam-routine');
   assert.equal(await noShift.locator('.exam-routine-sheet').count(),0);
   assert.ok((await noShift.locator('body').innerText()).includes('assign your shift'));
@@ -81,6 +101,7 @@ async function run(){
   await goto(parent,`/en/parent/exam-routine?student=${s1._id}&month=${month}`);
   assert.equal(await parent.locator('.exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2');
   assert.ok(!(await parent.content()).includes('PRIVATE_NOTE'));
+  await assertPrintSheet(parent,'guardian');
   const otherParent=await login(stranger,`/en/parent/exam-routine?student=${s1._id}`);
   assert.equal(await otherParent.locator('.exam-routine-syllabus').count(),0,'unrelated parent cannot select the child by id');
   const outsiderPage=await login(outsider,route);

@@ -1545,6 +1545,8 @@
     "skip": "Skip introduction"
   },
   "achievement": {
+    "modernDesigns": "Contemporary posters",
+    "classicDesigns": "Classic layouts",
     "title": "Prize & achievement cards",
     "description": "Create a branded card with a photo and a short caption.",
     "stage": "Design preview only: downloading works in your browser. Draft storage, publishing and public sharing will be enabled in the next stage. Do not upload real student photos without appropriate consent.",
@@ -6178,6 +6180,11 @@
     "title": "Monthly exam routine",
     "centerName": "Diction Coaching Center",
     "sheetTitle": "Monthly exam routine",
+    "sheetEyebrow": "EXAMINATION OFFICE / MONTHLY SCHEDULE",
+    "examCount": "scheduled exams",
+    "selectionHeading": "Choose your class and session",
+    "selectionHelp": "Each shift has its own dated schedule.",
+    "previewHeading": "Published handout",
     "intro": "Create a separate dated routine for each class and shift. Each line appears for students immediately and creates a draft exam for marks entry.",
     "class": "Class",
     "month": "Month",

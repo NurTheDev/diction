@@ -1,0 +1,150 @@
+/* The schedule is both an operator workspace and the same handout families take home. */
+.exam-routine-editor { max-width: 1160px; margin: 22px auto 64px; }
+.exam-routine-heading {
+  position: relative; overflow: hidden; padding: clamp(24px, 4vw, 40px);
+  border-radius: 22px; color: #fff;
+  background: radial-gradient(circle at 90% 20%, #5261a6 0, transparent 36%), linear-gradient(120deg, #101d3b, #253679 78%, #344694);
+  box-shadow: 0 16px 42px #142d5b26;
+}
+.exam-routine-heading::after { content: ""; position: absolute; right: -50px; top: -110px; width: 320px; height: 320px; border: 1px solid #ffffff38; border-radius: 50%; box-shadow: 0 0 0 44px #ffffff0b, 0 0 0 88px #ffffff08; pointer-events: none; }
+.exam-routine-heading > div { position: relative; z-index: 1; max-width: 690px; }
+.exam-routine-heading .progress-eyebrow { color: #b5d8ff; letter-spacing: .15em; text-transform: uppercase; }
+.exam-routine-heading h1 { color: white; font-size: clamp(1.8rem, 3.4vw, 2.65rem); letter-spacing: -.035em; line-height: 1.2; margin: .65rem 0; }
+.exam-routine-heading p { color: #e2eaff; margin: 0; max-width: 62ch; }
+.exam-routine-section-label { display: flex; align-items: center; gap: 11px; color: #172d54; }
+.exam-routine-section-label > span:first-child { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: #eaf0fb; color: #314b8d; font: 750 12px/1 sans-serif; }
+.exam-routine-section-label strong { font-size: .9rem; letter-spacing: .005em; }
+.exam-routine-section-label small { display: block; margin-top: 2px; color: #62738c; font-size: .78rem; }
+.exam-routine-editor > .exam-routine-section-label { margin-top: 28px; }
+.exam-routine-filter { margin: 12px 0 28px; padding: 20px; border: 1px solid #dae3f0; border-radius: 18px; box-shadow: 0 10px 30px #142a510a; }
+.exam-routine-filter label, .exam-routine-form label { color: #344767; font-size: .83rem; letter-spacing: .01em; }
+.exam-routine-editor :is(input, select, textarea).admin-input { min-height: 44px; border: 1px solid #cbd6e6; border-radius: 9px; background: #fff; color: #142a45; padding: 9px 12px; }
+.exam-routine-editor :is(input, select, textarea).admin-input:focus-visible { outline: 3px solid #a9cdfc; outline-offset: 1px; border-color: #3b67a5; }
+.exam-routine-toolbar { margin: 26px 0 15px; align-items: flex-end; }
+.exam-routine-toolbar h2 { margin: 11px 0 0; font-size: clamp(1.25rem, 2.4vw, 1.65rem); color: #162b50; letter-spacing: -.025em; }
+.exam-routine-toolbar p { max-width: 70ch; margin: 5px 0 0; }
+.exam-routine-toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.exam-routine-count { padding: 8px 12px; border-radius: 999px; background: #e9f4f0; color: #07604a; font-weight: 750; font-size: .78rem; }
+.exam-routine-toolbar .progress-print-actions { min-height: 44px; border-radius: 9px; background: #243979; color: white; border-color: #243979; padding: 9px 16px; }
+.exam-routine-toolbar .progress-print-actions:hover { background: #152655; }
+.exam-routine-sheet { padding: 0; border-radius: 18px; overflow: hidden; border-color: #d5e0eb; box-shadow: 0 16px 42px #152d5310; }
+.exam-routine-sheet header { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; text-align: start; padding: 25px 29px; border: 0; background: #152849; color: white; }
+.exam-routine-sheet-brand { display: flex; align-items: center; gap: 11px; min-width: 225px; }
+.exam-routine-brand-mark { display: grid; place-items: center; flex: none; width: 45px; height: 45px; border-radius: 12px; background: #f2c66a; color: #182848; font: 900 29px/1 Georgia, serif; }
+.exam-routine-sheet-brand span:not(.exam-routine-brand-mark) { display: block; font-weight: 800; font-size: .88rem; }
+.exam-routine-sheet-brand small { display: block; margin-top: 3px; color: #b5cae2; font: 650 .6rem/1.3 sans-serif; letter-spacing: .07em; }
+.exam-routine-sheet-heading { flex: 1 1 240px; }
+.exam-routine-sheet h2 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.55rem); line-height: 1.25; }
+.exam-routine-sheet-heading p { font-size: .8rem; color: #dce8f6; margin: 5px 0 0; }
+.exam-routine-sheet-heading p span { padding: 0 6px; color: #f2c66a; }
+.exam-routine-sheet-count { padding: 8px 12px; border: 1px solid #ffffff4d; border-radius: 8px; font-weight: 750; font-size: .76rem; white-space: nowrap; }
+.exam-routine-sheet table { width: calc(100% - 56px); margin: 24px 28px 18px; border-collapse: collapse; }
+.exam-routine-sheet th { border: 0; border-bottom: 2px solid #344b75; padding: 10px 12px; background: #f0f4fa; color: #334765; font-size: .75rem; letter-spacing: .03em; }
+.exam-routine-sheet td { border: 0; border-bottom: 1px solid #dce4ed; padding: 15px 12px; line-height: 1.55; font-size: .88rem; color: #293e59; }
+.exam-routine-sheet tbody tr:nth-child(even) { background: #f8fafd; }
+.exam-routine-sheet tbody tr:last-child td { border-bottom: 0; }
+.exam-routine-date { color: #1d497c; white-space: normal; }
+.exam-routine-syllabus { color: #455872; }
+.exam-routine-marks { display: inline-block; white-space: nowrap; padding: 5px 8px; background: #edf3fa; border-radius: 7px; font-weight: 750; color: #183657; }
+.exam-routine-marks span { color: #93a4b8; padding: 0 2px; }
+.exam-routine-sheet-footer { display: flex; justify-content: space-between; gap: 12px; padding: 15px 28px; border-top: 1px solid #e1e9f2; color: #5a6d83; font-size: .76rem; line-height: 1.5; }
+.exam-routine-sheet-footer span:last-child { white-space: nowrap; color: #314b7b; font-weight: 750; }
+.exam-routine-sheet .exam-routine-empty { padding: 35px 28px; margin: 0; }
+.exam-routine-entry, .exam-routine-revisions { border-radius: 18px; border-color: #d9e2ef; padding: clamp(20px, 3vw, 28px); box-shadow: 0 10px 30px #152d530a; }
+.exam-routine-entry > h2, .exam-routine-revisions > h2 { margin: 15px 0 4px; font-size: 1.22rem; color: #142c50; }
+.exam-routine-entry > p { margin: 0; font-size: .87rem; }
+.exam-routine-form { gap: 15px; }
+.exam-routine-form textarea.admin-input { min-height: 88px; }
+.exam-routine-form > p.exam-routine-wide { padding: 11px 13px; background: #f2f6fc; border-left: 3px solid #5a7eb7; border-radius: 5px; line-height: 1.5; }
+.exam-routine-revisions details { padding: 4px 0; }
+.exam-routine-revisions details:last-child { border-bottom: 1px solid #e3e9f2; }
+.exam-routine-revisions summary { padding: 11px 8px; color: #213c6b; }
+.exam-routine-revisions summary:hover, .exam-routine-revisions details[open] summary { background: #f2f6fc; border-radius: 8px; }
+
+/* Modern poster templates: these rules affect the DOM that is rasterized for PNG, not only its preview. */
+.achievement-art.art-v2.art-v2[data-template] { --p-fh: 54px; --p-ipad: 68px 30px 20px; --p-nsh: none; --p-vig: linear-gradient(to bottom, #07162a5e, transparent 36%, #07162a14 65%, #07162a6e); }
+.achievement-art.art-v2.art-v2[data-template] .art-info { gap: 7px; }
+.achievement-art.art-v2.art-v2[data-template] .art-editorial-label { display: flex; align-items: center; gap: 9px; width: fit-content; max-width: 100%; margin: 0 auto 3px; color: var(--p-name); font: 750 11px/1.2 CardBangla, sans-serif; letter-spacing: .06em; }
+.achievement-art.art-v2.art-v2[data-template] .art-editorial-label span:first-child { font: 800 11px/1.2 Arial, sans-serif; letter-spacing: .2em; }
+.achievement-art.art-v2.art-v2[data-template] .art-editorial-label i { flex: none; width: 17px; height: 1px; background: var(--p-acc); }
+.achievement-art.art-v2.art-v2[data-template] .art-meta { gap: 5px; flex-wrap: wrap; white-space: normal; font-size: 12px; }
+.achievement-art.art-v2.art-v2[data-template] .art-meta span { padding: 5px 10px; line-height: 1.2; }
+.achievement-art.art-v2.art-v2[data-template] .art-name { letter-spacing: -.025em; line-height: 1.12; }
+.achievement-art.art-v2.art-v2[data-template] .art-title { line-height: 1.25; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.achievement-art.art-v2.art-v2[data-template] .art-caption { opacity: .96; line-height: 1.3; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer { padding: 5px 15px; gap: 9px; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer .art-logo { width: 42px; height: 38px; border-radius: 5px; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer .art-logo img { width: 42px; height: 38px; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer-brand { min-width: 0; flex: 1; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer-brand strong { display: block; font-size: 12px; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer-brand span { display: block; font-size: 10px; opacity: .83; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer-meta { flex: none; min-width: 0; }
+.achievement-art.art-v2.art-v2[data-template] .art-footer-meta :is(strong, span) { font-size: 10px; }
+.achievement-art.art-v2.art-v2[data-template]:is(.art-wide, .art-group) .art-info { padding: 14px 24px; gap: 5px; }
+.achievement-art.art-v2.art-v2[data-template]:is(.art-wide, .art-group) .art-editorial-label { margin: 0 auto 6px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide .art-editorial-label { font-size: 10px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide .art-footer { padding: 4px 10px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide .art-footer-meta span { display: none; }
+
+/* The controls take cues from the exported poster: restrained editorial typography, tactile selections. */
+.ae { --ae-primary: #283e7d; --ae-border: #dce4ef; --ae-bg: #f4f7fc; gap: 16px; }
+.ae-head { padding: clamp(24px, 4vw, 38px); border: 0; border-radius: 22px; background: radial-gradient(circle at 95% 20%, #5965af, transparent 35%), linear-gradient(120deg, #101d3b, #303d83); color: white; box-shadow: 0 18px 45px #1a306526; }
+.ae-head::before { width: 0; }
+.ae-head .ae-eyebrow { color: #f6d891; letter-spacing: .13em; text-transform: uppercase; }
+.ae-head h1 { font-size: clamp(1.8rem, 3vw, 2.55rem); letter-spacing: -.035em; }
+.ae-head p { color: #e4eaff; max-width: 66ch; }
+.ae-notice { border-radius: 12px; border-width: 1px; background: #eef4fc; color: #27446e; padding: 13px 17px; }
+.ae-layout { grid-template-columns: minmax(0, 1fr) minmax(0, .98fr); gap: 22px; }
+.ae-group { border: 1px solid #dce4ef; border-radius: 16px; padding: 25px 22px 22px; box-shadow: 0 8px 30px #1b31540a; }
+.ae-group[data-kind] { border-top-color: #dce4ef; }
+.ae-group::before, .ae-group[data-kind]::before { top: -12px; left: 20px; width: 26px; height: 26px; background: #273d78; box-shadow: 0 0 0 5px #f4f7fc; }
+.ae-col-title, .ae-preview-title { font-size: 1.15rem; color: #172b4d; }
+.ae-preview { border-color: #dce4ef; border-radius: 18px; padding: 21px; box-shadow: 0 18px 45px #1b31541a; }
+.ae-stage { border: 1px solid #dce4ef; border-radius: 12px; box-shadow: 0 0 0 7px #f4f6fb, 0 12px 30px #14294d25; }
+.ae-chipset { border-radius: 12px; }
+.ae-design-label { display: block; width: 100%; margin: 10px 0 8px; color: #566982; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.ae-template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 9px; width: 100%; }
+.ae-template-grid .ae-template-chip { display: grid; align-content: start; justify-items: start; gap: 6px; text-align: start; padding: 7px; border-radius: 11px; min-height: 79px; }
+.ae-template-chip .tpl-dot { display: block; width: 100%; height: 37px; border-radius: 6px; box-shadow: inset 0 0 0 1px #1429451b; }
+.ae-template-chip span { font-size: .77rem; font-weight: 750; line-height: 1.25; }
+.ae-legacy-templates { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.ae-chip { transition: border-color .15s ease, box-shadow .15s ease; }
+.ae-chip:hover { border-color: #7c94c4; }
+.ae-chip[aria-pressed="true"] { border-color: #334c9b; box-shadow: 0 0 0 2px #334c9b29; }
+@media (max-width: 1040px) { .ae-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 690px) {
+  .exam-routine-editor { margin: 10px auto 40px; }
+  .exam-routine-heading { border-radius: 15px; }
+  .exam-routine-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; }
+  .exam-routine-filter button { grid-column: 1 / -1; }
+  .exam-routine-sheet header { padding: 20px; }
+  .exam-routine-sheet-brand { min-width: 0; }
+  .exam-routine-sheet table { width: calc(100% - 24px); margin: 12px; }
+  .exam-routine-sheet th, .exam-routine-sheet td { padding: 9px 5px; font-size: .75rem; }
+  .exam-routine-sheet-footer { padding: 14px; }
+  .exam-routine-sheet-footer span:last-child { display: none; }
+  .exam-routine-marks { white-space: normal; }
+}
+@media (max-width: 430px) { .exam-routine-filter { grid-template-columns: 1fr; } .exam-routine-form { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ae-chip { transition: none; } }
+
+/* The house print reset hides every element (visibility:hidden !important). Explicitly restore
+   the handout, including every descendant; do not display:none any ancestor of the sheet.
+   This also covers the family pages where the sheet sits directly inside .portal-area > .wrap. */
+@media print {
+  body:has(.exam-routine-sheet) .exam-routine-sheet,
+  body:has(.exam-routine-sheet) .exam-routine-sheet * { visibility: visible !important; }
+  body:has(.exam-routine-sheet) :is(.admin-sidebar,.admin-top,.topbar,.footer,.portal-hero,.admin-mobilebar,.admin-heading,.admin-nav,.report-card,.daily-print,.sheet-print):not(:has(.exam-routine-sheet)) { display: none !important; }
+  body:has(.exam-routine-sheet) .portal-area > .wrap > :not(:has(.exam-routine-sheet)):not(.exam-routine-sheet) { display: none !important; }
+  body:has(.exam-routine-sheet) .exam-routine-editor > :not(.exam-routine-sheet) { display: none !important; }
+  body:has(.exam-routine-sheet) :is(.admin-shell,.admin-main,.admin-content,.portal-area,.portal-area > .wrap,.portal-card,.exam-routine-editor) { display: block !important; width: auto !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: #fff !important; }
+  body:has(.exam-routine-sheet) .portal-card:not(:has(.exam-routine-sheet)) { display: none !important; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet { display: block !important; width: 100%; max-width: none; padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: white; color: #142a45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet header { padding: 16px 20px; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet table { width: 100%; margin: 16px 0; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet thead { display: table-header-group; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet tr { break-inside: avoid; page-break-inside: avoid; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet-footer { break-inside: avoid; }
+}
+@page { size: A4; margin: 15mm; }
