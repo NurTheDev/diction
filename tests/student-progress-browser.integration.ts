@@ -268,7 +268,7 @@ async function run() {
     await goto(unrelatedPage,`/en/parent/progress?student=${s1._id}`);
     assert.ok(!(await unrelatedPage.locator('body').innerText()).includes('Practice one page each day'));
     await parentPage.getByRole('button',{name:'Acknowledge action plan'}).click();
-    await parentPage.waitForURL(/\/en\/parent\/progress/);
+    await parentPage.getByText('Acknowledged',{exact:true}).waitFor({timeout:20000});
     assert.ok((await CenterProgressMeeting.findOne({student:s1._id}))?.acknowledgedAt);
     await goto(adminPage,meetingRoute);
     const editMeeting=adminPage.locator('.progress-row form').nth(1);
