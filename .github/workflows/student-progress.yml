@@ -1,0 +1,48 @@
+# Disposable, focused end-to-end check. No production URI or secrets are used: the test creates
+# its own MongoMemoryReplSet, starts a test-mode Next server and signs in with synthetic accounts.
+name: student-progress
+on:
+  push:
+    branches:
+      - arena/850663b4-diction
+    paths:
+      - '.github/workflows/student-progress.yml'
+      - 'src/**'
+      - 'tests/student-progress*'
+      - 'tests/exam-results-browser.integration.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-and-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: student-progress-mongod-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: student-progress-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/student-progress.test.ts
+      - name: Build production server
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Exercise student progress with real sessions, MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run test:progress:browser

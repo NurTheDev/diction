@@ -196,7 +196,7 @@ async function run(){
     await tabs.waitFor({timeout:60000});
     assert.equal((await tabs.locator('[data-tab-results]').innerText()).trim(),t.results.tab,
       'the profile offers a Results tab in the catalog’s own word');
-    assert.equal(await tabs.locator('a').count(),3,'beside the profile and the payment history, and nothing else');
+    assert.equal(await tabs.locator('a').count(),4,'profile, payment history, results and the new progress tab coexist');
     await tabs.locator('[data-tab-results]').click();
     await page.waitForURL(/tab=results/,{timeout:60000});
     const history=page.locator('[data-result-history]');
