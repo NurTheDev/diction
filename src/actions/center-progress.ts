@@ -25,9 +25,10 @@ function assessment(form: FormData): Assessment {
 const errors = new Set(['INVALID_INPUT', 'INVALID_MONTH', 'INVALID_ATTENDANCE', 'INVALID_RATING', 'TOO_LONG',
   'STUDENT_UNAVAILABLE', 'STALE', 'NO_DRAFT', 'INCOMPLETE', 'REASON_REQUIRED', 'UNAUTHORIZED', 'FAILED']);
 const route = (form: FormData) => {
+  const locale = read(form, 'locale') === 'en' ? 'en' : 'bn';
   const section = read(form, 'section') === 'teacher' ? 'teacher' : 'admin/students';
   const classId = read(form, 'classId'), month = read(form, 'month');
-  return `/${section}/progress?class=${encodeURIComponent(classId)}&month=${encodeURIComponent(month)}`;
+  return `/${locale}/${section}/progress?class=${encodeURIComponent(classId)}&month=${encodeURIComponent(month)}`;
 };
 function refresh(studentId: string) {
   for (const locale of ['bn', 'en']) for (const path of ['/admin/students/progress', `/admin/students/${studentId}`,

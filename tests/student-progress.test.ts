@@ -48,6 +48,7 @@ assert.match(proxy,/\['\/model-tests', '\/practice-tests', '\/center-exams', '\/
   'exam managers must reach the page where they are allowed to publish');
 const action = readFileSync('src/actions/center-progress.ts','utf8');
 assert.match(action,/covers\(scope, classId\)/);
+assert.match(action,/return `\/\$\{locale\}\/\$\{section\}\/progress/, 'post-save redirect keeps the chosen language');
 assert.match(action,/revision: expected/);
 assert.match(action,/if \(!scope.publish\)/);
 assert.match(action,/\$push: \{ history: previous \}/);

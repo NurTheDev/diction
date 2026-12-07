@@ -36,7 +36,7 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
         <div className="progress-row-head"><div><strong>{(locale === 'en' ? student.name.en : student.name.bn) || student.name.bn}</strong><small>{student.label} · {student.roll}</small></div>
           <span className="progress-status">{t(student.report?.published ? 'published' : 'draft')}{student.report?.draftDirty && student.report.published ? ` · ${t('pendingChanges')}` : ''}</span></div>
         <form action={writeProgress} className="progress-form">
-          <input type="hidden" name="section" value={section}/><input type="hidden" name="student" value={student.id}/>
+          <input type="hidden" name="locale" value={locale}/><input type="hidden" name="section" value={section}/><input type="hidden" name="student" value={student.id}/>
           <input type="hidden" name="classId" value={chosen.id}/><input type="hidden" name="month" value={month}/>
           <input type="hidden" name="revision" value={student.report?.revision || 0}/>
           <div className="progress-fields">
