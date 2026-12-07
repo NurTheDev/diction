@@ -7,11 +7,12 @@
   font: inherit;
 }
 .admin-sidebar {
-  width: 280px;
+  width: var(--admin-rail-w, 264px);
   background: #fff;
   border-color: #d9deee;
   padding: 16px 12px;
   max-height: 100vh;
+  max-height: 100dvh;
   position: sticky;
   top: 0;
   overflow-y: auto;

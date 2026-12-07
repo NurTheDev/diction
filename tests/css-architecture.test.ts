@@ -13,7 +13,7 @@
  * Run: npx tsx tests/css-architecture.test.ts (wired into `test:unit:core`)
  */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 
 const ENTRY = 'src/app/globals.css';
@@ -84,7 +84,20 @@ assert.ok(
   'admin foundations still precede later dashboard layers',
 );
 
+/* Components must not side-import their own .css files: Turbopack orders component CSS by import
+   discovery, which silently re-introduces cascade races against the manifest. Only layout.tsx loads globals.css. */
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+const sideImports = walk('src')
+  .filter((f) => /\.(tsx?|jsx?)$/.test(f) && f !== 'src/app/[locale]/layout.tsx')
+  .filter((f) => /import\s+['"][^'"]+\.css['"]/.test(readFileSync(f, 'utf8')));
+assert.deepEqual(sideImports, [], 'only src/app/[locale]/layout.tsx imports CSS; all partials go through globals.css');
+
 console.log(
   `CSS architecture: globals.css is a ${lines.length}-line manifest over ${ordered.length - 1} balanced domain partials, ` +
-    'each imported once, root-absolute asset URLs intact, cascade anchors in order.',
+    'each imported once, single CSS entry (layout.tsx), root-absolute asset URLs intact, cascade anchors in order.',
 );

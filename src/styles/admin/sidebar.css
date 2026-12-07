@@ -668,3 +668,431 @@
     transform: none;
   }
 }
+
+/* ==========================================================
+   Compact desktop shell, one-screen groups & icon-only rail
+   Width is owned by --admin-rail-w on .admin-shell so the aside
+   and the workspace column never drift apart.
+   ========================================================== */
+.admin-shell {
+  --admin-rail-w: 264px;
+  --admin-rail-collapsed-w: 76px;
+}
+.sbx-rail-search-btn,
+.sbx-rail-footer {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .admin-shell[data-rail="collapsed"] {
+    --admin-rail-w: var(--admin-rail-collapsed-w);
+  }
+
+  /* Sticky frame: brand, search and footer stay put; only the nav scrolls. */
+  .admin-sidebar.sbx {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 10px 10px 8px;
+    overflow: hidden;
+    transition: width 0.2s ease;
+  }
+  .sbx.sbx .admin-brand {
+    flex: none;
+    gap: 6px;
+    padding: 2px 2px 10px;
+  }
+  .sbx.sbx .sbx-brand-link {
+    flex: 1;
+    min-width: 0;
+  }
+  .sbx.sbx .sbx-brand-link img {
+    width: 38px;
+    height: 38px;
+    padding: 3px;
+  }
+  .sbx.sbx .sbx-brand-text strong {
+    font-size: 0.92rem;
+    line-height: 1.25;
+  }
+  .sbx.sbx .sbx-brand-text small {
+    font-size: 0.73rem;
+  }
+
+  .sbx.sbx .admin-menu-search {
+    flex: none;
+    height: 38px;
+    min-height: 38px;
+    margin: 10px 0 6px;
+    border-radius: 10px;
+  }
+  .sbx.sbx .admin-menu-search input {
+    min-height: 36px;
+    font-size: 0.88rem;
+  }
+  .sbx.sbx .admin-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 8px;
+    scrollbar-width: thin;
+  }
+
+  /* Group headers carry an icon so sections are scannable at a glance. */
+  .sbx.sbx .admin-nav-group + .admin-nav-group {
+    margin-top: 2px;
+  }
+  .sbx.sbx .admin-group-toggle {
+    min-height: 36px;
+    margin-top: 2px;
+    padding: 4px 8px;
+    gap: 8px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+  }
+  .sbx.sbx .admin-group-toggle[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--sbx-primary) 5%, #fff);
+    color: var(--sbx-ink);
+  }
+  .sbx.sbx .sbx-gicon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--sbx-primary) 8%, #fff);
+    color: var(--sbx-primary);
+  }
+  .sbx.sbx .admin-nav-group[data-active] .sbx-gicon {
+    background: color-mix(in srgb, var(--sbx-primary) 15%, #fff);
+  }
+
+  /* An open section scrolls inside its own bounded pane so all five section
+     headers stay on screen even when a section holds twenty doors. */
+  .sbx.sbx .sbx-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: clamp(150px, calc(100dvh - 410px), 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 4px;
+    scrollbar-width: thin;
+    border-bottom: 1px dashed color-mix(in srgb, var(--sbx-primary) 12%, #fff);
+  }
+  .sbx.sbx .sbx-group-body[data-searching="true"],
+  .sbx.sbx .sbx-flyout .sbx-group-body {
+    max-height: none;
+    overflow: visible;
+    border-bottom: 0;
+  }
+
+  .sbx.sbx .sbx-link,
+  .sbx.sbx .admin-exams > summary {
+    min-height: 36px;
+    padding-block: 3px;
+    gap: 10px;
+    border-radius: 10px;
+  }
+  .sbx.sbx .sbx-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .sbx.sbx .sbx-text > span,
+  .sbx.sbx .sbx-summary-text {
+    font-size: 0.875rem;
+  }
+  .sbx.sbx .sbx-text small {
+    font-size: 0.73rem;
+    line-height: 1.25;
+  }
+  .sbx.sbx .sbx-link.selected::before {
+    inset-block: 6px;
+    inset-inline-start: -12px;
+  }
+  .sbx.sbx .admin-exams .sbx-row {
+    margin-inline-start: 12px;
+    padding-inline-start: 6px;
+  }
+
+  /* Pinned doors become a compact icon dock instead of pushing groups down. */
+  .sbx.sbx .sbx-pinned {
+    flex: none;
+    margin-bottom: 4px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .sbx.sbx .sbx-pin-head {
+    padding: 0 4px 4px;
+    font-size: 0.76rem;
+  }
+  .sbx.sbx .sbx-pin-list {
+    display: none;
+  }
+  .sbx.sbx .sbx-pin-dock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .sbx.sbx .sbx-dock-link {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--sbx-muted);
+  }
+  .sbx.sbx .sbx-dock-link:hover {
+    color: var(--sbx-primary);
+    border-color: color-mix(in srgb, var(--sbx-primary) 22%, #fff);
+  }
+  .sbx.sbx .sbx-dock-link.selected {
+    background: color-mix(in srgb, var(--sbx-primary) 12%, #fff);
+    color: var(--sbx-primary);
+  }
+  .sbx.sbx .sbx-dock-dot {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sbx-action);
+  }
+
+  /* Collapse / expand footer (also reachable with the [ key). */
+  .sbx.sbx .sbx-rail-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--sbx-border);
+  }
+  .sbx.sbx .sbx-rail-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--sbx-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sbx.sbx .sbx-rail-toggle:hover {
+    background: color-mix(in srgb, var(--sbx-primary) 7%, #fff);
+    color: var(--sbx-primary);
+  }
+  .sbx.sbx .sbx-rail-toggle .sbx-kbd {
+    margin-inline-start: auto;
+  }
+  .sbx.sbx .sbx-rail-toggle:focus-visible,
+  .sbx.sbx .sbx-rail-search-btn:focus-visible,
+  .sbx.sbx .sbx-dock-link:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--sbx-primary) 45%, transparent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Icon-only rail ---------- */
+  .admin-shell[data-rail="collapsed"] .admin-sidebar.sbx {
+    padding: 10px 8px 8px;
+    overflow: visible;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-brand {
+    justify-content: center;
+    padding: 2px 0 10px;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-brand-link {
+    flex: none;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-brand-text,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-menu-search,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-pin-head,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-chev,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-toggle .sbx-rail-toggle-text,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-toggle .sbx-kbd {
+    display: none;
+  }
+  /* Keep the section name in the accessibility tree and innerText without taking width. */
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-glabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-search-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 38px;
+    margin: 10px auto 6px;
+    padding: 0;
+    border: 1px solid var(--sbx-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--sbx-primary);
+    cursor: pointer;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-search-btn:hover {
+    background: color-mix(in srgb, var(--sbx-primary) 8%, #fff);
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav {
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px 0 8px;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group {
+    position: relative;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-group-toggle {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    min-height: 40px;
+    margin: 2px auto;
+    padding: 0;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-gicon {
+    width: 30px;
+    height: 30px;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-group-toggle[aria-expanded="true"],
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group[data-active] .admin-group-toggle {
+    background: color-mix(in srgb, var(--sbx-primary) 12%, #fff);
+    color: var(--sbx-primary);
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-gdot {
+    position: absolute;
+    top: 4px;
+    inset-inline-end: 4px;
+    width: 6px;
+    height: 6px;
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-gcount {
+    position: absolute;
+    top: -2px;
+    inset-inline-end: -4px;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 0.64rem;
+    line-height: 1.5;
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-pinned {
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-pin-dock {
+    flex-direction: column;
+    align-items: center;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-footer {
+    justify-content: center;
+  }
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-toggle {
+    justify-content: center;
+    width: 42px;
+    min-height: 36px;
+    padding: 0;
+  }
+
+  /* Flyout opened from a rail section icon. Fixed positioning escapes the rail
+     without needing a portal, and Escape / outside click close it. */
+  .sbx.sbx .sbx-flyout {
+    position: fixed;
+    z-index: 70;
+    width: 268px;
+    max-height: min(76dvh, 560px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--sbx-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 20px 48px -16px rgba(26, 29, 58, 0.32);
+    animation: sbx-flyout-in 0.16s ease-out;
+  }
+  .sbx.sbx .sbx-flyout-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--sbx-border);
+    color: var(--sbx-ink);
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+  .sbx.sbx .sbx-flyout-head small {
+    margin-inline-start: auto;
+    color: var(--sbx-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .sbx.sbx .sbx-flyout .sbx-link.selected::before {
+    inset-inline-start: -8px;
+  }
+}
+
+@keyframes sbx-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  /* The phone drawer always opens full-width with 44px targets, whatever the desk chose. */
+  .sbx.sbx .sbx-pin-dock {
+    display: none;
+  }
+  .sbx.sbx .sbx-gicon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--sbx-primary) 8%, #fff);
+    color: var(--sbx-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar.sbx {
+    transition: none !important;
+  }
+  .sbx.sbx .sbx-flyout {
+    animation: none !important;
+  }
+}

@@ -19,9 +19,9 @@ const read=(path:string):string=>fs.readFileSync(path,'utf8');
 //    `proxy.ts`, and there is deliberately no `middleware.ts` beside it.
 assert.ok(!fs.existsSync('src/middleware.ts'),'Next 16 routing lives in src/proxy.ts, not middleware.ts');
 const proxy=read('src/proxy.ts');
-const matcher=proxy.match(/export const config=\{matcher:\[(.*?)\]\}/s);
+const matcher=proxy.match(/export const config\s*=\s*\{\s*matcher:\s*\[(.*?)\]\s*\}/s);
 assert.ok(matcher,'src/proxy.ts publishes a matcher');
-const patterns=(matcher![1].match(/'((?:[^'\\]|\\.)*)'/g)||[]).map(p=>p.slice(1,-1));
+const patterns=[...(matcher![1].matchAll(/(['"])((?:[^'\\]|\\.)*)\1/g))].map(m=>m[2]);
 assert.ok(patterns.some(p=>p.includes('(?!api')),'the matcher excludes /api/*, so cron is never locale-redirected');
 assert.ok(patterns.some(p=>p.includes('_next')),'the matcher excludes the build assets');
 assert.ok(patterns.some(p=>p.includes('\\.')),'the matcher excludes file names, so the sitemap and manifest survive');

@@ -1,33 +1,50 @@
 "use client";
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatNumber, type Digits } from "@/lib/admin/format";
-import "@/sidebar.css";
 import {
+  ChartColumn,
   ChevronDown,
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
+  Megaphone,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
+  Settings,
   Star,
+  Users,
   X,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { navGroups, permitted } from "./nav-items";
+import { activeGroupState, flyoutTop, nextGroupState } from "./sidebar-state";
 
 /* O1 · the exam fold, by item key. One list here, so a screen joins the exam subject in one place. */
 const EXAM_FOLD = ["centerExams", "modelTests", "practice"];
 
 const GROUPS_STORE = "diction-admin-nav-groups";
 const PINS_STORE = "diction-admin-nav-pins";
+const RAIL_STORE = "diction-admin-rail";
 const MAX_PINS = 8;
 /* A very short menu (a content editor has two screens) does not need a pinned shelf. */
 const PIN_MIN_ITEMS = 9;
+
+/* Section icons are presentation only; grouping and permissions stay in nav-items.ts. */
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  daily: Zap,
+  students: Users,
+  communication: Megaphone,
+  reports: ChartColumn,
+  settings: Settings,
+};
 
 type NavItem = readonly [href: string, key: string, Icon: LucideIcon];
 /* The menu as plain data. Grouping and permission still live in nav-items.ts — this only reads them. */
@@ -37,6 +54,10 @@ const groupsData: { key: string; items: readonly NavItem[] }[] = navGroups.map(
 const allItems = groupsData.flatMap((g) =>
   g.items.map(([href, key, Icon]) => ({ href, key, Icon })),
 );
+
+const isTypingTarget = (el: HTMLElement | null) =>
+  !!el &&
+  (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 /** Highlights the part of a label the visitor typed. */
 function Mark({ text, q }: { text: string; q: string }) {
@@ -89,13 +110,26 @@ export function Sidebar({
         ]),
       ),
     ),
-    [mobile, setMobile] = useState(false);
+    [mobile, setMobile] = useState(false),
+    [rail, setRail] = useState(false),
+    [flyout, setFlyout] = useState<{ key: string; top: number } | null>(null);
   const drawer = useRef<HTMLElement>(null),
     menuButton = useRef<HTMLButtonElement>(null),
     searchBox = useRef<HTMLInputElement>(null),
-    navRef = useRef<HTMLElement>(null);
+    navRef = useRef<HTMLElement>(null),
+    groupButtons = useRef<Record<string, HTMLButtonElement | null>>({}),
+    flyoutRef = useRef<HTMLDivElement>(null);
 
-  /* Remembered group state and pins, read after mount so the server and first client render match. */
+  const railActive = rail && !mobile;
+
+  const persistRail = useCallback((next: boolean) => {
+    setRail(next);
+    try {
+      localStorage.setItem(RAIL_STORE, next ? "1" : "0");
+    } catch {}
+  }, []);
+
+  /* Remembered group state, pins and rail width, read after mount so the server and first client render match. */
   useEffect(() => {
     try {
       setCollapsed((v) => ({
@@ -115,9 +149,27 @@ export function Sidebar({
             .slice(0, MAX_PINS),
         );
     } catch {}
+    try {
+      const savedRail = localStorage.getItem(RAIL_STORE);
+      if (savedRail === "1") setRail(true);
+      else if (savedRail === "0") setRail(false);
+      else
+        setRail(
+          window.matchMedia("(min-width: 761px) and (max-width: 1180px)")
+            .matches,
+        );
+    } catch {}
   }, []);
 
-  /* Open the group that holds the page you are on. */
+  /* The shell column follows the rail so the workspace never overlaps the aside. */
+  useEffect(() => {
+    const shell = drawer.current?.closest(".admin-shell");
+    if (!shell) return;
+    if (railActive) shell.setAttribute("data-rail", "collapsed");
+    else shell.removeAttribute("data-rail");
+  }, [railActive]);
+
+  /* Accordion: open the group that holds the page you are on, fold the rest so every section stays on screen. */
   useEffect(() => {
     const currentKind = params.get("kind") || "blog";
     const group = groupsData.find((g) =>
@@ -131,15 +183,21 @@ export function Sidebar({
         );
       }),
     );
-    if (group)
-      setCollapsed((v) => (v[group.key] ? { ...v, [group.key]: false } : v));
+    if (group) {
+      const keys = groupsData.map((g) => g.key);
+      const next = activeGroupState(keys, group.key);
+      setCollapsed((v) =>
+        keys.every((k) => v[k] === next[k]) ? v : next,
+      );
+    }
+    setFlyout(null);
   }, [pathname, params, staffRole]);
 
   /* Bring the current page into view in a long menu — on arrival, on navigation, and when the drawer opens. */
   useEffect(() => {
     const id = window.setTimeout(() => {
       drawer.current
-        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.querySelector<HTMLElement>('.admin-nav [aria-current="page"]')
         ?.scrollIntoView({ block: "nearest" });
     }, 80);
     return () => window.clearTimeout(id);
@@ -153,27 +211,63 @@ export function Sidebar({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  /* "/" jumps to the menu search from anywhere on a desktop screen. */
+  useEffect(() => {
+    if (!railActive) setFlyout(null);
+  }, [railActive]);
+
+  /* Desktop shortcuts: "/" jumps to menu search (opening the rail first if needed); "[" folds or opens the rail. */
   useEffect(() => {
     if (mobile) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (
-        el &&
-        (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
-      )
-        return;
-      e.preventDefault();
-      searchBox.current?.focus();
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target as HTMLElement | null)) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        if (railActive) {
+          persistRail(false);
+          requestAnimationFrame(() => searchBox.current?.focus());
+        } else searchBox.current?.focus();
+      } else if (e.key === "[") {
+        e.preventDefault();
+        persistRail(!railActive);
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [mobile]);
+  }, [mobile, railActive, persistRail]);
+
+  /* Close an open rail flyout on outside click, Escape, or window resize. */
+  useEffect(() => {
+    if (!flyout) return;
+    const down = (e: PointerEvent) => {
+      const node = e.target as Node;
+      if (flyoutRef.current?.contains(node)) return;
+      if (groupButtons.current[flyout.key]?.contains(node)) return;
+      setFlyout(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setFlyout(null);
+        groupButtons.current[flyout.key]?.focus();
+      }
+    };
+    const resize = () => setFlyout(null);
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("resize", resize);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", esc);
+      window.removeEventListener("resize", resize);
+    };
+  }, [flyout]);
 
   useEffect(() => {
     if (!open) return;
-    drawer.current?.querySelector<HTMLElement>("button")?.focus();
+    drawer.current
+      ?.querySelector<HTMLElement>("button.admin-drawer-close")
+      ?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
@@ -182,9 +276,9 @@ export function Sidebar({
       if (e.key === "Tab" && drawer.current) {
         const nodes = Array.from(
           drawer.current.querySelectorAll<HTMLElement>(
-            "a[href],button:not([disabled]),input:not([disabled])",
+            "a[href],button:not([disabled]),input:not([disabled]),summary",
           ),
-        );
+        ).filter((el) => el.getClientRects().length > 0);
         if (!nodes.length) return;
         const first = nodes[0],
           last = nodes[nodes.length - 1];
@@ -203,12 +297,40 @@ export function Sidebar({
 
   function toggle(key: string) {
     setCollapsed((v) => {
-      const next = { ...v, [key]: !v[key] };
+      /* Opening one section folds the others: all five headers stay inside one screen height. */
+      const next = nextGroupState(
+        groupsData.map((g) => g.key),
+        v,
+        key,
+      );
       try {
         localStorage.setItem(GROUPS_STORE, JSON.stringify(next));
       } catch {}
       return next;
     });
+  }
+
+  function openFlyoutFor(key: string, focusFirst = false) {
+    if (flyout?.key === key) {
+      setFlyout(null);
+      return;
+    }
+    const btn = groupButtons.current[key];
+    if (!btn) return;
+    const top = flyoutTop(
+      btn.getBoundingClientRect().top,
+      window.innerHeight,
+    );
+    setFlyout({ key, top });
+    if (focusFirst)
+      requestAnimationFrame(() =>
+        flyoutRef.current?.querySelector<HTMLElement>("a.sbx-link")?.focus(),
+      );
+  }
+
+  function expandAndSearch() {
+    persistRail(false);
+    requestAnimationFrame(() => searchBox.current?.focus());
   }
 
   function togglePin(key: string) {
@@ -221,13 +343,13 @@ export function Sidebar({
     } catch {}
   }
 
-  /* Every menu entry the arrow keys may land on that is actually on screen. */
+  /* Every menu entry the arrow keys may land on that is actually on screen (getClientRects also sees fixed flyouts). */
   const focusables = () =>
     Array.from(
       navRef.current?.querySelectorAll<HTMLElement>(
-        "a.sbx-link, button.admin-group-toggle, summary",
+        "a.sbx-link, a.sbx-dock-link, button.admin-group-toggle, summary",
       ) ?? [],
-    ).filter((el) => el.offsetParent !== null);
+    ).filter((el) => el.getClientRects().length > 0);
 
   function onSearchKey(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
@@ -245,6 +367,17 @@ export function Sidebar({
   }
 
   function onNavKey(e: React.KeyboardEvent) {
+    const target = e.target as HTMLElement;
+    if (
+      e.key === "ArrowRight" &&
+      railActive &&
+      target.matches("button.admin-group-toggle")
+    ) {
+      e.preventDefault();
+      const key = target.dataset.group;
+      if (key) openFlyoutFor(key, true);
+      return;
+    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const list = focusables();
     const i = list.indexOf(document.activeElement as HTMLElement);
@@ -333,6 +466,12 @@ export function Sidebar({
         ? "/admin/practice-tests"
         : "/admin";
 
+  const leaveMenu = () => {
+    setOpen(false);
+    setFlyout(null);
+    if (search) setSearch("");
+  };
+
   /** One row: the link, and beside it the star that pins it. */
   function row(
     href: string,
@@ -353,14 +492,11 @@ export function Sidebar({
           href={
             preview && key === "achievements" ? "/achievement-preview" : href
           }
-          onClick={() => {
-            setOpen(false);
-            if (search) setSearch("");
-          }}
+          onClick={leaveMenu}
           className={`sbx-link ${isActive ? "selected" : ""}`}
           aria-current={isActive ? "page" : undefined}>
           <span className="sbx-ico">
-            <Icon size={19} aria-hidden="true" />
+            <Icon size={18} aria-hidden="true" />
           </span>
           <span className="sbx-text">
             <span>
@@ -385,6 +521,39 @@ export function Sidebar({
             onClick={() => togglePin(key)}>
             <Star size={15} aria-hidden="true" />
           </button>
+        )}
+      </div>
+    );
+  }
+
+  /** Shared by the expanded group pane and the rail flyout so the exam fold is declared once. */
+  function renderGroupItems(g: (typeof groups)[number]) {
+    return (
+      <div className="sbx-group-body" data-searching={searching || undefined}>
+        {g.items
+          .filter(([, key]) => !EXAM_FOLD.includes(key))
+          .map(([href, key, Icon]) => row(href, key, Icon))}
+        {g.items.some(([, key]) => EXAM_FOLD.includes(key)) && (
+          <details
+            className="admin-exams"
+            open={
+              searching ||
+              g.items.some(
+                ([href, key]) => EXAM_FOLD.includes(key) && active(href),
+              ) ||
+              undefined
+            }>
+            <summary>
+              <span className="sbx-ico">
+                <GraduationCap size={18} aria-hidden="true" />
+              </span>
+              <span className="sbx-summary-text">{t("exams")}</span>
+              <ChevronDown className="sbx-chev" size={15} aria-hidden="true" />
+            </summary>
+            {g.items
+              .filter(([, key]) => EXAM_FOLD.includes(key))
+              .map(([href, key, Icon]) => row(href, key, Icon, { detail: true }))}
+          </details>
         )}
       </div>
     );
@@ -422,7 +591,10 @@ export function Sidebar({
         className={`admin-sidebar sbx ${open ? "open" : ""}`}
         aria-label={t("menu")}>
         <div className="admin-brand">
-          <Link href={home} className="sbx-brand-link">
+          <Link
+            href={home}
+            className="sbx-brand-link"
+            title={railActive ? t("brand") : undefined}>
             <Image src="/brand/logo.png" alt="Diction" width={53} height={42} />
             <span className="sbx-brand-text">
               <strong>{t("brand")}</strong>
@@ -437,8 +609,17 @@ export function Sidebar({
             <X size={22} />
           </button>
         </div>
-        <label className="admin-menu-search sbx-search">
+        <button
+          type="button"
+          className="sbx-rail-search-btn"
+          onClick={expandAndSearch}
+          aria-label={t("search")}
+          title={`${t("search")} (/)`}
+          tabIndex={railActive ? 0 : -1}>
           <Search size={18} aria-hidden="true" />
+        </button>
+        <label className="admin-menu-search sbx-search">
+          <Search size={17} aria-hidden="true" />
           <input
             ref={searchBox}
             type="search"
@@ -449,6 +630,7 @@ export function Sidebar({
             aria-label={t("search")}
             aria-keyshortcuts="/"
             autoComplete="off"
+            tabIndex={railActive ? -1 : 0}
           />
           {search ? (
             <button
@@ -473,35 +655,77 @@ export function Sidebar({
           className="admin-nav"
           aria-label={t("menu")}
           onKeyDown={onNavKey}>
-          {showPins && (
+          {showPins && pinnedItems.length > 0 && (
             <div className="sbx-pinned">
-              <div className="sbx-pin-head">
-                <Star size={14} aria-hidden="true" />
+              <div className="sbx-pin-head" title={t("pinHint")}>
+                <Star size={13} aria-hidden="true" />
                 <span>{t("pinned")}</span>
               </div>
-              {pinnedItems.length ? (
-                pinnedItems.map(({ href, key, Icon }) =>
+              <div className="sbx-pin-dock">
+                {pinnedItems.map(({ href, key, Icon }) => {
+                  const isActive = active(href);
+                  const label = t(`items.${key}`);
+                  return (
+                    <Link
+                      key={`dock-${key}`}
+                      href={
+                        preview && key === "achievements"
+                          ? "/achievement-preview"
+                          : href
+                      }
+                      onClick={leaveMenu}
+                      className={`sbx-dock-link ${isActive ? "selected" : ""}`}
+                      aria-current={isActive ? "page" : undefined}
+                      aria-label={label}
+                      title={label}>
+                      <Icon size={16} aria-hidden="true" />
+                      {(counts?.[key] ?? 0) > 0 && (
+                        <span className="sbx-dock-dot" aria-hidden="true" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="sbx-pin-list">
+                {pinnedItems.map(({ href, key, Icon }) =>
                   row(href, key, Icon, { prefix: "pin-" }),
-                )
-              ) : (
-                <p className="sbx-pin-hint">{t("pinHint")}</p>
-              )}
+                )}
+              </div>
             </div>
           )}
           {groups.length ? (
             groups.map((g) => {
-              const isOpen = searching || !collapsed[g.key];
+              const GroupIcon = GROUP_ICONS[g.key] ?? LayoutDashboard;
+              const groupTitle = t(`groups.${g.key}`);
+              const isOpen = railActive
+                ? flyout?.key === g.key
+                : searching || !collapsed[g.key];
               return (
                 <div
                   key={g.key}
                   className="admin-nav-group"
                   data-active={g.hasActive || undefined}>
                   <button
+                    ref={(el) => {
+                      groupButtons.current[g.key] = el;
+                    }}
                     type="button"
                     className="admin-group-toggle"
+                    data-group={g.key}
                     aria-expanded={isOpen}
-                    onClick={() => toggle(g.key)}>
-                    <span className="sbx-glabel">{t(`groups.${g.key}`)}</span>
+                    aria-controls={
+                      railActive && isOpen ? `sbx-flyout-${g.key}` : undefined
+                    }
+                    title={railActive ? groupTitle : undefined}
+                    onClick={(e) => {
+                      if (railActive)
+                        openFlyoutFor(g.key, e.detail === 0);
+                      else toggle(g.key);
+                    }}>
+                    <span className="sbx-gicon" aria-hidden="true">
+                      <GroupIcon size={16} />
+                    </span>
+                    <span className="sbx-glabel">{groupTitle}</span>
                     {!isOpen && g.hasActive && (
                       <span className="sbx-gdot" aria-hidden="true" />
                     )}
@@ -513,48 +737,37 @@ export function Sidebar({
                     )}
                     <ChevronDown
                       className="sbx-chev"
-                      size={16}
+                      size={15}
                       aria-hidden="true"
                     />
                   </button>
-                  {isOpen && (
-                    <>
-                      {g.items
-                        .filter(([, key]) => !EXAM_FOLD.includes(key))
-                        .map(([href, key, Icon]) => row(href, key, Icon))}
-                      {g.items.some(([, key]) => EXAM_FOLD.includes(key)) && (
-                        <details
-                          className="admin-exams"
-                          open={
-                            searching ||
-                            g.items.some(
-                              ([href, key]) =>
-                                EXAM_FOLD.includes(key) && active(href),
-                            ) ||
-                            undefined
-                          }>
-                          <summary>
-                            <span className="sbx-ico">
-                              <GraduationCap size={19} aria-hidden="true" />
-                            </span>
-                            <span className="sbx-summary-text">
-                              {t("exams")}
-                            </span>
-                            <ChevronDown
-                              className="sbx-chev"
-                              size={16}
-                              aria-hidden="true"
-                            />
-                          </summary>
-                          {g.items
-                            .filter(([, key]) => EXAM_FOLD.includes(key))
-                            .map(([href, key, Icon]) =>
-                              row(href, key, Icon, { detail: true }),
-                            )}
-                        </details>
-                      )}
-                    </>
-                  )}
+                  {isOpen &&
+                    (railActive && flyout ? (
+                      <div
+                        ref={flyoutRef}
+                        id={`sbx-flyout-${g.key}`}
+                        className="sbx-flyout"
+                        role="region"
+                        aria-label={groupTitle}
+                        style={{
+                          top: flyout.top,
+                          insetInlineStart:
+                            "calc(var(--admin-rail-collapsed-w, 76px) + 4px)",
+                        }}>
+                        <div className="sbx-flyout-head">
+                          <GroupIcon size={16} aria-hidden="true" />
+                          <span>{groupTitle}</span>
+                          <small>
+                            {t("sectionItems", {
+                              count: formatNumber(g.items.length, digits),
+                            })}
+                          </small>
+                        </div>
+                        {renderGroupItems(g)}
+                      </div>
+                    ) : (
+                      renderGroupItems(g)
+                    ))}
                 </div>
               );
             })
@@ -573,6 +786,25 @@ export function Sidebar({
             </div>
           )}
         </nav>
+        <div className="sbx-rail-footer">
+          <button
+            type="button"
+            className="sbx-rail-toggle"
+            onClick={() => persistRail(!railActive)}
+            aria-label={railActive ? t("expandSidebar") : t("collapseSidebar")}
+            aria-keyshortcuts="["
+            title={`${railActive ? t("expandSidebar") : t("collapseSidebar")} ([)`}>
+            {railActive ? (
+              <PanelLeftOpen size={17} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={17} aria-hidden="true" />
+            )}
+            <span className="sbx-rail-toggle-text">{t("collapseSidebar")}</span>
+            <kbd className="sbx-kbd" aria-hidden="true">
+              [
+            </kbd>
+          </button>
+        </div>
       </aside>
       <nav className="admin-bottom-nav sbx-bottom" aria-label={t("menu")}>
         <Link

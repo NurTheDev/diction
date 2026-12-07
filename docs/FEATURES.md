@@ -217,3 +217,10 @@ portal-account form was needed before a student could sign in, and the two recor
   mapping, schema compatibility, and transaction/auth source invariants.
 - `npm run test:student:account:db` — disposable replica set: partial unique indexes, transaction
   rollback on account failure, sibling isolation on a shared phone, and sign-in lookup shapes.
+
+## Stylesheet architecture & compact admin sidebar
+
+- **Ordered manifest.** `src/app/globals.css` only lists `@import`s over `src/styles/{tokens,base,public,admin,portals,achievements}`. Edit rules inside the matching domain partial and append new layers at the bottom of the manifest; never paste rules back into `globals.css` or import `.css` from a component (`npm run test:css` enforces both, plus balanced braces, root-absolute asset URLs, and cascade anchors).
+- **Compact desktop sidebar (≥ 761px).** `--admin-rail-w` on `.admin-shell` sets both the aside width (264px expanded, 76px collapsed) and the workspace column. Brand, search and the rail toggle stay fixed while `.admin-nav` scrolls; opening one section folds the others (accordion, remembered on route change to the active section), and an open section scrolls inside `.sbx-group-body` (`clamp(150px, 100dvh - 410px, 440px)`) so all five section headers stay visible on one screen.
+- **Icon-only rail.** Toggled by the footer button or `[` (outside form fields), stored in `localStorage` under `diction-admin-rail`, defaulting to collapsed on 761–1180px windows when no choice is saved. In rail mode, `/` or the search icon expands and focuses search; clicking a section icon (or pressing Enter / Space / ArrowRight) opens a flyout beside the rail with that section's doors, closed by Escape, outside click, navigation, or resize.
+- **Pinned dock & phones.** Starred doors (up to 8) render as a compact icon dock on desktop only once at least one door is pinned, and as full rows in the phone drawer. Phones (≤ 760px) always open the full-width drawer with ≥ 44px targets regardless of the desktop rail choice.
