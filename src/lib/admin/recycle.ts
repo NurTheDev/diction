@@ -10,7 +10,7 @@
  * Authorization is NOT decided here: callers must hold requireAdmin() for delete/purge and
  * requireArchiver() for archive-style writes. This file only moves data and writes the audit row.
  */
-import type {Model, Types} from 'mongoose';
+import {Types,type Model} from 'mongoose';
 import {formatNumber,type Digits} from './format';
 import bnMessages from '@/messages/bn.json';
 import enMessages from '@/messages/en.json';
@@ -253,8 +253,18 @@ export async function softDelete(kind:RecycleKind,id:string,actor:string,now:Dat
   if(blocking.length)return {status:'blocked',refs:blocking,message:blockedMessage(blocking,language),...blockedMessagePair(blocking)};
   const purgeAt=purgeAtFor(now);
   const doc=await def.model().findById(id).lean<AnyDoc>();
-  const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{deletedAt:now,deletedBy:actor,purgeAt}});
-  if(!updated.matchedCount)return {status:'missing'};
+  // Achievement records forbid query updates: their consent and draft lifecycle must pass
+  // document validation. Recycle them by saving a validated document instead of bypassing
+  // the model's write guard. All other registry types retain the generic atomic update.
+  if(kind==='achievementRecord'){
+    const record=await AchievementRecord.findById(id).select('+photo +png +draftConsentReference +consent.evidenceReference +consentHistory');
+    if(!record)return {status:'missing'};
+    record.set({deletedAt:now,deletedBy:new Types.ObjectId(actor),purgeAt});
+    await record.save();
+  }else{
+    const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{deletedAt:now,deletedBy:actor,purgeAt}});
+    if(!updated.matchedCount)return {status:'missing'};
+  }
   await audit(actor,`recycle.delete:${kind}`,id);
   revalidateKind(kind,doc);
   return {status:'ok',purgeAt,name:def.nameOf(doc||({} as AnyDoc))};
@@ -264,8 +274,18 @@ export type RestoreResult={status:'ok'}|{status:'missing'}|{status:'not-in-bin'}
 
 export async function restoreRecord(kind:RecycleKind,id:string,actor:string):Promise<RestoreResult>{
   const def=kindDef(kind);
-  const updated=await def.model().updateOne({_id:id,...binFilter},{$set:{deletedAt:null,deletedBy:null,purgeAt:null}});
-  if(!updated.matchedCount){
+  if(kind==='achievementRecord'){
+    const record=await AchievementRecord.findOne({_id:id,...binFilter}).select('+photo +png +draftConsentReference +consent.evidenceReference +consentHistory');
+    if(record){
+      record.set({deletedAt:null,deletedBy:null,purgeAt:null});
+      await record.save();
+      await audit(actor,`recycle.restore:${kind}`,id);
+      revalidateKind(kind,await def.model().findById(id).lean<AnyDoc>());
+      return {status:'ok'};
+    }
+  }
+  const updated=kind==='achievementRecord'?null:await def.model().updateOne({_id:id,...binFilter},{$set:{deletedAt:null,deletedBy:null,purgeAt:null}});
+  if(!updated?.matchedCount){
     const live=await def.model().exists({_id:id,...liveFilter});
     return live?{status:'not-in-bin'}:{status:'missing'};
   }
