@@ -25,6 +25,7 @@ export const dynamic='force-dynamic';
  */
 export default async function Exams({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;type?:string;status?:string;classId?:string;new?:string}>}){
   const t=await getTranslations('exams');
+  const routine=await getTranslations('examRoutine');
   const scope=await getExamScope();
   if(!scope)notFound();
   const {locale}=await params;
@@ -66,7 +67,8 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         {' · '}</>}
         {/* Group 3: the month's one sheet, beside the exams it is built from — the owner should not have
             to know which screen the ranking lives on. */}
-        <Link className="text-link" href="/admin/center-exams/marksheet" data-link-marksheet>{t('list.marksheetLink')}</Link></p>
+        <Link className="text-link" href="/admin/center-exams/marksheet" data-link-marksheet>{t('list.marksheetLink')}</Link>
+        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link></p>
     </div>{scope.manage&&<Link href="/admin/center-exams?new=1" className="button button-navy" data-exam-new>+ {t('list.new')}</Link>}</div>
     {scope.manage&&query.new==='1'&&<><div className="admin-heading"><div><h1>{t('list.createHeading')}</h1></div>
       <Link href="/admin/center-exams" className="admin-mini-button">{t('list.back')}</Link></div>

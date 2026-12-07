@@ -10,11 +10,11 @@ import {PrintProgressButton} from '@/components/progress/print-button';
 
 const shiftKey=(shift:string)=>['morning','day','evening','general'].includes(shift)?shift:null;
 type Entry={id:string;date:string;subject:string;syllabus:string;fullMarks:number;passMarks:number;examId:string;revision:number;historyCount:number};
-export async function ExamRoutineSheet({entries,month,shift,className,locale,digits}:{entries:Entry[];month:string;shift:string;className:string;locale:string;digits:'bn'|'en'}){
+export async function ExamRoutineSheet({entries,month,shift,className,locale,digits}:{entries:Pick<Entry,'date'|'subject'|'syllabus'|'fullMarks'|'passMarks'>[];month:string;shift:string;className:string;locale:string;digits:'bn'|'en'}){
  const t=await getTranslations('examRoutine');const language=locale==='en'?'en':'bn';
  return <section className="exam-routine-sheet" aria-label={t('title')}><header><span>{t('centerName')}</span><h2>{t('sheetTitle')}</h2>
   <p>{className} · {(shiftKey(shift)?t(`shift.${shiftKey(shift)}`):shift)} · {formatMonth(month,digits,language)}</p></header>
-  {entries.length?<table><thead><tr><th>{t('date')}</th><th>{t('subject')}</th><th>{t('syllabus')}</th><th>{t('fullPass')}</th></tr></thead><tbody>{entries.map(row=><tr key={row.id}><td>{formatDate(row.date,digits,language)}</td><td>{row.subject}</td><td className="exam-routine-syllabus">{row.syllabus}</td><td>{formatNumber(row.fullMarks,digits)} / {formatNumber(row.passMarks,digits)}</td></tr>)}</tbody></table>
+  {entries.length?<table><thead><tr><th>{t('date')}</th><th>{t('subject')}</th><th>{t('syllabus')}</th><th>{t('fullPass')}</th></tr></thead><tbody>{entries.map(row=><tr key={`${row.date}:${row.subject}`}><td>{formatDate(row.date,digits,language)}</td><td>{row.subject}</td><td className="exam-routine-syllabus">{row.syllabus}</td><td>{formatNumber(row.fullMarks,digits)} / {formatNumber(row.passMarks,digits)}</td></tr>)}</tbody></table>
     :<p className="exam-routine-empty">{t('empty')}</p>}
   <p className="exam-routine-footnote">{t('checkUpdates')}</p></section>
 }

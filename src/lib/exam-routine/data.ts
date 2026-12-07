@@ -41,7 +41,8 @@ export async function familySchedule(userId:string,role:'student'|'parent',month
   if(!group?.active)return {linked,data:null};
   const shift=assignedShift(group,student.examShift||'');
   return {linked,data:{className:group.name,studentName:student.name,shift,needsShift:!shift,
-    entries:shift?await scheduleFor(String(student.classGroup),shift,month):[]}};
+    entries:shift?(await scheduleFor(String(student.classGroup),shift,month)).map(({date,subject,syllabus,fullMarks,passMarks})=>
+      ({date,subject,syllabus,fullMarks,passMarks})):[]}};
 }
 export async function studentSchedule(userId:string,month:string){
   return (await familySchedule(userId,'student',month)).data;

@@ -2570,7 +2570,8 @@
       "legacyExamResults": "saved result(s) belong to this exam",
       "modelTestAttempts": "saved attempt(s) belong to this test",
       "leadConverted": "lead has already been converted to an admission, a student or a trial booking — deleting it loses that link",
-      "teacherCandidateHired": "Teacher profile(s) were created from this CV — restore it before deleting"
+      "teacherCandidateHired": "Teacher profile(s) were created from this CV — restore it before deleting",
+      "examRoutineInUse": "This exam belongs to a published monthly routine. Remove the routine line first."
     },
     "kindNames": {
       "editorial": "Blog / notice / video",
@@ -5831,7 +5832,9 @@
       "periods": "{count} periods",
       "back": "Back to the portal",
       "print": "Print my schedule"
-    }
+    },
+    "monthlyExamNote": "Weekly exam-day planning has moved to a separate dated schedule. Past weekly exam days remain in your history.",
+    "monthlyExamLink": "Open monthly exam routine"
   },
   "classAdmin": {
     "section": "Classes and batches",

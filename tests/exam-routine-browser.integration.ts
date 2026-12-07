@@ -87,6 +87,29 @@ async function run(){
   assert.equal(await outsiderPage.locator('.exam-routine-syllabus').count(),0,'teacher cannot see another class');
   const staffPage=await login(staff,`/en/admin/students/exam-routine?class=${group._id}&shift=evening&month=${month}`);
   assert.equal(await staffPage.locator('.exam-routine-entry').count(),1,'staff can author a separate shift');
+  await staffPage.locator('.exam-routine-entry input[name=date]').fill(`${month}-11`);
+  await staffPage.locator('.exam-routine-entry input[name=subject]').fill('Geometry');
+  await staffPage.locator('.exam-routine-entry textarea[name=syllabus]').fill('Evening only: shapes');
+  await staffPage.locator('.exam-routine-entry input[name=fullMarks]').fill('50');
+  await staffPage.locator('.exam-routine-entry input[name=passMarks]').fill('20');
+  await staffPage.getByRole('button',{name:'Add to routine'}).click();
+  await staffPage.getByRole('status').getByText('Routine updated').waitFor({timeout:30000});
+  const evening=await CenterExamRoutine.findOne({classGroup:group._id,shift:'evening',month}).lean<{syllabus:string}|null>();
+  assert.equal(evening?.syllabus,'Evening only: shapes');
+  const adminPage=await login(admin,`/en/admin/students/${s2._id}`);
+  await adminPage.locator('.exam-routine-shift-form select[name=shift]').selectOption('evening');
+  await adminPage.getByRole('button',{name:'Save shift'}).click();
+  await adminPage.getByRole('status').getByText('Exam shift saved').waitFor({timeout:30000});
+  await goto(noShift,'/en/dashboard/exam-routine');
+  assert.equal(await noShift.locator('.exam-routine-syllabus').innerText(),'Evening only: shapes',
+    'assigning the shift reveals only that shift’s notice');
+  await goto(childPage,'/en/dashboard/exam-routine');
+  assert.equal(await childPage.locator('.exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2',
+    'the morning child cannot see the evening syllabus');
+  await goto(teacherPage,`/en/teacher/exams/${rows[0].exam}`);
+  assert.equal(await teacherPage.getByText('Example ER-1').count(),1);
+  assert.equal(await teacherPage.getByText('Example ER-2').count(),0,'marks grid is shift-isolated too');
+  await goto(teacherPage,route);
   const managerPage=await login(manager,`/en/admin/students/exam-routine?class=${group._id}&shift=morning&month=${month}`);
   assert.equal(await managerPage.locator('.exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2');
   // A correction is visible to families, without publishing the marks draft.

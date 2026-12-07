@@ -28,6 +28,7 @@ import {
   type RoutineActionState,
 } from "@/actions/routine";
 import { formatDate, formatNumber, type Digits } from "@/lib/admin/format";
+import {Link} from "@/i18n/navigation";
 import type { RoutineClash } from "@/lib/routine/conflicts";
 import type {
   DailyPeriodView,
@@ -513,6 +514,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
   return (
     <>
       <div className="rds">
+        <p className="progress-callout" data-monthly-exam-routine-link>{t("monthlyExamNote")} <Link href="/admin/students/exam-routine" className="text-link">{t("monthlyExamLink")}</Link></p>
         <div className="rds-head" data-daily-badges>
           <h2 className="rds-day" data-daily-day>
             {props.weekdays[sheet.weekday]}

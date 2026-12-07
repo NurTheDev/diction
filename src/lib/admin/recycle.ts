@@ -27,6 +27,7 @@ import {AchievementRecord} from '@/models/AchievementRecord';
 import {PracticeTest} from '@/models/PracticeTest';
 import {PublicSheet} from '@/models/PublicSheet';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
+import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {Admission,ContactMessage,Slot,TrialBooking} from '@/models/Intake';
 import {User} from '@/models/User';
 import {Exam,Result,Student as AcademicStudent} from '@/models/Academic';
@@ -110,8 +111,9 @@ export const recycleRegistry:RecycleKindDef[]=[
    }},
   {kind:'centerExam',labelKey:'kindNames.centerExam',model:()=>CenterExam,nameOf:d=>localized(d,'name'),
    references:async id=>{
-     const results=await CenterExamResult.countDocuments({exam:id});
-     return results?[{count:results,messageKey:'recycleBin.kinds.examResults'}]:[];
+     const [results,routines]=await Promise.all([CenterExamResult.countDocuments({exam:id}),CenterExamRoutine.countDocuments({exam:id})]);
+     return [...(results?[{count:results,messageKey:'recycleBin.kinds.examResults'}]:[]),
+       ...(routines?[{count:routines,messageKey:'recycleBin.kinds.examRoutineInUse'}]:[])];
    }},
   // ── second wave (§E6): the record types that had no destructive control at all ────────────
   {kind:'slot',labelKey:'kindNames.slot',model:()=>Slot,
