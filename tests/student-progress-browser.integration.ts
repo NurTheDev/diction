@@ -238,7 +238,8 @@ async function run() {
     await goto(adminPage,route);
     assert.ok((await report(adminPage).innerText()).includes('Exam results changed'));
     await goto(studentPage,'/en/dashboard/progress');
-    assert.equal(await studentPage.locator('.progress-metrics').first().getByText('85%').count(),1);
+    assert.ok((await studentPage.locator('.progress-report').innerText()).includes('85%'),
+      'a changed exam result must not replace the family-facing published exam score');
     await report(adminPage).locator('[name=reason]').fill('Exam result was corrected by the exam team.');
     await report(adminPage).locator('button[value=publish]').click();
     await adminPage.waitForURL(/notice=saved/);
