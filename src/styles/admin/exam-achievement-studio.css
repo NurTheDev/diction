@@ -82,6 +82,12 @@
 .achievement-art.art-v2.art-v2[data-template] .art-footer-meta :is(strong, span) { font-size: 10px; }
 .achievement-art.art-v2.art-v2[data-template]:is(.art-wide, .art-group) .art-info { padding: 14px 24px; gap: 5px; }
 .achievement-art.art-v2.art-v2[data-template]:is(.art-wide, .art-group) .art-editorial-label { margin: 0 auto 6px; }
+/* Group posters reserve room for every name rather than clipping the last line under the footer. */
+.achievement-art.art-v2.art-v2[data-template].art-group:not(.art-wide) .art-name { max-height: 235px; }
+.achievement-art.art-v2.art-v2[data-template].art-group:not(.art-wide) .art-info { gap: 3px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide.art-group { --p-fh: 40px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-name { max-height: 122px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-caption { max-height: 32px; }
 .achievement-art.art-v2.art-v2[data-template].art-wide .art-editorial-label { font-size: 10px; }
 .achievement-art.art-v2.art-v2[data-template].art-wide .art-footer { padding: 4px 10px; }
 .achievement-art.art-v2.art-v2[data-template].art-wide .art-footer-meta span { display: none; }

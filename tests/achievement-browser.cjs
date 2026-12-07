@@ -9,7 +9,15 @@ for(const [ratio,width,height] of formats){
     await page.getByRole('button',{name:design,exact:true}).click();
     assert.equal(await page.locator('.achievement-art').getAttribute('data-aspect'),ratio==='স্কয়ার · ১:১'?'1:1':ratio==='পোর্ট্রেট · ৪:৫'?'4:5':'1.91:1');
     assert.equal(await page.locator('.art-editorial-label').count(),1,'Modern poster lost its editorial signature');
-    await page.locator('.ach-raster-preview').waitFor({state:'visible',timeout:30000});
+    await page.locator('.ach-raster-preview').waitFor({state:'visible',timeout:10000}).catch(async error=>{
+      const metrics=await page.locator('.achievement-art').evaluate(card=>Object.fromEntries(
+        ['.art-info','.art-name','.art-title','.art-caption'].map(selector=>{
+          const el=card.querySelector(selector);return [selector,{scrollHeight:el?.scrollHeight,clientHeight:el?.clientHeight,
+            maxHeight:el&&getComputedStyle(el).maxHeight,fontSize:el&&getComputedStyle(el).fontSize}];
+        })));
+      console.error('Modern poster export diagnostics:',design,ratio,metrics,await page.locator('[role=status]').allTextContents());
+      throw error;
+    });
     const dl=page.waitForEvent('download',{timeout:30000});
     await page.getByRole('button',{name:'PNG ডাউনলোড'}).click();
     const stream=await (await dl).createReadStream();const buffers=[];
