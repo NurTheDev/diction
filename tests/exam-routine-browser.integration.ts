@@ -24,7 +24,7 @@ async function run(){
  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
  let server:ChildProcess|undefined,browser:Browser|undefined;const sessions:BrowserContext[]=[];let logs='';
  try{
-  const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'exam_routine_acceptance'});
+  const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
   const password=randomBytes(18).toString('base64url')+'Aa1!',hash=await bcrypt.hash(password,10);
   const make=(name:string,role:'admin'|'teacher'|'staff'|'exam_manager'|'student'|'parent',phone?:string)=>User.create({name,email:`routine-${name}@example.test`,role,phone,passwordHash:hash,active:true});
   const [admin,teacher,outsider,staff,manager,child,unassigned,guardian,stranger]=await Promise.all([
