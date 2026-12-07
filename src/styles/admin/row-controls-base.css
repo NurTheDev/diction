@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Merged from src/styles/row-controls.css
+   ========================================================================== */
+
+/* ==========================================================================
+   Row controls polish
+   Scoped to .row-controls only, so no other admin menu is affected.
+
+   Deliberately NOT set here: `display` on .admin-row-direct and on the
+   <details>. Your existing CSS decides which of the two shows at desk vs
+   phone width, and overriding display would break that switch.
+   ========================================================================== */
+
+.row-controls {
+  --rc-border: #dde1ec;
+  --rc-border-hover: #b9c0d4;
+  --rc-navy: #27317f;
+  --rc-text: #1e293b;
+  --rc-muted: #5b6784;
+  --rc-soft: #f5f7fb;
+  --rc-radius: 8px;
+  --rc-ring: rgba(39, 49, 127, 0.22);
+}
+
+/* ───────── Layout ───────── */
+.row-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Zero specificity on purpose: your desk/phone show-hide rules still win. */
+:where(.row-controls .admin-row-direct) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ───────── The "More" menu (phone cards) ───────── */
+.row-controls .admin-more-row {
+  position: relative;
+}
+
+.row-controls .admin-more-row > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--rc-radius);
+  background: #fff;
+  color: var(--rc-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+/* Hide the browser's default triangle (Safari and Chrome use the pseudo-element) */
+.row-controls .admin-more-row > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Our own chevron, which turns when the menu opens */
+.row-controls .admin-more-row > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition:
+    transform 0.15s ease,
+    margin 0.15s ease;
+}
+
+.row-controls .admin-more-row[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.row-controls .admin-more-row > summary:hover {
+  border-color: var(--rc-border-hover);
+  background: var(--rc-soft);
+}
+
+.row-controls .admin-more-row[open] > summary {
+  border-color: var(--rc-navy);
+  color: var(--rc-navy);
+  background: #eef0fa;
+}
+
+.row-controls .admin-more-row > summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rc-ring);
+}
+
+/*
+  The menu body stays IN the flow instead of floating. A floating popover
+  would be clipped by any scrolling table wrapper around the row.
+*/
+.row-controls .admin-more-row .admin-more-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--rc-border);
+  border-radius: 10px;
+  background: var(--rc-soft);
+  animation: rc-open 0.16s ease-out;
+}
+
+@keyframes rc-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ───────── Phones: easier to tap ───────── */
+@media (max-width: 720px) {
+  .row-controls {
+    justify-content: flex-start;
+  }
+
+  .row-controls .admin-more-row > summary {
+    min-height: 40px;
+    padding-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-controls .admin-more-row > summary,
+  .row-controls .admin-more-row > summary::after {
+    transition: none;
+  }
+
+  .row-controls .admin-more-row .admin-more-body {
+    animation: none;
+  }
+}
+

@@ -1,0 +1,1438 @@
+/* ==========================================================================
+   MERGED PAGE STYLES
+   Previously separate CSS files imported by their own pages. They live here so
+   the dashboard ships one stylesheet. Rules keep their original scopes.
+   ========================================================================== */
+
+/* ==========================================================================
+   Merged from src/daily-report.css, src/monthly-report.css,
+   src/year-report.css and src/receipt-audit.css (shared report chrome unified)
+   ========================================================================== */
+
+/* ==========================================================================
+   Reports: daily / monthly / year / receipt audit
+   The four report pages share the same chrome (filter bar, toolbar, sheet,
+   brand heading, empty state, print rules), so those rules live once here.
+   Page-specific tables, totals and colours follow in their own sections.
+   ========================================================================== */
+
+/* ───────── Shared report tokens ───────── */
+.daily-filters,
+.daily-toolbar,
+.daily-sheet,
+.monthly-filters,
+.monthly-toolbar,
+.monthly-sheet,
+.year-filters,
+.year-toolbar,
+.year-sheet,
+.audit-toolbar,
+.audit-sheet {
+  --rpt-navy: #27317f;
+  --rpt-navy-soft: #eef0fa;
+  --rpt-border: #e1e5ef;
+  --rpt-text: #1e293b;
+  --rpt-muted: #5b6784;
+  --rpt-soft: #f6f8fc;
+  --rpt-radius: 12px;
+  --rpt-field-h: 42px;
+  --rpt-ring: rgba(39, 49, 127, 0.22);
+}
+
+.monthly-filters,
+.monthly-toolbar,
+.monthly-sheet {
+  --rpt-navy-tint: #f3f5ff;
+}
+
+.year-filters,
+.year-toolbar,
+.year-sheet {
+  --rpt-green: #15803d;
+  --rpt-green-soft: #dcfce7;
+  --rpt-red: #b91c1c;
+  --rpt-red-soft: #fef2f2;
+}
+
+.audit-toolbar,
+.audit-sheet {
+  /* Per-panel accent colours */
+  --rpt-red: #b91c1c;
+  --rpt-red-soft: #fef2f2;
+  --rpt-red-border: #fecaca;
+  --rpt-amber: #a16207;
+  --rpt-amber-soft: #fffbeb;
+  --rpt-amber-border: #f3dfa2;
+  --rpt-green: #15803d;
+  --rpt-green-soft: #f0fdf4;
+  --rpt-green-border: #bbf7d0;
+}
+
+/* ───────── Filter bar ───────── */
+.report-filters.daily-filters,
+.report-filters.monthly-filters,
+.report-filters.year-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 16px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--rpt-border);
+  border-radius: var(--rpt-radius);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.daily-filters label,
+.monthly-filters label,
+.year-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  color: var(--rpt-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.daily-filters label {
+  min-width: 190px;
+}
+
+.daily-filters .admin-input,
+.monthly-filters .admin-input,
+.year-filters .admin-input {
+  width: 100%;
+  min-height: var(--rpt-field-h);
+  border: 1px solid var(--rpt-border);
+  border-radius: 10px;
+  background-color: #fff; /* background-color only, so the select arrow stays */
+  color: var(--rpt-text);
+  font-weight: 500;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.daily-filters .admin-input:hover,
+.monthly-filters .admin-input:hover,
+.year-filters .admin-input:hover {
+  border-color: #b9c0d4;
+}
+
+.daily-filters .admin-input:focus,
+.monthly-filters .admin-input:focus,
+.year-filters .admin-input:focus {
+  outline: none;
+  border-color: var(--rpt-navy);
+  box-shadow: 0 0 0 3px var(--rpt-ring);
+}
+
+.daily-filters .daily-apply,
+.monthly-filters .monthly-apply,
+.year-filters .year-apply {
+  min-height: var(--rpt-field-h);
+  padding-inline: 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rpt-navy);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.daily-filters .daily-apply:hover,
+.monthly-filters .monthly-apply:hover,
+.year-filters .year-apply:hover {
+  background: #1e255e;
+  transform: translateY(-1px);
+}
+
+.daily-filters .daily-apply:focus-visible,
+.monthly-filters .monthly-apply:focus-visible,
+.year-filters .year-apply:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rpt-ring);
+}
+
+/* ───────── Toolbar: Print / CSV / XLSX ───────── */
+.report-toolbar.daily-toolbar,
+.report-toolbar.monthly-toolbar,
+.report-toolbar.year-toolbar,
+.report-toolbar.audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.daily-toolbar .admin-mini-button,
+.daily-toolbar button,
+.monthly-toolbar .admin-mini-button,
+.monthly-toolbar button,
+.year-toolbar .admin-mini-button,
+.year-toolbar button,
+.audit-toolbar .admin-mini-button,
+.audit-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--rpt-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--rpt-text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.daily-toolbar .admin-mini-button:hover,
+.daily-toolbar button:hover,
+.monthly-toolbar .admin-mini-button:hover,
+.monthly-toolbar button:hover,
+.year-toolbar .admin-mini-button:hover,
+.year-toolbar button:hover,
+.audit-toolbar .admin-mini-button:hover,
+.audit-toolbar button:hover {
+  border-color: var(--rpt-navy);
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+}
+
+.daily-toolbar .admin-mini-button:focus-visible,
+.daily-toolbar button:focus-visible,
+.monthly-toolbar .admin-mini-button:focus-visible,
+.monthly-toolbar button:focus-visible,
+.year-toolbar .admin-mini-button:focus-visible,
+.year-toolbar button:focus-visible,
+.audit-toolbar .admin-mini-button:focus-visible,
+.audit-toolbar button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rpt-ring);
+}
+
+/* ───────── The sheet shell ───────── */
+.daily-sheet,
+.monthly-sheet,
+.year-sheet {
+  overflow: hidden;
+  border: 1px solid var(--rpt-border);
+  border-radius: var(--rpt-radius);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.daily-sheet .report-brand,
+.monthly-sheet .report-brand,
+.year-sheet .report-brand {
+  margin: 0;
+  padding: 18px 22px 0;
+  color: var(--rpt-navy);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.daily-sheet .report-sheet-title,
+.monthly-sheet .report-sheet-title,
+.year-sheet .report-sheet-title {
+  margin: 4px 0 0;
+  padding: 0 22px 16px;
+  border-bottom: 1px solid var(--rpt-border);
+  color: var(--rpt-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+/* ───────── Empty state ───────── */
+.daily-empty,
+.monthly-empty,
+.year-empty {
+  padding: 48px 16px;
+  color: var(--rpt-muted);
+  text-align: center;
+}
+
+/* ───────── Daily and year share a plain table ───────── */
+.daily-table,
+.year-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.daily-table thead th,
+.year-table thead th {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rpt-border);
+  background: var(--rpt-soft);
+  color: var(--rpt-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.daily-table tbody td,
+.year-table tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid #edf0f7;
+  color: var(--rpt-text);
+  vertical-align: middle;
+}
+
+.daily-table tbody tr:last-child td,
+.year-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.daily-table tbody tr,
+.year-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.daily-table tbody tr:hover,
+.year-table tbody tr:hover {
+  background: #f8f9fd;
+}
+
+/* Amount columns: right-aligned, digits line up (desk widths only, so the
+   stacked phone layout keeps the alignment your responsive table sets) */
+@media (min-width: 761px) {
+  .daily-table th.num,
+  .daily-table td.num,
+  .year-table th.num,
+  .year-table td.num {
+    text-align: right;
+  }
+}
+
+/* ==========================================================================
+   Daily collections report
+   ========================================================================== */
+
+/* ───────── Table ───────── */
+.daily-sheet .admin-table-wrap {
+  overflow-x: auto;
+}
+
+.daily-table td.num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.daily-receipt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.daily-student {
+  font-weight: 600;
+}
+
+.daily-student-id {
+  color: var(--rpt-muted);
+  font-size: 0.84rem;
+}
+
+.daily-type {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ───────── Total bar ───────── */
+.daily-total {
+  margin: 0;
+  padding: 14px 22px;
+  border-top: 2px solid var(--rpt-navy);
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Per-operator chips ───────── */
+.daily-operators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.daily-operators li {
+  padding: 5px 14px;
+  border: 1px solid var(--rpt-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rpt-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 560px) {
+  .daily-sheet .report-brand,
+  .daily-sheet .report-sheet-title,
+  .daily-total,
+  .daily-operators {
+    padding-inline: 14px;
+  }
+}
+
+/* ───────── Print ───────── */
+@media print {
+  .daily-table tbody td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #999;
+    color: #000;
+    font-size: 0.85rem;
+  }
+
+  .daily-table tbody tr:hover {
+    background: none;
+  }
+
+  .daily-type {
+    padding: 0;
+    background: none;
+    color: #000;
+  }
+
+  .daily-total {
+    padding-inline: 0;
+    border-top: 2px solid #000;
+    background: none;
+    color: #000;
+  }
+
+  .daily-operators {
+    padding-inline: 0;
+  }
+}
+
+/* ==========================================================================
+   Monthly collections report
+   ========================================================================== */
+
+/* ───────── Matrix table ───────── */
+.monthly-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.monthly-table {
+  width: 100%;
+  border-collapse: separate; /* sticky cells keep their borders this way */
+  border-spacing: 0;
+}
+
+.monthly-table th,
+.monthly-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #edf0f7;
+  color: var(--rpt-text);
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+.monthly-table thead th {
+  background: var(--rpt-soft);
+  border-bottom: 1px solid var(--rpt-border);
+  color: var(--rpt-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Day columns: narrow, right-aligned, digits line up */
+.monthly-table .mx-day {
+  min-width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A day with a collection is shaded and bold */
+.monthly-table td[data-mx-cell] {
+  background: var(--rpt-navy-tint);
+  color: var(--rpt-navy);
+  font-weight: 600;
+}
+
+/* Hover: highlight the row */
+.monthly-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.monthly-table tbody tr:hover td {
+  background: #f1f4fc;
+}
+
+.monthly-table tbody tr:hover td[data-mx-cell] {
+  background: #e4e9fb;
+}
+
+/* ───────── Sticky class column (left) and total column (right) ───────── */
+.monthly-table .mx-class {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 110px;
+  padding-inline: 16px;
+  border-right: 1px solid var(--rpt-border);
+  background: #fff;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.monthly-table .mx-total {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 90px;
+  padding-inline: 14px;
+  border-left: 1px solid var(--rpt-border);
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.monthly-table thead .mx-class,
+.monthly-table thead .mx-total {
+  z-index: 3; /* corners sit above both the header row and the sticky columns */
+}
+
+.monthly-table thead .mx-class {
+  background: var(--rpt-soft);
+}
+
+.monthly-table tbody tr:hover .mx-class {
+  background: #f1f4fc;
+}
+
+/* ───────── Totals row ───────── */
+.monthly-table tfoot td {
+  border-top: 2px solid var(--rpt-navy);
+  border-bottom: 0;
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-weight: 700;
+}
+
+.monthly-table tfoot .mx-class {
+  background: var(--rpt-navy-soft);
+}
+
+/* ───────── Grand total bar ───────── */
+.monthly-grand {
+  margin: 0;
+  padding: 14px 22px;
+  background: var(--rpt-navy);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Totals by payment type ───────── */
+.monthly-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.monthly-types li {
+  padding: 5px 14px;
+  border: 1px solid var(--rpt-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rpt-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The heading item is a label, not a chip */
+.monthly-types li.monthly-types-title {
+  padding: 0 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--rpt-muted);
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 560px) {
+  .monthly-sheet .report-brand,
+  .monthly-sheet .report-sheet-title,
+  .monthly-grand,
+  .monthly-types {
+    padding-inline: 14px;
+  }
+
+  .monthly-table .mx-class {
+    min-width: 84px;
+    padding-inline: 10px;
+  }
+}
+
+/* ───────── Print ───────── */
+@media print {
+  /* Sticky columns make no sense on paper */
+  .monthly-table .mx-class,
+  .monthly-table .mx-total {
+    position: static;
+  }
+
+  .monthly-table th,
+  .monthly-table td {
+    padding: 3px 2px;
+    border-bottom: 1px solid #999;
+    background: none !important;
+    color: #000 !important;
+    font-size: 0.6rem;
+  }
+
+  .monthly-table .mx-day {
+    min-width: 0;
+  }
+
+  .monthly-table thead th {
+    border-bottom: 1px solid #000;
+  }
+
+  .monthly-table tfoot td {
+    border-top: 2px solid #000;
+  }
+
+  .monthly-types {
+    padding-inline: 0;
+  }
+}
+
+/* ==========================================================================
+   Year summary report
+   ========================================================================== */
+
+.year-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Money and counts: digits line up. */
+.year-table td.num,
+.year-table th.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.year-table td.year-class {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ───────── Collected: green, with a progress bar under the figure ───────── */
+.year-table td.year-collected {
+  color: var(--rpt-green);
+  font-weight: 700;
+}
+
+.year-bar {
+  display: block;
+  width: 100%;
+  min-width: 70px;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5e9f2;
+}
+
+.year-bar::before {
+  content: "";
+  display: block;
+  width: var(--pct, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rpt-green);
+}
+
+/* ───────── Outstanding: red only when something is owed ───────── */
+.year-table td.year-outstanding.is-due {
+  color: var(--rpt-red);
+  font-weight: 700;
+}
+
+.year-table tbody td.year-outstanding.is-due {
+  background: var(--rpt-red-soft);
+}
+
+/* ───────── Totals row ───────── */
+.year-table tfoot td {
+  padding: 14px 16px;
+  border-top: 2px solid var(--rpt-navy);
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-weight: 700;
+}
+
+.year-table tfoot td.year-outstanding.is-due {
+  color: var(--rpt-red);
+}
+
+/* ───────── Explanation note ───────── */
+.year-help {
+  margin: 0;
+  padding: 14px 22px;
+  border: 0;
+  border-top: 1px solid var(--rpt-border);
+  border-radius: 0;
+  color: var(--rpt-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 560px) {
+  .year-sheet .report-brand,
+  .year-sheet .report-sheet-title,
+  .year-help {
+    padding-inline: 14px;
+  }
+}
+
+/* ───────── Print ───────── */
+@media print {
+  .year-table th,
+  .year-table td {
+    padding: 5px 6px;
+    background: none !important;
+    color: #000 !important;
+    font-size: 0.78rem;
+  }
+
+  .year-table tbody td {
+    border-bottom: 1px solid #999;
+  }
+
+  .year-table tfoot td {
+    border-top: 2px solid #000;
+  }
+
+  .year-table tbody tr:hover {
+    background: none;
+  }
+
+  /* Colour bars mean nothing on a black and white printout */
+  .year-bar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Receipt audit report
+   ========================================================================== */
+
+/* ───────── The sheet ───────── */
+.audit-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid var(--rpt-border);
+  border-radius: var(--rpt-radius);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.audit-sheet-head .report-brand {
+  margin: 0;
+  color: var(--rpt-navy);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.audit-sheet-head .report-sheet-title {
+  margin: 4px 0 0;
+  color: var(--rpt-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+/* Scanned / range chips */
+.audit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rpt-border);
+}
+
+.audit-meta p {
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid var(--rpt-border);
+  border-radius: 999px;
+  background: var(--rpt-soft);
+  color: var(--rpt-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Clean state ───────── */
+.audit-clean {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 20px;
+  border: 1px solid var(--rpt-green-border);
+  border-radius: var(--rpt-radius);
+  background: var(--rpt-green-soft);
+  color: var(--rpt-green);
+  text-align: center;
+}
+
+.audit-clean strong {
+  font-size: 1.15rem;
+}
+
+.audit-clean p {
+  max-width: 60ch;
+  margin: 0;
+  color: #166534;
+  line-height: 1.6;
+}
+
+/* ───────── Duplicates and gaps: side by side on wide screens ───────── */
+.audit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 1000px) {
+  .audit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ───────── Panels ───────── */
+.audit-panel {
+  --au-accent: var(--rpt-navy);
+  --au-accent-soft: var(--rpt-navy-soft);
+  --au-accent-border: var(--rpt-border);
+
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rpt-border);
+  border-top: 4px solid var(--au-accent);
+  border-radius: var(--rpt-radius);
+  background: #fff;
+}
+
+.audit-panel[data-accent="duplicates"] {
+  --au-accent: var(--rpt-red);
+  --au-accent-soft: var(--rpt-red-soft);
+  --au-accent-border: var(--rpt-red-border);
+}
+
+.audit-panel[data-accent="gaps"],
+.audit-panel[data-accent="unsequenced"] {
+  --au-accent: var(--rpt-amber);
+  --au-accent-soft: var(--rpt-amber-soft);
+  --au-accent-border: var(--rpt-amber-border);
+}
+
+.audit-panel .admin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rpt-border);
+  background: var(--rpt-soft);
+}
+
+.audit-panel .admin-panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--rpt-text);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.audit-panel .admin-panel-head h2 svg {
+  color: var(--au-accent);
+}
+
+.audit-count {
+  min-width: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--au-accent-soft);
+  color: var(--au-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-panel .admin-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.audit-help {
+  margin: 0;
+  color: var(--rpt-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+/* ───────── One problem = one card ───────── */
+.audit-issue {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--au-accent-border);
+  border-left: 4px solid var(--au-accent);
+  border-radius: 10px;
+  background: var(--au-accent-soft);
+  color: var(--rpt-text);
+}
+
+.audit-issue > strong {
+  display: block;
+  color: var(--au-accent);
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-between {
+  margin: 4px 0 0;
+  color: var(--rpt-muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Rows inside a card ───────── */
+.audit-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rpt-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.88rem;
+}
+
+.audit-row-text {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The unsequenced list is not inside a card, so it needs no extra top gap */
+.audit-rows-flat {
+  margin-top: 0;
+}
+
+/* ───────── Review link ───────── */
+.audit-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--rpt-navy-soft);
+  color: var(--rpt-navy);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.audit-review svg {
+  transition: transform 0.15s ease;
+}
+
+.audit-review:hover {
+  background: var(--rpt-navy);
+  color: #fff;
+}
+
+.audit-review:hover svg {
+  transform: translateX(2px);
+}
+
+.audit-review:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rpt-ring);
+}
+
+/* ───────── "Nothing here" inside a panel ───────── */
+.audit-none {
+  padding: 22px 16px;
+  border: 1px dashed var(--rpt-green-border);
+  border-radius: 10px;
+  background: var(--rpt-green-soft);
+  color: var(--rpt-green);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 560px) {
+  .audit-sheet {
+    padding: 14px;
+  }
+
+  .audit-panel .admin-panel-head,
+  .audit-panel .admin-panel-body {
+    padding-inline: 14px;
+  }
+
+  .audit-rows li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ───────── Print ───────── */
+@media print {
+  .audit-sheet {
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .audit-sheet-head .report-brand,
+  .audit-sheet-head .report-sheet-title {
+    color: #000;
+  }
+
+  .audit-meta {
+    border-top: 1px solid #000;
+  }
+
+  .audit-meta p {
+    padding: 0 10px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .audit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-panel,
+  .audit-issue,
+  .audit-rows li,
+  .audit-clean,
+  .audit-none {
+    border-radius: 0;
+    background: none;
+    color: #000;
+    break-inside: avoid;
+  }
+
+  .audit-panel {
+    border: 1px solid #000;
+  }
+
+  .audit-panel .admin-panel-head {
+    background: none;
+    border-bottom: 1px solid #000;
+  }
+
+  .audit-issue {
+    border: 1px solid #999;
+    border-left: 3px solid #000;
+  }
+
+  .audit-issue > strong,
+  .audit-count,
+  .audit-panel .admin-panel-head h2 svg {
+    color: #000;
+  }
+
+  .audit-count {
+    background: none;
+    padding: 0;
+  }
+
+  .audit-rows li {
+    border: 0;
+    border-bottom: 1px solid #ccc;
+    padding: 4px 0;
+  }
+
+  /* The link goes nowhere on paper */
+  .audit-review {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Shared report behaviour: phones, print and reduced motion
+   Kept after the page rules so these overrides win in the cascade.
+   ========================================================================== */
+
+/* ───────── Phones ───────── */
+@media (max-width: 560px) {
+  .report-filters.daily-filters,
+  .report-filters.monthly-filters,
+  .report-filters.year-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .daily-filters label,
+  .monthly-filters label,
+  .year-filters label {
+    min-width: 0;
+  }
+
+  .daily-filters .daily-apply,
+  .monthly-filters .monthly-apply,
+  .year-filters .year-apply {
+    width: 100%;
+  }
+}
+
+/* ───────── Print: plain and compact, nothing decorative ───────── */
+@media print {
+  .daily-sheet,
+  .monthly-sheet,
+  .year-sheet {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .daily-sheet .report-brand,
+  .daily-sheet .report-sheet-title,
+  .monthly-sheet .report-brand,
+  .monthly-sheet .report-sheet-title,
+  .year-sheet .report-brand,
+  .year-sheet .report-sheet-title {
+    padding-inline: 0;
+    color: #000;
+  }
+
+  .monthly-scroll,
+  .year-scroll {
+    overflow: visible;
+  }
+
+  .daily-table thead th,
+  .year-table thead th {
+    background: none;
+    border-bottom: 1px solid #000;
+    color: #000;
+  }
+
+  .daily-operators li,
+  .monthly-types li {
+    padding: 0 10px 0 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .monthly-grand,
+  .year-help {
+    padding-inline: 0;
+    background: none;
+    color: #000;
+  }
+}
+
+/* ───────── Reduced motion ───────── */
+@media (prefers-reduced-motion: reduce) {
+  .daily-filters .admin-input,
+  .monthly-filters .admin-input,
+  .year-filters .admin-input,
+  .daily-filters .daily-apply,
+  .monthly-filters .monthly-apply,
+  .year-filters .year-apply,
+  .daily-toolbar .admin-mini-button,
+  .daily-toolbar button,
+  .monthly-toolbar .admin-mini-button,
+  .monthly-toolbar button,
+  .year-toolbar .admin-mini-button,
+  .year-toolbar button,
+  .audit-toolbar .admin-mini-button,
+  .audit-toolbar button,
+  .daily-table tbody tr,
+  .monthly-table tbody tr,
+  .year-table tbody tr,
+  .audit-review,
+  .audit-review svg {
+    transition: none;
+  }
+
+  .audit-review:hover svg {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Merged from src/reports-hub.css
+   Reports hub
+   ========================================================================== */
+/* ==========================================================================
+   Reports hub
+   Every rule is scoped under .reports-hub, so nothing else is affected.
+   Change the colours in the variables below to re-theme.
+   ========================================================================== */
+
+.reports-hub {
+  --rh-navy: #27317f;
+  --rh-border: #e1e5ef;
+  --rh-text: #1e293b;
+  --rh-muted: #5b6784;
+  --rh-radius: 14px;
+  --rh-ring: rgba(39, 49, 127, 0.25);
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+}
+
+/* ───────── Card ───────── */
+.reports-hub .reports-card {
+  /* Per-card accent: icon background, icon colour, hover border */
+  --rh-accent: #27317f;
+  --rh-accent-soft: #eef0fa;
+
+  position: relative; /* anchors the stretched title link */
+  display: flex;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rh-border);
+  border-radius: var(--rh-radius);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.reports-hub .reports-card[data-accent="monthly"] {
+  --rh-accent: #0369a1;
+  --rh-accent-soft: #e0f2fe;
+}
+.reports-hub .reports-card[data-accent="audit"] {
+  --rh-accent: #15803d;
+  --rh-accent-soft: #dcfce7;
+}
+.reports-hub .reports-card[data-accent="year"] {
+  --rh-accent: #b45309;
+  --rh-accent-soft: #fef3c7;
+}
+
+/* Coloured strip along the top edge */
+.reports-hub .reports-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--rh-accent);
+}
+
+.reports-hub .reports-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--rh-accent);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+.reports-hub .reports-card:focus-within {
+  border-color: var(--rh-accent);
+  box-shadow: 0 0 0 3px var(--rh-ring);
+}
+
+/* ───────── Card content ───────── */
+.reports-hub .reports-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 24px 22px 20px;
+}
+
+.reports-hub .reports-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: var(--rh-accent-soft);
+  color: var(--rh-accent);
+  transition: transform 0.15s ease;
+}
+
+.reports-hub .reports-card:hover .reports-card-icon {
+  transform: scale(1.06);
+}
+
+.reports-hub .reports-card-title {
+  font-size: 1.12rem;
+  line-height: 1.3;
+}
+
+.reports-hub .reports-card-link {
+  color: var(--rh-text);
+  text-decoration: none;
+}
+
+/* Stretched link: the whole card is the click target */
+.reports-hub .reports-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.reports-hub .reports-card-link:focus-visible {
+  outline: none;
+}
+
+.reports-hub .reports-card-desc {
+  flex: 1; /* pushes the Open button to the bottom of every card */
+  margin: 0;
+  color: var(--rh-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+/* ───────── Open button ───────── */
+.reports-hub .reports-card-open {
+  position: relative; /* sits above the stretched link */
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--rh-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--rh-accent);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.reports-hub .reports-card-open svg {
+  transition: transform 0.15s ease;
+}
+
+.reports-hub .reports-card:hover .reports-card-open {
+  border-color: var(--rh-accent);
+  background: var(--rh-accent);
+  color: #fff;
+}
+
+.reports-hub .reports-card:hover .reports-card-open svg {
+  transform: translateX(3px);
+}
+
+.reports-hub .reports-card-open:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rh-ring);
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 520px) {
+  .reports-hub {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .reports-hub .reports-card-body {
+    padding: 20px 18px 18px;
+  }
+
+  .reports-hub .reports-card-open {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reports-hub .reports-card,
+  .reports-hub .reports-card-icon,
+  .reports-hub .reports-card-open,
+  .reports-hub .reports-card-open svg {
+    transition: none;
+  }
+
+  .reports-hub .reports-card:hover,
+  .reports-hub .reports-card:hover .reports-card-icon,
+  .reports-hub .reports-card:hover .reports-card-open svg {
+    transform: none;
+  }
+}
+

@@ -1,0 +1,783 @@
+/* Milestone 2 daily cash workflow */
+.daily-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  gap: 18px;
+}
+.daily-search-label {
+  font-weight: 700;
+}
+.daily-search {
+  font-size: 1.15rem !important;
+  min-height: 52px;
+}
+.daily-results {
+  padding: 0;
+  list-style: none;
+}
+.daily-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  background: white;
+  border: 1px solid #d8e1ee;
+}
+.daily-student {
+  display: grid;
+  gap: 4px;
+  background: #edf5ff;
+  padding: 14px;
+  border-radius: 12px;
+  margin: 15px 0;
+}
+.daily-months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.daily-month {
+  min-width: 0;
+  min-height: 76px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  text-align: left;
+  padding: 8px;
+  background: #f3f4f6;
+  overflow-wrap: anywhere;
+}
+.daily-month small {
+  display: block;
+}
+.daily-paid {
+  background: #dcfce7;
+  color: #14532d;
+}
+.daily-partial {
+  background: #fef3c7;
+  color: #78350f;
+}
+.daily-due {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.daily-pending {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.daily-month.chosen {
+  outline: 3px solid #1d4ed8;
+}
+.daily-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.daily-chips button,
+.daily-chips span {
+  padding: 5px 8px;
+  border: 1px solid #cad5e2;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.daily-entry form label {
+  display: block;
+  margin: 12px 0;
+}
+.daily-year {
+  width: 110px;
+}
+.daily-save {
+  background: #16834b;
+  color: white;
+  width: 100%;
+  margin-top: 14px;
+}
+.daily-today-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.daily-print {
+  display: none;
+}
+.daily-success {
+  padding: 16px;
+  background: #dcfce7;
+  border-radius: 10px;
+}
+.daily-success button {
+  margin: 6px;
+  padding: 8px;
+}
+@media (max-width: 760px) {
+  .daily-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daily-months {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .daily-entry .admin-panel-body {
+    padding: 12px;
+  }
+}
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .daily-print,
+  .daily-print * {
+    visibility: visible !important;
+  }
+  .daily-print {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: white;
+    color: black;
+  }
+  .daily-print img {
+    width: 90px;
+  }
+}
+.sheet-scroll {
+  overflow: auto;
+  max-height: 75vh;
+}
+.sheet-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sheet-table th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f1f5fc;
+}
+.sheet-table th:first-child,
+.sheet-table td:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 45px;
+  width: 45px;
+  background: #fff;
+  z-index: 4;
+}
+.sheet-table th:nth-child(2),
+.sheet-table td:nth-child(2) {
+  position: sticky;
+  left: 45px;
+  min-width: 170px;
+  background: #fff;
+  z-index: 4;
+}
+.sheet-table th:first-child,
+.sheet-table th:nth-child(2) {
+  background: #f1f5fc;
+  z-index: 5;
+}
+.sheet-table td small,
+.sheet-table td strong {
+  display: block;
+}
+.sheet-paid {
+  background: #dcfce7;
+}
+.sheet-partial {
+  background: #fef3c7;
+}
+.sheet-due {
+  background: #fee2e2;
+}
+.sheet-pending {
+  background: #dbeafe;
+}
+.sheet-held,
+.sheet-waived,
+.sheet-upcoming {
+  background: #f3f4f6;
+}
+@media print {
+  .sheet-print,
+  .sheet-print * {
+    visibility: visible !important;
+  }
+  .sheet-print {
+    position: absolute;
+    inset: 0;
+  }
+  .sheet-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+}
+/* R6 slice 1 — the report screens: filters and toolbar are screen furniture, the sheet is the report.
+   Printing follows the house convention set by the daily receipt and the class sheet: everything is
+   hidden by visibility, and the subtree the screen means to print is whitelisted back — a report that
+   forgets to join that list prints a blank page, which is exactly how the R5 report card was caught. */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0;
+}
+.report-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.report-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.report-brand {
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.report-sheet-title {
+  margin: 0 0 8px;
+}
+.matrix-table th,
+.matrix-table td {
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.matrix-table th:first-child,
+.matrix-table td:first-child {
+  text-align: left;
+  position: static;
+  min-width: 120px;
+}
+@media print {
+  .report-print,
+  .report-print * {
+    visibility: visible !important;
+  }
+  .report-print {
+    position: static;
+  }
+  .report-filters,
+  .report-toolbar {
+    display: none !important;
+  }
+  .matrix-table th,
+  .matrix-table td {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+}
+/* R1 §E4 — Recycle Bin, row delete, bulk select (360 px and 1440 px). */
+.admin-danger-text {
+  color: #b51222;
+}
+.admin-toast .admin-mini-button {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: #fff;
+  text-decoration: underline;
+}
+.admin-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: #f7f8fd;
+  border: 1px solid #d9deee;
+  border-radius: 8px;
+}
+.admin-bulk-bar .admin-help {
+  margin-right: auto;
+}
+.admin-checkbox {
+  width: 20px;
+  height: 20px;
+  accent-color: #222a65;
+}
+.admin-bin-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.admin-bin-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.admin-bin-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-confirm label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  color: #4a5072;
+}
+.admin-confirm .admin-help {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .admin-bin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-bin-actions {
+    justify-content: flex-start;
+  }
+  .admin-bulk-bar {
+    gap: 8px;
+  }
+}
+/* R2 follow-up · "Automatic SMS problems": an alert card, readable at 360px and at 1440px. */
+.sms-problems .admin-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sms-problem-count {
+  background: #b3261e;
+  color: #fff;
+  font-weight: 700;
+}
+.sms-problem-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.sms-problem-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #f0c9c6;
+  border-left: 3px solid #b3261e;
+  border-radius: 10px;
+  background: #fff8f7;
+  min-width: 0;
+}
+.sms-problem-list li strong {
+  color: #8c1d18;
+}
+.sms-problem-who {
+  color: #23265d;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sms-problem-list form {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+/* R2 · SMS centre: connection/balance/cost definition grids, template cards, toggle fieldsets. */
+.admin-defs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+.admin-defs > div {
+  background: #f7f8fd;
+  border: 1px solid #e3e7f4;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.admin-defs dt {
+  font-size: 12px;
+  color: #6d7490;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.admin-defs dd {
+  margin: 0;
+  font-size: 18px;
+  color: #1a1d3a;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-defs dd code,
+.admin-help code,
+.admin-template code {
+  font-size: 12px;
+  background: #eef0f9;
+  color: #2e3192;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.admin-fieldset {
+  border: 1px solid #e3e7f4;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.admin-fieldset legend {
+  font-size: 12px;
+  font-weight: 700;
+  color: #414870;
+  padding: 0 6px;
+}
+.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #1a1d3a;
+}
+.admin-check input {
+  width: auto;
+  margin: 0;
+}
+.admin-fieldset small,
+.admin-template small {
+  display: block;
+  font-size: 12px;
+  color: #6d7490;
+}
+.admin-template {
+  border: 1px solid #e3e7f4;
+  border-radius: 10px;
+  padding: 14px;
+  background: #fff;
+}
+.admin-template + .admin-template {
+  margin-top: 12px;
+}
+.admin-template h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-template form {
+  display: grid;
+  gap: 10px;
+}
+.admin-template label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: #414870;
+  font-weight: 600;
+}
+.admin-template input,
+.admin-template textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid #d9deee;
+  border-radius: 8px;
+  color: #1a1d3a;
+}
+.admin-cell-message {
+  max-width: min(46ch, 42vw);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.admin-feedback.ok {
+  color: #007a3d;
+}
+@media (max-width: 760px) {
+  .admin-defs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-defs dd {
+    font-size: 16px;
+  }
+  .admin-cell-message {
+    max-width: 24ch;
+  }
+}
+@media (max-width: 420px) {
+  .admin-defs {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* R2 — SendSmsDialog: one reusable compose surface opened from six screens. */
+.sms-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(21, 24, 63, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.sms-dialog {
+  width: min(760px, 100%);
+  max-height: min(90vh, 940px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e4e7f1;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px #1b1f4d33;
+  overflow: hidden;
+}
+.sms-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid #eef0f8;
+}
+.sms-head h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.35;
+  color: #23265d;
+}
+.sms-head .admin-mini-button {
+  flex: none;
+  padding: 6px;
+}
+.sms-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 20px 0;
+}
+.sms-steps li {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: #eef0fb;
+  color: #8a90b4;
+  border: 1px solid #e2e6f4;
+}
+.sms-steps li[data-active="true"] {
+  background: var(--brand-primary, #2e3192);
+  color: #fff;
+  border-color: transparent;
+}
+.sms-steps li[data-done="true"] {
+  background: #e5f8ed;
+  color: var(--scholar-green-700, #007a3d);
+  border-color: #cfebdb;
+}
+.sms-step {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.sms-skipped {
+  background: #fff7e8;
+  border: 1px solid #f3e2bd;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #6b4e11;
+}
+.sms-skipped strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.sms-skipped ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+.sms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sms-text-label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.sms-text-label > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #525b75;
+}
+.sms-previews {
+  display: grid;
+  gap: 10px;
+}
+.sms-preview {
+  border: 1px solid #e8eaf3;
+  border-radius: 12px;
+  background: #f9faff;
+  padding: 12px 14px;
+}
+.sms-preview header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12px;
+  color: #5a6180;
+  margin-bottom: 6px;
+}
+.sms-preview header strong {
+  font-size: 13px;
+  color: #262a70;
+}
+.sms-preview p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.85;
+  color: #23264f;
+  overflow-wrap: anywhere;
+}
+.sms-progress {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: #2e3192;
+}
+.sms-progress > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+.sms-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: #e8ebf8;
+  overflow: hidden;
+}
+.sms-bar span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    var(--scholar-green, #00a651),
+    var(--brand-primary, #2e3192)
+  );
+  animation: sms-bar-slide 1.2s ease-in-out infinite;
+}
+@keyframes sms-bar-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+.sms-spin {
+  animation: sms-spin 1s linear infinite;
+}
+@keyframes sms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sms-result {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid #e4e7f1;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f9faff;
+}
+.sms-result strong {
+  display: block;
+  font-size: 14px;
+  color: #23265d;
+}
+.sms-result .admin-mini-button {
+  margin-left: auto;
+  align-self: center;
+}
+.sms-ok {
+  color: var(--scholar-green-700, #007a3d);
+  flex: none;
+}
+.sms-bad {
+  color: #b61720;
+  flex: none;
+}
+.sms-foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 14px 20px;
+  border-top: 1px solid #eef0f8;
+  background: #fcfdff;
+}
+.sms-send {
+  background: linear-gradient(
+    125deg,
+    var(--scholar-green, #00a651),
+    var(--scholar-green-700, #007a3d)
+  );
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 122, 61, 0.2);
+}
+.sms-send:disabled {
+  background: #c8ccd8;
+  box-shadow: none;
+  color: #fff;
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .sms-overlay {
+    padding: 0;
+    place-items: end;
+  }
+  .sms-dialog {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 18px 18px 0 0;
+  }
+  .sms-foot {
+    flex-wrap: wrap;
+  }
+  .sms-foot .button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .sms-result {
+    flex-wrap: wrap;
+  }
+  .sms-result .admin-mini-button {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sms-bar span,
+  .sms-spin {
+    animation: none;
+  }
+}
+

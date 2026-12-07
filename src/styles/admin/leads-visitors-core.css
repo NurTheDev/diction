@@ -1,0 +1,475 @@
+/* ── R3 wave B · the Visitors screens ──────────────────────────────────────────
+   Almost everything on these screens is the admin vocabulary above: .list-filter for
+   the quick-add and the filters, .list-panel + .admin-responsive-table for the list,
+   .overview-drawer for the detail, .list-row-actions for a row's buttons and
+   .admin-badge for a status. New here are only the drawer's notes timeline, the
+   status chips, the flag line under a name, and the quick-add footer. */
+.overview-drawer h3 {
+  font-size: 17px;
+  margin: 20px 0 8px;
+  color: #1a1d3a;
+}
+/* R3.13 · the hand-off strip and its three dialogs. Their own block because a hand-off form is the one
+   place in the drawer with many fields, and at 360px it has to stay one column with 44px targets. */
+/* R3.13 · the hand-off dialogs take the same explicit centering every other dialog in this
+   stylesheet takes: without it a nested modal lands in the corner of the viewport, not in front of the
+   operator. */
+.lead-handoff-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100% - 32px));
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d9deee;
+  border-radius: 14px;
+  padding: 20px;
+  background: #fff;
+  color: #1a1d3a;
+  box-shadow: 0 24px 70px #14194340;
+}
+.lead-handoff-dialog::backdrop {
+  background: #10132980;
+}
+@media (max-width: 760px) {
+  .lead-handoff-dialog {
+    width: calc(100% - 20px);
+    padding: 16px;
+  }
+}
+.lead-handoff {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #d9deee;
+}
+.lead-handoff h3 {
+  margin: 0 0 4px;
+}
+.lead-handoff .overview-drawer-actions {
+  margin-top: 8px;
+}
+.lead-handoff-form {
+  display: grid;
+  gap: 12px;
+}
+.lead-handoff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.lead-handoff-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #1a1d3a;
+}
+.lead-handoff-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1d3a;
+}
+.lead-handoff-form label.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.lead-handoff-form :is(.admin-input, .admin-select, textarea.admin-input) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 15px;
+}
+.lead-handoff-form input[readonly] {
+  background: #f4f5fb;
+  color: #4a5072;
+}
+.lead-handoff-form fieldset {
+  border: 1px solid #d9deee;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.lead-handoff-form legend {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1d3a;
+  padding: 0 4px;
+}
+.lead-handoff-slots label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.lead-handoff-slots small {
+  display: block;
+  color: #4a5072;
+  font-weight: 400;
+}
+.lead-handoff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lead-handoff-chips .admin-badge {
+  border: 1px solid #dfe3ee;
+  background: #fff;
+  color: #2e3192;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+.lead-handoff-error {
+  color: #b3141a;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .lead-handoff-form {
+    gap: 14px;
+  }
+  .lead-handoff-form .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.lead-notes li {
+  border-top: 1px solid #d9deee;
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+.lead-notes small {
+  display: block;
+  color: #4a5072;
+  font-size: 14px;
+}
+.lead-family {
+  gap: 6px;
+}
+.lead-chips a {
+  min-height: 40px;
+}
+.lead-flag {
+  color: #865000;
+  overflow-wrap: anywhere;
+}
+.lead-form-foot {
+  flex: 1 1 100%;
+}
+@media (max-width: 760px) {
+  .lead-form-foot > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}
+/* R3.9 — the visitor SMS picker. The bar takes the full width of the panel head and wraps, the checkbox
+   is a 22px target because it is picked with a thumb on a phone, and the excluded count is amber rather
+   than red: nobody did anything wrong, somebody is simply not in this send. */
+.lead-sms-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 100%;
+}
+.lead-sms-bar .admin-check {
+  gap: 8px;
+  font-weight: 600;
+}
+.lead-sms-check {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  accent-color: #2e3192;
+}
+.lead-sms-excluded {
+  color: #865000;
+}
+.lead-dup {
+  flex: 1 1 100%;
+}
+.lead-dup .lead-family {
+  gap: 8px;
+}
+.lead-dup .admin-feedback {
+  margin: 0;
+}
+
+/* R3 wave C · the visitor funnel report. Three stage tiles and three rate tiles read as two rows of
+   three on a desk and one column on a phone; the numbers keep to the right on a wide table, where a
+   column of counts is easier to compare, and drop back to the left once the responsive table turns
+   each row into a labelled card. */
+.funnel-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+.funnel-rate strong {
+  font-size: 24px;
+}
+.lead-funnel-export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.funnel-notes {
+  border-top: 1px solid #e8eaf2;
+  padding-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+.funnel-table td:nth-child(n + 2),
+.funnel-table th:nth-child(n + 2) {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .funnel-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .funnel-table td:nth-child(n + 2),
+  .funnel-table th:nth-child(n + 2) {
+    text-align: left;
+    white-space: normal;
+  }
+  .funnel-table tfoot {
+    display: block;
+    padding: 0 12px 12px;
+  }
+}
+@media (max-width: 420px) {
+  .funnel-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* R4 · the teacher CV bank. Everything here reuses the surfaces the admin already has — .admin-panel,
+   .list-filter, .admin-table, .admin-badge, .overview-drawer — and adds only what a CV screen needs on
+   top: the reading printed beside the words as written, the timeline, the chips a filter or a subject
+   picker wraps through at 360px, and the picker bar that says out loud how many CVs a send will cover.
+   Light theme only, 44px targets, one column below 760px. */
+.cv-form-hint {
+  margin: 0 0 4px;
+}
+.cv-form-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+}
+.cv-read {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+}
+.cv-file {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 100%;
+  color: #1a1d3a;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cv-file input[type="file"] {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #c5cce0;
+  border-radius: 8px;
+  background: #fff;
+}
+.cv-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+}
+.cv-chips .admin-check {
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #dfe3ee;
+  border-radius: 30px;
+  background: #fff;
+}
+.cv-class-picker {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.cv-search {
+  flex: 1 1 320px;
+}
+.cv-review {
+  margin-bottom: 12px;
+}
+.cv-dup {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e7c9c9;
+  border-radius: 12px;
+  background: #fff8f8;
+  flex: 1 1 100%;
+}
+.cv-notes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-notes li {
+  border-bottom: 1px solid #e8eaf2;
+  padding-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.cv-drawer-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.cv-drawer-form {
+  margin-bottom: 12px;
+}
+.cv-fields {
+  margin: 0 0 12px;
+}
+.cv-fields > div {
+  border-bottom: 1px solid #e8eaf2;
+  padding: 8px 0;
+}
+.cv-fields dt {
+  font-weight: 700;
+}
+.cv-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cv-photo {
+  max-width: 160px;
+  border-radius: 12px;
+  border: 1px solid #d9deee;
+}
+.cv-hired {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #cfe6d8;
+  border-radius: 12px;
+  background: #f6fbf8;
+}
+.cv-sms-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 100%;
+}
+.cv-sms-bar .admin-check {
+  gap: 8px;
+  font-weight: 600;
+}
+.cv-sms-check {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  accent-color: #2e3192;
+}
+.cv-sms-excluded {
+  color: #865000;
+}
+.cv-sms-host {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cv-needs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-need {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e8eaf2;
+  padding-bottom: 10px;
+}
+.cv-subpanel {
+  border: 1px solid #e8eaf2;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  display: grid;
+  gap: 8px;
+}
+.cv-field {
+  display: grid;
+  gap: 6px;
+  color: #1a1d3a;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cv-columns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-columns li {
+  border: 1px solid #dfe3ee;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+}
+.cv-flag-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: #865000;
+}
+.cv-decide {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cv-decide label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .cv-search {
+    flex: 1 1 100%;
+  }
+  .cv-need {
+    flex-direction: column;
+  }
+  .cv-chips .admin-check {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .cv-photo {
+    max-width: 120px;
+  }
+}
+

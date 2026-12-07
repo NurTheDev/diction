@@ -96,8 +96,20 @@ for(const part of ['ldg-head','ldg-kpis','ldg-rows'])
 assert.ok(/t\(['"]loading['"]\)/.test(loading)&&/t\(['"]loadingHelp['"]\)/.test(loading),
   'and it says what is happening, in both of the catalog\'s own sentences');
 
-/* Whitespace-insensitive: Prettier formatting of the stylesheet must not flip a layout assertion. */
-const rawCss=read('src/app/globals.css');
+/* Whitespace-insensitive: Prettier formatting of the stylesheet must not flip a layout assertion.
+   globals.css is an @import manifest over src/styles/**: inline local partials in manifest order. */
+const inlineCss=(file:string,seen=new Set<string>()):string=>{
+  if(seen.has(file))return '';
+  seen.add(file);
+  const dir=file.slice(0,file.lastIndexOf('/'));
+  return read(file).replace(/@import\s+["'](\.[^"']+)["'];/g,(_m,rel:string)=>{
+    const parts=(dir?`${dir}/${rel}`:rel).split('/');
+    const norm:string[]=[];
+    for(const part of parts){if(part==='.'||!part)continue;if(part==='..')norm.pop();else norm.push(part)}
+    return inlineCss(norm.join('/'),seen);
+  });
+};
+const rawCss=inlineCss('src/app/globals.css');
 const css=rawCss.replace(/\s+/g,'');
 assert.ok(css.includes('.admin-spinner')&&css.includes('@keyframesadmin-spin'),
   'the spinner is drawn and turned by the stylesheet');

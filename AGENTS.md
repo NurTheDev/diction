@@ -59,6 +59,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - `src/lib/<domain>/`: business logic and DB reads (`center`, `leads`, `exams`, `reports`, `routine`, `teachers`, `classes`)
 - `src/models/`: Mongoose models
 - `src/components/<domain>/`: UI, grouped by domain
+- Styles: `src/app/globals.css` is an ordered `@import` manifest over `src/styles/{base,tokens,public,admin,portals,achievements}`. Edit rules in their domain partial; never reorder imports or paste rules back into `globals.css` (`npm run test:css`).
 - Access control: `src/lib/admin/guard.ts` and `src/lib/portal-guard.ts`. Every new admin or portal route and action must use them.
 
 ## Hard rules
