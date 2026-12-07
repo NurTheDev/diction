@@ -32,7 +32,7 @@ export async function saveExamRoutine(form:FormData):Promise<void>{
     const group=await CenterClassGroup.findOne({_id:classId,active:true}).select('shifts shift name').lean<{shifts?:string[];shift?:string;name:{bn:string;en?:string}}|null>();
     if(!group||!shiftsOf(group).includes(shift))throw Error('INVALID_SCOPE');
     const op=get(form,'operation'),id=get(form,'id');
-    const date=get(form,'date'),subject=get(form,'subject'),syllabus=get(form,'syllabus');
+    const date=get(form,'date'),subject=get(form,'subject'),syllabus=get(form,'syllabus').replace(/\r\n/g,'\n');
     const fullMarks=Number(asciiDigits(get(form,'fullMarks'))),passMarks=Number(asciiDigits(get(form,'passMarks')));
     if(op!=='delete')validateEntry({date,month,subject,syllabus,fullMarks,passMarks});
     const session=await mongoose.startSession();

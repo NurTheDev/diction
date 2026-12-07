@@ -35,4 +35,12 @@ assert.match(reader,/\.select\('date subject syllabus fullMarks passMarks exam r
 assert.match(reader,/portalResultStudents\(\{id:userId,role\}\)/);
 assert.doesNotMatch(reader,/\.select\('[^']*(guardianPhone|fees|payments|dues)/);
 assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/name:'examRoutines'/);
+assert.match(readFileSync('src/lib/admin/recycle.ts','utf8'),/CenterExamRoutine.countDocuments\(\{exam:id\}\)/,
+  'a linked draft cannot be recycled while its public schedule exists');
+const marksEngine=readFileSync('src/lib/center/exam-batch.ts','utf8');
+assert.match(marksEngine,/ex\.examShift\?\{examShift:ex\.examShift\}/,
+  'marks writes cannot target a child in another shift');
+const importAction=readFileSync('src/actions/center-exams.ts','utf8');
+assert.match(importAction,/exam\.examShift\?\{examShift:exam\.examShift\}/,
+  'upload previews cannot display other shifts either');
 console.log('Monthly exam routine: date and shift scope, syllabus, marks, draft-only linkage, family projections, history and backup passed.');

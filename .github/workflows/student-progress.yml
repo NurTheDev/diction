@@ -42,6 +42,20 @@ jobs:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
+      - name: Check legacy routine history and shift-scoped marks against MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          (npm run test:r9:daytype && npm run test:exam:db) > /tmp/exam-db.log 2>&1
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            cat /tmp/exam-db.log
+            detail=$(tail -n 45 /tmp/exam-db.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Exam database failure::$detail"
+          fi
+          exit "$result"
       - name: Exercise student progress with real sessions, MongoDB and Chromium
         env:
           CENTER_DATA_MODE: test
