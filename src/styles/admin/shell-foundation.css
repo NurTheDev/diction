@@ -428,7 +428,8 @@ body:has(.admin-shell) > .footer {
     left: 0;
     bottom: 0;
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    /* UX-F: visibility flips atomically with `aside[inert]` and the focus trap — no sliding hit targets. */
+    transition: none;
     overflow-y: auto;
     min-height: 0;
   }

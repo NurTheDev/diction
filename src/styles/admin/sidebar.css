@@ -252,7 +252,7 @@
 }
 .sbx.sbx .sbx-chev {
   flex: none;
-  transition: transform 0.22s ease;
+  transition: transform var(--motion-base, 180ms) var(--motion-ease-out, ease);
 }
 .sbx.sbx .admin-group-toggle[aria-expanded="false"] .sbx-chev {
   transform: rotate(-90deg);
@@ -695,7 +695,9 @@
     max-height: 100dvh;
     padding: 10px 10px 8px;
     overflow: hidden;
-    transition: width 0.2s ease;
+    /* UX-F: width must track `--admin-rail-w` on `.admin-shell` in the same frame. Animating the
+       aside width separately desyncs the workspace column and violates the `0s` sidebar contract. */
+    transition: none;
   }
   .sbx.sbx .admin-brand {
     flex: none;

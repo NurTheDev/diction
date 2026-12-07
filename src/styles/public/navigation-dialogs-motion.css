@@ -688,15 +688,10 @@ button:disabled {
   position: relative;
   overflow: hidden;
 }
-/* Private workspaces remain immediate and unanimated, including shared buttons and the mobile sidebar. */
-.private-motion-disabled,
-.private-motion-disabled *,
-.private-motion-disabled *::before,
-.private-motion-disabled *::after {
-  animation: none !important;
-  transition: none !important;
-  scroll-behavior: auto !important;
-}
+/* UX-F · Private workspaces suppress public marketing motion — not functional workspace motion.
+   The old `.private-motion-disabled *` wildcard froze spinners, skeletons, progress bars, popovers
+   and focus/hover feedback across every admin and portal screen. Targeted rules live in
+   `src/styles/motion.css` (imported last); anchor jumps stay instant here for no-JS as well. */
 html:has(.private-motion-disabled) {
   scroll-behavior: auto !important;
 }

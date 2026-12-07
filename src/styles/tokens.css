@@ -29,5 +29,9 @@
   --shadow-hover:
     0 20px 40px -8px rgba(37, 40, 126, 0.16),
     0 8px 16px -4px rgba(15, 23, 42, 0.06);
+  /* UX-F · Shared motion cadence: fast enough for dense back-office work, never layout-shifting. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
