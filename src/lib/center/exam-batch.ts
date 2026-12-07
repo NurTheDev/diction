@@ -216,6 +216,9 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
   const rows:BatchRowOutcome[]=[];let saved=0;
   try{
     await session.withTransaction(async()=>{
+      // MongoDB may retry the callback after a transient write conflict. Only the committed attempt
+      // may contribute to the answer; otherwise an aborted pass duplicates refusals and counts.
+      rows.length=0;saved=0;
       const students=[...new Set(p.rows.map(r=>r.studentId.toLowerCase()))];
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,...students.map(studentLock)].sort(),session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
