@@ -9,6 +9,12 @@ export const WEIGHTS: Record<Component, number> = {
 };
 export type Assessment = {
   daysHeld: number | null;
+  homeworkAssigned: number | null;
+  homeworkCompleted: number | null;
+  interruptsClass: boolean | null;
+  behaviorEvidence: string;
+  priorTargetStatus: 'achieved' | 'partly' | 'not_yet' | null;
+  priorTargetNote: string;
   daysAttended: number | null;
   ratings: Ratings;
   strengths: string;
@@ -19,10 +25,12 @@ export type Assessment = {
   writingFeedback: string;
   focusFeedback: string;
 };
-export type ExamEvidence = { id: string; name: { bn: string; en: string }; percentage: number | null; absent: boolean };
+export type ExamEvidence = { id: string; name: { bn: string; en: string }; percentage: number | null; absent: boolean;
+  sourceRevision?: number; sourceUpdatedAt?: string; examUpdatedAt?: string };
 export type Index = { value: number | null; coverage: number; components: Partial<Record<Component, number>>; weights: Record<Component, number> };
 export const blankAssessment = (): Assessment => ({
-  daysHeld: null, daysAttended: null,
+  daysHeld: null, daysAttended: null, homeworkAssigned: null, homeworkCompleted: null,
+  interruptsClass: null, behaviorEvidence: '', priorTargetStatus: null, priorTargetNote: '',
   ratings: { homework: null, focus: null, behavior: null, writing: null },
   strengths: '', improvements: '', targets: '', support: '', familyNote: '', writingFeedback: '', focusFeedback: '',
 });
@@ -39,11 +47,18 @@ export function validateAssessment(input: Assessment, month: string): void {
       (held !== null && (!Number.isSafeInteger(held) || held < 0 || held > monthDays(month))) ||
       (attended !== null && (!Number.isSafeInteger(attended) || attended < 0 || attended > (held ?? 0))))
     throw Error('INVALID_ATTENDANCE');
+  const { homeworkAssigned: assigned, homeworkCompleted: completed } = input;
+  if ((assigned === null) !== (completed === null) ||
+      (assigned !== null && (!Number.isSafeInteger(assigned) || assigned < 0 || assigned > 200)) ||
+      (completed !== null && (!Number.isSafeInteger(completed) || completed < 0 || completed > (assigned ?? 0))))
+    throw Error('INVALID_HOMEWORK');
+  if (input.interruptsClass !== null && typeof input.interruptsClass !== 'boolean') throw Error('INVALID_INPUT');
+  if (input.priorTargetStatus !== null && !['achieved', 'partly', 'not_yet'].includes(input.priorTargetStatus)) throw Error('INVALID_INPUT');
   for (const key of AREA_KEYS) {
     const value = input.ratings[key];
     if (value !== null && (!Number.isSafeInteger(value) || value < 1 || value > 5)) throw Error('INVALID_RATING');
   }
-  for (const key of ['strengths', 'improvements', 'targets', 'support', 'familyNote', 'writingFeedback', 'focusFeedback'] as const)
+  for (const key of ['strengths', 'improvements', 'targets', 'support', 'familyNote', 'writingFeedback', 'focusFeedback', 'behaviorEvidence', 'priorTargetNote'] as const)
     if (input[key].length > 500) throw Error('TOO_LONG');
 }
 /** Equal-weight mean of taken published exams. An absent exam contributes no score. */
@@ -74,4 +89,44 @@ export function previousMonth(month: string): string {
   if (!validMonth(month)) throw Error('INVALID_MONTH');
   const year = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
   return `${m === 1 ? year - 1 : year}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`;
+}
+
+/** All six dimensions compare independently. A partial period cannot claim a full-month trend. */
+export function completeMonth(month: string, asOf: string): boolean {
+  return validMonth(month) && asOf >= `${month}-${String(monthDays(month)).padStart(2, '0')}`;
+}
+export function componentChange(current: Index, earlier: Index, key: Component): number | null {
+  const a = current.components[key], b = earlier.components[key];
+  return a === undefined || b === undefined ? null : Math.round((a - b) * 10) / 10;
+}
+export type Concern = 'attendance' | 'homework' | 'examDrop' | 'interruptions';
+/** Signals for follow-up, not diagnoses. Only recorded evidence can trigger one. */
+export function concerns(current: Assessment, index: Index, previous?: Index | null): Concern[] {
+  const flags: Concern[] = [];
+  if (index.components.attendance !== undefined && index.components.attendance < 75) flags.push('attendance');
+  if (current.homeworkAssigned && current.homeworkCompleted !== null &&
+      current.homeworkCompleted / current.homeworkAssigned < 0.7) flags.push('homework');
+  if (previous && componentChange(index, previous, 'exams') !== null &&
+      componentChange(index, previous, 'exams')! <= -10) flags.push('examDrop');
+  if (current.interruptsClass === true) flags.push('interruptions');
+  return flags;
+}
+export function validObservationDate(day: string, month: string, today: string): boolean {
+  if (!validMonth(month) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day.slice(0, 7) !== month || day > today) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
+/** Detect changed exam evidence without mutating an old family-facing report. */
+export function examEvidenceChanged(saved:ExamEvidence[],fresh:ExamEvidence[]):boolean {
+  if(saved.length!==fresh.length)return true;
+  const current=new Map(fresh.map(exam=>[exam.id,exam]));
+  return saved.some(old=>{
+    const next=current.get(old.id);
+    return !next || old.absent!==next.absent || old.percentage!==next.percentage ||
+      old.name.bn!==next.name.bn || old.name.en!==next.name.en ||
+      (old.sourceRevision!==undefined && old.sourceRevision!==next.sourceRevision) ||
+      (old.sourceUpdatedAt!==undefined && old.sourceUpdatedAt!==next.sourceUpdatedAt) ||
+      (old.examUpdatedAt!==undefined && old.examUpdatedAt!==next.examUpdatedAt);
+  });
 }

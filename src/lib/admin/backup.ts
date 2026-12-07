@@ -15,7 +15,7 @@ import {
   CenterSmsTemplate,CenterStudent,
 } from '@/models/CenterRecords';
 import {User} from '@/models/User';
-import {CenterProgress} from '@/models/CenterProgress';
+import {CenterProgress,CenterProgressObservation,CenterProgressMeeting} from '@/models/CenterProgress';
 import type {WorkbookSheet} from '@/lib/reports/export';
 
 export type BackupCollection={name:string;rows:Record<string,unknown>[]};
@@ -23,7 +23,7 @@ export type BackupCollection={name:string;rows:Record<string,unknown>[]};
 const plain=(value:unknown):unknown=>JSON.parse(JSON.stringify(value)) as unknown;
 
 export async function collectBackup():Promise<{generatedAt:string;collections:BackupCollection[]}>{
-  const [users,students,classes,payments,cashBatches,waivers,exams,results,scales,templates,smsBatches,smsLogs,settings,activity,dueSnapshots,progressReports]=
+  const [users,students,classes,payments,cashBatches,waivers,exams,results,scales,templates,smsBatches,smsLogs,settings,activity,dueSnapshots,progressReports,progressObservations,progressMeetings]=
     await Promise.all([
       User.find({}).select('-passwordHash').sort({_id:1}).lean(),
       CenterStudent.find({}).sort({_id:1}).lean(),
@@ -41,6 +41,8 @@ export async function collectBackup():Promise<{generatedAt:string;collections:Ba
       CenterActivityLog.find({}).sort({_id:1}).lean(),
       CenterDueSnapshot.find({}).sort({_id:1}).lean(),
       CenterProgress.find({}).sort({_id:1}).lean(),
+      CenterProgressObservation.find({}).sort({_id:1}).lean(),
+      CenterProgressMeeting.find({}).sort({_id:1}).lean(),
     ]);
   const collections:BackupCollection[]=[
     {name:'users',rows:users},{name:'students',rows:students},{name:'classGroups',rows:classes},
@@ -49,6 +51,8 @@ export async function collectBackup():Promise<{generatedAt:string;collections:Ba
     {name:'smsTemplates',rows:templates},{name:'smsBatches',rows:smsBatches},{name:'smsLogs',rows:smsLogs},
     {name:'settings',rows:settings},{name:'activityLogs',rows:activity},{name:'dueSnapshots',rows:dueSnapshots},
     {name:'progressReports',rows:progressReports},
+    {name:'progressObservations',rows:progressObservations},
+    {name:'progressMeetings',rows:progressMeetings},
   ].map(collection=>({name:collection.name,rows:collection.rows.map(row=>plain(row) as Record<string,unknown>)}));
   return {generatedAt:new Date().toISOString(),collections};
 }

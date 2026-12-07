@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
-import { CenterProgress } from '../src/models/CenterProgress';
-import { blankAssessment, comparableChange, monthDays, previousMonth, score, validateAssessment, WEIGHTS } from '../src/lib/progress/rules';
+import { CenterProgress, CenterProgressMeeting, CenterProgressObservation } from '../src/models/CenterProgress';
+import { blankAssessment, comparableChange, componentChange, concerns, examEvidenceChanged, validObservationDate, monthDays, previousMonth, score, validateAssessment, WEIGHTS } from '../src/lib/progress/rules';
+import { classDuring } from '../src/lib/progress/membership';
 const input = blankAssessment();
 assert.equal(Object.values(WEIGHTS).reduce((a,b) => a+b,0),100);
 assert.equal(monthDays('2028-02'),29);
@@ -53,3 +54,41 @@ assert.match(action,/revision: expected/);
 assert.match(action,/if \(!scope.publish\)/);
 assert.match(action,/\$push: \{ history: previous \}/);
 console.log('Student progress: month math, partial coverage, missing/absent exams, comparison boundaries, attendance validation and scope/portal isolation guards passed.');
+
+const month='2027-02';
+assert.equal(validObservationDate('2027-02-28',month,'2027-03-01'),true);
+assert.equal(validObservationDate('2027-02-29',month,'2027-03-01'),false);
+assert.equal(validObservationDate('2027-02-27',month,'2027-02-26'),false);
+assert.equal(validObservationDate('2027-03-01',month,'2027-03-01'),false);
+assert.throws(()=>validateAssessment({...input,homeworkAssigned:3,homeworkCompleted:4},month),/INVALID_HOMEWORK/);
+assert.throws(()=>validateAssessment({...input,homeworkAssigned:1,homeworkCompleted:null},month),/INVALID_HOMEWORK/);
+assert.throws(()=>validateAssessment({...input,interruptsClass:'maybe' as never},month),/INVALID_INPUT/);
+assert.equal(componentChange(all,partial,'exams'),null);
+assert.equal(componentChange(all,{...all,components:{...all.components,exams:60}},'exams'),20);
+assert.deepEqual(concerns({...input,interruptsClass:true,homeworkAssigned:10,homeworkCompleted:4},
+  {...all,components:{...all.components,attendance:60,exams:70}},all),
+  ['attendance','homework','examDrop','interruptions']);
+const exam={id:'x',name:{bn:'A',en:'A'},percentage:80,absent:false,sourceRevision:1};
+assert.equal(examEvidenceChanged([exam],[{...exam,sourceRevision:2}]),true);
+assert.equal(examEvidenceChanged([exam],[exam]),false);
+const membership={classGroup:'current',startMonth:{year:2025,month:1},classHistory:[
+  {classGroup:'original',effectiveFrom:{year:2025,month:1}},
+  {classGroup:'current',effectiveFrom:{year:2025,month:3}}]};
+assert.equal(classDuring(membership,'2024-12'),null);
+assert.equal(classDuring(membership,'2025-02'),'original');
+assert.equal(classDuring(membership,'2025-03'),'current');
+assert.ok(CenterProgressObservation.schema.indexes().some(([fields])=>fields.student===1&&fields.day===-1));
+const observation=new CenterProgressObservation({student:id,classGroup:id,day:'2027-02-20',kind:'positive',visibility:'staff',note:'Clear steps',recordedBy:id});
+assert.equal(observation.validateSync(),undefined);
+const meeting=new CenterProgressMeeting({student:id,month,day:'2027-02-20',mode:'phone',studentAction:'One practice set',
+  internalSummary:'Staff-only',recordedBy:id});
+assert.equal(meeting.validateSync(),undefined);
+const data=readFileSync('src/lib/progress/data.ts','utf8');
+assert.match(data,/select\('month day mode studentAction teacherAction guardianAction nextReview acknowledgedAt'\)/);
+assert.match(data,/select\('student day kind visibility note'\)/);
+assert.doesNotMatch(data,/select\('[^']*(guardianPhone|feeHistory|payment|dues)/);
+for(const collection of ['progressReports','progressObservations','progressMeetings'])
+  assert.ok(backup.includes(`name:'${collection}'`));
+assert.match(purge,/CenterProgressObservation.deleteMany/);
+assert.match(purge,/CenterProgressMeeting.deleteMany/);
+console.log('Progress A-Z: monthly totals, dated observations, component differences, concern cues, historical membership, changed exam evidence and privacy projections passed.');

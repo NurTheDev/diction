@@ -26,7 +26,7 @@
  * has to opt out of the bin's own query filter, and nothing else in the record is touched.
  */
 import {CenterActivityLog,CenterSettings,CenterStudent} from '@/models/CenterRecords';
-import {CenterProgress} from '@/models/CenterProgress';
+import {CenterProgress,CenterProgressObservation,CenterProgressMeeting} from '@/models/CenterProgress';
 
 /** How long a removed student is kept when the centre has chosen no window of its own. */
 export const STUDENT_PURGE_RETENTION_DAYS=30;
@@ -100,6 +100,8 @@ export async function purgeRemovedStudents(now:Date=new Date()):Promise<StudentP
         // Progress contains family-facing personal observations, not immutable financial evidence.
         // Erase it before deleting the student; on failure keep the student for tomorrow's retry.
         await CenterProgress.deleteMany({student:row._id});
+        await CenterProgressObservation.deleteMany({student:row._id});
+        await CenterProgressMeeting.deleteMany({student:row._id});
         await CenterStudent.deleteOne({_id:row._id});
         report.purged++;
         const actor=row.removal?.removedBy;

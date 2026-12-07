@@ -14,9 +14,9 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { preflight } from './helpers/env-preflight';
 import { User } from '../src/models/User';
 import { CenterStudent, CenterClassGroup, CenterExam, CenterExamResult, CenterSettings } from '../src/models/CenterRecords';
-import { CenterProgress } from '../src/models/CenterProgress';
+import { CenterProgress, CenterProgressMeeting, CenterProgressObservation } from '../src/models/CenterProgress';
 import { dhakaCalendar } from '../src/lib/center/month-status';
-import { previousMonth } from '../src/lib/progress/rules';
+import { blankAssessment, monthDays, score, previousMonth } from '../src/lib/progress/rules';
 
 const port = 3187;
 const origin = `http://127.0.0.1:${port}`;
@@ -199,6 +199,137 @@ async function run() {
     await adminPage.emulateMedia({ media: 'print' });
     assert.equal(await adminPage.locator('.admin-sidebar').evaluate(el => getComputedStyle(el).display), 'none');
     await adminPage.emulateMedia({ media: 'screen' });
+    // Dated journal keeps staff-only evidence private; family notes enter a frozen report only on republish.
+    const journal=`/en/teacher/progress/observations/${s1._id}?month=${month}`;
+    await goto(teacherPage,journal);
+    assert.ok((await teacherPage.locator('h1').innerText()).includes('Dated observations'));
+    const newNote=teacherPage.locator('.progress-row').first();
+    await newNote.locator('[name=note]').fill('Needs support on Tuesday');
+    await newNote.locator('[name=kind]').selectOption('behavior');
+    await newNote.locator('[name=visibility]').selectOption('staff');
+    await newNote.locator('button[type=submit]').click();
+    await teacherPage.waitForURL(/observations.*notice=saved/);
+    await goto(teacherPage,journal);
+    await teacherPage.locator('.progress-row').first().locator('[name=note]').fill('Good participation on Wednesday');
+    await teacherPage.locator('.progress-row').first().locator('[name=kind]').selectOption('positive');
+    await teacherPage.locator('.progress-row').first().locator('[name=visibility]').selectOption('family');
+    await teacherPage.locator('.progress-row').first().locator('button[type=submit]').click();
+    await teacherPage.waitForURL(/observations.*notice=saved/);
+    assert.equal(await CenterProgressObservation.countDocuments({student:s1._id}),2);
+    await goto(studentPage,'/en/dashboard/progress');
+    assert.ok(!(await studentPage.locator('body').innerText()).includes('Good participation on Wednesday'));
+    assert.ok(!(await studentPage.locator('body').innerText()).includes('Needs support on Tuesday'));
+    await goto(adminPage,route);
+    assert.ok((await report(adminPage).innerText()).includes('Family-visible observations changed'));
+    await report(adminPage).locator('[name=reason]').fill('Added a dated family observation.');
+    await report(adminPage).locator('button[value=publish]').click();
+    await adminPage.waitForURL(/notice=saved/);
+    await goto(studentPage,'/en/dashboard/progress');
+    assert.ok((await studentPage.locator('body').innerText()).includes('Good participation on Wednesday'));
+    assert.ok(!(await studentPage.locator('body').innerText()).includes('Needs support on Tuesday'));
+    await goto(outsiderPage,`/en/teacher/progress/observations/${s1._id}?month=${month}`);
+    assert.ok(!outsiderPage.url().includes('/observations/') ||
+      !(await outsiderPage.locator('body').innerText()).includes('Needs support on Tuesday'));
+
+    // Changing a published exam result does not silently rewrite a guardian's old snapshot.
+    await CenterExamResult.updateOne({student:s1._id,exam:exam._id},{$set:{percentage:65,total:65},$inc:{revision:1}});
+    await goto(adminPage,route);
+    assert.ok((await report(adminPage).innerText()).includes('Exam results changed'));
+    await goto(studentPage,'/en/dashboard/progress');
+    assert.equal(await studentPage.locator('.progress-metrics').first().getByText('85%').count(),1);
+    await report(adminPage).locator('[name=reason]').fill('Exam result was corrected by the exam team.');
+    await report(adminPage).locator('button[value=publish]').click();
+    await adminPage.waitForURL(/notice=saved/);
+    doc=await CenterProgress.findOne({student:s1._id,month});
+    assert.equal(doc?.published?.exams[0]?.percentage,65);
+    assert.equal(doc?.history.at(-1)?.exams[0]?.percentage,85);
+    await goto(studentPage,'/en/dashboard/progress');
+    assert.ok((await studentPage.locator('.progress-report').innerText()).includes('65%'));
+
+    // An operator records a meeting. Only the explicit shared actions reach the linked guardian.
+    const meetingRoute=`/en/admin/students/progress/meetings/${s1._id}?month=${month}`;
+    await goto(adminPage,meetingRoute);
+    const meetingForm=adminPage.locator('.progress-row form').first();
+    await meetingForm.locator('[name=internalSummary]').fill('STAFF_SECRET_MEETING_ONLY');
+    await meetingForm.locator('[name=studentAction]').fill('Practice one page each day');
+    await meetingForm.locator('[name=guardianAction]').fill('Review the practice page');
+    await meetingForm.locator('[name=shared]').check();
+    await meetingForm.locator('button[type=submit]').click();
+    await adminPage.waitForURL(/meetings.*notice=saved/);
+    assert.equal(await CenterProgressMeeting.countDocuments({student:s1._id}),1);
+    await goto(parentPage,`/en/parent/progress?student=${s1._id}`);
+    assert.ok((await parentPage.locator('body').innerText()).includes('Practice one page each day'));
+    assert.ok(!(await parentPage.locator('body').innerText()).includes('STAFF_SECRET_MEETING_ONLY'));
+    await goto(unrelatedPage,`/en/parent/progress?student=${s1._id}`);
+    assert.ok(!(await unrelatedPage.locator('body').innerText()).includes('Practice one page each day'));
+    await parentPage.getByRole('button',{name:'Acknowledge action plan'}).click();
+    await parentPage.waitForURL(/\/en\/parent\/progress/);
+    assert.ok((await CenterProgressMeeting.findOne({student:s1._id}))?.acknowledgedAt);
+    await goto(adminPage,meetingRoute);
+    const editMeeting=adminPage.locator('.progress-row form').nth(1);
+    await editMeeting.locator('[name=guardianAction]').fill('New action after the conversation');
+    await editMeeting.locator('[name=shared]').uncheck();
+    await editMeeting.locator('button[type=submit]').click();
+    await adminPage.waitForURL(/meetings.*notice=saved/);
+    const savedMeeting=await CenterProgressMeeting.findOne({student:s1._id});
+    assert.equal(savedMeeting?.history.length,1);
+    assert.equal(savedMeeting?.acknowledgedAt,null);
+    await goto(parentPage,`/en/parent/progress?student=${s1._id}`);
+    assert.ok(!(await parentPage.locator('body').innerText()).includes('New action after the conversation'));
+    await goto(adminPage,`/en/admin/students/${s1._id}/progress/print`);
+    assert.ok(!(await adminPage.locator('.progress-print').innerText()).includes('STAFF_SECRET_MEETING_ONLY'));
+
+    // A first published review anchors each dimension, while the next month's target outcome
+    // must be recorded before correcting that next report. Months have no fixed review day.
+    const baselineMonth=previousMonth(month);
+    const baselineAssessment=blankAssessment();
+    baselineAssessment.daysHeld=20;baselineAssessment.daysAttended=17;
+    baselineAssessment.ratings={homework:3,focus:3,behavior:3,writing:3};
+    baselineAssessment.targets='Read daily for fifteen minutes';
+    await CenterProgress.create({student:s1._id,classGroup:a._id,month:baselineMonth,revision:2,
+      draft:baselineAssessment,draftBy:admin._id,draftDirty:false,published:{assessment:baselineAssessment,
+      exams:[],className:{bn:a.name.bn,en:a.name.en},priorTarget:'',observations:[],
+      asOf:`${baselineMonth}-${monthDays(baselineMonth)}`,index:score(baselineAssessment,[]),
+      at:new Date(),by:admin._id,reason:''}});
+    await goto(adminPage,route);
+    await report(adminPage).locator('[name=reason]').fill('Reviewing prior target.');
+    await report(adminPage).locator('button[value=publish]').click();
+    await adminPage.waitForURL(/error=TARGET_OUTCOME_REQUIRED/);
+    await goto(teacherPage,teacherRoute);
+    row=report(teacherPage);
+    await row.locator('[name=homeworkAssigned]').fill('12');
+    await row.locator('[name=homeworkCompleted]').fill('8');
+    await row.locator('[name=interruptsClass]').selectOption('yes');
+    await row.locator('[name=behaviorEvidence]').fill('Needs reminders during transitions');
+    await row.locator('[name=priorTargetStatus]').selectOption('partly');
+    await row.locator('[name=priorTargetNote]').fill('Read three days a week');
+    await row.locator('button[value=save]').click();
+    await teacherPage.waitForURL(/notice=saved/);
+    await goto(adminPage,route);
+    await report(adminPage).locator('[name=reason]').fill('Documented target follow-up and classroom support.');
+    await report(adminPage).locator('button[value=publish]').click();
+    await adminPage.waitForURL(/notice=saved/);
+    await goto(studentPage,'/en/dashboard/progress');
+    const second=studentPage.locator('[data-progress-report]').first();
+    assert.ok((await second.innerText()).includes('Read daily for fifteen minutes'));
+    assert.ok((await second.innerText()).includes('8 / 12'));
+    assert.ok((await second.locator('.progress-area-table').innerText()).includes('percentage points'));
+    assert.ok((await second.locator('.progress-alerts').innerText()).includes('Class interruptions need support'));
+
+    // A retrospective class correction remains editable after a transfer; a former teacher loses access.
+    await CenterStudent.updateOne({_id:s1._id},{$set:{classGroup:b._id,classHistory:[
+      {classGroup:a._id,effectiveFrom:{year:2025,month:1}},
+      {classGroup:b._id,effectiveFrom:{year:today.year,month:today.month}}]}});
+    await goto(adminPage,route);
+    assert.equal(await report(adminPage).count(),1);
+    await report(adminPage).locator('[name=reason]').fill('Confirmed historical class after transfer.');
+    await report(adminPage).locator('button[value=publish]').click();
+    await adminPage.waitForURL(/notice=saved/);
+    doc=await CenterProgress.findOne({student:s1._id,month});
+    assert.equal(String(doc?.classGroup),String(a._id));
+    await goto(teacherPage,teacherRoute);
+    assert.equal(await report(teacherPage).count(),0,'former teacher is not assigned to the transferred student');
+
     await CenterSettings.updateOne({ key: 'main' }, { $set: { disabledRoles: ['parent'] } }, { upsert: true });
     await goto(parentPage, '/en/parent/progress');
     assert.equal(await parentPage.locator('[data-progress-report]').count(), 0);
