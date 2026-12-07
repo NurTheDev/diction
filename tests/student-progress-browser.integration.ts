@@ -164,7 +164,9 @@ async function run() {
     assert.ok(own.includes(secretNote) && own.includes('Monthly exam'));
     assert.ok(!own.includes('PROG-2') && !own.includes('7851') && !own.includes('01711000011'));
     await goto(parentPage, '/en/parent/progress');
-    assert.equal(await parentPage.locator('[data-progress-report]').count(), 1);
+    await parentPage.locator('[data-progress-report]').first().waitFor({timeout:20000});
+    assert.equal(await parentPage.locator('[data-progress-report]').count(), 1,
+      `guardian URL=${parentPage.url()}, page=${(await parentPage.locator('body').innerText()).slice(0,600)}`);
     assert.ok((await parentPage.locator('.progress-report').innerText()).includes(secretNote));
     await goto(parentPage, `/en/parent/progress?student=${other._id}`);
     assert.ok(!(await parentPage.locator('body').innerText()).includes('PROG-3'),
