@@ -140,7 +140,7 @@ async function run() {
     await goto(studentPage, '/en/dashboard/progress');
     assert.equal(await studentPage.locator('[data-progress-report]').count(), 0);
     assert.ok(!(await studentPage.locator('body').innerText()).includes(secretNote));
-    await goto(parentPage, '/en/parent/progress');
+    await goto(parentPage, `/en/parent/progress?student=${s1._id}`);
     assert.equal(await parentPage.locator('[data-progress-report]').count(), 0);
     assert.ok(!(await parentPage.locator('body').innerText()).includes(secretNote));
 
@@ -163,7 +163,7 @@ async function run() {
     const own = await studentPage.locator('.progress-report').innerText();
     assert.ok(own.includes(secretNote) && own.includes('Monthly exam'));
     assert.ok(!own.includes('PROG-2') && !own.includes('7851') && !own.includes('01711000011'));
-    await goto(parentPage, '/en/parent/progress');
+    await goto(parentPage, `/en/parent/progress?student=${s1._id}`);
     await parentPage.locator('[data-progress-report]').first().waitFor({timeout:20000});
     assert.equal(await parentPage.locator('[data-progress-report]').count(), 1,
       `guardian URL=${parentPage.url()}, page=${(await parentPage.locator('body').innerText()).slice(0,600)}`);
@@ -336,7 +336,7 @@ async function run() {
     assert.equal(await report(teacherPage).count(),0,'former teacher is not assigned to the transferred student');
 
     await CenterSettings.updateOne({ key: 'main' }, { $set: { disabledRoles: ['parent'] } }, { upsert: true });
-    await goto(parentPage, '/en/parent/progress');
+    await goto(parentPage, `/en/parent/progress?student=${s1._id}`);
     assert.equal(await parentPage.locator('[data-progress-report]').count(), 0);
     await CenterClassGroup.updateOne({ _id: a._id }, { $set: { teachers: [] } });
     await goto(teacherPage, teacherRoute);
