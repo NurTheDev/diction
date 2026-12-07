@@ -98,11 +98,15 @@ async function run() {
         form: { csrfToken: csrf.csrfToken, identifier: account.email!, password, callbackUrl: origin + landing } });
       const page = await context.newPage();
       await page.goto(origin + landing, { waitUntil: 'domcontentloaded' });
+      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
       assert.ok(!page.url().includes('/login') && page.url().includes(landing.split('?')[0]),
         `${account.role} signed in at ${landing}; callback=${response.status()} ${response.url()}; page=${page.url()}`);
       return page;
     };
-    const goto = (page: Page, route: string) => page.goto(origin + route, { waitUntil: 'domcontentloaded' });
+    const goto = async (page: Page, route: string) => {
+      await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
+      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+    };
     const route = `/en/admin/students/progress?class=${a._id}&month=${month}`;
     const teacherRoute = `/en/teacher/progress?class=${a._id}&month=${month}`;
     const report = (page: Page) => page.locator('.progress-row').filter({ hasText: 'Sample PROG-1' });
@@ -116,7 +120,9 @@ async function run() {
     assert.equal(await outsiderPage.locator('.progress-row').filter({ hasText: 'Sample PROG-1' }).count(), 0,
       'a teacher assigned to another class cannot see this student');
     const unrelatedPage = await login(otherParent, '/en/parent/progress');
-    assert.ok((await unrelatedPage.locator('.portal-card').first().innerText()).includes('PROG-3'));
+    await unrelatedPage.getByText(/PROG-3/).first().waitFor({ timeout: 30000 });
+    assert.ok((await unrelatedPage.locator('.portal-card').first().innerText()).includes('PROG-3'),
+      `other guardian view: ${unrelatedPage.url()} / ${(await unrelatedPage.locator('body').innerText()).slice(0, 500)}`);
     assert.ok(!(await unrelatedPage.locator('.portal-card').first().innerText()).includes('PROG-1'));
 
     // Teacher enters the monthly review; neither portal may see it until an authorized publish.
