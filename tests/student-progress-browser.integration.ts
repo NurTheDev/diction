@@ -111,6 +111,10 @@ async function run() {
     const teacherRoute = `/en/teacher/progress?class=${a._id}&month=${month}`;
     const report = (page: Page) => page.locator('.progress-row').filter({ hasText: 'Sample PROG-1' });
     const adminPage = await login(admin, route);
+    assert.equal(await adminPage.getByRole('heading',{name:'Rate four learning habits'}).count(),1);
+    assert.equal(await adminPage.locator('.progress-row').first().locator('.progress-rating-card').count(),4);
+    assert.equal(await adminPage.locator('select[name=homework]').count(),0,
+      'the 1–5 homework scale must not appear as an unexplained number-only dropdown');
     const teacherPage = await login(teacher, teacherRoute);
     const studentPage = await login(studentUser, '/en/dashboard/progress');
     const parentPage = await login(parent, '/en/parent/progress');
@@ -129,7 +133,8 @@ async function run() {
     let row = report(teacherPage);
     await row.locator('[name=held]').fill('20');
     await row.locator('[name=attended]').fill('18');
-    for (const key of ['homework', 'focus', 'behavior', 'writing']) await row.locator(`[name=${key}]`).selectOption('4');
+    for (const key of ['homework', 'focus', 'behavior', 'writing'])
+      await row.locator(`label.progress-rating-choice:has(input[name=${key}][value="4"])`).click();
     await row.locator('[name=writingFeedback]').fill('Clearer steps in written solutions.');
     await row.locator('[name=familyNote]').fill(secretNote);
     await row.locator('button[value=save]').click();
@@ -146,9 +151,11 @@ async function run() {
 
     // Staff may save a sibling's draft but cannot publish; an exam manager may publish.
     row = staffPage.locator('.progress-row').filter({ hasText: 'Sample PROG-2' });
+    await row.locator('summary').click();
     await row.locator('[name=held]').fill('20');
     await row.locator('[name=attended]').fill('17');
-    for (const key of ['homework', 'focus', 'behavior', 'writing']) await row.locator(`[name=${key}]`).selectOption('3');
+    for (const key of ['homework', 'focus', 'behavior', 'writing'])
+      await row.locator(`label.progress-rating-choice:has(input[name=${key}][value="3"])`).click();
     await row.locator('button[value=save]').click();
     await staffPage.waitForURL(/\/en\/admin\/students\/progress.*notice=saved/);
     assert.equal(await staffPage.locator('button[value=publish]').count(), 0);
@@ -205,6 +212,12 @@ async function run() {
     const journal=`/en/teacher/progress/observations/${s1._id}?month=${month}`;
     await goto(teacherPage,journal);
     assert.equal(await teacherPage.getByRole('heading',{name:'Dated observations'}).count(),1);
+    assert.equal(await teacherPage.getByText('What is this page for?').count(),1);
+    const journalWidth=await teacherPage.locator('.progress-journal-new form').evaluate(form => {
+      const formWidth=form.getBoundingClientRect().width;
+      return (form.querySelector('textarea[name=note]')?.getBoundingClientRect().width||0)/formWidth;
+    });
+    assert.ok(journalWidth>.8,'the observation note should fill the form rather than float beside its label');
     const newNote=teacherPage.locator('.progress-row').first();
     await newNote.locator('[name=note]').fill('Needs support on Tuesday');
     await newNote.locator('[name=kind]').selectOption('behavior');
