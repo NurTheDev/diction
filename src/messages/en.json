@@ -685,7 +685,7 @@
     "createUserHelp": "Create an account for a student, teacher or parent. Use at least 12 characters and at most 72 UTF-8 bytes; share the password securely.",
     "createUserLinkHint": "Creating a student? Choose the Student role, then the class and batch, to create the study profile in the same step.",
     "studentProfileOptional": "Choose both a class and a batch to create the student profile now, or leave both empty to create the login only.",
-    "noBatchForClass": "No active batch in this class. Create one in step 2, or clear the class to create the login only.",
+    "noBatchForClass": "No active batch in this class. Create a batch first, or clear the class to create the login only.",
     "name": "Full name",
     "email": "Email",
     "password": "Password (at least 12 characters)",
@@ -723,9 +723,10 @@
     "viewPortal": "View dashboard",
     "tryAgain": "Try again",
     "manageBatches": "Manage batches",
-    "teacherAccountHelp": "The list contains active teacher login accounts, not public faculty profiles. To add a teacher, create a portal account above with the Teacher role; the teacher can then be selected here.",
-    "noTeacherAccount": "No active teacher accounts yet. Create one above before creating a batch.",
-    "duplicateEmail": "This email already belongs to an account. Use a different email or manage the existing account."
+    "teacherAccountHelp": "This list holds active teacher portal logins, not public website profiles.",
+    "noTeacherAccount": "No active teacher logins yet.",
+    "duplicateEmail": "This email already belongs to an account. Use a different email or manage the existing account.",
+    "createTeacherLink": "Create a teacher login →"
   },
   "study": {
     "title": "Study Lab",
@@ -1055,10 +1056,10 @@
   },
   "accounts": {
     "section": "Account management",
-    "title": "Portal accounts",
-    "description": "Manage access for student, teacher and parent accounts.",
+    "title": "Portal logins",
+    "description": "Create and manage sign-in accounts for teachers, students and parents.",
     "note": "Deactivation revokes existing sessions. Admin accounts cannot be changed here.",
-    "createLink": "Create an account",
+    "createLink": "Create portal login",
     "name": "Name",
     "email": "Email / phone",
     "role": "Role",
@@ -1081,7 +1082,21 @@
     "editHelp": "Verify the person and ownership of the new email before editing. Existing sessions and reset links will be revoked.",
     "save": "Save details",
     "saved": "Details saved.",
-    "conflict": "That email is already used by another account."
+    "conflict": "That email is already used by another account.",
+    "backToList": "All logins",
+    "filter": {
+      "all": "All logins",
+      "teacher": "Teachers",
+      "student": "Students",
+      "parent": "Parents"
+    },
+    "guideTitle": "Three teacher lists — pick the right one",
+    "guideLogins": "Teacher portal logins",
+    "guideLoginsDesc": "Sign-in access to /teacher for attendance and marks. Creating one does not put the teacher on the website.",
+    "guideFaculty": "Public faculty profiles",
+    "guideFacultyDesc": "Photos, biographies and subject cards on the public website — no sign-in access.",
+    "guideCvs": "Teacher CV bank",
+    "guideCvsDesc": "Job applications and candidate reviews before hiring — neither a login nor a website profile."
   },
   "audit": {
     "subjects": {
@@ -1203,7 +1218,7 @@
     "title": "Batch management",
     "description": "Edit batch names, schedules and teachers; manage enrolled students.",
     "archiveHelp": "Archiving stops new enrollment and teacher entries; enrolled students and historical records are retained.",
-    "createLink": "Create a batch",
+    "createLink": "Create batch",
     "batch": "Batch",
     "grade": "Class",
     "teacher": "Teacher",
@@ -1237,7 +1252,10 @@
     "noStudents": "No students in this batch.",
     "accountInactive": "account inactive",
     "classLabel": "Class",
-    "classNone": "No class picked"
+    "classNone": "No class picked",
+    "portalExamsTab": "Portal exams & publication",
+    "portalExamsDesc": "Batch exams for the student and teacher portals: create an exam, publish or unpublish its marks.",
+    "readOnlyHelp": "You can view running and archived batches. Ask an administrator to create, edit or archive a batch."
   },
   "materials": {
     "section": "Learning resources",
@@ -1637,9 +1655,10 @@
     "groups": {
       "daily": "Daily operations",
       "students": "Students & academics",
+      "finance": "Fees & accounts",
       "communication": "Communication",
-      "reports": "Reports & accounts",
-      "settings": "Settings"
+      "website": "Website & learning content",
+      "system": "System & access"
     },
     "operations": {
       "title": "Today’s operations",
@@ -1680,10 +1699,9 @@
       "gallery": "Gallery",
       "otherContent": "Testimonials & top students",
       "achievements": "Achievement cards",
-      "faculty": "Teachers",
+      "faculty": "Public faculty profiles",
       "siteContent": "Facilities & FAQ",
       "courses": "Courses",
-      "academics": "Academics",
       "batches": "Batches",
       "slots": "Trial class times",
       "portalNotices": "Batch notices",
@@ -1691,11 +1709,11 @@
       "sheets": "Lecture sheets",
       "modelTests": "Model tests",
       "practice": "Practice tests",
-      "accounts": "Student & parent accounts",
-      "fees": "Fees & accounts",
+      "accounts": "Portal logins",
+      "fees": "Fee invoices (older)",
       "siteSettings": "Site settings",
       "hero": "Banners & images",
-      "intake": "Admission & trial settings",
+      "intake": "Intake settings",
       "roles": "Users & permissions",
       "audit": "Change history",
       "media": "Media library",
@@ -1709,6 +1727,7 @@
       "sms": "SMS",
       "leads": "Visitors",
       "followUps": "Follow-ups",
+      "leadSchedules": "Call schedules",
       "importLeads": "Visitor import",
       "leadsFunnel": "Visitor funnel",
       "teacherCvs": "Teacher CVs",
@@ -1787,12 +1806,6 @@
     "banglaDigits": "বাংলা",
     "englishDigits": "English",
     "exams": "Exams",
-    "examDesc": {
-      "academics": "View results and academic information",
-      "modelTests": "Manage model tests",
-      "practice": "Manage practice tests",
-      "centerExams": "Class marks and results"
-    },
     "summaryToday": "Today there are {n} new applications and {m} trial classes.",
     "summaryNone": "There are no urgent tasks today.",
     "view": "View",
@@ -1867,6 +1880,31 @@
       "viewExam": "View",
       "todayBadge": "Today",
       "tomorrowBadge": "Tomorrow"
+    },
+    "sections": {
+      "visitors": "Visitors",
+      "intake": "Admissions & trials",
+      "academics": "Students & academics",
+      "finance": "Fees & accounts",
+      "people": "People & access",
+      "learning": "Learning content"
+    },
+    "folds": {
+      "visitors": "Visitors",
+      "exams": "Exams & tests",
+      "moneyReports": "Money reports",
+      "siteCms": "Website & CMS",
+      "maintenance": "Data & history"
+    },
+    "foldDesc": {
+      "centerExams": "Class marks and results",
+      "gradingScale": "Grade bands and points",
+      "modelTests": "Manage model tests",
+      "practice": "Manage practice tests",
+      "followUps": "Promises due today",
+      "leadSchedules": "Scheduled visitor SMS",
+      "leadsFunnel": "Visitor to admission",
+      "importLeads": "Bring in a spreadsheet"
     }
   },
   "adminWork": {
@@ -2165,7 +2203,7 @@
     "fee": "Monthly fee",
     "start": "First billable month",
     "nextPhase": "The new cash-fee form is experimental and disabled by default. Results and SMS remain future work.",
-    "newDataNotice": "This list holds the centre's own students and fees; the older fee paperwork stays where it was.",
+    "newDataNotice": "This list holds the centre's own students and monthly fees. Collect a fee, dues, the monthly sheet and older invoices sit together under Fees & accounts.",
     "classRequired": "Choose a class",
     "dbTitle": "Database usage",
     "dbUsage": "{used} MB / 512 MB (approx.)",
@@ -2208,7 +2246,8 @@
       "legacyReview": "Older paperwork",
       "dues": "Due list",
       "feeGrid": "Monthly fee sheet",
-      "sheetPreview": "Bring in a spreadsheet"
+      "sheetPreview": "Bring in a spreadsheet",
+      "enrollPortal": "Link portal student & parent"
     },
     "selectAll": "Select all",
     "smsSelected": "SMS {count} selected",
@@ -2464,7 +2503,8 @@
     "sectionStudent": "Student & class",
     "sectionGuardian": "Guardian & contact",
     "sectionBilling": "Start month & fee",
-    "sectionMore": "School, address & notes"
+    "sectionMore": "School, address & notes",
+    "enrollHelp": "Link an existing student portal login to a batch and an optional parent login."
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -4230,7 +4270,10 @@
       "crumbStudents": "Students",
       "title": "Classes & batches",
       "allClasses": "Every class & batch",
-      "openHub": "{name} · class page"
+      "openHub": "{name} · class page",
+      "crumbOverview": "Overview",
+      "crumbBoard": "Classes and batches",
+      "boardMoved": "For rooms, batch counts and student totals at a glance, use the class board. Inline teacher-scope editing stays below."
     },
     "classEdit": {
       "active": "Active",
@@ -5810,7 +5853,8 @@
     "feeFreeCheck": "This class is free of charge (0 taka)",
     "feeFreeHelp": "Ticked, the class costs nothing a month. An empty box and a zero are not the same words: an empty box means the fee is not set yet.",
     "feeClearHelp": "To clear a fee that was set, empty the box and save.",
-    "feeFreeWord": "Free of charge"
+    "feeFreeWord": "Free of charge",
+    "backToStudents": "Students"
   },
   "portalHome": {
     "classes": "My classes",

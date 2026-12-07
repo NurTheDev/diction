@@ -1,0 +1,233 @@
+/**
+ * UX-G · Local section tab bars, guard honesty, and in-place create flows.
+ *
+ * Holds the owner-approved IA decisions without a browser or database:
+ *   1. `activeTabKey` uses the same deepest-path + query rule as the sidebar (Follow-ups lights up on
+ *      `?followUp=today` without also lighting Visitors; Collect fee is not also Student list).
+ *   2. A tab bar never offers a door whose page guard would bounce that role — staff see Call schedules
+ *      nowhere, because `/admin/leads/schedules` is `requireAdminPage()`.
+ *   3. Every screen listed in a section's tab map actually mounts that section's `<AdminSectionTabs>`.
+ *   4. Create batch lives on `/admin/batches?new=1`, create portal login on `/admin/accounts?new=1`
+ *      (with role preselect + Teachers/Students/Parents filter tabs + the three-list teacher guide), and
+ *      portal student/parent enrollment lives on `/admin/students?enroll=1`.
+ *   5. No link anywhere in `src/` still points at the retired `/admin/academics` hub or the retired
+ *      `/admin/students/classes` list (class roll URLs `/admin/students/classes/[id]` stay).
+ */
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import {
+  SECTION_TABS,
+  activeTabKey,
+  tabsForRole,
+  type SectionKey,
+} from "../src/lib/admin/section-nav";
+
+const read = (file: string) => readFileSync(file, "utf8");
+const pageOf = (href: string) =>
+  `src/app/[locale]${href.split("?")[0]}/page.tsx`;
+
+// ── 1. Active tab matching ──────────────────────────────────────────────────────────────────
+const visitors = SECTION_TABS.visitors;
+assert.equal(activeTabKey(visitors, "/admin/leads"), "leads");
+assert.equal(
+  activeTabKey(visitors, "/admin/leads", { followUp: "today" }),
+  "followUps",
+  "?followUp=today lights Follow-ups, not Visitors",
+);
+assert.equal(
+  activeTabKey(visitors, "/admin/leads", new URLSearchParams("followUp=today")),
+  "followUps",
+);
+assert.equal(activeTabKey(visitors, "/admin/leads/funnel"), "leadsFunnel");
+assert.equal(activeTabKey(visitors, "/admin/leads/schedules"), "leadSchedules");
+assert.equal(activeTabKey(visitors, "/admin/leads/import"), "importLeads");
+assert.equal(
+  activeTabKey(SECTION_TABS.finance, "/admin/students/collect", {
+    student: "abc",
+  }),
+  "centerDailyCash",
+  "Collect fee wins over its shallower /admin/students sibling",
+);
+assert.equal(
+  activeTabKey(SECTION_TABS.finance, "/admin/reports/monthly", {
+    year: "2026",
+  }),
+  "reportsMonthly",
+  "deepest path wins inside the reports family",
+);
+assert.equal(
+  activeTabKey(SECTION_TABS.finance, "/admin/reports"),
+  "reportsHub",
+);
+assert.equal(
+  activeTabKey(SECTION_TABS.academics, "/admin/batches/665f"),
+  "batches",
+  "a batch detail page keeps the Batches tab lit",
+);
+assert.equal(activeTabKey(visitors, "/admin"), null);
+
+// ── 2. Guard honesty: no tab points a role at a page that bounces it ───────────────────────
+const ROLES = [
+  "superadmin",
+  "admin",
+  "staff",
+  "content_editor",
+  "exam_manager",
+];
+function guardAccepts(source: string, role: string): boolean {
+  if (/role\s*!==\s*["']superadmin["']/.test(source))
+    return role === "superadmin";
+  if (/\brequireAdminPage\(|\bgetAdmin\(/.test(source))
+    return role === "admin" || role === "superadmin";
+  if (/requireStaffPermissionPage\(["']content["']\)/.test(source))
+    return ["superadmin", "admin", "content_editor"].includes(role);
+  if (/requireStaffPermissionPage\(["']exams["']\)/.test(source))
+    return ["superadmin", "admin", "exam_manager"].includes(role);
+  if (/requireListAccessPage\(["']content["']\)/.test(source))
+    return ["superadmin", "admin", "staff", "content_editor"].includes(role);
+  if (/requireListAccessPage\(["']exams["']\)/.test(source))
+    return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
+  if (/!scope\.scale/.test(source))
+    return role === "admin" || role === "superadmin";
+  if (/\bgetExamScope\(/.test(source))
+    return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
+  if (/\brequireArchiverPage\(|\bgetArchiver\(/.test(source))
+    return ["superadmin", "admin", "staff"].includes(role);
+  throw new Error(`Unrecognised page guard in:\n${source.slice(0, 400)}`);
+}
+
+for (const [section, tabs] of Object.entries(SECTION_TABS) as [
+  SectionKey,
+  (typeof SECTION_TABS)[SectionKey],
+][]) {
+  for (const tab of tabs) {
+    const source = read(pageOf(tab.href));
+    assert.ok(
+      source.includes(`section="${section}"`),
+      `${tab.href} mounts <AdminSectionTabs section="${section}">`,
+    );
+    for (const role of ROLES) {
+      const pageAllows = guardAccepts(source, role);
+      const offered = tabsForRole(section, role).some((t) => t.key === tab.key);
+      if (pageAllows && tab.key !== "faculty") {
+        // `faculty` sits in Website in the sidebar, so content_editor (blog/sheets only in `permitted`)
+        // is intentionally not pulled into a People tab bar.
+        assert.equal(
+          offered,
+          true,
+          `${role} may open ${tab.href} and is offered its ${section} tab`,
+        );
+      }
+      if (!pageAllows)
+        assert.equal(
+          offered,
+          false,
+          `${role} would bounce on ${tab.href}, so its ${section} tab bar never offers it`,
+        );
+    }
+  }
+}
+for (const key of [
+  "leadSchedules",
+  "classes",
+  "fees",
+  "materials",
+  "sheets",
+  "practice",
+  "intake",
+])
+  for (const section of Object.keys(SECTION_TABS) as SectionKey[])
+    assert.equal(
+      tabsForRole(section, "staff").some((t) => t.key === key),
+      false,
+      `staff never see ${key} in a tab bar`,
+    );
+
+// ── 3. In-place creation & teacher directory clarity ────────────────────────────────────────
+const batches = read("src/app/[locale]/admin/batches/page.tsx");
+assert.ok(
+  batches.includes('query.new === "1"') && batches.includes("<BatchForm"),
+);
+assert.ok(batches.includes('href="/admin/batches?new=1"'));
+assert.ok(
+  batches.includes("<ExamForm") && batches.includes("<PublicationForm"),
+);
+
+const accounts = read("src/app/[locale]/admin/accounts/page.tsx");
+assert.ok(
+  accounts.includes("<PortalAccountForm") && accounts.includes("defaultRole="),
+);
+for (const r of ["all", "teacher", "student", "parent"])
+  assert.ok(accounts.includes(`"${r}"`), `role filter covers ${r}`);
+assert.ok(
+  accounts.includes(
+    '<TeacherDirectoryNote role={viewer.role} current="accounts" />',
+  ),
+);
+assert.ok(
+  read("src/app/[locale]/admin/faculty/page.tsx").includes('current="faculty"'),
+);
+assert.ok(
+  read("src/app/[locale]/admin/teacher-cvs/page.tsx").includes('current="cvs"'),
+);
+assert.ok(
+  read("src/components/admin/academic-forms.tsx").includes(
+    'defaultRole === "student" || defaultRole === "parent"',
+  ),
+);
+
+const students = read("src/app/[locale]/admin/students/page.tsx");
+assert.ok(
+  students.includes('query.enroll === "1"') &&
+    students.includes("<EnrollmentForm"),
+);
+assert.ok(students.includes('href="/admin/classes"'));
+
+assert.ok(
+  read("src/actions/academic.ts").includes("'/admin/accounts'"),
+  "creating a portal login or batch revalidates /admin/accounts",
+);
+
+const legacyClassList = read(
+  "src/app/[locale]/admin/students/classes/page.tsx",
+);
+assert.ok(
+  legacyClassList.includes("requireArchiverPage()") &&
+    legacyClassList.includes("<CenterClassEdit") &&
+    !legacyClassList.includes("redirect("),
+  "/admin/students/classes stays live as the unlinked inline CenterClassEdit surface + staff archive view",
+);
+assert.ok(
+  legacyClassList.includes('href={canEdit?"/admin/classes":"/admin"}'),
+  "its own breadcrumb names its real destination (/admin/classes for admins, /admin for staff)",
+);
+
+// ── 4. Zero links in src/ to the retired hubs ───────────────────────────────────────────────
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+const staleLinks: string[] = [];
+for (const file of walk("src")) {
+  if (!/\.(ts|tsx)$/.test(file)) continue;
+  const text = read(file);
+  if (/href\s*=\s*["'`]\/admin\/academics["'`?]/.test(text))
+    staleLinks.push(`${file}: /admin/academics link`);
+  if (/href\s*=\s*["'`]\/admin\/students\/classes["'`?]/.test(text))
+    staleLinks.push(`${file}: /admin/students/classes link`);
+}
+assert.deepEqual(
+  staleLinks,
+  [],
+  `no stale hub links remain:\n${staleLinks.join("\n")}`,
+);
+
+console.log(
+  `Admin section tabs (UX-G): ${Object.keys(SECTION_TABS).length} tab families, deepest-path + query ` +
+    "active matching, every offered tab accepted by its page guard across 5 roles, every family page " +
+    "mounting its bar, in-place batch/login/enrollment creation, three-list teacher guide on all 3 screens, " +
+    "and zero links left to /admin/academics or /admin/students/classes.",
+);

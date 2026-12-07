@@ -40,6 +40,8 @@ import {
 import { FileUp, MessageCircle, Phone, Search, UserSearch } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
+import { TeacherDirectoryNote } from "@/components/admin/teacher-directory-note";
 
 type QueryKey =
   | "q"
@@ -168,6 +170,9 @@ export default async function TeacherCvs({
   const everyCv = counts.reduce((sum, entry) => sum + entry.count, 0);
 
   return (
+    <>
+      <AdminSectionTabs section="people" role={user.role} pathname="/admin/teacher-cvs" />
+      <TeacherDirectoryNote role={user.role} current="cvs" />
     <div className="cv-bank">
       <div className="admin-heading cv-head">
         <div>
@@ -625,5 +630,6 @@ export default async function TeacherCvs({
         </section>
       </CvSmsPicker>
     </div>
+    </>
   );
 }

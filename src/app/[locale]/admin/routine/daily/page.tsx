@@ -29,6 +29,7 @@ import {
 } from "@/lib/routine/read";
 import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -144,7 +145,7 @@ export default async function RoutineDailyPage({
             {canWrite && (
               <Link
                 className="button button-navy"
-                href="/admin/students/classes">
+                href="/admin/classes">
                 {t("master.createClass")}
               </Link>
             )}
@@ -284,6 +285,7 @@ export default async function RoutineDailyPage({
 
   return (
     <>
+      <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/daily" search={query} />
       {heading}
       <section className="admin-panel" data-daily-filters>
         <div className="admin-panel-head">

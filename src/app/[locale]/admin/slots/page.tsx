@@ -12,6 +12,7 @@ import { Slot } from "@/models/Intake";
 import { subjectValues } from "@/schemas/intake";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export default async function Slots({
   params,
@@ -60,6 +61,8 @@ export default async function Slots({
   const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
 
   return (
+    <>
+      <AdminSectionTabs section="intake" role={viewer.role} pathname="/admin/slots" search={query} />
     <div className="sl">
       <header className="sl-head">
         <div className="sl-head-text">
@@ -235,5 +238,6 @@ export default async function Slots({
         </>
       )}
     </div>
+    </>
   );
 }

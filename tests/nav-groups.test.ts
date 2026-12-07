@@ -20,7 +20,12 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { navGroups, permitted } from "../src/components/admin/nav-items";
+import {
+  FOLD_ICONS,
+  NAV_FOLDS,
+  navGroups,
+  permitted,
+} from "../src/components/admin/nav-items";
 import bn from "../src/messages/bn.json";
 import en from "../src/messages/en.json";
 
@@ -33,11 +38,11 @@ const items = navGroups.flatMap((group) =>
 );
 const keys = items.map((item) => item.key);
 
-// ── 1. Five groups, in the order the day happens ───────────────────────────────────────────────────
+// ── 1. Six task-based groups (UX-G), in the order the day happens ─────────────────────────────────
 assert.deepEqual(
   navGroups.map((group) => group.key),
-  ["daily", "students", "communication", "reports", "settings"],
-  "the menu is five groups, and the day's work is the first of them",
+  ["daily", "students", "finance", "communication", "website", "system"],
+  "the menu is six task-based groups, and the day's work is the first of them",
 );
 
 const daily = items
@@ -45,14 +50,20 @@ const daily = items
   .map((item) => item.key);
 for (const [key, why] of [
   ["overview", "the morning starts here"],
-  ["centerDailyCash", "a fee is taken"],
   ["leads", "the visitors are called"],
   ["followUps", "the promises due today are kept"],
+  ["admissions", "walk-in and web applications are answered"],
+  ["bookings", "trial classes are seated"],
 ] as const)
   assert.ok(daily.includes(key), `${key} is daily work — ${why}`);
-assert.ok(
-  daily.indexOf("overview") < daily.indexOf("centerDailyCash"),
-  "the Overview leads the daily group",
+assert.equal(daily[0], "overview", "the Overview leads the daily group");
+const finance = items
+  .filter((item) => item.group === "finance")
+  .map((item) => item.key);
+assert.equal(
+  finance[0],
+  "centerDailyCash",
+  "taking a fee leads Fees & accounts",
 );
 
 // ── 2. One item, one place, one real destination ───────────────────────────────────────────────────
@@ -61,9 +72,8 @@ assert.equal(
   keys.length,
   "no screen appears in the menu twice",
 );
-/* O1: one screen left the menu and one joined it, so the count is the same and the set is not. The
-   old "Results" item was a second door to the exams hub — two doors to one grade — and the class and
-   batch screen is now its own door rather than a row inside the student list. */
+/* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
+   and Call schedules joined the Visitors fold, so the menu still carries 52 distinct doors. */
 assert.equal(
   keys.length,
   52,
@@ -71,8 +81,8 @@ assert.equal(
 );
 assert.equal(
   keys.includes("academics"),
-  true,
-  "the academics hub has its own door in the menu",
+  false,
+  "the legacy academics hub is retired from the menu — its forms live on accounts, batches and students",
 );
 assert.equal(
   keys.includes("classes"),
@@ -97,13 +107,19 @@ for (const { href, key } of items) {
 // ── 3. Screens that belong together are in one group ───────────────────────────────────────────────
 const groupOf = (key: string): string | undefined =>
   items.find((item) => item.key === key)?.group;
-for (const key of ["leads", "followUps", "leadsFunnel", "importLeads"])
+for (const key of [
+  "leads",
+  "followUps",
+  "leadSchedules",
+  "leadsFunnel",
+  "importLeads",
+])
   assert.equal(
     groupOf(key),
     "daily",
     `${key} sits with the visitor list — a collapsed group hides its items`,
   );
-for (const key of ["centerExams", "modelTests", "practice"])
+for (const key of ["centerExams", "gradingScale", "modelTests", "practice"])
   assert.equal(
     groupOf(key),
     "students",
@@ -145,6 +161,69 @@ assert.equal(
   "an exam manager's screens share one group",
 );
 
+/* UX-G: every money screen sits in ONE group; trial times sit beside trial bookings and admissions;
+   courses, learning materials and lecture sheets sit together; logins and the CV bank sit in System. */
+for (const key of [
+  "centerDailyCash",
+  "centerDues",
+  "centerSheetView",
+  "fees",
+  "reportsHub",
+  "reportsDaily",
+  "reportsMonthly",
+  "reportsAudit",
+  "reportsYear",
+])
+  assert.equal(groupOf(key), "finance", `${key} sits in Fees & accounts`);
+for (const key of ["admissions", "bookings", "slots"])
+  assert.equal(
+    groupOf(key),
+    "daily",
+    `${key} sits beside intake in Daily operations`,
+  );
+for (const key of ["courses", "materials", "sheets", "faculty"])
+  assert.equal(
+    groupOf(key),
+    "website",
+    `${key} sits in Website & learning content`,
+  );
+for (const key of [
+  "accounts",
+  "teacherCvs",
+  "roles",
+  "ai",
+  "backup",
+  "recycleBin",
+  "audit",
+])
+  assert.equal(groupOf(key), "system", `${key} sits in System & access`);
+
+/* Every sub-fold lives inside the group it names, has an icon, and has a label in both catalogues. */
+for (const fold of NAV_FOLDS) {
+  assert.ok(FOLD_ICONS[fold.key], `fold ${fold.key} has an icon`);
+  assert.ok(
+    fold.items.length >= 2,
+    `fold ${fold.key} holds at least two screens`,
+  );
+  for (const key of fold.items)
+    assert.equal(
+      groupOf(key),
+      fold.group,
+      `${key} is inside its fold's group (${fold.group})`,
+    );
+  for (const catalogue of [bn, en]) {
+    const words = (
+      catalogue as unknown as {
+        adminRedesign: { folds: Record<string, string> };
+      }
+    ).adminRedesign.folds;
+    assert.ok(
+      words[fold.key]?.length,
+      `folds.${fold.key} resolves in both catalogues`,
+    );
+  }
+}
+
 // ── 4. Who may see what, frozen ────────────────────────────────────────────────────────────────────
 /* Derived from the authorization rules as they stood before the regrouping, and not to be edited
    without changing `permitted()` on purpose: the student screens, the CV bank and the grading scale are
@@ -165,6 +244,7 @@ const expected: Record<string, string[]> = {
     "centerDues",
     "teacherCvs",
     "gradingScale",
+    "leadSchedules",
     "roles",
     "audit",
     "ai",
@@ -227,7 +307,7 @@ for (const [language, catalogue] of [
   assert.deepEqual(
     Object.keys(groups).sort(),
     [...navGroups.map((group) => group.key)].sort(),
-    `${language} carries exactly the five group labels the menu paints — no orphan word, no missing one`,
+    `${language} carries exactly the six group labels the menu paints — no orphan word, no missing one`,
   );
 }
 assert.equal(
@@ -239,7 +319,7 @@ assert.equal(
 );
 
 console.log(
-  `Admin menu: five operator groups (daily, students, communication, reports, settings), ` +
+  `Admin menu: six task-based groups (daily, students, finance, communication, website, system), ` +
     `${keys.length} screens each in one place and pointing at a real route, both catalogues complete, ` +
     `and every role's visible set unchanged by the regrouping.`,
 );

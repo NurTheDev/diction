@@ -49,7 +49,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
     return <>
       <div className="admin-heading">
         <div>
-          <Link href="/admin/students/classes" className="text-link">← {t('hub.crumb')}</Link>
+          <Link href="/admin/classes" className="text-link">← {t('hub.crumb')}</Link>
           <h1 data-class-unknown>{t('hub.unknownClass')}</h1>
           <p className="admin-help" data-class-unknown-note>{t('hub.unknownNote')}</p>
         </div>
@@ -93,7 +93,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   return <>
     <div className="admin-heading" data-class-hub={String(group._id)}>
       <div>
-        <Link href="/admin/students/classes" className="text-link">← {t('hub.crumb')}</Link>
+        <Link href="/admin/classes" className="text-link">← {t('hub.crumb')}</Link>
         <h1 data-class-name>{name}</h1>
         <p className="admin-help" data-class-meta>
           {group.shift||t('hub.noShift')} · {formatNumber(group.academicYear,digits)} · {group.active?t('hub.active'):t('hub.archived')}
@@ -141,7 +141,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
           <div className="admin-panel-body">
             <p className="admin-help" data-class-archived-note>{t('hub.archivedNote')}</p>
             <div className="center-student-actions">
-              <Link className="admin-mini-button" href="/admin/students/classes" data-class-archived-open>
+              <Link className="admin-mini-button" href="/admin/classes" data-class-archived-open>
                 {t('hub.archivedEdit')}</Link>
               <Link className="admin-mini-button" href={`/admin/students/dues?class=${String(group._id)}`}
                 data-class-archived-records>{t('hub.archivedRecords')}</Link>

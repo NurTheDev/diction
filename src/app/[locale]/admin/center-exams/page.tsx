@@ -12,6 +12,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {CalendarX2,Plus} from 'lucide-react';
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic='force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     const text=next.toString();
     return text?`?${text}`:'';
   };
-  return <>
+  return <><AdminSectionTabs section="academics" role={scope.role} pathname="/admin/center-exams" search={query} />
     <div className="admin-heading"><div>
       <h1>{t('list.title')}</h1>
       <p>{t('list.desc')}</p>

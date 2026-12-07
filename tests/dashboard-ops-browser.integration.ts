@@ -985,7 +985,7 @@ async function run() {
               group.key as keyof typeof bn.adminRedesign.groups
             ],
         ),
-      "the drawer lists the five operator groups, in the order the day happens, in Bangla",
+      "the drawer lists the six operator groups, in the order the day happens, in Bangla",
     );
     const drawerLinks = await page
       .locator("aside.admin-sidebar.open nav.admin-nav a")
@@ -1005,17 +1005,30 @@ async function run() {
     );
     assert.ok(
       drawerLinks.some((link) =>
-        link.text.includes(bn.adminRedesign.items.centerDailyCash),
-      ),
-      "the cash desk is in the drawer",
-    );
-    assert.ok(
-      drawerLinks.some((link) =>
         link.text.includes(bn.adminRedesign.items.leadsFunnel),
       ),
-      "and so is the funnel, beside the visitor list it counts",
+      "the funnel is in the open Daily operations drawer, inside the Visitors fold beside the list it counts",
     );
     await shot(page, "g2-dashboard-drawer-bn-360");
+    await page.locator('.admin-group-toggle[data-group="finance"]').click();
+    const financeLinks = await page
+      .locator("aside.admin-sidebar.open nav.admin-nav a")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          text: (node.textContent || "").trim(),
+          tall: Math.round(node.getBoundingClientRect().height),
+        })),
+      );
+    assert.ok(
+      financeLinks.some((link) =>
+        link.text.includes(bn.adminRedesign.items.centerDailyCash),
+      ),
+      "opening Fees & accounts in the drawer shows the cash desk",
+    );
+    assert.ok(
+      financeLinks.every((link) => link.tall >= 44),
+      "every door inside Fees & accounts is a 44px target too",
+    );
     await page.locator(".admin-drawer-close").click();
     await page
       .locator("aside.admin-sidebar.open")
@@ -1101,7 +1114,7 @@ async function run() {
             group.key as keyof typeof en.adminRedesign.groups
           ],
       ),
-      "the sidebar's five groups read English on an English address",
+      "the sidebar's six groups read English on an English address",
     );
     await noOverflow(enSession.page, "the English dashboard at 1440px");
     await shot(enSession.page, "g2-dashboard-en-1440");

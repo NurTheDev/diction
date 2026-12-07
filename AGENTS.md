@@ -47,6 +47,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
   - classes: `npm run test:s2:core`, `test:s2:db`
   - routine: `npm run test:r9:fields`, `test:r9:daytype`
   - recycle bin: `npm run test:recycle:coverage`, `test:recycle:db`
+  - admin nav / IA / section tabs: `npm run test:ux-g:ia` (also in `test:o1:rules` and `npm test`)
 - `*.test.ts` = unit (no DB). `*.integration.ts` = needs MongoDB (`npm run test:mongo`). `*-browser.integration.ts` = Playwright.
 - Tests that import server-only code need `tsx --conditions=react-server`. Copy the exact command from `package.json`.
 - Add or update a test for any behavior change. Don't delete or loosen a test to make it pass.
@@ -61,6 +62,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - `src/components/<domain>/`: UI, grouped by domain
 - Styles: `src/app/globals.css` is an ordered `@import` manifest over `src/styles/{base,tokens,public,admin,portals,achievements}`. Edit rules in their domain partial; never reorder imports or paste rules back into `globals.css` (`npm run test:css`).
 - Access control: `src/lib/admin/guard.ts` and `src/lib/portal-guard.ts`. Every new admin or portal route and action must use them.
+- Admin navigation: `src/components/admin/nav-items.ts` holds the six task-based groups (`daily`, `students`, `finance`, `communication`, `website`, `system`), `NAV_FOLDS` (the single sub-fold list shared by expanded groups and rail flyouts) and `permitted()`. Regrouping is presentation only: never change a key's `permitted()` answer while moving it. Persistent local tab bars come from `SECTION_TABS` (`src/lib/admin/section-nav.ts`) + `<AdminSectionTabs>` (`src/components/admin/section-tabs.tsx`); a tab's `roles` must match its page guard so a role is never offered a door that bounces it.
 
 ## Hard rules
 
@@ -72,6 +74,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - **Sanitize user HTML** with `src/lib/sanitize.ts` (`sanitize-html`). Never render raw HTML.
 - **Respect the server/client boundary** (`tests/rsc-boundary.test.ts`). Add `"use client"` only when needed.
 - **New list screens follow `docs/LIST-PATTERN.md`.**
+- **Create where you list.** New batches are created on `/admin/batches?new=1`, portal logins (teacher/student/parent) on `/admin/accounts?new=1[&role=...]`, portal student/parent links on `/admin/students?enroll=1`. `/admin/academics` is retired (redirects to `/admin/classes`); `/admin/students/classes` is an unlinked legacy URL kept live for staff class-archive and the frozen inline `CenterClassEdit` (R5/F-08) panel — never link to it from menus or breadcrumbs.
 - Fonts are self-hosted (`public/fonts`, `src/fonts`). No CDN font links.
 - Don't edit `public/pdfjs/` (vendored) or `tests/retired/`.
 - Don't touch `.env*` or commit secrets.

@@ -33,7 +33,7 @@ export type CenterActionState={
   /** One-time login credentials, present only on the reply that created or reset the portal account. */
   credentials?:IssuedStudentCredentials;
 };
-const refresh=()=>{for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`)}};
+const refresh=()=>{for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`);revalidatePath(`/${lang}/admin/classes`)}};
 /** Group 3: a class has its own page, so a write to a student re-reads the class that student is on. */
 const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/classes/${classId}`)};
 

@@ -470,7 +470,7 @@ async function run(){
     assert.equal(await page.locator('[data-class-enroll]').count(),0,
       'and offers no enrolment form: a child enrolled onto it would land on a roll nobody opens');
     assert.equal(await page.locator('[data-class-archived-open]').getAttribute('href'),
-      '/bn/admin/students/classes','the way out is the class list, where the tick that runs it lives');
+      '/bn/admin/classes','the way out is the class board, where the running/archived state and edit live');
     assert.ok(String(await page.locator('[data-class-archived-records]').getAttribute('href'))
       .startsWith('/bn/admin/students/dues?class='),'and the other way out is the history the class has');
     assert.equal((await page.locator('[data-class-meta]').innerText()).includes(hubBn.archived),true,

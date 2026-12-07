@@ -34,7 +34,8 @@ import {
 } from "@/lib/leads/vocab";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { CalendarClock, FileDown } from "lucide-react";
+import { FileDown } from "lucide-react";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 type Query = {
   q?: string | string[];
@@ -211,7 +212,7 @@ export default async function Leads({
   const isAdmin = user.role === "admin" || user.role === "superadmin";
 
   return (
-    <>
+    <><AdminSectionTabs section="visitors" role={user.role} pathname="/admin/leads" search={query} />
       <div className="admin-heading">
         <div>
           <h1>
@@ -230,12 +231,6 @@ export default async function Leads({
               <FileDown size={15} aria-hidden="true" />
               {t("report.download")}
             </a>
-          )}
-          {isAdmin && (
-            <Link className="admin-mini-button" href="/admin/leads/schedules" data-lead-schedules="">
-              <CalendarClock size={15} aria-hidden="true" />
-              {t("schedules.link")}
-            </Link>
           )}
         </div>
       </div>

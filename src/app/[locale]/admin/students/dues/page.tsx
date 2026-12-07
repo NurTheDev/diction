@@ -15,6 +15,7 @@ import {
 import { CenterClassGroup, CenterDueSnapshot } from "@/models/CenterRecords";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +134,8 @@ export default async function Dues({
   }
 
   return (
+    <>
+      <AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/dues" search={q} />
     <div className="dq-page">
       <header className="dq-head">
         <Link href="/admin/students" className="dq-back">
@@ -504,5 +507,6 @@ export default async function Dues({
         </section>
       )}
     </div>
+    </>
   );
 }

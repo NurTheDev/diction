@@ -1,5 +1,6 @@
 import { PublicSheetManager } from "@/components/admin/public-sheet-manager";
 import { requireStaffPermissionPage } from "@/lib/admin/guard";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -8,5 +9,10 @@ export default async function Page({
 }) {
   const user = await requireStaffPermissionPage("content");
   const canDelete = user.role === "admin" || user.role === "superadmin";
-  return <PublicSheetManager canDelete={canDelete} canArchive={canDelete} />;
+  return (
+    <>
+      <AdminSectionTabs section="learning" role={user.role} pathname="/admin/public-sheets" />
+      <PublicSheetManager canDelete={canDelete} canArchive={canDelete} />
+    </>
+  );;
 }

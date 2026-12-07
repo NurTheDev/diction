@@ -8,6 +8,7 @@ import { dhakaCalendar } from "@/lib/center/month-status";
 import { getCenterSheet } from "@/lib/center/sheet-view";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,8 @@ export default async function Grid({
   );
 
   return (
+    <>
+      <AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/fees-grid" search={q} />
     <div className="fg">
       <header className="fg-head">
         <h1>{t("grid.title")}</h1>
@@ -273,5 +276,6 @@ export default async function Grid({
         </section>
       )}
     </div>
+    </>
   );
 }

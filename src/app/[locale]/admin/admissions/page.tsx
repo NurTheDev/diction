@@ -20,6 +20,7 @@ import { pageNumber, regexEscape } from "@/lib/admin/helpers";
 import { Admission } from "@/models/Intake";
 import { statuses } from "@/schemas/admin";
 import { subjectValues } from "@/schemas/intake";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export default async function Admissions({
   params,
   searchParams,
@@ -67,7 +68,7 @@ export default async function Admissions({
     String(value || ""),
   ];
   return (
-    <>
+    <><AdminSectionTabs section="intake" role={user.role} pathname="/admin/admissions" search={query} />
       <div className="admin-heading">
         <div>
           <h1>{t("admissions")}</h1>

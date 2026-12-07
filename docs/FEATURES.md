@@ -9,6 +9,7 @@ Consolidated from the former root files `ACHIEVEMENT-WORKFLOW.md`, `ADMIN-ROLES-
 ## Contents
 
 - [Student portal accounts (automatic provisioning)](#student-portal-accounts-automatic-provisioning)
+- [Admin information architecture & in-place creation](#admin-information-architecture--in-place-creation-six-task-sections)
 - [Achievements](#achievements)
 - [Admin roles, staff accounts and blog content](#admin-roles-staff-accounts-and-blog-content)
 - [Blog, public lecture sheets and student AI](#blog-public-lecture-sheets-and-student-ai)
@@ -208,8 +209,9 @@ portal-account form was needed before a student could sign in, and the two recor
   change, or — only after explicit confirmation — issues a fresh temporary password, clears reset
   tokens, and revokes all existing sessions. Removing a student deactivates their linked login;
   restoring reactivates it.
-- **Legacy portal accounts.** `createPortalAccount` (`/admin/academics`) remains for legacy
-  `Batch`-based teacher/parent/student profiles so existing routes and tests are unchanged.
+- **Legacy portal accounts.** `createPortalAccount` (`/admin/accounts?new=1`) remains for legacy
+  `Batch`-based teacher/parent/student profiles (moved off `/admin/academics` in UX-G; linking an
+  existing student + parent login to a batch lives on `/admin/students?enroll=1`).
 
 ### Verification
 
@@ -221,7 +223,7 @@ portal-account form was needed before a student could sign in, and the two recor
 ## Stylesheet architecture & compact admin sidebar
 
 - **Ordered manifest.** `src/app/globals.css` only lists `@import`s over `src/styles/{tokens,base,public,admin,portals,achievements}`. Edit rules inside the matching domain partial and append new layers at the bottom of the manifest; never paste rules back into `globals.css` or import `.css` from a component (`npm run test:css` enforces both, plus balanced braces, root-absolute asset URLs, and cascade anchors).
-- **Compact desktop sidebar (≥ 761px).** `--admin-rail-w` on `.admin-shell` sets both the aside width (264px expanded, 76px collapsed) and the workspace column. Brand, search and the rail toggle stay fixed while `.admin-nav` scrolls; opening one section folds the others (accordion, remembered on route change to the active section), and an open section scrolls inside `.sbx-group-body` (`clamp(150px, 100dvh - 410px, 440px)`) so all five section headers stay visible on one screen.
+- **Compact desktop sidebar (≥ 761px).** `--admin-rail-w` on `.admin-shell` sets both the aside width (264px expanded, 76px collapsed) and the workspace column. Brand, search and the rail toggle stay fixed while `.admin-nav` scrolls; opening one section folds the others (accordion, remembered on route change to the active section), and an open section scrolls inside `.sbx-group-body` (`clamp(150px, 100dvh - 410px, 440px)`) so all six section headers stay visible on one screen.
 - **Icon-only rail.** Toggled by the footer button or `[` (outside form fields), stored in `localStorage` under `diction-admin-rail`, defaulting to collapsed on 761–1180px windows when no choice is saved. In rail mode, `/` or the search icon expands and focuses search; clicking a section icon (or pressing Enter / Space / ArrowRight) opens a flyout beside the rail with that section's doors, closed by Escape, outside click, navigation, or resize.
 - **Pinned dock & phones.** Starred doors (up to 8) render as a compact icon dock on desktop only once at least one door is pinned, and as full rows in the phone drawer. Phones (≤ 760px) always open the full-width drawer with ≥ 44px targets regardless of the desktop rail choice.
 
@@ -248,3 +250,24 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Sidebar & drawer geometry are atomic at every width.** Removed `transition: width 0.2s` on `.admin-sidebar.sbx` (which desynced from `--admin-rail-w` on `.admin-shell`) and `transition: transform 0.2s` on the `≤760px` `.admin-sidebar` drawer (so `aside[inert]`, focus trap and visibility flip in the same frame). Every `.admin-sidebar` rule now resolves to `transitionDuration === '0s'`, satisfying `tests/ux.test.ts` without relying on a wildcard.
 - **Reduced motion & print always win.** Both `@media (prefers-reduced-motion: reduce)` and `@media print` reset animations/transitions on `.private-motion-disabled` subtrees and dialog backdrops (alongside the existing global reduced-motion guard in `public/layout-header.css`), with `transform: none !important` on performance bars. In-page anchors stay instant on private routes.
 - **Guards.** `npm run test:motion` (`tests/private-motion.test.ts`, wired into `test:unit:core`) walks all partials in manifest order with a media-query stack (6,682 rules) to prove zero sidebar transitions, no blanket kill-switch outside reduced-motion/print, intact keyframes, cascade order, and JS guard usage. `tests/ux.test.ts` additionally checks live private hover feedback is non-zero by default and `0s` with zero subtree animations under reduced motion.
+
+## Admin information architecture & in-place creation (six task sections)
+
+- **Six task-based sidebar sections (`src/components/admin/nav-items.ts`).**
+  1. **Daily operations** — Overview, the *Visitors* sub-fold (Visitors, Follow-ups, Call schedules, Visitor funnel, Visitor import), Admissions, Trial bookings, Trial class times.
+  2. **Students & academics** — Classes and batches (`/admin/classes`), Students, Batches, Class routine, Daily working sheet, and the *Exams & tests* sub-fold (Exams & results, Grading scales, Model tests, Practice tests).
+  3. **Fees & accounts** — Collect fee, Due list, Monthly fee sheet, older Fee invoices (`/admin/fees`), and the *Money reports* sub-fold (Reports hub, Daily collection, Monthly collection, Cashbook check, Year summary).
+  4. **Communication** — SMS, Messages, Batch notices, public Notices.
+  5. **Website & learning content** — Courses, Learning materials, Lecture sheets, Public faculty profiles, and the *Website & CMS* sub-fold (Banners, Blog, Demo videos, Gallery, Testimonials & top students, Achievement cards, Facilities & FAQ, Media library, Site settings).
+  6. **System & access** — Portal logins, Teacher CVs, Intake settings, Users & permissions, AI settings, and the *Data & history* sub-fold (Backup, Recycle Bin, Change history).
+- **Grouping is presentation, permission is not.** `permitted()` returns the exact same answer for every pre-existing key as before the regroup (`tests/nav-groups.test.ts` holds a frozen per-role set). `leadSchedules` joined as admin/superadmin only because `/admin/leads/schedules` spends SMS credit later and is gated by `requireAdminPage()`. Sections with fewer than `FOLD_MIN_ITEMS` (6) visible doors flatten their folds so narrow roles (`content_editor`, `exam_manager`) never hunt inside a fold.
+- **Data-driven sub-folds.** `NAV_FOLDS` in `nav-items.ts` replaces the hardcoded `EXAM_FOLD` array. Both expanded groups and rail flyouts render through one `renderGroupItems`, interleaving folds in item order. A fold opens automatically when it holds the active page or during search; in the phone drawer the Visitors fold starts open. Pin stars, per-item counts and a folded count badge (summing waiting items such as today's follow-ups) are preserved. Legacy `.admin-exams` class hooks remain on `<details data-fold="...">` so existing styles apply unchanged.
+- **Persistent local tab bars (`src/lib/admin/section-nav.ts` + `src/components/admin/section-tabs.tsx`).** Six families — `visitors`, `intake`, `academics`, `finance`, `people`, `learning` — render the same `<AdminSectionTabs>` strip above the page heading whenever the role may open at least two doors. `activeTabKey` uses the sidebar's exact deepest-path + query rule (`/admin/leads?followUp=today` lights Follow-ups, not Visitors). Each tab declares its destination page's guard roles, so no tab ever offers a door that would bounce or 404 the current role (e.g. staff never see Call schedules, older Fee invoices, Lecture sheets or Practice tests in a tab bar).
+- **Create where you list (legacy `/admin/academics` hub retired).**
+  - `/admin/batches?new=1` embeds `BatchForm` inline (admin/superadmin; staff get a read-only batch list matching their existing menu visibility, without links into admin-only batch detail pages). A **Create a teacher login** link beside the teacher picker jumps straight to `/admin/accounts?new=1&role=teacher`. `/admin/batches?view=portal-exams` holds `ExamForm` and the legacy `Batch`-exam publication table previously on `/admin/academics`.
+  - `/admin/accounts?new=1[&role=teacher|student|parent]` embeds `PortalAccountForm` inline with role preselect, and All / Teachers / Students / Parents filter tabs filter the paginated account table (`?role=`). `createPortalAccount` / `createBatch` revalidate `/admin/accounts` (and `/admin/classes`) so new teacher logins appear in batch pickers immediately.
+  - `/admin/students?enroll=1` embeds `EnrollmentForm` (link an existing student login + optional parent login to a batch), linked from Students → More.
+  - `/admin/academics` now redirects in the reader's locale to `/admin/classes` (`redirect({href:'/admin/classes',locale})`).
+- **Three teacher lists, clearly separated.** `<TeacherDirectoryNote>` renders above `/admin/accounts`, `/admin/faculty` and `/admin/teacher-cvs`, explaining and cross-linking **Teacher portal logins** (sign-in to `/teacher`), **Public faculty profiles** (website cards, no login) and **Teacher CV bank** (job applications, neither a login nor a public profile). Sidebar labels name them `Portal logins` and `Public faculty profiles` to end the collision with money "accounts" and generic "Teachers".
+- **Class links & legacy list.** `/admin/classes` fixes its misleading breadcrumb to `← Students` (naming its destination) and adds `RowControls` (Archive / Delete) inside each card's More fold. Roll-page breadcrumbs (`/admin/students/classes/[id]`), archived-class edit buttons, routine empty-state "Create class" buttons and Students → More all point to `/admin/classes`. `/admin/students/classes` stays reachable as an **unlinked** legacy URL: it holds the frozen inline `CenterClassEdit` teacher-scope / shift-backfill panel (R5/F-04/F-08) and staff's class-archive access (`getArchiver`), and signposts admins to `/admin/classes`.
+- **Guards.** `npm run test:ux-g:ia` runs `nav-groups.test.ts`, `sidebar-rail.test.ts`, `admin-nav-results.test.ts` (previously failing against `nav-groups`; reconciled) and `admin-section-tabs.test.ts` (also in `test:unit:core`). Styles live at the end of `src/styles/admin/workspace-ux.css` (44px targets, horizontal scroll within the workspace, zero hover lift/transition).

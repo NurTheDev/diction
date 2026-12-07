@@ -10,6 +10,7 @@ import { typeLabelKey } from "@/lib/reports/vocab";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default async function DailyReport({
   const exportQuery = `kind=daily&date=${date}${operator ? `&operator=${operator}` : ""}`;
 
   return (
-    <>
+    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/daily" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

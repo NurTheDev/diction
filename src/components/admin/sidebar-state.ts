@@ -1,5 +1,5 @@
 /**
- * Pure state helpers for the admin sidebar: one group open at a time so all five section
+ * Pure state helpers for the admin sidebar: one group open at a time so all six section
  * headers fit inside one screen height, and rail flyouts clamped inside the viewport.
  */
 

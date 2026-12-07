@@ -16,6 +16,7 @@ import {
 import {CONTACTABLE_LEAD_FILTER,LEAD_CLOSED_STATUSES} from '@/lib/leads/vocab';
 import {Lead} from '@/models/Lead';
 import {type LeadScheduleRow} from '@/lib/leads/lead-schedule-db';
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic='force-dynamic';
 
@@ -108,7 +109,7 @@ export default async function LeadSchedulesPage({params}:{params:Promise<{locale
     </div>
     : <div className="admin-empty"><p>{t('schedules.empty')}</p><span className="admin-help">{t('schedules.emptyHelp')}</span></div>;
 
-  return <>
+  return <><AdminSectionTabs section="visitors" role={user.role} pathname="/admin/leads/schedules" />
     <div className="admin-heading">
       <div>
         <h1>{t('schedules.title')}</h1>

@@ -8,6 +8,7 @@ import { CenterGradingScale } from "@/models/CenterRecords";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,8 @@ export default async function GradingScalePage({
       : null;
 
   return (
+    <>
+      <AdminSectionTabs section="academics" role={scope.role} pathname="/admin/grading-scale" />
     <div className="gs">
       <header className="gs-head">
         <Link href="/admin/center-exams" className="gs-back">
@@ -192,5 +195,6 @@ export default async function GradingScalePage({
         </div>
       </section>
     </div>
+    </>
   );
 }

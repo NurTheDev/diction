@@ -2,7 +2,6 @@
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatNumber, type Digits } from "@/lib/admin/format";
 import {
-  ChartColumn,
   ChevronDown,
   ClipboardList,
   GraduationCap,
@@ -11,11 +10,13 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelsTopLeft,
   Plus,
   Search,
   Settings,
   Star,
   Users,
+  Wallet,
   X,
   Zap,
   type LucideIcon,
@@ -24,12 +25,18 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { navGroups, permitted } from "./nav-items";
+import {
+  FOLD_ICONS,
+  FOLD_MIN_ITEMS,
+  NAV_FOLDS,
+  foldOfItem,
+  navGroups,
+  permitted,
+} from "./nav-items";
 import { activeGroupState, flyoutTop, nextGroupState } from "./sidebar-state";
 
-/* O1 · the exam fold, by item key. One list here, so a screen joins the exam subject in one place. */
-const EXAM_FOLD = ["centerExams", "modelTests", "practice"];
-
+/* UX-G · Sub-folds (Visitors, Exams, Money reports, Website CMS, Maintenance) are declared once in
+   `NAV_FOLDS` inside nav-items.ts; expanded groups and rail flyouts both read them here. */
 const GROUPS_STORE = "diction-admin-nav-groups";
 const PINS_STORE = "diction-admin-nav-pins";
 const RAIL_STORE = "diction-admin-rail";
@@ -41,9 +48,10 @@ const PIN_MIN_ITEMS = 9;
 const GROUP_ICONS: Record<string, LucideIcon> = {
   daily: Zap,
   students: Users,
+  finance: Wallet,
   communication: Megaphone,
-  reports: ChartColumn,
-  settings: Settings,
+  website: PanelsTopLeft,
+  system: Settings,
 };
 
 type NavItem = readonly [href: string, key: string, Icon: LucideIcon];
@@ -112,7 +120,8 @@ export function Sidebar({
     ),
     [mobile, setMobile] = useState(false),
     [rail, setRail] = useState(false),
-    [flyout, setFlyout] = useState<{ key: string; top: number } | null>(null);
+    [flyout, setFlyout] = useState<{ key: string; top: number } | null>(null),
+    [foldOverride, setFoldOverride] = useState<Record<string, boolean>>({});
   const drawer = useRef<HTMLElement>(null),
     menuButton = useRef<HTMLButtonElement>(null),
     searchBox = useRef<HTMLInputElement>(null),
@@ -186,10 +195,9 @@ export function Sidebar({
     if (group) {
       const keys = groupsData.map((g) => g.key);
       const next = activeGroupState(keys, group.key);
-      setCollapsed((v) =>
-        keys.every((k) => v[k] === next[k]) ? v : next,
-      );
+      setCollapsed((v) => (keys.every((k) => v[k] === next[k]) ? v : next));
     }
+    setFoldOverride({});
     setFlyout(null);
   }, [pathname, params, staffRole]);
 
@@ -297,7 +305,7 @@ export function Sidebar({
 
   function toggle(key: string) {
     setCollapsed((v) => {
-      /* Opening one section folds the others: all five headers stay inside one screen height. */
+      /* Opening one section folds the others: all six headers stay inside one screen height. */
       const next = nextGroupState(
         groupsData.map((g) => g.key),
         v,
@@ -317,10 +325,7 @@ export function Sidebar({
     }
     const btn = groupButtons.current[key];
     if (!btn) return;
-    const top = flyoutTop(
-      btn.getBoundingClientRect().top,
-      window.innerHeight,
-    );
+    const top = flyoutTop(btn.getBoundingClientRect().top, window.innerHeight);
     setFlyout({ key, top });
     if (focusFirst)
       requestAnimationFrame(() =>
@@ -487,14 +492,16 @@ export function Sidebar({
       <div
         className="sbx-row"
         key={`${opts.prefix || ""}${key}`}
-        data-pinned={isPinned || undefined}>
+        data-pinned={isPinned || undefined}
+      >
         <Link
           href={
             preview && key === "achievements" ? "/achievement-preview" : href
           }
           onClick={leaveMenu}
           className={`sbx-link ${isActive ? "selected" : ""}`}
-          aria-current={isActive ? "page" : undefined}>
+          aria-current={isActive ? "page" : undefined}
+        >
           <span className="sbx-ico">
             <Icon size={18} aria-hidden="true" />
           </span>
@@ -502,7 +509,9 @@ export function Sidebar({
             <span>
               <Mark text={label} q={q} />
             </span>
-            {opts.detail && <small>{t(`examDesc.${key}`)}</small>}
+            {opts.detail && t.has(`foldDesc.${key}`) && (
+              <small>{t(`foldDesc.${key}`)}</small>
+            )}
           </span>
           {n != null && n > 0 && (
             <span className="admin-nav-count sbx-count">
@@ -518,7 +527,8 @@ export function Sidebar({
             aria-pressed={isPinned}
             aria-label={`${isPinned ? t("unpin") : t("pin")}: ${label}`}
             title={isPinned ? t("unpin") : t("pin")}
-            onClick={() => togglePin(key)}>
+            onClick={() => togglePin(key)}
+          >
             <Star size={15} aria-hidden="true" />
           </button>
         )}
@@ -526,35 +536,74 @@ export function Sidebar({
     );
   }
 
-  /** Shared by the expanded group pane and the rail flyout so the exam fold is declared once. */
+  /** Is a sub-fold open? Active page or search wins; inside the mobile drawer Visitors starts open. */
+  function isFoldOpen(key: string, hasActive: boolean) {
+    if (searching) return true;
+    if (foldOverride[key] !== undefined) return foldOverride[key];
+    return hasActive || (open && key === "visitors");
+  }
+
+  /** Shared by the expanded group pane and the rail flyout so every fold renders in one place. */
   function renderGroupItems(g: (typeof groups)[number]) {
+    const foldable = g.items.length >= FOLD_MIN_ITEMS;
+    const folds = foldable
+      ? NAV_FOLDS.filter(
+          (f) =>
+            f.group === g.key && g.items.some(([, k]) => f.items.includes(k)),
+        )
+      : [];
+    const foldedKeys = new Set(folds.flatMap((f) => f.items));
+    const renderedFolds = new Set<string>();
     return (
       <div className="sbx-group-body" data-searching={searching || undefined}>
-        {g.items
-          .filter(([, key]) => !EXAM_FOLD.includes(key))
-          .map(([href, key, Icon]) => row(href, key, Icon))}
-        {g.items.some(([, key]) => EXAM_FOLD.includes(key)) && (
-          <details
-            className="admin-exams"
-            open={
-              searching ||
-              g.items.some(
-                ([href, key]) => EXAM_FOLD.includes(key) && active(href),
-              ) ||
-              undefined
-            }>
-            <summary>
-              <span className="sbx-ico">
-                <GraduationCap size={18} aria-hidden="true" />
-              </span>
-              <span className="sbx-summary-text">{t("exams")}</span>
-              <ChevronDown className="sbx-chev" size={15} aria-hidden="true" />
-            </summary>
-            {g.items
-              .filter(([, key]) => EXAM_FOLD.includes(key))
-              .map(([href, key, Icon]) => row(href, key, Icon, { detail: true }))}
-          </details>
-        )}
+        {g.items.map(([href, key, Icon]) => {
+          if (!foldedKeys.has(key)) return row(href, key, Icon);
+          const fold = foldOfItem(key);
+          if (!fold || renderedFolds.has(fold.key)) return null;
+          renderedFolds.add(fold.key);
+          const foldItems = g.items.filter(([, k]) => fold.items.includes(k));
+          const FoldIcon = FOLD_ICONS[fold.key] ?? GraduationCap;
+          const hasActive = foldItems.some(([h]) => active(h));
+          const foldCount = foldItems.reduce(
+            (n, [, k]) => n + (counts?.[k] ?? 0),
+            0,
+          );
+          const isOpen = isFoldOpen(fold.key, hasActive);
+          return (
+            <details
+              key={`fold-${fold.key}`}
+              className="admin-exams admin-subfold"
+              data-fold={fold.key}
+              open={isOpen || undefined}
+              onToggle={(e) => {
+                const next = e.currentTarget.open;
+                if (next !== isOpen)
+                  setFoldOverride((v) => ({ ...v, [fold.key]: next }));
+              }}
+            >
+              <summary>
+                <span className="sbx-ico">
+                  <FoldIcon size={18} aria-hidden="true" />
+                </span>
+                <span className="sbx-summary-text">
+                  {t(`folds.${fold.key}`)}
+                </span>
+                {!hasActive && foldCount > 0 && (
+                  <span className="admin-nav-count sbx-count">
+                    {formatNumber(Math.min(foldCount, 99), digits)}
+                    {foldCount > 99 ? "+" : ""}
+                  </span>
+                )}
+                <ChevronDown
+                  className="sbx-chev"
+                  size={15}
+                  aria-hidden="true"
+                />
+              </summary>
+              {foldItems.map(([h, k, I]) => row(h, k, I, { detail: true }))}
+            </details>
+          );
+        })}
       </div>
     );
   }
@@ -574,7 +623,8 @@ export function Sidebar({
           className="sbx-menu-btn"
           onClick={() => setOpen(true)}
           aria-label={t("menu")}
-          aria-expanded={open}>
+          aria-expanded={open}
+        >
           <Menu size={20} /> {t("menu")}
         </button>
       </div>
@@ -589,12 +639,14 @@ export function Sidebar({
         ref={drawer}
         inert={mobile && !open ? true : undefined}
         className={`admin-sidebar sbx ${open ? "open" : ""}`}
-        aria-label={t("menu")}>
+        aria-label={t("menu")}
+      >
         <div className="admin-brand">
           <Link
             href={home}
             className="sbx-brand-link"
-            title={railActive ? t("brand") : undefined}>
+            title={railActive ? t("brand") : undefined}
+          >
             <Image src="/brand/logo.png" alt="Diction" width={53} height={42} />
             <span className="sbx-brand-text">
               <strong>{t("brand")}</strong>
@@ -605,7 +657,8 @@ export function Sidebar({
             type="button"
             className="admin-drawer-close"
             onClick={() => setOpen(false)}
-            aria-label={t("close")}>
+            aria-label={t("close")}
+          >
             <X size={22} />
           </button>
         </div>
@@ -615,7 +668,8 @@ export function Sidebar({
           onClick={expandAndSearch}
           aria-label={t("search")}
           title={`${t("search")} (/)`}
-          tabIndex={railActive ? 0 : -1}>
+          tabIndex={railActive ? 0 : -1}
+        >
           <Search size={18} aria-hidden="true" />
         </button>
         <label className="admin-menu-search sbx-search">
@@ -641,7 +695,8 @@ export function Sidebar({
               onClick={() => {
                 setSearch("");
                 searchBox.current?.focus();
-              }}>
+              }}
+            >
               <X size={16} aria-hidden="true" />
             </button>
           ) : (
@@ -654,7 +709,8 @@ export function Sidebar({
           ref={navRef}
           className="admin-nav"
           aria-label={t("menu")}
-          onKeyDown={onNavKey}>
+          onKeyDown={onNavKey}
+        >
           {showPins && pinnedItems.length > 0 && (
             <div className="sbx-pinned">
               <div className="sbx-pin-head" title={t("pinHint")}>
@@ -677,7 +733,8 @@ export function Sidebar({
                       className={`sbx-dock-link ${isActive ? "selected" : ""}`}
                       aria-current={isActive ? "page" : undefined}
                       aria-label={label}
-                      title={label}>
+                      title={label}
+                    >
                       <Icon size={16} aria-hidden="true" />
                       {(counts?.[key] ?? 0) > 0 && (
                         <span className="sbx-dock-dot" aria-hidden="true" />
@@ -704,7 +761,8 @@ export function Sidebar({
                 <div
                   key={g.key}
                   className="admin-nav-group"
-                  data-active={g.hasActive || undefined}>
+                  data-active={g.hasActive || undefined}
+                >
                   <button
                     ref={(el) => {
                       groupButtons.current[g.key] = el;
@@ -718,10 +776,10 @@ export function Sidebar({
                     }
                     title={railActive ? groupTitle : undefined}
                     onClick={(e) => {
-                      if (railActive)
-                        openFlyoutFor(g.key, e.detail === 0);
+                      if (railActive) openFlyoutFor(g.key, e.detail === 0);
                       else toggle(g.key);
-                    }}>
+                    }}
+                  >
                     <span className="sbx-gicon" aria-hidden="true">
                       <GroupIcon size={16} />
                     </span>
@@ -753,7 +811,8 @@ export function Sidebar({
                           top: flyout.top,
                           insetInlineStart:
                             "calc(var(--admin-rail-collapsed-w, 76px) + 4px)",
-                        }}>
+                        }}
+                      >
                         <div className="sbx-flyout-head">
                           <GroupIcon size={16} aria-hidden="true" />
                           <span>{groupTitle}</span>
@@ -780,7 +839,8 @@ export function Sidebar({
                 onClick={() => {
                   setSearch("");
                   searchBox.current?.focus();
-                }}>
+                }}
+              >
                 {t("clearSearch")}
               </button>
             </div>
@@ -793,7 +853,8 @@ export function Sidebar({
             onClick={() => persistRail(!railActive)}
             aria-label={railActive ? t("expandSidebar") : t("collapseSidebar")}
             aria-keyshortcuts="["
-            title={`${railActive ? t("expandSidebar") : t("collapseSidebar")} ([)`}>
+            title={`${railActive ? t("expandSidebar") : t("collapseSidebar")} ([)`}
+          >
             {railActive ? (
               <PanelLeftOpen size={17} aria-hidden="true" />
             ) : (
@@ -810,7 +871,8 @@ export function Sidebar({
         <Link
           href={home}
           className={active(home) ? "on" : undefined}
-          aria-current={active(home) ? "page" : undefined}>
+          aria-current={active(home) ? "page" : undefined}
+        >
           <LayoutDashboard size={20} />
           {t("items.overview")}
         </Link>
@@ -818,7 +880,8 @@ export function Sidebar({
           <Link
             href="/admin/admissions"
             className={active("/admin/admissions") ? "on" : undefined}
-            aria-current={active("/admin/admissions") ? "page" : undefined}>
+            aria-current={active("/admin/admissions") ? "page" : undefined}
+          >
             <ClipboardList size={20} />
             {t("items.admissions")}
           </Link>
@@ -831,7 +894,8 @@ export function Sidebar({
               : staffRole === "exam_manager"
                 ? "/admin/practice-tests"
                 : "/admin/content?kind=blog&new=1"
-          }>
+          }
+        >
           <span className="sbx-bn-plus">
             <Plus size={22} />
           </span>
