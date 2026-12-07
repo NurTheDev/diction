@@ -1,6 +1,6 @@
-# Student Progress — design proposal (review before implementation)
+# Student Progress — implementation and operator review
 
-**Status:** first implementation in progress (see implementation notes below). The owner authorized the build and clarified that the 29th was only an example, not a fixed review day. This document records the design and remaining follow-ups; `docs/SPEC.md` remains the project brief.
+**Status:** first release built and browser/DB verified (see implementation notes below). The owner authorized the build and clarified that the 29th was only an example, not a fixed review day. This document records the design and remaining follow-ups; `docs/SPEC.md` remains the project brief.
 
 ## Confirmed decisions
 
@@ -99,7 +99,7 @@ All UI messages in EN/BN catalogues (no raw Bangla in TSX), operator digit prefe
 - `src/actions/center-progress.ts` validates class membership, active class, review month, optimistic revision and role on every form submission. Teachers are limited to classes currently assigned to them; staff can draft; admin/superadmin and exam manager can publish. Corrections require a reason. Current-class membership means a transferred student's earlier month is readable but cannot be edited through the current-class grid; historical correction support is a follow-up.
 - `/admin/students/progress` is linked from Students, the staff overview and the exam-manager landing page without changing the frozen 52-item admin menu. `/teacher/progress` is linked from the teacher portal. Admin student profile adds a Progress tab and a separate family-safe printable view; student and guardian portals add `/dashboard/progress` and `/parent/progress`.
 - Published exam evidence is copied from existing published centre exam results at publish time. The initial version does not automatically alert an admin if the underlying exam is later changed; use an explicit report correction with a reason to refresh the published evidence. Full backups include the new progress collection; removal-window purge erases non-financial progress observations alongside the student while retaining financial records. No daily attendance, dated incident log, goal follow-through, guardian acknowledgement, SMS or scheduled reminder was added.
-- Checklists: `tests/student-progress.test.ts` covers pure scoring and static privacy/role guards; `test:i18n`, `test:unit:core`, `typecheck` and `build` should be green. DB/browser end-to-end tests still need an accessible Atlas/test DB and Chromium.
+- Checklists: `tests/student-progress.test.ts` covers pure scoring and static privacy/role guards; `test:i18n`, `test:unit:core`, `typecheck` and `build` pass. `npm run test:progress:browser` runs on the branch’s GitHub Actions runner with a disposable MongoDB replica set and Chromium; [run 47819922516](https://github.com/NurTheDev/diction/actions/runs/47819922516) passed role scope, real draft/publish/correction, portal privacy, print and revocation checks. For local use, build first and install the test binaries; never point the suite at a production URI.
 
 ## Operator walkthrough
 
