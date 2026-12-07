@@ -74,15 +74,22 @@ export function CenterClassForm({
   );
 }
 
-export function CenterStudentForm({
-  classes,
-  year,
-  month,
-  today,
-  digits,
-  item,
-  presetClassId,
-}: {
+/** F-07: the price a class advertises ('' when unpriced, '0' when explicitly free). */
+function classFee(classes: ClassChoice[], id: string): string {
+  const chosen = classes.find((entry) => entry.id === id);
+  if (!chosen) return '';
+  return chosen.monthlyFee > 0 ? String(chosen.monthlyFee) : chosen.feeFree ? '0' : '';
+}
+
+type EnrolCarry = {
+  classGroup: string;
+  monthlyFee: string;
+  admissionDate: string;
+  startYear: string;
+  startMonth: string;
+};
+
+export function CenterStudentForm(props: {
   classes: ClassChoice[];
   year: number;
   month: number;
@@ -91,14 +98,58 @@ export function CenterStudentForm({
   item?: StudentValue;
   /** Group 3: the class the form is standing in, already chosen when it opens. */
   presetClassId?: string;
+  /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
+  initialName?: string;
 }) {
+  /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
+     so enrolling siblings or a queue of new admissions only re-types who the child is. */
+  const [epoch, setEpoch] = useState(0);
+  const [carry, setCarry] = useState<EnrolCarry | null>(null);
+  return (
+    <CenterStudentFormBody
+      key={epoch}
+      {...props}
+      carry={carry}
+      onAddAnother={(keep) => {
+        setCarry(keep);
+        setEpoch((n) => n + 1);
+      }}
+    />
+  );
+}
+
+function CenterStudentFormBody({
+  classes,
+  year,
+  month,
+  today,
+  digits,
+  item,
+  presetClassId,
+  initialName,
+  carry,
+  onAddAnother,
+}: {
+  classes: ClassChoice[];
+  year: number;
+  month: number;
+  today: string;
+  digits: Digits;
+  item?: StudentValue;
+  presetClassId?: string;
+  initialName?: string;
+  carry: EnrolCarry | null;
+  onAddAnother: (keep: EnrolCarry) => void;
+}) {
+  const onlyClass = !item && classes.length === 1 ? classes[0].id : '';
+  const firstClass = carry?.classGroup || presetClassId || onlyClass;
   const t = useTranslations('center'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
     [values, setValues] = useState<Record<string, string>>({
-      nameBn: item?.nameBn || '',
+      nameBn: item?.nameBn || initialName || '',
       nameEn: item?.nameEn || '',
       email: item?.email || '',
-      classGroup: presetClassId || '',
+      classGroup: firstClass,
       guardianName: item?.guardianName || '',
       guardianPhone: item?.guardianPhone || '',
       studentPhone: item?.studentPhone || '',
@@ -106,10 +157,10 @@ export function CenterStudentForm({
       school: item?.school || '',
       roll: item?.roll || '',
       address: item?.address || '',
-      admissionDate: item?.admissionDate || today,
-      startYear: String(year),
-      startMonth: String(month),
-      monthlyFee: '',
+      admissionDate: item?.admissionDate || carry?.admissionDate || today,
+      startYear: carry?.startYear || String(year),
+      startMonth: carry?.startMonth || String(month),
+      monthlyFee: item ? '' : carry?.monthlyFee ?? classFee(classes, firstClass),
       notes: item?.notes || '',
     });
   const bind = (key: string) => ({
@@ -124,11 +175,7 @@ export function CenterStudentForm({
 
   /* F-07 · picking a class fills the fee box with that class's advertised price; the operator may still
      change it, because one student's fee is theirs and not the class's. */
-  const feeOf = (id: string): string => {
-    const chosen = classes.find((entry) => entry.id === id);
-    if (!chosen) return '';
-    return chosen.monthlyFee > 0 ? String(chosen.monthlyFee) : chosen.feeFree ? '0' : '';
-  };
+  const feeOf = (id: string): string => classFee(classes, id);
   const pickClass = (id: string): void =>
     setValues((current) => ({
       ...current,
@@ -166,39 +213,24 @@ export function CenterStudentForm({
       }}
       className="admin-edit center-student-form"
       data-enroll-class={presetClassId || undefined}>
-      <p className="admin-help">{t('required')}</p>
+      <p className="admin-help csf-full">{t('required')}</p>
       {item && (
         <>
           <input type="hidden" name="id" value={item.id} />
           <input type="hidden" name="revision" value={item.revision} />
           <input type="hidden" name="version" value={item.version} />
-          <p className="admin-help">{t('editHint')}</p>
+          <p className="admin-help csf-full">{t('editHint')}</p>
         </>
       )}
 
+      <p className="csf-section">{t('sectionStudent')}</p>
       <label>
         {t('nameBn')} *
-        <input className="admin-input" {...bind('nameBn')} aria-invalid={bad('nameBn')} required maxLength={120} />
+        <input className="admin-input" {...bind('nameBn')} aria-invalid={bad('nameBn')} required maxLength={120} autoComplete="off" />
       </label>
       <label>
         {t('nameEn')}
-        <input className="admin-input" {...bind('nameEn')} maxLength={120} />
-      </label>
-      <label>
-        {t('account.emailLabel')}
-        <input
-          className="admin-input"
-          type="email"
-          {...bind('email')}
-          maxLength={254}
-          autoComplete="off"
-          placeholder="student@example.com"
-          aria-describedby="center-email-help"
-          aria-invalid={bad('email')}
-        />
-        <small id="center-email-help" className="admin-help">
-          {t('account.emailHelp')}
-        </small>
+        <input className="admin-input" {...bind('nameEn')} maxLength={120} autoComplete="off" />
       </label>
       {!item && (
         <label>
@@ -222,8 +254,30 @@ export function CenterStudentForm({
         </label>
       )}
       <label>
+        {t('account.emailLabel')}
+        <input
+          className="admin-input"
+          type="email"
+          {...bind('email')}
+          maxLength={254}
+          autoComplete="off"
+          placeholder="student@example.com"
+          aria-describedby="center-email-help"
+          aria-invalid={bad('email')}
+        />
+        <small id="center-email-help" className="admin-help">
+          {t('account.emailHelp')}
+        </small>
+      </label>
+      <label>
+        {t('roll')}
+        <input className="admin-input" {...bind('roll')} maxLength={40} autoComplete="off" />
+      </label>
+
+      <p className="csf-section">{t('sectionGuardian')}</p>
+      <label>
         {t('guardian')} *
-        <input className="admin-input" {...bind('guardianName')} required maxLength={120} aria-invalid={bad('guardianName')} />
+        <input className="admin-input" {...bind('guardianName')} required maxLength={120} aria-invalid={bad('guardianName')} autoComplete="off" />
       </label>
       <label>
         {t('guardianPhone')} *
@@ -232,32 +286,33 @@ export function CenterStudentForm({
           {...bind('guardianPhone')}
           required
           inputMode="tel"
+          autoComplete="tel"
           maxLength={30}
           aria-describedby="center-phone-help"
           aria-invalid={bad('guardianPhone')}
         />
       </label>
-      <small id="center-phone-help">{t('phoneHelp')}</small>
+      <small id="center-phone-help" className="csf-full">{t('phoneHelp')}</small>
       <label>
-        {t('studentPhone')}
-        <input className="admin-input" {...bind('studentPhone')} inputMode="tel" maxLength={30} aria-invalid={bad('studentPhone')} />
+        <span className="csf-label-row">
+          <span>{t('studentPhone')}</span>
+          {values.guardianPhone.trim() && values.studentPhone !== values.guardianPhone && (
+            <button
+              type="button"
+              className="csf-inline-chip"
+              onClick={() => setValues((v) => ({ ...v, studentPhone: v.guardianPhone }))}>
+              {t('sameAsGuardian')}
+            </button>
+          )}
+        </span>
+        <input className="admin-input" {...bind('studentPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('studentPhone')} />
       </label>
       <label>
         {t('altPhone')}
-        <input className="admin-input" {...bind('altPhone')} inputMode="tel" maxLength={30} aria-invalid={bad('altPhone')} />
+        <input className="admin-input" {...bind('altPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('altPhone')} />
       </label>
-      <label>
-        {t('school')}
-        <input className="admin-input" {...bind('school')} maxLength={160} />
-      </label>
-      <label>
-        {t('roll')}
-        <input className="admin-input" {...bind('roll')} maxLength={40} />
-      </label>
-      <label>
-        {t('address')}
-        <textarea className="admin-textarea" {...bind('address')} maxLength={500} />
-      </label>
+
+      <p className="csf-section">{t('sectionBilling')}</p>
       <label>
         {t('admissionDate')} *
         <BanglaDate
@@ -300,21 +355,35 @@ export function CenterStudentForm({
           </label>
         </>
       )}
+
+      <p className="csf-section">{t('sectionMore')}</p>
       <label>
-        {t('notes')}
-        <textarea className="admin-textarea" {...bind('notes')} maxLength={3000} />
+        {t('school')}
+        <input className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
       </label>
-      {!item && <p className="admin-help center-account-hint">{t('account.autoCreateHint')}</p>}
+      <label>
+        {t('address')}
+        <textarea className="admin-textarea" rows={2} {...bind('address')} maxLength={500} />
+      </label>
+      <label className="csf-full">
+        {t('notes')}
+        <textarea className="admin-textarea" rows={2} {...bind('notes')} maxLength={3000} />
+      </label>
+      {!item && <p className="admin-help center-account-hint csf-full">{t('account.autoCreateHint')}</p>}
       {state.status === 'duplicate' && (
-        <label className="admin-check">
+        <label className="admin-check csf-full">
           <input type="checkbox" name="acceptDuplicate" /> {t('acceptDuplicate')}
         </label>
       )}
-      <button className="button button-navy" disabled={pending || state.status === 'ok' || (!item && !classes.length)}>
-        {pending ? t('saving') : item ? t('saveChanges') : t('save')}
-      </button>
+      {state.status !== 'ok' && (
+        <div className="csf-full csf-submit-row">
+          <button className="button button-navy" disabled={pending || (!item && !classes.length)}>
+            {pending ? t('saving') : item ? t('saveChanges') : t('save')}
+          </button>
+        </div>
+      )}
       {state.status !== 'idle' && (
-        <div role={state.status === 'ok' ? 'status' : 'alert'} className={`admin-feedback ${state.status === 'ok' ? '' : 'error'}`}>
+        <div role={state.status === 'ok' ? 'status' : 'alert'} className={`admin-feedback csf-full ${state.status === 'ok' ? '' : 'error'}`}>
           {feedback}
           {state.status === 'invalid' && state.fields?.length
             ? ` (${state.fields.map((f) => t(f === 'guardianName' ? 'guardian' : f === 'classGroup' ? 'class' : f === 'email' ? 'account.emailLabel' : f)).join(', ')})`
@@ -330,11 +399,41 @@ export function CenterStudentForm({
         </div>
       )}
       {state.status === 'ok' && state.credentials && (
-        <StudentCredentialsCard
-          credentials={state.credentials}
-          studentName={values.nameEn || values.nameBn}
-          profileHref={state.studentId ? `/admin/students/${state.studentId}` : undefined}
-        />
+        <div className="csf-full">
+          <StudentCredentialsCard
+            credentials={state.credentials}
+            studentName={values.nameEn || values.nameBn}
+            profileHref={state.studentId ? `/admin/students/${state.studentId}` : undefined}
+          />
+        </div>
+      )}
+      {state.status === 'ok' && !item && (
+        <div className="csf-next csf-full">
+          <div className="csf-next-actions">
+            {state.studentId && (
+              <Link
+                className="button button-navy"
+                href={`/admin/students/collect?student=${state.studentId}&fee=admission`}>
+                {t('collectFirstFee')} →
+              </Link>
+            )}
+            <button
+              type="button"
+              className="admin-mini-button"
+              onClick={() =>
+                onAddAnother({
+                  classGroup: values.classGroup,
+                  monthlyFee: values.monthlyFee,
+                  admissionDate: values.admissionDate,
+                  startYear: values.startYear,
+                  startMonth: values.startMonth,
+                })
+              }>
+              + {t('addAnother')}
+            </button>
+          </div>
+          <small className="admin-help">{t('addAnotherHint')}</small>
+        </div>
       )}
     </form>
   );

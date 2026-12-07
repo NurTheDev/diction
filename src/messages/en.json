@@ -1836,7 +1836,38 @@
       "time": "Time"
     },
     "cancelShort": "Cancel",
-    "loadingHelp": "The screen's own numbers are being fetched — one moment."
+    "loadingHelp": "The screen's own numbers are being fetched — one moment.",
+    "workspace": {
+      "searchLabel": "Search students or exams",
+      "searchPlaceholder": "Name, phone, student ID or exam…",
+      "searchHint": "Type at least 2 characters to search",
+      "searching": "Searching…",
+      "searchError": "Search could not load right now.",
+      "retry": "Try again",
+      "noResults": "No students or exams match “{query}”.",
+      "addNamedStudent": "Enroll “{name}” as a new student",
+      "students": "Students",
+      "exams": "Exams",
+      "openProfile": "Open profile",
+      "collectFee": "Collect fee",
+      "openExam": "Open exam",
+      "addStudent": "Add student",
+      "newExam": "New exam",
+      "examPulseTitle": "Exams & marks",
+      "examPulseLede": "Upcoming dates and exams still waiting for marks.",
+      "upcoming": "Upcoming",
+      "awaitingMarks": "Awaiting marks",
+      "emptyUpcoming": "No upcoming exams scheduled.",
+      "emptyUpcomingHelp": "Create an exam to schedule classes and subjects.",
+      "allMarked": "No recent exams waiting for marks.",
+      "pulseError": "Exam schedule could not be read.",
+      "subjectsCount": "{count} subjects",
+      "resultsCount": "{count} marked",
+      "enterMarks": "Enter marks",
+      "viewExam": "View",
+      "todayBadge": "Today",
+      "tomorrowBadge": "Tomorrow"
+    }
   },
   "adminWork": {
     "help": "Help",
@@ -2425,7 +2456,15 @@
       "emailTaken": "That email already belongs to another account. Use a different email or leave it blank.",
       "alreadyExists": "A portal login already exists for this student. Reload the page; use reset only if they need a new password.",
       "invalidEmail": "Enter a valid email address, or leave it blank."
-    }
+    },
+    "sameAsGuardian": "Same as guardian",
+    "collectFirstFee": "Collect first payment",
+    "addAnother": "Add another student",
+    "addAnotherHint": "Keeps the class, fee and admission date for faster consecutive enrolments.",
+    "sectionStudent": "Student & class",
+    "sectionGuardian": "Guardian & contact",
+    "sectionBilling": "Start month & fee",
+    "sectionMore": "School, address & notes"
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -4152,7 +4191,18 @@
       "partName": "Component name",
       "partMarks": "Component marks",
       "partRemove": "Remove",
-      "addPart": "Add component"
+      "addPart": "Add component",
+      "suggestedNameHint": "Suggested from type and date — edit anytime.",
+      "presetMarksLabel": "Quick marks",
+      "quickSubjectsLabel": "Common subjects",
+      "splitPresetLabel": "Split into parts",
+      "openCreatedExam": "Enter marks / open exam",
+      "createAnother": "Create another exam",
+      "partWritten": "Written",
+      "partMcq": "MCQ",
+      "emptyTitle": "No exams here yet",
+      "emptyFilteredHelp": "No exams match these filters. Clear them to see all exams.",
+      "emptyCreateHelp": "Create the first exam to start entering marks and publishing results."
     },
     "publish": {
       "note": "Publishing locks marks. Only saved results are published; unentered students are not automatically included.",

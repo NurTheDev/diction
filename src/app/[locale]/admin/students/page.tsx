@@ -27,6 +27,7 @@ export default async function Students({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     new?: string;
+    name?: string;
     q?: string;
     class?: string;
     status?: string;
@@ -83,6 +84,12 @@ export default async function Students({
               month={month}
               today={today}
               digits={digits}
+              initialName={(query.name || "").trim().slice(0, 120) || undefined}
+              presetClassId={
+                query.class && choices.some((c) => c.id === query.class)
+                  ? query.class
+                  : undefined
+              }
             />
           </div>
         </section>

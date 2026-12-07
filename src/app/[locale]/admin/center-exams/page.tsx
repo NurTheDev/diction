@@ -10,10 +10,10 @@ import {DeleteRow} from '@/components/admin/delete-row';
 import {notFound} from 'next/navigation';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
+import {dhakaCalendar} from '@/lib/center/month-status';
+import {CalendarX2,Plus} from 'lucide-react';
 
 export const dynamic='force-dynamic';
-
-const emptyExam={id:'',name:'',type:'monthly',date:'',scaleName:'',classIds:[],subjects:[],bands:[]};
 
 /**
  * R5 · The centre's exams: what has been held, what is still a draft, and the form that starts one.
@@ -31,6 +31,11 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
   const digits=await dashboardDigits(scope.userId);
   const query=await searchParams;
   const page=Number(query.page);
+  /* UX-D: start a new exam on today's Dhaka date, carrying any type/class filter the operator came from. */
+  const cal=dhakaCalendar(new Date());
+  const todayIso=`${cal.year}-${String(cal.month).padStart(2,'0')}-${String(cal.day).padStart(2,'0')}`;
+  const initialType=EXAM_TYPES.includes(query.type as (typeof EXAM_TYPES)[number])?query.type!:'monthly';
+  const filtered=Boolean(query.type||query.status||query.classId);
   const [list,scales,groups]=await Promise.all([
     examListView(scope,{type:query.type,status:query.status,classId:query.classId},Number.isSafeInteger(page)?page:1,locale),
     gradingScales(),
@@ -64,7 +69,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     </div>{scope.manage&&<Link href="/admin/center-exams?new=1" className="button button-navy" data-exam-new>+ {t('list.new')}</Link>}</div>
     {scope.manage&&query.new==='1'&&<><div className="admin-heading"><div><h1>{t('list.createHeading')}</h1></div>
       <Link href="/admin/center-exams" className="admin-mini-button">{t('list.back')}</Link></div>
-      <section className="admin-panel"><div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={emptyExam} digits={digits}/></div>
+      <section className="admin-panel"><div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={{id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]}} presetClassId={query.classId} digits={digits}/></div>
     </section></>}
     <section className="admin-panel">
       <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span data-exam-total>{formatNumber(list.total,digits)}</span></div>
@@ -99,7 +104,14 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
           {canDelete&&<td><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false}/></td>}
         </tr>)}</tbody>
       </table></div>
-      {!list.exams.length&&<p className="admin-empty">{t('list.empty')}</p>}
+      {!list.exams.length&&<div className="ux-empty" role="status">
+        <CalendarX2 size={30} aria-hidden="true"/>
+        <strong>{t('form.emptyTitle')}</strong>
+        <p className="admin-empty">{t('list.empty')}</p>
+        <p>{filtered?t('form.emptyFilteredHelp'):t('form.emptyCreateHelp')}</p>
+        {filtered?<Link className="admin-mini-button" href="/admin/center-exams">{t('filter.clear')}</Link>
+          :scope.manage&&<Link className="button button-navy" href="/admin/center-exams?new=1"><Plus size={16} aria-hidden="true"/>{t('list.new')}</Link>}
+      </div>}
       <div className="admin-pagination">
         <span>{t('page')} {formatNumber(list.page,digits)} / {formatNumber(list.pages,digits)}</span>
         <div>

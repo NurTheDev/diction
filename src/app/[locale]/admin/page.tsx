@@ -1,11 +1,15 @@
+import { AdminCommandBar } from "@/components/admin/admin-command-bar";
 import { BackupReminder } from "@/components/admin/backup-reminder";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
+import { permitted } from "@/components/admin/nav-items";
 import { Overview, OverviewHeading } from "@/components/admin/overview";
+import { OverviewExams } from "@/components/admin/overview-exams";
 import { SiteManagement } from "@/components/admin/site-management";
 import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
 import { loadDailyOperations } from "@/lib/admin/daily-operations";
+import { loadWorkspacePulse } from "@/lib/admin/workspace-pulse";
 import {
   formatClass,
   formatDate,
@@ -96,6 +100,7 @@ export default async function AdminHome({
     notice,
     anySlot,
     ops,
+    pulse,
   ] = await Promise.all([
     Admission.countDocuments({ status: "pending" }),
     Admission.countDocuments({
@@ -119,6 +124,7 @@ export default async function AdminHome({
     Editorial.exists({ kind: "notice", published: true }),
     Slot.exists({ enabled: true }),
     loadDailyOperations(language),
+    loadWorkspacePulse(language),
   ]);
 
   const times = new Map(slots.map((s) => [String(s._id), s.startAt]));
@@ -142,6 +148,15 @@ export default async function AdminHome({
         />
       </div>
 
+      {/* UX-D · one box to find a student (or take their fee) and jump to an exam, beside Add student / New exam. */}
+      <div className="ov-block">
+        <AdminCommandBar
+          canAddStudent={permitted("centerStudents", admin.role)}
+          canCreateExam={permitted("centerExams", admin.role)}
+          digits={digits}
+        />
+      </div>
+
       {/* G2 · tier 1: what came in today, who is running and what they owe, who is waiting for a call, and whether a message can still go out — with the four verbs of a morning under them. */}
       <div className="ov-block">
         <DailyOperations
@@ -155,6 +170,15 @@ export default async function AdminHome({
       {/* R3: the visitor queue the owner asked to see first thing — today's follow-ups, and the promises whose day has passed. */}
       <div className="ov-block">
         <LeadFollowUps digits={digits} language={language} />
+      </div>
+
+      {/* UX-D · upcoming exam dates and held exams still waiting for marks, one tap from the marks grid. */}
+      <div className="ov-block">
+        <OverviewExams
+          pulse={pulse}
+          digits={digits}
+          canCreate={permitted("centerExams", admin.role)}
+        />
       </div>
 
       <div className="ov-block">

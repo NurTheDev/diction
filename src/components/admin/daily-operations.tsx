@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarRange,
   Contact,
-  FileText,
   MessageSquare,
   MessageSquareQuote,
   Plus,
@@ -134,19 +133,15 @@ export async function DailyOperations({
     },
   ] as const;
 
-  /* The verbs of a morning: collect a fee, check dues, register a visitor, the class routine, send an SMS, message a parent. */
+  /* The four verbs of a morning: collect a fee, register a visitor, the class routine, send an SMS.
+     Dues and parent messages already have their own cards above, so the toolbar stays a 2×2 thumb block
+     on phones instead of wrapping into three rows; Add student / New exam live in the command bar. */
   const verbs = [
     {
       key: "centerDailyCash",
       href: "/admin/students/collect",
       icon: Wallet,
       label: t("operations.collect"),
-    },
-    {
-      key: "centerDues",
-      href: "/admin/students/dues",
-      icon: FileText,
-      label: t("operations.viewDues"),
     },
     {
       key: "leads",
@@ -165,12 +160,6 @@ export async function DailyOperations({
       href: "/admin/sms",
       icon: MessageSquareQuote,
       label: t("operations.sendSms"),
-    },
-    {
-      key: "messages",
-      href: "/admin/messages",
-      icon: MessageSquare,
-      label: t("operations.messageParents"),
     },
   ].filter((verb) => permitted(verb.key, role));
 
