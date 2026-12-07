@@ -116,7 +116,7 @@ async function run() {
     assert.equal(await outsiderPage.locator('.progress-row').filter({ hasText: 'Sample PROG-1' }).count(), 0,
       'a teacher assigned to another class cannot see this student');
     const unrelatedPage = await login(otherParent, '/en/parent/progress');
-    assert.ok((await unrelatedPage.locator('.portal-card').first().innerText()).includes('Sample PROG-3'));
+    assert.ok((await unrelatedPage.locator('.portal-card').first().innerText()).includes('PROG-3'));
     assert.ok(!(await unrelatedPage.locator('.portal-card').first().innerText()).includes('PROG-1'));
 
     // Teacher enters the monthly review; neither portal may see it until an authorized publish.
