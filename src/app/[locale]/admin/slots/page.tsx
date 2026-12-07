@@ -1,10 +1,5 @@
-import {
-  SlotControls,
-  SlotCreator,
-  SlotEditor,
-} from "@/components/admin/forms";
+import { SlotCreator, SlotRowActions } from "@/components/admin/forms";
 import { Pagination } from "@/components/admin/pagination";
-import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { formatDate, pageNumber } from "@/lib/admin/helpers";
@@ -181,9 +176,14 @@ export default async function Slots({
                           </td>
                           <td className="sl-td-act" data-label={t("action")}>
                             <div className="sl-actions">
-                              <RowControls
-                                kind="slot"
+                              <SlotRowActions
                                 id={String(s._id)}
+                                grade={s.grade}
+                                subject={s.subject}
+                                start={dhaka(s.startAt)}
+                                end={dhaka(s.endAt)}
+                                capacity={s.capacity}
+                                enabled={s.enabled}
                                 name={[
                                   s.grade,
                                   s.subject,
@@ -195,19 +195,6 @@ export default async function Slots({
                                   .join(" · ")}
                                 canDelete={canDelete}
                                 canArchive
-                              />
-                              <SlotControls
-                                id={String(s._id)}
-                                enabled={s.enabled}
-                                capacity={s.capacity}
-                              />
-                              <SlotEditor
-                                id={String(s._id)}
-                                grade={s.grade}
-                                subject={s.subject}
-                                start={dhaka(s.startAt)}
-                                end={dhaka(s.endAt)}
-                                capacity={s.capacity}
                               />
                             </div>
                           </td>

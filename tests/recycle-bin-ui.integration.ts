@@ -273,6 +273,7 @@ async function run(){
     await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
     const slotRow=su.page.locator('table.admin-table tbody tr').first();
     await slotRow.waitFor({timeout:60000});
+    await slotRow.locator('.sl-more summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     const slotDialog=su.page.getByRole('dialog');
     await slotDialog.waitFor();
@@ -284,6 +285,7 @@ async function run(){
     assert.equal((await Slot.findById(slot._id).lean())?.deletedAt,null,'Undo restored the trial slot');
 
     await TrialBooking.create({reference:'RCB-SECOND-WAVE',slot:slot._id,studentName:'Booked Blocker',phone:'01712345678',consent:true});
+    if(!(await slotRow.locator('.sl-more').evaluate(el=>(el as HTMLDetailsElement).open)))await slotRow.locator('.sl-more summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     await slotDialog.getByRole('button',{name:'Yes, delete'}).click();
     await toast(su.page).getByText('1 booking(s) are scheduled in this slot',{exact:false}).waitFor({timeout:60000});
@@ -333,7 +335,7 @@ async function run(){
     /* Staff's one verb sits inside the row's labelled More menu since R8 slice 1, and this session is a
        360px phone, where the direct pair is hidden and the More menu is what a thumb gets — so the wait
        starts by opening it. */
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.rc-menu summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete anywhere on the list');
     assert.equal(await staff.page.locator('.admin-bulk-bar').count(),0,'staff gets no bulk delete bar');
@@ -344,11 +346,11 @@ async function run(){
     assert.ok(await staff.page.getByRole('button',{name:'Restore',exact:true}).first().isVisible(),'staff can restore');
     assert.equal(await staff.page.getByRole('button',{name:'Delete forever',exact:true}).count(),0,'Delete forever is Super Admin only');
     await staff.page.goto(`${origin}/en/admin/students/classes`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.rc-menu summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on class management either');
     await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.sl-more summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots either');
     assert.deepEqual(staff.errors,[],`page errors as staff: ${staff.errors.join(' | ')}`);

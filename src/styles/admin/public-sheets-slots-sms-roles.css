@@ -1391,8 +1391,8 @@
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
   transition:
-    transform 0.2s ease,
-    margin 0.2s ease;
+    transform 0.15s ease,
+    margin 0.15s ease;
 }
 
 .sl-edit-sum:hover {
@@ -1455,6 +1455,195 @@
 .sl-edit-form .sl-btn {
   min-height: 42px;
   justify-self: start;
+}
+
+/* ==========================================================
+   Row More menu (all slot actions folded behind one trigger)
+   ========================================================== */
+
+.sl-th-act,
+.sl-td-act {
+  min-width: 128px;
+  width: 128px;
+}
+
+.sl-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Let an open row popover escape the horizontal table scroller and panel edge. */
+.sl-panel:has(.sl-more[open]),
+.sl-scroll:has(.sl-more[open]) {
+  overflow: visible;
+}
+
+.sl-table tbody tr:has(.sl-more[open]) {
+  position: relative;
+  z-index: 36;
+}
+
+.sl-more {
+  position: relative;
+  display: inline-block;
+}
+
+.sl-more-sum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #cfd6e8;
+  border-radius: 9px;
+  background: var(--sl-surface);
+  color: var(--sl-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sl-more-sum::-webkit-details-marker {
+  display: none;
+}
+
+.sl-more-sum::marker {
+  content: "";
+}
+
+.sl-more-sum::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.sl-more-sum:hover {
+  border-color: var(--sl-primary);
+  background: color-mix(in srgb, var(--sl-primary) 6%, #fff);
+}
+
+.sl-more-sum:focus-visible {
+  outline: 2px solid var(--sl-primary);
+  outline-offset: 2px;
+}
+
+.sl-more[open] > .sl-more-sum {
+  border-color: var(--sl-primary);
+  background: var(--sl-primary);
+  color: #fff;
+}
+
+.sl-more[open] > .sl-more-sum::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.sl-more-body {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(78vh, 660px);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid #d9deee;
+  border-radius: 14px;
+  background: var(--sl-surface);
+  box-shadow: 0 16px 40px rgba(26, 29, 58, 0.16);
+  text-align: start;
+  animation: sl-open 0.15s ease-out;
+}
+
+.sl-more-section {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+
+.sl-more-section + .sl-more-section {
+  border-top: 1px solid var(--sl-border);
+}
+
+.sl-more-label {
+  margin: 0;
+  color: var(--sl-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.sl-more-danger {
+  background: color-mix(in srgb, var(--sl-danger) 3%, #fff);
+  border-radius: 0 0 8px 8px;
+}
+
+.sl-cap-label {
+  color: var(--sl-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.sl-more-body .sl-ctl-row {
+  justify-content: space-between;
+}
+
+.sl-more-body .sl-num {
+  flex: 1 1 72px;
+  width: auto;
+  max-width: 96px;
+}
+
+.sl-more-body .sl-edit {
+  max-width: none;
+}
+
+.sl-more-body .sl-edit-sum {
+  width: 100%;
+  justify-content: space-between;
+  border-radius: 9px;
+}
+
+.sl-more-body .sl-edit-form {
+  padding: 12px;
+}
+
+.sl-more-body .sl-edit-two {
+  grid-template-columns: 1fr;
+}
+
+.sl-more-body .rc-inline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.sl-more-body .rc-inline form {
+  display: flex;
+  width: 100%;
+}
+
+.sl-more-body .rc-inline button:not(dialog button) {
+  width: 100%;
+  min-height: 40px;
+  justify-content: center;
 }
 
 /* ---------- Phones ---------- */
@@ -1530,9 +1719,34 @@
   }
 
   .sl-actions {
-    justify-items: stretch;
     width: 100%;
     text-align: left;
+  }
+
+  .sl-more {
+    display: block;
+    width: 100%;
+  }
+
+  .sl-more-sum {
+    width: 100%;
+    min-height: 44px;
+    justify-content: space-between;
+  }
+
+  .sl-more-body {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+
+  .sl-more-body .sl-pill,
+  .sl-more-body .sl-edit-sum,
+  .sl-more-body .sl-edit-form .sl-btn,
+  .sl-more-body .rc-inline button:not(dialog button) {
+    min-height: 44px;
   }
 
   .sl-edit {
@@ -1576,11 +1790,14 @@
   .sl-select,
   .sl-table tbody tr,
   .sl-edit-sum,
-  .sl-edit-sum::after {
+  .sl-edit-sum::after,
+  .sl-more-sum,
+  .sl-more-sum::after {
     transition: none;
   }
 
   .sl-edit-form,
+  .sl-more-body,
   .sl-btn[data-pending]::before {
     animation: none;
   }

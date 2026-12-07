@@ -1347,9 +1347,11 @@
   max-width: var(--fg-no-w);
 }
 
+/* Name/phone is the first column in this grid (there is no .fg-no column in fees-grid/page.tsx),
+   so pinning it at --fg-no-w shifted it right and covered January. */
 .fg .fg-table .fg-th-name,
 .fg .fg-table .fg-name {
-  left: var(--fg-no-w);
+  left: 0;
   width: var(--fg-name-w);
   min-width: var(--fg-name-w);
   max-width: var(--fg-name-w);
@@ -1540,6 +1542,7 @@
 
 .fg .fg-table .fg-total .fg-total-label {
   left: 0;
+  min-width: var(--fg-name-w);
   z-index: 4;
   text-align: left;
   padding-left: 16px;

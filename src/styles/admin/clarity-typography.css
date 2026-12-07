@@ -279,14 +279,16 @@
   font-weight: 600;
   color: #1a1d3a;
 }
-.editorial-form {
+/* Scoped to .admin-shell: an unscoped .editorial-grid here collapsed public /blog and /results
+   cards into one full-width column. */
+.admin-shell .editorial-form {
   margin: auto;
 }
-.editorial-grid {
+.admin-shell .editorial-grid {
   grid-template-columns: 1fr;
 }
-.editorial-section,
-.editorial-optional {
+.admin-shell .editorial-section,
+.admin-shell .editorial-optional {
   background: #fff;
   border-color: #d9deee;
 }

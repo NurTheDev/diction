@@ -626,7 +626,10 @@
       "enabledByFlag": "enabled by flag",
       "needsSetting": "off — the study helper is not switched on for this site",
       "notACheck": "This does not confirm service connectivity or safety."
-    }
+    },
+    "slotManage": "Manage slot",
+    "slotBookingControls": "Booking & seats",
+    "slotDangerZone": "Record actions"
   },
   "academic": {
     "academic": "Academic setup",
@@ -954,7 +957,27 @@
     "error": "Could not complete this action. Please try again.",
     "adminNote": "Editing questions or retaking a test is not yet supported. Review questions before publishing.",
     "profileMissing": "A linked student profile is required.",
-    "connection": "When time expires, the last saved answers are submitted. Keep the page open and stay connected."
+    "connection": "When time expires, the last saved answers are submitted. Keep the page open and stay connected.",
+    "settingsTitle": "Test details",
+    "settingsHint": "Name the test in both languages, then set class, time and marking.",
+    "questionCount": "{count} of {max} questions",
+    "readySummary": "{ready} of {total} ready · up to {max}",
+    "untitledQuestion": "New question — add prompts in both languages",
+    "complete": "Ready",
+    "incomplete": "Incomplete",
+    "optionLabels": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "answerKey": "Answer: {option}",
+    "optionsHeading": "Options & correct answer",
+    "optionsHint": "Select the radio button beside the correct option.",
+    "solutionsHeading": "Worked solution (required)",
+    "nextQuestion": "Next question",
+    "questionColumn": "Questions",
+    "correctOptionLabel": "Mark option {option} as correct"
   },
   "seo": {
     "title": "Diction Coaching Center | Since 2011",
@@ -3829,16 +3852,25 @@
       "empty": "There are no published achievements yet.",
       "view": "View achievement",
       "shareFacebook": "Share on Facebook",
-      "shareWhatsApp": "Share on WhatsApp"
+      "shareWhatsApp": "Share on WhatsApp",
+      "tag": "Achievements",
+      "hero": "Celebrating the hard work and milestones of our students."
     },
     "sheets": {
       "title": "Lecture sheets",
       "tagline": "Free educational lecture sheets",
       "hero": "Read educational PDFs without signing in.",
-      "view": "View sheet →",
+      "view": "View sheet",
       "empty": "No lecture sheets have been published yet.",
       "openPdf": "Open / download PDF",
-      "note": "The PDF opens in a new tab. You can download it from your browser."
+      "note": "The PDF opens in a new tab. You can download it from your browser.",
+      "classPrefix": "Class",
+      "pdfBadge": "PDF",
+      "countLabel": "{count} sheets",
+      "practiceCta": "Try an online practice test",
+      "backToSheets": "All lecture sheets",
+      "sizeKb": "{size} KB",
+      "sizeMb": "{size} MB"
     },
     "practice": {
       "title": "Online practice tests",
@@ -3857,7 +3889,7 @@
       "dailyLimit": "The free AI allowance for today is used up. Please try again after midnight Pacific time.",
       "noResponse": "No response was received. Try again later or contact the center.",
       "intro": "Ask about study or the coaching center without logging in. AI can run a practice quiz; its questions, assessment and information may be incorrect.",
-      "notEnabled": "Public AI is not enabled yet. Ask the administrator to complete safety review and setup.",
+      "notEnabled": "The public AI assistant is offline right now. You can still use our teacher-made practice tests and lecture sheets.",
       "privacy": "Do not enter names, phone numbers, passwords or personal information. Messages are sent to the AI provider. If you are a minor, use with guardian permission.",
       "consent": "I understand messages are sent and have any required guardian permission.",
       "you": "You",
@@ -3867,7 +3899,29 @@
       "quizPrompt": "Ask my preferred subject and class, then give me a five-question multiple-choice practice quiz. Do not reveal the answers first.",
       "quizLabel": "AI practice quiz",
       "clear": "Clear chat",
-      "teacherTest": "Take a teacher-authored online test →"
+      "teacherTest": "Take a teacher-authored online test →",
+      "startersTitle": "Try asking",
+      "startersHint": "Pick a starter to fill the box, then edit it for your class or subject.",
+      "starterConcept": "Explain a hard topic",
+      "starterConceptPrompt": "Explain a difficult topic from my class step by step with one easy example. First ask which class and subject I am studying.",
+      "starterMath": "Solve a math problem",
+      "starterMathPrompt": "Help me solve a math problem step by step without skipping the reasoning. Ask me to type the problem and my class.",
+      "starterEnglish": "Practise English grammar",
+      "starterEnglishPrompt": "Give me a short English grammar rule with two examples and three practice questions. Ask which class I am in first.",
+      "starterCenter": "Admission & class info",
+      "starterCenterPrompt": "Tell me how admission, free trial classes and batch schedules work at Diction Coaching Center, and what details I should confirm with the office.",
+      "alternativesTitle": "Study without waiting",
+      "alternativesHint": "Teacher-made tests and PDF sheets are always available without AI.",
+      "practiceLink": "Online practice tests",
+      "practiceDesc": "Teacher-authored MCQs with instant scores.",
+      "sheetsLink": "Free lecture sheets",
+      "sheetsDesc": "Read and download class PDFs without signing in.",
+      "guideTitle": "How to get a good answer",
+      "guide1": "Mention your class and subject.",
+      "guide2": "Share the exact question, not personal details.",
+      "guide3": "Verify important answers with your teacher.",
+      "emptyChat": "Your conversation will appear here. Choose a starter or type your question below.",
+      "starterApplied": "Starter added to your question box."
     },
     "blog": {
       "images": "Learning images",

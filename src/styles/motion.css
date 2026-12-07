@@ -71,7 +71,10 @@ html:has(.private-motion-disabled) :is(.scroll-progress, .route-loading-indicato
   .admin-mini-button,
   .admin-button,
   .pop-anchor,
-  .admin-more > summary
+  .admin-more > summary,
+  .sl-more > summary,
+  .mtb-q-toggle,
+  .mtb-q-remove
 ) {
   transition:
     background-color var(--motion-fast) var(--motion-ease-out),

@@ -4,7 +4,8 @@
   left: 12px;
   top: 10px;
   z-index: 1000;
-  transform: translateY(-160%);
+  transform: translateY(calc(-100% - 24px));
+  visibility: hidden;
   background: #fff;
   color: #22265f;
   border: 2px solid #2e3192;
@@ -12,8 +13,10 @@
   padding: 10px 14px;
   font-weight: 700;
 }
-.skip-link:focus {
+.skip-link:focus,
+.skip-link:focus-visible {
   transform: none;
+  visibility: visible;
 }
 main:focus {
   outline: none;
