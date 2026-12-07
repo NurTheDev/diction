@@ -86,7 +86,8 @@
 .achievement-art.art-v2.art-v2[data-template].art-group:not(.art-wide) .art-name { max-height: 235px; }
 .achievement-art.art-v2.art-v2[data-template].art-group:not(.art-wide) .art-info { gap: 3px; }
 .achievement-art.art-v2.art-v2[data-template].art-wide.art-group { --p-fh: 34px; }
-.achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-info { padding: 6px 20px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-info { padding: 6px 20px; gap: 2px; }
+.achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-editorial-label { margin-bottom: 0; }
 .achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-footer .art-logo,
 .achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-footer .art-logo img { width: 36px; height: 28px; }
 .achievement-art.art-v2.art-v2[data-template].art-wide.art-group .art-name { max-height: 122px; }
