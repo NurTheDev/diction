@@ -54,6 +54,7 @@ jobs:
           fi
           exit "$result"
       - name: Export actual PNGs in square, portrait and wide formats
+        if: ${{ !cancelled() }}
         env:
           PREVIEW_WITHOUT_SERVICES: '1'
         run: |
