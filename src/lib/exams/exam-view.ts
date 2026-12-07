@@ -110,11 +110,10 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
      `compareRoster` for what a roll that is not a number does. */
   const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
-  const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds}})
+  const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds},
+    ...(exam.examShift?{student:{$in:students.map(student=>student._id)}}:{})})
     .select('student classGroup marks total fullTotal percentage grade point position revision')
     .limit(MAX_GRID_ROWS+1).lean<ResultDoc[]>();
-  const visibleStudentIds=new Set(students.map(student=>String(student._id)));
-  if(exam.examShift){for(let i=results.length-1;i>=0;i--)if(!visibleStudentIds.has(String(results[i].student)))results.splice(i,1)}
   const subjects:ViewSubject[]=exam.subjects.map(subject=>({
     id:String(subject._id),name:localName(subject.name,locale),full:subject.fullMarks,pass:subject.passMarks,
     parts:(subject.parts||[]).map(part=>({name:localName(part.name,locale),marks:part.marks})),
