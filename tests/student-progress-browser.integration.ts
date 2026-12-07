@@ -94,11 +94,12 @@ async function run() {
       const context = await browser!.newContext({ viewport: { width: 1280, height: 900 } });
       sessions.push(context);
       const csrf = await (await context.request.get(`${origin}/api/auth/csrf`)).json() as { csrfToken: string };
-      await context.request.post(`${origin}/api/auth/callback/credentials`, { headers: { origin },
+      const response = await context.request.post(`${origin}/api/auth/callback/credentials`, { headers: { origin },
         form: { csrfToken: csrf.csrfToken, identifier: account.email!, password, callbackUrl: origin + landing } });
       const page = await context.newPage();
       await page.goto(origin + landing, { waitUntil: 'domcontentloaded' });
-      assert.ok(!page.url().includes('/login'), `${account.role} signed in at ${landing}`);
+      assert.ok(!page.url().includes('/login') && page.url().includes(landing.split('?')[0]),
+        `${account.role} signed in at ${landing}; callback=${response.status()} ${response.url()}; page=${page.url()}`);
       return page;
     };
     const goto = (page: Page, route: string) => page.goto(origin + route, { waitUntil: 'domcontentloaded' });

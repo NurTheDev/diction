@@ -38,7 +38,7 @@ const protectedMiddleware = auth((req) => {
     const safe =
       role === 'content_editor'
         ? ['/content', '/public-sheets']
-        : ['/model-tests', '/practice-tests', '/center-exams'];
+        : ['/model-tests', '/practice-tests', '/center-exams', '/students/progress'];
     if (rest && rest !== '/' && !safe.some((p) => rest === p || rest.startsWith(p + '/')))
       return NextResponse.redirect(new URL(`/${locale}/admin`, req.url));
   }
