@@ -1,6 +1,6 @@
 # Student Progress — implementation and operator guide
 
-**Status:** implemented on `arena/850663b4-diction`. The first-release authenticated browser/database check passed on [run 47819922516](https://github.com/NurTheDev/diction/actions/runs/47819922516). The extended A-to-Z browser check is tracked in `.github/workflows/student-progress.yml`; verify its latest run before treating the extension as production-accepted.
+**Status:** implemented and authenticated browser/database acceptance passed on [run 47831071599](https://github.com/NurTheDev/diction/actions/runs/47831071599). The earlier first-release check was [run 47819922516](https://github.com/NurTheDev/diction/actions/runs/47819922516). The A-to-Z suite lives in `.github/workflows/student-progress.yml`; rerun it after future code changes.
 
 ## Decisions and scope
 
@@ -23,6 +23,6 @@
 
 `publishedHistory()` positively selects `month published`; `sharedMeetings()` positively selects only shared action fields and requires a published month. The portal resolves authorized student IDs before reading either. Never select or serialize guardian phones, staff notes, fee history, payments, dues, other students or report drafts to a family page. New observations and meetings are included in the full administrative backup and removed with a purged student's non-financial progress records.
 
-Run `npm run typecheck`, `npm run test:unit:core`, `npm run test:i18n`, `npm run build`, and `git diff --check` locally. `npm run test:progress:browser` requires disposable MongoDB and Chromium and runs in the branch's GitHub workflow; it never reads a production `MONGODB_URI`. The browser test signs in as multiple real roles, exercises drafts/publication, journal privacy, exam changes, saved/acknowledged meeting actions, historical correction after transfer, print privacy and role revocation. Record the **latest** run result before claiming full acceptance; the first-release run alone cannot verify these additions.
+Run `npm run typecheck`, `npm run test:unit:core`, `npm run test:i18n`, `npm run build`, and `git diff --check` locally. `npm run test:progress:browser` requires disposable MongoDB and Chromium and runs in the branch's GitHub workflow; it never reads a production `MONGODB_URI`. The browser test signs in as multiple real roles, exercises drafts/publication, journal privacy, exam changes, saved/acknowledged meeting actions, historical correction after transfer, print privacy and role revocation. The full A-to-Z browser/database suite passed in [run 47831071599](https://github.com/NurTheDev/diction/actions/runs/47831071599) at `3b9e62e`. The first-release run alone cannot verify later additions.
 
 **Limitations:** attendance remains monthly totals, not day-level evidence. A mid-month class transfer is attributed to the class effective for that calendar month in `classHistory`; this is not a per-day split. There is no automatic message or calendar reminder. Meeting acknowledgement confirms receipt, not agreement, and a correction must be republished to update a frozen report.
