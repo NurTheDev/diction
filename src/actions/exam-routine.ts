@@ -87,9 +87,15 @@ export async function assignStudentExamShift(form:FormData):Promise<void>{
     if(!student)throw Error('UNAVAILABLE');
     const group=await CenterClassGroup.findById(student.classGroup).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
     if(!group||!shiftsOf(group).includes(shift))throw Error('INVALID_SCOPE');
-    const old=student.examShift;const changed=await CenterStudent.updateOne({_id:student._id,classGroup:student.classGroup,revision:student.revision},{$set:{examShift:shift},$inc:{revision:1}},{runValidators:true});
-    if(changed.modifiedCount!==1&&old!==shift)throw Error('STALE');
-    await CenterActivityLog.create({actor:scope.userId,action:'student.examShift',target:student._id,before:{shift:old},after:{shift}});
+    const old=String(student.examShift||'');
+    if(old!==shift){
+      const revision=Number(student.revision||0);
+      const changed=await CenterStudent.updateOne({_id:student._id,classGroup:student.classGroup,status:{$ne:'removed'},
+        ...(revision===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision})},
+        {$set:{examShift:shift},$inc:{revision:1}},{runValidators:true});
+      if(changed.modifiedCount!==1)throw Error('STALE');
+      await CenterActivityLog.create({actor:scope.userId,action:'student.examShift',target:student._id,before:{shift:old},after:{shift}});
+    }
     for(const language of ['en','bn']){revalidatePath(`/${language}/admin/students/${id}`);revalidatePath(`/${language}/dashboard`);revalidatePath(`/${language}/dashboard/exam-routine`)}
   }catch{error='INVALID_SCOPE'}
   redirect(`/${locale}/admin/students/${encodeURIComponent(id)}`+(error?`?examShiftError=${error}`:'?examShiftSaved=1'));
