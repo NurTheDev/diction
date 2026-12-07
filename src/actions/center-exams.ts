@@ -348,14 +348,14 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups').lean<{subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift').lean<{examShift?:string;subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active'}).select('studentId name roll classGroup').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown}[]>();
+  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown}[]>();
   return {
     // The slice travels back with the roster, so a commit narrows its write by the same answer that
     // narrowed the match — one question, asked once, used for both.
