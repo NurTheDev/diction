@@ -1,16 +1,25 @@
+import { ArrowRight, Sparkles } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import {
   ComingFeatures,
   Learner,
   PortalHero,
 } from "@/components/portal/learner";
+import { StudentHomePulse } from "@/components/portal/student-home-pulse";
 import { Link } from "@/i18n/navigation";
 import { learnerView } from "@/lib/academic-read";
+import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
+import { getStudentPulse } from "@/lib/portal/student-pulse";
 import { Student } from "@/models/Academic";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { getTranslations } from "next-intl/server";
-import { redirect } from "next/navigation";
+
 export const dynamic = "force-dynamic";
+
+/**
+ * UX-E · Student home: centre-class academics first (today's routine, upcoming class exams, latest
+ * published result + improvement trend, notices), then legacy batch profile and self-study links.
+ */
 export default async function Dashboard({
   params,
 }: {
@@ -19,17 +28,33 @@ export default async function Dashboard({
   const { locale } = await params;
   const user = await getPortalUser("student");
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/dashboard`);
-  const t = await getTranslations("academic");
-  const study = await getTranslations("study");
-  const quiz = await getTranslations("modelTest");
-  const mat = await getTranslations("materials");
-  const pub = await getTranslations("publicPages.dashboard");
-  const notices = await getTranslations("portalNotices");
-  const exams = await getTranslations("exams");
-  const history = await getTranslations("history");
-  const fee = await getTranslations("fees");
-  const profile = await Student.findOne({ user: user.id }).lean();
+  const language = locale === "en" ? "en" : "bn";
+
+  const [t, study, quiz, mat, pub, notices, exams, history, fee, ph, digits] =
+    await Promise.all([
+      getTranslations("academic"),
+      getTranslations("study"),
+      getTranslations("modelTest"),
+      getTranslations("materials"),
+      getTranslations("publicPages.dashboard"),
+      getTranslations("portalNotices"),
+      getTranslations("exams"),
+      getTranslations("history"),
+      getTranslations("fees"),
+      getTranslations("portalHome"),
+      dashboardDigits(user.id),
+    ]);
+
+  const pulse = await getStudentPulse(
+    { id: user.id, role: user.role },
+    language,
+  ).catch(() => null);
+
+  const profile = await Student.findOne({ user: user.id })
+    .lean()
+    .catch(() => null);
   const view = profile ? await learnerView(profile, locale) : null;
+
   return (
     <>
       <PortalHero
@@ -39,13 +64,21 @@ export default async function Dashboard({
       />
       <section className="portal-area">
         <div className="wrap portal-container">
+          {pulse && (
+            <StudentHomePulse pulse={pulse} digits={digits} language={language} />
+          )}
+
           {view ? (
             <Learner view={view} locale={locale} />
           ) : (
-            <div className="portal-card">
-              <p className="portal-empty">{t("noStudent")}</p>
-            </div>
+            !pulse?.studentId && (
+              <div className="portal-card">
+                <p className="portal-empty">{t("noStudent")}</p>
+              </div>
+            )
           )}
+
+          <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
           {view && (
             <div className="study-entry">
               <div>
@@ -54,7 +87,8 @@ export default async function Dashboard({
               </div>
               <Link
                 href="/dashboard/study#ai-study-buddy"
-                className="button button-navy">
+                className="button button-navy"
+              >
                 {study("openBuddy")} <ArrowRight size={15} />
               </Link>
             </div>
@@ -78,7 +112,8 @@ export default async function Dashboard({
               </div>
               <Link
                 href="/dashboard/practice-history"
-                className="button button-navy">
+                className="button button-navy"
+              >
                 {pub("viewResults")}
               </Link>
             </div>
@@ -91,7 +126,8 @@ export default async function Dashboard({
               </div>
               <Link
                 href="/dashboard/model-tests"
-                className="button button-navy">
+                className="button button-navy"
+              >
                 {quiz("open")} <ArrowRight size={15} />
               </Link>
             </div>
