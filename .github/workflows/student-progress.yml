@@ -45,4 +45,15 @@ jobs:
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
-        run: npm run test:progress:browser
+        run: |
+          set +e
+          npm run test:progress:browser > /tmp/student-progress-browser.log 2>&1
+          result=$?
+          cat /tmp/student-progress-browser.log
+          if [ "$result" -ne 0 ]; then
+            # Also put the failure in a check annotation: the sandbox can read GitHub's
+            # checks API, but Actions' log-download redirect is not reachable here.
+            detail=$(tail -n 45 /tmp/student-progress-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Student Progress browser failure::$detail"
+          fi
+          exit "$result"
