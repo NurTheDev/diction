@@ -202,7 +202,7 @@ async function run() {
     // Dated journal keeps staff-only evidence private; family notes enter a frozen report only on republish.
     const journal=`/en/teacher/progress/observations/${s1._id}?month=${month}`;
     await goto(teacherPage,journal);
-    assert.ok((await teacherPage.locator('h1').innerText()).includes('Dated observations'));
+    assert.equal(await teacherPage.getByRole('heading',{name:'Dated observations'}).count(),1);
     const newNote=teacherPage.locator('.progress-row').first();
     await newNote.locator('[name=note]').fill('Needs support on Tuesday');
     await newNote.locator('[name=kind]').selectOption('behavior');
