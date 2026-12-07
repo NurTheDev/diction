@@ -148,7 +148,7 @@ async function run(){
     const xlsxBytes=await xlsxRes.body();
     assert.equal(xlsxBytes[0],0x50);assert.equal(xlsxBytes[1],0x4b);
     const xlsxText=Buffer.from(xlsxBytes).toString('latin1');
-    assert.ok(xlsxText.includes('xl/worksheets/sheet15.xml'),'fifteen collections, fifteen sheets');
+    assert.ok(xlsxText.includes('xl/worksheets/sheet16.xml'),'sixteen collections, sixteen sheets including progress');
 
     /* The operator audit trail is AdminAudit — the center activity log is the machine's own diary, and
        the two are trimmed and read apart on purpose. */

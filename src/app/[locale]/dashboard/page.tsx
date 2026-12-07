@@ -30,7 +30,7 @@ export default async function Dashboard({
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/dashboard`);
   const language = locale === "en" ? "en" : "bn";
 
-  const [t, study, quiz, mat, pub, notices, exams, history, fee, ph, digits] =
+  const [t, study, quiz, mat, pub, notices, exams, history, fee, ph, pr, digits] =
     await Promise.all([
       getTranslations("academic"),
       getTranslations("study"),
@@ -42,6 +42,7 @@ export default async function Dashboard({
       getTranslations("history"),
       getTranslations("fees"),
       getTranslations("portalHome"),
+      getTranslations("progress"),
       dashboardDigits(user.id),
     ]);
 
@@ -150,6 +151,7 @@ export default async function Dashboard({
               {fee("open")}
             </Link>
           </div>
+          <div className="study-entry"><div><strong>{pr("title")}</strong><span>{pr("subtitle")}</span></div><Link className="button button-navy" href="/dashboard/progress">{pr("open")}</Link></div>
           <div className="study-entry">
             <div>
               <strong>{exams("results.portalTitle")}</strong>

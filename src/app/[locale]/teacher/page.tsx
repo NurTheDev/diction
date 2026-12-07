@@ -30,13 +30,14 @@ export default async function Teacher({
   const local = (bn?: string, en?: string) =>
     (language === "en" ? en || bn : bn || en) || "";
 
-  const [t, mat, notices, ex, rt, ph, digits] = await Promise.all([
+  const [t, mat, notices, ex, rt, ph, pr, digits] = await Promise.all([
     getTranslations("academic"),
     getTranslations("materials"),
     getTranslations("portalNotices"),
     getTranslations("exams"),
     getTranslations("routine"),
     getTranslations("portalHome"),
+    getTranslations("progress"),
     dashboardDigits(user.id),
   ]);
 
@@ -156,6 +157,7 @@ export default async function Teacher({
               {ex("teacher.portalOpen")}
             </Link>
           </div>
+          <div className="study-entry"><div><strong>{pr("entry")}</strong><span>{pr("teacherNote")}</span></div><Link className="button button-navy" href="/teacher/progress">{pr("open")}</Link></div>
           {/* R9 Slice 2: a teacher's own routine. The way in is the portal they already open, and the entry
               says what it holds — today and the week ahead, not the centre's whole timetable. */}
           <div className="study-entry" data-teacher-routine-entry>

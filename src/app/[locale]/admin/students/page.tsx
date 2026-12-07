@@ -46,7 +46,8 @@ export default async function Students({
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
     t = await getTranslations("center"),
-    ta = await getTranslations("academic");
+    ta = await getTranslations("academic"),
+    progress = await getTranslations("progress");
   const { year, month, day } = dhakaCalendar(new Date());
   const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const tMore =
@@ -162,6 +163,7 @@ export default async function Students({
           <p>{t("desc")}</p>
         </div>
         <div className="center-student-actions">
+          <Link href="/admin/students/progress" className="admin-mini-button">{progress("entry")}</Link>
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
@@ -171,6 +173,7 @@ export default async function Students({
                 {t("links.enrollPortal")}
               </Link>
               <Link href="/admin/center-exams">{t("links.exams")}</Link>
+              <Link href="/admin/students/progress">{progress("entry")}</Link>
               <Link href="/admin/students/legacy-review">
                 {t("links.legacyReview")}
               </Link>

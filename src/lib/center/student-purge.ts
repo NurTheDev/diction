@@ -14,7 +14,8 @@
  * · **The window is the centre's, not this file's.** `purgeRetentionDays` in the centre's own settings is
  *   the number of days a removed student is kept, and thirty is the default only because a centre that
  *   has never opened its settings has not chosen one. Nothing here decides the window silently.
- * · **The money outlives the student.** A purge drops the student's own record and nothing else: the
+ * · **The money outlives the student.** A purge drops the student's own record and its
+ *   non-financial progress notes; the
  *   receipts they paid, the waivers they were given and the activity rows that say what happened to them
  *   all stay, because a cashbook that loses a line when a child leaves is a cashbook nobody can audit.
  *   The purge writes one more row of its own, in the name of the administrator who removed the student —
@@ -25,6 +26,7 @@
  * has to opt out of the bin's own query filter, and nothing else in the record is touched.
  */
 import {CenterActivityLog,CenterSettings,CenterStudent} from '@/models/CenterRecords';
+import {CenterProgress} from '@/models/CenterProgress';
 
 /** How long a removed student is kept when the centre has chosen no window of its own. */
 export const STUDENT_PURGE_RETENTION_DAYS=30;
@@ -95,6 +97,9 @@ export async function purgeRemovedStudents(now:Date=new Date()):Promise<StudentP
     if(!due.length)break;
     for(const row of due){
       try{
+        // Progress contains family-facing personal observations, not immutable financial evidence.
+        // Erase it before deleting the student; on failure keep the student for tomorrow's retry.
+        await CenterProgress.deleteMany({student:row._id});
         await CenterStudent.deleteOne({_id:row._id});
         report.purged++;
         const actor=row.removal?.removedBy;

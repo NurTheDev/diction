@@ -27,6 +27,7 @@ import { subjectValues } from "@/schemas/intake";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { Link } from "@/i18n/navigation";
 
 /** Per-user digit preference (Bangla by default), stored in a cookie keyed by the user id. */
 const readDigits = (
@@ -51,12 +52,14 @@ export default async function AdminHome({
 
   if (scope.followUps && !scope.intake) {
     const sDigits = readDigits(cookieStore, staff?.id || "");
+    const progress = await getTranslations("progress");
     return (
       <div className="ov-page">
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
         </div>
         <div className="ov-block">
+          <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
           <LeadFollowUps digits={sDigits} language={language} />
         </div>
       </div>

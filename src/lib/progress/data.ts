@@ -1,0 +1,139 @@
+import mongoose from 'mongoose';
+import { CenterClassGroup, CenterExam, CenterExamResult, CenterSettings, CenterStudent } from '@/models/CenterRecords';
+import { CenterProgress } from '@/models/CenterProgress';
+import { getExamScope } from '@/lib/exams/exam-actor';
+import { getCurrentUser } from '@/lib/current-user';
+import { portalResultStudents } from '@/lib/exams/student-results';
+import { dhakaCalendar } from '@/lib/center/month-status';
+import { blankAssessment, score, WEIGHTS, validMonth, type Assessment, type ExamEvidence, type Index } from './rules';
+
+export type ProgressScope = { userId: string; role: string; classes: string[] | null; publish: boolean };
+/** Exam scope already rechecks live account, role switches and current class assignments. */
+export async function progressScope(): Promise<ProgressScope | null> {
+  const user = await getCurrentUser();
+  if (!user || user.mustChangePassword) return null;
+  const scope = await getExamScope();
+  if (!scope) return null;
+  // Progress has family-visible data: a settings read failure must not grant a disabled role.
+  try {
+    const settings = await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?: string[]} | null;
+    if (settings?.disabledRoles?.includes(scope.role)) return null;
+  } catch { return null; }
+  return { userId: scope.userId, role: scope.role, classes: scope.classGroups,
+    publish: ['admin', 'superadmin', 'exam_manager'].includes(scope.role) };
+}
+export function covers(scope: ProgressScope, classId: unknown): boolean {
+  return scope.classes === null || scope.classes.includes(String(classId));
+}
+export type Snapshot = { assessment: Assessment; exams: ExamEvidence[]; className: { bn: string; en: string };
+  asOf: string; index: Index; at: Date; reason: string };
+export type Report = { id: string; month: string; revision: number; classGroup: string;
+  draft: Assessment; published: Snapshot | null; draftDirty: boolean; history: Snapshot[] };
+function plainAssessment(value: Assessment | undefined): Assessment {
+  return { ...blankAssessment(), ...value, ratings: { ...blankAssessment().ratings, ...value?.ratings } };
+}
+function plainSnapshot(value: Snapshot | undefined | null): Snapshot | null {
+  if (!value) return null;
+  // Mongoose Maps can be Map instances or plain objects depending on lean/driver version.
+  const raw = value.index?.components;
+  const rawWeights = value.index?.weights;
+  return { assessment: plainAssessment(value.assessment), exams: value.exams || [],
+    className: value.className, asOf: value.asOf, at: value.at, reason: value.reason || '',
+    index: { value: value.index?.value ?? null, coverage: value.index?.coverage ?? 0,
+      components: raw instanceof Map ? Object.fromEntries(raw) : raw || {},
+      weights: { ...WEIGHTS, ...(rawWeights instanceof Map ? Object.fromEntries(rawWeights) : rawWeights || {}) } } };
+}
+export function reportView(doc: Record<string, any>): Report {
+  return { id: String(doc._id), month: doc.month, revision: doc.revision || 0,
+    classGroup: String(doc.classGroup), draft: plainAssessment(doc.draft),
+    published: plainSnapshot(doc.published), draftDirty: !!doc.draftDirty,
+    history: (doc.history || []).map((item: Snapshot) => plainSnapshot(item)!).filter(Boolean) };
+}
+export async function classList(scope: ProgressScope) {
+  const groups = await CenterClassGroup.find({ active: true, ...(scope.classes ? { _id: { $in: scope.classes } } : {}) })
+    .select('name shift academicYear').sort({ academicYear: -1, 'name.bn': 1 }).limit(200).lean();
+  return groups.map(group => ({ id: String(group._id), name: group.name as { bn: string; en?: string },
+    shift: String(group.shift || ''), year: Number(group.academicYear) }));
+}
+/** A current roster, not fee or phone records. Historical reports remain on each student's profile. */
+export async function roster(scope: ProgressScope, classId: string, month: string) {
+  if (!mongoose.isValidObjectId(classId) || !covers(scope, classId) || !validMonth(month)) return [];
+  const students = await CenterStudent.find({ classGroup: classId, status: { $ne: 'removed' },
+    $or: [{ 'startMonth.year': { $lt: Number(month.slice(0, 4)) } },
+      { 'startMonth.year': Number(month.slice(0, 4)), 'startMonth.month': { $lte: Number(month.slice(5)) } }] })
+    .select('studentId name roll classGroup').sort({ roll: 1, studentId: 1 }).limit(500).lean();
+  const rows = await CenterProgress.find({ classGroup: classId, month,
+    student: { $in: students.map(student => student._id) } })
+    .select('student classGroup month revision draft published history draftDirty').lean();
+  const byStudent = new Map(rows.map(row => [String(row.student), reportView(row)]));
+  return students.map(student => ({ id: String(student._id), label: String(student.studentId),
+    name: student.name as { bn: string; en?: string }, roll: String(student.roll || ''),
+    report: byStudent.get(String(student._id)) || null }));
+}
+/** Operator view: drafts and retained revisions stay inside authorized admin screens. */
+export async function history(studentId: string): Promise<Report[]> {
+  const scope = await progressScope();
+  if (!scope || !['admin', 'superadmin'].includes(scope.role) || !mongoose.isValidObjectId(studentId)) return [];
+  const projection = 'month classGroup revision draft published history draftDirty';
+  const [recent, oldest] = await Promise.all([
+    CenterProgress.find({ student: studentId }).select(projection).sort({ month: -1 }).limit(36).lean(),
+    CenterProgress.findOne({ student: studentId, published: { $ne: null } }).select(projection).sort({ month: 1 }).lean<Record<string, any> | null>(),
+  ]);
+  const docs = oldest && !recent.some(doc => String(doc._id) === String(oldest._id)) ? [...recent, oldest] : recent;
+  return docs.map(reportView);
+}
+/** Public projection: not even an empty draft or staff revision is returned to portal callers. */
+export async function publishedHistory(studentId: string): Promise<{id:string;month:string;published:Snapshot}[]> {
+  if (!mongoose.isValidObjectId(studentId)) return [];
+  const query = { student: studentId, published: { $ne: null } };
+  const [recent, oldest] = await Promise.all([
+    CenterProgress.find(query).select('month published').sort({ month: -1 }).limit(36).lean(),
+    CenterProgress.findOne(query).select('month published').sort({ month: 1 }).lean<{_id: mongoose.Types.ObjectId;month: string;published: Snapshot} | null>(),
+  ]);
+  // A long-enrolled student's actual first review must not disappear behind the 36-month read cap.
+  const docs = oldest && !recent.some(doc => String(doc._id) === String(oldest._id)) ? [...recent, oldest] : recent;
+  return docs.map(doc => ({ id: String(doc._id), month: String(doc.month),
+    published: plainSnapshot(doc.published)! }));
+}
+/** The portal resolves the account's allowed student IDs BEFORE asking for reports. */
+export async function portalHistory(user: { id: string; role: string }, requested?: string) {
+  const live = await getCurrentUser();
+  if (!live || live.mustChangePassword || live.id !== user.id || live.role !== user.role ||
+      !['student', 'parent'].includes(live.role)) return { linked: [], selected: null, reports: [] as Awaited<ReturnType<typeof publishedHistory>> };
+  const settings = await CenterSettings.findOne({}).select('disabledRoles').lean() as { disabledRoles?: string[] } | null;
+  if (settings?.disabledRoles?.includes(user.role)) return { linked: [], selected: null, reports: [] as Awaited<ReturnType<typeof publishedHistory>> };
+  const resolved = await portalResultStudents(user);
+  // Legacy student phone matching may be ambiguous on a shared family number. Never guess which child.
+  const linked = user.role === 'student' && resolved.length !== 1 ? [] : resolved;
+  const selected = linked.find(item => item.id === requested) || linked[0] || null;
+  return { linked, selected, reports: selected ? await publishedHistory(selected.id) : [] };
+}
+export async function publishedExams(studentId: string, classId: string, month: string): Promise<ExamEvidence[]> {
+  const exams = await CenterExam.find({ status: 'published', classGroups: classId,
+    date: { $gte: `${month}-01`, $lte: `${month}-31` } })
+    .select('_id name').lean();
+  if (!exams.length) return [];
+  const rows = await CenterExamResult.find({ student: studentId, classGroup: classId,
+    exam: { $in: exams.map(exam => exam._id) } })
+    .select('exam percentage grade').lean();
+  const byExam = new Map(rows.map(row => [String(row.exam), row]));
+  return exams.filter(exam => byExam.has(String(exam._id))).map(exam => {
+    const row = byExam.get(String(exam._id))!;
+    return { id: String(exam._id), name: { bn: exam.name.bn, en: exam.name.en || '' },
+      absent: row.grade === 'ABSENT', percentage: row.grade === 'ABSENT' ? null : Number(row.percentage) };
+  });
+}
+export function currentMonth() {
+  const now = dhakaCalendar(new Date());
+  return `${now.year}-${String(now.month).padStart(2, '0')}`;
+}
+export function todayDhaka() {
+  const now = dhakaCalendar(new Date());
+  return `${now.year}-${String(now.month).padStart(2, '0')}-${String(now.day).padStart(2, '0')}`;
+}
+/** Only completed months may be called final. Current month is explicitly marked through today. */
+export function asOfFor(month: string) {
+  const today = todayDhaka();
+  return month === today.slice(0, 7) ? today : `${month}-${String(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate()).padStart(2, '0')}`;
+}
+export { score };
