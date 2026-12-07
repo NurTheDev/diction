@@ -56,9 +56,10 @@ type StudentIdentity = {
   roll?: string;
   status?: string;
   classGroup: mongoose.Types.ObjectId;
+  examShift?: string;
 };
 
-const IDENTITY_SELECT = "studentId name roll status classGroup";
+const IDENTITY_SELECT = "studentId name roll status classGroup examShift";
 
 export async function getStudentPulse(
   user: { id: string; role: string },
@@ -141,6 +142,7 @@ export async function getStudentPulse(
       : Promise.resolve(null),
     CenterExam.find({
       classGroups: student.classGroup,
+      examShift: { $in: ["", null, student.examShift || ""] },
       date: { $gte: todayIso() },
     })
       .select("name type date subjects")

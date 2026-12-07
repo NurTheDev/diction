@@ -6,6 +6,9 @@ import {
   Learner,
   PortalHero,
 } from "@/components/portal/learner";
+import {studentSchedule,currentMonth} from "@/lib/exam-routine/data";
+import {ExamRoutineSheet} from "@/components/exams/monthly-routine";
+import {PrintProgressButton} from "@/components/progress/print-button";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
 import { Link } from "@/i18n/navigation";
 import { learnerView } from "@/lib/academic-read";
@@ -51,6 +54,9 @@ export default async function Dashboard({
     language,
   ).catch(() => null);
 
+  const schedule = await studentSchedule(user.id,currentMonth()).catch(() => null);
+  const scheduleT=await getTranslations("examRoutine");
+
   const profile = await Student.findOne({ user: user.id })
     .lean()
     .catch(() => null);
@@ -68,6 +74,9 @@ export default async function Dashboard({
           {pulse && (
             <StudentHomePulse pulse={pulse} digits={digits} language={language} />
           )}
+
+          {schedule?.shift && <div className="exam-routine-editor" data-dashboard-exam-routine><div className="exam-routine-toolbar"><div><h2>{scheduleT("title")}</h2><p>{scheduleT("studentHelp")}</p></div><div className="exam-routine-buttons"><Link className="admin-mini-button" href="/dashboard/exam-routine">{scheduleT("dashboardLink")}</Link><PrintProgressButton label={scheduleT("print")}/></div></div><ExamRoutineSheet entries={schedule.entries} month={currentMonth()} shift={schedule.shift} className={(language==='en'?schedule.className.en:schedule.className.bn)||schedule.className.bn} locale={locale} digits={digits}/></div>}
+          {schedule?.needsShift && <p className="progress-callout">{scheduleT("needsShift")}</p>}
 
           {view ? (
             <Learner view={view} locale={locale} />

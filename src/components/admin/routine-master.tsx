@@ -135,7 +135,7 @@ function DayTypeControl(props: {
         className="rm-daytype-group"
         role="group"
         aria-label={t("day.type.label")}>
-        {(["class", "off", "exam"] as const).map((type) => (
+        {(["class", "off"] as const).map((type) => (
           <button
             key={type}
             type="submit"

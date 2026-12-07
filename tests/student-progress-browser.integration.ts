@@ -317,7 +317,7 @@ async function run() {
     row=report(teacherPage);
     await row.locator('[name=homeworkAssigned]').fill('12');
     await row.locator('[name=homeworkCompleted]').fill('8');
-    await row.locator('[name=interruptsClass]').selectOption('yes');
+    await row.locator('.progress-interruption-option:has(input[value=yes])').click();
     await row.locator('[name=behaviorEvidence]').fill('Needs reminders during transitions');
     await row.locator('[name=priorTargetStatus]').selectOption('partly');
     await row.locator('[name=priorTargetNote]').fill('Read three days a week');

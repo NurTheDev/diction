@@ -113,7 +113,9 @@
     "test:portal:home": "tsx tests/portal-home-ux.test.ts",
     "test:motion": "tsx tests/private-motion.test.ts",
     "test:ux-g:ia": "tsx tests/nav-groups.test.ts && tsx tests/sidebar-rail.test.ts && tsx tests/admin-nav-results.test.ts && tsx tests/admin-section-tabs.test.ts",
-    "test:progress:browser": "tsx --conditions=react-server tests/student-progress-browser.integration.ts"
+    "test:progress:browser": "tsx --conditions=react-server tests/student-progress-browser.integration.ts",
+    "test:exam:routine": "tsx --conditions=react-server tests/exam-routine.test.ts",
+    "test:exam:routine:browser": "tsx tests/exam-routine-browser.integration.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

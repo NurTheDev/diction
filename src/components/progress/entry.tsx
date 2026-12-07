@@ -81,9 +81,10 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
                 </fieldset>)}</div>
               </div>
               <div className="progress-form-section"><div className="progress-section-heading"><h3>{t('sectionSupport')}</h3><p>{t('supportHelp')}</p></div>
-                <div className="progress-fields progress-support-grid"><label>{t('interruptsClass')}<select name="interruptsClass" className="admin-input" defaultValue={draft.interruptsClass==null?'':draft.interruptsClass?'yes':'no'}>
-                  <option value="">{t('unknown')}</option><option value="no">{t('no')}</option><option value="yes">{t('yes')}</option></select></label>
-                  <label>{t('behaviorEvidence')}<textarea name="behaviorEvidence" className="admin-input" maxLength={500} rows={2} defaultValue={draft.behaviorEvidence}/></label></div>
+                <div className="progress-fields progress-support-grid"><fieldset className="progress-interruption"><legend>{t('interruptsClass')}</legend><p>{t('interruptHelp')}</p>
+                    {([['','interruptUnknown'],['no','interruptNone'],['yes','interruptYes']] as const).map(([value,label])=><label key={value} className="progress-interruption-option">
+                      <input type="radio" name="interruptsClass" value={value} defaultChecked={value===''?draft.interruptsClass==null:value==='yes'?draft.interruptsClass===true:draft.interruptsClass===false}/><span>{t(label)}</span></label>)}
+                  </fieldset><label>{t('behaviorEvidence')}<textarea name="behaviorEvidence" className="admin-input" maxLength={500} rows={3} defaultValue={draft.behaviorEvidence}/></label></div>
               </div>
               {student.previous?.assessment.targets ? <div className="progress-form-section"><div className="progress-section-heading"><h3>{t('sectionTarget')}</h3><p>{t('targetHelp')}</p></div>
                 <blockquote className="progress-prior-target">{student.previous.assessment.targets}</blockquote><div className="progress-fields progress-fields-two"><label>{t('priorTargetStatus')}<select name="priorTargetStatus" className="admin-input" defaultValue={draft.priorTargetStatus||''}>

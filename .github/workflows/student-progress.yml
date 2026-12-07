@@ -9,6 +9,7 @@ on:
       - '.github/workflows/student-progress.yml'
       - 'src/**'
       - 'tests/student-progress*'
+      - 'tests/exam-routine*'
       - 'tests/exam-results-browser.integration.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -35,7 +36,7 @@ jobs:
           key: student-progress-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run typecheck && npm run test:i18n && npx tsx tests/student-progress.test.ts
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/student-progress.test.ts && npm run test:exam:routine
       - name: Build production server
         env:
           CENTER_DATA_MODE: test
@@ -55,5 +56,19 @@ jobs:
             # checks API, but Actions' log-download redirect is not reachable here.
             detail=$(tail -n 45 /tmp/student-progress-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
             echo "::error title=Student Progress browser failure::$detail"
+          fi
+          exit "$result"
+      - name: Exercise monthly exam routine with real sessions, MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npm run test:exam:routine:browser > /tmp/exam-routine-browser.log 2>&1
+          result=$?
+          cat /tmp/exam-routine-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(tail -n 45 /tmp/exam-routine-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Exam routine browser failure::$detail"
           fi
           exit "$result"

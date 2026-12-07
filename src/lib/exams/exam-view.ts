@@ -35,7 +35,7 @@ export interface ExamListView{id:string;name:string;type:string;date:string;stat
 
 interface ExamDoc{
   _id:mongoose.Types.ObjectId;name:{bn:string;en?:string};type:string;date:string;status:string;
-  scaleName?:string;classGroups:mongoose.Types.ObjectId[];
+  scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
 }
@@ -44,7 +44,7 @@ interface ResultDoc{
   revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null}[]}[];
   total:number;fullTotal:number;percentage:number;grade:string;point?:number;position?:number;
 }
-interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId}
+interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string}
 
 const localName=(name:{bn:string;en?:string},locale:string):string=>(locale==='en'?name.en||name.bn:name.bn)||name.bn;
 
@@ -108,11 +108,13 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string}[]>();
   /* The class list arrives in roll order, because that is the order the grid is marked in — see
      `compareRoster` for what a roll that is not a number does. */
-  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active'}).select('studentId name roll classGroup')
+  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
   const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds}})
     .select('student classGroup marks total fullTotal percentage grade point position revision')
     .limit(MAX_GRID_ROWS+1).lean<ResultDoc[]>();
+  const visibleStudentIds=new Set(students.map(student=>String(student._id)));
+  if(exam.examShift){for(let i=results.length-1;i>=0;i--)if(!visibleStudentIds.has(String(results[i].student)))results.splice(i,1)}
   const subjects:ViewSubject[]=exam.subjects.map(subject=>({
     id:String(subject._id),name:localName(subject.name,locale),full:subject.fullMarks,pass:subject.passMarks,
     parts:(subject.parts||[]).map(part=>({name:localName(part.name,locale),marks:part.marks})),

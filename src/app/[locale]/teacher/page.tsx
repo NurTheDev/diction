@@ -24,6 +24,7 @@ export default async function Teacher({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const schedule=await getTranslations("examRoutine");
   const user = await getPortalUser("teacher");
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);
   const language = locale === "en" ? "en" : "bn";
@@ -158,6 +159,7 @@ export default async function Teacher({
             </Link>
           </div>
           <div className="study-entry"><div><strong>{pr("entry")}</strong><span>{pr("teacherNote")}</span></div><Link className="button button-navy" href="/teacher/progress">{pr("open")}</Link></div>
+          <div className="study-entry"><div><strong>{schedule('title')}</strong><span>{schedule('intro')}</span></div><Link className="button button-navy" href="/teacher/exam-routine">{schedule('dashboardLink')}</Link></div>
           {/* R9 Slice 2: a teacher's own routine. The way in is the portal they already open, and the entry
               says what it holds — today and the week ahead, not the centre's whole timetable. */}
           <div className="study-entry" data-teacher-routine-entry>

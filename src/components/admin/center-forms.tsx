@@ -20,6 +20,7 @@ export type ClassChoice = {
   name: string;
   year: number;
   shift: string;
+  shifts?: string[];
   monthlyFee: number;
   feeFree: boolean;
 };
@@ -38,6 +39,7 @@ export type StudentValue = {
   altPhone: string;
   address: string;
   admissionDate: string;
+  examShift?: string;
   notes: string;
 };
 
@@ -87,6 +89,7 @@ type EnrolCarry = {
   admissionDate: string;
   startYear: string;
   startMonth: string;
+  examShift?: string;
 };
 
 export function CenterStudentForm(props: {
@@ -100,6 +103,7 @@ export function CenterStudentForm(props: {
   presetClassId?: string;
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
+  shiftChoices?: string[];
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
      so enrolling siblings or a queue of new admissions only re-types who the child is. */
@@ -127,6 +131,7 @@ function CenterStudentFormBody({
   item,
   presetClassId,
   initialName,
+  shiftChoices,
   carry,
   onAddAnother,
 }: {
@@ -138,6 +143,7 @@ function CenterStudentFormBody({
   item?: StudentValue;
   presetClassId?: string;
   initialName?: string;
+  shiftChoices?: string[];
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
 }) {
@@ -150,6 +156,7 @@ function CenterStudentFormBody({
       nameEn: item?.nameEn || '',
       email: item?.email || '',
       classGroup: firstClass,
+      examShift:item?.examShift||carry?.examShift||'',
       guardianName: item?.guardianName || '',
       guardianPhone: item?.guardianPhone || '',
       studentPhone: item?.studentPhone || '',
@@ -180,6 +187,7 @@ function CenterStudentFormBody({
     setValues((current) => ({
       ...current,
       classGroup: id,
+      examShift:'',
       monthlyFee: feeOf(id) || current.monthlyFee,
     }));
 
@@ -253,6 +261,15 @@ function CenterStudentFormBody({
           </select>
         </label>
       )}
+      {(() => { const shifts=item?(shiftChoices||[]):(classes.find(c=>c.id===values.classGroup)?.shifts||[]);
+        const options=shifts.length?shifts:['general'];
+        return <label>{t('examShift')} {options.length>1?'*':''}
+          <select className="admin-select" {...bind('examShift')} required={options.length>1} aria-invalid={bad('examShift')}>
+            <option value="">{t('examShiftChoose')}</option>
+            {options.map(value=><option key={value} value={value}>{value==='morning'?t('examShiftMorning'):value==='day'?t('examShiftDay'):value==='evening'?t('examShiftEvening'):value}</option>)}
+          </select><small className="admin-help">{t('examShiftHelp')}</small>
+        </label>;
+      })()}
       <label>
         {t('account.emailLabel')}
         <input
@@ -423,6 +440,7 @@ function CenterStudentFormBody({
               onClick={() =>
                 onAddAnother({
                   classGroup: values.classGroup,
+                  examShift:values.examShift,
                   monthlyFee: values.monthlyFee,
                   admissionDate: values.admissionDate,
                   startYear: values.startYear,

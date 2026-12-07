@@ -165,9 +165,9 @@ assert.match(teacherPulseSrc, /\.select\("name active order"\)/, "class groups s
 assert.match(studentPulseSrc, /account\?\.centerStudent/);
 assert.match(studentPulseSrc, /portalResultStudents\(/);
 assert.match(studentPulseSrc, /studentResultHistory\(studentId, locale\)/);
-assert.match(studentPulseSrc, /const IDENTITY_SELECT = "studentId name roll status classGroup"/);
+assert.match(studentPulseSrc, /const IDENTITY_SELECT = "studentId name roll status classGroup examShift"/);
 assert.match(studentPulseSrc, /dailySheet\(group\.id, groupShift, todayIso\(\), language\)/);
-assert.match(compact(studentPulseSrc), /CenterExam\.find\(\{classGroups:student\.classGroup,date:\{\$gte:todayIso\(\)\},?\}\)/);
+assert.match(compact(studentPulseSrc), /CenterExam\.find\(\{classGroups:student\.classGroup,examShift:.*date:\{\$gte:todayIso\(\)\},?\}\)/);
 
 // ── 5. Notices reader ──────────────────────────────────────────────────────────────────────────
 const noticesSrc = code(read("src/lib/portal/portal-notices.ts"));

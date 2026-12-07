@@ -23,6 +23,7 @@ type Group = {
   name: { bn: string; en: string };
   academicYear: number;
   shift: string;
+  shifts?: string[];
   monthlyFee?: number;
   feeFree?: boolean;
 };
@@ -47,7 +48,8 @@ export default async function Students({
     query = await searchParams,
     t = await getTranslations("center"),
     ta = await getTranslations("academic"),
-    progress = await getTranslations("progress");
+    progress = await getTranslations("progress"),
+    schedule = await getTranslations("examRoutine");
   const { year, month, day } = dhakaCalendar(new Date());
   const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const tMore =
@@ -56,7 +58,7 @@ export default async function Students({
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
   const groups = await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift monthlyFee feeFree")
+    .select("name academicYear shift shifts monthlyFee feeFree")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
     .lean<Group[]>();
@@ -65,6 +67,7 @@ export default async function Students({
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,
     year: g.academicYear,
     shift: g.shift || "",
+    shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
     monthlyFee: Number(g.monthlyFee) || 0,
     feeFree: g.feeFree === true,
   }));
@@ -164,6 +167,7 @@ export default async function Students({
         </div>
         <div className="center-student-actions">
           <Link href="/admin/students/progress" className="admin-mini-button">{progress("entry")}</Link>
+          <Link href="/admin/students/exam-routine" className="admin-mini-button">{schedule("title")}</Link>
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">

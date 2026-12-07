@@ -47,7 +47,7 @@ assert.match(purge,/CenterProgress.deleteMany\(\{student:row._id\}\)/,'progress 
 const backup=readFileSync('src/lib/admin/backup.ts','utf8');
 assert.match(backup,/name:'progressReports'/,'the full backup includes progress reports');
 const proxy = readFileSync('src/proxy.ts','utf8');
-assert.match(proxy,/\['\/model-tests', '\/practice-tests', '\/center-exams', '\/students\/progress'\]/,
+assert.match(proxy,/\['\/model-tests', '\/practice-tests', '\/center-exams', '\/students\/progress', '\/students\/exam-routine'\]/,
   'exam managers must reach the page where they are allowed to publish');
 const action = readFileSync('src/actions/center-progress.ts','utf8');
 assert.match(action,/covers\(scope, classId\)/);
