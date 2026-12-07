@@ -238,8 +238,10 @@ async function run() {
     await goto(adminPage,route);
     assert.ok((await report(adminPage).innerText()).includes('Exam results changed'));
     await goto(studentPage,'/en/dashboard/progress');
-    assert.ok((await studentPage.locator('.progress-report').innerText()).includes('85%'),
-      'a changed exam result must not replace the family-facing published exam score');
+    const frozen=await studentPage.locator('.progress-report').innerText();
+    assert.equal((await CenterProgress.findOne({student:s1._id,month}))?.published?.exams[0]?.percentage,85);
+    assert.ok(/85\s*%/.test(frozen),
+      `a changed exam result must not replace the family-facing published exam score: ${frozen.slice(0,1000)}`);
     await report(adminPage).locator('[name=reason]').fill('Exam result was corrected by the exam team.');
     await report(adminPage).locator('button[value=publish]').click();
     await adminPage.waitForURL(/notice=saved/);

@@ -50,8 +50,11 @@ export async function ProgressReports({ reports, name, locale, digits, meeting =
         <div className="progress-area-table"><h3>{t('areaComparison')}</h3><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{t('observationKind')}</th><th>{t('areaNow')}</th><th>{t('areaLast')}</th><th>{t('areaBaseline')}</th></tr></thead><tbody>
           {areas.map(key => { const value=snapshot.index.components[key]; const last=prior?.published && full && complete(prior.month,prior.published.asOf)?componentChange(snapshot.index,prior.published.index,key):null;
             const start=first.id===report.id?null:first.published && full && complete(first.month,first.published.asOf)?componentChange(snapshot.index,first.published.index,key):null;
-            return <tr key={key}><th>{t(key)}</th><td>{value==null?'—':`${number(value,digits)}%`}</td><td>{last==null?t('notComparable'):change(last)}</td>
-              <td>{first.id===report.id?t('baseline'):start==null?t('notComparable'):change(start)}</td></tr>;})}</tbody></table></div></div>
+            const rating=AREA_KEYS.find(area=>area===key);
+            const difference=(points:number)=>rating ? `${points>0?'+':''}${number(points/25,digits)} ${t('levelsUnit')}` : change(points);
+            const present=rating ? number(snapshot.assessment.ratings[rating],digits)+' / '+formatNumber(5,digits) : value==null?'—':`${number(value,digits)}%`;
+            return <tr key={key}><th>{t(key)}</th><td>{present}</td><td>{last==null?t('notComparable'):difference(last)}</td>
+              <td>{first.id===report.id?t('baseline'):start==null?t('notComparable'):difference(start)}</td></tr>;})}</tbody></table></div></div>
         {flags.length>0 && <div className="progress-alerts"><h3>{t('attentionTitle')}</h3>{flags.map(flag=><span key={flag}>{t(flag==='attendance'?'concernAttendance':flag==='homework'?'concernHomework':flag==='examDrop'?'concernExamDrop':'concernInterruptions')}</span>)}</div>}
         {snapshot.observations?.length>0 && <div className="progress-observations"><h3>{t('observationTitle')}</h3><ul>{snapshot.observations.map(item=><li key={item.id}><strong>{formatDigits(item.day,digits)} · {t(item.kind==='positive'?'observationPositive':item.kind==='other'?'observationOther':item.kind as 'homework')}</strong>: {item.note}</li>)}</ul></div>}
         <div className="progress-notes">{(['behaviorEvidence','priorTargetNote','writingFeedback','focusFeedback','strengths','improvements','targets','support','familyNote'] as const).filter(key => snapshot.assessment[key]).map(key => <div key={key}><h3>{t(key)}</h3><p>{snapshot.assessment[key]}</p></div>)}</div>

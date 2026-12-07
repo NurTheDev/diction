@@ -115,9 +115,11 @@ export async function history(studentId: string): Promise<Report[]> {
 export async function publishedHistory(studentId: string): Promise<{id:string;month:string;published:Snapshot}[]> {
   if (!mongoose.isValidObjectId(studentId)) return [];
   const query = { student: studentId, published: { $ne: null } };
+  // Only family-safe snapshot fields. Never retrieve the publisher or internal correction reason.
+  const family = 'month published.assessment published.exams published.className published.priorTarget published.observations published.asOf published.index published.at';
   const [recent, oldest] = await Promise.all([
-    CenterProgress.find(query).select('month published').sort({ month: -1 }).limit(36).lean(),
-    CenterProgress.findOne(query).select('month published').sort({ month: 1 }).lean<{_id: mongoose.Types.ObjectId;month: string;published: Snapshot} | null>(),
+    CenterProgress.find(query).select(family).sort({ month: -1 }).limit(36).lean(),
+    CenterProgress.findOne(query).select(family).sort({ month: 1 }).lean<{_id: mongoose.Types.ObjectId;month: string;published: Snapshot} | null>(),
   ]);
   // A long-enrolled student's actual first review must not disappear behind the 36-month read cap.
   const docs = oldest && !recent.some(doc => String(doc._id) === String(oldest._id)) ? [...recent, oldest] : recent;
