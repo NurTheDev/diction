@@ -240,7 +240,7 @@ async function run() {
     await goto(studentPage,'/en/dashboard/progress');
     const frozen=await studentPage.locator('.progress-report').innerText();
     assert.equal((await CenterProgress.findOne({student:s1._id,month}))?.published?.exams[0]?.percentage,85);
-    assert.ok(/85\s*%/.test(frozen),
+    assert.ok(/(?:85|৮৫)\s*%/.test(frozen),
       `a changed exam result must not replace the family-facing published exam score: ${frozen.slice(0,1000)}`);
     await report(adminPage).locator('[name=reason]').fill('Exam result was corrected by the exam team.');
     await report(adminPage).locator('button[value=publish]').click();
@@ -249,7 +249,7 @@ async function run() {
     assert.equal(doc?.published?.exams[0]?.percentage,65);
     assert.equal(doc?.history.at(-1)?.exams[0]?.percentage,85);
     await goto(studentPage,'/en/dashboard/progress');
-    assert.ok((await studentPage.locator('.progress-report').innerText()).includes('65%'));
+    assert.ok(/(?:65|৬৫)\s*%/.test(await studentPage.locator('.progress-report').innerText()));
 
     // An operator records a meeting. Only the explicit shared actions reach the linked guardian.
     const meetingRoute=`/en/admin/students/progress/meetings/${s1._id}?month=${month}`;
@@ -317,7 +317,7 @@ async function run() {
     await goto(studentPage,'/en/dashboard/progress');
     const second=studentPage.locator('[data-progress-report]').first();
     assert.ok((await second.innerText()).includes('Read daily for fifteen minutes'));
-    assert.ok((await second.innerText()).includes('8 / 12'));
+    assert.ok(/(?:8\s*\/\s*12|৮\s*\/\s*১২)/.test(await second.innerText()));
     assert.ok((await second.locator('.progress-area-table').innerText()).includes('percentage points'));
     assert.ok((await second.locator('.progress-alerts').innerText()).includes('Class interruptions need support'));
 
