@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin, getStaff } from '@/lib/admin/guard';
 import { getPortalUser } from '@/lib/portal-guard';
 import { audit } from '@/lib/admin/helpers';
-import { parseTaskSteps, taskKinds, taskPriorities, validDueDay } from '@/lib/work-tasks';
+import { parseTaskSteps, taskKinds, taskPriorities, validDueDay, workKeyFromInput } from '@/lib/work-tasks';
 import { checkWorkRecord } from '@/lib/work-task-record';
 import { WorkTask } from '@/models/WorkTask';
 import { User } from '@/models/User';
@@ -96,8 +96,10 @@ export async function linkWorkRecord(_: TaskActionState, form: FormData): Promis
       .select('assignee kind createdAt recordId').lean();
     if (!task) return { status: 'conflict' };
     if (!admin && String(task.assignee) !== actor.id) return error('access');
-    const key = text(form,'recordKey');
-    if (key.length > 120) return error('invalid');
+    const rawKey = text(form,'recordKey');
+    if (rawKey.length > 300) return error('invalid');
+    const key = workKeyFromInput(task.kind, rawKey);
+    if (key.length > 120 || rawKey && !key) return error('invalid');
     if (!key && !admin) return error('invalid');
     if (!key && !task.recordId) return { status: 'conflict' };
     const checked = key ? await checkWorkRecord({ kind: task.kind, key, assignee: String(task.assignee),

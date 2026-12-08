@@ -9,6 +9,22 @@ export const taskLinks: Record<TaskKind, string> = {
   other: '', visitor: '/admin/leads', routine: '/admin/routine/daily',
   marks: '/admin/center-exams', exam: '/admin/center-exams', fee: '/admin/students/collect',
 };
+/** Allow a copied exam/visitor page URL as well as its ID; never visit the supplied URL. */
+export function workKeyFromInput(kind: TaskKind, input: string): string {
+  const raw = input.trim();
+  if (!/^https?:\/\//i.test(raw)) return raw;
+  try {
+    const url = new URL(raw);
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts.length !== 4 || !['bn','en'].includes(parts[0])) return '';
+    const [, section, list, id] = parts;
+    if (section === 'admin' && list === 'leads' && kind === 'visitor' ||
+      ((section === 'admin' && list === 'center-exams' || section === 'teacher' && list === 'exams') &&
+      (kind === 'exam' || kind === 'marks'))) return decodeURIComponent(id);
+  } catch { /* Invalid URLs are not record keys. */ }
+  return '';
+}
+
 export function validDueDay(day: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const date = new Date(`${day}T00:00:00+06:00`);

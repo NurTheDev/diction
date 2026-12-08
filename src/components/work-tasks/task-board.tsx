@@ -70,7 +70,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
       <p>{t(`recordHints.${task.kind}`)}</p>
       {canAttach ? <><form action={link}>
         <input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/>
-        <label>{t('recordKey')}<input name="recordKey" maxLength={120} defaultValue={task.linkedRecord?.key || ''} placeholder={t(`recordPlaceholders.${task.kind}`)} required/></label>
+        <label>{t('recordKey')}<input name="recordKey" maxLength={300} defaultValue={task.linkedRecord?.key || ''} placeholder={t(`recordPlaceholders.${task.kind}`)} required/></label>
         <Submit label={task.linkedRecord ? t('replaceRecord') : t('linkRecord')}/>
       </form>
       {admin && task.linkedRecord && <form action={link}><input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/><input type="hidden" name="recordKey" value=""/><Submit label={t('unlinkRecord')}/></form>}

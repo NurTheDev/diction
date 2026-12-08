@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { validDueDay, taskBucket, taskLinks, parseTaskSteps, taskPriorities } from '../src/lib/work-tasks';
+import { validDueDay, taskBucket, taskLinks, parseTaskSteps, taskPriorities, workKeyFromInput } from '../src/lib/work-tasks';
 import { readFileSync } from 'node:fs';
 
 for (const day of ['2026-02-29','2026-13-01','2026-04-31','26-01-01','2026-01-00']) assert.equal(validDueDay(day), false, day);
@@ -10,6 +10,10 @@ assert.equal(taskBucket('open','2026-12-07','2026-12-06'), 'upcoming');
 assert.equal(taskBucket('reported','2026-12-01','2026-12-06'), 'reported');
 assert.equal(taskBucket('verified','2026-12-01','2026-12-06'), 'verified');
 assert.equal(taskLinks.fee, '/admin/students/collect');
+assert.equal(workKeyFromInput('marks','https://example.test/bn/teacher/exams/0123456789abcdef01234567?tab=results'),'0123456789abcdef01234567');
+assert.equal(workKeyFromInput('visitor','https://example.test/en/admin/leads/V-2026-0001'),'V-2026-0001');
+assert.equal(workKeyFromInput('fee','https://example.test/en/admin/leads/V-2026-0001'),'','no fee lookup by pasted URL');
+assert.equal(workKeyFromInput('marks','https://example.test/en/admin/students/0123456789abcdef01234567'),'','unrecognized URLs are never used as evidence');
 assert.deepEqual(parseTaskSteps(' Call visitor  \n  Record outcome \n'),['Call visitor','Record outcome']);
 assert.equal(parseTaskSteps('x\n'.repeat(9)),null,'bounded checklist');
 assert.equal(parseTaskSteps('x'.repeat(121)),null,'bounded step length');

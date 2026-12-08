@@ -1819,8 +1819,8 @@
       "other": "Use a completion note for this work.",
       "visitor": "After logging a visitor outcome, enter its V-… ID. Your note must have an outcome recorded after this task was assigned.",
       "routine": "An admin can link a saved daily routine. A teacher or staff task does not grant routine editing access.",
-      "marks": "After saving marks, paste the exam ID from its URL. At least one saved result must be recorded by you after assignment; the admin still checks completeness.",
-      "exam": "After creating the exam, paste its ID from the exam page URL.",
+      "marks": "After saving marks, paste the exam page URL or its ID. At least one saved result must be recorded by you after assignment; the admin still checks completeness.",
+      "exam": "After creating the exam, paste its page URL or ID.",
       "fee": "Admin only: link a valid receipt number or payment ID created after assignment. Staff cannot look up fee records from a task."
     },
     "recordPlaceholders": {
