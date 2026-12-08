@@ -1,17 +1,183 @@
-import {redirect} from 'next/navigation';
-import {Link} from '@/i18n/navigation';
-import {getTranslations} from 'next-intl/server';
-import {getPortalUser} from '@/lib/portal-guard';
-import {Student,Batch,Exam} from '@/models/Academic';
-import {User} from '@/models/User';
-import {PortalHero,ComingFeatures} from '@/components/portal/learner';
-import {TeacherForms} from '@/components/portal/teacher-forms';
-import {BookOpen} from 'lucide-react';
-export const dynamic='force-dynamic';
-export default async function Teacher({params}:{params:Promise<{locale:string}>}){const {locale}=await params;const user=await getPortalUser('teacher');if(!user)redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);const t=await getTranslations('academic');const mat=await getTranslations('materials');const notices=await getTranslations('portalNotices');const ex=await getTranslations('exams');const rt=await getTranslations('routine');const batches=await Batch.find({teacher:user.id,active:true}).sort({createdAt:-1}).limit(200).lean();const [students,exams]=await Promise.all([Student.find({batches:{$in:batches.map(b=>b._id)}}).limit(2000).lean(),Exam.find({batch:{$in:batches.map(b=>b._id)},published:false}).limit(500).lean()]);const users=await User.find({_id:{$in:students.map(s=>s.user)},role:'student',active:true}).select('name').lean();const names=new Map(users.map(u=>[String(u._id),u.name]));const options=batches.map(b=>({id:String(b._id),name:locale==='bn'?b.titleBn:b.titleEn,students:students.filter(s=>names.has(String(s.user))&&s.batches.some(x=>String(x)===String(b._id))).map(s=>({id:String(s._id),name:names.get(String(s.user))!})),exams:exams.filter(e=>String(e.batch)===String(b._id)).map(e=>({id:String(e._id),name:locale==='bn'?e.titleBn:e.titleEn,maxMarks:e.maxMarks}))}));return <><PortalHero title={t('teacherPortal')} name={user.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container"><div className="notice-box">{t('teacherNote')} {t('resultLocked')}</div><section className="portal-card" id="courses"><div className="portal-card-head"><div className="portal-icon"><BookOpen size={20}/></div><div><span>{t('overview')}</span><h2>{t('teacherBatches')}</h2></div></div>{batches.length?<div className="batch-list">{batches.map(b=><div className="batch-row" key={String(b._id)}><strong>{locale==='bn'?b.titleBn:b.titleEn} · {t('class')} {b.grade}</strong><span>{(locale==='bn'?b.scheduleBn:b.scheduleEn)||t('noRoutine')}</span></div>)}</div>:<p className="portal-empty">{t('noBatches')}</p>}</section><TeacherForms batches={options}/><div className="study-entry"><div><strong>{mat('title')}</strong><span>{mat('description')}</span></div><Link className="button button-navy" href="/teacher/materials">{mat('open')}</Link></div><div className="study-entry"><div><strong>{notices('title')}</strong><span>{notices('description')}</span></div><Link className="button button-navy" href="/teacher/notices">{notices('open')}</Link></div>
-      {/* R5: the way into the marks grid. A teacher reaches their exams from the portal they already use,
-          not from an address somebody has to remember, and the entry says what it does not show. */}
-      <div className="study-entry" data-teacher-exams-entry><div><strong>{ex('teacher.title')}</strong><span>{ex('teacher.portalDesc')}</span></div><Link className="button button-navy" href="/teacher/exams">{ex('teacher.portalOpen')}</Link></div>
-      {/* R9 Slice 2: a teacher's own routine. The way in is the portal they already open, and the entry
-          says what it holds — today and the week ahead, not the centre's whole timetable. */}
-      <div className="study-entry" data-teacher-routine-entry><div><strong>{rt('portal.entryTitle')}</strong><span>{rt('portal.entryDesc')}</span></div><Link className="button button-navy" href="/teacher/routine" data-teacher-routine-open>{rt('portal.entryOpen')}</Link></div><ComingFeatures/></div></section></>}
+import { BookOpen } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+import { ComingFeatures, PortalHero } from "@/components/portal/learner";
+import { TeacherForms } from "@/components/portal/teacher-forms";
+import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
+import { Link } from "@/i18n/navigation";
+import { dashboardDigits } from "@/lib/admin/digits";
+import { getPortalUser } from "@/lib/portal-guard";
+import { emptyTeacherPulse, getTeacherPulse } from "@/lib/portal/teacher-pulse";
+import { Batch, Exam, Student } from "@/models/Academic";
+import { User } from "@/models/User";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * UX-E · Teacher home: actionable centre-class work (today's periods, marks awaiting entry, upcoming
+ * exams, published class performance, notices) leads; legacy batch overview, forms and directory links
+ * follow unchanged below it.
+ */
+export default async function Teacher({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const schedule=await getTranslations("examRoutine");
+  const user = await getPortalUser("teacher");
+  if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);
+  const language = locale === "en" ? "en" : "bn";
+  const local = (bn?: string, en?: string) =>
+    (language === "en" ? en || bn : bn || en) || "";
+
+  const [t, mat, notices, ex, rt, ph, pr, digits] = await Promise.all([
+    getTranslations("academic"),
+    getTranslations("materials"),
+    getTranslations("portalNotices"),
+    getTranslations("exams"),
+    getTranslations("routine"),
+    getTranslations("portalHome"),
+    getTranslations("progress"),
+    dashboardDigits(user.id),
+  ]);
+
+  const pulse = await getTeacherPulse({ id: user.id, role: user.role }, language).catch(
+    () => emptyTeacherPulse([], true),
+  );
+
+  const batches = await Batch.find({ teacher: user.id, active: true })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean()
+    .catch(() => []);
+  const [students, exams] = await Promise.all([
+    Student.find({ batches: { $in: batches.map((b) => b._id) } })
+      .limit(2000)
+      .lean()
+      .catch(() => []),
+    Exam.find({ batch: { $in: batches.map((b) => b._id) }, published: false })
+      .limit(500)
+      .lean()
+      .catch(() => []),
+  ]);
+  const users = await User.find({
+    _id: { $in: students.map((s) => s.user) },
+    role: "student",
+    active: true,
+  })
+    .select("name")
+    .lean()
+    .catch(() => []);
+  const names = new Map(users.map((u) => [String(u._id), u.name]));
+  const options = batches.map((b) => ({
+    id: String(b._id),
+    name: local(b.titleBn, b.titleEn),
+    students: students
+      .filter(
+        (s) =>
+          names.has(String(s.user)) &&
+          s.batches.some((x) => String(x) === String(b._id)),
+      )
+      .map((s) => ({ id: String(s._id), name: names.get(String(s.user))! })),
+    exams: exams
+      .filter((e) => String(e.batch) === String(b._id))
+      .map((e) => ({
+        id: String(e._id),
+        name: local(e.titleBn, e.titleEn),
+        maxMarks: e.maxMarks,
+      })),
+  }));
+
+  return (
+    <>
+      <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
+      <section className="portal-area">
+        <div className="wrap portal-container">
+          <div className="notice-box">
+            {t("teacherNote")} {t("resultLocked")}
+          </div>
+
+          <TeacherHomePulse pulse={pulse} digits={digits} language={language} />
+
+          <section className="portal-card" id="courses">
+            <div className="portal-card-head">
+              <div className="portal-icon">
+                <BookOpen size={20} />
+              </div>
+              <div>
+                <span>{t("overview")}</span>
+                <h2>{t("teacherBatches")}</h2>
+              </div>
+            </div>
+            {batches.length ? (
+              <div className="batch-list">
+                {batches.map((b) => (
+                  <div className="batch-row" key={String(b._id)}>
+                    <strong>
+                      {local(b.titleBn, b.titleEn)} · {t("class")} {b.grade}
+                    </strong>
+                    <span>{local(b.scheduleBn, b.scheduleEn) || t("noRoutine")}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="portal-empty">{t("noBatches")}</p>
+            )}
+          </section>
+
+          <TeacherForms batches={options} />
+
+          <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
+          <div className="study-entry">
+            <div>
+              <strong>{mat("title")}</strong>
+              <span>{mat("description")}</span>
+            </div>
+            <Link className="button button-navy" href="/teacher/materials">
+              {mat("open")}
+            </Link>
+          </div>
+          <div className="study-entry">
+            <div>
+              <strong>{notices("title")}</strong>
+              <span>{notices("description")}</span>
+            </div>
+            <Link className="button button-navy" href="/teacher/notices">
+              {notices("open")}
+            </Link>
+          </div>
+          {/* R5: the way into the marks grid. A teacher reaches their exams from the portal they already use,
+              not from an address somebody has to remember, and the entry says what it does not show. */}
+          <div className="study-entry" data-teacher-exams-entry>
+            <div>
+              <strong>{ex("teacher.title")}</strong>
+              <span>{ex("teacher.portalDesc")}</span>
+            </div>
+            <Link className="button button-navy" href="/teacher/exams">
+              {ex("teacher.portalOpen")}
+            </Link>
+          </div>
+          <div className="study-entry"><div><strong>{pr("entry")}</strong><span>{pr("teacherNote")}</span></div><Link className="button button-navy" href="/teacher/progress">{pr("open")}</Link></div>
+          <div className="study-entry"><div><strong>{schedule('title')}</strong><span>{schedule('intro')}</span></div><Link className="button button-navy" href="/teacher/exam-routine">{schedule('dashboardLink')}</Link></div>
+          {/* R9 Slice 2: a teacher's own routine. The way in is the portal they already open, and the entry
+              says what it holds — today and the week ahead, not the centre's whole timetable. */}
+          <div className="study-entry" data-teacher-routine-entry>
+            <div>
+              <strong>{rt("portal.entryTitle")}</strong>
+              <span>{rt("portal.entryDesc")}</span>
+            </div>
+            <Link
+              className="button button-navy"
+              href="/teacher/routine"
+              data-teacher-routine-open
+            >
+              {rt("portal.entryOpen")}
+            </Link>
+          </div>
+          <ComingFeatures />
+        </div>
+      </section>
+    </>
+  );
+}

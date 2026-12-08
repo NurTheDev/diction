@@ -28,6 +28,7 @@ import {
   type RoutineActionState,
 } from "@/actions/routine";
 import { formatNumber, type Digits } from "@/lib/admin/format";
+import {Link} from "@/i18n/navigation";
 import { dayTotals, type RoutineClash } from "@/lib/routine/conflicts";
 import type {
   MasterDayView,
@@ -135,7 +136,7 @@ function DayTypeControl(props: {
         className="rm-daytype-group"
         role="group"
         aria-label={t("day.type.label")}>
-        {(["class", "off", "exam"] as const).map((type) => (
+        {(["class", "off"] as const).map((type) => (
           <button
             key={type}
             type="submit"

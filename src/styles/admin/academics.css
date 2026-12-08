@@ -1,0 +1,679 @@
+/* ==========================================================================
+   Merged from src/styles/academics.css
+   ========================================================================== */
+
+/* ==========================================================================
+   Academics page
+   Every class is prefixed "academics-" and scoped under .academics-page.
+   Replace the whole old academics.css with this file.
+   ========================================================================== */
+
+.academics-page {
+  --ac-navy: #27317f;
+  --ac-navy-soft: #eef0fa;
+  --ac-border: #e1e5ef;
+  --ac-text: #1e293b;
+  --ac-muted: #5b6784;
+  --ac-soft: #f6f8fc;
+  --ac-radius: 14px;
+  --ac-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ───────── Hero ───────── */
+.academics-hero {
+  padding: 22px 26px;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius);
+  background: linear-gradient(135deg, #f3f5ff 0%, #ffffff 70%);
+  box-shadow: var(--ac-shadow);
+}
+
+.academics-hero h1 {
+  margin: 8px 0 4px;
+  color: var(--ac-text);
+  letter-spacing: -0.01em;
+}
+
+.academics-hero p {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--ac-muted);
+  line-height: 1.6;
+}
+
+.academics-page .section-tag {
+  display: inline-flex;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--ac-navy-soft);
+  color: var(--ac-navy);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ───────── Notice ───────── */
+.academics-page .notice-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f3dfa2;
+  border-left: 4px solid #e0a800;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #5c4500;
+  line-height: 1.55;
+}
+
+/* ───────── KPI cards ───────── */
+.academics-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.academics-kpi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius);
+  background: #fff;
+  box-shadow: var(--ac-shadow);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.academics-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.academics-kpi-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--ac-navy-soft);
+  color: var(--ac-navy);
+}
+
+.academics-kpi[data-kpi="batch"] .academics-kpi-icon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.academics-kpi[data-kpi="enrolled"] .academics-kpi-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+.academics-kpi[data-kpi="exams"] .academics-kpi-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.academics-kpi-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.academics-kpi-text span {
+  color: var(--ac-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.academics-kpi-text strong {
+  color: var(--ac-text);
+  font-size: 1.8rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Cards ───────── */
+.academics-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius);
+  background: #fff;
+  box-shadow: var(--ac-shadow);
+}
+
+.academics-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ac-border);
+  background: var(--ac-soft);
+}
+
+.academics-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ac-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.academics-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.academics-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ac-navy);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.academics-count {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--ac-navy-soft);
+  color: var(--ac-navy);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.academics-link {
+  color: var(--ac-navy);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.academics-link:hover {
+  text-decoration: underline;
+}
+
+/* ───────── Four form cards: 2 x 2 on wide screens ───────── */
+.academics-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* Make the form fill its card so the Save row sits at the bottom of every card */
+.academics-card-body > .academic-form {
+  flex: 1;
+}
+
+.academics-card-body .academic-form-foot {
+  margin-top: auto;
+}
+
+/* Two fields per row inside a card (wider than the 3-up default, so nothing is cramped) */
+.academics-card-body .academic-form .admin-slot-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ───────── Exams table ───────── */
+.academics-table-wrap {
+  overflow-x: auto;
+}
+
+.academics-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.academics-table th {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ac-border);
+  background: var(--ac-soft);
+  color: var(--ac-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.academics-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid #edf0f7;
+  color: var(--ac-text);
+  vertical-align: middle;
+}
+
+.academics-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.academics-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.academics-table tbody tr:hover {
+  background: #f8f9fd;
+}
+
+.academics-table td.title {
+  font-weight: 600;
+}
+
+.academics-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Status badge ───────── */
+.academics-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.academics-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.academics-badge.is-published {
+  background: #e7f7ee;
+  color: #15803d;
+}
+
+.academics-badge.is-draft {
+  background: #fff4dc;
+  color: #a16207;
+}
+
+/* ───────── Row actions ───────── */
+.academics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ───────── Empty state ───────── */
+.academics-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  color: var(--ac-muted);
+  text-align: center;
+}
+
+.academics-empty p {
+  margin: 0;
+}
+
+/* ───────── Responsive ───────── */
+@media (max-width: 1100px) {
+  .academics-forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .academics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .academics-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .academics-hero {
+    padding: 18px;
+  }
+
+  .academics-card-head,
+  .academics-card-body {
+    padding-inline: 14px;
+  }
+
+  .academics-card-body .academic-form .admin-slot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academics-kpi,
+  .academics-table tbody tr {
+    transition: none;
+  }
+
+  .academics-kpi:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Merged from src/styles/academic-forms.css
+   ========================================================================== */
+
+/* ==========================================================================
+   Academic forms polish
+   Scoped to .academic-form and .academic-inline-form only, so no other admin
+   page can be affected. Change the colours in the variables to re-theme.
+   ========================================================================== */
+
+.academic-form,
+.academic-inline-form {
+  --af-navy: #27317f;
+  --af-navy-hover: #1e255e;
+  --af-border: #dde1ec;
+  --af-border-hover: #b9c0d4;
+  --af-text: #1e293b;
+  --af-muted: #5b6784;
+  --af-radius: 10px;
+  --af-field-h: 42px;
+  --af-ring: rgba(39, 49, 127, 0.22);
+}
+
+/* ───────── Form layout ───────── */
+.academic-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+}
+
+.academic-form > .admin-help {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--af-radius);
+  background: #f5f7fb;
+  color: var(--af-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+/* Field grid: as many columns as fit, one column on narrow panels */
+.academic-form .admin-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+
+/* ───────── Labels and fields ───────── */
+.academic-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--af-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.academic-form .admin-input,
+.academic-form .admin-select {
+  width: 100%;
+  min-height: var(--af-field-h);
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  background-color: #fff; /* background-color only, so the select arrow stays */
+  color: var(--af-text);
+  font-weight: 500;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.academic-form .admin-input:hover,
+.academic-form .admin-select:hover {
+  border-color: var(--af-border-hover);
+}
+
+.academic-form .admin-input:focus,
+.academic-form .admin-select:focus {
+  outline: none;
+  border-color: var(--af-navy);
+  box-shadow: 0 0 0 3px var(--af-ring);
+}
+
+/* Browser-validation: only flag a field after the user has typed in it */
+.academic-form .admin-input:user-invalid,
+.academic-form .admin-select:user-invalid {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.academic-form .admin-input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* ───────── Hints and warnings ───────── */
+.academic-form-note {
+  display: block;
+  color: var(--af-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.academic-form-warn {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff4dc;
+  color: #a16207;
+  font-weight: 600;
+}
+
+/* ───────── Submit row ───────── */
+.academic-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--af-border);
+}
+
+.academic-form .button-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--af-field-h);
+  padding-inline: 24px;
+  border: 0;
+  border-radius: var(--af-radius);
+  background: var(--af-navy);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(39, 49, 127, 0.2);
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease,
+    box-shadow 0.15s ease;
+}
+
+.academic-form .button-navy:hover:not(:disabled) {
+  background: var(--af-navy-hover);
+  transform: translateY(-1px);
+}
+
+.academic-form .button-navy:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.academic-form .button-navy:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--af-ring);
+}
+
+.academic-form .button-navy:disabled {
+  background: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Spinner while the form is saving (the button also changes its label) */
+.academic-form .button-navy[aria-busy="true"]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: af-spin 0.7s linear infinite;
+}
+
+@keyframes af-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ───────── Feedback message ───────── */
+.academic-form .admin-feedback,
+.academic-inline-form .admin-feedback {
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #bbf7d0;
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.85rem;
+  font-weight: 600;
+  animation: af-fade 0.2s ease-out;
+}
+
+.academic-form .admin-feedback.error,
+.academic-inline-form .admin-feedback.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+@keyframes af-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ───────── Publish / unpublish button (exam table row) ───────── */
+.academic-inline-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.academic-inline-form .admin-mini-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding-inline: 14px;
+  border: 1px solid var(--af-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.academic-inline-form .admin-mini-button[data-state="publish"] {
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.academic-inline-form
+  .admin-mini-button[data-state="publish"]:hover:not(:disabled) {
+  background: #e7f7ee;
+}
+
+.academic-inline-form .admin-mini-button[data-state="unpublish"] {
+  color: var(--af-muted);
+}
+
+.academic-inline-form
+  .admin-mini-button[data-state="unpublish"]:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: var(--af-border-hover);
+}
+
+.academic-inline-form .admin-mini-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--af-ring);
+}
+
+.academic-inline-form .admin-mini-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 520px) {
+  .academic-form .admin-slot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .academic-form-foot .button-navy {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-form .admin-input,
+  .academic-form .admin-select,
+  .academic-form .button-navy,
+  .academic-inline-form .admin-mini-button {
+    transition: none;
+  }
+
+  .academic-form .button-navy[aria-busy="true"]::after,
+  .academic-form .admin-feedback,
+  .academic-inline-form .admin-feedback {
+    animation: none;
+  }
+}
+

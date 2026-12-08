@@ -1,10 +1,16 @@
 import { searchCenterStudents } from "@/actions/center-students";
+import { EnrollmentForm } from "@/components/admin/academic-forms";
 import {
   CenterClassForm,
   CenterStudentForm,
 } from "@/components/admin/center-forms";
 import { CenterStudentList } from "@/components/admin/center-student-list";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link } from "@/i18n/navigation";
+import {
+  activeBatchOptions,
+  enrollmentAccountOptions,
+} from "@/lib/academic/setup-options";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { dhakaCalendar } from "@/lib/center/month-status";
@@ -17,6 +23,7 @@ type Group = {
   name: { bn: string; en: string };
   academicYear: number;
   shift: string;
+  shifts?: string[];
   monthlyFee?: number;
   feeFree?: boolean;
 };
@@ -27,6 +34,8 @@ export default async function Students({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     new?: string;
+    enroll?: string;
+    name?: string;
     q?: string;
     class?: string;
     status?: string;
@@ -37,7 +46,9 @@ export default async function Students({
     { locale } = await params,
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
-    t = await getTranslations("center");
+    t = await getTranslations("center"),
+    ta = await getTranslations("academic"),
+    progress = await getTranslations("progress");
   const { year, month, day } = dhakaCalendar(new Date());
   const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const tMore =
@@ -46,7 +57,7 @@ export default async function Students({
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
   const groups = await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift monthlyFee feeFree")
+    .select("name academicYear shift shifts monthlyFee feeFree")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
     .lean<Group[]>();
@@ -55,12 +66,55 @@ export default async function Students({
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,
     year: g.academicYear,
     shift: g.shift || "",
+    shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
     monthlyFee: Number(g.monthlyFee) || 0,
     feeFree: g.feeFree === true,
   }));
+  if (query.enroll === "1") {
+    const [batchOptions, accounts] = await Promise.all([
+      activeBatchOptions(locale, ta("class")),
+      enrollmentAccountOptions(),
+    ]);
+    return (
+      <>
+        <AdminSectionTabs
+          section="academics"
+          role={admin.role}
+          pathname="/admin/students"
+        />
+        <div className="admin-heading">
+          <div>
+            <span className="section-tag">✦ &nbsp; {ta("academic")}</span>
+            <h1>{ta("linkStudent")}</h1>
+            <p>{t("enrollHelp")}</p>
+          </div>
+          <Link href="/admin/students" className="admin-mini-button">
+            {t("back")}
+          </Link>
+        </div>
+        <section className="admin-panel" data-create-panel="enrollment">
+          <div className="admin-panel-head">
+            <h2>{ta("linkStudent")}</h2>
+          </div>
+          <div className="admin-panel-body">
+            <EnrollmentForm
+              students={accounts.students}
+              parents={accounts.parents}
+              batches={batchOptions}
+            />
+          </div>
+        </section>
+      </>
+    );
+  }
   if (query.new === "1")
     return (
       <>
+        <AdminSectionTabs
+          section="academics"
+          role={admin.role}
+          pathname="/admin/students"
+        />
         <div className="admin-heading">
           <div>
             <h1>{t("new")}</h1>
@@ -83,6 +137,12 @@ export default async function Students({
               month={month}
               today={today}
               digits={digits}
+              initialName={(query.name || "").trim().slice(0, 120) || undefined}
+              presetClassId={
+                query.class && choices.some((c) => c.id === query.class)
+                  ? query.class
+                  : undefined
+              }
             />
           </div>
         </section>
@@ -94,6 +154,11 @@ export default async function Students({
   ]);
   return (
     <>
+      <AdminSectionTabs
+        section="academics"
+        role={admin.role}
+        pathname="/admin/students"
+      />
       <div className="admin-heading">
         <div>
           <h1>{t("title")}</h1>
@@ -104,8 +169,11 @@ export default async function Students({
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
               <Link href="/admin/students/removed">{t("links.removed")}</Link>
-              <Link href="/admin/students/classes">{t("links.classes")}</Link>
-              <Link href="/admin/center-exams">{t("links.exams")}</Link>
+              <Link href="/admin/classes">{t("links.classes")}</Link>
+              <Link href="/admin/students?enroll=1">
+                {t("links.enrollPortal")}
+              </Link>
+              <Link href="/admin/students/progress">{progress("entry")}</Link>
               <Link href="/admin/students/legacy-review">
                 {t("links.legacyReview")}
               </Link>

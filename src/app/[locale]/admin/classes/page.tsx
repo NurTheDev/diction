@@ -5,6 +5,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
+import {AdminSectionTabs} from '@/components/admin/section-tabs';
 
 export const dynamic='force-dynamic';
 
@@ -33,9 +34,10 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
       ({board:null,failure:String((error as Error)?.message||error)}))]);
   const board=read.board,canEdit=admin.role==='admin'||admin.role==='superadmin';
   return <>
+    <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/classes"/>
     <div className="admin-heading">
       <div>
-        <Link href="/admin/students" className="text-link">← {t('section')}</Link>
+        <Link href="/admin/students" className="text-link">← {t('backToStudents')}</Link>
         <h1 data-class-title>{t('title')}</h1>
         <p data-class-desc>{t('desc')}</p>
       </div>

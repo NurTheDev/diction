@@ -1,0 +1,375 @@
+diff --git a/src/app/[locale]/admin/students/page.tsx b/src/app/[locale]/admin/students/page.tsx
+index 681814d..9795f21 100644
+--- a/src/app/[locale]/admin/students/page.tsx
++++ b/src/app/[locale]/admin/students/page.tsx
+@@ -6,10 +6,11 @@ import {
+ import { CenterStudentList } from "@/components/admin/center-student-list";
+ import { Link } from "@/i18n/navigation";
+ import { dashboardDigits } from "@/lib/admin/digits";
++import { formatNumber } from "@/lib/admin/format";
+ import { requireAdminPage } from "@/lib/admin/guard";
+ import { dhakaCalendar } from "@/lib/center/month-status";
+ import { smsDialogData } from "@/lib/center/sms-dialog-data";
+-import { CenterClassGroup } from "@/models/CenterRecords";
++import { CenterClassGroup, CenterStudent } from "@/models/CenterRecords";
+ import { getTranslations } from "next-intl/server";
+ export const dynamic = "force-dynamic";
+ type Group = {
+@@ -88,9 +89,12 @@ export default async function Students({
+         </section>
+       </>
+     );
+-  const [initial, sms] = await Promise.all([
++  const [initial, sms, activeCount, holdCount, removedCount] = await Promise.all([
+     searchCenterStudents({ q: "", classId: "", status: "", page: 1 }),
+     smsDialogData(),
++    CenterStudent.countDocuments({ status: "active" }),
++    CenterStudent.countDocuments({ status: "on_hold" }),
++    CenterStudent.countDocuments({ status: "removed" }),
+   ]);
+   return (
+     <>
+@@ -122,6 +126,27 @@ export default async function Students({
+         </div>
+       </div>
+       <p className="notice-box">{t("newDataNotice")}</p>
++
++      {/* Stats cards: total, active, on hold, removed — four numbers a centre manager opens on. */}
++      <div className="student-stats">
++        <div className="stat-card">
++          <span className="stat-label">{t("stats.total")}</span>
++          <strong className="stat-value">{formatNumber(initial.total, digits)}</strong>
++        </div>
++        <div className="stat-card stat-active">
++          <span className="stat-label">{t("stats.active")}</span>
++          <strong className="stat-value">{formatNumber(activeCount, digits)}</strong>
++        </div>
++        <div className="stat-card stat-hold">
++          <span className="stat-label">{t("stats.onHold")}</span>
++          <strong className="stat-value">{formatNumber(holdCount, digits)}</strong>
++        </div>
++        <div className="stat-card stat-removed">
++          <span className="stat-label">{t("stats.removed")}</span>
++          <strong className="stat-value">{formatNumber(removedCount, digits)}</strong>
++        </div>
++      </div>
++
+       <CenterStudentList
+         initial={initial}
+         classes={choices}
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 1a116e7..93ea8e8 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -1656,6 +1656,39 @@ img {
+   background: #edf0f6;
+   margin: 25px 0;
+ }
++/* Students list · stats cards above the list. */
++.student-stats {
++  display: grid;
++  gap: 12px;
++  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++  margin: 0 0 16px;
++}
++.stat-card {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  padding: 12px 16px;
++  background: #fff;
++  border: 1px solid #e5e9f2;
++  border-radius: 12px;
++}
++.stat-card.stat-active { border-left: 3px solid #059669; }
++.stat-card.stat-hold { border-left: 3px solid #d97706; }
++.stat-card.stat-removed { border-left: 3px solid #e11d48; }
++.stat-label {
++  font-size: 0.78rem;
++  font-weight: 600;
++  text-transform: uppercase;
++  letter-spacing: 0.05em;
++  color: #64748b;
++}
++.stat-value {
++  font-size: 1.6rem;
++  font-weight: 800;
++  letter-spacing: -0.02em;
++  color: #0f172a;
++}
++
+ .notice-box {
+   font-size: 13px;
+   color: #606b86;
+diff --git a/src/messages/bn.json b/src/messages/bn.json
+index 9f3d86a..6131005 100644
+--- a/src/messages/bn.json
++++ b/src/messages/bn.json
+@@ -197,7 +197,13 @@
+     "packageDesc": "একাধিক বিষয়ে পরিকল্পিত প্রস্তুতি নিতে গ্রুপ প্যাকেজ সম্পর্কে জানুন।",
+     "courseNote": "বিষয়, ব্যাচের সময়সূচি ও ফি সম্পর্কে নিশ্চিত তথ্যের জন্য আমাদের সঙ্গে যোগাযোগ করুন।",
+     "enroll": "ভর্তির তথ্য",
+-    "subjects": ["বাংলা", "ইংরেজি", "গণিত", "বিজ্ঞান", "অন্যান্য বিষয়"],
++    "subjects": [
++      "বাংলা",
++      "ইংরেজি",
++      "গণিত",
++      "বিজ্ঞান",
++      "অন্যান্য বিষয়"
++    ],
+     "subjectDetails": [
+       "ভাষার ভিত মজবুত করতে পরিকল্পিত চর্চা।",
+       "ভাষাগত দক্ষতা ও পাঠের নিয়মিত অনুশীলন।",
+@@ -363,7 +369,12 @@
+     "dob": "জন্ম তারিখ",
+     "gender": "লিঙ্গ",
+     "choose": "নির্বাচন করুন",
+-    "genders": ["নারী", "পুরুষ", "অন্যান্য", "উল্লেখ করতে অনিচ্ছুক"],
++    "genders": [
++      "নারী",
++      "পুরুষ",
++      "অন্যান্য",
++      "উল্লেখ করতে অনিচ্ছুক"
++    ],
+     "guardianName": "অভিভাবকের পূর্ণ নাম",
+     "phone": "মোবাইল নম্বর",
+     "phoneHelp": "বাংলাদেশি মোবাইল নম্বর দিন, যেমন 01XXXXXXXXX।",
+@@ -373,7 +384,11 @@
+     "grade": "শ্রেণি",
+     "school": "শিক্ষাপ্রতিষ্ঠানের নাম",
+     "medium": "মাধ্যম",
+-    "mediums": ["বাংলা মাধ্যম", "ইংরেজি মাধ্যম", "ইংলিশ ভার্সন"],
++    "mediums": [
++      "বাংলা মাধ্যম",
++      "ইংরেজি মাধ্যম",
++      "ইংলিশ ভার্সন"
++    ],
+     "previousResult": "পূর্ববর্তী ফলাফল (ঐচ্ছিক)",
+     "courseType": "কোর্সের ধরন",
+     "individual": "একক বিষয়",
+@@ -564,7 +579,11 @@
+     "previewText": "ডাটাবেস সংযোগের পর অনুমোদিত অ্যাডমিন এখানে প্রকৃত তথ্য দেখতে পারবেন।",
+     "previewLogin": "অ্যাডমিন লগ ইন",
+     "notifications": "নোটিফিকেশন সুবিধা পরবর্তী ধাপে",
+-    "tools": ["রিপোর্ট ও বিশ্লেষণ", "প্রশ্নব্যাংক", "অ্যাডমিন ভূমিকা ও অনুমতি"],
++    "tools": [
++      "রিপোর্ট ও বিশ্লেষণ",
++      "প্রশ্নব্যাংক",
++      "অ্যাডমিন ভূমিকা ও অনুমতি"
++    ],
+     "exportLimit": "CSV-তে ফিল্টার অনুযায়ী সর্বশেষ ৫,০০০টি আবেদন অন্তর্ভুক্ত হয়।",
+     "facultyTitle": "শিক্ষকমণ্ডলী পরিচালনা",
+     "facultyDesc": "দুই ভাষায় শিক্ষকের পরিচিতি যোগ করুন, সাজান ও প্রকাশ করুন।",
+@@ -2352,6 +2371,12 @@
+       "holdTitle": "হোল্ডের মাস",
+       "open": "চলমান",
+       "holdHelp": "হোল্ডের মাসগুলোর ফি কখনোই বসবে না — হোল্ড তুলে নেওয়ার পরেও নয়।"
++    },
++    "stats": {
++      "total": "মোট শিক্ষার্থী",
++      "active": "সক্রিয়",
++      "onHold": "হল্ডে",
++      "removed": "মौজੂদ নেই"
+     }
+   },
+   "recycleBin": {
+@@ -3440,7 +3465,12 @@
+       "resultSent": "সফল",
+       "monthSentUnit": "সফল"
+     },
+-    "steps": ["প্রাপক", "বার্তা", "প্রিভিউ", "পাঠানো"],
++    "steps": [
++      "প্রাপক",
++      "বার্তা",
++      "প্রিভিউ",
++      "পাঠানো"
++    ],
+     "stepWord": "ধাপ",
+     "titles": {
+       "receipt": "পেমেন্ট রসিদ এসএমএস",
+@@ -3801,21 +3831,21 @@
+       "totalColumn": "মোট",
+       "none": "কোনো বকেয়া নেই।",
+       "snapshotsHeading": "সাম্প্রতিক সংরক্ষিত হিসাব",
+-    "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
+-    "centreWide": "সব ক্লাসের বকেয়া",
+-    "actions": "কাজ",
+-    "phone": "ফোন",
+-    "months": "মাস",
+-    "noPhone": "ফোন নেই",
+-    "open": "খোলা",
+-    "edit": "সম্পাদনা",
+-    "call": "কল",
+-    "whatsapp": "ওয়াটসঅ্যাপ",
+-    "status": "অবস্থা",
+-    "active": "সক্রিয়",
+-    "hold": "হোল্ড"
+-  },
+-  "snapshot": {
++      "timezoneNote": "সময়ের ভিত্তি: এশিয়া/ঢাকা। টাকা বা শিক্ষার্থীর তথ্য সমসাময়িক পরিবর্তনে পুনরায় হিসাব করুন।",
++      "centreWide": "সব ক্লাসের বকেয়া",
++      "actions": "কাজ",
++      "phone": "ফোন",
++      "months": "মাস",
++      "noPhone": "ফোন নেই",
++      "open": "খোলা",
++      "edit": "সম্পাদনা",
++      "call": "কল",
++      "whatsapp": "ওয়াটসঅ্যাপ",
++      "status": "অবস্থা",
++      "active": "সক্রিয়",
++      "hold": "হোল্ড"
++    },
++    "snapshot": {
+       "crumb": {
+         "dues": "বকেয়া তালিকা"
+       },
+diff --git a/src/messages/en.json b/src/messages/en.json
+index 48829c6..c9c706c 100644
+--- a/src/messages/en.json
++++ b/src/messages/en.json
+@@ -1079,8 +1079,92 @@
+     "conflict": "That email is already used by another account."
+   },
+   "audit": {
+-    "subjects": {"account": "Account", "achievement": "Achievement", "admission": "Admission", "admissions": "Admissions", "attendance": "Attendance", "backup": "Backup", "batch": "Batch", "booking": "Trial booking", "editorial": "Blog/notice", "exam": "Exam", "faculty": "Teacher", "fee": "Fee", "grading": "Grade scale", "hero": "Home banner", "lead": "Visitor", "material": "Study material", "media": "Media", "message": "Contact message", "portal": "Portal account", "practice": "Practice test", "proof": "Milestone", "result": "Result", "role": "Staff role", "routine": "Class routine", "slot": "Trial slot", "sms": "SMS", "staff": "Staff", "student": "Student", "site-content": "Website text", "course": "Course", "teacher-cv": "Teacher CV"},
+-    "verbs": {"activate": "turned on", "admission": "admitted", "allowed": "contact allowed", "archive": "archived", "autoretry": "auto retry", "blocked": "contact blocked", "cancel": "cancelled", "capacity": "capacity changed", "create": "created", "deactivate": "turned off", "delete": "deleted", "disable": "disabled", "duplicate": "copied", "edit": "edited", "enable": "enabled", "enroll": "enrolled", "export": "exported", "family": "family linked", "fields": "bulk edit", "import": "imported", "merge": "merged", "move": "moved", "note": "note added", "not_interested": "not interested", "partial": "partly sent", "password_change": "password changed", "prune": "old entries removed", "publish": "published", "queue": "queued", "read": "read", "record": "recorded", "replace": "replaced", "reset": "reset", "restore": "restored", "retry": "retried", "save": "saved", "send": "sent", "sent": "sent out", "settings": "settings changed", "shift": "shift changed", "status": "status changed", "template": "template changed", "test": "test", "toggle": "toggled", "trial": "trial", "undo": "undone", "unenroll": "unenrolled", "unpublish": "unpublished", "update": "updated", "upload": "uploaded", "void": "voided"},
++    "subjects": {
++      "account": "Account",
++      "achievement": "Achievement",
++      "admission": "Admission",
++      "admissions": "Admissions",
++      "attendance": "Attendance",
++      "backup": "Backup",
++      "batch": "Batch",
++      "booking": "Trial booking",
++      "editorial": "Blog/notice",
++      "exam": "Exam",
++      "faculty": "Teacher",
++      "fee": "Fee",
++      "grading": "Grade scale",
++      "hero": "Home banner",
++      "lead": "Visitor",
++      "material": "Study material",
++      "media": "Media",
++      "message": "Contact message",
++      "portal": "Portal account",
++      "practice": "Practice test",
++      "proof": "Milestone",
++      "result": "Result",
++      "role": "Staff role",
++      "routine": "Class routine",
++      "slot": "Trial slot",
++      "sms": "SMS",
++      "staff": "Staff",
++      "student": "Student",
++      "site-content": "Website text",
++      "course": "Course",
++      "teacher-cv": "Teacher CV"
++    },
++    "verbs": {
++      "activate": "turned on",
++      "admission": "admitted",
++      "allowed": "contact allowed",
++      "archive": "archived",
++      "autoretry": "auto retry",
++      "blocked": "contact blocked",
++      "cancel": "cancelled",
++      "capacity": "capacity changed",
++      "create": "created",
++      "deactivate": "turned off",
++      "delete": "deleted",
++      "disable": "disabled",
++      "duplicate": "copied",
++      "edit": "edited",
++      "enable": "enabled",
++      "enroll": "enrolled",
++      "export": "exported",
++      "family": "family linked",
++      "fields": "bulk edit",
++      "import": "imported",
++      "merge": "merged",
++      "move": "moved",
++      "note": "note added",
++      "not_interested": "not interested",
++      "partial": "partly sent",
++      "password_change": "password changed",
++      "prune": "old entries removed",
++      "publish": "published",
++      "queue": "queued",
++      "read": "read",
++      "record": "recorded",
++      "replace": "replaced",
++      "reset": "reset",
++      "restore": "restored",
++      "retry": "retried",
++      "save": "saved",
++      "send": "sent",
++      "sent": "sent out",
++      "settings": "settings changed",
++      "shift": "shift changed",
++      "status": "status changed",
++      "template": "template changed",
++      "test": "test",
++      "toggle": "toggled",
++      "trial": "trial",
++      "undo": "undone",
++      "unenroll": "unenrolled",
++      "unpublish": "unpublished",
++      "update": "updated",
++      "upload": "uploaded",
++      "void": "voided"
++    },
+     "section": "Accountability",
+     "title": "Activity log",
+     "description": "Recent recorded administrative actions.",
+@@ -2287,6 +2371,12 @@
+       "holdTitle": "Months on hold",
+       "open": "still running",
+       "holdHelp": "The months on hold are never billed — not even after the hold is lifted."
++    },
++    "stats": {
++      "total": "Total students",
++      "active": "Active",
++      "onHold": "On hold",
++      "removed": "Removed"
+     }
+   },
+   "recycleBin": {
+@@ -3741,21 +3831,21 @@
+       "totalColumn": "Total",
+       "none": "No overdue records.",
+       "snapshotsHeading": "Recently saved calculations",
+-    "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
+-    "centreWide": "All classes",
+-    "actions": "Actions",
+-    "phone": "Phone",
+-    "months": "months",
+-    "noPhone": "No phone",
+-    "open": "Open",
+-    "edit": "Edit",
+-    "call": "Call",
+-    "whatsapp": "WhatsApp",
+-    "status": "Status",
+-    "active": "Active",
+-    "hold": "Hold"
+-  },
+-  "snapshot": {
++      "timezoneNote": "Calculated using Asia/Dhaka time. Recalculate after concurrent changes.",
++      "centreWide": "All classes",
++      "actions": "Actions",
++      "phone": "Phone",
++      "months": "months",
++      "noPhone": "No phone",
++      "open": "Open",
++      "edit": "Edit",
++      "call": "Call",
++      "whatsapp": "WhatsApp",
++      "status": "Status",
++      "active": "Active",
++      "hold": "Hold"
++    },
++    "snapshot": {
+       "crumb": {
+         "dues": "Overdue list"
+       },

@@ -35,7 +35,10 @@ export type SmsSendRequest = {
     | "receipt"
     | "lead"
     | "leads"
-    | "teacherCandidates";
+    | "teacherCandidates"
+    | "numbers";
+  numbers?: string[];
+  consent?: boolean;
   classGroup?: string;
   ids?: string[];
   id?: string;
@@ -172,7 +175,7 @@ export default function SendSmsDialog({
   /* A default template's name is a catalog key; an operator's own name is a sentence. */
   const TEMPLATE_NAMES = ts.raw("templates") as Record<string, string>;
   /** A visitor send (R3.9): one number per lead, no fee chips, and no guardian/student choice to make. */
-  const isLead = request.source === "lead" || request.source === "leads";
+  const isLead = request.source === "lead" || request.source === "leads" || request.source === "numbers";
   const [step, setStep] = useState(1);
   const [templateKey, setTemplateKey] = useState(defaultTemplateKey);
   const [text, setText] = useState("");
@@ -379,7 +382,7 @@ export default function SendSmsDialog({
           ? ts("dialog.noInstitutePhone")
           : planBlocked;
   const quietBlocked = !!preview?.quiet && !force;
-  const subjectMissing = needsSubject && !subject.trim();
+  const subjectMissing = (needsSubject || request.source === "numbers") && !subject.trim();
   const canSend =
     !!preview &&
     preview.phones > 0 &&
@@ -531,13 +534,13 @@ export default function SendSmsDialog({
 
             <fieldset className="admin-fieldset">
               <legend>
-                {isLead ? ts("dialog.visitorNumber") : ts("dialog.whoReceives")}
+                {request.source === "numbers" ? ts("newMessage.numbers") : isLead ? ts("dialog.visitorNumber") : ts("dialog.whoReceives")}
               </legend>
               {/* A lead has one number, the first one written on the sheet — not a guardian's and a
                   student's. Offering the choice would offer two ways to reach nobody, so it is not
                   offered, and the send goes to that one number as a guardian message. */}
               {isLead ? (
-                <p className="admin-help">{ts("dialog.goesFirstNumber")}</p>
+                <p className="admin-help">{request.source === "numbers" ? ts("newMessage.enteredHelp") : ts("dialog.goesFirstNumber")}</p>
               ) : (
                 (
                   [
@@ -558,7 +561,7 @@ export default function SendSmsDialog({
                   </label>
                 ))
               )}
-              <label className="admin-check">
+              {request.source !== "numbers" && <label className="admin-check">
                 <input
                   type="checkbox"
                   name="smsGroupSiblings"
@@ -568,7 +571,7 @@ export default function SendSmsDialog({
                 {isLead
                   ? ts("dialog.oneMessagePer")
                   : ts("dialog.oneMessagePerPhone")}
-              </label>
+              </label>}
             </fieldset>
 
             {!!preview?.duplicates.length && (
@@ -613,6 +616,7 @@ export default function SendSmsDialog({
             </button>
             {showRecipients && (
               <div className="admin-table-wrap">
+                {preview && preview.phones > preview.recipients.length && <p className="admin-help">{ts("newMessage.firstThree")}</p>}
                 <table className="admin-table" data-sms-recipients="">
                   <thead>
                     <tr>
@@ -706,7 +710,7 @@ export default function SendSmsDialog({
                 ))}
               </div>
             )}
-            {needsSubject && (
+            {(needsSubject || request.source === "numbers") && (
               <label className="sms-text-label" htmlFor="sms-subject">
                 <span>{ts("dialog.subjectValueSubject")}</span>
                 <input

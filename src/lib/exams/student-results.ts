@@ -122,7 +122,14 @@ export async function studentReportCard(studentId:string,examId:string,locale:st
  */
 export async function portalResultStudents(user:{id:string;role:string}):Promise<PortalStudent[]>{
   if(user.role!=='student'&&user.role!=='parent')return [];
-  const account=await User.findById(user.id).select('phone').lean<{phone?:string}>();
+  const account=await User.findById(user.id).select('phone centerStudent').lean<{phone?:string;centerStudent?:mongoose.Types.ObjectId}>();
+  /* Auto-provisioned student logins carry an exact `centerStudent` ref. Reading it first means a
+     shared family phone never points a child at a sibling's marks; older accounts still match by phone. */
+  if(user.role==='student'&&account?.centerStudent){
+    const linked=await CenterStudent.findOne({_id:account.centerStudent,status:{$ne:'removed'}})
+      .select('name').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}|null>();
+    return linked?[{id:String(linked._id),name:localName(linked.name,'bn'),relation:'self'}]:[];
+  }
   const normalized=normalizePhone(String(account?.phone||''));
   if(!normalized)return [];
   const fields=user.role==='student'?['studentPhone']:['guardianPhone','altPhone'];

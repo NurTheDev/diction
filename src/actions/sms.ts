@@ -1,4 +1,5 @@
 "use server";
+import {randomUUID} from "node:crypto";
 /**
  * SMS server actions (R2).
  *
@@ -206,7 +207,8 @@ export async function saveSmsTemplate(
       body: form.get("body"),
     });
     if (!parsed.success) return { status: "error", reason: "invalid" };
-    if (parsed.data.key === "custom")
+    const templateKey = parsed.data.key === "new" ? `operator_${randomUUID()}` : parsed.data.key;
+    if (templateKey === "custom")
       return {
         status: "error",
         reason: "invalid",
@@ -226,7 +228,7 @@ export async function saveSmsTemplate(
       ),
     ];
     await CenterSmsTemplate.updateOne(
-      { key: parsed.data.key },
+      { key: templateKey },
       // An unchecked checkbox submits nothing at all, so absence must mean "not active" — falling
       // back to true here would silently re-activate a template the operator just switched off.
       {
@@ -239,7 +241,7 @@ export async function saveSmsTemplate(
       },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
-    await audit(admin.id, "sms.template", parsed.data.key);
+    await audit(admin.id, "sms.template", templateKey);
     refreshSms();
     return { status: "ok" };
   } catch {

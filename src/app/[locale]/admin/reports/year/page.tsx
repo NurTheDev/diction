@@ -8,6 +8,7 @@ import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export default async function YearSummaryPage({
   const exportQuery = `kind=year&year=${year}`;
 
   return (
-    <>
+    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/year" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

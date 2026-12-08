@@ -7,11 +7,13 @@ import {
   publishExam,
 } from "@/actions/academic";
 import type { ActionState } from "@/actions/admin";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { StudentSearchPicker } from "./student-search-picker";
 
 type Option = { id: string; name: string };
+type BatchOption = Option & { grade: string };
 
 const initial: ActionState = { status: "idle" };
 const GRADES = Array.from({ length: 9 }, (_, i) => i + 4);
@@ -28,7 +30,8 @@ function Feedback({
   return (
     <p
       role="status"
-      className={`admin-feedback ${state.status !== "ok" ? "error" : ""}`}>
+      className={`admin-feedback ${state.status !== "ok" ? "error" : ""}`}
+    >
       {state.status === "ok"
         ? t("saved")
         : state.status === "conflict" && duplicateEmail
@@ -51,7 +54,8 @@ function Button({
       type="submit"
       disabled={pending || disabled}
       aria-busy={pending}
-      className="button button-navy">
+      className="button button-navy"
+    >
       {pending ? t("saving") : t("save")}
     </button>
   );
@@ -83,12 +87,29 @@ function Grade() {
   );
 }
 
-export function PortalAccountForm() {
+export function PortalAccountForm({
+  batches,
+  defaultRole = "teacher",
+}: {
+  batches: BatchOption[];
+  defaultRole?: string;
+}) {
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(createPortalAccount, initial);
+  const [role, setRole] = useState(
+    defaultRole === "student" || defaultRole === "parent"
+      ? defaultRole
+      : "teacher",
+  );
+  const [grade, setGrade] = useState("");
+  const [batch, setBatch] = useState("");
+  const isStudent = role === "student";
+  const gradeBatches = batches.filter((b) => b.grade === grade);
+  const incomplete = isStudent && Boolean(grade) !== Boolean(batch);
   return (
     <form className="academic-form admin-edit" action={action}>
       <p className="admin-help">{t("createUserHelp")}</p>
+      <p className="admin-help">{t("createUserLinkHint")}</p>
       <div className="admin-slot-grid">
         <label>
           {t("name")}
@@ -126,15 +147,76 @@ export function PortalAccountForm() {
         </label>
         <label>
           {t("role")}
-          <select className="admin-select" name="role" defaultValue="teacher">
+          <select
+            className="admin-select"
+            name="role"
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value);
+              if (e.target.value !== "student") {
+                setGrade("");
+                setBatch("");
+              }
+            }}
+          >
             <option value="student">{t("student")}</option>
             <option value="teacher">{t("teacher")}</option>
             <option value="parent">{t("parent")}</option>
           </select>
         </label>
+        {isStudent && (
+          <>
+            <label>
+              {t("class")}
+              <select
+                className="admin-select"
+                name="grade"
+                value={grade}
+                onChange={(e) => {
+                  setGrade(e.target.value);
+                  setBatch("");
+                }}
+              >
+                <option value="">{t("choose")}</option>
+                {GRADES.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("batch")}
+              <select
+                className="admin-select"
+                name="batch"
+                value={batch}
+                onChange={(e) => setBatch(e.target.value)}
+              >
+                <option value="">{t("choose")}</option>
+                {gradeBatches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("school")}
+              <input className="admin-input" name="school" maxLength={160} />
+            </label>
+          </>
+        )}
       </div>
+      {isStudent && (
+        <small className="academic-form-note">
+          {grade && !gradeBatches.length
+            ? t("noBatchForClass")
+            : t("studentProfileOptional")}
+        </small>
+      )}
       <div className="academic-form-foot">
-        <Button pending={pending} />
+        <Button pending={pending} disabled={incomplete} />
         <Feedback state={state} duplicateEmail />
       </div>
     </form>
@@ -151,7 +233,10 @@ export function BatchForm({ teachers }: { teachers: Option[] }) {
         {t("teacherAccountHelp")}{" "}
         {noTeachers && (
           <span className="academic-form-warn">{t("noTeacherAccount")}</span>
-        )}
+        )}{" "}
+        <Link className="text-link" href="/admin/accounts?new=1&role=teacher">
+          {t("createTeacherLink")}
+        </Link>
       </p>
       <div className="admin-slot-grid">
         <label>
@@ -208,10 +293,13 @@ export function EnrollmentForm({
 }: {
   students: Option[];
   parents: Option[];
-  batches: Option[];
+  batches: BatchOption[];
 }) {
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(enrollStudent, initial);
+  const [grade, setGrade] = useState("");
+  const [batch, setBatch] = useState("");
+  const gradeBatches = batches.filter((b) => b.grade === grade);
   return (
     <form className="academic-form admin-edit" action={action}>
       <div className="admin-slot-grid">
@@ -227,7 +315,23 @@ export function EnrollmentForm({
         </label>
         <label>
           {t("class")}
-          <Grade />
+          <select
+            className="admin-select"
+            name="grade"
+            value={grade}
+            required
+            onChange={(e) => {
+              setGrade(e.target.value);
+              setBatch("");
+            }}
+          >
+            <option value="">{t("choose")}</option>
+            {GRADES.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           {t("school")}
@@ -235,12 +339,25 @@ export function EnrollmentForm({
         </label>
         <label>
           {t("batch")}
-          <select className="admin-select" name="batch" required>
-            <Options items={batches} />
+          <select
+            className="admin-select"
+            name="batch"
+            value={batch}
+            required
+            onChange={(e) => setBatch(e.target.value)}
+          >
+            <option value="">{t("choose")}</option>
+            {gradeBatches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
           </select>
         </label>
       </div>
-      <small className="academic-form-note">{t("parentHelp")}</small>
+      <small className="academic-form-note">
+        {grade && !gradeBatches.length ? t("noBatchForClass") : t("parentHelp")}
+      </small>
       <div className="academic-form-foot">
         <Button pending={pending} />
         <Feedback state={state} />
@@ -323,7 +440,8 @@ export function PublicationForm({
           )
         )
           e.preventDefault();
-      }}>
+      }}
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="published" value={String(!published)} />
       <button
@@ -331,7 +449,8 @@ export function PublicationForm({
         className="admin-mini-button"
         data-state={published ? "unpublish" : "publish"}
         aria-busy={pending}
-        disabled={pending}>
+        disabled={pending}
+      >
         {published ? t("unpublish") : t("publish")}
       </button>
       <Feedback state={state} />

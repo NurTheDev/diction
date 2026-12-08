@@ -8,6 +8,8 @@ Consolidated from the former root files `ACHIEVEMENT-WORKFLOW.md`, `ADMIN-ROLES-
 
 ## Contents
 
+- [Student portal accounts (automatic provisioning)](#student-portal-accounts-automatic-provisioning)
+- [Admin information architecture & in-place creation](#admin-information-architecture--in-place-creation-six-task-sections)
 - [Achievements](#achievements)
 - [Admin roles, staff accounts and blog content](#admin-roles-staff-accounts-and-blog-content)
 - [Blog, public lecture sheets and student AI](#blog-public-lecture-sheets-and-student-ai)
@@ -169,3 +171,103 @@ On synthetic data, `npm run typecheck`, `npm test`, and `npm run build -- --webp
 - `STATUS.md` — what is actually working, partial, missing or blocked, module by module.
 - `HISTORY.md` — earlier feature checkpoints and design reviews, kept for context.
 - `G2-OPERATOR-SCREENS.md` — the operator's screens and the ten-step click checklist.
+
+---
+
+## Student portal accounts (automatic provisioning)
+
+Added 2026-12-06. Previously, `createCenterStudent` wrote only a `CenterStudent` record; a separate manual
+portal-account form was needed before a student could sign in, and the two records had no stored link.
+
+### What happens now
+
+- **One write, one transaction.** Saving the student form (`/admin/students?new=1`, or a class hub's
+  enrolment form) creates both the `CenterStudent` and a `student`-role `User` inside the same MongoDB
+  transaction. If the account write fails (including a duplicate email), the student record rolls back
+  too — there is never a half-created student without a login.
+- **Per-student temporary password.** Every account receives its own CSPRNG-generated 14-character
+  password (`XXXX-XXXX-XXXX`, unambiguous alphabet without `0/O/1/l/I`, guaranteed upper, lower and
+  digit), hashed with bcrypt cost 12. There is no shared default password. The plaintext password is
+  returned once in the server-action reply, shown in a copy-friendly card, and is never stored or
+  written to `CenterActivityLog` or `AdminAudit`.
+- **Forced first-login change.** New accounts carry `mustChangePassword: true`. `src/proxy.ts`
+  redirects any workspace request (`/admin`, `/teacher`, `/dashboard`, `/parent`) to
+  `/[locale]/account/security?forced=1`, and `getPortalUser` / `getStaff` / `getAdmin` refuse portal or
+  admin reads and writes while the flag is set. `changePassword` refuses re-using the temporary
+  password, clears `mustChangePassword`, and increments `sessionVersion` so the student signs in again
+  with their new password.
+- **Sign-in identifier fallback.** Email (new optional `CenterStudent.email` / `User.email`) is used
+  first, then the student's own mobile (`studentPhone`), then the student ID (`DC-XXXXXXXX`) stored as
+  `User.loginId`. A student with neither email nor phone can still sign in with their student ID.
+- **Shared family phone.** `User.phone` is unique. If `studentPhone` already belongs to another login
+  (for example, an older sibling), the phone is left off the new `User` and the card says so; sign-in
+  falls back to email or student ID. `portalResultStudents` resolves the exact `User.centerStudent`
+  reference first (falling back to exact phone matching only for older unlinked accounts), so siblings
+  on one number never see each other's results.
+- **Existing students and resets.** The student profile has a **Portal login** panel
+  (`provisionStudentAccount`) that creates a missing login for students enrolled/imported before this
+  change, or — only after explicit confirmation — issues a fresh temporary password, clears reset
+  tokens, and revokes all existing sessions. Removing a student deactivates their linked login;
+  restoring reactivates it.
+- **Legacy portal accounts.** `createPortalAccount` (`/admin/accounts?new=1`) remains for legacy
+  `Batch`-based teacher/parent/student profiles (moved off `/admin/academics` in UX-G; linking an
+  existing student + parent login to a batch lives on `/admin/students?enroll=1`).
+
+### Verification
+
+- `npm run test:student:account` (also in `npm test`) — password generator, fallback rules, duplicate-key
+  mapping, schema compatibility, and transaction/auth source invariants.
+- `npm run test:student:account:db` — disposable replica set: partial unique indexes, transaction
+  rollback on account failure, sibling isolation on a shared phone, and sign-in lookup shapes.
+
+## Stylesheet architecture & compact admin sidebar
+
+- **Ordered manifest.** `src/app/globals.css` only lists `@import`s over `src/styles/{tokens,base,public,admin,portals,achievements}`. Edit rules inside the matching domain partial and append new layers at the bottom of the manifest; never paste rules back into `globals.css` or import `.css` from a component (`npm run test:css` enforces both, plus balanced braces, root-absolute asset URLs, and cascade anchors).
+- **Compact desktop sidebar (≥ 761px).** `--admin-rail-w` on `.admin-shell` sets both the aside width (264px expanded, 76px collapsed) and the workspace column. Brand, search and the rail toggle stay fixed while `.admin-nav` scrolls; opening one section folds the others (accordion, remembered on route change to the active section), and an open section scrolls inside `.sbx-group-body` (`clamp(150px, 100dvh - 410px, 440px)`) so all six section headers stay visible on one screen.
+- **Icon-only rail.** Toggled by the footer button or `[` (outside form fields), stored in `localStorage` under `diction-admin-rail`, defaulting to collapsed on 761–1180px windows when no choice is saved. In rail mode, `/` or the search icon expands and focuses search; clicking a section icon (or pressing Enter / Space / ArrowRight) opens a flyout beside the rail with that section's doors, closed by Escape, outside click, navigation, or resize.
+- **Pinned dock & phones.** Starred doors (up to 8) render as a compact icon dock on desktop only once at least one door is pinned, and as full rows in the phone drawer. Phones (≤ 760px) always open the full-width drawer with ≥ 44px targets regardless of the desktop rail choice.
+
+## Admin workspace UX (Overview, quick search, smart defaults)
+
+- **Workspace command bar (`/admin`).** Below the welcome line, one box finds students (name, student ID, guardian/student phone — Bangla or Latin digits) and exams by name via `quickWorkspaceSearch`, gated by the sidebar's `permitted()` table and escaped with `literalSearch` (max 6 students + 4 exams, ≥ 2 characters). `Ctrl/⌘+K` focuses it (`/` stays sidebar search); Arrow keys + Enter navigate; stale responses are dropped. Each student hit offers **Profile** and a one-tap **Collect fee** deep link (`/admin/students/collect?student=<id>`). Empty results offer **Enroll "<query>" as a new student** (`/admin/students?new=1&name=...`); loading, error + retry states are inline. **Add student** and **New exam** buttons sit beside the box.
+- **Exams & marks panel (`/admin`).** `loadWorkspacePulse` lists the next 4 upcoming exams and up to 3 recent (≤ 45 days) past-dated draft exams still awaiting marks, with class names, subject/result counts, and a one-tap **Enter marks** link. Read failures render an inline error instead of blanking the dashboard. Front-desk `staff` Overview remains visitor-queue only.
+- **Morning quick actions.** `[data-quick-actions]` holds the four owner-named verbs (Collect fee, New visitor, Routine, Send SMS) in a 2×2 phone block; dues and parent messages remain on their own cards on the same page.
+- **Exam creation smart defaults (`src/lib/exams/exam-defaults.ts`).** New exams start on today's Dhaka date with a suggested title from type + month + year (updates until the operator edits the name), the centre's active grading scale preselected, and `?type=` / `?classId=` filters carried into the form. One-click subject chips (from `pages.subjects`), full/pass presets (100/33, 50/17, 25/8, 30/10) and Written+MCQ split presets (50+50, 25+25, 70+30) fill subject, parts, full and pass together; typing full marks auto-fills the one-third pass mark until pass is edited manually. After saving, **Enter marks / open exam** and **Create another** sit under the confirmation. The exam list empty state distinguishes "no exams yet" (create CTA) from "no matches" (clear filters).
+- **Student enrolment defaults.** A single active class is preselected with its advertised fee; `?class=` and `?name=` prefill the form. Fields are grouped under four section headers in two columns on desktop (one on phones, all fields always visible), with a **Same as guardian** one-tap phone fill and mobile `autoComplete` hints. After saving, beside the one-time login credentials, **Collect first payment** (`?student=<id>&fee=admission`) and **Add another student** (keeps class, fee, start month and admission date) cut repeat data entry.
+
+## Portal home workspaces (teacher & student)
+
+- **Teacher home (`/teacher`).** Above the legacy batch overview, forms and directory links (all preserved: `#courses`, `TeacherForms`, `[data-teacher-exams-entry]`, `[data-teacher-routine-entry]`, `[data-teacher-routine-open]`), `getTeacherPulse` reads only live-scope (`getExamScope()`) academic data: a 4-KPI strip (assigned classes, periods this week, upcoming exams, awaiting marks), today's periods (falling forward to the next non-empty teaching day when today is clear), draft exams still awaiting marks with per-class mark progress and one-tap **Enter marks**, upcoming exams, and published class performance across the latest 8 exams of assigned classes (present-only average, pass rate, A+ count, highest percentage, plus a compact bar chart when ≥ 2 exams exist). Absence is never averaged as zero. Headcounts come from `CenterStudent` aggregation only; student documents, phones, guardians, fees, dues and ledger models are never queried.
+- **Student home (`/dashboard`).** Resolves the centre student from `User.centerStudent` first, falling back to `portalResultStudents`' exact phone match, and renders above `Learner` and the directory links: identity strip (name, student ID, roll, class + localized shift, on-hold note), today's class sheet via `dailySheet` (same shift resolution as `admin/routine/daily`: `classShiftWords()` + `shiftsForClass()`), upcoming class exams with date/type/subject count/full marks, the latest published result with a direct report-card link (`/dashboard/results?student=...&report=...`), the shared server `<ResultTrend>` chart, and average score across present exams. Legacy `Learner` and self-study links keep their existing gating.
+- **Notices & honest gaps.** `latestPortalNotices` merges centre-wide published `Editorial` notices (reachable by centre-class students with no legacy `Batch`) with published `PortalNotice`s for the teacher's active batches / student's enrolled batches, newest first. Features that have no backing schema yet are listed explicitly in a dashed "Not yet available — needs backend work" note rather than rendered as fake zero widgets: centre-class daily attendance and per-subject teacher analytics on `/teacher`; personal centre-class attendance percentage and study-plan/push tracking on `/dashboard`. Every section degrades to an inline error notice if MongoDB is unavailable.
+- **Styles & guard.** `src/styles/portals/home-pulse.css` (imported in `globals.css`, ahead of `src/styles/motion.css`); all strings live in `portalHome` in both `bn.json` and `en.json` (server-only namespace, 0 locale ternaries). Guard: `npm run test:portal:home` (`tests/portal-home-ux.test.ts`, wired into `test:unit:core`).
+
+## Private-route motion & polish
+
+- **One private-route classifier (`src/lib/motion/private-route.ts`).** `isPrivateRoute()` accepts both locale-prefixed (`next/navigation`) and locale-stripped (`@/i18n/navigation`) paths and is shared by `PublicEnhancements`, `HeaderNav` and `PublicLoading`. It also covers `/achievement-preview` (an `AdminShell` preview that previously leaked the floating WhatsApp button, mobile quick bar and public page-enter animation). Segment matching keeps public near-misses (`/teachers`, `/achievements`, `/study-buddy`) public.
+- **Public marketing motion stays public.** `.public-motion-root` carries `data-motion="private|public"` alongside `.private-motion-disabled`. Entering a private route from a public page no longer flashes the marketing route-loading skeleton; `HeaderNav` never mounts the Framer Motion spring `<ActivePill/>` or `.scroll-progress` portal on private routes; shared `.button` hover/press lifts (`translateY(-2px)` / `scale(.97)`) and footer/header chrome lifts are suppressed under both `.private-motion-disabled` and `html:has(.private-motion-disabled)`.
+- **Blanket wildcard removed; functional motion restored.** The old `.private-motion-disabled * { animation: none !important; transition: none !important }` rule in `public/navigation-dialogs-motion.css` had silently frozen loading spinners (`admin-spin`, `ldg-rotate`, `af-spin`, `dsf-spin`, `li-spin`, `cf-spin`, `sms-spin`), skeleton shimmer (`ldg-shimmer`, `admin-skeleton-pulse`), indeterminate progress (`ldg-slide`, `sms-bar-slide`), flyouts/popovers/dialogs (`sbx-flyout-in`, `tph-pop`, `rc-open`, `cm-pop`, `rm-pop`, `dsf-open`) and all hover/focus transitions. `src/styles/motion.css` (imported last) replaces it with shared tokens (`--motion-fast: 120ms`, `--motion-base: 180ms`, `--motion-ease-out`), no-lift 120ms color/border/shadow feedback on buttons, instant `:focus-visible` (`transition-duration: 0s`), 120ms `private-pop-in` on `.pop-body` / `.admin-more-body` / `.admin-help-popover`, a 180ms `dialog::backdrop` fade, and compositor-only `scaleY` growth on portal performance bars.
+- **Sidebar & drawer geometry are atomic at every width.** Removed `transition: width 0.2s` on `.admin-sidebar.sbx` (which desynced from `--admin-rail-w` on `.admin-shell`) and `transition: transform 0.2s` on the `≤760px` `.admin-sidebar` drawer (so `aside[inert]`, focus trap and visibility flip in the same frame). Every `.admin-sidebar` rule now resolves to `transitionDuration === '0s'`, satisfying `tests/ux.test.ts` without relying on a wildcard.
+- **Reduced motion & print always win.** Both `@media (prefers-reduced-motion: reduce)` and `@media print` reset animations/transitions on `.private-motion-disabled` subtrees and dialog backdrops (alongside the existing global reduced-motion guard in `public/layout-header.css`), with `transform: none !important` on performance bars. In-page anchors stay instant on private routes.
+- **Guards.** `npm run test:motion` (`tests/private-motion.test.ts`, wired into `test:unit:core`) walks all partials in manifest order with a media-query stack (6,682 rules) to prove zero sidebar transitions, no blanket kill-switch outside reduced-motion/print, intact keyframes, cascade order, and JS guard usage. `tests/ux.test.ts` additionally checks live private hover feedback is non-zero by default and `0s` with zero subtree animations under reduced motion.
+
+## Admin information architecture & in-place creation (six task sections)
+
+- **Six task-based sidebar sections (`src/components/admin/nav-items.ts`).**
+  1. **Daily operations** — Overview, the *Visitors* sub-fold (Visitors, Follow-ups, Call schedules, Visitor funnel, Visitor import), Admissions, Trial bookings, Trial class times.
+  2. **Students & academics** — Classes and batches (`/admin/classes`), Students, Batches, Class routine, Daily working sheet, and the *Exams & tests* sub-fold (Exams & results, Grading scales, Model tests, Practice tests).
+  3. **Fees & accounts** — Collect fee, Due list, Monthly fee sheet, older Fee invoices (`/admin/fees`), and the *Money reports* sub-fold (Reports hub, Daily collection, Monthly collection, Cashbook check, Year summary).
+  4. **Communication** — SMS, Messages, Batch notices, public Notices.
+  5. **Website & learning content** — Courses, Learning materials, Lecture sheets, Public faculty profiles, and the *Website & CMS* sub-fold (Banners, Blog, Demo videos, Gallery, Testimonials & top students, Achievement cards, Facilities & FAQ, Media library, Site settings).
+  6. **System & access** — Portal logins, Teacher CVs, Intake settings, Users & permissions, AI settings, and the *Data & history* sub-fold (Backup, Recycle Bin, Change history).
+- **Grouping is presentation, permission is not.** `permitted()` returns the exact same answer for every pre-existing key as before the regroup (`tests/nav-groups.test.ts` holds a frozen per-role set). `leadSchedules` joined as admin/superadmin only because `/admin/leads/schedules` spends SMS credit later and is gated by `requireAdminPage()`. Sections with fewer than `FOLD_MIN_ITEMS` (6) visible doors flatten their folds so narrow roles (`content_editor`, `exam_manager`) never hunt inside a fold.
+- **Data-driven sub-folds.** `NAV_FOLDS` in `nav-items.ts` replaces the hardcoded `EXAM_FOLD` array. Both expanded groups and rail flyouts render through one `renderGroupItems`, interleaving folds in item order. A fold opens automatically when it holds the active page or during search; in the phone drawer the Visitors fold starts open. Pin stars, per-item counts and a folded count badge (summing waiting items such as today's follow-ups) are preserved. Legacy `.admin-exams` class hooks remain on `<details data-fold="...">` so existing styles apply unchanged.
+- **Persistent local tab bars (`src/lib/admin/section-nav.ts` + `src/components/admin/section-tabs.tsx`).** Six families — `visitors`, `intake`, `academics`, `finance`, `people`, `learning` — render the same `<AdminSectionTabs>` strip above the page heading whenever the role may open at least two doors. `activeTabKey` uses the sidebar's exact deepest-path + query rule (`/admin/leads?followUp=today` lights Follow-ups, not Visitors). Each tab declares its destination page's guard roles, so no tab ever offers a door that would bounce or 404 the current role (e.g. staff never see Call schedules, older Fee invoices, Lecture sheets or Practice tests in a tab bar).
+- **Create where you list (legacy `/admin/academics` hub retired).**
+  - `/admin/batches?new=1` embeds `BatchForm` inline (admin/superadmin; staff get a read-only batch list matching their existing menu visibility, without links into admin-only batch detail pages). A **Create a teacher login** link beside the teacher picker jumps straight to `/admin/accounts?new=1&role=teacher`. `/admin/batches?view=portal-exams` holds `ExamForm` and the legacy `Batch`-exam publication table previously on `/admin/academics`.
+  - `/admin/accounts?new=1[&role=teacher|student|parent]` embeds `PortalAccountForm` inline with role preselect, and All / Teachers / Students / Parents filter tabs filter the paginated account table (`?role=`). `createPortalAccount` / `createBatch` revalidate `/admin/accounts` (and `/admin/classes`) so new teacher logins appear in batch pickers immediately.
+  - `/admin/students?enroll=1` embeds `EnrollmentForm` (link an existing student login + optional parent login to a batch), linked from Students → More.
+  - `/admin/academics` now redirects in the reader's locale to `/admin/classes` (`redirect({href:'/admin/classes',locale})`).
+- **Three teacher lists, clearly separated.** `<TeacherDirectoryNote>` renders above `/admin/accounts`, `/admin/faculty` and `/admin/teacher-cvs`, explaining and cross-linking **Teacher portal logins** (sign-in to `/teacher`), **Public faculty profiles** (website cards, no login) and **Teacher CV bank** (job applications, neither a login nor a public profile). Sidebar labels name them `Portal logins` and `Public faculty profiles` to end the collision with money "accounts" and generic "Teachers".
+- **Class links & legacy list.** `/admin/classes` fixes its misleading breadcrumb to `← Students` (naming its destination) and adds `RowControls` (Archive / Delete) inside each card's More fold. Roll-page breadcrumbs (`/admin/students/classes/[id]`), archived-class edit buttons, routine empty-state "Create class" buttons and Students → More all point to `/admin/classes`. `/admin/students/classes` stays reachable as an **unlinked** legacy URL: it holds the frozen inline `CenterClassEdit` teacher-scope / shift-backfill panel (R5/F-04/F-08) and staff's class-archive access (`getArchiver`), and signposts admins to `/admin/classes`.
+- **Guards.** `npm run test:ux-g:ia` runs `nav-groups.test.ts`, `sidebar-rail.test.ts`, `admin-nav-results.test.ts` (previously failing against `nav-groups`; reconciled) and `admin-section-tabs.test.ts` (also in `test:unit:core`). Styles live at the end of `src/styles/admin/workspace-ux.css` (44px targets, horizontal scroll within the workspace, zero hover lift/transition).

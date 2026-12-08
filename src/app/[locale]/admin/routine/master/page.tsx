@@ -12,6 +12,7 @@ import {dhakaDay} from '@/lib/admin/today';
 import {dayTotals,scanSlots,type RoutineSlot} from '@/lib/routine/conflicts';
 import {RoutineMasterBoard} from '@/components/admin/routine-master';
 import {RoutineAssignments} from '@/components/admin/routine-assignments';
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic='force-dynamic';
 
 /**
@@ -46,7 +47,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;
 
-  if(!chosen)return <>
+  if(!chosen)return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
     <div className="admin-heading"><div>
       <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
       <h1>{t('master.title')}</h1><p className="admin-help">{t('master.sub')}</p>
@@ -55,7 +56,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       <div className="admin-panel-body">
         <strong>{t('master.noClasses')}</strong>
         <p className="admin-help">{t('master.noClassesHelp')}</p>
-        {canWrite&&<Link className="button button-navy" href="/admin/students/classes">{t('master.createClass')}</Link>}
+        {canWrite&&<Link className="button button-navy" href="/admin/classes">{t('master.createClass')}</Link>}
       </div>
     </section>
   </>;
@@ -84,7 +85,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const involved=new Set(own.filter(slot=>slot.teacher).map(slot=>String(slot.teacher))).size;
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
-  return <>
+  return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
     <div className="admin-heading" data-routine-master={chosen.id}>
       <div>
         <span className="section-tag">✦ &nbsp; {t('master.title')}</span>

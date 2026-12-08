@@ -1,1 +1,0 @@
-Admin controls: milestone delete names the milestone and bins it for 30 days with Undo and bin restore, a disabled managed role is refused every admin page and returns when re-enabled, and every move writes an audit row.

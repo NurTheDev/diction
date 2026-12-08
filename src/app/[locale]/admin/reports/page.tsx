@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ type ReportCard = {
 };
 
 export default async function ReportsHub() {
-  await requireArchiverPage();
+  const user = await requireArchiverPage();
   const t = await getTranslations("reports");
 
   const cards: ReportCard[] = [
@@ -56,7 +57,7 @@ export default async function ReportsHub() {
   ];
 
   return (
-    <>
+    <><AdminSectionTabs section="finance" role={user.role} pathname="/admin/reports" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

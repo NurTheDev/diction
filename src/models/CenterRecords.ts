@@ -186,6 +186,10 @@ const studentSchema = new Schema(
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     altPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
+    /* Optional contact/sign-in email, and the portal login issued with the enrolment. Both are
+       additive: students imported or enrolled before portal auto-provisioning have neither. */
+    email: { type: String, default: "", trim: true, lowercase: true, maxlength: 254 },
+    portalAccount: { type: Schema.Types.ObjectId, ref: "User" },
     address: { type: String, default: "", trim: true, maxlength: 500 },
     photo: {
       type: String,
@@ -199,6 +203,7 @@ const studentSchema = new Schema(
       default: "",
       match: /^(?:|\d{4}-\d{2}-\d{2})$/,
     },
+    examShift: { type: String, trim: true, maxlength: 100, default: '' },
     startMonth: { type: ym(), required: true },
     feeHistory: {
       type: [history],
@@ -233,6 +238,7 @@ const studentSchema = new Schema(
 );
 studentSchema.index({ classGroup: 1, status: 1, "name.bn": 1 });
 studentSchema.index({ guardianPhone: 1 });
+studentSchema.index({ portalAccount: 1 }, { sparse: true });
 studentSchema.index({ "name.bn": 1 });
 studentSchema.index({ "name.en": 1 });
 studentSchema.index({ "removal.purgeAt": 1 }, { sparse: true });
@@ -394,6 +400,8 @@ const examSchema = new Schema(
     date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
     classGroups: [ref("CenterClassGroup")],
     subjects: [subject],
+    // Only routine-created exams have a shift. Existing class-wide exams remain unchanged.
+    examShift: { type: String, trim: true, maxlength: 100, default: "" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },
   },
   { timestamps: true },
@@ -487,9 +495,10 @@ const smsBatchSchema = new Schema(
       ],
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    topic: { type: String, trim: true, maxlength: 120, default: "" },
     trigger: {
       type: String,
-      enum: ["manual", "auto_receipt", "auto_due", "auto_result"],
+      enum: ["manual", "auto_receipt", "auto_due", "auto_result", "scheduled"],
       default: "manual",
     },
     templateKey: String,
@@ -554,6 +563,8 @@ const smsLogSchema = new Schema(
 smsLogSchema.index({ student: 1, createdAt: -1 });
 smsLogSchema.index({ batch: 1, status: 1 });
 smsLogSchema.index({ createdAt: 1 });
+// Entered-number batches warn about earlier sends without scanning every historical message.
+smsLogSchema.index({ phone: 1, templateKey: 1, createdAt: -1 });
 // R2: the 24-hour "same template/student/month was already sent" warning reads this index.
 smsLogSchema.index({ templateKey: 1, student: 1, month: 1, createdAt: -1 });
 // R3.9: the same warning for a visitor send, which points at the lead and never at a student. One row

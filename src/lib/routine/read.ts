@@ -375,6 +375,8 @@ export async function jointOptions(weekday:number):Promise<{id:string;label:stri
  * Returns `null` only when the class or the date is not real; a day with nothing written is a sheet
  * full of the master's periods and `stored:false`, which is the honest empty state.
  */
+// A dated master exam is historical only; the new monthly schedule owns all dates after cutover.
+export const plannedDayType=(type:DayType,date:string):DayType=>type==='exam'&&date>='2026-12-06'?'class':type;
 export async function dailySheet(classId:string,shift:string,date:string,language:Language):Promise<DailySheetView|null>{
   const group=await routineClass(classId,language);
   if(!group||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
@@ -385,7 +387,9 @@ export async function dailySheet(classId:string,shift:string,date:string,languag
   ]);
   const masterDay=week.find(day=>day.weekday===weekday);
   const masterPeriods=masterDay?.periods||[];
-  const dayType=masterDay?.dayType||'class';
+  // The weekly exam flag remains in historical master records. It must never create a future
+  // exam notice: the dated monthly routine is the sole source for new exam dates.
+  const dayType=plannedDayType(masterDay?.dayType||'class',date);
   /* A date with no sheet of its own follows the week, and the week may say this weekday is the class's
      day off: then it is a holiday with nothing running. A stored sheet always has the last word. */
   const weekOff=!doc&&dayType==='off';
@@ -532,13 +536,13 @@ export async function printNotice(date:string,language:Language):Promise<DayNoti
   const nameOf=new Map(groups.map(group=>[group.id,group.name]));
   const held=new Set(sheets.map(sheet=>[String(sheet.classGroup),sheet.shift].join('~')));
   /* What the week says this weekday is for each class and shift, so a date's own sheet still carries it. */
-  const typeOf=new Map(masters.map(doc=>[[String(doc.classGroup),doc.shift].join('~'),dayTypeOf(doc.dayType)]));
+  const typeOf=new Map(masters.map(doc=>[[String(doc.classGroup),doc.shift].join('~'),plannedDayType(dayTypeOf(doc.dayType),date)]));
   const notices=new Map<string,NoticeClass>();
   for(const doc of masters){
     const classId=String(doc.classGroup);
     const key=[classId,doc.shift].join('~');
     if(doc.active===false||held.has(key))continue;
-    const dayType=dayTypeOf(doc.dayType);
+    const dayType=plannedDayType(dayTypeOf(doc.dayType),date);
     notices.set(key,{classId,className:nameOf.get(classId)||'',shift:doc.shift,
       status:dayType==='off'?'holiday':'normal',holidayReason:'',dayType,
       examSubjectBn:'',examSubjectEn:'',examMode:'both',notes:'',stored:false,

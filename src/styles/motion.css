@@ -1,0 +1,169 @@
+/* ── UX-F · Motion contract: public marketing vs. private workspaces (imported last) ────────────
+ *
+ * Public routes (`.public-motion-root:not(.private-motion-disabled)`) keep their editorial motion:
+ * route-enter WAAPI, scroll progress, hero loops, card lifts and button bounce — all disabled under
+ * `prefers-reduced-motion: reduce` by the global guard in `public/layout-header.css`.
+ *
+ * Private routes (`.private-motion-disabled`: admin, teacher, student, parent, account & previews)
+ * follow four rules:
+ *   1. No page-enter slide, marketing loops, quick-chat bars or layout-shifting hover/press lifts.
+ *   2. Layout geometry never animates: `.admin-sidebar` width tracks `--admin-rail-w` instantly
+ *      (`transitionDuration === '0s'`), and anchor jumps are instant (`scroll-behavior: auto`).
+ *   3. Functional motion works: spinners, skeleton shimmer, indeterminate bars, chevron rotation,
+ *      popover/dialog entry, and fast (120ms) hover/focus state changes on color/border/shadow.
+ *   4. Reduced motion and print always win: zero running animations or transitions.
+ */
+
+/* ---------- 1. Suppress public decorative loops & layout-shifting lifts on private routes ---------- */
+.private-motion-disabled :is(
+  .hero-orbit,
+  .hero-doodle svg,
+  .hero-float-card,
+  .hero-highlight svg,
+  .subject-marquee-track,
+  .bvd-play-ico::after
+),
+.private-motion-disabled .hero-primary::after {
+  animation: none !important;
+}
+
+.private-motion-disabled .button:is(:hover, :active),
+html:has(.private-motion-disabled) :is(.header, .topbar, .footer) .button:is(:hover, :active),
+html:has(.private-motion-disabled) .footer :is(.dev-credit a, .socials a):hover {
+  transform: none;
+}
+
+.private-motion-disabled :is(.study-entry, .ph-kpi, .ph-notice-link, .portal-card):is(:hover, :active) {
+  transform: none;
+}
+
+html:has(.private-motion-disabled) :is(.header, .nav, .nav-trial svg, .nav-link::after) {
+  transition: none !important;
+}
+
+html:has(.private-motion-disabled) :is(.scroll-progress, .route-loading-indicator) {
+  display: none !important;
+}
+
+/* ---------- 2. Layout geometry stays instant ---------- */
+.admin-sidebar,
+.admin-sidebar.sbx {
+  transition: none;
+}
+
+.private-motion-disabled,
+.private-motion-disabled * {
+  scroll-behavior: auto;
+}
+
+/* ---------- 3. Fast, layout-stable interactive feedback ---------- */
+.private-motion-disabled .button {
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    border-color var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out),
+    filter var(--motion-fast) var(--motion-ease-out);
+}
+
+.private-motion-disabled :is(
+  .study-entry,
+  .admin-mini-button,
+  .admin-button,
+  .pop-anchor,
+  .admin-more > summary,
+  .sl-more > summary,
+  .mtb-q-toggle,
+  .mtb-q-remove
+) {
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    border-color var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out);
+}
+
+/* Keyboard focus must never wait on a transition to become visible. */
+.private-motion-disabled :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  transition-duration: 0s;
+}
+
+/* Floating surfaces that had no entry motion of their own: opacity + ≤4px transform only. */
+@keyframes private-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes private-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.private-motion-disabled :is(
+  .pop-body,
+  .admin-more[open] > .admin-more-body,
+  .admin-help-panel[open] > .admin-help-popover
+) {
+  animation: private-pop-in var(--motion-fast) var(--motion-ease-out);
+}
+
+html:has(.private-motion-disabled) dialog[open]::backdrop {
+  animation: private-backdrop-in var(--motion-base) ease-out;
+}
+
+/* Portal performance bars grow on the compositor (`scaleY`), never by animating layout height. */
+.private-motion-disabled .ph-bar-fill {
+  transform-origin: bottom center;
+  animation: private-bar-grow 420ms var(--motion-ease-out) both;
+}
+
+@keyframes private-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- 4. Reduced motion & print always win ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .private-motion-disabled,
+  .private-motion-disabled *,
+  .private-motion-disabled *::before,
+  .private-motion-disabled *::after,
+  html:has(.private-motion-disabled) dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+  .private-motion-disabled .ph-bar-fill {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .private-motion-disabled,
+  .private-motion-disabled *,
+  .private-motion-disabled *::before,
+  .private-motion-disabled *::after,
+  html:has(.private-motion-disabled) dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+  .private-motion-disabled .ph-bar-fill {
+    transform: none !important;
+  }
+}

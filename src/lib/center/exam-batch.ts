@@ -48,7 +48,7 @@ const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:z.numb
 const markShape=z.object({subject:id,obtained:z.number().int().min(0).nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(8)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(8)})).min(1).max(500)});
-type Ex={_id:mongoose.Types.ObjectId;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string};
+type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string};
 type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean}[];total?:number;grade?:string;percentage?:number;position?:number};
 /** An exam may be asked for one class at a time (the old single-class form) or several at once (R5). */
 export function classIdsOf(input:unknown):string[]{const raw=(input as {classIds?:unknown;classId?:unknown})||{};const list=Array.isArray(raw.classIds)?raw.classIds:raw.classId?[raw.classId]:[];return [...new Set(list.map(x=>String(x).toLowerCase()))]}
@@ -140,6 +140,7 @@ export async function updateCenterExam(input:unknown,actor:string){
       await acquireCenterLocks([`exam:${examId}`],session);
       const exam=await CenterExam.findById(examId).session(session).lean<Ex>();
       if(!exam)throw Error('EXAM_UNAVAILABLE');
+      if(exam.examShift)throw Error('EXAM_UNAVAILABLE'); // Routine shape is changed only with its published syllabus.
       if(exam.status!=='draft')throw Error('EXAM_PUBLISHED');
       const before={name:exam.name.bn,type:exam.type,date:exam.date,classGroups:sortedIds(exam.classGroups),subjects:exam.subjects.map(s=>({id:String(s._id),name:s.name.bn,full:s.fullMarks,pass:s.passMarks})),bands:exam.gradeBands.map(b=>({min:b.min,label:b.label,point:b.point??0}))};
       const results=await CenterExamResult.find({exam:exam._id}).session(session).lean<Row[]>();
@@ -184,7 +185,7 @@ export async function saveCenterExamMarks(input:unknown,actor:string){
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,studentLock(p.studentId)],session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active'}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+      const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
       if(!student)throw Error('STUDENT_UNAVAILABLE');
       const current=await CenterExamResult.findOne({exam:p.examId,student:p.studentId}).session(session).lean<Row>();
       if((current?(current.revision??0):-1)!==p.version)throw Error('STALE_RESULT');
@@ -215,11 +216,14 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
   const rows:BatchRowOutcome[]=[];let saved=0;
   try{
     await session.withTransaction(async()=>{
+      // MongoDB may retry the callback after a transient write conflict. Only the committed attempt
+      // may contribute to the answer; otherwise an aborted pass duplicates refusals and counts.
+      rows.length=0;saved=0;
       const students=[...new Set(p.rows.map(r=>r.studentId.toLowerCase()))];
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,...students.map(studentLock)].sort(),session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active'}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+      const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
       const byId=new Map(roster.map(s=>[String(s._id).toLowerCase(),s]));
       const existing=await CenterExamResult.find({exam:ex._id,student:{$in:students}}).session(session).lean<Row[]>();
       const currentByStudent=new Map(existing.map(row=>[String(row.student).toLowerCase(),row]));

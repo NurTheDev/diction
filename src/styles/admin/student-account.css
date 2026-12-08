@@ -1,0 +1,131 @@
+/* UX-A · One-time student portal credentials card & forced first-login password notice. */
+.cred-card {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1.5px solid color-mix(in srgb, var(--primary, #2e3192) 28%, #e2e8f0);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary, #2e3192) 4%, #ffffff);
+}
+.cred-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cred-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary, #2e3192);
+  color: #fff;
+}
+.cred-head h3 {
+  margin: 0;
+  color: var(--ink, #1a1d3a);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cred-head p {
+  margin: 4px 0 0;
+  color: var(--muted, #4a5072);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.cred-grid {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.cred-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+}
+.cred-row dt {
+  color: var(--muted, #4a5072);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cred-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.cred-value {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: var(--ink, #0f172a);
+  font: 700 0.98rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.cred-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px !important;
+  padding: 4px 10px;
+}
+.cred-note,
+.cred-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.cred-note {
+  color: #865000;
+}
+.cred-rule {
+  color: var(--primary, #2e3192);
+  font-weight: 600;
+}
+.cred-rule svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cred-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.center-account-hint {
+  grid-column: 1 / -1;
+}
+.forced-password-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  border-color: #f0c36d;
+  background: #fffbeb;
+  color: #7c4a03;
+}
+.forced-password-notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.forced-password-notice p {
+  margin: 4px 0 0;
+}
+@media (max-width: 600px) {
+  .cred-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

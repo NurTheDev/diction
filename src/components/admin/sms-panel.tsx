@@ -396,3 +396,17 @@ export function SmsProblemRetry({
     </form>
   );
 }
+
+/** An operator can create a new named template, not just edit the built-in list. */
+export function SmsTemplateCreate(){
+  const ts=useTranslations("sms");
+  const [state,action,pending]=useActionState(saveSmsTemplate,{status:"idle"} as ActionState);
+  return <form action={action} className="smp-tpl smp-tpl-create">
+    <h3>{ts("panel.createTemplate")}</h3>
+    <input name="key" type="hidden" value="new"/>
+    <label className="smp-field"><span>{ts("panel.templateName")}</span><input name="name" maxLength={120} required/></label>
+    <label className="smp-field"><span>{ts("panel.messageBangla")}</span><textarea name="body" maxLength={2000} rows={3} required/></label>
+    <label className="smp-check"><input type="checkbox" name="active" defaultChecked/>{ts("panel.templateActive")}</label>
+    <button className="smp-btn smp-btn-primary" disabled={pending} type="submit">{ts("panel.createTemplate")}</button><Feedback state={state}/>
+  </form>;
+}

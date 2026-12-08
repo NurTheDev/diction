@@ -79,9 +79,10 @@ for(const file of [...new Set(WRITES.map(([path])=>path))]){
 /* The SMS dispatch already turned a spinner; what it lacked was a word that says sending rather than
    repeating how many were counted before the click. */
 const sms=read('src/components/admin/send-sms-dialog.tsx');
-assert.ok(sms.includes("sending?ts('dialog.sending')"),
+/* Source formatting (Prettier vs dense) is not behavior: compare ignoring whitespace and quote style. */
+assert.ok(/sending\s*\?\s*ts\(['"]dialog\.sending['"]\)/.test(sms),
   'the SMS send button says it is sending while it sends');
-assert.ok(sms.includes('sms-spin')&&sms.includes('disabled={!canSend||sending}'),
+assert.ok(sms.includes('sms-spin')&&/disabled=\{\s*!canSend\s*\|\|\s*sending\s*\}/.test(sms),
   'and it is disabled and spinning, as it always was');
 
 // ── 2. A screen being fetched has a shape ────────────────────────────────────────────────────────
@@ -90,24 +91,40 @@ assert.ok(existsSync(LOADING),'one loading boundary sits above every admin addre
 const loading=read(LOADING);
 assert.ok(loading.includes('data-admin-loading')&&loading.includes('aria-busy="true"'),
   'it announces that the screen is busy rather than looking finished');
-for(const part of ['admin-skeleton-head','admin-skeleton-kpis','admin-skeleton-rows'])
+for(const part of ['ldg-head','ldg-kpis','ldg-rows'])
   assert.ok(loading.includes(part),`the skeleton has the ${part} a page of this shape is made of`);
-assert.ok(loading.includes("t('loading')")&&loading.includes("t('loadingHelp')"),
+assert.ok(/t\(['"]loading['"]\)/.test(loading)&&/t\(['"]loadingHelp['"]\)/.test(loading),
   'and it says what is happening, in both of the catalog\'s own sentences');
 
-const css=read('src/app/globals.css');
-assert.ok(css.includes('.admin-spinner')&&css.includes('@keyframes admin-spin'),
+/* Whitespace-insensitive: Prettier formatting of the stylesheet must not flip a layout assertion.
+   globals.css is an @import manifest over src/styles/**: inline local partials in manifest order. */
+const inlineCss=(file:string,seen=new Set<string>()):string=>{
+  if(seen.has(file))return '';
+  seen.add(file);
+  const dir=file.slice(0,file.lastIndexOf('/'));
+  return read(file).replace(/@import\s+["'](\.[^"']+)["'];/g,(_m,rel:string)=>{
+    const parts=(dir?`${dir}/${rel}`:rel).split('/');
+    const norm:string[]=[];
+    for(const part of parts){if(part==='.'||!part)continue;if(part==='..')norm.pop();else norm.push(part)}
+    return inlineCss(norm.join('/'),seen);
+  });
+};
+const rawCss=inlineCss('src/app/globals.css');
+const css=rawCss.replace(/\s+/g,'');
+assert.ok(css.includes('.admin-spinner')&&css.includes('@keyframesadmin-spin'),
   'the spinner is drawn and turned by the stylesheet');
 assert.ok(/prefers-reduced-motion:reduce\)\{\.admin-spinner\{animation:none/.test(css),
   'and it stops for a reader who asked this machine not to move things');
-assert.ok(css.includes('@keyframes admin-skeleton-pulse')&&css.includes('.admin-skeleton span'),
-  'the skeleton breathes while the numbers are fetched');
+assert.ok(css.includes('@keyframesldg-shimmer')&&css.includes('.ldg-sk{')
+  &&/@media\(prefers-reduced-motion:reduce\)\{\.ldg,\.ldg-sk,\.ldg-barspan,\.ldg-spin\{animation:none/.test(css),
+  'the skeleton shimmers while the numbers are fetched, and stops when reduced motion is asked for');
 
 // ── 3. The answer arrives top-right, in the operator's own words ─────────────────────────────────
-const toastRule=css.slice(css.indexOf('.admin-toast{'),css.indexOf('.admin-toast{')+900);
-assert.ok(/top:24px/.test(toastRule)&&!/bottom:24px/.test(toastRule),
+const toastStart=rawCss.search(/\.admin-toast\s*\{/);
+const toastCompact=css.slice(css.indexOf('.admin-toast{'));
+assert.ok(toastStart>=0&&/top:24px/.test(toastCompact.slice(0,900))&&!/bottom:24px/.test(toastCompact.slice(0,900)),
   'the toast is anchored to the top-right corner, not the bottom one');
-const narrowRule=toastRule.slice(toastRule.indexOf('@media(max-width:760px)'));
+const narrowRule=toastCompact.slice(toastCompact.indexOf('@media(max-width:760px)'));
 assert.ok(/top:calc\(12px/.test(narrowRule)&&/bottom:auto/.test(narrowRule),
   'and it stays at the top on a phone, clear of the thumb bar');
 assert.ok(read('src/components/admin/recycle-toast-host.tsx').includes('RECYCLE_TOAST_EVENT'),

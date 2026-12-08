@@ -31,6 +31,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { RowControls } from "./row-controls";
 import { SubmitButton } from "./submit-button";
 import { showRecycleToast } from "./toast-bus";
 
@@ -420,6 +421,15 @@ function ClassCard({
               <Link href={`/admin/students/classes/${card.id}`}>
                 {t("viewHub")}
               </Link>
+              <div className="cm-row-controls" data-class-id={card.id}>
+                <RowControls
+                  kind="classGroup"
+                  id={card.id}
+                  name={card.name}
+                  canDelete={canEdit}
+                  canArchive
+                />
+              </div>
               <span className="cm-help">
                 {batchCount
                   ? t("batchesCount", {

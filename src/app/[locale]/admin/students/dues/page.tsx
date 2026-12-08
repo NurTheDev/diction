@@ -1,17 +1,21 @@
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
 import SmsDialogHost from "@/components/admin/sms-dialog-host";
+import { attr } from "@/components/admin/list-class";
 import { Link } from "@/i18n/navigation";
+import { monthWord } from "@/components/admin/list-dates";
 import { dashboardDigits } from "@/lib/admin/digits";
-import { formatNumber } from "@/lib/admin/format";
+import { formatDigits, formatNumber } from "@/lib/admin/format";
 import { requireAdminPage } from "@/lib/admin/guard";
 import {
   liveClassDues,
   liveClassDueSummary,
   type ClassDueSummaryRow,
+  type DueRow,
 } from "@/lib/center/dues-query";
 import { CenterClassGroup, CenterDueSnapshot } from "@/models/CenterRecords";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +24,16 @@ type Group = {
   name: { bn: string; en: string };
   academicYear: number;
   shift?: string;
+  monthlyFee?: number;
+};
+
+type DuesRowView = {
+  student: DueRow["student"];
+  months: DueRow["months"];
+  total: number;
+  classId: string;
+  classBn: string;
+  classEn: string;
 };
 
 export default async function Dues({
@@ -35,13 +49,16 @@ export default async function Dues({
   const { locale } = await params,
     q = await searchParams,
     bn = locale === "bn",
-    digits = await dashboardDigits(actor.id),
-    groups = await CenterClassGroup.find({ active: true })
-      .select("name academicYear shift")
-      .sort({ academicYear: -1, order: 1 })
-      .limit(200)
-      .lean<Group[]>(),
-    selected = groups.find((g) => String(g._id) === q.class);
+    language = bn ? "bn" : "en",
+    digits = await dashboardDigits(actor.id);
+
+  const groups = await CenterClassGroup.find({ active: true })
+    .select("name academicYear shift monthlyFee order")
+    .sort({ academicYear: -1, order: 1, "name.bn": 1, _id: 1 })
+    .limit(200)
+    .lean<Group[]>();
+  const selected = groups.find((g) => String(g._id) === q.class);
+
   let snapshots: {
     _id: mongoose.Types.ObjectId;
     takenAt: Date;
@@ -61,14 +78,13 @@ export default async function Dues({
       error = true;
     }
 
-  /* Group 3 · the All-Class Due Summary: what the whole centre is owed, one line per class, before the
-     picker that opens one class. It is read once for the page rather than once per class, and a class
-     the engine could not read all the way says so instead of showing a total that is quietly short. */
+  /* Group 3 · the All-Class Due Summary: one line per class, the centre-wide
+     view that stays on screen whatever class the picker names. */
   let summary: {
-      rows: ClassDueSummaryRow[];
-      total: number;
-      asOf: Date;
-    } | null = null,
+    rows: ClassDueSummaryRow[];
+    total: number;
+    asOf: Date;
+  } | null = null,
     summaryFailed = false;
   try {
     summary = await liveClassDueSummary();
@@ -76,7 +92,50 @@ export default async function Dues({
     summaryFailed = true;
   }
 
+  /* The student list: centre-wide (every student who owes, across all classes)
+     when no class is chosen, narrowed to the chosen class otherwise. */
+  let rows: DuesRowView[] = [];
+  if (selected) {
+    try {
+      rows = (data?.rows ?? []).map((r) => ({
+        student: r.student,
+        months: r.months,
+        total: r.total,
+        classId: String(selected._id),
+        classBn: selected.name.bn,
+        classEn: selected.name.en || "",
+      }));
+    } catch {
+      error = true;
+    }
+  } else {
+    for (const g of groups) {
+      try {
+        const d = await liveClassDues(String(g._id));
+        rows.push(
+          ...d.rows.map((r) => ({
+            student: r.student,
+            months: r.months,
+            total: r.total,
+            classId: String(g._id),
+            classBn: g.name.bn,
+            classEn: g.name.en || "",
+          }))
+        );
+      } catch {
+        /* One class the engine cannot read must not blank the whole centre. */
+      }
+    }
+    rows.sort(
+      (a, b) =>
+        b.total - a.total ||
+        (a.student.name.bn || "").localeCompare(b.student.name.bn || "")
+    );
+  }
+
   return (
+    <>
+      <AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/dues" search={q} />
     <div className="dq-page">
       <header className="dq-head">
         <Link href="/admin/students" className="dq-back">
@@ -85,6 +144,25 @@ export default async function Dues({
         <h1 className="dq-title">{t("list.title")}</h1>
         <p className="dq-desc">{t("list.legacyNote")}</p>
       </header>
+
+      {/* Centre-wide total strip: what the whole centre is owed, always visible. */}
+      {summary && (
+        <div className="dq-card dq-centre-strip">
+          <span className="dq-stat">
+            {formatNumber(
+              summary.rows.reduce((s, r) => s + r.owing, 0),
+              digits
+            )}{" "}
+            {t("list.studentsUnit")} · {formatNumber(summary.total, digits)}{" "}
+            {t("list.takaUnit")}
+          </span>
+          {summaryFailed && (
+            <span className="dq-alert" role="alert">
+              {t("summary.failed")}
+            </span>
+          )}
+        </div>
+      )}
 
       <section className="dq-card" data-dues-summary>
         <div className="dq-card-head">
@@ -190,10 +268,6 @@ export default async function Dues({
           <form method="get" className="dq-filter">
             <label className="dq-filter-field">
               <span className="dq-filter-label">{t("list.classLabel")}</span>
-              {/* Group 3: the summary's "open this class" link arrives here with the class
-                  in the address, and a `defaultValue` is a word for the mount only — on a same-route navigation
-                  React keeps the box it already painted and the picker would sit empty above the very list it
-                  names. A key that changes with the address makes the box the page the address describes. */}
               <select
                 name="class"
                 required
@@ -216,135 +290,223 @@ export default async function Dues({
         </div>
       </section>
 
-      {selected && (
-        <section className="dq-card">
-          <div className="dq-card-head">
-            <h2 className="dq-card-title">{t("list.overdueHeading")}</h2>
-            {data && (
-              <div className="dq-tools">
-                <span className="dq-stat">
-                  {formatNumber(data.rows.length, digits)}{" "}
-                  {t("list.studentsUnit")} · {formatNumber(data.total, digits)}{" "}
-                  {t("list.takaUnit")}
-                </span>
-                <a
-                  className="dq-btn dq-btn-ghost"
-                  href={`/api/admin/center/dues-export?class=${selected._id}`}>
-                  {t("list.downloadCsv")}
-                </a>
-                {data.rows.length > 0 && (
-                  <SmsDialogHost
-                    request={{
-                      source: "dues",
-                      classGroup: String(selected._id),
-                    }}
-                    title={ts("titles.dues")}
-                    label={ts("labels.reminder")}
-                    defaultTemplateKey="due_reminder"
-                  />
-                )}
-              </div>
-            )}
-          </div>
-          {error ? (
-            <div className="dq-card-body">
-              <p className="dq-alert" role="alert">
-                {t("list.partialNote")}
-              </p>
+      <section className="dq-card">
+        <div className="dq-card-head">
+          <h2 className="dq-card-title">
+            {selected
+              ? `${(bn ? selected.name.bn : selected.name.en) || selected.name.bn} — ${t(
+                  "list.overdueHeading"
+                )}`
+              : t("list.centreWide")}
+          </h2>
+          {selected && data && (
+            <div className="dq-tools">
+              <span className="dq-stat">
+                {formatNumber(data.rows.length, digits)}{" "}
+                {t("list.studentsUnit")} · {formatNumber(data.total, digits)}{" "}
+                {t("list.takaUnit")}
+              </span>
+              <a
+                className="dq-btn dq-btn-ghost"
+                href={`/api/admin/center/dues-export?class=${selected._id}`}>
+                {t("list.downloadCsv")}
+              </a>
+              {data.rows.length > 0 && (
+                <SmsDialogHost
+                  request={{
+                    source: "dues",
+                    classGroup: String(selected._id),
+                  }}
+                  title={ts("titles.dues")}
+                  label={ts("labels.reminder")}
+                  defaultTemplateKey="due_reminder"
+                />
+              )}
             </div>
-          ) : (
-            data && (
-              <>
-                <div className="dq-table-wrap">
-                  <table className="dq-table">
-                    <thead>
-                      <tr>
-                        <th>{t("list.studentColumn")}</th>
-                        <th>{t("list.monthsColumn")}</th>
-                        <th className="dq-num">{t("list.totalColumn")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.rows.map((r) => (
-                        <tr key={String(r.student._id)}>
-                          <td className="dq-name">
+          )}
+        </div>
+        {error ? (
+          <div className="dq-card-body">
+            <p className="dq-alert" role="alert">
+              {t("list.partialNote")}
+            </p>
+          </div>
+        ) : (
+          <>
+            {rows.length > 0 ? (
+              <div className="dq-table-wrap">
+                <table
+                  className="admin-table list-table student-table"
+                  data-dues-table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("list.studentColumn")}</th>
+                      <th scope="col">{t("list.phone")}</th>
+                      <th scope="col" className="dq-num">
+                        {t("list.totalColumn")}
+                      </th>
+                      <th scope="col">{t("list.status")}</th>
+                      <th scope="col">{t("list.actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const guardian = r.student.guardianPhone || "";
+                      const destination =
+                        guardian
+                          ? {
+                              tel: `tel:${formatDigits(guardian, "en")}`,
+                              whatsapp: `https://wa.me/${formatDigits(
+                                guardian,
+                                "en"
+                              )}`,
+                            }
+                          : null;
+                      const name = bn
+                        ? r.student.name.bn
+                        : r.student.name.en || r.student.name.bn;
+                      const className = bn ? r.classBn : r.classEn || r.classBn;
+                      const statusChip =
+                        r.student.status === "on_hold"
+                          ? t("list.hold")
+                          : t("list.active");
+                      const statusTone =
+                        r.student.status === "on_hold" ? "held" : "ok";
+                      const monthsTitle = r.months
+                        .map((m) =>
+                          monthWord(m.year, m.month, digits, language)
+                        )
+                        .join(" · ");
+                      return (
+                        <tr
+                          key={String(r.student._id)}
+                          data-dues-row={String(r.student._id)}
+                          className="student-row">
+                          <td className="list-who" data-label={t("list.studentColumn")}>
                             <Link
                               href={`/admin/students/${r.student._id}`}
                               className="dq-link">
-                              {(bn ? r.student.name.bn : r.student.name.en) ||
-                                r.student.name.bn}
+                              <strong title={name}>{name}</strong>
                             </Link>
-                            <span className="dq-sub">
-                              {r.student.studentId}
+                            <span className="list-sub">
+                              {className}{" · "}
+                              {formatDigits(r.student.studentId, digits)}
                             </span>
                           </td>
-                          <td data-label={t("list.monthsColumn")}>
-                            <span className="dq-months">
-                              {r.months.map((m) => (
+                          <td className="list-call" data-label={t("list.phone")}>
+                            {destination ? (
+                              <span className="list-phone">
                                 <span
-                                  key={`${m.year}-${m.month}`}
-                                  className="dq-month">
-                                  {formatNumber(m.month, digits)}/
-                                  {formatNumber(m.year, digits)}:{" "}
-                                  {formatNumber(m.due, digits)}
+                                  className="list-number"
+                                  {...attr("data-dues-phone")}>
+                                  {formatDigits(guardian, digits)}
                                 </span>
-                              ))}
+                                <a
+                                  className="admin-mini-button list-dial"
+                                  href={destination.tel}
+                                  {...attr("data-dues-call")}>
+                                  {t("list.call")}
+                                </a>
+                                <a
+                                  className="admin-mini-button list-dial"
+                                  href={destination.whatsapp}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  {...attr("data-dues-wa")}>
+                                  {t("list.whatsapp")}
+                                </a>
+                              </span>
+                            ) : (
+                              <span className="admin-help">
+                                {t("list.noPhone")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="list-dues dq-num" data-label={t("list.totalColumn")}>
+                            <span
+                              className={`list-chip ${
+                                r.total > 0 ? "due" : "paid"
+                              }`}
+                              title={monthsTitle}
+                              {...attr("data-dues-total", String(r.total))}>
+                              {formatNumber(r.total, digits)}
+                              {` × ${r.months.length} ${t("list.months")}`}
                             </span>
                           </td>
-                          <td
-                            className="dq-num dq-due"
-                            data-label={t("list.totalColumn")}>
-                            {formatNumber(r.total, digits)}
+                          <td className="list-status" data-label={t("list.status")}>
+                            <span
+                              className={`list-chip ${statusTone}`}
+                              {...attr("data-dues-status", r.student.status)}>
+                              {statusChip}
+                            </span>
+                          </td>
+                          <td className="list-act" data-label={t("list.actions")}>
+                            <Link
+                              href={`/admin/students/${r.student._id}`}
+                              className="admin-mini-button"
+                              {...attr("data-dues-open")}>
+                              {t("list.open")}
+                            </Link>
+                            <Link
+                              href={`/admin/students/${r.student._id}?edit=1`}
+                              className="admin-mini-button"
+                              {...attr("data-dues-edit")}>
+                              {t("list.edit")}
+                            </Link>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!data.rows.length && (
-                  <div className="dq-card-body">
-                    <p className="dq-empty">{t("list.none")}</p>
-                  </div>
-                )}
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="dq-card-body">
+                <p className="dq-empty">{t("list.none")}</p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
-                <div className="dq-card-body dq-snap-zone">
-                  <div className="dq-snapform">
-                    <DueSnapshotForm
-                      classId={String(selected._id)}
-                      enabled={
-                        process.env.CENTER_DUE_SNAPSHOT_WRITE_ENABLED === "true"
-                      }
-                    />
-                  </div>
-                  <h3 className="dq-subtitle">{t("list.snapshotsHeading")}</h3>
-                  {snapshots.length > 0 && (
-                    <ul className="dq-snaps">
-                      {snapshots.map((s) => (
-                        <li key={String(s._id)} className="dq-snap">
-                          <Link
-                            href={`/admin/students/dues/snapshot/${s._id}`}
-                            className="dq-link">
-                            {new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", {
-                              timeZone: "Asia/Dhaka",
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            }).format(s.takenAt)}
-                          </Link>
-                          <span className="dq-snap-meta">
-                            {formatNumber(s.rows.length, digits)}{" "}
-                            {t("list.studentsUnit")}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="dq-help">{t("list.timezoneNote")}</p>
-                </div>
-              </>
-            )
-          )}
+      {selected && (
+        <section className="dq-card">
+          <div className="dq-card-body dq-snap-zone">
+            <div className="dq-snapform">
+              <DueSnapshotForm
+                classId={String(selected._id)}
+                enabled={
+                  process.env.CENTER_DUE_SNAPSHOT_WRITE_ENABLED === "true"
+                }
+              />
+            </div>
+            <h3 className="dq-subtitle">{t("list.snapshotsHeading")}</h3>
+            {snapshots.length > 0 && (
+              <ul className="dq-snaps">
+                {snapshots.map((s) => (
+                  <li key={String(s._id)} className="dq-snap">
+                    <Link
+                      href={`/admin/students/dues/snapshot/${s._id}`}
+                      className="dq-link">
+                      {new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", {
+                        timeZone: "Asia/Dhaka",
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(s.takenAt)}
+                    </Link>
+                    <span className="dq-snap-meta">
+                      {formatNumber(s.rows.length, digits)}{" "}
+                      {t("list.studentsUnit")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="dq-help">{t("list.timezoneNote")}</p>
+          </div>
         </section>
       )}
     </div>
+    </>
   );
 }

@@ -3,7 +3,7 @@
  * the wording in docs/SPEC.md, and that variable substitution never silently invents a value.
  */
 import assert from 'node:assert/strict';
-import {SMS_TEMPLATE_DEFAULTS,SMS_VARIABLES,classTemplateFits,defaultTemplate,smsTemplateName,hasUnknownChip,isSmsTemplateKey,renderSmsTemplate,templateVariablesOf} from '../src/lib/center/sms-templates';
+import {SMS_TEMPLATE_DEFAULTS,SMS_VARIABLES,classTemplateFits,numberTemplateFits,defaultTemplate,smsTemplateName,hasUnknownChip,isSmsTemplateKey,renderSmsTemplate,templateVariablesOf} from '../src/lib/center/sms-templates';
 
 function run(){
   // 1. The exact bodies the owner's spec lists. A wording drift here changes what families read.
@@ -68,3 +68,6 @@ assert.equal(smsTemplateName({notice:'Notice'},'My own name'),'My own name');
 assert.deepEqual(SMS_TEMPLATE_DEFAULTS.filter(t=>classTemplateFits(t.variables)).map(t=>t.key).sort(),
   ['custom','notice','teacher_opening','visitor_thanks'].sort(),'fee and result templates are not offered to a whole class');
 assert.equal(classTemplateFits(['month','due_amount']),false);
+assert.equal(numberTemplateFits('Hi {subject}, call {institute_phone}'),true);
+assert.equal(numberTemplateFits('Hi {student_name}'),false);
+assert.equal(numberTemplateFits('Hi {invented_chip}'),false);

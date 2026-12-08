@@ -1,0 +1,69 @@
+# Focused, disposable acceptance for the shift-scoped monthly exam routine.
+name: monthly-exam-routine
+on:
+  push:
+    branches:
+      - arena/850663b4-diction
+    paths:
+      - '.github/workflows/exam-routine.yml'
+      - 'src/**'
+      - 'tests/exam-routine*'
+      - 'tests/routine-day-type.integration.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: monthly-exam-mongod-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: monthly-exam-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:exam:routine && npm run test:i18n
+      - name: Build production server
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Run historical routine and marks database checks
+        env:
+          CENTER_DATA_MODE: test
+        run: |
+          set +e
+          (npm run test:r9:daytype && npm run test:exam:db) > /tmp/exam-db.log 2>&1
+          result=$?
+          cat /tmp/exam-db.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(tail -n 45 /tmp/exam-db.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Exam database failure::$detail"
+          fi
+          exit "$result"
+      - name: Verify class-shift notices with real sessions and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npm run test:exam:routine:browser > /tmp/exam-routine-browser.log 2>&1
+          result=$?
+          cat /tmp/exam-routine-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(tail -n 45 /tmp/exam-routine-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Exam routine browser failure::$detail"
+          fi
+          exit "$result"

@@ -1,0 +1,1266 @@
+/* ==========================================================================
+   Merged from src/grading-scale.css
+   Grading scale (gs-*), scale form (gsf-*), exam forms (exf-*)
+   ========================================================================== */
+/* ==========================================================
+   Grading scale + exam forms
+   Prefixes:  gs-  = grading scale page
+              gsf- = grading scale form
+              exf- = exam shape form, publish box, publish dialog
+   Used by: admin/grading-scale/page.tsx, center-exam-forms.tsx
+   Every class is unique to this file, nothing leaks.
+   ========================================================== */
+
+.gs,
+.gsf,
+.exf {
+  --gs-primary: var(--primary, #2e3192);
+  --gs-danger: var(--action, #d91a21);
+  --gs-success: var(--success, #007a3d);
+  --gs-info: var(--info, #0090c8);
+  --gs-ink: var(--ink, #1a1d3a);
+  --gs-muted: var(--muted, #5b6180);
+  --gs-border: var(--border, #e3e6f2);
+  --gs-bg: var(--background, #f7f8fc);
+  --gs-surface: var(--surface, #fff);
+  --gs-shadow: 0 1px 2px rgba(26, 29, 58, 0.04);
+  color: var(--gs-ink);
+}
+
+/* ==========================================================
+   GRADING SCALE PAGE
+   ========================================================== */
+
+.gs {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.gs-head {
+  padding: 20px 24px;
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  background: var(--gs-surface);
+  box-shadow: var(--gs-shadow);
+}
+
+.gs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gs-primary) 8%, #fff);
+  color: var(--gs-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.gs-back:hover {
+  background: color-mix(in srgb, var(--gs-primary) 15%, #fff);
+}
+
+.gs-back:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.gs-head h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.gs-head p {
+  margin: 6px 0 0;
+  color: var(--gs-muted);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+.gs-panel {
+  min-width: 0;
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  background: var(--gs-surface);
+  box-shadow: var(--gs-shadow);
+  overflow: hidden;
+}
+
+.gs-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--gs-border);
+}
+
+.gs-panel-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.gs-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gs-primary) 10%, #fff);
+  color: var(--gs-primary);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.gs-panel-body {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+}
+
+.gs-help {
+  margin: 0;
+  color: var(--gs-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.gs-scroll {
+  overflow-x: auto;
+}
+
+.gs-panel-body .gs-scroll {
+  border: 1px solid var(--gs-border);
+  border-radius: 12px;
+}
+
+.gs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.gs-table th {
+  padding: 13px 18px;
+  background: #eef0fa;
+  color: var(--gs-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.gs-table td {
+  padding: 14px 18px;
+  border-top: 1px solid var(--gs-border);
+  vertical-align: middle;
+}
+
+.gs-table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.gs-table tbody tr:hover {
+  background: #fafbff;
+}
+
+.gs-name {
+  font-weight: 800;
+}
+
+.gs-grade {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gs-primary) 10%, #fff);
+  color: var(--gs-primary);
+  font-weight: 800;
+}
+
+.gs-num {
+  font-weight: 700;
+}
+
+.gs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.gs-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.gs-badge-on {
+  background: color-mix(in srgb, var(--gs-success) 11%, #fff);
+  color: var(--gs-success);
+}
+
+.gs-badge-off {
+  background: #eef0f6;
+  color: var(--gs-muted);
+}
+
+.gs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 1px solid var(--gs-border);
+  border-radius: 999px;
+  background: var(--gs-bg);
+  color: var(--gs-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.gs-chip b {
+  color: var(--gs-primary);
+  font-weight: 800;
+}
+
+.gs-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 999px;
+  background: var(--gs-surface);
+  color: var(--gs-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.gs-mini:hover {
+  border-color: var(--gs-primary);
+  background: color-mix(in srgb, var(--gs-primary) 6%, #fff);
+}
+
+.gs-mini:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.gs-empty {
+  margin: 18px;
+  padding: 36px 20px;
+  border: 2px dashed var(--gs-border);
+  border-radius: 14px;
+  background: var(--gs-bg);
+  color: var(--gs-muted);
+  font-size: 0.97rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ==========================================================
+   GRADING SCALE FORM
+   ========================================================== */
+
+.gsf {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+.gsf-field {
+  display: grid;
+  gap: 6px;
+  max-width: 460px;
+}
+
+.gsf-label {
+  color: var(--gs-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gsf-field:has(:required) > .gsf-label::after {
+  content: " *";
+  color: var(--gs-danger);
+}
+
+.gsf-input,
+.gsf-cell {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 12px;
+  background-color: var(--gs-bg);
+  color: var(--gs-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.gsf-cell {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background-color: var(--gs-surface);
+  text-align: center;
+}
+
+.gsf-input:hover,
+.gsf-cell:hover {
+  border-color: color-mix(in srgb, var(--gs-primary) 45%, var(--gs-border));
+}
+
+.gsf-input:focus,
+.gsf-cell:focus {
+  outline: none;
+  border-color: var(--gs-primary);
+  background-color: var(--gs-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gs-primary) 14%, transparent);
+}
+
+/* ranges editor */
+.gsf-box {
+  border: 1px solid var(--gs-border);
+  border-radius: 14px;
+  background: var(--gs-surface);
+  overflow-x: auto;
+}
+
+.gsf-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+}
+
+.gsf-table caption {
+  padding: 14px 16px 6px;
+  color: var(--gs-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+.gsf-table th {
+  padding: 10px 8px;
+  background: #eef0fa;
+  color: var(--gs-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.gsf-table td {
+  padding: 7px 8px;
+  border-top: 1px solid var(--gs-border);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.gsf-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.gsf-table td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.gsf-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gsf-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px dashed color-mix(in srgb, var(--gs-primary) 35%, var(--gs-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gs-primary) 3%, #fff);
+  color: var(--gs-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.gsf-add::before {
+  content: "+";
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gsf-add:hover:not(:disabled) {
+  border-color: var(--gs-primary);
+  background: color-mix(in srgb, var(--gs-primary) 8%, #fff);
+}
+
+.gsf-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gsf-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1.5px solid color-mix(in srgb, var(--gs-danger) 30%, var(--gs-border));
+  border-radius: 999px;
+  background: #fff;
+  color: var(--gs-danger);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.gsf-remove:hover {
+  background: var(--gs-danger);
+  color: #fff;
+}
+
+/* active switch */
+.gsf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 12px;
+  background: var(--gs-bg);
+  font-size: 0.93rem;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.gsf-toggle input {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: #c9cde0;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.gsf-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.gsf-toggle input:checked {
+  background: var(--gs-success);
+}
+
+.gsf-toggle input:checked::after {
+  transform: translateX(18px);
+}
+
+.gsf-toggle:has(input:checked) {
+  border-color: color-mix(in srgb, var(--gs-success) 45%, var(--gs-border));
+  background: color-mix(in srgb, var(--gs-success) 7%, #fff);
+}
+
+.gsf-toggle:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 30%, transparent);
+  outline-offset: 2px;
+}
+
+.gsf-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 15px;
+  border: 1px solid color-mix(in srgb, var(--gs-info) 28%, var(--gs-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gs-info) 6%, #fff);
+  color: var(--gs-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.gsf-help::before {
+  content: "i";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--gs-info);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+}
+
+.gsf-help-plain {
+  color: var(--gs-muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.gsf-help-plain::before {
+  display: none;
+}
+
+/* ==========================================================
+   SHARED: save bars, buttons, messages
+   (SubmitButton is styled by element selector)
+   ========================================================== */
+
+.gsf-actions,
+.exf-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gs-surface) 94%, transparent);
+  box-shadow: 0 10px 28px rgba(26, 29, 58, 0.12);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.gsf-actions > *,
+.exf-actions > * {
+  margin: 0;
+}
+
+.gsf-actions button:not([type="button"]),
+.exf-actions button:not([type="button"]),
+.exf-dialog-actions button:not([type="button"]),
+.exf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gs-primary, #2e3192);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 6px 16px
+    color-mix(in srgb, var(--gs-primary, #2e3192) 28%, transparent);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.gsf-actions button:not([type="button"]):hover:not(:disabled),
+.exf-actions button:not([type="button"]):hover:not(:disabled),
+.exf-dialog-actions button:not([type="button"]):hover:not(:disabled),
+.exf-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px
+    color-mix(in srgb, var(--gs-primary, #2e3192) 34%, transparent);
+}
+
+.gsf-actions button:not([type="button"]):focus-visible,
+.exf-actions button:not([type="button"]):focus-visible,
+.exf-dialog-actions button:not([type="button"]):focus-visible,
+.exf-btn:focus-visible {
+  outline: 3px solid
+    color-mix(in srgb, var(--gs-primary, #2e3192) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.gsf-actions button:not([type="button"]):disabled,
+.exf-actions button:not([type="button"]):disabled,
+.exf-dialog-actions button:not([type="button"]):disabled,
+.exf-btn:disabled {
+  background: #c9cde0;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* result messages (standalone: ExamError is exported and used elsewhere) */
+.exf-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.exf-msg::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.exf-msg-ok {
+  background: color-mix(in srgb, var(--success, #007a3d) 10%, #fff);
+  color: var(--success, #007a3d);
+}
+
+.exf-msg-ok::before {
+  content: "✓";
+  background: var(--success, #007a3d);
+}
+
+.exf-msg-err {
+  background: color-mix(in srgb, var(--action, #d91a21) 8%, #fff);
+  color: var(--action, #d91a21);
+}
+
+.exf-msg-err::before {
+  content: "!";
+  background: var(--action, #d91a21);
+}
+
+/* ==========================================================
+   EXAM SHAPE FORM
+   ========================================================== */
+
+.exf {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+.exf-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 22px;
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  background: var(--gs-surface);
+  box-shadow: var(--gs-shadow);
+}
+
+.exf-legend {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gs-primary) 10%, #fff);
+  color: var(--gs-primary);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.exf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.exf-grid3 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.exf-span2 {
+  grid-column: 1 / -1;
+}
+
+.exf-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.exf-label {
+  color: var(--gs-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.exf-field:has(:required) > .exf-label::after {
+  content: " *";
+  color: var(--gs-danger);
+}
+
+.exf-field input:not([type="hidden"]):not([type="checkbox"]),
+.exf-field select,
+.exf-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 12px;
+  background-color: var(--gs-bg);
+  color: var(--gs-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.exf-field select {
+  padding-right: 36px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%235b6180' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+}
+
+.exf-field textarea {
+  min-height: 150px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.exf-field input:hover,
+.exf-field select:hover,
+.exf-field textarea:hover {
+  border-color: color-mix(in srgb, var(--gs-primary) 45%, var(--gs-border));
+}
+
+.exf-field input:focus,
+.exf-field select:focus,
+.exf-field textarea:focus {
+  outline: none;
+  border-color: var(--gs-primary);
+  background-color: var(--gs-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gs-primary) 14%, transparent);
+}
+
+.exf-field input[readonly] {
+  border-style: dashed;
+  background-color: #eef0f6;
+  color: var(--gs-primary);
+  font-weight: 800;
+}
+
+/* date picker (BanglaDate) renders selects side by side */
+.exf-field > div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.exf-field > div select {
+  flex: 1 1 0;
+}
+
+.exf-help {
+  margin: 0;
+  color: var(--gs-muted);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.exf-note {
+  margin: 0;
+  color: var(--gs-muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+/* class chips */
+.exf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 999px;
+  background: var(--gs-bg);
+  color: var(--gs-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.exf-chip input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--gs-primary);
+  cursor: pointer;
+}
+
+.exf-chip:hover {
+  border-color: var(--gs-primary);
+}
+
+.exf-chip:has(input:checked) {
+  border-color: var(--gs-primary);
+  background: color-mix(in srgb, var(--gs-primary) 9%, #fff);
+  color: var(--gs-primary);
+}
+
+.exf-chip:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 30%, transparent);
+  outline-offset: 2px;
+}
+
+/* subjects */
+.exf-subject {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--gs-border);
+  border-left: 4px solid var(--gs-primary);
+  border-radius: 14px;
+  background: var(--gs-bg);
+}
+
+.exf-parts {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--gs-border);
+}
+
+.exf-part {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px 12px;
+  border: 1px solid var(--gs-border);
+  border-radius: 12px;
+  background: var(--gs-surface);
+}
+
+.exf-part .exf-field input {
+  min-height: 42px;
+}
+
+.exf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.exf-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 999px;
+  background: var(--gs-surface);
+  color: var(--gs-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.exf-mini:hover:not(:disabled) {
+  border-color: var(--gs-primary);
+  background: color-mix(in srgb, var(--gs-primary) 7%, #fff);
+}
+
+.exf-mini:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.exf-mini:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.exf-mini-add::before {
+  content: "+";
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.exf-mini-danger {
+  border-color: color-mix(in srgb, var(--gs-danger) 30%, var(--gs-border));
+  color: var(--gs-danger);
+}
+
+.exf-mini-danger:hover:not(:disabled) {
+  border-color: var(--gs-danger);
+  background: color-mix(in srgb, var(--gs-danger) 8%, #fff);
+}
+
+/* grading preview */
+.exf-scroll {
+  border: 1px solid var(--gs-border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.exf-table {
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.exf-table caption {
+  padding: 12px 14px 6px;
+  color: var(--gs-ink);
+  font-weight: 800;
+  text-align: left;
+}
+
+.exf-table th {
+  padding: 10px 14px;
+  background: #eef0fa;
+  color: var(--gs-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+.exf-table td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--gs-border);
+  font-weight: 600;
+}
+
+.exf-table td:first-child {
+  color: var(--gs-primary);
+  font-weight: 800;
+}
+
+/* confirm card */
+.exf-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: 12px;
+  background: var(--gs-surface);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.55;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.exf-confirm input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--gs-primary);
+  cursor: pointer;
+}
+
+.exf-confirm:hover {
+  border-color: var(--gs-primary);
+}
+
+.exf-confirm:has(input:checked) {
+  border-color: var(--gs-primary);
+  background: color-mix(in srgb, var(--gs-primary) 6%, #fff);
+}
+
+.exf-confirm:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--gs-primary) 30%, transparent);
+  outline-offset: 2px;
+}
+
+/* publish box + dialog */
+.exf-publish {
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  background: var(--gs-surface);
+  box-shadow: var(--gs-shadow);
+}
+
+.exf-publish .exf-actions {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.exf-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink, #1a1d3a);
+  box-shadow: 0 24px 60px rgba(26, 29, 58, 0.3);
+  overflow: auto;
+}
+
+.exf-dialog::backdrop {
+  background: rgba(26, 29, 58, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.exf-dialog[open] {
+  display: block;
+  animation: exf-pop 0.18s ease-out;
+}
+
+@keyframes exf-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.exf-dialog-form {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 24px;
+}
+
+.exf-dialog-form h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.exf-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.exf-dialog-actions > * {
+  margin: 0;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 720px) {
+  .gs-head {
+    padding: 16px;
+  }
+
+  .gs-panel-head,
+  .gs-panel-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .exf-card {
+    padding: 16px;
+  }
+
+  .exf-grid,
+  .exf-grid3 {
+    grid-template-columns: 1fr;
+  }
+
+  .exf-part {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .exf-part > button {
+    grid-column: 1 / -1;
+  }
+
+  .gsf-field {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .gsf-actions,
+  .exf-actions {
+    bottom: 8px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gsf-actions button:not([type="button"]),
+  .exf-actions button:not([type="button"]) {
+    width: 100%;
+  }
+
+  .exf-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .exf-dialog-actions > *,
+  .exf-dialog-actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-back,
+  .gs-mini,
+  .gs-table tbody tr,
+  .gsf-input,
+  .gsf-cell,
+  .gsf-add,
+  .gsf-remove,
+  .gsf-toggle,
+  .gsf-toggle input,
+  .gsf-toggle input::after,
+  .exf-field input,
+  .exf-field select,
+  .exf-field textarea,
+  .exf-chip,
+  .exf-mini,
+  .exf-confirm,
+  .exf-btn,
+  .gsf-actions button,
+  .exf-actions button {
+    transition: none;
+  }
+
+  .exf-dialog[open] {
+    animation: none;
+  }
+}
+

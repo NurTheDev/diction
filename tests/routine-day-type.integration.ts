@@ -100,9 +100,13 @@ async function run(){
 
     /* ── weekly exam day, on a weekday nobody had written ───────────────────────────────────────── */
     assert.equal((await day(SATURDAY)).id,null,'Saturday has no document yet');
-    assert.equal((await type(SATURDAY,'exam')).status,'ok');
+    assert.equal((await type(SATURDAY,'exam')).status,'invalid','future weekly exam planning is retired');
+    // Seed a legacy exam day directly: its historical documents remain readable.
+    await MasterRoutine.create({classGroup:group._id,shift:SHIFT,weekday:SATURDAY,dayType:'exam',periods:[]});
     const exam=await day(SATURDAY);
     assert.deepEqual([exam.dayType,exam.periods.length,exam.id!==null],['exam',0,true],'an empty weekday can carry a type');
+    assert.equal((await dailySheet(classId,SHIFT,'2027-01-02','bn'))!.dayType,'class','the old weekly flag must not plan a new exam');
+    assert.equal((await printNotice('2027-01-02','bn'))!.classes.find(entry=>entry.classId===classId)!.dayType,'class');
     const examSheet=(await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!;
     assert.deepEqual([examSheet.dayType,examSheet.status],['exam','normal'],'an exam day is still a day that runs');
     const examNotice=(await printNotice(SATURDAY_DATE,'bn'))!.classes.find(entry=>entry.classId===classId)!;
@@ -132,8 +136,8 @@ async function run(){
 
     /* ── re-saving the same type writes nothing, and a day from before the field reads as taught ── */
     const before=await history(SATURDAY);
-    assert.equal((await type(SATURDAY,'exam')).status,'ok');
-    assert.equal(await history(SATURDAY),before,'choosing what is already chosen leaves no line in the history');
+    assert.equal((await type(SATURDAY,'exam')).status,'invalid');
+    assert.equal(await history(SATURDAY),before,'retired control does not rewrite history');
     await MasterRoutine.collection.updateOne({classGroup:group._id,shift:SHIFT,weekday:FRIDAY},{$unset:{dayType:1}});
     assert.equal((await day(FRIDAY)).dayType,'class','a day written before the field existed is a teaching day');
     assert.equal((await centreSlots(FRIDAY)).length,1,'and it still counts in the clash check');

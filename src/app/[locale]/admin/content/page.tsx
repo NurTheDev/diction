@@ -1,3 +1,4 @@
+import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import {
   BulkDeleteBar,
   BulkSelectAll,

@@ -1,0 +1,1145 @@
+/* ── R9 · the class routine: the week, the day, and the drawer that edits either ──────────────────
+   Two screens share one visual grammar. The week is seven day cards laid out in a grid that collapses
+   to a single column on a phone, and each card lists its periods as rows — time on the left, subject and
+   teacher next, and the buttons that change them on the right, always visible. That last part is the
+   point of the screen: an Edit button that only appears inside a collapsed menu is an Edit button nobody
+   finds, so the row carries a real button and keeps the rarely-used things (delete, restore, the day's own
+   shift) in the ⋯ menu beside it.
+   The drawer is a `<dialog>` that slides in from the right on a wide screen and becomes a full-screen
+   touch sheet under 761px, with tall selects and 17px type under 361px, because the operator writing a
+   substitution is holding a phone. Times are two selects (hour, minute) that fold into one hidden
+   `HH:MM` field — never a native time input, which on a Bangladeshi phone reads as a broken mm/dd box.
+   A clash is amber and a delete is red, and neither is allowed to look like a refusal: the warning banner
+   keeps its "Save anyway" beside the ordinary Save, in the same row, the same size. */
+.routine-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.routine-day {
+  border: 1px solid #d9deee;
+  border-radius: 10px;
+  background: #fff;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.routine-day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.routine-day-title {
+  margin: 0;
+  font-size: 18px;
+  color: #1a1d3a;
+}
+.routine-day-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.routine-day-off {
+  background: #f1f3fb;
+  color: #4a5072;
+}
+.routine-periods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.routine-period {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid #e6e9f4;
+  border-left: 4px solid #2e3192;
+  border-radius: 9px;
+  background: #fafbfe;
+  min-width: 0;
+}
+.routine-period-when {
+  font-weight: 700;
+  color: #1a1d3a;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.routine-period-what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.routine-period-what strong {
+  color: #1a1d3a;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.routine-period-what span {
+  font-size: 14px;
+  color: #4a5072;
+  overflow-wrap: anywhere;
+}
+.routine-period-actions {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+.routine-add {
+  justify-self: start;
+}
+.routine-badges {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.routine-badge-past {
+  background: #eef0f9;
+  color: #4a5072;
+}
+.routine-badge-sent {
+  background: #fff3dd;
+  color: #865000;
+}
+.routine-badge-holiday {
+  background: #e5f6eb;
+  color: #006b34;
+  display: block;
+  padding: 10px 14px;
+}
+.routine-badge-adjusted {
+  background: #fff3dd;
+  color: #865000;
+  display: block;
+  padding: 10px 14px;
+}
+.routine-badge-source {
+  background: #e6f6fc;
+  color: #0079a3;
+}
+.routine-status {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  border: 1px solid #d9deee;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.routine-status legend {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1d3a;
+  padding: 0 6px;
+}
+.routine-status .admin-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #1a1d3a;
+  min-height: 44px;
+}
+.routine-status input {
+  width: 22px;
+  height: 22px;
+  accent-color: #2e3192;
+}
+.routine-sheet-periods {
+  border-top: 1px solid #eef0f7;
+  padding-top: 12px;
+}
+.routine-sheet-foot {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid #eef0f7;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.routine-reset {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.routine-quick-days {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.routine-form {
+  max-width: none;
+}
+.routine-form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.routine-save-anyway {
+  background: #dfa100;
+  color: #1a1d3a;
+  border: 2px solid #b57e00;
+  min-height: 44px;
+}
+.routine-save-anyway:hover {
+  background: #eab308;
+}
+.routine-time-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.routine-time {
+  display: grid;
+  gap: 4px;
+}
+.routine-time-parts {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.routine-time-parts select {
+  min-height: 44px;
+  min-width: 88px;
+  flex: 1 1 88px;
+}
+.routine-time-parts span {
+  font-size: 14px;
+  color: #4a5072;
+}
+.routine-warn {
+  border: 1px solid #f0d488;
+  border-left: 5px solid #dfa100;
+  background: #fffbf2;
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+.routine-warn strong {
+  color: #7a4d00;
+  font-size: 16px;
+}
+.routine-warn ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.routine-warn li {
+  font-size: 15px;
+  color: #7a4d00;
+}
+.routine-danger {
+  border: 1px solid #f3c9cc;
+  border-left: 5px solid #b51222;
+  background: #fdf7f7;
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.routine-danger strong {
+  color: #8f0f1c;
+}
+.routine-drawer {
+  position: fixed;
+  margin: 0 0 0 auto;
+  inset: 0 0 0 auto;
+  max-width: min(520px, 100vw);
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-left: 1px solid #d9deee;
+  padding: 0;
+  background: #fff;
+  color: #1a1d3a;
+  overflow: auto;
+}
+.routine-drawer::backdrop {
+  background: #10132980;
+}
+.routine-drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #fff;
+  border-bottom: 1px solid #eef0f7;
+}
+.routine-drawer-head h2 {
+  margin: 0;
+  font-size: 19px;
+  color: #1a1d3a;
+}
+.routine-drawer-body {
+  padding: 20px;
+}
+.routine-drawer-body .admin-edit {
+  max-width: none;
+}
+.routine-more .admin-more-body {
+  position: static;
+  box-shadow: none;
+  margin-top: 6px;
+  min-width: 180px;
+}
+.routine-assignments .admin-table td {
+  vertical-align: top;
+}
+@media (max-width: 900px) {
+  /* The English heading lines run longer than the Bangla ones, so at tablet widths the heading's own
+     action link takes a line of its own instead of standing past the edge of the screen. */
+  .admin-heading[data-routine-daily],
+  .admin-heading[data-routine-master] {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .routine-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .routine-day {
+    padding: 12px 14px;
+  }
+  .routine-period {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .routine-period-when {
+    font-size: 16px;
+  }
+  .routine-period-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .routine-drawer {
+    width: 100%;
+    max-width: 100%;
+    border-left: 0;
+  }
+  .routine-drawer-body {
+    padding: 16px;
+  }
+  .routine-time-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .routine-form-actions .button,
+  .routine-form-actions .admin-mini-button {
+    flex: 1 1 calc(50% - 5px);
+    min-height: 48px;
+  }
+}
+@media (max-width: 360px) {
+  /* The full-screen touch sheet the brief asks for: everything is thumb-sized, and the time pickers take
+     the whole line so an hour and a minute are never squeezed side by side on a small screen. */
+  .routine-drawer {
+    padding: 0;
+  }
+  .routine-drawer-body {
+    padding: 14px;
+  }
+  .routine-drawer-body :is(input, select, textarea) {
+    min-height: 48px;
+    font-size: 17px;
+  }
+  .routine-drawer-body textarea {
+    min-height: 96px;
+  }
+  .routine-time-parts {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .routine-time-parts select {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .routine-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .routine-form-actions .button,
+  .routine-form-actions .admin-mini-button {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .routine-period {
+    padding: 12px;
+  }
+  .routine-status {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* R9 · Slice 2 — the tools that write many periods at once, a day's own memory, the day going out, and
+   the sheet of paper that goes on the notice board.
+
+   The tools box sits above the week it acts on and reads as one of the routine's own surfaces: navy rule
+   on the left, the same borders and radii as a day card, nothing that looks like a browser widget. The
+   tick on a period card is 22px inside a 44px row, because it is aimed at with a thumb. A day's memory is
+   a list of cards, newest first, each with the person, the Dhaka wall clock and one sentence — and the
+   message blocks are `<pre>` so the text somebody copies is byte-for-byte the text that goes into
+   WhatsApp, with the line breaks it was written with. */
+.routine-tools {
+  border: 1px solid #d9deee;
+  border-left: 5px solid #2e3192;
+  border-radius: 10px;
+  background: #fbfcff;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.routine-tools h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #1a1d3a;
+}
+.routine-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  align-self: start;
+}
+.routine-pick input {
+  width: 22px;
+  height: 22px;
+  accent-color: #2e3192;
+}
+/* The tick's own word is for a screen reader: on the card there is room for the box and nothing else. */
+.routine-pick-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.routine-period:has(.routine-pick) {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.routine-period:has(.routine-pick) .routine-period-what {
+  grid-column: 3;
+}
+.routine-fold {
+  border-top: 1px solid #eef0f7;
+  padding-top: 10px;
+  min-width: 0;
+}
+.routine-fold summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #2e3192;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.routine-fold .admin-fold-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  min-width: 0;
+}
+.routine-replace {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.routine-replace-rows {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #e6e9f4;
+  border-radius: 9px;
+  background: #fff;
+}
+.routine-replace-rows li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 4px 10px;
+  font-size: 14px;
+  color: #4a5072;
+  border-bottom: 1px dashed #eef0f7;
+  padding-bottom: 6px;
+  min-width: 0;
+}
+.routine-replace-rows li span {
+  overflow-wrap: anywhere;
+}
+.routine-dayops {
+  border-top: 1px solid #eef0f7;
+  margin-top: 14px;
+  padding-top: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.routine-dayops h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #1a1d3a;
+}
+.routine-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.routine-history-entry {
+  border: 1px solid #e6e9f4;
+  border-left: 4px solid #2e3192;
+  border-radius: 9px;
+  background: #fafbfe;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.routine-history-when {
+  font-size: 13px;
+  color: #4a5072;
+}
+.routine-history-line {
+  font-size: 15px;
+  color: #1a1d3a;
+  overflow-wrap: anywhere;
+}
+.routine-history-restore {
+  display: grid;
+  gap: 6px;
+}
+.routine-dispatch .admin-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dispatch-message {
+  border: 1px solid #d9deee;
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.dispatch-message h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #1a1d3a;
+  overflow-wrap: anywhere;
+}
+.dispatch-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #1a1d3a;
+  background: #fbfcff;
+  border: 1px dashed #d9deee;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.dispatch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.dispatch-teachers {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+/* The paper sheet. Hidden on screen, and the only thing on the page once the printer is asked for it:
+   everything else goes invisible and the marked sheet is lifted to the top of the page. */
+.print-hidden {
+  display: none;
+}
+.routine-notice {
+  background: #fff;
+  color: #111;
+}
+.routine-notice h1 {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+.routine-notice .notice-date {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.notice-class {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+.notice-class h2 {
+  font-size: 17px;
+  margin: 0 0 6px;
+  border-bottom: 1px solid #bbb;
+  padding-bottom: 4px;
+}
+.notice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.notice-table td {
+  border: 1px solid #ccc;
+  padding: 5px 7px;
+  vertical-align: top;
+}
+.notice-holiday,
+.notice-empty,
+.notice-notes {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.notice-count {
+  font-size: 13px;
+  margin-top: 10px;
+}
+@media print {
+  body[data-print="notice"] * {
+    visibility: hidden !important;
+  }
+  body[data-print="notice"] [data-print-sheet],
+  body[data-print="notice"] [data-print-sheet] * {
+    visibility: visible !important;
+  }
+  body[data-print="notice"] [data-print-sheet] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: block !important;
+  }
+  body[data-print="notice"] {
+    background: #fff;
+  }
+  /* The report card's print rule takes every portal card out of the flow, which is right for a result and
+     wrong for a teacher's own schedule: the card that holds the marked sheet stays, so the seven days a
+     teacher prints are the seven days they were looking at. */
+  body[data-print="notice"]
+    .portal-area
+    > .wrap
+    > .portal-card:has([data-print-sheet]) {
+    display: block !important;
+  }
+}
+/* A teacher's own seven days: the same card language as the admin's week, in the portal's own shell. */
+.teacher-schedule {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.teacher-day {
+  border: 1px solid #e6e9f4;
+  border-radius: 10px;
+  background: #fafbfe;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.teacher-day h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #1a1d3a;
+}
+.teacher-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.teacher-rows li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 4px 10px;
+  font-size: 14px;
+  color: #4a5072;
+  border-left: 3px solid #2e3192;
+  padding-left: 8px;
+  min-width: 0;
+}
+.teacher-rows li span {
+  overflow-wrap: anywhere;
+}
+.teacher-rows li span:first-child {
+  font-weight: 700;
+  color: #1a1d3a;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .routine-period:has(.routine-pick) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .routine-period:has(.routine-pick) .routine-period-what {
+    grid-column: auto;
+  }
+  .routine-replace-rows li,
+  .teacher-rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dispatch-message {
+    padding: 12px;
+  }
+  .routine-tools {
+    padding: 12px 14px;
+  }
+}
+
+/* ── O1 · operational polish ──────────────────────────────────────────────────────────────────────
+   The four things a screen owes an operator who is doing this sixty times a day: a period length that
+   can be picked instead of summed, both clocks at once, a save that says it is saving, and a toast that
+   arrives where the eye already is — the top right, out of the way of the thumb bar and the table. */
+.routine-duration {
+  display: grid;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.routine-duration-word {
+  font-size: 13px;
+  color: #4a5072;
+}
+.routine-duration-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.routine-chip {
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid #c9d0e6;
+  border-radius: 999px;
+  background: #fff;
+  color: #232a52;
+  font-size: 14px;
+  cursor: pointer;
+}
+.routine-chip:hover {
+  border-color: #2e3192;
+}
+.routine-chip-on {
+  border-color: #2e3192;
+  background: #e9ecff;
+  color: #2e3192;
+  font-weight: 600;
+}
+.routine-time-typed input {
+  max-width: 120px;
+  min-height: 40px;
+}
+.routine-time-clocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  color: #4a5072;
+}
+.routine-day-add {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 12px;
+}
+.routine-day-add .admin-help {
+  font-size: 12px;
+}
+.routine-add-plain {
+  margin-top: 2px;
+}
+/* A save that is saving: the button is disabled, its word changes, and a spinner turns beside it. */
+.admin-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: admin-spin 0.7s linear infinite;
+  vertical-align: -2px;
+  flex: none;
+}
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.button-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.55;
+  }
+}
+/* The skeleton a screen shows while its own numbers are being fetched, instead of a white page. */
+.admin-skeleton .admin-skeleton-head {
+  height: 34px;
+  width: min(360px, 70%);
+  border-radius: 8px;
+  background: #d9deee;
+}
+.admin-skeleton-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.admin-skeleton-kpis span {
+  height: 74px;
+}
+.admin-skeleton-rows span {
+  height: 46px;
+}
+.admin-skeleton-rows span:nth-child(odd) {
+  opacity: 0.72;
+}
+@keyframes admin-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+.admin-skeleton span,
+.admin-skeleton-head {
+  animation: admin-skeleton-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton span,
+  .admin-skeleton-head {
+    animation: none;
+  }
+}
+/* The class and batch cards: one card per class, its own facts and its own three ways in. */
+.class-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.class-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #d9deee;
+  border-radius: 12px;
+  background: #fff;
+}
+.class-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  justify-content: space-between;
+}
+.class-card-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.class-card-head small {
+  display: block;
+  color: #4a5072;
+  font-size: 13px;
+}
+.class-card-facts {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: #232a52;
+}
+.class-card-facts b {
+  color: #1a1d3a;
+}
+.class-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.class-card-more {
+  margin-left: auto;
+}
+.class-shift-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.class-form-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.class-form-grid label {
+  display: grid;
+  gap: 4px;
+}
+.class-modal {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  border: 1px solid #c5cce0;
+  border-radius: 14px;
+  padding: 0;
+  background: #fff;
+}
+.class-modal::backdrop {
+  background: #11132d99;
+}
+.class-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5e8f4;
+}
+.class-modal-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.class-modal-body {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.class-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.class-toolbar .admin-help {
+  margin-right: auto;
+}
+@media (max-width: 760px) {
+  .class-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .class-modal {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .class-card-actions .admin-mini-button,
+  .class-card-actions .button {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 46px;
+  }
+}
+
+/* ── Dashboard polish: readability, tabs, the fee desk, the phone header ─────────────────────── */
+/* 12px help text and table text was hard to read for long desk shifts; 13px keeps the layout. */
+.admin-help,
+.admin-table,
+.admin-mini-button,
+.admin-check {
+  font-size: 13px;
+}
+.admin-help {
+  line-height: 1.6;
+}
+.admin-shell :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #0090c8;
+  outline-offset: 2px;
+}
+.admin-mini-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.admin-mini-button:hover:not(:disabled) {
+  background: #f3f4fb;
+  border-color: #c5cce0;
+}
+.admin-mini-button:disabled,
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Tabs on a record page look like tabs, and the open one is marked. */
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid #e3e6f2;
+  margin: 18px 0 6px;
+}
+.admin-tabs a {
+  padding: 10px 16px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  font-weight: 600;
+  color: #5b6180;
+}
+.admin-tabs a:hover {
+  color: #2e3192;
+}
+.admin-tabs a[aria-current="page"] {
+  color: #2e3192;
+  border-bottom-color: #2e3192;
+}
+.center-student-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+/* Fee desk: a real page title, and the search label above its box instead of on top of it. */
+.daily-entry h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+.daily-search-label {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+/* The backup reminder is a warning, so it looks like one and its button sits under the text. */
+[data-backup-reminder] {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  background: #fff8e6;
+  border: 1px solid #f1d796;
+  color: #6b4a00;
+}
+[data-backup-reminder] p {
+  margin: 0;
+}
+
+/* Phone header: the signed-in name stays on one line instead of spilling out of the bar. */
+@media (max-width: 760px) {
+  .admin-mobilebar .admin-user-menu > summary {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 118px;
+    min-height: 40px;
+    line-height: 26px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}
+
+/* The Exams fold in the sidebar reads as a menu item, not as a browser default ▶. */
+.admin-exams summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 9px 12px 9px 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #1a1d3a;
+}
+.admin-exams summary::-webkit-details-marker {
+  display: none;
+}
+.admin-exams summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+  margin-right: 4px;
+}
+.admin-exams[open] summary::after {
+  transform: rotate(45deg);
+}
+.admin-exams summary:hover {
+  background: #f3f4fb;
+}
+
+/* Inside a row's edit form the date field has a grid cell, not a table cell: let its button wrap under the box. */
+.list-table .list-edit-cell .pop-day-field {
+  display: flex;
+  flex-wrap: wrap;
+}
+.list-edit-cell .pop-day-view {
+  flex: 1 1 100%;
+}
+.list-edit-grid {
+  align-items: start;
+}
+
+/* A quick-add bar whose fields carry hints under them lines its inputs up at the top, not at the hints. */
+.list-filter:has(label > .admin-help) {
+  align-items: start;
+}
+
+/* The SMS message and topic boxes take the dialog width. */
+.sms-text-label {
+  width: 100%;
+}
+.sms-text-label :is(textarea, input) {
+  width: 100%;
+  min-height: 44px;
+}
+/* The admin shell strips gradients from buttons, which left the SMS send button white-on-nothing. */
+.admin-shell .sms-send:not(:disabled) {
+  background-color: #00a651;
+}
+

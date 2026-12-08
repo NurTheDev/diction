@@ -1,3 +1,95 @@
+# AGENTS.md
+
+## Project
+
+Diction Coaching Center: public website, admin dashboard, and student, parent and teacher portals.
+Bilingual (Bangla + English). Used daily for fees, students, exams, leads and SMS.
+
+## Read first
+
+- `docs/STATUS.md`: current state
+- `docs/SPEC.md`, `docs/FEATURES.md`: what the product should do
+- `docs/LIST-PATTERN.md`: required pattern for every list screen
+- `docs/VERIFY.md`: how to verify work (`npm run verify`)
+
+## Stack
+
+- Node >= 22.13, Next.js 16 (App Router), React 19, TypeScript
+- Tailwind CSS 4 (`@tailwindcss/postcss`), lucide-react, motion
+- MongoDB + Mongoose 8 (`src/models`), Cloudinary for media
+- Auth.js v5 beta (`src/lib/auth.ts`, `auth.config.ts`)
+- next-intl 4 (`src/messages/bn.json` + `en.json`)
+- react-hook-form + Zod 4 (`src/schemas`)
+- exceljs (Excel import/export), sharp, sanitize-html, Tiptap (rich editor), pdfjs-dist
+- Tests: plain `tsx` scripts (no Jest/Vitest), mongodb-memory-server, Playwright
+- Deployed on Vercel
+
+Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middleware.ts`. Check the docs before using old patterns.
+
+## Commands
+
+- `npm run dev`: dev server (binds 0.0.0.0)
+- `npm run typecheck`: must pass with zero errors (there is NO lint script)
+- `npm run build`: must pass before work is "done"
+- `npm run test:i18n`: run after ANY text or translation change
+- `npm test`: unit + center + sms tests only. **It is not the full suite.**
+- `npm run verify`: see `docs/VERIFY.md`
+- `npm run seed:check`: validate seed data without writing
+
+## Testing rules
+
+- `npm test` passing does NOT mean you're done. Also run the scripts for the area you changed:
+  - leads: `npm run test:leads` (+ `test:lead:db`, `test:lead:import`, etc.)
+  - exams: `npm run test:exams`, `test:exam:db`
+  - teacher CVs: `npm run test:teacher`, `test:teacher:db`
+  - reports: `npm run test:report:math`
+  - student money: `npm run test:s1:money`, `test:s1:db`
+  - classes: `npm run test:s2:core`, `test:s2:db`
+  - routine: `npm run test:r9:fields`, `test:r9:daytype`
+  - recycle bin: `npm run test:recycle:coverage`, `test:recycle:db`
+  - admin nav / IA / section tabs: `npm run test:ux-g:ia` (also in `test:o1:rules` and `npm test`)
+- `*.test.ts` = unit (no DB). `*.integration.ts` = needs MongoDB (`npm run test:mongo`). `*-browser.integration.ts` = Playwright.
+- Tests that import server-only code need `tsx --conditions=react-server`. Copy the exact command from `package.json`.
+- Add or update a test for any behavior change. Don't delete or loosen a test to make it pass.
+
+## Where code goes
+
+- `src/app/[locale]/...`: pages only, keep them thin
+- `src/actions/`: server actions (all writes)
+- `src/schemas/`: input validation (Zod)
+- `src/lib/<domain>/`: business logic and DB reads (`center`, `leads`, `exams`, `reports`, `routine`, `teachers`, `classes`)
+- `src/models/`: Mongoose models
+- `src/components/<domain>/`: UI, grouped by domain
+- Styles: `src/app/globals.css` is an ordered `@import` manifest over `src/styles/{base,tokens,public,admin,portals,achievements}`. Edit rules in their domain partial; never reorder imports or paste rules back into `globals.css` (`npm run test:css`).
+- Access control: `src/lib/admin/guard.ts` and `src/lib/portal-guard.ts`. Every new admin or portal route and action must use them.
+- Admin navigation: `src/components/admin/nav-items.ts` holds the six task-based groups (`daily`, `students`, `finance`, `communication`, `website`, `system`), `NAV_FOLDS` (the single sub-fold list shared by expanded groups and rail flyouts) and `permitted()`. Regrouping is presentation only: never change a key's `permitted()` answer while moving it. Persistent local tab bars come from `SECTION_TABS` (`src/lib/admin/section-nav.ts`) + `<AdminSectionTabs>` (`src/components/admin/section-tabs.tsx`); a tab's `roles` must match its page guard so a role is never offered a door that bounces it.
+
+## Hard rules
+
+- **Both languages, always.** Every user-facing string goes in `bn.json` AND `en.json`.
+- **No hard deletes.** Use the recycle-bin system (`src/lib/admin/recycle*.ts`). New deletable record types must be registered there.
+- **Money is sacred.** Changes to fees, payments, dues or reports need tests. Never change calculations silently.
+- **Never send real SMS** from dev or tests. Go through `src/lib/center/sms-provider.ts`.
+- **Never run `seed` or any script against production data.** `atlas:check` reads `.env.local`, so be careful.
+- **Sanitize user HTML** with `src/lib/sanitize.ts` (`sanitize-html`). Never render raw HTML.
+- **Respect the server/client boundary** (`tests/rsc-boundary.test.ts`). Add `"use client"` only when needed.
+- **New list screens follow `docs/LIST-PATTERN.md`.**
+- **Create where you list.** New batches are created on `/admin/batches?new=1`, portal logins (teacher/student/parent) on `/admin/accounts?new=1[&role=...]`, portal student/parent links on `/admin/students?enroll=1`. `/admin/academics` is retired (redirects to `/admin/classes`); `/admin/students/classes` is an unlinked legacy URL kept live for staff class-archive and the frozen inline `CenterClassEdit` (R5/F-08) panel — never link to it from menus or breadcrumbs.
+- Fonts are self-hosted (`public/fonts`, `src/fonts`). No CDN font links.
+- Don't edit `public/pdfjs/` (vendored) or `tests/retired/`.
+- Don't touch `.env*` or commit secrets.
+
+## Working style
+
+- Smallest change that solves the problem. No unrelated refactors.
+- No new dependencies without asking.
+- Before finishing: typecheck, build, and the tests for what you changed. Report failures honestly.
+- If behavior changes, update the matching file in `docs/` in the same change.
+
+## Git
+
+- Small, focused commits: `type: short message` (e.g. `fix: dues total on snapshot page`).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

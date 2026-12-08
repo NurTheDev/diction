@@ -133,7 +133,9 @@ export async function DailyOperations({
     },
   ] as const;
 
-  /* The four verbs of a morning: money in, a visitor recorded, the class routine, a message sent. */
+  /* The four verbs of a morning: collect a fee, register a visitor, the class routine, send an SMS.
+     Dues and parent messages already have their own cards above, so the toolbar stays a 2×2 thumb block
+     on phones instead of wrapping into three rows; Add student / New exam live in the command bar. */
   const verbs = [
     {
       key: "centerDailyCash",

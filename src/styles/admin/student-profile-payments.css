@@ -1,0 +1,385 @@
+/* ==========================================================================
+   Payment history polish (pay-*) — scoped to the PaymentHistory card
+   Cards, color chips, spacing, clear buttons and empty states.
+   ========================================================================== */
+
+.pay-history .admin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e7eaf2;
+  background: #f7f8fc;
+}
+
+.pay-history .admin-panel-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1a1d3a;
+}
+
+.pay-history .admin-panel-body.pay-body {
+  padding: 16px 20px 20px;
+}
+
+.pay-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.pay-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.pay-stat-collected {
+  background: #eef0ff;
+  color: #2e3192;
+  border-color: #c9cdf2;
+}
+
+.pay-stat-paid {
+  background: #e1f6e8;
+  color: #006b34;
+  border-color: #b7e4c7;
+}
+
+.pay-stat-due {
+  background: #fff0ed;
+  color: #a63325;
+  border-color: #ffc9bd;
+}
+
+.pay-stat-pending {
+  background: #e5f0ff;
+  color: #1c58a2;
+  border-color: #bfd9ff;
+}
+
+.pay-section {
+  margin-top: 18px;
+}
+
+.pay-section:first-child {
+  margin-top: 10px;
+}
+
+.pay-section-title {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5b6180;
+}
+
+.pay-empty {
+  padding: 26px 20px;
+  border: 1.5px dashed #d7dbe8;
+  border-radius: 12px;
+  background: #f7f8fc;
+  color: #5b6180;
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+.pay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pay-btn-edit {
+  background: #2e3192;
+  color: #fff;
+}
+
+.pay-btn-edit:hover {
+  background: #1a1d3a;
+}
+
+.pay-btn-edit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pay-btn-void {
+  background: #d91a21;
+  color: #fff;
+}
+
+.pay-btn-void:hover {
+  background: #a3121a;
+}
+
+.pay-btn-void:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Month status chips the daily-months grid can show beyond PAID/DUE/PENDING. */
+.daily-held {
+  background: #e8e9eb;
+  color: #4b5563;
+}
+
+.daily-waived {
+  background: #f2ecfd;
+  color: #6f43a8;
+}
+
+.daily-not_applicable {
+  background: #f1f3f9;
+  color: #4a5072;
+}
+
+.daily-upcoming {
+  background: #f3f4fb;
+  color: #43488e;
+}
+
+/* ==========================================================================
+   Student profile polish (profile-*) — scoped to the student profile page
+   Cards, color chips, spacing, clear buttons and empty states.
+   ========================================================================== */
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e7eaf2;
+  background: #f7f8fc;
+}
+
+.profile-head h1 {
+  margin: 4px 0 2px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1a1d3a;
+  line-height: 1.3;
+}
+
+.profile-head p {
+  margin: 0;
+  color: #5b6180;
+  font-size: 0.88rem;
+}
+
+.profile-id-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid #c9cdf2;
+  border-radius: 999px;
+  background: #eef0ff;
+  color: #2e3192;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 16px 0 0;
+  border-bottom: 1px solid #e7eaf2;
+  background: #f7f8fc;
+}
+
+.profile-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-bottom: 2px solid transparent;
+  color: #5b6180;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.profile-tabs a:hover {
+  color: #2e3192;
+  background: color-mix(in srgb, #2e3192 4%, #fff);
+}
+
+.profile-tabs a[aria-current="page"] {
+  color: #2e3192;
+  border-bottom-color: #2e3192;
+  background: #eef0ff;
+}
+
+.profile-panel {
+  margin-top: 16px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.profile-field {
+  min-width: 0;
+}
+
+.profile-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #5b6180;
+  margin-bottom: 2px;
+}
+
+.profile-value {
+  font-size: 0.92rem;
+  color: #1a1d3a;
+  overflow-wrap: anywhere;
+}
+
+.profile-fee-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-fee-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e7eaf2;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.profile-fee-month {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #5b6180;
+  white-space: nowrap;
+}
+
+.profile-fee-amount {
+  margin-left: auto;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1d3a;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-fee-reason {
+  font-size: 0.82rem;
+  color: #2e3192;
+  font-weight: 500;
+}
+
+.profile-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-timeline-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e7eaf2;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.92rem;
+  color: #1a1d3a;
+}
+
+.profile-timeline-month {
+  font-weight: 600;
+  color: #2e3192;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.profile-timeline-name,
+.profile-timeline-range {
+  font-weight: 500;
+  color: #5b6180;
+}
+
+.profile-timeline-reason {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: #5b6180;
+  font-style: italic;
+}
+
+.profile-empty {
+  padding: 26px 20px;
+  border: 1.5px dashed #d7dbe8;
+  border-radius: 12px;
+  background: #f7f8fc;
+  color: #5b6180;
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 720px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+    gap: 10px 16px;
+  }
+
+  .profile-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .profile-tabs a {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-tabs a {
+    transition: none;
+  }
+}
+
