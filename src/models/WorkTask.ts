@@ -24,6 +24,7 @@ const workTaskSchema = new Schema({
   verificationNote: { type: String, default: '', trim: true, maxlength: 500 },
   reviewNote: { type: String, default: '', trim: true, maxlength: 500 },
   assignee: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  assignedAt: { type: Date, default: Date.now },
   assignedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   dueDay: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }, // Dhaka calendar day
   status: { type: String, enum: ['open','in_progress','blocked','reported','verified'], default: 'open' },
@@ -46,7 +47,7 @@ export interface WorkTaskRecord extends mongoose.Document {
   requiresEvidence: boolean; evidence: string; reviewNote: string; verificationNote: string;
   recordId?: mongoose.Types.ObjectId; recordKey: string; recordTarget: string; recordDay: string; recordShift: string;
   recordMatch?: 'performed'|'saved'; linkedAt?: Date; linkedBy?: mongoose.Types.ObjectId;
-  assignee: mongoose.Types.ObjectId; assignedBy: mongoose.Types.ObjectId;
+  assignee: mongoose.Types.ObjectId; assignedBy: mongoose.Types.ObjectId; assignedAt?: Date;
   dueDay: string; status: 'open'|'in_progress'|'blocked'|'reported'|'verified'; note: string;
   startedAt?: Date; reportedAt?: Date; verifiedAt?: Date; verifiedBy?: mongoose.Types.ObjectId;
   archivedAt?: Date; archivedBy?: mongoose.Types.ObjectId;

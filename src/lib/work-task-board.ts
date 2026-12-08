@@ -13,7 +13,7 @@ type Raw = { _id: unknown; title: string; instructions: string; kind: TaskKind; 
   requiresEvidence?: boolean; evidence?: string; reviewNote?: string; verificationNote?: string; note: string;
   recordId?: unknown; recordKey?: string; recordTarget?: string; recordDay?: string; recordShift?: string; recordMatch?: 'performed'|'saved'; linkedAt?: Date;
   assignee: unknown; assignedBy: unknown; startedAt?: Date;
-  reportedAt?: Date; verifiedAt?: Date; createdAt: Date; updatedAt: Date };
+  reportedAt?: Date; verifiedAt?: Date; assignedAt?: Date; createdAt: Date; updatedAt: Date };
 async function views(rows: Raw[], role: string): Promise<TaskView[]> {
   const ids = [...new Set(rows.flatMap(row => [String(row.assignee), String(row.assignedBy)]))];
   const users = await User.find({ _id: { $in: ids } }).select('name').lean();
@@ -32,7 +32,7 @@ async function views(rows: Raw[], role: string): Promise<TaskView[]> {
     assignee: String(row.assignee), assigneeName: names.get(String(row.assignee)) || '—',
     assignedByName: names.get(String(row.assignedBy)) || '—',
     startedAt: row.startedAt?.toISOString() || '', reportedAt: row.reportedAt?.toISOString() || '',
-    verifiedAt: row.verifiedAt?.toISOString() || '', createdAt: row.createdAt.toISOString(),
+    verifiedAt: row.verifiedAt?.toISOString() || '', createdAt: (row.assignedAt || row.createdAt).toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
 }

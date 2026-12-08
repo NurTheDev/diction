@@ -23,6 +23,8 @@ assert.match(action, /await requireAdmin\(\)/);
 assert.match(action, /assignee: actor\.id, archivedAt:/, 'assignee-only mutation');
 assert.match(action, /status: 'reported'/, 'confirmation requires a reported task');
 assert.match(action, /mustChangePassword: false/, 'cannot assign to locked account');
+assert.match(action, /assignedAt: new Date\(\)/, 'reassignment restarts the proof window');
+assert.match(action, /assignedAt: task.assignedAt \|\| task.createdAt/, 'legacy tasks use their original creation time');
 assert.match(action, /checkWorkRecord\(/, 'server checks linked records instead of trusting a URL');
 assert.match(action, /checked.record.match !== 'performed' && !reviewNote/, 'manual confirmation needs a reason');
 assert.match(action, /checked.status !== 'ok'\) return error\('recordStale'\)/, 'stale proof blocks confirmation');

@@ -75,7 +75,7 @@ export async function editWorkTask(_: TaskActionState, form: FormData): Promise<
     const reassigned = String(prior.assignee) !== assignee;
     const result = await WorkTask.updateOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
       status: { $in: ['open','in_progress','blocked'] } }, {
-      $set: { title, instructions, assignee, dueDay, priority, ...(reassigned ? { status: 'open', note: '', evidence: '', reviewNote: '', verificationNote: '', recordKey: '', recordTarget: '', recordDay: '', recordShift: '',
+      $set: { title, instructions, assignee, dueDay, priority, ...(reassigned ? { status: 'open', assignedAt: new Date(), note: '', evidence: '', reviewNote: '', verificationNote: '', recordKey: '', recordTarget: '', recordDay: '', recordShift: '',
         steps: (prior.steps || []).map(step => ({ label: step.label })) } : {}) },
       ...(reassigned ? { $unset: { startedAt: 1, recordId: 1, linkedAt: 1, linkedBy: 1, recordMatch: 1 } } : {}),
     }, { runValidators: true });
@@ -93,7 +93,7 @@ export async function linkWorkRecord(_: TaskActionState, form: FormData): Promis
     const admin = actor.role === 'admin' || actor.role === 'superadmin';
     const task = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
       status: { $in: ['open','in_progress','blocked','reported'] } })
-      .select('assignee kind createdAt recordId').lean();
+      .select('assignee kind assignedAt createdAt recordId').lean();
     if (!task) return { status: 'conflict' };
     if (!admin && String(task.assignee) !== actor.id) return error('access');
     const rawKey = text(form,'recordKey');
@@ -103,7 +103,7 @@ export async function linkWorkRecord(_: TaskActionState, form: FormData): Promis
     if (!key && !admin) return error('invalid');
     if (!key && !task.recordId) return { status: 'conflict' };
     const checked = key ? await checkWorkRecord({ kind: task.kind, key, assignee: String(task.assignee),
-      assignedAt: task.createdAt, role: actor.role }) : null;
+      assignedAt: task.assignedAt || task.createdAt, role: actor.role }) : null;
     if (checked && checked.status !== 'ok') return error(checked.status);
     const record = checked?.status === 'ok' ? checked.record : null;
     const result = await WorkTask.updateOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
@@ -182,14 +182,14 @@ export async function manageWorkTask(_: TaskActionState, form: FormData): Promis
     const action = text(form,'action'), reviewNote = text(form,'reviewNote');
     if (!id || !version || !['verify','reopen','archive'].includes(action) || reviewNote.length > 500) return error('invalid');
     const task = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version })
-      .select('status requiresEvidence evidence steps kind assignee createdAt recordId').lean();
+      .select('status requiresEvidence evidence steps kind assignee assignedAt createdAt recordId').lean();
     if (!task) return { status: 'conflict' };
     if (action === 'verify' && task.status !== 'reported') return { status: 'conflict' };
     if (action === 'verify' && ((task.requiresEvidence && !task.evidence && !task.recordId) || task.steps?.some(step => !step.doneAt))) return error('evidence');
     let verifiedMatch: 'performed'|'saved'|undefined;
     if (action === 'verify' && task.recordId) {
       const checked = await checkWorkRecord({ kind: task.kind, key: String(task.recordId),
-        assignee: String(task.assignee), assignedAt: task.createdAt, role: admin.role });
+        assignee: String(task.assignee), assignedAt: task.assignedAt || task.createdAt, role: admin.role });
       if (checked.status !== 'ok') return error('recordStale');
       verifiedMatch = checked.record.match;
       if (checked.record.match !== 'performed' && !reviewNote) return error('manualReason');

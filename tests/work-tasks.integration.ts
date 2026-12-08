@@ -75,6 +75,9 @@ async function run() {
     const group=await CenterClassGroup.create({name:{bn:'পরীক্ষা',en:'Exam'},academicYear:2026,teachers:[teacher._id]});
     const exam=await CenterExam.create({name:{bn:'পরীক্ষা',en:'Exam'},type:'monthly',date:day,classGroups:[group._id],createdBy:staff._id});
     assert.equal((await call('exam',String(exam._id),staff,'exam_manager')).record.match,'performed');
+    const afterReassignment = new Date(exam.createdAt.getTime() + 1);
+    assert.equal((await checkWorkRecord({kind:'exam',key:String(exam._id),assignee:String(staff._id),role:'exam_manager',assignedAt:afterReassignment})).status,'not-yours','an old exam is not proof of a newly assigned task');
+    assert.equal((await checkWorkRecord({kind:'exam',key:String(exam._id),assignee:String(staff._id),role:'admin',assignedAt:afterReassignment})).record.match,'saved','an admin may inspect older work but must explain manual confirmation');
     assert.equal((await call('exam',String(exam._id),teacher,'teacher')).status,'private');
     assert.equal((await call('marks',String(exam._id),teacher,'teacher')).status,'not-yours','exam existence alone is not saved marks');
     await CenterExamResult.create({exam:exam._id,student:new mongoose.Types.ObjectId(),classGroup:group._id,marks:[],recordedBy:teacher._id});
