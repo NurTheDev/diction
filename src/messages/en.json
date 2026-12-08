@@ -6515,6 +6515,7 @@
     "DUPLICATE": "This subject is already scheduled on that day in this shift.",
     "UNAVAILABLE": "This exam is no longer available.",
     "FAILED": "Could not save the routine. Try again.",
+    "student": "Student",
     "studentHelp": "See the dates and syllabus for your assigned class shift. Only your class routine is shown.",
     "needsShift": "Your class has more than one shift. Ask the centre to assign your shift before viewing the exam routine.",
     "unavailable": "No class routine is available for this account.",
