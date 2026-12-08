@@ -514,7 +514,6 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
   return (
     <>
       <div className="rds">
-        <p className="progress-callout" data-monthly-exam-routine-link>{t("monthlyExamNote")} <Link href="/admin/students/exam-routine" className="text-link">{t("monthlyExamLink")}</Link></p>
         <div className="rds-head" data-daily-badges>
           <h2 className="rds-day" data-daily-day>
             {props.weekdays[sheet.weekday]}

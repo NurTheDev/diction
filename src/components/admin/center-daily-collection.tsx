@@ -366,7 +366,8 @@ export function DailyCollection({
       <section className="admin-panel daily-entry">
         <div className="admin-panel-body">
           <h1>{t("title")}</h1>
-          <details>
+          <p className="daily-intro">{t("deskHelp")}</p>
+          <details className="daily-settings">
             <summary>
               {t("dueDaySummary", { dueDay: dg(today.dueDay) })}
             </summary>

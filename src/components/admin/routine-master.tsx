@@ -762,7 +762,6 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
   return (
     <>
       <div className="rm-board">
-        <p className="progress-callout" data-monthly-exam-routine-link>{t("monthlyExamNote")} <Link href="/admin/students/exam-routine" className="text-link">{t("monthlyExamLink")}</Link></p>
         {props.clashes.length > 0 && (
           <div className="rm-warn rm-warn-week" role="status" data-clash-banner>
             <div className="rm-warn-head">

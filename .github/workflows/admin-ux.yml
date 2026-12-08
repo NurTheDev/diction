@@ -1,0 +1,44 @@
+# Focused acceptance for the admin IA and consent-checked SMS batch workflow.
+name: admin-ux
+on:
+  push:
+    branches:
+      - arena/850663b4-diction
+    paths:
+      - '.github/workflows/admin-ux.yml'
+      - 'src/**'
+      - 'tests/sms-dialog.integration.ts'
+      - 'tests/sms-templates.test.ts'
+      - 'tests/nav-groups.test.ts'
+      - 'tests/admin-section-tabs.test.ts'
+      - 'tests/admin-nav-results.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: admin-ux-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run typecheck && npm run test:sms && npm run test:i18n && npx tsx tests/nav-groups.test.ts && npx tsx tests/admin-section-tabs.test.ts && npx tsx tests/admin-nav-results.test.ts
+      - name: Verify consent, opt-out, templates, batching and idempotency with synthetic recipients and a fake provider
+        env:
+          CENTER_DATA_MODE: test
+        run: npm run test:sms:dialog
+      - name: Production build
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build

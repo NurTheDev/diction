@@ -495,6 +495,7 @@ const smsBatchSchema = new Schema(
       ],
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    topic: { type: String, trim: true, maxlength: 120, default: "" },
     trigger: {
       type: String,
       enum: ["manual", "auto_receipt", "auto_due", "auto_result", "scheduled"],
@@ -562,6 +563,8 @@ const smsLogSchema = new Schema(
 smsLogSchema.index({ student: 1, createdAt: -1 });
 smsLogSchema.index({ batch: 1, status: 1 });
 smsLogSchema.index({ createdAt: 1 });
+// Entered-number batches warn about earlier sends without scanning every historical message.
+smsLogSchema.index({ phone: 1, templateKey: 1, createdAt: -1 });
 // R2: the 24-hour "same template/student/month was already sent" warning reads this index.
 smsLogSchema.index({ templateKey: 1, student: 1, month: 1, createdAt: -1 });
 // R3.9: the same warning for a visitor send, which points at the lead and never at a student. One row

@@ -73,11 +73,11 @@ assert.equal(
   "no screen appears in the menu twice",
 );
 /* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
-   and Call schedules joined the Visitors fold, so the menu still carries 52 distinct doors. */
+   and Call schedules joined the Visitors fold, so the menu still carries 53 distinct doors. */
 assert.equal(
   keys.length,
-  52,
-  `the menu still carries all 52 screens (found ${keys.length})`,
+  53,
+  `the menu still carries all 53 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -119,7 +119,7 @@ for (const key of [
     "daily",
     `${key} sits with the visitor list — a collapsed group hides its items`,
   );
-for (const key of ["centerExams", "gradingScale", "modelTests", "practice"])
+for (const key of ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"])
   assert.equal(
     groupOf(key),
     "students",
@@ -162,7 +162,7 @@ assert.equal(
 );
 
 /* UX-G: every money screen sits in ONE group; trial times sit beside trial bookings and admissions;
-   courses, learning materials and lecture sheets sit together; logins and the CV bank sit in System. */
+   courses, learning materials and lecture sheets sit together; logins sit in System; CV applicants and intake setup live with daily intake. */
 for (const key of [
   "centerDailyCash",
   "centerDues",
@@ -175,7 +175,7 @@ for (const key of [
   "reportsYear",
 ])
   assert.equal(groupOf(key), "finance", `${key} sits in Fees & accounts`);
-for (const key of ["admissions", "bookings", "slots"])
+for (const key of ["admissions", "bookings", "slots", "teacherCvs", "intake"])
   assert.equal(
     groupOf(key),
     "daily",
@@ -189,7 +189,6 @@ for (const key of ["courses", "materials", "sheets", "faculty"])
   );
 for (const key of [
   "accounts",
-  "teacherCvs",
   "roles",
   "ai",
   "backup",
@@ -243,6 +242,7 @@ const expected: Record<string, string[]> = {
     "centerSheetView",
     "centerDues",
     "teacherCvs",
+    "intake",
     "gradingScale",
     "leadSchedules",
     "roles",
@@ -252,7 +252,7 @@ const expected: Record<string, string[]> = {
     "sms",
   ),
   content_editor: ["blog", "sheets"],
-  exam_manager: ["centerExams", "modelTests", "practice"],
+  exam_manager: ["centerExams", "examRoutine", "modelTests", "practice"],
   teacher: [],
 };
 for (const [role, visible] of Object.entries(expected)) {

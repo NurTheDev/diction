@@ -1,3 +1,4 @@
+import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { getTranslations } from "next-intl/server";
 import { requireListAccessPage } from "@/lib/admin/guard";
 import { RowControls } from "@/components/admin/row-controls";
@@ -41,6 +42,7 @@ export default async function AdminModelTests({
         role={viewer.role}
         pathname="/admin/model-tests"
       />
+      <WorkflowGuide kind="model" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ &nbsp; {a("workspace")}</span>

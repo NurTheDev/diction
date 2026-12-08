@@ -1,9 +1,11 @@
+import {Fragment} from "react";
 import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
 import SmsNewMessage from "@/components/admin/sms-new-message";
 import {
   SmsRetryButton,
   SmsSettingsForm,
   SmsTemplateEditor,
+  SmsTemplateCreate,
   SmsTestForm,
 } from "@/components/admin/sms-panel";
 import { Link } from "@/i18n/navigation";
@@ -27,6 +29,8 @@ import {
 } from "@/lib/center/sms-send";
 import {
   classTemplateFits,
+  hasUnknownChip,
+  numberTemplateFits,
   SMS_VARIABLES,
   smsTemplateName,
   templateVariablesOf,
@@ -45,6 +49,7 @@ export const dynamic = "force-dynamic";
 type BatchRow = {
   _id: mongoose.Types.ObjectId;
   purpose: string;
+  topic?: string;
   templateKey?: string;
   status: string;
   recipientCount: number;
@@ -268,15 +273,19 @@ export default async function SmsPage({
             <div className="smx-sec-body">
               <SmsNewMessage
                 en={!bn}
+                digits={digits}
                 institutePhone={settings.institutePhone}
                 classes={groups.map((group) => ({
                   id: String(group._id),
                   name: (bn ? group.name.bn : group.name.en) || group.name.bn,
                 }))}
+                numberTemplates={templates.filter(row =>
+                  (row.active || row.key === "custom") && numberTemplateFits(row.body)
+                )}
                 templates={templates.filter(
                   (row) =>
                     (row.active || row.key === "custom") &&
-                    classTemplateFits(templateVariablesOf(row.body)),
+                    classTemplateFits(templateVariablesOf(row.body)) && !hasUnknownChip(row.body),
                 )}
               />
             </div>
@@ -293,6 +302,7 @@ export default async function SmsPage({
                 {ts("page.chipsNote")}{" "}
                 <code>{[...SMS_VARIABLES].map((v) => `{${v}}`).join(" ")}</code>
               </p>
+              <SmsTemplateCreate />
               <div className="smp-tpl-list">
                 {templates.map((template) => (
                   <SmsTemplateEditor
@@ -559,8 +569,11 @@ export default async function SmsPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {batches.map((batch) => (
-                        <tr key={String(batch._id)}>
+                      {batches.map((batch, index) => (
+                        <Fragment key={String(batch._id)}>
+                          {(index === 0 || formatDate(batches[index-1].createdAt,digits,language) !== formatDate(batch.createdAt,digits,language)) &&
+                            <tr className="smx-day-group"><th scope="rowgroup" colSpan={7}>{formatDate(batch.createdAt,digits,language)}</th></tr>}
+                        <tr>
                           <td data-label={ts("page.when")}>
                             <div>
                               {formatDate(batch.createdAt, digits, language)}
@@ -590,7 +603,9 @@ export default async function SmsPage({
                             </div>
                           </td>
                           <td data-label={ts("page.purpose")}>
-                            {purposeLabel(batch.templateKey || batch.purpose)}
+                            <Link className="smx-link" href={`/admin/sms?batch=${String(batch._id)}`}>
+                              {batch.topic ? `${batch.topic} · ` : ""}{purposeLabel(batch.templateKey || batch.purpose)}
+                            </Link>
                           </td>
                           <td data-label={ts("page.status")}>
                             <span
@@ -629,6 +644,7 @@ export default async function SmsPage({
                             )}
                           </td>
                         </tr>
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>

@@ -21,7 +21,9 @@ export async function AdminSectionTabs({
   pathname: string;
   search?: Record<string, string | string[] | undefined>;
 }) {
-  const tabs = tabsForRole(section, role);
+  const tabs = section === "finance" && pathname === "/admin/reports"
+    ? tabsForRole(section, role).filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"].includes(tab.key))
+    : tabsForRole(section, role);
   if (tabs.length < 2) return null;
   const t = await getTranslations("adminRedesign");
   const current = activeTabKey(tabs, pathname, search);

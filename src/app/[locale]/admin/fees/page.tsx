@@ -1,3 +1,4 @@
+import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { FeeList } from "@/components/fees/fee-list";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
@@ -14,6 +15,7 @@ export default async function Fees({
   return (
     <>
       <AdminSectionTabs section="finance" role={user.role} pathname="/admin/fees" />
+      <WorkflowGuide kind="invoices" />
     <FeeList
       role="admin"
       userId={user.id}

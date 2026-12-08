@@ -204,3 +204,8 @@ export function hasUnknownChip(body: string): boolean {
     (m) => !(SMS_VARIABLES as readonly string[]).includes(m[1]),
   );
 }
+
+/** Entered phones have no linked student/lead values: only topic and centre number are available. */
+export function numberTemplateFits(body:string):boolean{
+  return !hasUnknownChip(body) && templateVariablesOf(body).every(chip=>chip==='subject'||chip==='institute_phone');
+}

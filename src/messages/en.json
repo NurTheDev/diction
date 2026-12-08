@@ -1731,7 +1731,7 @@
       "bookings": "Trial bookings",
       "messages": "Messages",
       "blog": "Blog",
-      "notice": "Notices",
+      "notice": "Public website notices",
       "video": "Demo videos",
       "gallery": "Gallery",
       "otherContent": "Testimonials & top students",
@@ -1741,16 +1741,16 @@
       "courses": "Courses",
       "batches": "Batches",
       "slots": "Trial class times",
-      "portalNotices": "Batch notices",
-      "materials": "Learning materials",
-      "sheets": "Lecture sheets",
-      "modelTests": "Model tests",
-      "practice": "Practice tests",
+      "portalNotices": "Private batch notices",
+      "materials": "Batch-only PDFs",
+      "sheets": "Public lecture sheets",
+      "modelTests": "Timed model exams",
+      "practice": "Self-paced practice",
       "accounts": "Portal logins",
-      "fees": "Fee invoices (older)",
+      "fees": "Portal invoices (separate system)",
       "siteSettings": "Site settings",
       "hero": "Banners & images",
-      "intake": "Intake settings",
+      "intake": "Online intake status",
       "roles": "Users & permissions",
       "audit": "Change history",
       "media": "Media library",
@@ -1759,6 +1759,7 @@
       "centerSheetView": "Monthly fee sheet",
       "centerDues": "Due list",
       "centerStudents": "Students",
+      "examRoutine": "Monthly exam schedule",
       "centerExams": "Exams & results",
       "recycleBin": "Recycle Bin",
       "sms": "SMS",
@@ -1767,7 +1768,7 @@
       "leadSchedules": "Call schedules",
       "importLeads": "Visitor import",
       "leadsFunnel": "Visitor funnel",
-      "teacherCvs": "Teacher CVs",
+      "teacherCvs": "Teacher applications",
       "gradingScale": "Grading scales",
       "reportsHub": "Reports",
       "reportsDaily": "Daily collection",
@@ -3544,6 +3545,43 @@
     "dupSeparate": "These are two different people — save anyway",
     "searchNumberHelp": "A phone number is never searched through the address bar: a number in a URL is a number in browser history and in every log between here and the proxy. Open a CV instead — its drawer says whether that number or email is already on file."
   },
+  "workflowGuide": {
+    "materials": {
+      "title": "Private batch PDFs",
+      "body": "Learning materials are assigned to enrolled classes in the student portal. They are not public lecture sheets.",
+      "link": "Open public lecture sheets"
+    },
+    "sheets": {
+      "title": "Public lecture sheets",
+      "body": "These are downloadable website sheets. Batch-only materials are managed separately and only reach enrolled students.",
+      "link": "Open private batch PDFs"
+    },
+    "model": {
+      "title": "Timed model exams",
+      "body": "Published model tests use timed question papers and scored attempts. Practice exercises are a separate self-paced activity.",
+      "link": "Open practice exercises"
+    },
+    "practice": {
+      "title": "Self-paced practice",
+      "body": "Practice questions can be attempted at a student’s pace; they are not the timed model-test paper.",
+      "link": "Open timed model exams"
+    },
+    "batchNotice": {
+      "title": "Private batch notices",
+      "body": "These notices go to enrolled portal users by batch. Public website announcements are managed separately.",
+      "link": "Open public notices"
+    },
+    "publicNotice": {
+      "title": "Public website notices",
+      "body": "These announcements appear on the public website. Private batch notices are delivered through the student portal.",
+      "link": "Open batch notices"
+    },
+    "invoices": {
+      "title": "Separate portal invoice ledger",
+      "body": "This page maintains the older portal invoice and payment records. For center student fees, cash collection, receipts and the monthly sheet, use Collect fee. Balances are not shared between these systems.",
+      "link": "Go to Collect fee"
+    }
+  },
   "sms": {
     "templates": {
       "payment_receipt": "Payment receipt",
@@ -3734,6 +3772,14 @@
     },
     "newMessage": {
       "needClass": "Add a class first.",
+      "firstThree": "Showing the first 3 numbers. The total above includes everyone approved for this batch.",
+      "enteredTitle": "Send to entered numbers",
+      "enteredHelp": "One, several or up to 1,000 numbers. Separate with commas, spaces or new lines. Valid Bangladesh mobile numbers only; duplicates are combined. Known opt-outs are excluded. Preview the cost before sending.",
+      "numbers": "Recipient mobile numbers",
+      "count": "{count} entered",
+      "invalid": "Check the numbers (maximum 1,000)",
+      "consent": "I confirm these recipients agreed to receive this message; this is not an unsolicited list.",
+      "review": "Review recipients & cost",
       "class": "Class",
       "title": "New message",
       "audience": "Every current student of that class is counted; if some are dropped you will see why before anything is sent.",
@@ -3801,6 +3847,7 @@
       "batchFilterClear": "Show every message"
     },
     "panel": {
+      "createTemplate": "Create a named template",
       "saved": "Saved.",
       "failedTryAgain": "That did not work. Please try again.",
       "settings": "Settings",
@@ -4132,6 +4179,7 @@
     }
   },
   "daily": {
+    "deskHelp": "Find a student, select the fee months, check the amount, then save and print the receipt. Use the monthly fee sheet to review balances.",
     "editAmount": "Edit",
     "title": "Collect fee",
     "dueDaySummary": "Due day of the month (current: {dueDay})",

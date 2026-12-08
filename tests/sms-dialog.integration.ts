@@ -24,7 +24,7 @@ const bothLabels=(key:string):boolean=>!!smsLabel(bnMessages.sms,key).trim()&&!!
 import {randomUUID} from 'node:crypto';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterClassGroup,CenterStudent,CenterSettings,CenterPayment,CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog} from '../src/models/CenterRecords';
+import {CenterClassGroup,CenterStudent,CenterSettings,CenterPayment,CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {runSmsDialog,autoSendReceipt,autoSendClassDues,autoSendClassResults,runAutoDue,autoRequestId} from '../src/lib/center/sms-dialog';
 import {flushQueuedSms} from '../src/lib/center/sms-send';
 import {SMS_SKIP_REASONS} from '../src/lib/center/sms-recipients';
@@ -387,6 +387,31 @@ async function run(){
       assert.equal(outcome.body.ok,false);
     }
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue+1,'only the automatic result batch was added since; every refused request in this phase stored nothing');
+
+    // ---- Entered numbers: opt-out protection, consent, operator template, durable phone-only audit.
+    await CenterSmsTemplate.create({key:'operator_local_notice',name:'Exam day reminder',body:{bn:'পরীক্ষার খবর: {subject}'},variables:['subject'],active:true});
+    const f=fakeProvider();
+    const manual={source:'numbers',numbers:['01711000001','01711000001','01711000005','01711000004','01811000021'],
+      templateKey:'operator_local_notice',subject:'সোমবার',target:'guardian',consent:true,requestId:randomUUID()};
+    const invoke=(override,role='admin')=>runSmsDialog({...manual,...override},actorId,{now,provider:f.provider,role});
+    assert.equal((await invoke({consent:false})).status,400,'no entered-number send without an explicit consent attestation');
+    assert.equal((await invoke({numbers:['not-a-phone']})).status,400,'invalid input is refused as a whole, not silently cleaned');
+    assert.equal((await invoke({numbers:new Array(1001).fill('01711000001')})).status,400,'large sends are bounded before any lookup');
+    assert.equal((await invoke({},'staff')).status,403,'staff cannot use the entered-number source');
+    assert.equal(f.itemCount(),0,'validation and preview never spend credit');
+    const checked=await invoke({mode:'preview'});
+    assert.equal(checked.body.preview.phones,2,'repeated numbers merge, and opted-out/removed numbers are excluded');
+    assert.equal(checked.body.preview.skippedCount,2,'excluded numbers are visible in the plan');
+    assert.equal(checked.body.preview.cost>0,true);
+    const sentManual=await invoke({mode:'send'});
+    assert.equal(sentManual.status,200);
+    assert.equal(f.itemCount(),2);
+    assert.equal((await CenterSmsBatch.findById(sentManual.body.batchId).lean()).topic,'সোমবার');
+    const logManual=await CenterSmsLog.find({batch:sentManual.body.batchId}).lean();
+    assert.deepEqual(logManual.filter(row=>row.status==='sent').map(row=>row.phone).sort(),['01711000001','01811000021']);
+    assert.ok(logManual.filter(row=>row.status==='sent').every(row=>!row.student&&!row.lead),'typed phones never masquerade as student or visitor references');
+    assert.equal((await invoke({mode:'send'})).body.batchId,sentManual.body.batchId,'retries with the same UUID do not resubmit');
+    assert.equal(f.itemCount(),2);
 
     // ---- 11. Deterministic keys, and no credential anywhere.
     assert.match(autoRequestId('a','b'),/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,'an automatic requestId satisfies the batch schema');

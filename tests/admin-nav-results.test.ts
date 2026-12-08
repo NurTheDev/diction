@@ -34,7 +34,7 @@ const keys=items.map(item=>item.key);
 // ── 1. The legacy results door is gone, and one door is left ──────────────────────────────────────
 assert.equal(keys.includes('academics'),false,
   'the legacy "ফলাফল" item is no longer in the menu at all');
-const examDoors=items.filter(item=>['centerExams','modelTests','practice','gradingScale'].includes(item.key));
+const examDoors=items.filter(item=>['centerExams','examRoutine','modelTests','practice','gradingScale'].includes(item.key));
 const hub=items.filter(item=>item.key==='centerExams');
 assert.equal(hub.length,1,'exactly one menu item leads to the exam hub');
 assert.equal(hub[0].href,'/admin/center-exams','and it leads to the screen that holds every exam and its marks');
@@ -54,7 +54,7 @@ assert.ok(bnDescriptions.centerExams.length>0,'the exam hub keeps its fold descr
 // ── 2. The sidebar folds by one list ──────────────────────────────────────────────────────────────
 const sidebar=read('src/components/admin/sidebar.tsx');
 const examFold=NAV_FOLDS.find(f=>f.key==='exams');
-assert.deepEqual(examFold?.items,['centerExams','gradingScale','modelTests','practice'],
+assert.deepEqual(examFold?.items,['centerExams','examRoutine','gradingScale','modelTests','practice'],
   'the exam fold is one entry in NAV_FOLDS, and the legacy hub is not in it');
 assert.equal(/EXAM_FOLD|'academics'/.test(sidebar),false,
   'no copy of the old exam array survives in the sidebar — it reads NAV_FOLDS from nav-items.ts');

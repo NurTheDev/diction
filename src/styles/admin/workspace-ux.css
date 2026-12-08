@@ -883,3 +883,34 @@
 .cm-more-body .cm-row-controls .admin-bin-actions {
   justify-content: flex-start;
 }
+
+/* Keep unlike workflows visibly distinct without disguising the underlying ledgers. */
+.workflow-guide{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin:1rem 0 1.25rem;padding:1rem 1.25rem;border:1px solid #cbd9e8;border-inline-start:4px solid #2f7492;border-radius:14px;background:#f4f9fc;color:#17344b}
+.workflow-guide strong{font-size:.94rem}.workflow-guide p{margin:.3rem 0 0;line-height:1.55;color:#3d586d}.workflow-guide a{flex-shrink:0;font-weight:700;color:#145f80;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.workflow-guide{align-items:flex-start;flex-direction:column;gap:.65rem}}
+
+/* Students: one primary create action, secondary review and overflow actions. */
+.center-student-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+.center-student-actions > .button-navy{box-shadow:0 8px 20px rgba(22,64,95,.14)}
+.list-panel .admin-panel-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.list-panel .admin-table-wrap{max-height:none}
+.student-table :is(.student-dial,.list-dial){white-space:nowrap}
+.student-table tbody tr:hover{background:#f6fafc}
+.daily-entry .daily-intro{margin:-.35rem 0 1.2rem;max-width:65ch;color:#486276;line-height:1.6}
+.daily-entry .daily-settings{margin:0 0 1.25rem;padding:.8rem 1rem;border:1px solid #dbe5ee;border-radius:12px;background:#f7fafc}
+.daily-entry .daily-settings summary{cursor:pointer;font-weight:650;color:#285673}
+.daily-entry .daily-search-label{font-weight:700;color:#193c54}
+.daily-entry .daily-search{min-height:48px;border-color:#a5bed1}
+.daily-entry .daily-results{border-radius:12px;box-shadow:0 12px 26px rgba(21,56,77,.12);overflow:hidden}
+.daily-entry .daily-save{min-height:46px;background:#166282;color:#fff;border-radius:10px}
+.smp-manual{margin:1.5rem 0 0;padding:1.2rem;border:1px solid #c7d9e5;border-radius:14px;background:#f6fafc;display:grid;gap:.65rem}
+.smp-manual h3{margin:0;color:#173e55}.smp-manual textarea{width:100%;min-height:110px;padding:.75rem;border:1px solid #a6bdca;border-radius:9px;background:#fff}
+.smp-manual .smp-check{display:flex;align-items:start;gap:.65rem;line-height:1.5}.smp-manual .smp-btn{justify-self:start}
+.smp-tpl-create{margin-bottom:1rem;display:grid;gap:.75rem;padding:1rem;border:1px solid #afcfdd;border-radius:12px;background:#f3fafd}.smp-tpl-create h3{margin:0}
+
+.smx-day-group th{background:#eaf3f8;color:#234a61;text-align:start;padding:.65rem .9rem;font-weight:750;border-top:1px solid #c8d9e4}
+.smx-table td .smx-link{font-weight:700;line-height:1.5;text-underline-offset:3px}
+
+/* Student search: the submit is a compact action, not a second full-width feature panel. */
+.student-filters .list-filter > button[type="submit"]{grid-column:4;justify-self:end;min-width:130px;width:auto;min-height:42px;padding-inline:1.25rem}
+@media(max-width:900px){.student-filters .list-filter > button[type="submit"]{grid-column:auto;justify-self:stretch;width:100%}}

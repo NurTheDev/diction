@@ -1,3 +1,4 @@
+import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { PublicSheetManager } from "@/components/admin/public-sheet-manager";
 import { requireStaffPermissionPage } from "@/lib/admin/guard";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
@@ -12,6 +13,7 @@ export default async function Page({
   return (
     <>
       <AdminSectionTabs section="learning" role={user.role} pathname="/admin/public-sheets" />
+      <WorkflowGuide kind="sheets" />
       <PublicSheetManager canDelete={canDelete} canArchive={canDelete} />
     </>
   );;

@@ -161,7 +161,7 @@ export interface SmsPlanInput{
    * Whose ids `students` carries. A visitor send (R3.9) points its log rows and its 24-hour duplicate
    * warning at the lead; everything else is a student send and stays exactly as it was.
    */
-  subjectKind?:'student'|'lead';
+  subjectKind?:'student'|'lead'|'numbers';
   now?:Date;
 }
 
@@ -169,11 +169,12 @@ export interface SmsPlanItem{phone:string;studentIds:string[];studentName:string
 export interface SmsPlanSkipped{studentId:string;studentName:string;phone:string;reason:SmsSkipReason;labelKey:string}
 
 export interface SmsPlan{
+  topic?:string;
   requestId:string;
   templateKey:string;
   purpose:string;
   /** Carried from the input, because the log write and the retry have to know whose id a row holds. */
-  subjectKind:'student'|'lead';
+  subjectKind:'student'|'lead'|'numbers';
   audience:SmsAudience;
   month:string;
   body:string;
@@ -262,7 +263,7 @@ export async function buildSmsPlan(input:SmsPlanInput,provider:SmsProvider=creat
    * A student send stays on its own month, because a due reminder IS a monthly message.
    */
   const duplicateMonths=subjectKind==='lead'?[month,previousMonthKey(month)]:month;
-  const duplicates=await recentDuplicateStudents(templateKey,resolved.recipients.flatMap(r=>r.studentIds),duplicateMonths,now,24,subjectKind==='lead'?'lead':'student');
+  const duplicates=subjectKind==='numbers'?[]:await recentDuplicateStudents(templateKey,resolved.recipients.flatMap(r=>r.studentIds),duplicateMonths,now,24,subjectKind==='lead'?'lead':'student');
 
   // An unrendered {chip} means the operator picked a variable we have no value for.
   const unrendered=items.find(item=>/\{\w+\}/.test(item.message));
@@ -355,7 +356,7 @@ export async function executeSmsPlan(plan:SmsPlan,options:SmsExecuteOptions={}):
   let batch:({_id:unknown}|null)=null;
   try{
     batch=await CenterSmsBatch.create({
-      requestId:plan.requestId,purpose:plan.purpose,createdBy:options.actor,trigger:options.trigger||'manual',templateKey:plan.templateKey,
+      requestId:plan.requestId,purpose:plan.purpose,topic:plan.topic,createdBy:options.actor,trigger:options.trigger||'manual',templateKey:plan.templateKey,
       audience:plan.audience,recipientCount:items.length,segmentCount,estimatedCost,skippedCount,
       status:queue?'queued':'sending',quiet:queue,scheduledFor:queue?new Date(now.getTime()+msUntilQuietEnds(settings.quietStart,settings.quietEnd,now)):undefined,
     });
@@ -374,7 +375,7 @@ export async function executeSmsPlan(plan:SmsPlan,options:SmsExecuteOptions={}):
   // counted on the batch instead, because SmsLog.phone is required and must stay a real number.
   // One subject per row: a visitor send points at the lead, a student send at the student, and neither
   // id ever goes in the other's reference.
-  const subjectOf=(id:string):{student?:string;lead?:string}=>plan.subjectKind==='lead'?{lead:id}:{student:id};
+  const subjectOf=(id:string):{student?:string;lead?:string}=>plan.subjectKind==='numbers'?{}:plan.subjectKind==='lead'?{lead:id}:{student:id};
   const pendingRows:PendingRow[]=[];
   for(const item of items){
     // One row per (recipient, student): a sibling-grouped message stays traceable to every child.

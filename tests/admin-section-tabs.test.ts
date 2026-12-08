@@ -76,6 +76,7 @@ const ROLES = [
   "exam_manager",
 ];
 function guardAccepts(source: string, role: string): boolean {
+  if (/\boperatorScope\(/.test(source)) return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
   if (/role\s*!==\s*["']superadmin["']/.test(source))
     return role === "superadmin";
   if (/\brequireAdminPage\(|\bgetAdmin\(/.test(source))

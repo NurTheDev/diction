@@ -68,6 +68,8 @@ export const navGroups = [
       ["/admin/admissions", "admissions", ClipboardList],
       ["/admin/bookings", "bookings", CalendarCheck],
       ["/admin/slots", "slots", CalendarDays],
+      ["/admin/intake-setup", "intake", ShieldCheck],
+      ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
     ],
   },
   {
@@ -80,6 +82,7 @@ export const navGroups = [
       ["/admin/routine/daily", "routineDaily", ClipboardCheck],
       /* Exams & tests ▸ centre exams & results, grading scales, online model tests, practice tests. */
       ["/admin/center-exams", "centerExams", ClipboardCheck],
+      ["/admin/students/exam-routine", "examRoutine", CalendarDays],
       ["/admin/grading-scale", "gradingScale", Scale],
       ["/admin/model-tests", "modelTests", ClipboardCheck],
       ["/admin/practice-tests", "practice", ClipboardCheck],
@@ -133,8 +136,6 @@ export const navGroups = [
     key: "system",
     items: [
       ["/admin/accounts", "accounts", UsersRound],
-      ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
-      ["/admin/intake-setup", "intake", ShieldCheck],
       ["/admin/roles", "roles", ShieldCheck],
       ["/admin/ai", "ai", Bot],
       ["/admin/backup", "backup", FileUp],
@@ -166,7 +167,7 @@ export const NAV_FOLDS: readonly NavFold[] = [
   {
     key: "exams",
     group: "students",
-    items: ["centerExams", "gradingScale", "modelTests", "practice"],
+    items: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
   },
   {
     key: "moneyReports",
@@ -228,6 +229,7 @@ const CENTER_STUDENT_SCREENS = [
 const ADMIN_ONLY_SCREENS = [
   "classes",
   "teacherCvs",
+  "intake",
   "gradingScale",
   "leadSchedules",
 ];
@@ -237,7 +239,7 @@ export function permitted(key: string, role: string) {
     return role === "admin" || role === "superadmin";
   if (role === "content_editor") return ["blog", "sheets"].includes(key);
   if (role === "exam_manager")
-    return ["centerExams", "modelTests", "practice"].includes(key);
+    return ["centerExams", "examRoutine", "modelTests", "practice"].includes(key);
   if (key === "roles" || key === "audit" || key === "ai" || key === "backup")
     return role === "superadmin";
   if (key === "sms") return role === "admin" || role === "superadmin";
