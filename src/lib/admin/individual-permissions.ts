@@ -16,6 +16,13 @@ export function baseFeatureAccess(role: string, feature: IndividualFeature): 'no
   return 'none';
 }
 
+export function canWriteScopedExam(role:string, overrides:PermissionOverrides|undefined):boolean {
+  // Legacy staff could record marks and schedule a centre exam, but could not author/publish an exam.
+  // Explicit read/none revokes these writes without widening unrelated test and content actions.
+  if(role==='staff' && (!overrides?.exams || overrides.exams==='inherit')) return true;
+  return featureAccess(role,overrides,'exams','write');
+}
+
 export function canChangeArchivedKind(role:string, overrides:PermissionOverrides|undefined, kind:string):boolean {
   const feature = ['editorial','publicSheet','heroBanner','teacher'].includes(kind) ? 'content' :
     ['practiceTest','modelTest','exam'].includes(kind) ? 'exams' : null;

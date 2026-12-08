@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseFeatureAccess, canChangeArchivedKind, featureAccess } from '../src/lib/admin/individual-permissions';
+import { baseFeatureAccess, canChangeArchivedKind, canWriteScopedExam, featureAccess } from '../src/lib/admin/individual-permissions';
 import { permitted } from '../src/components/admin/nav-items';
 
 assert.equal(baseFeatureAccess('teacher','exams'),'write');
@@ -11,6 +11,10 @@ assert.equal(featureAccess('staff',undefined,'content','write'),false,'legacy st
 assert.equal(featureAccess('exam_manager',undefined,'exams','write'),true,'existing manager authoring stays intact');
 assert.equal(featureAccess('teacher',{exams:'none'},'exams','read'),false,'explicit denial wins over default role');
 assert.equal(featureAccess('teacher',{exams:'read'},'exams','write'),false,'teacher may view own exams without writing');
+assert.equal(canWriteScopedExam('staff',undefined),true,'existing staff routine and marks authoring remains');
+assert.equal(canWriteScopedExam('staff',{exams:'inherit'}),true);
+assert.equal(canWriteScopedExam('staff',{exams:'read'}),false,'explicit read mode removes staff scoped writes');
+assert.equal(canWriteScopedExam('staff',{exams:'none'}),false);
 assert.equal(featureAccess('staff',{exams:'write'},'exams','write'),true,'explicit grant allows staff to author exam work');
 assert.equal(featureAccess('staff',{content:'write'},'content','write'),true);
 assert.equal(featureAccess('staff',{content:'none'},'content','read'),false);
