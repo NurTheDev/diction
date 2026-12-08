@@ -66,15 +66,15 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
       {task.linkedRecord.href && <Link className="text-link" href={task.linkedRecord.href}>{t('openRecord')} ↗</Link>}
       <small>{t('checkedAtLink')}</small>
     </div>}
-    {task.kind !== 'other' && task.status !== 'verified' && <div className="task-record-control"><details><summary>{task.linkedRecord ? t('replaceRecord') : t('linkRecord')}</summary>
-      <p>{t(`recordHints.${task.kind}`)}</p>
+    {task.kind !== 'other' && task.status !== 'verified' && <div className="task-record-control"><details><summary>{t(`recordActions.${task.kind}`)} {task.linkedRecord ? '✓' : '→'}</summary>
+      <div className="task-record-guide"><span>1</span><p>{t(`recordHints.${task.kind}`)}</p><span>2</span><p>{t(canAttach ? 'recordStepTwo' : 'adminMustLink')}</p></div>
       {canAttach ? <><form action={link}>
         <input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/>
-        <label>{t('recordKey')}<input name="recordKey" maxLength={300} defaultValue={task.linkedRecord?.key || ''} placeholder={t(`recordPlaceholders.${task.kind}`)} required/></label>
-        <Submit label={task.linkedRecord ? t('replaceRecord') : t('linkRecord')}/>
+        <label>{t(`recordLabels.${task.kind}`)}<input name="recordKey" maxLength={300} defaultValue={task.linkedRecord?.key || ''} placeholder={t(`recordPlaceholders.${task.kind}`)} required/></label>
+        <Submit label={task.linkedRecord ? t('replaceRecord') : t('checkRecord')}/>
       </form>
       {admin && task.linkedRecord && <form action={link}><input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/><input type="hidden" name="recordKey" value=""/><Submit label={t('unlinkRecord')}/></form>}
-      </> : <p>{t('adminMustLink')}</p>}
+      </> : null}
     </details><Feedback state={linked}/></div>}
     {task.reportedAt && <small>{t('reportedAt')}: {dateTime(task.reportedAt)}</small>}
     {admin && task.status === 'verified' && task.verifiedAt && <small> · {t('verifiedAt')}: {dateTime(task.verifiedAt)}</small>}

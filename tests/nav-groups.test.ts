@@ -73,11 +73,11 @@ assert.equal(
   "no screen appears in the menu twice",
 );
 /* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
-   and Call schedules joined the Visitors fold, so the menu still carries 54 distinct doors. */
+   and Call schedules joined the Visitors fold, so the menu still carries 55 distinct doors. */
 assert.equal(
   keys.length,
-  54,
-  `the menu still carries all 54 screens (found ${keys.length})`,
+  55,
+  `the menu now carries all 55 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -189,6 +189,7 @@ for (const key of ["courses", "materials", "sheets", "faculty"])
   );
 for (const key of [
   "accounts",
+  "individualPermissions",
   "roles",
   "ai",
   "backup",
@@ -245,6 +246,7 @@ const expected: Record<string, string[]> = {
     "intake",
     "gradingScale",
     "leadSchedules",
+    "individualPermissions",
     "roles",
     "audit",
     "ai",

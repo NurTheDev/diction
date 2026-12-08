@@ -195,7 +195,7 @@ export async function updateExamAction(_:ExamState,form:FormData):Promise<ExamSt
  * second person is marking the same class and the teacher has to know their own edit did not land.
  */
 export async function saveMarksBatchAction(_:ExamState,form:FormData):Promise<ExamState>{
-  const actor=await scope(scope_=>true);
+  const actor=await scope(scope_=>scope_.write===true);
   if('state' in actor)return actor.state;
   const examId=String(form.get('exam')||'').trim();
   let rows:GridRow[]=[];
@@ -425,7 +425,7 @@ export async function previewMarksAction(_:MarksImportState,form:FormData):Promi
  * overwrite a mark a second teacher saved while the file was being read.
  */
 export async function commitMarksAction(_:MarksImportState,form:FormData):Promise<MarksImportState>{
-  const actor=await scope(scope_=>true);
+  const actor=await scope(scope_=>scope_.write===true);
   if('state' in actor)return actor.state;
   const examId=String(form.get('exam')||'').trim();
   const roster=await rosterFor(examId,actor.scope);

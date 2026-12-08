@@ -72,6 +72,7 @@ export default async function Layout({
         locale={locale}
         superadmin={admin.role === "superadmin"}
         staffRole={admin.role}
+        individualPermissions={admin.featurePermissions}
         counts={counts}
         userId={admin.id}
         digits={digits}>

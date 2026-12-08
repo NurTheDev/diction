@@ -25,7 +25,7 @@ const empty = (): PracticeQuestion => ({
   explanation: "",
 });
 
-export function PracticeManager({ canDelete = true }: { canDelete?: boolean }) {
+export function PracticeManager({ canDelete = true, canWrite = true }: { canDelete?: boolean; canWrite?: boolean }) {
   const locale = useLocale(),
     t = useTranslations("practice");
   const [questions, setQuestions] = useState<PracticeQuestion[]>([empty()]),
@@ -142,7 +142,7 @@ export function PracticeManager({ canDelete = true }: { canDelete?: boolean }) {
         </div>
       </details>
 
-      <form className="pm-form" data-busy={busy} onSubmit={save}>
+      {canWrite && <form className="pm-form" data-busy={busy} onSubmit={save}>
         <div className="pm-card pm-basics">
           <label className="pm-field pm-field-wide">
             <span>{t("form.title")}</span>
@@ -267,7 +267,7 @@ export function PracticeManager({ canDelete = true }: { canDelete?: boolean }) {
             {t("form.saveDraft")}
           </button>
         </div>
-      </form>
+      </form>}
 
       <p className="pm-msg" role="status">
         {msg}
@@ -302,13 +302,13 @@ export function PracticeManager({ canDelete = true }: { canDelete?: boolean }) {
               )}
             </div>
             <div className="pm-item-actions">
-              <button
+              {canWrite && <button
                 type="button"
                 className="pm-btn pm-btn-ghost pm-btn-sm"
                 disabled={busy}
                 onClick={() => void change(i)}>
                 {i.published ? t("practice.withdraw") : t("practice.publish")}
-              </button>
+              </button>}
               {canDelete && (
                 <DeleteRow
                   kind="practiceTest"

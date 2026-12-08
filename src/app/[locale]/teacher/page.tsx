@@ -6,8 +6,10 @@ import { ComingFeatures, PortalHero } from "@/components/portal/learner";
 import { TeacherForms } from "@/components/portal/teacher-forms";
 import { MyTaskBoard } from "@/components/work-tasks/task-board";
 import { myTaskBoard } from "@/lib/work-task-board";
+import { featureAccess } from "@/lib/admin/individual-permissions";
 import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
+import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
@@ -96,18 +98,17 @@ export default async function Teacher({
       })),
   }));
 
+  const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
+  const canWriteExams = featureAccess(user.role,user.featurePermissions,'exams','write');
   return (
     <>
       <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
       <section className="portal-area">
         <div className="wrap portal-container">
-          <div className="notice-box">
-            {t("teacherNote")} {t("resultLocked")}
-          </div>
-
+          <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
           <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
-
-          <TeacherHomePulse pulse={pulse} digits={digits} language={language} />
+          <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
+          <div className="notice-box">{t("teacherNote")} {t("resultLocked")}</div>
 
           <section className="portal-card" id="courses">
             <div className="portal-card-head">
@@ -138,7 +139,7 @@ export default async function Teacher({
           <TeacherForms batches={options} />
 
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
-          <div className="study-entry">
+          <div className="portal-directory"><div className="study-entry">
             <div>
               <strong>{mat("title")}</strong>
               <span>{mat("description")}</span>
@@ -184,7 +185,7 @@ export default async function Teacher({
               {rt("portal.entryOpen")}
             </Link>
           </div>
-          <ComingFeatures />
+          </div><ComingFeatures />
         </div>
       </section>
     </>

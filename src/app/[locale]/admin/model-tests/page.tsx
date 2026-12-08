@@ -1,6 +1,7 @@
+import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { getTranslations } from "next-intl/server";
-import { requireListAccessPage } from "@/lib/admin/guard";
+import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
 import { RowControls } from "@/components/admin/row-controls";
 import { ModelTest } from "@/models/ModelTest";
 import { TestBuilder, TestPublish } from "@/components/admin/model-test-builder";
@@ -16,8 +17,9 @@ export default async function AdminModelTests({
   searchParams: Promise<{ page?: string }>;
 }) {
   const viewer = await requireListAccessPage("exams"),
+    canWrite = !!await getStaffPermission('exams'),
     canDelete = viewer.role === "admin" || viewer.role === "superadmin",
-    canArchive = ["superadmin", "admin", "staff"].includes(viewer.role);
+    canArchive = ["superadmin", "admin", "staff"].includes(viewer.role) && canChangeArchivedKind(viewer.role,viewer.featurePermissions,"modelTest");
   const { locale } = await params;
   const page = pageNumber((await searchParams).page);
   const t = await getTranslations("modelTest");
@@ -52,14 +54,14 @@ export default async function AdminModelTests({
       </div>
       <div className="notice-box">{t("adminNote")}</div>
 
-      <section className="admin-panel">
+      {canWrite && <section className="admin-panel">
         <div className="admin-panel-head">
           <h2>{t("create")}</h2>
         </div>
         <div className="admin-panel-body">
           <TestBuilder />
         </div>
-      </section>
+      </section>}
 
       <section className="admin-panel">
         <div className="admin-panel-head">
@@ -93,10 +95,10 @@ export default async function AdminModelTests({
                     </td>
                     <td>
                       <div className="admin-bin-actions">
-                        <TestPublish
+                        {canWrite && <TestPublish
                           id={String(test._id)}
                           published={test.published}
-                        />
+                        />}
                         <RowControls
                           kind="modelTest"
                           id={String(test._id)}

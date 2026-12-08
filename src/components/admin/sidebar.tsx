@@ -33,6 +33,7 @@ import {
   navGroups,
   permitted,
 } from "./nav-items";
+import type {PermissionOverrides} from '@/lib/admin/individual-permissions';
 import { activeGroupState, flyoutTop, nextGroupState } from "./sidebar-state";
 
 /* UX-G · Sub-folds (Visitors, Exams, Money reports, Website CMS, Maintenance) are declared once in
@@ -84,6 +85,7 @@ function Mark({ text, q }: { text: string; q: string }) {
 export function Sidebar({
   preview = false,
   staffRole = "admin",
+  individualPermissions,
   counts,
   digits = "bn",
   mobileHeader,
@@ -91,10 +93,12 @@ export function Sidebar({
   preview?: boolean;
   superadmin?: boolean;
   staffRole?: string;
+  individualPermissions?: PermissionOverrides;
   counts?: Record<string, number>;
   digits?: Digits;
   mobileHeader?: React.ReactNode;
 }) {
+  const visible=(key:string,role:string)=>permitted(key,role,individualPermissions);
   const t = useTranslations("adminRedesign"),
     leads = useTranslations("leads"),
     pathname = usePathname(),
@@ -109,7 +113,7 @@ export function Sidebar({
           !g.items.some(([href, key]) => {
             const [path, q] = href.split("?");
             return (
-              permitted(key, staffRole) &&
+              visible(key, staffRole) &&
               (pathname === path ||
                 (path !== "/admin" && pathname.startsWith(path + "/"))) &&
               (!q || q.split("=")[1] === (params.get("kind") || "blog"))
@@ -183,7 +187,7 @@ export function Sidebar({
     const currentKind = params.get("kind") || "blog";
     const group = groupsData.find((g) =>
       g.items.some(([href, key]) => {
-        if (!permitted(key, staffRole)) return false;
+        if (!visible(key, staffRole)) return false;
         const [p, q] = href.split("?");
         return (
           (pathname === p ||
@@ -425,7 +429,7 @@ export function Sidebar({
 
   /** On the Visitors screens the bottom bar’s plus is quick-add: one tap, and Enter saves. */
   const onLeads =
-    permitted("leads", staffRole) &&
+    visible("leads", staffRole) &&
     (pathname === "/admin/leads" || pathname.startsWith("/admin/leads/"));
 
   const q = search.trim().toLocaleLowerCase();
@@ -433,7 +437,7 @@ export function Sidebar({
 
   const groups = groupsData
     .map((g) => {
-      const allowed = g.items.filter(([, key]) => permitted(key, staffRole));
+      const allowed = g.items.filter(([, key]) => visible(key, staffRole));
       const groupHit =
         searching && t(`groups.${g.key}`).toLocaleLowerCase().includes(q);
       return {
@@ -452,16 +456,16 @@ export function Sidebar({
     .filter((g) => g.items.length);
 
   const visibleCount = allItems.filter((i) =>
-    permitted(i.key, staffRole),
+    visible(i.key, staffRole),
   ).length;
   const showPins = visibleCount >= PIN_MIN_ITEMS && !searching;
   const pinnedItems = pins
     .map((key) => allItems.find((i) => i.key === key))
     .filter(
-      (i): i is (typeof allItems)[number] => !!i && permitted(i.key, staffRole),
+      (i): i is (typeof allItems)[number] => !!i && visible(i.key, staffRole),
     );
   const here = allItems.find(
-    (i) => permitted(i.key, staffRole) && active(i.href),
+    (i) => visible(i.key, staffRole) && active(i.href),
   );
 
   const home =
@@ -876,7 +880,7 @@ export function Sidebar({
           <LayoutDashboard size={20} />
           {t("items.overview")}
         </Link>
-        {permitted("admissions", staffRole) && (
+        {visible("admissions", staffRole) && (
           <Link
             href="/admin/admissions"
             className={active("/admin/admissions") ? "on" : undefined}

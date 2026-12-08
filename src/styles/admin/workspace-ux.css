@@ -974,3 +974,37 @@
 .task-record-control input { min-width: 0; width: 100%; background: #fff; color: #1d2841; border: 1px solid #aebbd0; border-radius: 8px; padding: 9px 11px; font: inherit; }
 .task-record-control summary { cursor: pointer; font-weight: 700; color: #263461; }
 .task-record-control details[open] summary { margin-bottom: 9px; }
+/* Portal logins: one predictable action door per person, on phone and desktop. */
+.account-more { width: min(280px, 100%); }
+.account-more > summary { list-style: none; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; }
+.account-more > summary::-webkit-details-marker { display: none; }
+.account-more > summary::after { content: '⌄'; margin-inline-start: 8px; }
+.account-more[open] > summary::after { transform: rotate(180deg); }
+.account-more-items { margin-top: 8px; width: min(280px, 85vw); padding: 10px; border: 1px solid #d9dfef; border-radius: 12px; background: white; box-shadow: 0 6px 20px rgb(25 31 63 / 0.10); display: grid; gap: 7px; }
+.account-more-items :is(form, .rc-inline, .rc-inline > *) { width: 100%; }
+.account-more-items :is(button, summary) { min-height: 38px; }
+.account-more-items .admin-edit { position: static; display: grid; gap: 8px; padding: 8px 0; }
+.account-more-items .rc-inline { display: grid; gap: 7px; }
+.account-more-items .rc-inline :is(button, summary) { width: 100%; }
+
+.task-record-guide { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 8px 10px; margin: 12px 0; }
+.task-record-guide > span { display: grid; place-items: center; background: #e6eafa; color: #263461; font-weight: 800; border-radius: 50%; width: 24px; height: 24px; font-size: .78rem; }
+.task-record-guide p { margin: 1px 0 0; line-height: 1.5; }
+.task-record-control label { display: grid; gap: 6px; font-weight: 650; }
+.task-record-control input { width: 100%; min-width: 0; }
+.ip-page { display: grid; gap: 18px; }
+.ip-help { padding: 14px 18px; border: 1px solid #dbe3f3; border-left: 4px solid #4456a2; border-radius: 10px; background: #f7f9fe; line-height: 1.5; }
+.ip-help p { margin: 4px 0 0; }
+.ip-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ip-list { display: grid; gap: 12px; }
+.ip-card { padding: 18px; border: 1px solid #dce2ef; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px rgb(20 38 74 / .04); }
+.ip-card header { display: flex; align-items: center; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid #e9ecf4; }
+.ip-card h2 { margin: 0; font-size: 1.04rem; }
+.ip-card header p { margin: 3px 0 0; font-size: .83rem; color: #64708c; }
+.ip-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #e5eafb; color: #304181; font-weight: 800; }
+.ip-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding-top: 14px; }
+.ip-editor { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; padding: 12px; border-radius: 12px; background: #f7f8fc; border: 1px solid #e8eaf2; }
+.ip-editor label { display: grid; flex: 1 1 180px; gap: 5px; }
+.ip-editor label small { color: #5e6981; line-height: 1.4; }
+.ip-editor select { min-height: 40px; width: 100%; border: 1px solid #cbd3e4; border-radius: 8px; padding: 6px 10px; background: #fff; }
+@media(max-width:700px) { .ip-grid { grid-template-columns: 1fr; } }

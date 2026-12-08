@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getStaff } from '@/lib/admin/guard';
+import { permitted } from './nav-items';
 import {
   activeTabKey,
   tabsForRole,
@@ -21,9 +23,11 @@ export async function AdminSectionTabs({
   pathname: string;
   search?: Record<string, string | string[] | undefined>;
 }) {
+  const viewer = await getStaff();
+  const allowed = tabsForRole(section, role).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
   const tabs = section === "finance" && pathname === "/admin/reports"
-    ? tabsForRole(section, role).filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"].includes(tab.key))
-    : tabsForRole(section, role);
+    ? allowed.filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"].includes(tab.key))
+    : allowed;
   if (tabs.length < 2) return null;
   const t = await getTranslations("adminRedesign");
   const current = activeTabKey(tabs, pathname, search);

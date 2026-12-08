@@ -10,6 +10,7 @@ import {studentSchedule,currentMonth} from "@/lib/exam-routine/data";
 import {ExamRoutineSheet} from "@/components/exams/monthly-routine";
 import {PrintProgressButton} from "@/components/progress/print-button";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
+import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { Link } from "@/i18n/navigation";
 import { learnerView } from "@/lib/academic-read";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -71,6 +72,7 @@ export default async function Dashboard({
       />
       <section className="portal-area">
         <div className="wrap portal-container">
+          <PortalHomeShortcuts role="student" examCount={pulse?.history?.results.length || 0} />
           {pulse && (
             <StudentHomePulse pulse={pulse} digits={digits} language={language} />
           )}
@@ -89,6 +91,7 @@ export default async function Dashboard({
           )}
 
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
+          <div className="portal-directory">
           {view && (
             <div className="study-entry">
               <div>
@@ -188,7 +191,7 @@ export default async function Dashboard({
               {history("open")}
             </Link>
           </div>
-          <ComingFeatures />
+          </div><ComingFeatures />
         </div>
       </section>
     </>

@@ -1,6 +1,7 @@
+import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import { HeroForm } from "@/components/admin/hero-form";
 import { RowControls } from "@/components/admin/row-controls";
-import { requireListAccessPage } from "@/lib/admin/guard";
+import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
 import { HeroBanner } from "@/models/HeroBanner";
 import { Image as ImageIcon, Info, LayoutTemplate } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -8,7 +9,8 @@ import { getTranslations } from "next-intl/server";
 export default async function HeroAdmin() {
   const viewer = await requireListAccessPage("content"),
     canDelete = viewer.role === "admin" || viewer.role === "superadmin",
-    canArchive = ["superadmin", "admin", "staff"].includes(viewer.role);
+    canArchive = ["superadmin", "admin", "staff"].includes(viewer.role) && canChangeArchivedKind(viewer.role,viewer.featurePermissions,"heroBanner"),
+    canWrite = !!await getStaffPermission("content") && viewer.role !== "content_editor";
   const [t, bn, en, record] = await Promise.all([
     getTranslations("heroCms"),
     getTranslations({ locale: "bn", namespace: "hero" }),
@@ -53,7 +55,8 @@ export default async function HeroAdmin() {
           )}
         </div>
         <div className="hro-body">
-          <HeroForm
+          {!canWrite && <div className="ip-help" role="note"><strong>{record?.title1?.bn || bn("title1")}</strong><p>{record?.description?.bn || bn("description")}</p></div>}
+          {canWrite && <HeroForm
             values={{
               title1Bn: record?.title1?.bn || bn("title1"),
               title1En: record?.title1?.en || en("title1"),
@@ -66,7 +69,7 @@ export default async function HeroAdmin() {
               imageUrl: record?.imageUrl || "/brand/students-illustration.jpg",
               published: record?.published ?? false,
             }}
-          />
+          />}
         </div>
       </section>
     </div>

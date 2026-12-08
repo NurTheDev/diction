@@ -79,7 +79,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     {
       href: "/admin/public-sheets",
       key: "sheets",
-      roles: ["superadmin", "admin", "content_editor"],
+      roles: ["superadmin", "admin", "staff", "content_editor"],
     },
     {
       href: "/admin/model-tests",
@@ -89,7 +89,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     {
       href: "/admin/practice-tests",
       key: "practice",
-      roles: ["superadmin", "admin", "exam_manager"],
+      roles: ["superadmin", "admin", "staff", "exam_manager"],
     },
   ],
 };

@@ -1082,7 +1082,49 @@
     "forcedTitle": "Set your own password to continue",
     "forcedDesc": "You signed in with a temporary password. Choose a new password below; you will then sign in again to open your dashboard."
   },
+  "individualPermissions": {
+    "eyebrow": "ACCESS CONTROL",
+    "title": "Individual permissions",
+    "intro": "Adjust access for a specific person without changing the whole team’s role.",
+    "back": "Portal logins",
+    "scopeTitle": "What this controls",
+    "scope": "This panel covers editorial posts, lecture sheets, public faculty/banner editing and centre exams, routines and tests. Teachers’ centre exams stay limited to their own classes; content editors remain limited to blogs and public sheets. Courses, other site settings, legacy batch forms, fees, student records and messages still use their existing role rules.",
+    "filter": "Filter people",
+    "all": "All people",
+    "allPeople": "Show everyone",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "No active people in this view.",
+    "legacyArchive": "View + legacy archive",
+    "features": {
+      "content": "Editorial & public sheets",
+      "exams": "Centre exams & marks"
+    },
+    "descriptions": {
+      "content": "Posts, public sheets, faculty profiles and banner; not courses or site settings.",
+      "exams": "Centre exam work only; teachers remain limited to assigned classes."
+    },
+    "roles": {
+      "teacher": "Teacher",
+      "staff": "Staff",
+      "content_editor": "Content editor",
+      "exam_manager": "Exam manager"
+    },
+    "modes": {
+      "inherit": "Role default: {level}",
+      "none": "No access",
+      "read": "View only",
+      "write": "View and edit"
+    },
+    "save": "Save access",
+    "saving": "Saving…",
+    "saved": "Access saved. It takes effect on the next request.",
+    "failed": "Could not save access. Try again."
+  },
   "accounts": {
+    "individualPermissions": "Individual permissions",
+    "more": "More",
     "section": "Account management",
     "title": "Portal logins",
     "description": "Create and manage sign-in accounts for teachers, students and parents.",
@@ -1694,6 +1736,24 @@
     "network": "The provider could not be reached or the test timed out."
   },
   "workTasks": {
+    "recordLabels": {
+      "other": "Work reference",
+      "visitor": "Visitor ID (starts with V-)",
+      "routine": "Daily routine ID",
+      "marks": "Exam link or ID",
+      "exam": "Exam link or ID",
+      "fee": "Receipt number or payment ID"
+    },
+    "recordActions": {
+      "other": "Work update",
+      "visitor": "Show the visitor call you logged",
+      "routine": "Show the saved daily routine",
+      "marks": "Show the marks you entered",
+      "exam": "Show the exam you created",
+      "fee": "Check the saved fee payment"
+    },
+    "checkRecord": "Find saved work",
+    "recordStepTwo": "Paste the ID or page link below. We check the saved entry. Then report what you completed; an admin confirms the whole task.",
     "adminTitle": "Team work",
     "adminIntro": "Assign work, spot overdue items and review completion reports. A checked task is a report, not proof that a fee, call or mark was saved.",
     "manageTasks": "Add or manage tasks",
@@ -1810,23 +1870,23 @@
     "reassignWarning": "Moving this job to another person restarts its checklist and clears the old progress.",
     "linkedTitle": "Saved work record",
     "recordKey": "Record ID / reference",
-    "linkRecord": "Link saved record",
+    "linkRecord": "Show saved work",
     "replaceRecord": "Replace link",
     "unlinkRecord": "Remove link",
-    "recordPerformed": "Saved entry by the assignee found",
-    "recordSaved": "Saved record found · who did the work is unconfirmed",
+    "recordPerformed": "Saved work by the assignee found · admin review still needed",
+    "recordSaved": "Saved record found · assignee’s work not confirmed",
     "openRecord": "Review saved record",
     "checkedAtLink": "Checked when linked. Admin checks it again before confirming; a linked record alone does not prove the whole job was finished.",
     "adminMustLink": "Only an admin can link this record. Add the receipt or routine reference in your completion note; the admin will check it.",
     "verifyOrReturnNote": "How did you check? (required if no attributable record)",
     "verificationNote": "Admin’s verification note",
     "recordHints": {
-      "other": "Use a completion note for this work.",
-      "visitor": "After logging a visitor outcome, enter its V-… ID. Your note must have an outcome recorded after this task was assigned.",
-      "routine": "An admin can link a saved daily routine. A teacher or staff task does not grant routine editing access.",
-      "marks": "After saving marks, paste the exam page URL or its ID. At least one saved result must be recorded by you after assignment; the admin still checks completeness.",
-      "exam": "After creating the exam, paste its page URL or ID.",
-      "fee": "Admin only: link a valid receipt number or payment ID created after assignment. Staff cannot look up fee records from a task."
+      "other": "Write what you did in your completion update.",
+      "visitor": "First save the outcome of your call on the visitor page; then copy that visitor’s ID. A task note is not a call log.",
+      "routine": "First save the daily routine. Only an admin can look up its saved ID here.",
+      "marks": "First enter and save marks on the exam page. Copy the exam page link from your browser.",
+      "exam": "First create and save the exam. Copy its page link from your browser.",
+      "fee": "First save the fee payment. An admin can enter the receipt number or payment ID here."
     },
     "recordPlaceholders": {
       "other": "Use the completion note",
@@ -1897,6 +1957,7 @@
       "modelTests": "Timed model exams",
       "practice": "Self-paced practice",
       "accounts": "Portal logins",
+      "individualPermissions": "Individual permissions",
       "fees": "Portal invoices (separate system)",
       "siteSettings": "Site settings",
       "hero": "Banners & images",
@@ -6130,6 +6191,28 @@
     "feeClearHelp": "To clear a fee that was set, empty the box and save.",
     "feeFreeWord": "Free of charge",
     "backToStudents": "Students"
+  },
+  "portalShortcuts": {
+    "eyebrow": "YOUR WORKSPACE",
+    "title": "Start here",
+    "teacherIntro": "Your next teaching tasks and daily tools, in one place.",
+    "studentIntro": "Your classes, results and learning tools, ready when you need them.",
+    "teacherTasks": "My assigned work",
+    "teacherTasksHelp": "See what needs your update today",
+    "teacherRoutine": "Teaching routine",
+    "teacherRoutineHelp": "See your next classes and times",
+    "teacherMarks": "Enter exam marks",
+    "teacherMarksHelp": "Continue work awaiting marks",
+    "notices": "Centre notices",
+    "noticesHelp": "Read the latest updates",
+    "studentRoutine": "Exam routine",
+    "studentRoutineHelp": "Dates and shifts for your exams",
+    "studentResults": "My results",
+    "studentResultsHelp": "View published marks and progress",
+    "studentFees": "Fees and payments",
+    "studentFeesHelp": "Check your own fee history",
+    "studentStudy": "Study and practice",
+    "studentStudyHelp": "Continue learning at your pace"
   },
   "portalHome": {
     "classes": "My classes",

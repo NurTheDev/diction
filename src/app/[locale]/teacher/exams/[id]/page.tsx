@@ -59,7 +59,7 @@ export default async function TeacherExamDetail({params}:{params:Promise<{locale
         <p className="admin-help">{published?t('teacher.publishedNote'):t('teacher.draftNote')}</p>
         <NextIntlClientProvider messages={gridMessages}>
           <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
-            canWrite={!published} digits={digits} published={published}/>
+            canWrite={scope.write===true&&!published} digits={digits} published={published}/>
         </NextIntlClientProvider>
       </section>
       <section className="portal-card" id="exam-results">

@@ -1,5 +1,6 @@
 'use server';
 import {revalidatePath} from 'next/cache';
+import {canChangeArchivedKind} from '@/lib/admin/individual-permissions';
 import {getLocale} from 'next-intl/server';
 import {requireAdmin,requireArchiver,getStaff} from '@/lib/admin/guard';
 import {softDelete,restoreRecord,purgeOne,archiveRecord,kindDef,type RecycleKind} from '@/lib/admin/recycle';
@@ -39,7 +40,7 @@ export async function restoreBinItem(_:ActionState,form:FormData):Promise<Action
   try{
     const archiver=await requireArchiver();
     const kind=kindSchema.safeParse(form.get('kind')),id=idSchema.safeParse(form.get('id'));
-    if(!kind.success||!id.success)return {status:'error'};
+    if(!kind.success||!id.success||!canChangeArchivedKind(archiver.role,archiver.featurePermissions,kind.data))return {status:'error'};
     const outcome=await restoreRecord(kind.data as RecycleKind,id.data,archiver.id);
     if(outcome.status!=='ok')return {status:'error'};
     refreshBin();
@@ -73,7 +74,7 @@ export async function bulkRestoreItems(_:ActionState,form:FormData):Promise<Acti
   try{
     const archiver=await requireArchiver();
     const kind=kindSchema.safeParse(form.get('kind'));
-    if(!kind.success)return {status:'error'};
+    if(!kind.success||!canChangeArchivedKind(archiver.role,archiver.featurePermissions,kind.data))return {status:'error'};
     const ids=form.getAll('ids').map(value=>idSchema.safeParse(value)).filter(result=>result.success).map(result=>result.data);
     if(!ids.length)return {status:'error'};
     let done=0;
@@ -90,7 +91,7 @@ export async function archiveItem(_:ActionState,form:FormData):Promise<ActionSta
   try{
     const archiver=await requireArchiver();
     const kind=kindSchema.safeParse(form.get('kind')),id=idSchema.safeParse(form.get('id'));
-    if(!kind.success||!id.success)return {status:'error'};
+    if(!kind.success||!id.success||!canChangeArchivedKind(archiver.role,archiver.featurePermissions,kind.data))return {status:'error'};
     const outcome=await archiveRecord(kind.data as RecycleKind,id.data,archiver.id);
     if(outcome.status!=='ok')return {status:'error'};
     return {status:'ok'};

@@ -82,7 +82,7 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
-          canWrite={scope.manage||scope.teacher} digits={digits} published={published}/>
+          canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
     {/* Group 3: telling the guardians is its own step, not a checkbox somebody remembers — so the send

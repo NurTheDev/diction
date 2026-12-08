@@ -10,6 +10,7 @@
  * and that a role switched off in Role Management removes access even from a session that is still valid.
  */
 import {getCurrentUser} from '../current-user';
+import {featureAccess} from '@/lib/admin/individual-permissions';
 import {CenterSettings} from '../../models/CenterRecords';
 import {teacherClassGroups,type ExamScope} from './exam-scope';
 
@@ -35,18 +36,19 @@ export async function getExamScope():Promise<ExamScope|null>{
   const user=await getCurrentUser();
   if(!user)return null;
   const role=String(user.role||'');
-  if(await roleDisabled(role))return null;
+  if(await roleDisabled(role)||!featureAccess(role,user.featurePermissions,'exams','read'))return null;
+  const write=featureAccess(role,user.featurePermissions,'exams','write');
   const base={userId:String(user.id||''),role,name:String(user.name||'')};
   if(!base.userId)return null;
   if(role==='teacher'){
     const groups=await teacherClassGroups(base.userId);
-    return {...base,manage:false,publish:false,scale:false,archive:false,classGroups:groups,teacher:true};
+    return {...base,manage:false,publish:false,scale:false,archive:false,classGroups:groups,teacher:true,write};
   }
   if(!['superadmin','admin','exam_manager','staff'].includes(role))return null;
   const owner=role==='superadmin'||role==='admin';
   return {
-    ...base,manage:MANAGE_ROLES.includes(role),publish:PUBLISH_ROLES.includes(role),
-    scale:owner,archive:ARCHIVE_ROLES.includes(role),classGroups:null,teacher:false,
+    ...base,manage:write&&(MANAGE_ROLES.includes(role)||role==='staff'),publish:write&&(PUBLISH_ROLES.includes(role)||role==='staff'),
+    scale:owner,archive:ARCHIVE_ROLES.includes(role)&&(write||(role==='staff'&&(!user.featurePermissions?.exams||user.featurePermissions.exams==='inherit'))),classGroups:null,teacher:false,write,
   };
 }
 

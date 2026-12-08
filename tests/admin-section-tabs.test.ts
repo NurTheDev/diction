@@ -82,9 +82,9 @@ function guardAccepts(source: string, role: string): boolean {
   if (/\brequireAdminPage\(|\bgetAdmin\(/.test(source))
     return role === "admin" || role === "superadmin";
   if (/requireStaffPermissionPage\(["']content["']\)/.test(source))
-    return ["superadmin", "admin", "content_editor"].includes(role);
+    return ["superadmin", "admin", "staff", "content_editor"].includes(role);
   if (/requireStaffPermissionPage\(["']exams["']\)/.test(source))
-    return ["superadmin", "admin", "exam_manager"].includes(role);
+    return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
   if (/requireListAccessPage\(["']content["']\)/.test(source))
     return ["superadmin", "admin", "staff", "content_editor"].includes(role);
   if (/requireListAccessPage\(["']exams["']\)/.test(source))
@@ -134,8 +134,6 @@ for (const key of [
   "classes",
   "fees",
   "materials",
-  "sheets",
-  "practice",
   "intake",
 ])
   for (const section of Object.keys(SECTION_TABS) as SectionKey[])

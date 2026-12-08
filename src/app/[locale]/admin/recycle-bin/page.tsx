@@ -1,6 +1,7 @@
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {getArchiver} from '@/lib/admin/guard';
+import {canChangeArchivedKind} from '@/lib/admin/individual-permissions';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {binList,binCounts,recycleRegistry,type RecycleKind} from '@/lib/admin/recycle';
 import {formatDate,formatNumber} from '@/lib/admin/format';
@@ -55,7 +56,7 @@ export default async function RecycleBin({params,searchParams}:{params:Promise<{
             <td data-label={t('kind')}>{t(entry.labelKey)}</td>
             <td data-label={t('deleted')}>{entry.deletedAt?formatDate(entry.deletedAt,digits,language):'—'}</td>
             <td data-label={t('daysLeftHeader')}>{t('daysLeft',{days:formatNumber(days,digits)})}</td>
-            <td><BinRow kind={entry.kind} id={entry.id} name={entry.name} canPurge={canPurge}/></td>
+            <td><BinRow kind={entry.kind} id={entry.id} name={entry.name} canPurge={canPurge} canRestore={canChangeArchivedKind(user.role,user.featurePermissions,entry.kind)}/></td>
           </tr>;
         })}</tbody>
       </table></div>:<div className="admin-empty"><p>{q||kind?t('noResults'):t('empty')}</p></div>}

@@ -1,3 +1,4 @@
+import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import {
   BulkDeleteBar,
@@ -9,7 +10,7 @@ import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";
-import { requireListAccessPage } from "@/lib/admin/guard";
+import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { getPublicSheets } from "@/lib/content/public-sheets";
 import { safeImage } from "@/lib/safe-image";
@@ -44,8 +45,8 @@ export default async function ContentManager({
   const user = await requireListAccessPage("content");
   const restricted = user.role === "content_editor";
   const canDelete = user.role === "admin" || user.role === "superadmin",
-    canArchive = canDelete || user.role === "staff",
-    canEdit = user.role !== "staff";
+    canArchive = canChangeArchivedKind(user.role,user.featurePermissions,'editorial') && (canDelete || user.role === 'staff'),
+    canEdit = !!await getStaffPermission('content');
   const { locale } = await params,
     query = await searchParams,
     page = pageNumber(query.page),
