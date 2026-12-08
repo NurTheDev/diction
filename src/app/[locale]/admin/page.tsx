@@ -56,7 +56,7 @@ export default async function AdminHome({
   if (scope.followUps && !scope.intake) {
     const sDigits = readDigits(cookieStore, staff?.id || "");
     const progress = await getTranslations("progress");
-    const tasks = await myTaskBoard(staff!.id);
+    const tasks = await myTaskBoard(staff!.id,staff!.role);
     return (
       <div className="ov-page">
         <div className="ov-block">

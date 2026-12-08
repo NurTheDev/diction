@@ -5,6 +5,10 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { preflight, testDbName } from './helpers/env-preflight';
 import { User } from '../src/models/User';
 import { WorkTask } from '../src/models/WorkTask';
+import { Lead } from '../src/models/Lead';
+import { CenterClassGroup, CenterExam, CenterExamResult, CenterPayment } from '../src/models/CenterRecords';
+import { DailyRoutine } from '../src/models/Routine';
+import { checkWorkRecord, workRecordHref } from '../src/lib/work-task-record';
 import { myTaskBoard, adminTaskBoard, adminTaskPulse } from '../src/lib/work-task-board';
 import { dhakaDay } from '../src/lib/admin/today';
 
@@ -57,7 +61,50 @@ async function run() {
     const version = await WorkTask.findById(withSteps._id).select('updatedAt').lean();
     assert.equal((await WorkTask.updateOne({_id:withSteps._id,updatedAt:version.updatedAt,status:'reported'},{$set:{status:'verified'}})).matchedCount,1);
     assert.equal((await WorkTask.updateOne({_id:withSteps._id,updatedAt:version.updatedAt,status:'reported'},{$set:{status:'verified'}})).matchedCount,0,'stale manager review cannot overwrite');
-    console.log('Task isolation, priority, checklist, proof, overdue counts, review and archival passed.');
+    // Saved work must exist in its own domain, be recent enough, and never widen portal roles.
+    const assignedAt = new Date(Date.now() - 5000);
+    const call = (kind,key,assignee,role) => checkWorkRecord({kind,key,assignee:String(assignee._id),role,assignedAt});
+    const visitor = await Lead.create({leadId:'V-2026-0001',date:day,studentName:'Synthetic visitor',
+      phones:[],notes:[{at:new Date(),by:staff._id,text:'Called with permission',outcome:'interested'}]});
+    assert.equal((await call('visitor',visitor.leadId,staff,'staff')).record.match,'performed');
+    assert.equal((await call('visitor',visitor.leadId,teacher,'staff')).status,'not-yours');
+    assert.equal((await call('visitor',visitor.leadId,teacher,'teacher')).status,'private');
+    await Lead.updateOne({_id:visitor._id},{$set:{doNotContact:true}});
+    assert.equal((await call('visitor',visitor.leadId,staff,'staff')).status,'missing','opt-out cannot look like a completed call');
+
+    const group=await CenterClassGroup.create({name:{bn:'পরীক্ষা',en:'Exam'},academicYear:2026,teachers:[teacher._id]});
+    const exam=await CenterExam.create({name:{bn:'পরীক্ষা',en:'Exam'},type:'monthly',date:day,classGroups:[group._id],createdBy:staff._id});
+    assert.equal((await call('exam',String(exam._id),staff,'exam_manager')).record.match,'performed');
+    assert.equal((await call('exam',String(exam._id),teacher,'teacher')).status,'private');
+    assert.equal((await call('marks',String(exam._id),teacher,'teacher')).status,'not-yours','exam existence alone is not saved marks');
+    await CenterExamResult.create({exam:exam._id,student:new mongoose.Types.ObjectId(),classGroup:group._id,marks:[],recordedBy:teacher._id});
+    const marks=await call('marks',String(exam._id),teacher,'teacher');
+    assert.equal(marks.record.match,'performed');
+    assert.equal(workRecordHref('marks',marks.record,'teacher'),`/teacher/exams/${exam._id}`);
+    const another=await makeUser('Other teacher','teacher');
+    assert.equal((await call('marks',String(exam._id),another,'teacher')).status,'not-yours','another teacher cannot borrow a result');
+    await CenterExam.updateOne({_id:exam._id},{$set:{deletedAt:new Date()}});
+    assert.equal((await call('marks',String(exam._id),teacher,'teacher')).status,'missing','binned exams invalidate a link');
+
+    const studentId=new mongoose.Types.ObjectId();
+    const receipt=await CenterPayment.create({student:studentId,classGroupAtPayment:group._id,type:'monthly',academicYear:2026,
+      month:12,amount:500,receiptNo:'SYNTH-RECEIPT-1',paidOn:day,receivedBy:owner._id,groupId:'cash-1'});
+    assert.equal((await call('fee',receipt.receiptNo,staff,'staff')).status,'private','front desk cannot enumerate payments');
+    assert.equal((await call('fee',receipt.receiptNo,staff,'admin')).record.match,'saved','admin sees a valid receipt but not proof staff collected it');
+    const second=await CenterPayment.create({student:new mongoose.Types.ObjectId(),classGroupAtPayment:group._id,type:'monthly',academicYear:2026,
+      month:12,amount:500,receiptNo:'SYNTH-RECEIPT-1',paidOn:day,receivedBy:owner._id,groupId:'cash-2'});
+    assert.equal((await call('fee',receipt.receiptNo,staff,'admin')).status,'ambiguous','receipt number must not guess another family');
+    await CenterPayment.updateOne({_id:second._id},{$set:{status:'void'}});
+    assert.equal((await call('fee',String(receipt._id),staff,'admin')).status,'ok');
+    await CenterPayment.updateOne({_id:receipt._id},{$set:{status:'void'}});
+    assert.equal((await call('fee',String(receipt._id),staff,'admin')).status,'missing','void payment invalidates proof');
+
+    const routine=await DailyRoutine.create({date:day,classGroup:group._id,shift:'morning',createdBy:owner._id});
+    assert.equal((await call('routine',String(routine._id),staff,'staff')).status,'private');
+    const routineProof=await call('routine',String(routine._id),staff,'admin');
+    assert.equal(routineProof.record.match,'saved');
+    assert.match(workRecordHref('routine',routineProof.record,'admin'),/classId=.*&shift=morning/);
+    console.log('Task isolation, role-safe record lookup, stale/ambiguous proof, review and archival passed.');
   } finally { await mongoose.disconnect(); await mongo.stop(); }
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

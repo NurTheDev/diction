@@ -28,7 +28,8 @@ export interface TaskStepView { id: string; label: string; doneAt: string }
 export interface TaskView {
   id: string; title: string; instructions: string; kind: TaskKind; dueDay: string;
   priority: TaskPriority; status: TaskStatus; note: string; evidence: string;
-  requiresEvidence: boolean; steps: TaskStepView[]; reviewNote: string;
+  requiresEvidence: boolean; steps: TaskStepView[]; reviewNote: string; verificationNote: string;
+  linkedRecord: { id: string; key: string; match: 'performed'|'saved'; href: string; linkedAt: string } | null;
   assignee: string; assigneeName: string; assignedByName: string;
   reportedAt: string; verifiedAt: string; startedAt: string; createdAt: string;
   updatedAt: string;

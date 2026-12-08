@@ -6,6 +6,7 @@ import { requireAdmin, getStaff } from '@/lib/admin/guard';
 import { getPortalUser } from '@/lib/portal-guard';
 import { audit } from '@/lib/admin/helpers';
 import { parseTaskSteps, taskKinds, taskPriorities, validDueDay } from '@/lib/work-tasks';
+import { checkWorkRecord } from '@/lib/work-task-record';
 import { WorkTask } from '@/models/WorkTask';
 import { User } from '@/models/User';
 import { CenterSettings } from '@/models/CenterRecords';
@@ -74,12 +75,44 @@ export async function editWorkTask(_: TaskActionState, form: FormData): Promise<
     const reassigned = String(prior.assignee) !== assignee;
     const result = await WorkTask.updateOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
       status: { $in: ['open','in_progress','blocked'] } }, {
-      $set: { title, instructions, assignee, dueDay, priority, ...(reassigned ? { status: 'open', note: '', evidence: '', reviewNote: '',
+      $set: { title, instructions, assignee, dueDay, priority, ...(reassigned ? { status: 'open', note: '', evidence: '', reviewNote: '', verificationNote: '', recordKey: '', recordTarget: '', recordDay: '', recordShift: '',
         steps: (prior.steps || []).map(step => ({ label: step.label })) } : {}) },
-      ...(reassigned ? { $unset: { startedAt: 1 } } : {}),
+      ...(reassigned ? { $unset: { startedAt: 1, recordId: 1, linkedAt: 1, linkedBy: 1, recordMatch: 1 } } : {}),
     }, { runValidators: true });
     if (!result.matchedCount) return { status: 'conflict' };
     await audit(admin.id, reassigned ? 'work-task.reassign' : 'work-task.edit', id);
+    refresh(); return { status: 'ok' };
+  } catch { return error('save'); }
+}
+
+/** Attach only a server-checked, role-scoped record; do not accept a URL from the browser. */
+export async function linkWorkRecord(_: TaskActionState, form: FormData): Promise<TaskActionState> {
+  try {
+    const actor = await assigneeActor(), id = idOf(form), version = versionOf(form);
+    if (!actor || !id || !version) return error('access');
+    const admin = actor.role === 'admin' || actor.role === 'superadmin';
+    const task = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
+      status: { $in: ['open','in_progress','blocked','reported'] } })
+      .select('assignee kind createdAt recordId').lean();
+    if (!task) return { status: 'conflict' };
+    if (!admin && String(task.assignee) !== actor.id) return error('access');
+    const key = text(form,'recordKey');
+    if (key.length > 120) return error('invalid');
+    if (!key && !admin) return error('invalid');
+    if (!key && !task.recordId) return { status: 'conflict' };
+    const checked = key ? await checkWorkRecord({ kind: task.kind, key, assignee: String(task.assignee),
+      assignedAt: task.createdAt, role: actor.role }) : null;
+    if (checked && checked.status !== 'ok') return error(checked.status);
+    const record = checked?.status === 'ok' ? checked.record : null;
+    const result = await WorkTask.updateOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
+      status: { $in: ['open','in_progress','blocked','reported'] },
+      ...(!admin ? { assignee: actor.id } : {}) }, record ? { $set: {
+      recordId: record.id, recordKey: record.key, recordTarget: record.target, recordDay: record.day, recordShift: record.shift,
+      recordMatch: record.match, linkedAt: new Date(), linkedBy: actor.id,
+    } } : { $set: { recordKey: '', recordTarget: '', recordDay: '', recordShift: '' },
+      $unset: { recordId: 1, recordMatch: 1, linkedAt: 1, linkedBy: 1 } }, { runValidators: true });
+    if (!result.matchedCount) return { status: 'conflict' };
+    await audit(actor.id, record ? 'work-task.record.link' : 'work-task.record.clear', id);
     refresh(); return { status: 'ok' };
   } catch { return error('save'); }
 }
@@ -124,10 +157,10 @@ export async function reportWorkTask(_: TaskActionState, form: FormData): Promis
         (status === 'blocked' && !note)) return error('invalid');
     const task = await WorkTask.findOne({ _id: id, assignee: actor.id, archivedAt: { $exists: false },
       updatedAt: version, status: { $in: ['open','in_progress','blocked','reported'] } })
-      .select('status requiresEvidence').lean();
+      .select('status requiresEvidence recordId').lean();
     if (!task) return { status: 'conflict' };
     if (status === 'reported' && task.status === 'reported') return { status: 'conflict' };
-    if (status === 'reported' && task.requiresEvidence && !evidence) return error('evidence');
+    if (status === 'reported' && task.requiresEvidence && !evidence && !task.recordId) return error('evidence');
     const result = await WorkTask.updateOne({ _id: id, assignee: actor.id, archivedAt: { $exists: false },
       updatedAt: version, status: status === 'reported' ? { $in: ['open','in_progress','blocked'] } :
         { $in: ['open','in_progress','blocked','reported'] },
@@ -147,14 +180,23 @@ export async function manageWorkTask(_: TaskActionState, form: FormData): Promis
     const action = text(form,'action'), reviewNote = text(form,'reviewNote');
     if (!id || !version || !['verify','reopen','archive'].includes(action) || reviewNote.length > 500) return error('invalid');
     const task = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version })
-      .select('status requiresEvidence evidence steps').lean();
+      .select('status requiresEvidence evidence steps kind assignee createdAt recordId').lean();
     if (!task) return { status: 'conflict' };
     if (action === 'verify' && task.status !== 'reported') return { status: 'conflict' };
-    if (action === 'verify' && ((task.requiresEvidence && !task.evidence) || task.steps?.some(step => !step.doneAt))) return error('evidence');
+    if (action === 'verify' && ((task.requiresEvidence && !task.evidence && !task.recordId) || task.steps?.some(step => !step.doneAt))) return error('evidence');
+    let verifiedMatch: 'performed'|'saved'|undefined;
+    if (action === 'verify' && task.recordId) {
+      const checked = await checkWorkRecord({ kind: task.kind, key: String(task.recordId),
+        assignee: String(task.assignee), assignedAt: task.createdAt, role: admin.role });
+      if (checked.status !== 'ok') return error('recordStale');
+      verifiedMatch = checked.record.match;
+      if (checked.record.match !== 'performed' && !reviewNote) return error('manualReason');
+    } else if (action === 'verify' && task.kind !== 'other' && !reviewNote) return error('manualReason');
     if (action === 'reopen' && !['reported','verified','blocked'].includes(task.status)) return { status: 'conflict' };
     if (action === 'reopen' && task.status !== 'blocked' && !reviewNote) return error('feedback');
     const update = action === 'archive' ? { $set: { archivedAt: new Date(), archivedBy: admin.id } } :
-      action === 'verify' ? { $set: { status: 'verified', verifiedAt: new Date(), verifiedBy: admin.id, reviewNote: '' } } :
+      action === 'verify' ? { $set: { status: 'verified', verifiedAt: new Date(), verifiedBy: admin.id, reviewNote: '', verificationNote: reviewNote,
+        ...(verifiedMatch ? { recordMatch: verifiedMatch } : {}) } } :
       { $set: { status: 'open', reviewNote, note: '' }, $unset: { reportedAt: 1, verifiedAt: 1, verifiedBy: 1 } };
     const result = await WorkTask.updateOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
       ...(action === 'verify' ? { status: 'reported' } : action === 'reopen' ? { status: task.status } : {}) },

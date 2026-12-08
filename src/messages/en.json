@@ -1750,7 +1750,14 @@
       "save": "Could not save right now. Try again.",
       "evidence": "Add the required completion reference before reporting done.",
       "steps": "Complete every checklist step before reporting done.",
-      "feedback": "Explain what must be corrected before reopening."
+      "feedback": "Explain what must be corrected before reopening.",
+      "missing": "No matching live saved record was found. Check the reference and try again.",
+      "not-yours": "The record has no qualifying entry saved by you since this task was assigned.",
+      "private": "You do not have permission to link this kind of record.",
+      "unsupported": "This task type uses a completion note instead of a record link.",
+      "recordStale": "The linked record is missing, removed or void. Replace the link or return the task.",
+      "manualReason": "Explain how you checked this work when the linked record does not show the assignee’s work.",
+      "ambiguous": "More than one unrelated receipt matches. Use a payment ID instead."
     },
     "kinds": {
       "other": "Other work",
@@ -1795,7 +1802,35 @@
     "everyone": "Everyone",
     "apply": "Apply",
     "startFirst": "Start the task before checking steps.",
-    "reassignWarning": "Moving this job to another person restarts its checklist and clears the old progress."
+    "reassignWarning": "Moving this job to another person restarts its checklist and clears the old progress.",
+    "linkedTitle": "Saved work record",
+    "recordKey": "Record ID / reference",
+    "linkRecord": "Link saved record",
+    "replaceRecord": "Replace link",
+    "unlinkRecord": "Remove link",
+    "recordPerformed": "Saved entry by the assignee found",
+    "recordSaved": "Saved record found · who did the work is unconfirmed",
+    "openRecord": "Review saved record",
+    "checkedAtLink": "Checked when linked. Admin checks it again before confirming; a linked record alone does not prove the whole job was finished.",
+    "adminMustLink": "Only an admin can link this record. Add the receipt or routine reference in your completion note; the admin will check it.",
+    "verifyOrReturnNote": "How did you check? (required if no attributable record)",
+    "verificationNote": "Admin’s verification note",
+    "recordHints": {
+      "other": "Use a completion note for this work.",
+      "visitor": "After logging a visitor outcome, enter its V-… ID. Your note must have an outcome recorded after this task was assigned.",
+      "routine": "An admin can link a saved daily routine. A teacher or staff task does not grant routine editing access.",
+      "marks": "After saving marks, paste the exam ID from its URL. At least one saved result must be recorded by you after assignment; the admin still checks completeness.",
+      "exam": "After creating the exam, paste its ID from the exam page URL.",
+      "fee": "Admin only: link a valid receipt number or payment ID created after assignment. Staff cannot look up fee records from a task."
+    },
+    "recordPlaceholders": {
+      "other": "Use the completion note",
+      "visitor": "V-2026-0001",
+      "routine": "Routine record ID",
+      "marks": "Exam ID from the URL",
+      "exam": "Exam ID from the URL",
+      "fee": "Receipt number or payment ID"
+    }
   },
   "adminRedesign": {
     "groups": {

@@ -67,6 +67,7 @@ export default async function RoutineDailyPage({
     query = await searchParams;
   const language: Language = locale === "en" ? "en" : "bn";
   const t = await getTranslations("routine");
+  const taskWords = await getTranslations("workTasks");
   const digits = await dashboardDigits(admin.id);
   const canWrite = admin.role === "admin" || admin.role === "superadmin";
   const classes = await routineClasses(language);
@@ -355,6 +356,7 @@ export default async function RoutineDailyPage({
             </span>
           </div>
           <div className="admin-panel-body">
+            {canWrite && sheet.docId && <p className="admin-help" data-routine-task-reference>{taskWords("recordKey")}: <code>{sheet.docId}</code> · {taskWords("recordHints.routine")}</p>}
             {/* The shift inside the body rather than in the head: it is the owner's own word, often written
               in Bangla, and the panel head is read by the two-language sweep on an English address. */}
             <p className="admin-help" data-daily-shift-line>

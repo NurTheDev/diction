@@ -13,6 +13,15 @@ const workTaskSchema = new Schema({
   steps: { type: [stepSchema], default: [] },
   requiresEvidence: { type: Boolean, default: false },
   evidence: { type: String, default: '', trim: true, maxlength: 300 },
+  recordId: { type: Schema.Types.ObjectId },
+  recordKey: { type: String, default: '', trim: true, maxlength: 120 },
+  recordTarget: { type: String, default: '', maxlength: 40 },
+  recordDay: { type: String, default: '', maxlength: 10 },
+  recordShift: { type: String, default: '', maxlength: 100 },
+  recordMatch: { type: String, enum: ['performed','saved'] },
+  linkedAt: { type: Date },
+  linkedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  verificationNote: { type: String, default: '', trim: true, maxlength: 500 },
   reviewNote: { type: String, default: '', trim: true, maxlength: 500 },
   assignee: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   assignedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -34,7 +43,9 @@ export interface WorkTaskRecord extends mongoose.Document {
   title: string; instructions: string; kind: 'other'|'visitor'|'routine'|'marks'|'exam'|'fee';
   priority: 'normal'|'high'|'urgent';
   steps: { _id: mongoose.Types.ObjectId; label: string; doneAt?: Date }[];
-  requiresEvidence: boolean; evidence: string; reviewNote: string;
+  requiresEvidence: boolean; evidence: string; reviewNote: string; verificationNote: string;
+  recordId?: mongoose.Types.ObjectId; recordKey: string; recordTarget: string; recordDay: string; recordShift: string;
+  recordMatch?: 'performed'|'saved'; linkedAt?: Date; linkedBy?: mongoose.Types.ObjectId;
   assignee: mongoose.Types.ObjectId; assignedBy: mongoose.Types.ObjectId;
   dueDay: string; status: 'open'|'in_progress'|'blocked'|'reported'|'verified'; note: string;
   startedAt?: Date; reportedAt?: Date; verifiedAt?: Date; verifiedBy?: mongoose.Types.ObjectId;

@@ -963,3 +963,14 @@
 .task-check { display: flex !important; flex-direction: row; align-items: center; gap: 8px; }
 .task-check input { width: auto !important; }
 .task-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 12px 0; }
+/* A linked record is evidence to inspect, not an auto-verified completion. */
+.task-linked { background: #edf8f4; border: 1px solid #b5ddd0; color: #16533e; border-radius: 10px; padding: 10px 12px; margin: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.task-linked .text-link { color: #18573f; font-weight: 700; }
+.task-linked small { flex-basis: 100%; color: #4c665e; }
+.task-record-control { background: #f6f8fc; border-radius: 10px; padding: 12px; margin: 12px 0; }
+.task-record-control p { margin: 0 0 10px; font-size: .88rem; }
+.task-record-control form { display: flex; align-items: end; flex-wrap: wrap; gap: 9px; margin: 5px 0; }
+.task-record-control label { display: grid; flex: 1 1 230px; gap: 5px; font-weight: 600; font-size: .88rem; }
+.task-record-control input { min-width: 0; width: 100%; background: #fff; color: #1d2841; border: 1px solid #aebbd0; border-radius: 8px; padding: 9px 11px; font: inherit; }
+.task-record-control summary { cursor: pointer; font-weight: 700; color: #263461; }
+.task-record-control details[open] summary { margin-bottom: 9px; }

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useFormStatus } from 'react-dom';
 import { Link } from '@/i18n/navigation';
 import { createWorkTask, editWorkTask, reportWorkTask, startWorkTask, toggleWorkStep,
-  manageWorkTask, type TaskActionState } from '@/actions/work-tasks';
+  manageWorkTask, linkWorkRecord, type TaskActionState } from '@/actions/work-tasks';
 import { taskBucket, taskKinds, taskLinks, taskPriorities, type TaskStepView, type TaskView } from '@/lib/work-tasks';
 
 const initial: TaskActionState = { status: 'idle' };
@@ -37,6 +37,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
   const [started, start] = useActionState(startWorkTask, initial);
   const [managed, manage, managePending] = useActionState(manageWorkTask, initial);
   const [edited, edit] = useActionState(editWorkTask, initial);
+  const [linked, link] = useActionState(linkWorkRecord, initial);
   const bucket = taskBucket(task.status, task.dueDay, today);
   const path = taskLinks[task.kind];
   const ownPath = role === 'teacher' && task.kind === 'routine' ? '/teacher/routine'
@@ -45,6 +46,8 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
     : role === 'exam_manager' && (task.kind === 'marks' || task.kind === 'exam') ? '/admin/center-exams' : '';
   const dateTime = (value: string) => new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB',
     { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(value));
+  const canAttach = admin || role === 'staff' && task.kind === 'visitor' ||
+    role === 'exam_manager' && ['exam','marks'].includes(task.kind) || role === 'teacher' && task.kind === 'marks';
   const complete = task.steps.every(step => !!step.doneAt);
   const unfinished = task.status !== 'reported' && task.status !== 'verified';
   return <article className={`task-card task-card--${bucket}${task.status === 'blocked' ? ' task-card--blocked' : ''}`} data-task-id={task.id}>
@@ -56,6 +59,23 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
     {task.reviewNote && <p className="task-review" role="status">{t('adminFeedback')}: {task.reviewNote}</p>}
     {task.note && <p className="task-note">{t('note')}: {task.note}</p>}
     {task.evidence && <p className="task-note">{t('evidence')}: {task.evidence}</p>}
+    {task.verificationNote && <p className="task-review">{t('verificationNote')}: {task.verificationNote}</p>}
+    {task.linkedRecord && <div className="task-linked" data-linked-record>
+      <strong>{t(task.linkedRecord.match === 'performed' ? 'recordPerformed' : 'recordSaved')}</strong>
+      {task.linkedRecord.key && <span> · {task.linkedRecord.key}</span>}
+      {task.linkedRecord.href && <Link className="text-link" href={task.linkedRecord.href}>{t('openRecord')} ↗</Link>}
+      <small>{t('checkedAtLink')}</small>
+    </div>}
+    {task.kind !== 'other' && task.status !== 'verified' && <div className="task-record-control"><details><summary>{task.linkedRecord ? t('replaceRecord') : t('linkRecord')}</summary>
+      <p>{t(`recordHints.${task.kind}`)}</p>
+      {canAttach ? <><form action={link}>
+        <input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/>
+        <label>{t('recordKey')}<input name="recordKey" maxLength={120} defaultValue={task.linkedRecord?.key || ''} placeholder={t(`recordPlaceholders.${task.kind}`)} required/></label>
+        <Submit label={task.linkedRecord ? t('replaceRecord') : t('linkRecord')}/>
+      </form>
+      {admin && task.linkedRecord && <form action={link}><input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/><input type="hidden" name="recordKey" value=""/><Submit label={t('unlinkRecord')}/></form>}
+      </> : <p>{t('adminMustLink')}</p>}
+    </details><Feedback state={linked}/></div>}
     {task.reportedAt && <small>{t('reportedAt')}: {dateTime(task.reportedAt)}</small>}
     {admin && task.status === 'verified' && task.verifiedAt && <small> · {t('verifiedAt')}: {dateTime(task.verifiedAt)}</small>}
     <div className="task-actions">
@@ -63,7 +83,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
         {path && <Link className="admin-mini-button" href={path}>{t(`kinds.${task.kind}`)} ↗</Link>}
         <form action={manage} className="task-manage"><input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/>
           {task.status === 'reported' && <button className="admin-mini-button" name="action" value="verify" disabled={managePending}>{t('verify')}</button>}
-          {task.status !== 'open' && <><label>{t('reviewNote')}<input name="reviewNote" maxLength={500} placeholder={t('reviewPlaceholder')}/></label>
+          {task.status !== 'open' && <><label>{task.status === 'reported' ? t('verifyOrReturnNote') : t('reviewNote')}<input name="reviewNote" maxLength={500} placeholder={t('reviewPlaceholder')}/></label>
             <button className="admin-mini-button" name="action" value="reopen" disabled={managePending} onClick={e => { if (task.status !== 'blocked' && !((e.currentTarget.form?.elements.namedItem('reviewNote') as HTMLInputElement | null)?.value.trim())) { e.preventDefault(); (e.currentTarget.form?.elements.namedItem('reviewNote') as HTMLInputElement | null)?.focus(); } }}>{t('reopen')}</button></>}
           <button className="admin-mini-button" name="action" value="archive" formNoValidate disabled={managePending} onClick={e => { if (!window.confirm(t('archiveConfirm'))) e.preventDefault(); }}>{t('remove')}</button>
         </form><Feedback state={managed}/>
@@ -86,7 +106,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
         {unfinished && <form action={report} className="task-report">
           <input type="hidden" name="id" value={task.id}/><input type="hidden" name="version" value={task.updatedAt}/>
           <label className="task-note-label">{t('noteOptional')}<input name="note" maxLength={500} placeholder={t('notePlaceholder')} defaultValue={task.note}/></label>
-          <label className="task-note-label">{t('evidence')}{task.requiresEvidence ? ' *' : ''}<input name="evidence" maxLength={300} placeholder={t('evidencePlaceholder')} defaultValue={task.evidence}/></label>
+          <label className="task-note-label">{t('evidence')}{task.requiresEvidence && !task.linkedRecord ? ' *' : ''}<input name="evidence" maxLength={300} placeholder={t('evidencePlaceholder')} defaultValue={task.evidence}/></label>
           <button className="admin-mini-button" name="status" value="reported" disabled={reportPending || !complete} title={!complete ? t('finishSteps') : undefined}>✓ {t('markDone')}</button>
           {task.status !== 'blocked' && <button className="admin-mini-button" name="status" value="blocked" formNoValidate disabled={reportPending} onClick={e => { const note = e.currentTarget.form?.elements.namedItem('note') as HTMLInputElement | null; if (!note?.value.trim()) { e.preventDefault(); note?.focus(); } }}>{t('blockedAction')}</button>}
           {task.status !== 'open' && <button className="admin-mini-button" name="status" value="open" formNoValidate disabled={reportPending}>{t('undo')}</button>}

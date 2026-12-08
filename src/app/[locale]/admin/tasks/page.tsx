@@ -15,7 +15,7 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
   if (!staff) redirect(`/${locale}/admin`);
   const today = dhakaDay();
   if (staff.role !== 'admin' && staff.role !== 'superadmin') {
-    const board = await myTaskBoard(staff.id);
+    const board = await myTaskBoard(staff.id,staff.role);
     return <div className="task-page"><MyTaskBoard {...board} allHref="/admin/tasks" role={staff.role}/></div>;
   }
   await requireAdminPage();
