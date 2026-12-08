@@ -1747,7 +1747,10 @@
       "invalid": "Check the fields and try again.",
       "assignee": "Choose an active staff or teacher account.",
       "access": "You no longer have access.",
-      "save": "Could not save right now. Try again."
+      "save": "Could not save right now. Try again.",
+      "evidence": "Add the required completion reference before reporting done.",
+      "steps": "Complete every checklist step before reporting done.",
+      "feedback": "Explain what must be corrected before reopening."
     },
     "kinds": {
       "other": "Other work",
@@ -1756,7 +1759,43 @@
       "marks": "Exam marks",
       "exam": "New exam",
       "fee": "Collect fee"
-    }
+    },
+    "assignedBy": "From",
+    "priority": "Priority",
+    "priorities": {
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "statuses": {
+      "open": "Not started",
+      "in_progress": "In progress",
+      "blocked": "Blocked — needs help",
+      "reported": "Reported done",
+      "verified": "Confirmed by admin"
+    },
+    "checklist": "Steps",
+    "checklistLines": "Checklist (one step per line, maximum 8)",
+    "checklistPlaceholder": "Call the visitor\nRecord the outcome",
+    "stepDone": "Done",
+    "stepPending": "To do",
+    "finishSteps": "Complete every checklist step first.",
+    "requireEvidence": "Require a completion reference",
+    "evidence": "Completion reference / result",
+    "evidencePlaceholder": "Receipt number, exam name, call outcome, or other reference; avoid private details",
+    "adminFeedback": "Admin asked for changes",
+    "reviewNote": "Feedback to staff",
+    "reviewPlaceholder": "What needs to be corrected?",
+    "start": "Start work",
+    "edit": "Edit assignment",
+    "saveChanges": "Save changes",
+    "blockedTab": "Blocked",
+    "blockedCount": "{count} blocked",
+    "filterPerson": "Show work assigned to",
+    "everyone": "Everyone",
+    "apply": "Apply",
+    "startFirst": "Start the task before checking steps.",
+    "reassignWarning": "Moving this job to another person restarts its checklist and clears the old progress."
   },
   "adminRedesign": {
     "groups": {

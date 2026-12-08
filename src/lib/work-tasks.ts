@@ -1,8 +1,10 @@
 import { dhakaDay } from '@/lib/admin/today';
 
 export const taskKinds = ['other','visitor','routine','marks','exam','fee'] as const;
+export const taskPriorities = ['normal','high','urgent'] as const;
 export type TaskKind = typeof taskKinds[number];
-export type TaskStatus = 'open'|'blocked'|'reported'|'verified';
+export type TaskPriority = typeof taskPriorities[number];
+export type TaskStatus = 'open'|'in_progress'|'blocked'|'reported'|'verified';
 export const taskLinks: Record<TaskKind, string> = {
   other: '', visitor: '/admin/leads', routine: '/admin/routine/daily',
   marks: '/admin/center-exams', exam: '/admin/center-exams', fee: '/admin/students/collect',
@@ -12,13 +14,22 @@ export function validDueDay(day: string) {
   const date = new Date(`${day}T00:00:00+06:00`);
   return !Number.isNaN(date.valueOf()) && dhakaDay(date) === day;
 }
+/** Checklist lines are deliberately bounded: this is a small daily job, not an unbounded document. */
+export function parseTaskSteps(input: string): string[] | null {
+  const lines = input.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  return lines.length <= 8 && lines.every(line => line.length <= 120) ? lines : null;
+}
 export function taskBucket(status: TaskStatus, day: string, today: string): 'overdue'|'today'|'upcoming'|'reported'|'verified' {
   if (status === 'reported' || status === 'verified') return status;
   if (day < today) return 'overdue';
   return day === today ? 'today' : 'upcoming';
 }
+export interface TaskStepView { id: string; label: string; doneAt: string }
 export interface TaskView {
   id: string; title: string; instructions: string; kind: TaskKind; dueDay: string;
-  status: TaskStatus; note: string; assignee: string; assigneeName: string;
-  assignedByName: string; reportedAt: string; verifiedAt: string; createdAt: string;
+  priority: TaskPriority; status: TaskStatus; note: string; evidence: string;
+  requiresEvidence: boolean; steps: TaskStepView[]; reviewNote: string;
+  assignee: string; assigneeName: string; assignedByName: string;
+  reportedAt: string; verifiedAt: string; startedAt: string; createdAt: string;
+  updatedAt: string;
 }

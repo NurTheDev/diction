@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { validDueDay, taskBucket, taskLinks } from '../src/lib/work-tasks';
+import { validDueDay, taskBucket, taskLinks, parseTaskSteps, taskPriorities } from '../src/lib/work-tasks';
 import { readFileSync } from 'node:fs';
 
 for (const day of ['2026-02-29','2026-13-01','2026-04-31','26-01-01','2026-01-00']) assert.equal(validDueDay(day), false, day);
@@ -10,9 +10,18 @@ assert.equal(taskBucket('open','2026-12-07','2026-12-06'), 'upcoming');
 assert.equal(taskBucket('reported','2026-12-01','2026-12-06'), 'reported');
 assert.equal(taskBucket('verified','2026-12-01','2026-12-06'), 'verified');
 assert.equal(taskLinks.fee, '/admin/students/collect');
+assert.deepEqual(parseTaskSteps(' Call visitor  \n  Record outcome \n'),['Call visitor','Record outcome']);
+assert.equal(parseTaskSteps('x\n'.repeat(9)),null,'bounded checklist');
+assert.equal(parseTaskSteps('x'.repeat(121)),null,'bounded step length');
+assert.deepEqual(taskPriorities,['normal','high','urgent']);
 const action = readFileSync('src/actions/work-tasks.ts','utf8');
 assert.match(action, /await requireAdmin\(\)/);
 assert.match(action, /assignee: actor\.id, archivedAt:/, 'assignee-only mutation');
 assert.match(action, /status: 'reported'/, 'confirmation requires a reported task');
 assert.match(action, /mustChangePassword: false/, 'cannot assign to locked account');
+assert.match(action, /updatedAt: version/, 'stale edits and reviews cannot overwrite newer changes');
+assert.match(action, /task.requiresEvidence && !evidence/, 'required completion reference is checked by the server');
+assert.match(action, /steps: \{ \$not: \{ \$elemMatch:/, 'no report until every step is done');
+assert.match(action, /steps: \(prior.steps \|\| \[\]\).map\(step => \(\{ label: step.label \}\)\)/, 'reassignment clears the old assignee checklist ticks');
+assert.match(action, /status: \{ \$in: \[\'in_progress\',\'blocked\'\] \}/, 'a checklist needs a started task');
 console.log('Task dates and buckets, private completion, admin confirmation and live-assignee guards passed.');

@@ -2,30 +2,36 @@ import 'server-only';
 import { WorkTask } from '@/models/WorkTask';
 import { User } from '@/models/User';
 import { dhakaDay } from '@/lib/admin/today';
-import type { TaskView, TaskStatus, TaskKind } from '@/lib/work-tasks';
+import type { TaskView, TaskStatus, TaskKind, TaskPriority } from '@/lib/work-tasks';
 
 const live = { archivedAt: { $exists: false } };
-const active = { status: { $in: ['open','blocked'] } };
+const active = { status: { $in: ['open','in_progress','blocked'] } };
 
 type Raw = { _id: unknown; title: string; instructions: string; kind: TaskKind; dueDay: string;
-  status: TaskStatus; note: string; assignee: unknown; assignedBy: unknown;
-  reportedAt?: Date; verifiedAt?: Date; createdAt: Date };
+  status: TaskStatus; priority?: TaskPriority; steps?: { _id: unknown; label: string; doneAt?: Date }[];
+  requiresEvidence?: boolean; evidence?: string; reviewNote?: string; note: string;
+  assignee: unknown; assignedBy: unknown; startedAt?: Date;
+  reportedAt?: Date; verifiedAt?: Date; createdAt: Date; updatedAt: Date };
 async function views(rows: Raw[]): Promise<TaskView[]> {
   const ids = [...new Set(rows.flatMap(row => [String(row.assignee), String(row.assignedBy)]))];
   const users = await User.find({ _id: { $in: ids } }).select('name').lean();
   const names = new Map(users.map(user => [String(user._id), user.name]));
   return rows.map(row => ({
     id: String(row._id), title: row.title, instructions: row.instructions,
-    kind: row.kind, dueDay: row.dueDay, status: row.status, note: row.note || '',
+    kind: row.kind, dueDay: row.dueDay, status: row.status,
+    priority: row.priority || 'normal', requiresEvidence: row.requiresEvidence === true,
+    evidence: row.evidence || '', reviewNote: row.reviewNote || '', note: row.note || '',
+    steps: (row.steps || []).map(step => ({ id: String(step._id), label: step.label, doneAt: step.doneAt?.toISOString() || '' })),
     assignee: String(row.assignee), assigneeName: names.get(String(row.assignee)) || '—',
     assignedByName: names.get(String(row.assignedBy)) || '—',
-    reportedAt: row.reportedAt?.toISOString() || '', verifiedAt: row.verifiedAt?.toISOString() || '',
-    createdAt: row.createdAt.toISOString(),
+    startedAt: row.startedAt?.toISOString() || '', reportedAt: row.reportedAt?.toISOString() || '',
+    verifiedAt: row.verifiedAt?.toISOString() || '', createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   }));
 }
 export async function myTaskBoard(userId: string) {
   const today = dhakaDay();
-  // Old completed work belongs in the full list, not at the top of every day's dashboard.
+  // Show new work due today first even when the person has a large old backlog.
   const [todayRows, overdueRows, futureRows, recentRows] = await Promise.all([
     WorkTask.find({ ...live, assignee: userId, ...active, dueDay: today }).sort({ createdAt: -1 }).limit(50).lean<Raw[]>(),
     WorkTask.find({ ...live, assignee: userId, ...active, dueDay: { $lt: today } }).sort({ dueDay: 1 }).limit(40).lean<Raw[]>(),
@@ -33,24 +39,29 @@ export async function myTaskBoard(userId: string) {
     WorkTask.find({ ...live, assignee: userId, status: { $in: ['reported','verified'] } })
       .sort({ updatedAt: -1 }).limit(15).lean<Raw[]>(),
   ]);
-  return { today, active: await views([...todayRows, ...overdueRows, ...futureRows]), recent: await views(recentRows),
+  const priority = { normal: 0, high: 1, urgent: 2 };
+  const ranked = (rows: Raw[]) => rows.sort((a,b) => priority[b.priority || 'normal'] - priority[a.priority || 'normal']);
+  return { today, active: await views([...ranked(todayRows), ...ranked(overdueRows), ...ranked(futureRows)]), recent: await views(recentRows),
     remaining: await WorkTask.countDocuments({ ...live, assignee: userId, ...active, dueDay: { $lte: today } }) };
 }
 export async function adminTaskPulse() {
   const today = dhakaDay();
-  const [overdue, due, reported, samples] = await Promise.all([
+  const [overdue, due, reported, blocked, samples] = await Promise.all([
     WorkTask.countDocuments({ ...live, ...active, dueDay: { $lt: today } }),
     WorkTask.countDocuments({ ...live, ...active, dueDay: today }),
     WorkTask.countDocuments({ ...live, status: 'reported' }),
-    WorkTask.find({ ...live, ...active, dueDay: { $lte: today } }).sort({ dueDay: 1 }).limit(5).lean<Raw[]>(),
+    WorkTask.countDocuments({ ...live, status: 'blocked' }),
+    WorkTask.find({ ...live, ...active, $or: [{ dueDay: { $lte: today } }, { status: 'blocked' }] })
+      .sort({ dueDay: 1 }).limit(5).lean<Raw[]>(),
   ]);
-  return { overdue, due, reported, samples: await views(samples) };
+  return { overdue, due, reported, blocked, samples: await views(samples) };
 }
-export async function adminTaskBoard(filter: 'active'|'reported'|'verified', page: number) {
-  const query = { ...live, status: filter === 'active' ? { $in: ['open','blocked'] } : filter };
+export async function adminTaskBoard(filter: 'active'|'blocked'|'reported'|'verified', page: number, assignee?: string) {
+  const query = { ...live, status: filter === 'active' ? { $in: ['open','in_progress','blocked'] } : filter,
+    ...(assignee ? { assignee } : {}) };
   const [total, rows] = await Promise.all([
     WorkTask.countDocuments(query),
-    WorkTask.find(query).sort(filter === 'active' ? { dueDay: 1, createdAt: -1 } : { updatedAt: -1 })
+    WorkTask.find(query).sort(filter === 'active' || filter === 'blocked' ? { dueDay: 1, createdAt: -1 } : { updatedAt: -1 })
       .skip((page - 1) * 50).limit(50).lean<Raw[]>(),
   ]);
   return { total, rows: await views(rows) };
