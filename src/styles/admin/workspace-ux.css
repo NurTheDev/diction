@@ -914,3 +914,35 @@
 /* Student search: the submit is a compact action, not a second full-width feature panel. */
 .student-filters .list-filter > button[type="submit"]{grid-column:4;justify-self:end;min-width:130px;width:auto;min-height:42px;padding-inline:1.25rem}
 @media(max-width:900px){.student-filters .list-filter > button[type="submit"]{grid-column:auto;justify-self:stretch;width:100%}}
+
+/* Team work: one visual language for the owner board and the teacher/front-desk inbox. */
+.task-page { max-width: 1100px; margin: 0 auto; padding: 20px 0 48px; }
+.task-board { background: #fff; border: 1px solid #dbe2ef; border-radius: 16px; padding: clamp(16px, 2.5vw, 26px); margin: 0 0 18px; color: #1d2841; }
+.task-board h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.task-board h3 { margin: 22px 0 10px; font-size: 1rem; }
+.task-board p { color: #535f77; }
+.task-board-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.task-summary, .task-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.task-summary strong { padding: 12px 16px; border-radius: 12px; background: #f1f4fb; color: #263461; }
+.task-summary strong:first-child { background: #fff1e9; color: #823919; }
+.task-card { border: 1px solid #dbe2ef; border-radius: 12px; padding: 15px; margin: 10px 0; overflow-wrap: anywhere; }
+.task-card--overdue { border-left: 4px solid #cf5b34; }
+.task-card--blocked { border-left: 4px solid #c18216; }
+.task-card-head, .task-actions, .task-report { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.task-card-head { justify-content: space-between; }
+.task-badge { background: #eef2fc; color: #263461; padding: 4px 9px; border-radius: 20px; font-size: .8rem; font-weight: 700; }
+.task-card--overdue .task-badge { background: #fff1e9; color: #823919; }
+.task-meta { font-size: .86rem; margin: 6px 0; }
+.task-note { background: #f6f8fc; padding: 8px 12px; border-radius: 8px; }
+.task-actions { margin-top: 12px; }
+.task-actions form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.task-note-label, .task-create-form label { display: grid; gap: 5px; font-weight: 600; font-size: .9rem; }
+.task-note-label input, .task-create-form :is(input,select,textarea) { width: 100%; padding: 9px 11px; border: 1px solid #aebbd0; border-radius: 8px; font: inherit; color: #1d2841; background: #fff; }
+.task-note-label { flex: 1 1 230px; }
+.task-create-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 16px; }
+.task-wide { grid-column: 1 / -1; }
+.task-ok { color: #126449; }.task-error { color: #9d2d1c; }
+.task-selected { background: #263461; color: #fff; }
+.task-pulse-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.task-pulse-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #e5eaf3; }
+@media(max-width:650px) { .task-create-form { grid-template-columns: 1fr; } .task-wide { grid-column: auto; } .task-page { padding: 14px; } }

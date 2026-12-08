@@ -1,3 +1,6 @@
+import { MyTaskBoard } from "@/components/work-tasks/task-board";
+import { AdminTaskPulse } from "@/components/work-tasks/task-pulse";
+import { myTaskBoard, adminTaskPulse } from "@/lib/work-task-board";
 import { AdminCommandBar } from "@/components/admin/admin-command-bar";
 import { BackupReminder } from "@/components/admin/backup-reminder";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
@@ -41,9 +44,9 @@ export default async function AdminHome({
   params: Promise<{ locale: string }>;
 }) {
   const [staff, { locale }] = await Promise.all([getStaff(), params]);
-  if (staff?.role === "content_editor") redirect(`/${locale}/admin/content`);
+  if (staff?.role === "content_editor") redirect(`/${locale}/admin/tasks`);
   if (staff?.role === "exam_manager")
-    redirect(`/${locale}/admin/practice-tests`);
+    redirect(`/${locale}/admin/tasks`);
 
   /* R3.11 (owner decision): the front desk's Overview is the visitor queue — today's follow-ups and the count of promises whose day has passed, which is exactly what LeadFollowUps renders. Nothing else on this page is theirs: the intake counters, the auto-SMS problems and the database usage all stay behind requireAdmin(), so a staff session returns here rather than falling into it and being refused. */
   const scope = overviewScope(staff?.role || "");
@@ -53,11 +56,13 @@ export default async function AdminHome({
   if (scope.followUps && !scope.intake) {
     const sDigits = readDigits(cookieStore, staff?.id || "");
     const progress = await getTranslations("progress");
+    const tasks = await myTaskBoard(staff!.id);
     return (
       <div className="ov-page">
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
         </div>
+        <div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>
         <div className="ov-block">
           <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
           <LeadFollowUps digits={sDigits} language={language} />
@@ -67,6 +72,7 @@ export default async function AdminHome({
   }
 
   const admin = await requireAdmin();
+  const tasksPulse = await adminTaskPulse();
   const digits = readDigits(cookieStore, admin.id);
   const [t, a, p, c] = await Promise.all([
     getTranslations("adminRedesign"),
@@ -150,6 +156,8 @@ export default async function AdminHome({
           todayBookings={booked}
         />
       </div>
+
+      <div className="ov-block"><AdminTaskPulse pulse={tasksPulse} /></div>
 
       {/* UX-D · one box to find a student (or take their fee) and jump to an exam, beside Add student / New exam. */}
       <div className="ov-block">

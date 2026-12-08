@@ -1,8 +1,12 @@
 import { BookOpen } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { ComingFeatures, PortalHero } from "@/components/portal/learner";
 import { TeacherForms } from "@/components/portal/teacher-forms";
+import { MyTaskBoard } from "@/components/work-tasks/task-board";
+import { myTaskBoard } from "@/lib/work-task-board";
+import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -41,6 +45,9 @@ export default async function Teacher({
     getTranslations("progress"),
     dashboardDigits(user.id),
   ]);
+
+  const tasks = await myTaskBoard(user.id);
+  const taskMessages = pickedMessages(await getMessages(), ['workTasks']);
 
   const pulse = await getTeacherPulse({ id: user.id, role: user.role }, language).catch(
     () => emptyTeacherPulse([], true),
@@ -97,6 +104,8 @@ export default async function Teacher({
           <div className="notice-box">
             {t("teacherNote")} {t("resultLocked")}
           </div>
+
+          <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
 
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} />
 

@@ -58,6 +58,7 @@ export const navGroups = [
     key: "daily",
     items: [
       ["/admin", "overview", LayoutDashboard],
+      ["/admin/tasks", "workTasks", ListChecks],
       /* Visitors ▸ one subject: list, today's promises, call schedules, funnel, spreadsheet import. */
       ["/admin/leads", "leads", Contact],
       ["/admin/leads?followUp=today", "followUps", CalendarClock],
@@ -237,9 +238,9 @@ const ADMIN_ONLY_SCREENS = [
 export function permitted(key: string, role: string) {
   if (CENTER_STUDENT_SCREENS.includes(key) || ADMIN_ONLY_SCREENS.includes(key))
     return role === "admin" || role === "superadmin";
-  if (role === "content_editor") return ["blog", "sheets"].includes(key);
+  if (role === "content_editor") return ["workTasks", "blog", "sheets"].includes(key);
   if (role === "exam_manager")
-    return ["centerExams", "examRoutine", "modelTests", "practice"].includes(key);
+    return ["workTasks", "centerExams", "examRoutine", "modelTests", "practice"].includes(key);
   if (key === "roles" || key === "audit" || key === "ai" || key === "backup")
     return role === "superadmin";
   if (key === "sms") return role === "admin" || role === "superadmin";
