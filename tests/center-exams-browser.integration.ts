@@ -638,7 +638,7 @@ async function run(){
     await guestForm.locator('[name=phone]').fill('01712345678');
     await guestForm.locator('[name=amount]').fill('600');
     await guestForm.locator('[name=consent]').check();
-    await guestForm.locator('button').click();
+    await guestForm.locator('[data-exam-only-admit] button').click();
     await until('exam-only guest stored',async()=>await CenterExamParticipant.countDocuments({exam:repairId})===1,90000);
     const guest=await CenterExamParticipant.findOne({exam:repairId}).lean();
     const admission=await CenterExamAdmission.findById(guest.admission).lean();
