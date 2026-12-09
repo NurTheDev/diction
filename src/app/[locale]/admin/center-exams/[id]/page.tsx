@@ -85,16 +85,19 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
-    {/* Group 3: telling the guardians is its own step, not a checkbox somebody remembers — so the send
-        sits under the marks with the proof of what went out one click past it. */}
-    {scope.publish&&<section className="admin-panel" data-exam-results-sms>
+    {/* Keep the publish component mounted across the draft→published transition: its action outcome
+        remains visible, including queued or failed SMS, rather than disappearing on a section swap. */}
+    {scope.publish&&<section className="admin-panel" data-exam-publish-step>
+      <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
+      {!published&&<p className="admin-help" style={{padding:'0 1rem'}}>{t('results.publishStepHelp')}</p>}
+      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
+    </section>}
+    {/* Only published results have a separate send-again action. The initial SMS decision is made
+        in the publish prompt above, not in a disabled form for an unfinished draft. */}
+    {scope.publish&&published&&<section className="admin-panel" data-exam-results-sms>
       <div className="admin-panel-head"><h2>{t('results.heading')}</h2></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('results.panelHelp')}</p>
-      <div className="admin-panel-body"><SendExamResults exam={view.id} published={published} digits={digits}/></div>
-    </section>}
-    {scope.publish&&<section className="admin-panel">
-      <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
-      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
+      <div className="admin-panel-body"><SendExamResults exam={view.id} published digits={digits}/></div>
     </section>}
     <section className="admin-panel">
       <div className="admin-panel-head"><h2>{t('detail.savedResultsHeading')}</h2><span>{formatNumber(view.results.length,digits)}</span></div>

@@ -28,6 +28,7 @@ import {
   defaultScaleId,
   MARK_PRESETS,
   marksNumber,
+  markBandsForTotal,
   passMarkFor,
   SPLIT_PRESETS,
   splitTotal,
@@ -353,21 +354,44 @@ function ExamShapeFormBody({
   };
 
   const typed = scaleChoice === CUSTOM;
-  const bandsText = typed
-    ? (value.bands.length
-        ? value.bands
-        : DEFAULT_GRADING_RANGES.map((range) => ({
-            min: range.min,
-            label: range.grade,
-            point: range.point,
-          }))
-      )
-        .map((band) => `${band.min}:${band.label}:${band.point}`)
-        .join("\n")
-    : "";
-  const preview =
-    scales.find((scale) => scale.id === scaleChoice)?.ranges ||
-    DEFAULT_GRADING_RANGES;
+  const [bandsText, setBandsText] = useState(() =>
+    (value.bands.length
+      ? value.bands
+      : DEFAULT_GRADING_RANGES.map((range) => ({
+          min: range.min,
+          label: range.grade,
+          point: range.point,
+        })))
+      .map((band) => `${band.min}:${band.label}:${band.point}`)
+      .join("\n"),
+  );
+  const customBands = typed
+    ? bandsText.split("\n").filter((line) => line.trim()).map((line) => {
+        const [floor, grade, point] = line.split(":");
+        const latin = (raw: string) => raw.replace(/[\u09e6-\u09ef]/g,
+          (c) => String(c.charCodeAt(0) - 0x09e6)).trim();
+        return {
+          min: Number(latin(floor)),
+          label: grade?.trim() || "",
+          point: Number(latin(point || "0")),
+        };
+      })
+    : [];
+  const customValid = customBands.length >= 2 &&
+    customBands.some((band) => band.min === 0) &&
+    customBands.every((band) =>
+      Number.isInteger(band.min) && band.min >= 0 && band.min <= 100 && !!band.label &&
+      Number.isFinite(band.point) && band.point >= 0 && band.point <= 5) &&
+    new Set(customBands.map((band) => band.min)).size === customBands.length &&
+    new Set(customBands.map((band) => band.label)).size === customBands.length;
+  const preview = typed
+    ? customValid ? rangesOf(customBands) : []
+    : scales.find((scale) => scale.id === scaleChoice)?.ranges || DEFAULT_GRADING_RANGES;
+  // A component split replaces its subject's full mark; the preview must follow the very same sum
+  // the form submits. A second subject adds to the exam total, not to any one subject's pass rule.
+  const examFull = rows.reduce((sum, row, index) =>
+    sum + (partRows(index).length ? partSum(partRows(index)) : marksNumber(row.full)), 0);
+  const markBands = markBandsForTotal(examFull, preview);
   const ready = (mode === "edit" || !!requestId) && classIds.length > 0;
 
   return (
@@ -673,30 +697,47 @@ function ExamShapeFormBody({
           </select>
         </label>
 
-        {!typed && (
+        {preview.length > 0 && (
+          <>
+            <p className="exf-scale-summary" aria-live="polite" data-exam-full-marks>
+            {examFull ? t("form.totalMarks", { total: formatNumber(examFull, digits) }) : t("form.totalPending")}
+          </p>
+          <p className="exf-help">{t("form.gradeExplainer")}</p>
           <div className="exf-scroll">
             <table className="exf-table" data-scale-preview>
               <caption>{t("form.scalePreview")}</caption>
               <thead>
                 <tr>
                   <th>{t("scale.col.grade")}</th>
-                  <th>{t("scale.col.from")}</th>
-                  <th>{t("scale.col.to")}</th>
+                  <th>{t("form.percentFrom")}</th>
+                  <th>{t("form.percentTo")}</th>
+                  <th>{t("form.marksBand")}</th>
                   <th>{t("scale.col.point")}</th>
                 </tr>
               </thead>
               <tbody>
-                {preview.map((range) => (
+                {preview.map((range, index) => (
                   <tr key={range.grade}>
                     <td>{range.grade}</td>
                     <td>{formatNumber(range.min, digits)}</td>
                     <td>{formatNumber(range.max, digits)}</td>
+                    <td data-exam-mark-band={range.grade}>
+                      {markBands && markBands[index].from <= markBands[index].to
+                        ? t("form.marksRange", {
+                            from: formatNumber(markBands[index].from, digits),
+                            to: formatNumber(markBands[index].to, digits),
+                          })
+                        : t("form.noReachableMarks")}
+                    </td>
                     <td>{formatNumber(range.point, digits)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+            <p className="exf-help">{t("form.passOverrides")}</p>
+            <p className="exf-help">{t("form.noReachableHelp")}</p>
+          </>
         )}
 
         {typed && (
@@ -707,10 +748,12 @@ function ExamShapeFormBody({
                 name="bands"
                 rows={8}
                 required
-                defaultValue={bandsText}
+                value={bandsText}
+                onChange={(event) => setBandsText(event.target.value)}
               />
             </label>
             <p className="exf-help">{t("form.bandsHelp")}</p>
+            {!customValid && <p className="exf-help">{t("form.customPreviewPending")}</p>}
             <label className="exf-field">
               <span className="exf-label">{t("form.scaleNameLabel")}</span>
               <input
@@ -815,23 +858,23 @@ export function PublishCenterExam({
     initial,
   );
   const dialog = useRef<HTMLDialogElement | null>(null);
-  const [send, setSend] = useState(!!sms?.defaultOn);
+  const [send, setSend] = useState(!!sms?.defaultOn && sms.possible);
   /* The answer has to outlive the branch it was given in: a successful publish swaps this component into
      its unpublish form, and an operator who has just consented to a class's worth of messages is exactly
      the person who must still be told whether they went. It is cleared when they take the publish back. */
-  const [note, setNote] = useState<"sent" | "skipped" | null>(null);
+  const [note, setNote] = useState<"sent" | "queued" | "issue" | "none" | null>(null);
   /* Two effects, each keyed on its own action's state object rather than on its status string: a second
      publish answers 'ok' again, and a string that does not change would not re-run anything, so the note
      from the first publish would be the last word the operator ever read. */
   useEffect(() => {
-    if (state.status === "ok") setNote(send ? "sent" : "skipped");
-  }, [state, send]);
+    if (state.status === "ok") setNote(state.smsOutcome || "none");
+  }, [state]);
   useEffect(() => {
     if (backState.status === "ok") setNote(null);
   }, [backState]);
   const outcome = note ? (
-    <p role="status" className="exf-msg exf-msg-ok" data-publish-status>
-      {note === "sent" ? t("publish.smsSent") : t("publish.smsSkipped")}
+    <p role="status" className={`exf-msg ${note === "issue" ? "exf-msg-err" : "exf-msg-ok"}`} data-publish-status>
+      {t(note === "sent" ? "publish.smsSent" : note === "queued" ? "publish.smsQueued" : note === "issue" ? "publish.smsIssue" : "publish.smsSkipped")}
     </p>
   ) : null;
   // The question closes when it has an answer, whichever way it went: an error has to be readable.
@@ -918,6 +961,7 @@ export function PublishCenterExam({
               name="sendResults"
               value="on"
               checked={send}
+              disabled={!!sms && !sms.possible}
               data-publish-sms
               onChange={(event) => setSend(event.target.checked)}
             />

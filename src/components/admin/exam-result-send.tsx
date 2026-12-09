@@ -56,9 +56,10 @@ export function SendExamResults({exam,published,digits}:{exam:string;published:b
     </p>
     {state.status==='ok'&&<div role="status" data-exam-send-result>
       <p data-exam-send-total>{t('results.sentSummary',{sent:formatNumber(sent,digits),skipped:formatNumber(skipped,digits),failed:formatNumber(failed,digits)})}</p>
+      {sends.some(send=>send.queued)&&<p className="admin-help" role="status">{t('results.queuedHelp')}</p>}
       <ul className="center-exam-send-list">{sends.map(send=><li key={send.classId} data-exam-send-class={send.classId}>
         <strong>{send.className}</strong>
-        <span>{t('results.classCounts',{sent:formatNumber(send.sent,digits),skipped:formatNumber(send.skipped,digits),failed:formatNumber(send.failed,digits)})}</span>
+        <span>{send.queued?t('results.queued'):t('results.classCounts',{sent:formatNumber(send.sent,digits),skipped:formatNumber(send.skipped,digits),failed:formatNumber(send.failed,digits)})}</span>
         {send.batchId
           ? <Link className="text-link" href={`/admin/sms?batch=${send.batchId}`} data-exam-send-proof={send.classId}>{t('results.proofLink')}</Link>
           : <span className="admin-help" data-exam-send-reason={send.classId}>{t(reasonKey(send.reason))}</span>}

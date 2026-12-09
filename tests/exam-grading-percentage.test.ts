@@ -20,6 +20,7 @@
 import assert from 'node:assert/strict';
 import {calculateResult,classSummary,normalizeBands,pointFor,validateRanges} from '../src/lib/exams/grading';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
+import {markBandsForTotal,publishSmsOutcome} from '../src/lib/exams/exam-defaults';
 
 const bands=normalizeBands(rangesToBands(DEFAULT_GRADING_RANGES));
 
@@ -28,6 +29,29 @@ const gradeOf=(full:number,obtained:number,pass=0):{percentage:number;grade:stri
   const result=calculateResult([{id:'s',full,pass}],bands,[{subject:'s',obtained,absent:false}]);
   return {percentage:Math.round(result.percentage*100)/100,grade:result.grade,point:result.point};
 };
+
+// The form shows reachable integer totals, without changing the centre's saved percentage policy.
+const eighty=markBandsForTotal(20+40+20,DEFAULT_GRADING_RANGES)!;
+assert.deepEqual(eighty.map(({grade,from,to})=>[grade,from,to]),[
+  ['A+',64,80],['A',56,63],['A-',48,55],['B',40,47],['C',32,39],['D',27,31],['F',0,26],
+]);
+assert.equal(markBandsForTotal(0,DEFAULT_GRADING_RANGES),null,'no invented ranges before marks are entered');
+assert.deepEqual(markBandsForTotal(10,[{min:80,grade:'A'},{min:79,grade:'B'},{min:0,grade:'F'}])?.[1],
+  {grade:'B',from:8,to:7},'unreachable bands have no fake integer score');
+for(const total of [1,8,20,25,30,50,80,100,150,1000]){
+  const equivalents=markBandsForTotal(total,DEFAULT_GRADING_RANGES)!;
+  for(let score=0;score<=total;score++){
+    const fromPreview=equivalents.find(range=>score>=range.from&&score<=range.to)?.grade;
+    assert.equal(fromPreview,gradeOf(total,score).grade,`the live preview and grader agree for ${score}/${total}`);
+  }
+}
+
+assert.equal(publishSmsOutcome({requested:false,sent:0,queued:false,issue:false}),'none');
+assert.equal(publishSmsOutcome({requested:true,sent:4,queued:false,issue:false}),'sent');
+assert.equal(publishSmsOutcome({requested:true,sent:0,queued:true,issue:false}),'queued');
+assert.equal(publishSmsOutcome({requested:true,sent:3,queued:true,issue:true}),'issue',
+  'a partial delivery cannot be reported as all messages sent');
+assert.equal(publishSmsOutcome({requested:true,sent:0,queued:false,issue:false}),'none');
 
 // ── The scale the owner reads, band by band ──────────────────────────────────────────────────────
 assert.deepEqual(DEFAULT_GRADING_RANGES.map(range=>[range.min,range.max,range.grade,range.point]),[

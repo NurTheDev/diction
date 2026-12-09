@@ -217,6 +217,21 @@ async function run(){
     await form.locator('[name=subject-1]').fill('গণিত');
     await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[name=pass-1]').fill(bnDigits(20));
+    assert.ok((await form.locator('[data-exam-full-marks]').innerText()).includes(bnDigits(150)),
+      'the live exam total follows the two subjects');
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(120)}–${bnDigits(150)}`,'the 150-mark grade is shown in marks, not only percent');
+    await form.locator('[name=full-1]').fill(bnDigits(30));
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(104)}–${bnDigits(130)}`,'editing a subject recalculates the grade without scale editing');
+    await form.locator('[name=full-1]').fill(bnDigits(50));
+    await form.locator('[name=full-0]').fill(bnDigits(30));
+    assert.ok((await form.locator('[data-exam-full-marks]').innerText()).includes(bnDigits(80)),
+      'the form recalculates the exam total to 80 without editing the grading scale');
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(64)}–${bnDigits(80)}`,'64 of 80 reaches the unchanged 80 percent A+ band');
+    await form.locator('[name=full-0]').fill(bnDigits(100));
+    await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[data-scale-preview]').waitFor();
     assert.equal(await form.locator('[data-scale-preview] tbody tr').count(),7,'the form shows the seven bands of the standard scale before anything is written');
     const createButton=form.locator('[data-exam-submit]');
