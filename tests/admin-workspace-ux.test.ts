@@ -17,6 +17,7 @@ import {
   defaultScaleId,
   MARK_PRESETS,
   marksNumber,
+  modelTestSubjectName,
   passMarkFor,
   SPLIT_PRESETS,
   splitTotal,
@@ -85,6 +86,14 @@ assert.equal(
 );
 assert.equal(suggestExamName("Monthly exam", "", enMonths), "", "an incomplete date suggests nothing");
 assert.equal(suggestExamName("  ", "2026-12-07", enMonths), "", "an empty type suggests nothing");
+
+assert.equal(modelTestSubjectName('মডেল টেস্ট · রাউন্ড ১','model_test',['গণিত']),
+  'মডেল টেস্ট · রাউন্ড ১ · গণিত','older saved rounds acquire a readable subject on the list without rewriting the saved title');
+assert.equal(modelTestSubjectName('মডেল টেস্ট · রাউন্ড ১ · বাংলা','model_test',['বাংলা']),
+  'মডেল টেস্ট · রাউন্ড ১ · বাংলা','a title already naming the subject is not doubled');
+assert.equal(modelTestSubjectName('Custom monthly','monthly',['Math']),
+  'Custom monthly','other exam types remain unchanged');
+assert.equal(modelTestSubjectName('Round 1','model_test',[]),'Round 1','an empty subject is never guessed');
 
 // ── 3. Quick search & pulse guards ─────────────────────────────────────────────────────────────
 const search = read("src/actions/admin-workspace.ts");

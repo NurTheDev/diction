@@ -4,6 +4,7 @@ import {getTranslations} from 'next-intl/server';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {getExamScope} from '@/lib/exams/exam-actor';
+import {modelTestSubjectName} from '@/lib/exams/exam-defaults';
 import {examDetailView,gradingScales} from '@/lib/exams/exam-view';
 import {resultSmsAudience} from '@/lib/center/exam-result-audience';
 import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatus} from '@/lib/exams/vocab';
@@ -41,11 +42,11 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
   /* The publish prompt asks "send the result SMS now?" and answers with a number, so the number is counted
      here — while the exam is still a draft, which is the only moment the question can be asked. A
      published exam shows no prompt, so it is not asked and nothing is counted for it. */
-  const sms=scope.publish&&!published?await resultSmsAudience(view.id):undefined;
+  const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
   return <>
     <div className="admin-heading"><div>
       <Link href="/admin/center-exams" className="text-link">← {t('detail.crumbExams')}</Link>
-      <h1 data-exam-name>{view.name}</h1>
+      <h1 data-exam-name>{modelTestSubjectName(view.name,view.type,view.subjects.map(subject=>subject.name))}</h1>
       <p data-exam-meta>{formatDate(view.date,digits,locale==='en'?'en':'bn')} · {t(EXAM_TYPE_LABEL_KEYS[view.type as ExamType]||'typeLabels.other')} · {t(EXAM_STATUS_LABEL_KEYS[view.status as ExamStatus]||'status.draft')} · {view.classes.map(entry=>entry.name).join(', ')}</p>
       {view.scaleName&&<p className="admin-help" data-exam-scale-name>{t('detail.scaleUsed',{scale:view.scaleName==='default'?t('form.scaleDefault'):view.scaleName})}</p>}
     </div></div>
@@ -97,7 +98,7 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
     {scope.publish&&published&&<section className="admin-panel" data-exam-results-sms>
       <div className="admin-panel-head"><h2>{t('results.heading')}</h2></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('results.panelHelp')}</p>
-      <div className="admin-panel-body"><SendExamResults exam={view.id} published digits={digits}/></div>
+      <div className="admin-panel-body"><SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/></div>
     </section>}
     <section className="admin-panel">
       <div className="admin-panel-head"><h2>{t('detail.savedResultsHeading')}</h2><span>{formatNumber(view.results.length,digits)}</span></div>

@@ -17,6 +17,7 @@ import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
+import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
 export interface ViewClass{id:string;name:string}
@@ -174,7 +175,7 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
   }else if(filters.classId&&mongoose.isValidObjectId(filters.classId))where.classGroups=filters.classId;
   const perPage=20,safePage=Math.min(Math.max(1,Number.isSafeInteger(page)?page:1),10000);
   const [docs,total]=await Promise.all([
-    CenterExam.find(where).select('name date type status classGroups').sort({date:-1,_id:-1})
+    CenterExam.find(where).select('name date type status classGroups subjects.name').sort({date:-1,_id:-1})
       .skip((safePage-1)*perPage).limit(perPage).lean<ExamDoc[]>(),
     CenterExam.countDocuments(where),
   ]);
@@ -190,7 +191,8 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
     ])).map(row=>[String(row._id),row.count]),
   );
   const exams:ExamListView[]=docs.map(doc=>({
-    id:String(doc._id),name:localName(doc.name,locale),type:doc.type,date:doc.date,status:doc.status,
+    id:String(doc._id),name:modelTestSubjectName(localName(doc.name,locale),doc.type,(doc.subjects||[]).map(subject=>localName(subject.name,locale))),
+    type:doc.type,date:doc.date,status:doc.status,
     classes:doc.classGroups.map(group=>names.get(String(group))||'—').filter(Boolean),
     results:counts.get(String(doc._id))||0,
   }));

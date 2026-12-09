@@ -7,6 +7,7 @@ import {getPortalUser} from '@/lib/portal-guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {getExamScope} from '@/lib/exams/exam-actor';
+import {modelTestSubjectName} from '@/lib/exams/exam-defaults';
 import {examDetailView} from '@/lib/exams/exam-view';
 import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatus} from '@/lib/exams/vocab';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
@@ -50,7 +51,7 @@ export default async function TeacherExamDetail({params}:{params:Promise<{locale
     <section className="portal-area"><div className="wrap portal-container">
       <section className="portal-card" id="exam-marks">
         <div className="portal-card-head"><div><span>{t('teacher.marksHeading')}</span>
-          <h2 data-teacher-exam-name>{view.name}</h2></div>
+          <h2 data-teacher-exam-name>{modelTestSubjectName(view.name,view.type,view.subjects.map(subject=>subject.name))}</h2></div>
         </div>
         <p className="admin-help" data-teacher-exam-meta>
           {formatDate(view.date,digits,locale==='en'?'en':'bn')} · {t(EXAM_TYPE_LABEL_KEYS[view.type as ExamType]||'typeLabels.other')} · {t(EXAM_STATUS_LABEL_KEYS[view.status as ExamStatus]||'status.draft')} · {view.classes.map(entry=>entry.name).join(', ')}

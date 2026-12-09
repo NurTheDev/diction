@@ -53,7 +53,7 @@ import {chromium} from 'playwright';
 import type {Page,BrowserContext} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterSmsBatch,CenterSettings} from '../src/models/CenterRecords';
+import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
 
@@ -203,13 +203,21 @@ async function run(){
     await page.locator('h1').filter({hasText:t.list.title}).waitFor({timeout:60000});
     const form=page.locator('[data-exam-form="create"]');
     await form.waitFor({timeout:60000});
-    await form.locator('[name=name]').fill('নমুনা মাসিক পরীক্ষা');
     await form.locator('[name=classId]').first().check();
     await form.locator('[name=classId]').nth(1).check();
     await form.getByLabel(String(key(bn,'common.dateParts.day')),{exact:true}).selectOption('2');
     await form.getByLabel(String(key(bn,'common.dateParts.month')),{exact:true}).selectOption('2');
     await form.getByLabel(String(key(bn,'common.dateParts.year')),{exact:true}).selectOption('2026');
     await form.locator('[name=type]').selectOption('monthly');
+    // The untouched model-test suggestion follows the subject; a typed title does not.
+    await form.locator('[name=type]').selectOption('model_test');
+    await form.locator('[name=subject-0]').fill('গণিত');
+    assert.ok((await form.locator('[name=name]').inputValue()).includes('গণিত'),
+      'a new model-test round names its subject before saving');
+    await form.locator('[name=name]').fill('নমুনা মাসিক পরীক্ষা');
+    await form.locator('[name=type]').selectOption('monthly');
+    assert.equal(await form.locator('[name=name]').inputValue(),'নমুনা মাসিক পরীক্ষা',
+      'changing type does not overwrite an operator-written title');
     await form.locator('[name=subject-0]').fill('বাংলা');
     await form.locator('[name=full-0]').fill(bnDigits(100));
     await form.locator('[name=pass-0]').fill(bnDigits(33));
@@ -262,6 +270,10 @@ async function run(){
     const grid=page.locator('[data-exam-grid]');
     await grid.waitFor({timeout:60000});
     assert.equal(await grid.getAttribute('data-editable'),'yes','a draft exam takes marks');
+    await page.locator('[data-publish-open]').click();
+    assert.equal((await page.locator('[data-publish-dialog] [data-exam-sms-empty]').innerText()).trim(),
+      t.results.previewEmpty,'without result rows the prompt does not invent an SMS example');
+    await page.locator('[data-publish-cancel]').click();
     assert.equal(await page.locator('[data-row]').count(),5,'both classes are on one grid for the owner');
     await cellOf(page,'নমুনা ছাত্র ক','বাংলা').click();
     await page.keyboard.type(bnDigits(90));
@@ -422,6 +434,11 @@ async function run(){
     assert.equal((await CenterExamResult.findOne({exam:examId,student:s1._id}).lean()).total,148,'the sheet overwrote the typed marks of the student it named');
     assert.equal((await CenterExamResult.findOne({exam:examId,student:s2._id}).lean()).total,100,'and left the incomplete row alone');
 
+    // The preview must read the effective stored template, not a hard-coded example.
+    await CenterSmsTemplate.create({key:'exam_result',name:'Custom exam result',
+      body:{bn:'নমুনা ফল: {student_name} — {exam} — {marks} — {total} — {rank}'},
+      variables:['student_name','exam','marks','total','rank'],active:true});
+
     // ── 8. Publishing freezes the exam and ranks each class on its own ──────────────────────────
     await page.reload({waitUntil:'domcontentloaded',timeout:180000});
     await page.locator('[data-exam-grid]').waitFor({timeout:60000});
@@ -445,6 +462,12 @@ async function run(){
     assert.equal(quotable,4,'four of the five rows can be quoted; the absent student has no result to send');
     assert.ok((await dialog.locator('[data-publish-count]').innerText()).includes(bnDigits(quotable)),
       `the prompt counts the messages ticking the box would send, and it counted ${bnDigits(quotable)}`);
+    const publishMessage=(await dialog.locator('[data-exam-sms-message]').innerText()).trim();
+    assert.ok(publishMessage.startsWith('নমুনা ফল: নমুনা ছাত্র'),
+      'the publish prompt renders the current stored SMS template for a real student');
+    assert.ok(publishMessage.includes('১৪৮')||publishMessage.includes('148'),
+      'the preview uses actual published-to-be marks, not placeholder chips');
+    assert.ok(!/\{\w+\}/.test(publishMessage),'no unfilled chip is shown as sendable');
     await shot(page,'exam-publish-prompt-bn-1440');
     await page.setViewportSize({width:360,height:900});
     await shot(page,'exam-publish-prompt-bn-360');
@@ -472,6 +495,8 @@ async function run(){
     assert.equal(await serverOf('absent'),bnDigits(1),'one of them is an absence, and it is not a zero');
     assert.equal(await serverOf('highest'),bnDigits(148),'the sheet that overwrote the typed row is the highest total now');
     assert.equal(await serverOf('lowest'),bnDigits(85));
+    const publishedPreview=(await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim();
+    assert.equal(publishedPreview,publishMessage,'the post-publish preview uses the published results');
     await shot(page,'exam-published-bn-1440');
 
     const unpublish=page.locator('[data-exam-publish="unpublish"]');
@@ -490,6 +515,10 @@ async function run(){
     await dialog.locator('[data-publish-submit]').click();
     await page.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
     assert.equal((await page.locator('[data-publish-status]').innerText()).trim(),t.publish.smsSent,'the screen says the messages went out');
+    assert.equal((await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim(),publishMessage,
+      'the separate send also previews the exact rendered message before confirmation');
+    assert.ok(await CenterSmsLog.exists({templateKey:'exam_result',message:publishMessage,status:'sent'}),
+      'the previewed message is one of the messages the publish action actually sent');
     const batches=await CenterSmsBatch.find({purpose:'exam_result',trigger:'auto_result'}).lean();
     assert.equal(batches.length,2,'one batch per class, because a result message quotes a class’s own students and their own positions');
     assert.equal(batches.reduce((total,batch)=>total+(batch.sentCount||0),0),quotable,`and the send wrote the ${quotable} messages the prompt had promised`);

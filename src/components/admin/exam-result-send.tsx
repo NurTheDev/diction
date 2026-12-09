@@ -17,6 +17,7 @@ import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {sendExamResultsAction,type ResultSendState} from '@/actions/center-exams';
 import {formatNumber,type Digits} from '@/lib/admin/format';
+import {ResultSmsSample,type SmsSample} from './result-sms-sample';
 
 /** A reason the engine returns is a code; the operator reads a sentence. Checked by tests/i18n-catalog.test.ts. */
 const RESULT_SEND_REASON_KEYS:Record<string,string>={
@@ -28,7 +29,7 @@ const RESULT_SEND_REASON_KEYS:Record<string,string>={
   SEND_FAILED:'results.reasonFailed',
 };
 
-export function SendExamResults({exam,published,digits}:{exam:string;published:boolean;digits:Digits}){
+export function SendExamResults({exam,published,digits,sample}:{exam:string;published:boolean;digits:Digits;sample?:SmsSample|null}){
   const t=useTranslations('exams');
   const [agreed,setAgreed]=useState(false);
   const [state,action,pending]=useActionState<ResultSendState,FormData>(sendExamResultsAction,{status:'idle'});
@@ -40,6 +41,7 @@ export function SendExamResults({exam,published,digits}:{exam:string;published:b
     RESULT_SEND_REASON_KEYS[reason]||(reason.startsWith('UNRENDERED_VARIABLE')?'results.reasonUnrendered':'results.reasonOther');
   return <div className="center-exam-send" data-exam-send>
     <p className="admin-help">{published?t('results.sendHelp'):t('results.draftHelp')}</p>
+    <ResultSmsSample sample={sample}/>
     <form action={action} className="admin-edit" data-exam-send-form>
       <input type="hidden" name="exam" value={exam}/>
       <input type="hidden" name="confirm" value={agreed?'YES':'NO'}/>

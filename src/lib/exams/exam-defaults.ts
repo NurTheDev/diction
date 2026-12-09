@@ -54,6 +54,16 @@ export function suggestExamName(
     : `${label} · ${year}`;
 }
 
+/** Make a model-test round identifiable without rewriting a manually saved title.
+ * Also used by the list read model so older subject-less round titles remain recognisable. */
+export function modelTestSubjectName(name:string,type:string,subjects:readonly string[]):string{
+  if(type!=='model_test')return name;
+  const subjectNames=subjects.map(subject=>subject.trim()).filter(Boolean);
+  if(!subjectNames.length)return name;
+  const missing=subjectNames.filter(subject=>!name.toLocaleLowerCase().includes(subject.toLocaleLowerCase()));
+  return missing.length?`${name} · ${missing.join(' / ')}`:name;
+}
+
 /** One-click full/pass mark pairs offered on each subject row. */
 export const MARK_PRESETS = [
   { full: 100, pass: 33 },

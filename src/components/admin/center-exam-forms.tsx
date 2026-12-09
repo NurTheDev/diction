@@ -28,6 +28,7 @@ import {
   defaultScaleId,
   MARK_PRESETS,
   marksNumber,
+  modelTestSubjectName,
   markBandsForTotal,
   passMarkFor,
   SPLIT_PRESETS,
@@ -48,6 +49,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { BanglaDate } from "./bangla-date";
 import { showRecycleToast } from "./recycle-toast-host";
 import { SubmitButton } from "./submit-button";
+import {ResultSmsSample} from "./result-sms-sample";
 
 const initial: ExamState = { status: "idle" };
 
@@ -215,9 +217,6 @@ function ExamShapeFormBody({
       months,
       /^\d{4}/.test(iso) ? formatNumber(Number(iso.slice(0, 4)), digits) : undefined,
     );
-  const [name, setName] = useState(
-    () => value.name || suggestionFor(initialType, value.date || ""),
-  );
   const [nameEdited, setNameEdited] = useState(!!value.name);
 
   const [rows, setRows] = useState<SubjectRow[]>(() =>
@@ -228,6 +227,10 @@ function ExamShapeFormBody({
       passEdited: !!value.subjects[i],
     })),
   );
+  // An untouched suggestion follows subject, type and date. A saved or typed name never changes.
+  const [name, setName] = useState(value.name || "");
+  const suggestedName=modelTestSubjectName(suggestionFor(examType,examDate),examType,rows.map(row=>row.name));
+  const shownName=mode === "create" && !nameEdited ? suggestedName : name;
   /* Group 3: a subject's components, as typed rows. They live in client state so the total can add
      itself up while the creator types, and they travel as positional form fields like the subjects. */
   const [parts, setParts] = useState<
@@ -413,7 +416,7 @@ function ExamShapeFormBody({
               maxLength={120}
               required
               autoFocus={mode === "create"}
-              value={name}
+              value={shownName}
               onChange={(event) => {
                 setName(event.target.value);
                 setNameEdited(true);
@@ -433,8 +436,6 @@ function ExamShapeFormBody({
               value={examDate}
               onChange={(iso) => {
                 setExamDate(iso);
-                if (!nameEdited && iso)
-                  setName(suggestionFor(examType, iso));
               }}
             />
           </label>
@@ -446,8 +447,6 @@ function ExamShapeFormBody({
               onChange={(event) => {
                 const next = event.target.value as ExamType;
                 setExamType(next);
-                if (!nameEdited)
-                  setName(suggestionFor(next, examDate));
               }}>
               {EXAM_TYPES.map((type) => (
                 <option value={type} key={type}>
@@ -825,6 +824,7 @@ export interface PublishSmsPrompt {
   possible: boolean;
   reason: string | null;
   defaultOn: boolean;
+  sample: {studentName:string;message:string}|null;
 }
 
 /**
@@ -976,6 +976,7 @@ export function PublishCenterExam({
               : ""}
           </p>
           <p className="exf-help">{t("publish.smsHelp")}</p>
+          <ResultSmsSample sample={sms?.sample} />
           {sms && !sms.possible && (
             <p className="exf-help" data-publish-blocked>
               {sms.reason === "NO_TEMPLATE"
