@@ -212,6 +212,11 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Legacy portal accounts.** `createPortalAccount` (`/admin/accounts?new=1`) remains for legacy
   `Batch`-based teacher/parent/student profiles (moved off `/admin/academics` in UX-G; linking an
   existing student + parent login to a batch lives on `/admin/students?enroll=1`).
+- **A duplicate email names its holder.** A refused email returns the account's name, role and recycle
+  state instead of a bare "email taken": a binned holder links to the Recycle Bin
+  (`?kind=portalAccount&q=<email>`), a live portal login links to its role-filtered list, and a staff
+  holder links to Users & permissions (Super Admin). A database index-build failure is reported as a
+  maintenance problem, never as a duplicate email.
 
 ### Verification
 

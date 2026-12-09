@@ -5,6 +5,7 @@ import {revalidatePath} from 'next/cache';
 import {requireAdmin} from '@/lib/admin/guard';
 import {requirePortalUser} from '@/lib/portal-guard';
 import {lockTeacherAccount} from '@/lib/academic-locks';
+import {createPortalAccountRecord} from '@/lib/academic/portal-account-create';
 import {audit} from '@/lib/admin/helpers';
 import {User} from '@/models/User';
 import {Student,Batch,Exam,Attendance,Result} from '@/models/Academic';
@@ -26,5 +27,32 @@ export async function publishExam(_:ActionState,form:FormData):Promise<ActionSta
 /** Batch/student write locks serialize permissions against assignment, archival and unenrollment. */
 export async function saveAttendance(_:ActionState,form:FormData):Promise<ActionState>{try{const user=await requirePortalUser('teacher');const v=attendanceEntrySchema.safeParse(data(form));if(!v.success)return {status:'error'};await Attendance.init();const session=await mongoose.startSession();try{await session.withTransaction(async()=>{await lockTeacherAccount(user,session);const batch=await Batch.updateOne({_id:v.data.batch,teacher:user.id,active:true},{$inc:{revision:1}},{session});if(!batch.matchedCount)throw new Error('UNAUTHORIZED_BATCH');const student=await Student.updateOne({_id:v.data.student,batches:v.data.batch},{$inc:{revision:1}},{session});if(!student.matchedCount)throw new Error('UNAUTHORIZED_STUDENT');await Attendance.findOneAndUpdate({student:v.data.student,batch:v.data.batch,day:v.data.day},{$set:{status:v.data.status,recordedBy:user.id}},{upsert:true,runValidators:true,session});});}finally{await session.endSession()}await audit(user.id,'attendance.record',v.data.student);refresh(v.data.batch);return {status:'ok'};}catch{return {status:'error'};}}
 export async function saveMarks(_:ActionState,form:FormData):Promise<ActionState>{try{const user=await requirePortalUser('teacher');const v=markEntrySchema.safeParse(data(form));if(!v.success)return {status:'error'};await Result.init();const session=await mongoose.startSession();try{await session.withTransaction(async()=>{const exam=await Exam.findOne({_id:v.data.exam,published:false}).session(session);if(!exam||v.data.marks>exam.maxMarks)throw new Error('INVALID_EXAM');await lockTeacherAccount(user,session);const batch=await Batch.updateOne({_id:exam.batch,teacher:user.id,active:true},{$inc:{revision:1}},{session});if(!batch.matchedCount)throw new Error('UNAUTHORIZED_BATCH');const student=await Student.updateOne({_id:v.data.student,batches:exam.batch},{$inc:{revision:1}},{session});if(!student.matchedCount)throw new Error('UNAUTHORIZED_STUDENT');const lock=await Exam.updateOne({_id:exam._id,published:false},{$inc:{revision:1}},{session});if(!lock.matchedCount)throw new Error('EXAM_PUBLISHED');await Result.findOneAndUpdate({student:v.data.student,exam:exam._id},{$set:{marks:v.data.marks,recordedBy:user.id}},{upsert:true,runValidators:true,session});});}finally{await session.endSession();}await audit(user.id,'result.record',v.data.exam);refresh();return {status:'ok'};}catch{return {status:'error'};}}
+function validationErrorMessage(issues:{path:(string|number|symbol)[]}[]):string{
+  const field=String(issues[0]?.path?.[0]||'');
+  if(field==='name')return 'errName';
+  if(field==='email')return 'errEmail';
+  if(field==='password')return 'errPassword';
+  if(field==='grade'||field==='batch')return 'errProfile';
+  return 'error';
+}
 /** A student account may create its study profile in the same submit; class and batch are optional but always paired. */
-export async function createPortalAccount(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const v=portalAccountSchema.safeParse(data(form));if(!v.success)return {status:'error'};await User.init();await Student.init();const passwordHash=await bcrypt.hash(v.data.password,12);const enroll=v.data.role==='student'&&v.data.batch?{grade:v.data.grade,batch:v.data.batch,school:v.data.school}:null;let userId='',studentId='';const session=await mongoose.startSession();try{await session.withTransaction(async()=>{if(enroll){const batch=await Batch.updateOne({_id:enroll.batch,grade:enroll.grade,active:true},{$inc:{revision:1}},{session});if(!batch.matchedCount)throw new Error('INVALID_BATCH');}const [user]=await User.create([{name:v.data.name,email:v.data.email,passwordHash,role:v.data.role,active:true}],{session});userId=String(user._id);if(enroll){const [student]=await Student.create([{user:user._id,grade:enroll.grade,school:enroll.school,batches:[enroll.batch]}],{session});studentId=String(student._id);}});}finally{await session.endSession()}await audit(admin.id,'portal.user.create',userId);if(studentId)await audit(admin.id,'student.enroll',studentId);refresh(enroll?.batch);return {status:'ok'};}catch(error){return {status:(error as {code?:number}).code===11000?'conflict':'error'};}}
+export async function createPortalAccount(_:ActionState,form:FormData):Promise<ActionState>{
+  let admin:Awaited<ReturnType<typeof requireAdmin>>;
+  try{admin=await requireAdmin();}
+  catch{return {status:'error',message:'errUnauthorized'};}
+  try{
+    const v=portalAccountSchema.safeParse(data(form));
+    if(!v.success)return {status:'error',message:validationErrorMessage(v.error.issues)};
+    const passwordHash=await bcrypt.hash(v.data.password,12);
+    const created=await createPortalAccountRecord({...v.data,passwordHash});
+    if(created.status==='error')return {status:'error',...(created.message?{message:created.message}:{})};
+    if(created.status==='conflict')return {status:'conflict',...(created.holder?{holder:created.holder}:{})};
+    await audit(admin.id,'portal.user.create',created.userId);
+    if(created.studentId)await audit(admin.id,'student.enroll',created.studentId);
+    refresh(v.data.role==='student'&&v.data.batch?v.data.batch:undefined);
+    return {status:'ok'};
+  }catch(error){
+    console.error('Portal account creation failed:',error instanceof Error?error.message:'unknown error');
+    return {status:'error'};
+  }
+}

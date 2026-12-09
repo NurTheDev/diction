@@ -104,6 +104,7 @@ export default async function Accounts({
             <PortalAccountForm
               batches={batches}
               defaultRole={role === "all" ? "teacher" : role}
+              canManageStaff={viewer.role === "superadmin"}
             />
           </div>
         </section>
