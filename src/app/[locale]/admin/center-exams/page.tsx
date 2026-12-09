@@ -12,7 +12,7 @@ import {notFound} from 'next/navigation';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {dhakaCalendar} from '@/lib/center/month-status';
-import {CalendarX2,Plus} from 'lucide-react';
+import {ArrowRight,CalendarDays,CalendarX2,ClipboardList,Plus,SlidersHorizontal,UserRoundCheck} from 'lucide-react';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic='force-dynamic';
@@ -68,22 +68,43 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
   };
   return <><AdminSectionTabs section="academics" role={scope.role} pathname="/admin/center-exams" search={query} />
     <div className="exam-workspace" data-exams-workspace data-view={creating?'create':'list'}>
-    <div className="admin-heading exam-workspace-heading"><div>
-      <span className="exam-workspace-eyebrow">{t('list.title')}</span>
-      <h1>{creating?t('list.createHeading'):t('list.title')}</h1>
-      <p>{creating?t('form.createIntro'):t('list.desc')}</p>
-      {!creating&&<p className="exam-workspace-links">{scope.scale&&<><Link className="text-link" href="/admin/grading-scale" data-link-scale>{t('list.scaleLink')}</Link>
-        {' · '}</>}
-        <Link className="text-link" href="/admin/center-exams/marksheet" data-link-marksheet>{t('list.marksheetLink')}</Link>
-        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link>
-        {canSeeExamFees&&<>{' · '}<Link className="text-link" href="/admin/center-exams/exam-only" data-link-exam-only>{t('guest.directory')}</Link></>}</p>}
-    </div>{creating?<Link href="/admin/center-exams" className="admin-mini-button exam-workspace-back">← {t('list.back')}</Link>
-      :scope.manage&&<Link href={newExamHref} className="button button-navy" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}</div>
+    <div className="admin-heading exam-workspace-heading">
+      <div className="exam-workspace-hero">
+        <div className="exam-workspace-intro">
+          <span className="exam-workspace-eyebrow">{t('list.title')}</span>
+          <h1>{creating?t('list.createHeading'):t('list.title')}</h1>
+          <p>{creating?t('form.createIntro'):t('list.desc')}</p>
+        </div>
+        {creating?<Link href="/admin/center-exams" className="admin-mini-button exam-workspace-back">← {t('list.back')}</Link>
+          :scope.manage&&<Link href={newExamHref} className="button button-navy exam-workspace-new" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}
+      </div>
+      {!creating&&<nav className="exam-workspace-tools" aria-label={t('list.quickTools')}>
+        <span className="exam-workspace-tools-title">{t('list.quickTools')}</span>
+        <div className="exam-workspace-tools-grid">
+          {scope.scale&&<Link className="exam-workspace-tool" href="/admin/grading-scale" data-link-scale>
+            <span className="exam-workspace-tool-icon"><SlidersHorizontal size={19} aria-hidden="true"/></span>
+            <span>{t('list.scaleLink')}</span><ArrowRight size={16} aria-hidden="true" className="exam-workspace-tool-arrow"/>
+          </Link>}
+          <Link className="exam-workspace-tool" href="/admin/center-exams/marksheet" data-link-marksheet>
+            <span className="exam-workspace-tool-icon"><ClipboardList size={19} aria-hidden="true"/></span>
+            <span>{t('list.marksheetLink')}</span><ArrowRight size={16} aria-hidden="true" className="exam-workspace-tool-arrow"/>
+          </Link>
+          <Link className="exam-workspace-tool" href="/admin/students/exam-routine">
+            <span className="exam-workspace-tool-icon"><CalendarDays size={19} aria-hidden="true"/></span>
+            <span>{routine('title')}</span><ArrowRight size={16} aria-hidden="true" className="exam-workspace-tool-arrow"/>
+          </Link>
+          {canSeeExamFees&&<Link className="exam-workspace-tool" href="/admin/center-exams/exam-only" data-link-exam-only>
+            <span className="exam-workspace-tool-icon"><UserRoundCheck size={19} aria-hidden="true"/></span>
+            <span>{t('guest.directory')}</span><ArrowRight size={16} aria-hidden="true" className="exam-workspace-tool-arrow"/>
+          </Link>}
+        </div>
+      </nav>}
+    </div>
     {creating?<section className="admin-panel exam-create-panel" data-exam-create-panel>
       <div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={{id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]}} presetClassId={query.classId} digits={digits}/></div>
     </section>:<>
     <section className="admin-panel exam-list-panel">
-      <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span data-exam-total>{formatNumber(list.total,digits)}</span></div>
+      <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span className="exam-list-count" data-exam-total>{formatNumber(list.total,digits)}</span></div>
       <form className="admin-filters" method="get" data-exam-filters>
         <label>{t('filter.type')}<select className="admin-select" name="type" defaultValue={query.type||''}>
           <option value="">{t('filter.any')}</option>
@@ -106,13 +127,13 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
           <th>{t('col.status')}</th><th>{t('col.results')}</th>{canDelete&&<th>{t('col.delete')}</th>}
         </tr></thead>
         <tbody>{list.exams.map(exam=><tr key={exam.id} data-exam-row={exam.id}>
-          <td className="exam-list-primary"><Link className="text-link" href={`/admin/center-exams/${exam.id}`}>{exam.name}</Link></td>
+          <td className="exam-list-primary"><Link href={`/admin/center-exams/${exam.id}`}>{exam.name}<ArrowRight size={15} aria-hidden="true"/></Link></td>
           <td data-label={t('col.type')}>{t(EXAM_TYPE_LABEL_KEYS[exam.type as keyof typeof EXAM_TYPE_LABEL_KEYS]||'typeLabels.other')}</td>
           <td data-label={t('col.class')}>{exam.classes.join(', ')}</td>
           <td data-label={t('col.date')}>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
           <td data-label={t('col.status')}><span className="exam-list-status" data-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as keyof typeof EXAM_STATUS_LABEL_KEYS]||'status.draft')}</span></td>
-          <td data-label={t('col.results')}>{formatNumber(exam.results,digits)}</td>
-          {canDelete&&<td className="exam-list-delete" data-label={t('col.delete')}><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false}/></td>}
+          <td data-label={t('col.results')}><span className="exam-list-results" data-has-results={exam.results>0}>{formatNumber(exam.results,digits)}</span></td>
+          {canDelete&&<td className="exam-list-delete" data-label={t('col.delete')}><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false} compact/></td>}
         </tr>)}</tbody>
       </table></div>
       {!list.exams.length&&<div className="ux-empty" role="status">

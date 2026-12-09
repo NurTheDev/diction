@@ -828,6 +828,16 @@ async function run(){
     await shot(otherSession.page,'teacher-other-class-bn-1440');
     await otherSession.context.close();
 
+    await ownerPage.goto(`${origin}/bn/admin/center-exams`,{waitUntil:'domcontentloaded',timeout:180000});
+    const quickLinks=ownerPage.locator('.exam-workspace-tools');
+    assert.equal(await quickLinks.locator('a.exam-workspace-tool').count(),4,'the four related exam destinations are visible as separate navigation controls');
+    assert.equal(await quickLinks.locator('a.exam-workspace-tool svg').count(),8,'each tool has a distinct icon and direction cue');
+    const deleteTrigger=ownerPage.locator('[data-exam-row] .exam-list-delete .dr-trigger-compact').first();
+    await deleteTrigger.click();
+    await ownerPage.locator('.dr-dialog[open] .dr-btn-ghost').first().click();
+    assert.ok(await CenterExam.countDocuments({})>0,'closing the softer delete control does not remove an exam');
+    await noOverflow(ownerPage,'the exam list and quick navigation');
+
     // ── 13. English chrome, a redirected editor, and the overflow rule ──────────────────────────
     const english=await session('r5-manager@example.test',String(manager._id),'en');
     await english.page.goto(origin+'/en/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});

@@ -4543,10 +4543,11 @@
       "createHeading": "Create exam",
       "heading": "Exams",
       "empty": "No exams.",
-      "scaleLink": "View and edit the grading scale",
+      "scaleLink": "Grading scale",
       "new": "New exam",
       "back": "Back to list",
-      "marksheetLink": "Monthly marksheet"
+      "marksheetLink": "Monthly marksheet",
+      "quickTools": "Quick links"
     },
     "col": {
       "exam": "Exam",
