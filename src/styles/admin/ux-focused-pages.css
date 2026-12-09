@@ -1,0 +1,120 @@
+/* Focused academic workspaces: strong hierarchy without changing the shared shell. */
+.marksheet-page { display:grid; gap:16px; min-width:0; }
+.marksheet-page > .admin-heading { padding:18px 22px; border:1px solid #dce5f2; border-radius:16px; background:linear-gradient(110deg,#f0f4ff,#fff); }
+.marksheet-page > .admin-panel { margin:0; border:1px solid #dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550b; }
+.marksheet-page .admin-panel-head { flex-wrap:wrap; gap:8px 18px; }
+.marksheet-page [data-marksheet-count] { display:inline-flex; padding:6px 11px; border-radius:99px; background:#eef2ff; color:#34468f; font-size:.85rem; font-weight:750; }
+.marksheet-page [data-marksheet-form] { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; }
+.marksheet-page [data-marksheet-form] label { flex:1 1 200px; min-width:0; font-weight:700; color:#41516e; }
+.marksheet-page [data-marksheet-form] select { width:100%; min-height:44px; border:1px solid #cfdbea; border-radius:10px; background:#fff; }
+.marksheet-page [data-marksheet-form] button { min-height:44px; border-radius:10px; }
+.marksheet-page .report-toolbar { display:flex; justify-content:flex-end; margin:0 0 14px; }
+.marksheet-page .report-toolbar > * { min-height:42px; }
+.marksheet-page .marksheet-sheet { border:1px solid #dce5f2; border-radius:12px; background:#fff; padding:17px; }
+.marksheet-page .report-brand { color:#34468f; font-size:.79rem; letter-spacing:.025em; }
+.marksheet-page .report-sheet-title { margin:0 0 12px; color:#1e2d4c; font-size:1.18rem; }
+.marksheet-page .marksheet-print-count { display:none; }
+.marksheet-page .matrix-table { min-width:680px; border-collapse:separate; border-spacing:0; }
+.marksheet-page .matrix-table :is(th,td) { white-space:normal; vertical-align:middle; border-bottom:1px solid #e9edf5; font-variant-numeric:tabular-nums; }
+.marksheet-page .matrix-table thead th { position:static; background:#eef2f9; color:#304166; font-weight:800; }
+.marksheet-page .matrix-table thead th:first-child { min-width:170px; }
+.marksheet-page .matrix-table tbody th { text-align:start; min-width:170px; color:#1d2f54; background:#f8faff; font-weight:750; }
+.marksheet-page .matrix-table tbody tr:hover :is(th,td) { background:#f0f4ff; }
+.marksheet-page .matrix-table small { display:block; color:#65748d; font-size:.75rem; line-height:1.4; font-weight:500; }
+.marksheet-page .matrix-table tfoot :is(th,td) { background:#eef2fa; font-weight:800; }
+.routine-master-overview { display:grid; gap:0; margin:0 0 18px; border:1px solid #dce5f2; border-radius:16px; background:#fff; box-shadow:0 9px 25px #2033550b; overflow:hidden; }
+.routine-master-overview > .admin-heading { padding:22px 24px 16px; align-items:center; background:linear-gradient(110deg,#f0f4ff,#fff); }
+.routine-master-overview .admin-heading h1 { margin:4px 0; }
+.routine-master-overview .admin-heading p { margin:3px 0; }
+.routine-master-overview .admin-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; padding:16px 24px 20px; margin:0; border-top:1px solid #e8edf5; }
+.routine-master-overview .admin-kpis > div { min-width:0; margin:0; padding:14px; border:1px solid #e1e8f3; border-radius:12px; background:#fbfcff; box-shadow:none; }
+.routine-master-overview .admin-kpis dt { color:#5a6982; font-size:.78rem; font-weight:700; }
+.routine-master-overview .admin-kpis dd { color:#253c83; font-size:1.12rem; font-weight:800; overflow-wrap:anywhere; }
+/* Keep the popover inside the viewport even when a payment form expands after the menu opens. */
+.student-table .pop-body { max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; }
+@media(max-width:900px) { .routine-master-overview .admin-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .routine-master-overview > .admin-heading { padding:18px; flex-wrap:wrap; }
+  .routine-master-overview .admin-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px 18px 18px; }
+  .routine-master-overview .admin-kpis > div:first-child { grid-column:1 / -1; }
+  .marksheet-page .admin-panel-body { padding:16px; }
+  .marksheet-page [data-marksheet-form] button { width:100%; }
+}
+@page marksheet-landscape { size:A4 landscape; margin:11mm; }
+@media print {
+  body:has(.marksheet-sheet) { page:marksheet-landscape; margin:0!important; }
+  body:has(.marksheet-sheet) .marksheet-page { page:marksheet-landscape; display:block!important; margin:0!important; padding:0!important; }
+  body:has(.marksheet-sheet) :is(.admin-sidebar,.admin-top,.admin-mobilebar,.admin-test-banner,.admin-preview-banner,.admin-nav,.sec-tabs,footer) { display:none!important; }
+  body:has(.marksheet-sheet) :is(.admin-shell,.admin-main,.admin-content) { display:block!important; width:100%!important; min-width:0!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; overflow:visible!important; background:#fff!important; }
+  body:has(.marksheet-sheet) .admin-content > :not(.marksheet-page),
+  body:has(.marksheet-sheet) .marksheet-page > :not(.marksheet-result),
+  body:has(.marksheet-sheet) .marksheet-result > .admin-panel-head,
+  body:has(.marksheet-sheet) .marksheet-result > .admin-panel-body > :not(.marksheet-sheet) { display:none!important; }
+  body:has(.marksheet-sheet) :is(.marksheet-result,.marksheet-result > .admin-panel-body,.marksheet-sheet) { display:block!important; width:100%!important; min-width:0!important; max-width:none!important; height:auto!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; box-shadow:none!important; overflow:visible!important; background:#fff!important; }
+  body:has(.marksheet-sheet) .marksheet-sheet,body:has(.marksheet-sheet) .marksheet-sheet * { visibility:visible!important; }
+  body:has(.marksheet-sheet) .marksheet-print-count { display:block!important; margin:0 0 12px; color:#334766; font-size:9pt; }
+  body:has(.marksheet-sheet) .report-brand { margin:0 0 3px; color:#1e2d4c; font-size:11pt; }
+  body:has(.marksheet-sheet) .report-sheet-title { margin:0 0 3px; font-size:15pt; }
+  body:has(.marksheet-sheet) .matrix-table { display:table!important; table-layout:fixed; border-collapse:collapse; width:100%!important; min-width:0!important; font-size:8pt; }
+  body:has(.marksheet-sheet) .matrix-table thead { display:table-header-group!important; }
+  body:has(.marksheet-sheet) .matrix-table tbody { display:table-row-group!important; }
+  body:has(.marksheet-sheet) .matrix-table tfoot { display:table-footer-group!important; }
+  body:has(.marksheet-sheet) .matrix-table tr { display:table-row!important; break-inside:avoid; page-break-inside:avoid; padding:0!important; margin:0!important; border:0!important; }
+  body:has(.marksheet-sheet) .matrix-table :is(th,td),
+  body:has(.marksheet-sheet) .matrix-table tbody td:nth-child(n+4):not(:last-child),
+  body:has(.marksheet-sheet) .matrix-table tbody td:last-child { display:table-cell!important; position:static!important; min-width:0!important; width:auto!important; padding:5px 6px!important; border:1px solid #cfd8e7!important; background:#fff!important; color:#16253d!important; text-align:end!important; white-space:normal!important; overflow-wrap:anywhere; font-size:8pt; }
+  body:has(.marksheet-sheet) .matrix-table :is(th:first-child,td:first-child) { width:19%!important; text-align:start!important; }
+  body:has(.marksheet-sheet) .matrix-table :is(thead th,tfoot td,tfoot th) { background:#edf1f7!important; }
+  body:has(.marksheet-sheet) .matrix-table small { font-size:7pt; line-height:1.25; }
+}
+/* Grade boundaries are data-entry cells, not a wall of identical text fields. */
+.gs-head { background:linear-gradient(110deg,#f0f4ff,#fff 70%); border-color:#dce5f2; }
+.gs-panel { border-color:#dce5f2; box-shadow:0 8px 24px #2033550a; }
+.gs .gsf { display:grid; gap:16px; }
+.gs .gsf-field { max-width:440px; }
+.gs .gsf-box { border-color:#dce5f2; overflow:auto; }
+.gs .gsf-table { table-layout:fixed; min-width:580px; }
+.gs .gsf-table caption { padding:16px 18px 12px; font-size:1rem; }
+.gs .gsf-table th { padding:12px; color:#34468f; text-align:start; }
+.gs .gsf-table :is(th,td):first-child { width:23%; }
+.gs .gsf-table :is(th,td):last-child { width:112px; }
+.gs .gsf-table td { padding:9px 10px; text-align:start; }
+.gs .gsf-table tbody tr:nth-child(even) { background:#f9faff; }
+.gs .gsf-table tbody tr:hover { background:#f1f4ff; }
+.gs .gsf-cell { min-height:42px; width:100%; border-color:#d4deed; background:#fff; text-align:start; font-variant-numeric:tabular-nums; }
+.gs .gsf-table td:first-child .gsf-cell { font-weight:800; color:#24376b; }
+.gs .gsf-remove { min-height:42px; padding:0 10px; }
+.gs .gsf-add { width:auto; min-width:180px; justify-self:start; }
+.gs .gsf-toggle { border-radius:12px; }
+.gs .gsf-actions { padding-top:4px; }
+/* Treat the timetable's context as one summary, then let the week own the rest of the page. */
+[data-master-filters], [data-master-week-panel] { border-color:#dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550a; }
+[data-master-filters] .admin-panel-body { padding:18px 22px; }
+[data-master-filters] [data-master-form] { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:0; }
+[data-master-filters] [data-master-form] label { min-width:0; flex:1 1 180px; }
+[data-master-filters] [data-master-form] select { width:100%; min-height:44px; border-radius:10px; }
+[data-master-filters] [data-master-form] button { min-height:44px; border-radius:10px; }
+[data-master-week-panel] > .admin-panel-body > [data-master-shift-line] { display:inline-flex; margin:0 0 8px; padding:5px 10px; border-radius:99px; background:#eef2ff; color:#33468b; font-weight:700; }
+/* Scannable rows; the menu stays above the table and becomes independently scrollable if tall. */
+.list-panel:has(.student-table) { border:1px solid #dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550a; }
+.student-table thead th { background:#edf2fa; color:#344366; font-size:.8rem; letter-spacing:.01em; }
+.student-table tbody tr:nth-child(even) { background:#fafbfe; }
+.student-table tbody tr:hover { background:#f0f4ff; }
+.student-table tbody :is(td,th) { border-color:#e6ecf4; }
+.student-table .student-name strong { color:#20345f; }
+.student-table .pop-more > .pop-anchor { border:1px solid #dce5f2; background:#fff; }
+.student-table .pop-more > .pop-anchor:hover, .student-table .pop-more > .pop-anchor[aria-expanded=true] { background:#eef2ff; }
+.student-table .pop-more > .pop-body { width:min(310px,calc(100vw - 20px)); max-height:calc(100dvh - 16px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:9px; }
+.student-table .pop-more .pop-menu { gap:3px; }
+.student-table .pop-more .pop-item > :is(a,button),.student-table .pop-more .pop-menu > button { border-radius:9px; }
+.student-table .pop-more .pop-inline { border-top:1px solid #e6ecf4; margin-top:5px; padding:12px 6px; white-space:normal; }
+.student-table .pop-more .pop-inline > label { display:grid; gap:5px; line-height:1.45; white-space:normal; }
+.student-table .pop-more .pop-hint { white-space:normal; overflow-wrap:anywhere; }
+.student-table .pop-more .pop-inline > button { border-radius:9px; font-weight:750; }
+@media(max-width:760px) {
+  .student-table tbody tr:nth-child(even),.student-table tbody tr:hover { background:#fff; }
+  .student-table .pop-more > .pop-body { width:auto; max-height:min(70dvh,calc(100dvh - 90px)); }
+  .gs .gsf-table { table-layout:auto; }
+  .gs .gsf-table :is(th,td):first-child { width:auto; }
+  [data-master-filters] [data-master-form] button { width:100%; }
+}

@@ -515,6 +515,39 @@ async function run(){
     assert.equal(publishedPreview,publishMessage,'the post-publish preview uses the published results');
     await shot(page,'exam-published-bn-1440');
 
+    /* The same published results must remain a readable table on paper, not the mobile row cards
+       pushed halfway down a portrait page by an invisible sidebar and filter panel. */
+    await page.goto(`${origin}/bn/admin/center-exams/marksheet?class=${String(classA._id)}&month=${exam.date.slice(0,7)}`,
+      {waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('[data-marksheet-row]').first().waitFor({timeout:60000});
+    assert.equal(await page.locator('[data-marksheet-row]').count(),4,'the class marksheet includes every student on the roll');
+    await shot(page,'monthly-marksheet-bn-1440');
+    await noOverflow(page,'the monthly marksheet');
+    await page.emulateMedia({media:'print'});
+    const printLayout=await page.evaluate(()=>({
+      row:getComputedStyle(document.querySelector('[data-marksheet-row]')!).display,
+      sidebar:getComputedStyle(document.querySelector('.admin-sidebar')!).display,
+      filters:getComputedStyle(document.querySelector('[data-marksheet-form]')!).display,
+      top:document.querySelector('[data-marksheet]')!.getBoundingClientRect().top,
+      count:getComputedStyle(document.querySelector('.marksheet-print-count')!).display,
+    }));
+    assert.equal(printLayout.row,'table-row','print restores table rows instead of mobile cards');
+    assert.equal(printLayout.sidebar,'none','the sidebar occupies no paper');
+    assert.equal(printLayout.filters,'none','filters occupy no paper');
+    assert.notEqual(printLayout.count,'none','paper carries its own student and exam count');
+    assert.ok(printLayout.top<80,`the report starts at the top of paper, not after hidden UI (${printLayout.top}px)`);
+    const pdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
+    const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const document=await getDocument({data:new Uint8Array(pdf)}).promise;
+    const firstPage=await document.getPage(1);
+    const size=firstPage.getViewport({scale:1});
+    assert.ok(size.width>size.height,'the marksheet uses landscape paper');
+    assert.equal(document.numPages,1,'the four-row monthly marksheet fits one page');
+    await document.destroy();
+    await page.emulateMedia({media:'screen'});
+    await page.goto(`${origin}/bn/admin/center-exams/${examId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('[data-exam-publish="unpublish"]').waitFor({timeout:60000});
+
     const unpublish=page.locator('[data-exam-publish="unpublish"]');
     await unpublish.locator('[name=confirm]').check();
     await unpublish.getByRole('button',{name:t.publish.unpublishButton}).click();

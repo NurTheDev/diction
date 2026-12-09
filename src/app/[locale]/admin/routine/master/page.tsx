@@ -86,6 +86,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
   return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
+    <div className="routine-master-overview">
     <div className="admin-heading" data-routine-master={chosen.id}>
       <div>
         <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
@@ -110,6 +111,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       <div><dt>{t('master.kpiDaysOn')}</dt><dd data-kpi-days>{formatNumber(teachingDays,digits)}</dd></div>
       <div><dt>{t('master.kpiClashes')}</dt><dd data-kpi-clashes>{formatNumber(clashes.length,digits)}</dd></div>
     </dl>
+    </div>
 
     <section className="admin-panel" data-master-filters>
       <div className="admin-panel-head"><h2>{t('master.title')}</h2></div>
