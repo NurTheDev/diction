@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {getTranslations} from 'next-intl/server';
-import {requireAdmin} from '@/lib/admin/guard';
+import {getFeaturePermission,requireAdmin,requireFeaturePermission} from '@/lib/admin/guard';
 import {acquireCenterLocks,identityLock,studentLock,normalizeIdentityName} from '@/lib/center/import-locks';
 import {centerStudentSchema,centerStudentEditSchema,optEmail,
   centerStudentFeeSchema,centerStudentHoldSchema,centerStudentTransferSchema} from '@/schemas/center';
@@ -122,7 +122,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
 }
 
 export async function updateCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin();
+  const admin=await requireFeaturePermission('students');
   const id=String(form.get('id')||''),revision=String(form.get('revision')||''),versionRaw=String(form.get('version')||'');
   const version=Number(versionRaw);
   if(!mongoose.isValidObjectId(id)||!/^\d{4}-\d{2}-\d{2}T/.test(revision)||!/^\d+$/.test(versionRaw)||!Number.isSafeInteger(version))return {status:'invalid'};
@@ -313,7 +313,8 @@ async function classScopeOf(classId:string):Promise<string>{
 }
 
 export async function searchCenterStudents(input:{q:string;classId:string;status:string;page:number;removed?:boolean}):Promise<CenterSearchResult>{
-  await requireAdmin();
+  await requireFeaturePermission('students','read');
+  const paymentAccess=!!await getFeaturePermission('payments','read');
   const {literalSearch}=await import('@/lib/admin/literal-search');
   const {formatDigits}=await import('@/lib/admin/format');
   const {dhakaCalendar}=await import('@/lib/center/month-status');
@@ -352,11 +353,11 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
     const groups=await CenterClassGroup.find({_id:{$in:students.map(s=>s.classGroup)}}).select('name active').lean<Group[]>();
     const byId=new Map(groups.map(g=>[String(g._id),g]));
     const now=new Date(),today=dhakaCalendar(now),current=today.year*12+today.month;
-    const owed=await duesForStudents(students.map(s=>String(s.classGroup)),now);
+    const owed=paymentAccess?await duesForStudents(students.map(s=>String(s.classGroup)),now):null;
     return {page,total,removed,items:students.map(s=>{
       const group=byId.get(String(s.classGroup));
       const history=[...s.feeHistory].sort((a,b)=>(b.effectiveFrom.year*12+b.effectiveFrom.month)-(a.effectiveFrom.year*12+a.effectiveFrom.month));
-      const due=owed.byStudent.get(String(s._id));
+      const due=owed?.byStudent.get(String(s._id));
       /* The hold a student is inside is the one with no end, or the last one written: its reason is what
          the row owes the operator, because a held student looks idle and is not. */
       const holds=[...(s.holds||[])].reverse();
@@ -374,11 +375,11 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
         guardianPhone:s.guardianPhone,guardianName:s.guardianName||'',studentPhone:s.studentPhone||'',altPhone:s.altPhone||'',
         roll:s.roll||'',school:s.school||'',notes:s.notes||'',address:s.address||'',admissionDate:s.admissionDate||'',
         status:s.status,
-        fee:history.find(f=>f.effectiveFrom.year*12+f.effectiveFrom.month<=current)?.amount??history[history.length-1]?.amount??null,
+        fee:paymentAccess?(history.find(f=>f.effectiveFrom.year*12+f.effectiveFrom.month<=current)?.amount??history[history.length-1]?.amount??null):null,
         revision:s.updatedAt.toISOString(),version:s.revision??0,
         leaveMonth:s.removal?.leaveDate||'',removalReason:s.removal?.reason||'',holdReason:hold?.reason||'',
-        dues:s.status==='removed'||heldNoMonth||owed.failed.has(String(s.classGroup))?null:(due?.total??0),
-        dueMonths:due?.months??[],holdFrom};
+        dues:!paymentAccess||s.status==='removed'||heldNoMonth||owed?.failed.has(String(s.classGroup))?null:(due?.total??0),
+        dueMonths:paymentAccess?(due?.months??[]):[],holdFrom};
     })};
   }catch{return {items:[],total:0,page,error:true,removed}}
 }
@@ -408,7 +409,7 @@ type FeeStepLike={amount?:number;reason?:string;changedBy?:unknown;changedAt?:Da
    good. Nothing here touches what the student owed before the pause, which is why a paused student's
    arrears are still on the class's due list: a pause stops the meter, it does not forgive the run. */
 export async function setStudentHold(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentHoldSchema.safeParse(Object.fromEntries(form));
+  const admin=await requireFeaturePermission('students'),v=centerStudentHoldSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,reason}=v.data,hold=v.data.hold==='1',month=readMonthWord(hold?v.data.fromMonth:v.data.resume);
   if(!month)return {status:'invalid',fields:[hold?'fromMonth':'resume']};
@@ -473,7 +474,7 @@ export async function setStudentHold(_:CenterActionState,form:FormData):Promise<
    fact somebody can print rather than a memory. Both class pages are re-read: the one the student left
    loses a row and the one they arrived on gains one. */
 export async function transferStudentClass(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentTransferSchema.safeParse(Object.fromEntries(form));
+  const admin=await requireFeaturePermission('students'),v=centerStudentTransferSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,classGroup:targetId,reason}=v.data,month=readMonthWord(v.data.month);
   if(!month)return {status:'invalid',fields:['month']};
@@ -530,7 +531,8 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
    refuses is reaching back over money the centre has taken: a month that was settled at a price was
    settled at that price, and the refusal names the month that stopped it. */
 export async function updateStudentMonthlyFee(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentFeeSchema.safeParse(Object.fromEntries(form));
+  await requireFeaturePermission('payments');
+  const admin=await requireFeaturePermission('students'),v=centerStudentFeeSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,fee,reason}=v.data,month=readMonthWord(v.data.month);
   if(!month)return {status:'invalid',fields:['month']};
@@ -586,7 +588,7 @@ export async function updateStudentMonthlyFee(_:CenterActionState,form:FormData)
       :{status:'error',message:words.failed};
   }finally{await session.endSession()}
 }
-export async function removeCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin();if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};const id=String(form.get('id')||''),leave=String(form.get('leave')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(leave)||reason.length<3||reason.length>500)return {status:'invalid'};
+export async function removeCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireFeaturePermission('students');if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};const id=String(form.get('id')||''),leave=String(form.get('leave')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(leave)||reason.length<3||reason.length>500)return {status:'invalid'};
   const removeMessage=(await getTranslations('center'))('row.removeOk');
   /* F-10 · read before the write, the way every sentence this action answers with is: a removal is filed
      with the date it stops being kept, so the nightly job can drop it without guessing what the centre
@@ -595,7 +597,7 @@ export async function removeCenterStudent(_:CenterActionState,form:FormData):Pro
   let classGroup='';
   const session=await mongoose.startSession();try{await session.withTransaction(async()=>{await acquireCenterLocks([studentLock(id)],session);const student=await CenterStudent.findById(id).session(session);if(!student||student.status==='removed')throw Error('NOT_REMOVABLE');classGroup=String(student.classGroup);student.status='removed';student.removal={removedAt:new Date(),removedBy:new mongoose.Types.ObjectId(admin.id),reason,leaveDate:leave,purgeAt};student.revision+=1;await student.save({session});if(student.portalAccount)await User.updateOne({_id:student.portalAccount,role:'student'},{$set:{active:false},$unset:{resetTokenHash:1,resetExpiresAt:1},$inc:{sessionVersion:1}},{session});await CenterActivityLog.create([{actor:admin.id,action:'student.remove',target:student._id,after:{leaveDate:leave,reason,purgeAt:purgeAt.toISOString()}}],{session})});refresh();refreshClass(classGroup);for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/removed`);
   return {status:'ok',message:removeMessage}}catch(error){if(process.env.CENTER_DATA_MODE==='test')console.error('Remove test error:',error);return {status:'error'}}finally{await session.endSession()}}
-export async function restoreCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin(),id=String(form.get('id')||''),resume=String(form.get('resume')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(resume)||reason.length<3||reason.length>500)return {status:'invalid'};
+export async function restoreCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireFeaturePermission('students'),id=String(form.get('id')||''),resume=String(form.get('resume')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(resume)||reason.length<3||reason.length>500)return {status:'invalid'};
   /* F-12 · a student whose class has been closed, or filed in the Recycle Bin, has nowhere to be put
      back to: restoring them onto it would seat a child on a roll nobody opens and bill them on a class
      the centre has stopped running. So the sheet that restores such a student offers the classes that

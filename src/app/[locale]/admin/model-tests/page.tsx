@@ -1,7 +1,7 @@
 import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { getTranslations } from "next-intl/server";
-import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { RowControls } from "@/components/admin/row-controls";
 import { ModelTest } from "@/models/ModelTest";
 import { TestBuilder, TestPublish } from "@/components/admin/model-test-builder";
@@ -16,8 +16,8 @@ export default async function AdminModelTests({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
-  const viewer = await requireListAccessPage("exams"),
-    canWrite = !!await getStaffPermission('exams'),
+  const viewer = await requireFeaturePage("modelTests"),
+    canWrite = !!await getFeaturePermission('modelTests','write'),
     canDelete = viewer.role === "admin" || viewer.role === "superadmin",
     canArchive = ["superadmin", "admin", "staff"].includes(viewer.role) && canChangeArchivedKind(viewer.role,viewer.featurePermissions,"modelTest");
   const { locale } = await params;

@@ -13,7 +13,9 @@ export async function updateIndividualPermission(_:PermissionState, form:FormDat
     const id=String(form.get('id')||''), feature=String(form.get('feature')||'') as IndividualFeature;
     const mode=String(form.get('mode')||'') as PermissionMode;
     if(!mongoose.isValidObjectId(id)||id===actor.id||!individualFeatures.includes(feature)||!['inherit','none','read','write'].includes(mode))return {status:'invalid'};
-    // A managed exception cannot alter an administrator, and a client cannot submit an arbitrary field name.
+    // Teacher records, payments and SMS use their own class-scoped portal, never the unscoped admin workspace.
+    const target=await User.findOne({_id:id,active:true,role:{$in:['teacher','staff','content_editor','exam_manager']}}).select('role').lean();
+    if(!target || (target.role==='teacher' && !['centerExams','examRoutine','students','payments','sms'].includes(feature)))return {status:'denied'};
     const result=await User.updateOne({_id:id,active:true,role:{$in:['teacher','staff','content_editor','exam_manager']}},
       {$set:{[`featurePermissions.${feature}`]:mode}},{runValidators:true});
     if(!result.matchedCount)return {status:'conflict'};

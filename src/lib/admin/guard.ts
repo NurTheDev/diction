@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import {getLocale} from 'next-intl/server';
 import {getCurrentUser} from '@/lib/current-user';
 import {CenterSettings} from '@/models/CenterRecords';
-import {featureAccess} from '@/lib/admin/individual-permissions';
+import {featureAccess,type IndividualFeature} from '@/lib/admin/individual-permissions';
 
 /** A managed role can be switched off as a whole (R1 §E6 third wave): nobody holding it keeps admin access. */
 async function roleDisabled(role:string):Promise<boolean>{try{const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;return !!settings&&(settings.disabledRoles||[]).includes(role)}catch{return false}}
@@ -39,6 +39,18 @@ export async function getStaffPermission(permission:StaffPermission, mode:'read'
  * to restore it from the Recycle Bin, but never to create, edit or delete. Authoring keeps using
  * getStaffPermission(), so no write action was widened by giving staff a view.
  */
+export async function getFeaturePermission(feature:IndividualFeature,mode:'read'|'write'='read'){
+  const user=await getStaff();
+  return user&&featureAccess(user.role,user.featurePermissions,feature,mode)?user:null;
+}
+export async function requireFeaturePermission(feature:IndividualFeature,mode:'read'|'write'='write'){
+  const user=await getFeaturePermission(feature,mode);
+  if(!user)throw new Error('UNAUTHORIZED');
+  return user;
+}
+export async function requireFeaturePage(feature:IndividualFeature,mode:'read'|'write'='read'){
+  return orOverview(await getFeaturePermission(feature,mode));
+}
 export async function getListAccess(permission:StaffPermission){return getStaffPermission(permission,'read')}
 export async function requireListAccess(permission:StaffPermission){const user=await getListAccess(permission);if(!user)throw new Error('UNAUTHORIZED');return user}
 export async function requireStaffPermission(permission:StaffPermission){const user=await getStaffPermission(permission);if(!user)throw new Error('UNAUTHORIZED');return user}

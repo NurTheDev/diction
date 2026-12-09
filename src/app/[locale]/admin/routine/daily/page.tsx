@@ -8,7 +8,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { dhakaDay } from "@/lib/admin/today";
 import { classShiftWords } from "@/lib/classes/shift-words";
 import {
@@ -62,14 +62,14 @@ export default async function RoutineDailyPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ classId?: string; shift?: string; date?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('schedule');
   const { locale } = await params,
     query = await searchParams;
   const language: Language = locale === "en" ? "en" : "bn";
   const t = await getTranslations("routine");
   const taskWords = await getTranslations("workTasks");
   const digits = await dashboardDigits(admin.id);
-  const canWrite = admin.role === "admin" || admin.role === "superadmin";
+  const canWrite = !!await getFeaturePermission('schedule','write');
   const classes = await routineClasses(language);
   const asked = String(query.classId || "");
   const chosen =

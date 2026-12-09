@@ -76,6 +76,11 @@ const ROLES = [
   "exam_manager",
 ];
 function guardAccepts(source: string, role: string): boolean {
+  const feature=source.match(/requireFeaturePage\(["']([a-zA-Z]+)["']/)?.[1];
+  if(feature){
+    const defaults:Record<string,string[]>={classes:['admin','superadmin'],students:['admin','superadmin'],payments:['admin','superadmin'],schedule:['admin','superadmin','staff'],sms:['admin','superadmin'],blog:['admin','superadmin','staff','content_editor'],notice:['admin','superadmin','staff'],video:['admin','superadmin','staff'],gallery:['admin','superadmin','staff'],otherContent:['admin','superadmin','staff'],sheets:['admin','superadmin','staff','content_editor'],hero:['admin','superadmin','staff'],faculty:['admin','superadmin','staff'],centerExams:['admin','superadmin','staff','exam_manager'],examRoutine:['admin','superadmin','staff','exam_manager'],modelTests:['admin','superadmin','staff','exam_manager'],practice:['admin','superadmin','staff','exam_manager']};
+    return (defaults[feature]||[]).includes(role);
+  }
   if (/\boperatorScope\(/.test(source)) return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
   if (/role\s*!==\s*["']superadmin["']/.test(source))
     return role === "superadmin";

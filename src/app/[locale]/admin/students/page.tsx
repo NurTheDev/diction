@@ -12,7 +12,7 @@ import {
   enrollmentAccountOptions,
 } from "@/lib/academic/setup-options";
 import { dashboardDigits } from "@/lib/admin/digits";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { smsDialogData } from "@/lib/center/sms-dialog-data";
 import { CenterClassGroup } from "@/models/CenterRecords";
@@ -42,7 +42,7 @@ export default async function Students({
     page?: string;
   }>;
 }) {
-  const admin = await requireAdminPage(),
+  const admin = await requireFeaturePage('students'),
     { locale } = await params,
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
@@ -56,6 +56,7 @@ export default async function Students({
       "nav",
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
+  const canPay=!!await getFeaturePermission('payments','read');
   const groups = await CenterClassGroup.find({ active: true })
     .select("name academicYear shift shifts monthlyFee feeFree")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
@@ -67,10 +68,13 @@ export default async function Students({
     year: g.academicYear,
     shift: g.shift || "",
     shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
-    monthlyFee: Number(g.monthlyFee) || 0,
+    monthlyFee: canPay ? Number(g.monthlyFee) || 0 : 0,
     feeFree: g.feeFree === true,
   }));
-  if (query.enroll === "1") {
+  const canManage=!!await getFeaturePermission('students','write');
+  const canClass=!!await getFeaturePermission('classes','read');
+  const canSms=!!await getFeaturePermission('sms','write');
+  if (query.enroll === "1" && ['admin','superadmin'].includes(admin.role)) {
     const [batchOptions, accounts] = await Promise.all([
       activeBatchOptions(locale, ta("class")),
       enrollmentAccountOptions(),
@@ -107,7 +111,7 @@ export default async function Students({
       </>
     );
   }
-  if (query.new === "1")
+  if (query.new === "1" && ['admin','superadmin'].includes(admin.role))
     return (
       <>
         <AdminSectionTabs
@@ -168,25 +172,25 @@ export default async function Students({
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
-              <Link href="/admin/students/removed">{t("links.removed")}</Link>
-              <Link href="/admin/classes">{t("links.classes")}</Link>
-              <Link href="/admin/students?enroll=1">
+              {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
+              {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
+              {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
                 {t("links.enrollPortal")}
-              </Link>
+              </Link>}
               <Link href="/admin/students/progress">{progress("entry")}</Link>
-              <Link href="/admin/students/legacy-review">
+              {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/legacy-review">
                 {t("links.legacyReview")}
-              </Link>
-              <Link href="/admin/students/dues">{t("links.dues")}</Link>
-              <Link href="/admin/students/fees-grid">{t("links.feeGrid")}</Link>
-              <Link href="/admin/students/import">
+              </Link>}
+              {canPay&&<Link href="/admin/students/dues">{t("links.dues")}</Link>}
+              {canPay&&<Link href="/admin/students/fees-grid">{t("links.feeGrid")}</Link>}
+              {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/import">
                 {t("links.sheetPreview")}
-              </Link>
+              </Link>}
             </div>
           </details>
-          <Link href="/admin/students?new=1" className="button button-navy">
+          {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?new=1" className="button button-navy">
             + {t("new")}
-          </Link>
+          </Link>}
         </div>
       </div>
       <p className="notice-box">{t("newDataNotice")}</p>
@@ -195,8 +199,8 @@ export default async function Students({
         classes={choices}
         digits={digits}
         sms={sms}
-        canManage={admin.role === "admin" || admin.role === "superadmin"}
-        maySendSms={admin.role === "admin" || admin.role === "superadmin"}
+        canManage={canManage}
+        maySendSms={canSms}
       />
     </>
   );

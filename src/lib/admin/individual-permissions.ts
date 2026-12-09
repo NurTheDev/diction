@@ -1,41 +1,58 @@
-/** Explicit per-person exceptions to the existing role defaults.
- * Missing settings inherit the role; a grant never turns a teacher's class-scoped marks into
- * global exam access. Admin/superadmin powers are deliberately NOT managed by this panel. */
-export const individualFeatures = ['content','exams'] as const;
+/** Person-specific feature access. Inherit preserves the existing role rules; only explicit
+ * grants change them. Keep this registry in sync with the server guards for each feature. */
+export const individualFeatures = [
+  'blog','notice','video','gallery','otherContent','sheets','hero','faculty',
+  'centerExams','examRoutine','modelTests','practice',
+  'classes','schedule','students','payments','sms',
+] as const;
 export type IndividualFeature = typeof individualFeatures[number];
 export type PermissionMode = 'inherit'|'none'|'read'|'write';
-export type PermissionOverrides = Partial<Record<IndividualFeature, PermissionMode>>;
+export type PermissionOverrides = Partial<Record<IndividualFeature|'content'|'exams',PermissionMode>>;
 export type ManagedPermissionRole = 'teacher'|'staff'|'content_editor'|'exam_manager';
-
-export function baseFeatureAccess(role: string, feature: IndividualFeature): 'none'|'read'|'write' {
-  if (role === 'admin' || role === 'superadmin') return 'write';
-  if (role === 'teacher') return feature === 'exams' ? 'write' : 'none'; // only their own classes
-  if (role === 'staff') return 'read';
-  if (role === 'content_editor') return feature === 'content' ? 'write' : 'none';
-  if (role === 'exam_manager') return feature === 'exams' ? 'write' : 'none';
+export function editorialFeature(kind:string):IndividualFeature {
+  return ({blog:'blog',notice:'notice',video:'video',gallery:'gallery',testimonial:'otherContent',topper:'otherContent',other:'otherContent'} as Record<string,IndividualFeature>)[kind]||'blog';
+}
+export const featureGroups = {
+  people: ['classes','students','schedule'] as const,
+  finance: ['payments'] as const,
+  communication: ['sms'] as const,
+  content: ['blog','notice','video','gallery','otherContent','sheets','hero','faculty'] as const,
+  exams: ['centerExams','examRoutine','modelTests','practice'] as const,
+} as const;
+const contentFeatures:readonly string[]=featureGroups.content;
+const examFeatures:readonly string[]=featureGroups.exams;
+export function baseFeatureAccess(role:string,feature:IndividualFeature|'content'|'exams'):'none'|'read'|'write' {
+  if(role==='admin'||role==='superadmin')return 'write';
+  if(role==='teacher')return feature==='exams'||feature==='centerExams'||feature==='examRoutine'?'write':'none';
+  if(role==='staff'){
+    if(feature==='sms'||feature==='classes'||feature==='students'||feature==='payments')return 'none';
+    if(feature==='schedule')return 'read';
+    return 'read';
+  }
+  if(role==='content_editor')return feature==='content'||feature==='blog'||feature==='sheets'?'write':'none';
+  if(role==='exam_manager')return feature==='exams'||examFeatures.includes(feature)?'write':'none';
   return 'none';
 }
-
-export function canWriteScopedExam(role:string, overrides:PermissionOverrides|undefined):boolean {
-  // Legacy staff could record marks and schedule a centre exam, but could not author/publish an exam.
-  // Explicit read/none revokes these writes without widening unrelated test and content actions.
-  if(role==='staff' && (!overrides?.exams || overrides.exams==='inherit')) return true;
-  return featureAccess(role,overrides,'exams','write');
+/** Teacher-sensitive grants are consumed only by class-scoped portal guards. Never use this
+ * role/mode check alone to authorize a teacher's student, payment or SMS operation. */
+export function featureAccess(role:string,overrides:PermissionOverrides|undefined,feature:IndividualFeature|'content'|'exams',action:'read'|'write'):boolean {
+  if(role==='admin'||role==='superadmin')return true;
+  if(!['teacher','staff','content_editor','exam_manager'].includes(role))return false;
+  if(role==='teacher'&&!['exams','centerExams','examRoutine','students','payments','sms'].includes(feature))return false;
+  const own=overrides?.[feature];
+  const parent=contentFeatures.includes(feature)?overrides?.content:examFeatures.includes(feature)?overrides?.exams:undefined;
+  const mode=own&&own!=='inherit'?own:parent&&parent!=='inherit'?parent:baseFeatureAccess(role,feature);
+  return mode==='write'||(action==='read'&&mode==='read');
 }
-
-export function canChangeArchivedKind(role:string, overrides:PermissionOverrides|undefined, kind:string):boolean {
-  const feature = ['editorial','publicSheet','heroBanner','teacher'].includes(kind) ? 'content' :
-    ['practiceTest','modelTest','exam'].includes(kind) ? 'exams' : null;
-  if (!feature) return true; // other kinds continue to use their existing role guards.
-  // Preserve the old staff archive floor unless an admin explicitly restricts this person.
-  if (role === 'staff' && (!overrides?.[feature] || overrides[feature] === 'inherit')) return true;
+/** Legacy staff authored scoped marks/routines without permission to create/publish centre exams. */
+export function canWriteScopedExam(role:string,overrides:PermissionOverrides|undefined,feature:'centerExams'|'examRoutine'='centerExams'):boolean {
+  if(role==='staff'&&(!overrides?.[feature]||overrides[feature]==='inherit')&&(!overrides?.exams||overrides.exams==='inherit'))return true;
   return featureAccess(role,overrides,feature,'write');
 }
-
-export function featureAccess(role: string, overrides: PermissionOverrides|undefined, feature: IndividualFeature, action: 'read'|'write'): boolean {
-  if (role === 'superadmin' || role === 'admin') return true;
-  if (!['teacher','staff','content_editor','exam_manager'].includes(role) || (role === 'teacher' && feature !== 'exams')) return false;
-  const mode = overrides?.[feature] ?? 'inherit';
-  const level = mode === 'inherit' ? baseFeatureAccess(role, feature) : mode;
-  return level === 'write' || (action === 'read' && level === 'read');
+export function canChangeArchivedKind(role:string,overrides:PermissionOverrides|undefined,kind:string,subKind?:string):boolean {
+  const feature:IndividualFeature|null=({editorial:editorialFeature(subKind||'blog'),publicSheet:'sheets',heroBanner:'hero',teacher:'faculty',practiceTest:'practice',modelTest:'modelTests',exam:'centerExams',centerExam:'centerExams',classGroup:'classes',masterRoutine:'schedule',dailyRoutine:'schedule',teachingAssignment:'schedule'} as Record<string,IndividualFeature>)[kind]||null;
+  if(!feature)return true; // all other kinds keep their existing archive guards.
+  const parent=contentFeatures.includes(feature)?overrides?.content:examFeatures.includes(feature)?overrides?.exams:undefined;
+  if(role==='staff'&&(!overrides?.[feature]||overrides[feature]==='inherit')&&(!parent||parent==='inherit'))return true;
+  return featureAccess(role,overrides,feature,'write');
 }

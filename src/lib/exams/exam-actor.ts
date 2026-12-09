@@ -32,13 +32,13 @@ async function roleDisabled(role:string):Promise<boolean>{
  * Reads the account fresh (the session alone is not trusted) and refuses a switched-off role, so an
  * operator who was demoted mid-day loses the exam grid on their next request.
  */
-export async function getExamScope():Promise<ExamScope|null>{
+export async function getExamScope(feature:'centerExams'|'examRoutine'='centerExams'):Promise<ExamScope|null>{
   const user=await getCurrentUser();
   if(!user)return null;
   const role=String(user.role||'');
-  if(await roleDisabled(role)||!featureAccess(role,user.featurePermissions,'exams','read'))return null;
-  const write=canWriteScopedExam(role,user.featurePermissions);
-  const staffGrant=role==='staff'&&user.featurePermissions?.exams==='write';
+  if(await roleDisabled(role)||!featureAccess(role,user.featurePermissions,feature,'read'))return null;
+  const write=canWriteScopedExam(role,user.featurePermissions,feature);
+  const staffGrant=role==='staff'&&(user.featurePermissions?.[feature]==='write'||(!user.featurePermissions?.[feature]&&user.featurePermissions?.exams==='write'));
   const base={userId:String(user.id||''),role,name:String(user.name||'')};
   if(!base.userId)return null;
   if(role==='teacher'){
@@ -49,7 +49,7 @@ export async function getExamScope():Promise<ExamScope|null>{
   const owner=role==='superadmin'||role==='admin';
   return {
     ...base,manage:write&&(MANAGE_ROLES.includes(role)||staffGrant),publish:write&&(PUBLISH_ROLES.includes(role)||staffGrant),
-    scale:owner,archive:ARCHIVE_ROLES.includes(role)&&(write||(role==='staff'&&(!user.featurePermissions?.exams||user.featurePermissions.exams==='inherit'))),classGroups:null,teacher:false,write,
+    scale:owner,archive:ARCHIVE_ROLES.includes(role)&&(write||(role==='staff'&&(!user.featurePermissions?.[feature]||user.featurePermissions[feature]==='inherit')&&(!user.featurePermissions?.exams||user.featurePermissions.exams==='inherit'))),classGroups:null,teacher:false,write,
   };
 }
 

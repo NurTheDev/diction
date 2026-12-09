@@ -16,7 +16,7 @@ import {
   formatNumber,
   formatTime,
 } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import {
   createSmsProvider,
   smsProviderName,
@@ -110,7 +110,9 @@ export default async function SmsPage({
     batch?: string;
   }>;
 }) {
-  const actor = await requireAdminPage();
+  const actor = await requireFeaturePage('sms');
+  const canWrite=!!await getFeaturePermission('sms','write');
+  const canConfigure=['admin','superadmin'].includes(actor.role);
   const { locale } = await params;
   const query = await searchParams;
   const bn = locale !== "en";
@@ -230,7 +232,7 @@ export default async function SmsPage({
       </header>
 
       {/* ── Card 1 · the daily work: what is left to send with, and the sending itself ── */}
-      <section className="smx-card" data-sms-card="send">
+      {canWrite&&<section className="smx-card" data-sms-card="send">
         <div className="smx-card-head">
           <h2>{ts("page.cardSend")}</h2>
           <p className="smx-help">{ts("page.cardSendNote")}</p>
@@ -291,9 +293,9 @@ export default async function SmsPage({
             </div>
           </section>
 
-          <SmsTestForm locale={locale} ownPhone={me?.phone || ""} />
+          {canConfigure&&<SmsTestForm locale={locale} ownPhone={me?.phone || ""} />}
 
-          <section className="smx-sec">
+          {canConfigure&&<section className="smx-sec">
             <div className="smx-sec-head">
               <h2>{ts("page.templates")}</h2>
             </div>
@@ -313,17 +315,17 @@ export default async function SmsPage({
                 ))}
               </div>
             </div>
-          </section>
+          </section>}
 
-          <SmsSettingsForm
+          {canConfigure&&<SmsSettingsForm
             locale={locale}
             settings={settings}
             providerName={providerName}
             balanceOk={balance.ok}
             balance={balance.ok ? balance.balance : null}
-          />
+          />}
         </div>
-      </section>
+      </section>}
 
       {/* ── Card 2 · what went out, to whom, and whether it arrived ── */}
       <section className="smx-card" data-sms-card="history">
@@ -483,7 +485,7 @@ export default async function SmsPage({
           <p className="smx-help">{ts("page.cardDiagnosticNote")}</p>
         </div>
         <div className="smx-card-body">
-          <SmsAutoProblems digits={digits} />
+          {canConfigure&&<SmsAutoProblems digits={digits} />}
 
           <section className="smx-sec">
             <div className="smx-sec-head">
@@ -635,7 +637,7 @@ export default async function SmsPage({
                             {cost(batch.estimatedCost)}
                           </td>
                           <td>
-                            {batch.failedCount > 0 && (
+                            {canConfigure && batch.failedCount > 0 && (
                               <SmsRetryButton
                                 locale={locale}
                                 batchId={String(batch._id)}

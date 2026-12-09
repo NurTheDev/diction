@@ -24,7 +24,7 @@ export async function AdminSectionTabs({
   search?: Record<string, string | string[] | undefined>;
 }) {
   const viewer = await getStaff();
-  const allowed = tabsForRole(section, role).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
+  const allowed = tabsForRole(section, role,viewer?.featurePermissions).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
   const tabs = section === "finance" && pathname === "/admin/reports"
     ? allowed.filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"].includes(tab.key))
     : allowed;

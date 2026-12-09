@@ -31,6 +31,7 @@ export default async function Teacher({
 }) {
   const { locale } = await params;
   const schedule=await getTranslations("examRoutine");
+  const tr=await getTranslations("teacherRecords");
   const user = await getPortalUser("teacher");
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);
   const language = locale === "en" ? "en" : "bn";
@@ -138,6 +139,7 @@ export default async function Teacher({
 
           <TeacherForms batches={options} />
 
+          {(['students','payments','sms'] as const).some(feature=>featureAccess('teacher',user.featurePermissions,feature,'read'))&&<div className="study-entry" data-teacher-records-entry><div><strong>{tr('entryTitle')}</strong><span>{tr('entryDesc')}</span></div><Link className="button button-navy" href="/teacher/records">{tr('open')}</Link></div>}
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
           <div className="portal-directory"><div className="study-entry">
             <div>

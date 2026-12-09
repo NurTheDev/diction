@@ -30,7 +30,14 @@ assert.equal(canChangeArchivedKind('staff',undefined,'modelTest'),true,'old staf
 assert.equal(canChangeArchivedKind('staff',{exams:'read'},'modelTest'),false,'explicit read-only revokes archiving');
 assert.equal(canChangeArchivedKind('staff',{content:'none'},'editorial'),false);
 assert.equal(permitted('centerExams','staff',{exams:'write'}),true);
-assert.equal(permitted('centerStudents','staff',{exams:'write',content:'write'}),false,'no grant for private student records');
+assert.equal(permitted('centerStudents','staff',{exams:'write',content:'write'}),false,'unrelated grants do not expose student records');
+assert.equal(permitted('centerStudents','staff',{students:'read'}),true,'explicit student grant opens records');
+assert.equal(featureAccess('teacher',{students:'write'},'students','write'),true,'teacher record grant is served by class-scoped portal');
+assert.equal(featureAccess('teacher',{payments:'read'},'payments','write'),false);
+assert.equal(featureAccess('teacher',{sms:'write'},'sms','write'),true);
+assert.equal(featureAccess('teacher',{blog:'write'},'blog','read'),false,'unscoped admin content remains closed to teachers');
+assert.equal(canChangeArchivedKind('staff',{blog:'none'},'editorial','blog'),false);
+assert.equal(canChangeArchivedKind('staff',{blog:'none'},'editorial','notice'),true);
 
 assert.equal(permitted('examRoutine','staff',{exams:'none'}),false,'revoked exam navigation includes routine');
 assert.equal(permitted('notice','staff',{content:'none'}),false,'content query variants are hidden too');
@@ -38,8 +45,8 @@ assert.equal(permitted('faculty','staff',{content:'none'}),false);
 assert.equal(permitted('blog','content_editor',{content:'read'}),true);
 assert.equal(permitted('practice','exam_manager',{exams:'read'}),true);
 for (const [file,pattern] of [
-  ['src/actions/hero.ts', /requireStaffPermission\('content'\)/],
-  ['src/actions/faculty.ts', /requireStaffPermission\('content'\)/],
+  ['src/actions/hero.ts', /requireFeaturePermission\('hero'\)/],
+  ['src/actions/faculty.ts', /requireFeaturePermission\('faculty'\)/],
   ['src/components/exams/monthly-routine.tsx', /scope\.write&&<section/],
   ['src/app/[locale]/teacher/exams/[id]/page.tsx', /canWrite=\{scope\.write===true/],
   ['src/app/[locale]/admin/recycle-bin/page.tsx', /canRestore=\{canChangeArchivedKind/],
@@ -56,4 +63,18 @@ const exam=readFileSync('src/lib/exams/exam-actor.ts','utf8');
 assert.match(exam,/teacherClassGroups\(base\.userId\)/,'teacher access stays class scoped');
 const marks=readFileSync('src/actions/center-exams.ts','utf8');
 assert.match(marks,/scope\(scope_=>scope_\.write===true\)/,'marks writes must check individual permission');
-console.log('Individual permission defaults, explicit revocations/grants, scoped marks and server guards passed.');
+const teacherPage=readFileSync('src/app/[locale]/teacher/records/page.tsx','utf8');
+const teacherBoundary=readFileSync('src/lib/portal/teacher-record-access.ts','utf8');
+const teacherActions=readFileSync('src/actions/teacher-records.ts','utf8');
+const cash=readFileSync('src/lib/center/cash-batch.ts','utf8');
+const sms=readFileSync('src/app/api/admin/sms/send/route.ts','utf8');
+assert.match(teacherPage,/classGroup:\{\$in:classes\}/,'a teacher list cannot enumerate other classes');
+assert.match(teacherPage,/\{\.\.\.filter,_id:query\.student\}/,'a forged profile id stays in the class filter');
+assert.match(teacherBoundary,/CenterStudent\.findOne\(\{_id:id,classGroup:\{\$in:groups\},status:/,'every teacher action checks the live student/class relation');
+assert.match(teacherActions,/CenterStudent\.updateOne\(\{_id:id,classGroup:\{\$in:groups\},status:/,'contact writes repeat the class check atomically');
+assert.match(cash,/scopeTeacher&&!await CenterClassGroup\.exists\(\{_id:student\.classGroup,teachers:scopeTeacher\}\)\.session\(session\)/,'payment transactions enforce live class assignment');
+assert.match(sms,/input\.source!=='student'\|\|input\.mode==='retry'\|\|input\.templateKey!=='custom'/,'teachers cannot send to whole classes or retry someone else’s batch');
+assert.match(sms,/requireTeacherStudent\('sms',input\.id,'write'\)/,'a teacher SMS must address an assigned student');
+const proxy=readFileSync('src/proxy.ts','utf8');
+assert.match(proxy,/admin: \['superadmin', 'admin', 'staff', 'content_editor', 'exam_manager'\]/,'the teacher portal cannot enter the admin workspace');
+console.log('Individual permissions: defaults, granular grants, server guards and assigned-class teacher boundaries passed.');

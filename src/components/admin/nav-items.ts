@@ -1,4 +1,4 @@
-import {featureAccess, type PermissionOverrides} from '@/lib/admin/individual-permissions';
+import {featureAccess, type IndividualFeature, type PermissionOverrides} from '@/lib/admin/individual-permissions';
 import {
   Award,
   Bell,
@@ -138,8 +138,7 @@ export const navGroups = [
     key: "system",
     items: [
       ["/admin/accounts", "accounts", UsersRound],
-      ["/admin/permissions", "individualPermissions", ShieldCheck],
-      ["/admin/roles", "roles", ShieldCheck],
+      ["/admin/permissions", "roles", ShieldCheck],
       ["/admin/ai", "ai", Bot],
       ["/admin/backup", "backup", FileUp],
       ["/admin/recycle-bin", "recycleBin", History],
@@ -237,18 +236,25 @@ const ADMIN_ONLY_SCREENS = [
   "leadSchedules",
 ];
 
-export function permitted(key: string, role: string, overrides?: PermissionOverrides) {
-  // These are the surfaces using the live content/exam guards; other areas keep role-only rules.
-  if (overrides && ['blog','notice','video','gallery','otherContent','sheets','hero','faculty'].includes(key) && !featureAccess(role, overrides, 'content', 'read')) return false;
-  if (overrides && ['centerExams','examRoutine','modelTests','practice'].includes(key) && !featureAccess(role, overrides, 'exams', 'read')) return false;
-  if (CENTER_STUDENT_SCREENS.includes(key) || ADMIN_ONLY_SCREENS.includes(key))
-    return role === "admin" || role === "superadmin";
-  if (role === "content_editor") return ["workTasks", "blog", "sheets"].includes(key);
-  if (role === "exam_manager")
-    return ["workTasks", "centerExams", "examRoutine", "modelTests", "practice"].includes(key);
-  if (key === "individualPermissions") return role === "admin" || role === "superadmin";
-  if (key === "roles" || key === "audit" || key === "ai" || key === "backup")
-    return role === "superadmin";
-  if (key === "sms") return role === "admin" || role === "superadmin";
-  return role === "admin" || role === "superadmin" || role === "staff";
+export const featureForNav:Record<string,IndividualFeature>={
+  blog:'blog',notice:'notice',video:'video',gallery:'gallery',otherContent:'otherContent',sheets:'sheets',hero:'hero',faculty:'faculty',
+  centerExams:'centerExams',examRoutine:'examRoutine',modelTests:'modelTests',practice:'practice',
+  classes:'classes',routineMaster:'schedule',routineDaily:'schedule',centerStudents:'students',
+  centerDailyCash:'payments',centerDues:'payments',centerSheetView:'payments',sms:'sms',
+};
+export function permitted(key:string,role:string,overrides?:PermissionOverrides){
+  const feature=featureForNav[key];
+  if(feature&&overrides){
+    const mode=overrides[feature];
+    const group=feature==='blog'||['notice','video','gallery','otherContent','sheets','hero','faculty'].includes(feature)?overrides.content:
+      ['centerExams','examRoutine','modelTests','practice'].includes(feature)?overrides.exams:undefined;
+    if(mode&&mode!=='inherit'||group&&group!=='inherit')return featureAccess(role,overrides,feature,key==='centerDailyCash'?'write':'read');
+  }
+  if(CENTER_STUDENT_SCREENS.includes(key)||ADMIN_ONLY_SCREENS.includes(key))return role==='admin'||role==='superadmin';
+  if(role==='content_editor')return ['workTasks','blog','sheets'].includes(key);
+  if(role==='exam_manager')return ['workTasks','centerExams','examRoutine','modelTests','practice'].includes(key);
+  if(key==='roles')return role==='admin'||role==='superadmin';
+  if(['audit','ai','backup'].includes(key))return role==='superadmin';
+  if(key==='sms')return role==='admin'||role==='superadmin';
+  return role==='admin'||role==='superadmin'||role==='staff';
 }

@@ -1,16 +1,16 @@
 import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import { HeroForm } from "@/components/admin/hero-form";
 import { RowControls } from "@/components/admin/row-controls";
-import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { HeroBanner } from "@/models/HeroBanner";
 import { Image as ImageIcon, Info, LayoutTemplate } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 export default async function HeroAdmin() {
-  const viewer = await requireListAccessPage("content"),
+  const viewer = await requireFeaturePage("hero"),
     canDelete = viewer.role === "admin" || viewer.role === "superadmin",
     canArchive = ["superadmin", "admin", "staff"].includes(viewer.role) && canChangeArchivedKind(viewer.role,viewer.featurePermissions,"heroBanner"),
-    canWrite = !!await getStaffPermission("content") && viewer.role !== "content_editor";
+    canWrite = !!await getFeaturePermission("hero","write");
   const [t, bn, en, record] = await Promise.all([
     getTranslations("heroCms"),
     getTranslations({ locale: "bn", namespace: "hero" }),

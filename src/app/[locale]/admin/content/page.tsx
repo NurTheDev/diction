@@ -1,4 +1,4 @@
-import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
+import { editorialFeature, featureAccess, canChangeArchivedKind } from '@/lib/admin/individual-permissions';
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import {
   BulkDeleteBar,
@@ -10,7 +10,7 @@ import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";
-import { getStaffPermission, requireListAccessPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { getPublicSheets } from "@/lib/content/public-sheets";
 import { safeImage } from "@/lib/safe-image";
@@ -42,21 +42,16 @@ export default async function ContentManager({
     status?: string;
   }>;
 }) {
-  const user = await requireListAccessPage("content");
-  const restricted = user.role === "content_editor";
-  const canDelete = user.role === "admin" || user.role === "superadmin",
-    canArchive = canChangeArchivedKind(user.role,user.featurePermissions,'editorial') && (canDelete || user.role === 'staff'),
-    canEdit = !!await getStaffPermission('content');
-  const { locale } = await params,
-    query = await searchParams,
-    page = pageNumber(query.page),
-    digits = await dashboardDigits(user.id),
-    language = locale === "bn" ? "bn" : "en";
-  const kind = restricted
-    ? "blog"
-    : editorialKinds.includes(query.kind as EditorialKind)
-      ? query.kind
-      : "";
+  const {locale}=await params, query=await searchParams;
+  const requested=editorialKinds.includes(query.kind as EditorialKind)?query.kind:query.kind==='other'?'other':'blog';
+  const feature=editorialFeature(requested||'blog');
+  const user=await requireFeaturePage(feature);
+  const restricted=user.role==='content_editor' && !featureAccess(user.role,user.featurePermissions,feature,'write');
+  const canDelete=user.role==='admin'||user.role==='superadmin';
+  const canArchive=(canDelete||user.role==='staff')&&canChangeArchivedKind(user.role,user.featurePermissions,'editorial',requested);
+  const canEdit=!!await getFeaturePermission(feature,'write');
+  const page=pageNumber(query.page),digits=await dashboardDigits(user.id),language=locale==='bn'?'bn':'en';
+  const kind=requested==='other'?'':requested;
   const returnKind = kind || query.kind || "";
   const filter: Record<string, unknown> = kind
     ? { kind }
@@ -90,7 +85,7 @@ export default async function ContentManager({
   const base = `/admin/content?${new URLSearchParams(returnKind ? { kind: returnKind } : {})}`;
   const sep = base.endsWith("?") ? "" : "&";
   const editId = idSchema.safeParse(query.edit);
-  const editFilter = kind ? { kind } : restricted ? { kind: "blog" } : {};
+  const editFilter = kind ? { kind } : requested==='other' ? {kind:{$in:['testimonial','topper']}} : {};
   const editing = editId.success
     ? await Editorial.findOne({ _id: editId.data, ...editFilter }).lean()
     : null;

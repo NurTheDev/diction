@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { monthWord } from "@/components/admin/list-dates";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDigits, formatNumber } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import {
   liveClassDues,
   liveClassDueSummary,
@@ -45,7 +45,7 @@ export default async function Dues({
 }) {
   const ts = await getTranslations("sms"),
     t = await getTranslations("dues");
-  const actor = await requireAdminPage();
+  const actor = await requireFeaturePage('payments');
   const { locale } = await params,
     q = await searchParams,
     bn = locale === "bn",
