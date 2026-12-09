@@ -396,6 +396,16 @@ function ExamShapeFormBody({
     sum + (partRows(index).length ? partSum(partRows(index)) : marksNumber(row.full)), 0);
   const markBands = markBandsForTotal(examFull, preview);
   const ready = (mode === "edit" || !!requestId) && classIds.length > 0;
+  const subjectsReady=rows.every((row,index)=>!!row.name.trim() && !!row.pass.trim() &&
+    (partRows(index).length
+      ? partRows(index).every(part=>!!part.name.trim()&&marksNumber(part.marks)>0)
+      : marksNumber(row.full)>0));
+  const steps=[
+    {id:'exam-basics',label:t('form.stepBasics'),done:!!shownName.trim()&&!!examDate},
+    {id:'exam-classes',label:t('form.stepClasses'),done:classIds.length>0},
+    {id:'exam-subjects',label:t('form.stepSubjects'),done:subjectsReady},
+    {id:'exam-grading',label:t('form.stepGrading'),done:subjectsReady&&examFull>0&&!!preview.length},
+  ];
 
   return (
     <form action={submit} className="exf" data-exam-form={mode}>
@@ -406,8 +416,19 @@ function ExamShapeFormBody({
         <input name="requestId" type="hidden" value={requestId} />
       )}
 
+      {mode === "create" && <nav className="exf-steps" aria-label={t('form.stepsLabel')} data-exam-steps>
+        {steps.map((step,index)=><a key={step.id} href={`#${step.id}`}
+          className="exf-step" data-step-complete={step.done}>
+          <span className="exf-step-number" aria-hidden="true">{formatNumber(index+1,digits)}</span>
+          <span>{step.label}</span>
+          {step.done&&<span className="exf-step-check" aria-label={t('form.stepComplete')}>✓</span>}
+        </a>)}
+      </nav>}
+
       {/* Basics */}
-      <section className="exf-card">
+      <section className="exf-card" id="exam-basics" data-exam-step="basics">
+        <div className="exf-section-head"><span className="exf-section-number" aria-hidden="true">{formatNumber(1,digits)}</span>
+          <div><h2>{t('form.stepBasics')}</h2><p>{t('form.basicsHint')}</p></div></div>
         <div className="exf-grid">
           <label className="exf-field exf-span2">
             <span className="exf-label">{t("form.nameLabel")}</span>
@@ -459,9 +480,12 @@ function ExamShapeFormBody({
       </section>
 
       {/* Classes */}
-      <fieldset className="exf-card" data-exam-classes>
-        <legend className="exf-legend">{t("form.classLabel")}</legend>
+      <fieldset className="exf-card" id="exam-classes" data-exam-classes data-exam-step="classes">
+        <legend className="exf-legend"><span className="exf-section-number" aria-hidden="true">{formatNumber(2,digits)}</span>{t("form.classLabel")}</legend>
         <p className="exf-help">{t("form.classHelp")}</p>
+        <p className="exf-selection" aria-live="polite" data-exam-class-count>{classIds.length
+          ? t('form.classesSelected',{count:formatNumber(classIds.length,digits)})
+          : t('form.classesNeeded')}</p>
         <div className="exf-chips">
           {groups.map((group) => (
             <label className="exf-chip" key={group.id}>
@@ -488,8 +512,9 @@ function ExamShapeFormBody({
       </fieldset>
 
       {/* Subjects */}
-      <fieldset className="exf-card">
-        <legend className="exf-legend">{t("form.subjectsLegend")}</legend>
+      <fieldset className="exf-card" id="exam-subjects" data-exam-step="subjects">
+        <legend className="exf-legend"><span className="exf-section-number" aria-hidden="true">{formatNumber(3,digits)}</span>{t("form.subjectsLegend")}</legend>
+        <p className="exf-help">{t('form.subjectsHint')}</p>
         {mode === "create" && subjectPresets.length > 0 && (
           <div className="exf-presets" role="group" aria-label={t("form.quickSubjectsLabel")}>
             <span className="exf-presets-label">{t("form.quickSubjectsLabel")}</span>
@@ -505,7 +530,9 @@ function ExamShapeFormBody({
           </div>
         )}
         {rows.map((row, index) => (
-          <div className="exf-subject" key={index}>
+          <div className="exf-subject" key={index} data-exam-subject-card={index}>
+            <div className="exf-subject-title"><span className="exf-subject-index">{formatNumber(index+1,digits)}</span>
+              <strong>{row.name.trim()||t('form.subjectUntitled',{number:formatNumber(index+1,digits)})}</strong></div>
             <div className="exf-grid3">
               <label className="exf-field">
                 <span className="exf-label">
@@ -677,7 +704,9 @@ function ExamShapeFormBody({
       </fieldset>
 
       {/* Scale */}
-      <section className="exf-card">
+      <section className="exf-card" id="exam-grading" data-exam-step="grading">
+        <div className="exf-section-head"><span className="exf-section-number" aria-hidden="true">{formatNumber(4,digits)}</span>
+          <div><h2>{t('form.stepGrading')}</h2><p>{t('form.gradingHint')}</p></div></div>
         <label className="exf-field">
           <span className="exf-label">{t("form.scaleLabel")}</span>
           <select
@@ -701,7 +730,10 @@ function ExamShapeFormBody({
             <p className="exf-scale-summary" aria-live="polite" data-exam-full-marks>
             {examFull ? t("form.totalMarks", { total: formatNumber(examFull, digits) }) : t("form.totalPending")}
           </p>
-          <p className="exf-help">{t("form.gradeExplainer")}</p>
+          <details className="exf-grade-details" data-exam-grade-details>
+            <summary>{t('form.gradeDetailsToggle')}<span aria-hidden="true">⌄</span></summary>
+            <div className="exf-grade-content">
+            <p className="exf-help">{t("form.gradeExplainer")}</p>
           <div className="exf-scroll">
             <table className="exf-table" data-scale-preview>
               <caption>{t("form.scalePreview")}</caption>
@@ -736,6 +768,8 @@ function ExamShapeFormBody({
             </div>
             <p className="exf-help">{t("form.passOverrides")}</p>
             <p className="exf-help">{t("form.noReachableHelp")}</p>
+            </div>
+          </details>
           </>
         )}
 
@@ -767,6 +801,13 @@ function ExamShapeFormBody({
         )}
       </section>
 
+      <div className="exf-review" data-exam-review>
+        <strong>{t('form.reviewHeading')}</strong>
+        <p>{t('form.reviewSummary',{classes:formatNumber(classIds.length,digits),
+          subjects:formatNumber(rows.filter(row=>row.name.trim()).length,digits),
+          marks:formatNumber(examFull,digits)})}</p>
+        <small>{t('form.reviewNext')}</small>
+      </div>
       <label className="exf-confirm">
         <input name="confirm" type="checkbox" value="YES" required />
         <span>{t("form.confirmReview")}</span>

@@ -200,7 +200,7 @@ async function run(){
        demand, so a suite that means to fill the form has to ask for it. */
     await page.goto(origin+'/bn/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(page.url().includes('center-exams'),'an exam manager was not let in; landed on '+page.url());
-    await page.locator('h1').filter({hasText:t.list.title}).waitFor({timeout:60000});
+    await page.locator('h1').filter({hasText:t.list.createHeading}).waitFor({timeout:60000});
     const form=page.locator('[data-exam-form="create"]');
     await form.waitFor({timeout:60000});
     await form.locator('[name=classId]').first().check();
@@ -225,6 +225,13 @@ async function run(){
     await form.locator('[name=subject-1]').fill('গণিত');
     await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[name=pass-1]').fill(bnDigits(20));
+    assert.equal(await form.locator('[data-exam-steps] .exf-step').count(),4,
+      'the setup exposes four navigable sections instead of one undifferentiated long form');
+    assert.equal(await form.locator('[data-exam-grade-details]').getAttribute('open'),null,
+      'grade-band details stay out of the way until the operator asks to inspect them');
+    await form.locator('[data-exam-grade-details] summary').click();
+    assert.ok(await form.locator('[data-exam-grade-details]').getAttribute('open')!==null,
+      'and the full grading table is available on demand');
     assert.ok((await form.locator('[data-exam-full-marks]').innerText()).includes(bnDigits(150)),
       'the live exam total follows the two subjects');
     assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
@@ -242,6 +249,10 @@ async function run(){
     await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[data-scale-preview]').waitFor();
     assert.equal(await form.locator('[data-scale-preview] tbody tr').count(),7,'the form shows the seven bands of the standard scale before anything is written');
+    await page.setViewportSize({width:360,height:900});
+    await noOverflow(page,'the mobile exam setup');
+    assert.equal(await form.locator('[data-exam-steps] .exf-step').count(),4);
+    await page.setViewportSize({width:1440,height:900});
     const createButton=form.locator('[data-exam-submit]');
     /* The button enables itself once the form has minted its request id and a class is ticked — that is the
        whole of the condition now. It used to also need CENTER_EXAM_WRITE_ENABLED, so waiting for it here is
@@ -260,6 +271,10 @@ async function run(){
     assert.equal(exam.subjects[0].fullMarks,100,'a full mark typed in Bangla digits was read as the number it says');
     const examId=String(exam._id);
     const subjectIds=exam.subjects.map(subject=>String(subject._id));
+    assert.equal(await page.locator('[data-exam-row]').count(),0,
+      'the create workspace keeps the exam list on its own page');
+    await page.goto(origin+'/bn/admin/center-exams',{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator(`[data-exam-row="${examId}"]`).waitFor({timeout:60000});
     await shot(page,'exams-list-bn-1440');
     await page.setViewportSize({width:360,height:900});
     await shot(page,'exams-list-bn-360');
@@ -671,6 +686,10 @@ async function run(){
     // ── 13. English chrome, a redirected editor, and the overflow rule ──────────────────────────
     const english=await session('r5-manager@example.test',String(manager._id),'en');
     await english.page.goto(origin+'/en/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});
+    await english.page.locator('[data-exam-form="create"]').waitFor({timeout:60000});
+    assert.equal((await english.page.locator('[data-exam-steps] .exf-step').first().locator('span').nth(1).innerText()).trim(),en_t.form.stepBasics,
+      'the guided form speaks English too');
+    await english.page.goto(origin+'/en/admin/center-exams',{waitUntil:'domcontentloaded',timeout:180000});
     await english.page.locator('h1').filter({hasText:en_t.list.title}).waitFor({timeout:60000});
     /* The filter form is read one select at a time rather than as a box: its third select lists the
        centre's classes, and a class named in Bangla is data the owner typed, not interface chrome.
