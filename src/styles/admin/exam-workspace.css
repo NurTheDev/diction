@@ -128,6 +128,13 @@
 .exam-individual-send .admin-edit > button { justify-self:start; }
 @media(max-width:600px){ .exam-individual-send .admin-edit > button { width:100%; } }
 
+/* A clear admission door on the students screen, before any exam has been created. */
+[data-exam-only-create] { max-width:660px; }
+[data-exam-only-create] .admin-input { width:100%; min-width:0; }
+[data-exam-only-create] .admin-check { display:flex; align-items:flex-start; gap:9px; }
+[data-exam-only-create] .admin-check input { flex:none; margin-top:4px; }
+[data-student-admission-types] .admin-panel-body { display:grid; justify-items:start; gap:9px; }
+[data-student-admission-types] .admin-panel-body p { margin:0 0 5px; }
 /* Exam-only admission is a distinct financial track, never a coaching fee row. */
 .exam-only-badge { display:inline-flex; align-items:center; border-radius:100px; padding:3px 9px; background:#e8edff; color:#293e83; font-size:.76rem; font-weight:800; white-space:nowrap; }
 .exam-fee-row { border:1px solid #dbe4f2; border-radius:13px; padding:16px; margin:13px 0; background:#fbfcff; display:grid; gap:12px; overflow-wrap:anywhere; }

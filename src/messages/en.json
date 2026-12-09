@@ -5069,7 +5069,15 @@
       "totalDue": "Outstanding for shown students",
       "find": "Name or phone",
       "search": "Search",
-      "pageCount": "Page {page} / {pages}"
+      "pageCount": "Page {page} / {pages}",
+      "createStandalone": "Add exam-only student",
+      "admissionHeading": "Exam-only admission and fee",
+      "standaloneHelp": "Admit for exams without enrolling in coaching. Set a one-time or monthly exam-only fee now; choose a draft exam later to add this student to its participants.",
+      "standaloneSaved": "Exam-only student admitted. No coaching fees or attendance were created.",
+      "standaloneNext": "To enter marks, open a draft exam and select this student under “Add an exam-only student”.",
+      "chooseAdmissionType": "Which kind of student?",
+      "coachingAdmission": "Coaching student: use the regular admission form below.",
+      "examOnlyChoiceHelp": "Not attending coaching classes? Choose the separate exam-only admission instead. It has its own fee and no coaching dues."
     },
     "individual": {
       "heading": "Send one result SMS",

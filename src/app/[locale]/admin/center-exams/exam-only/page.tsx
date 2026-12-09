@@ -24,7 +24,7 @@ export default async function ExamOnlyDirectory({searchParams}:{searchParams:Pro
     <div className="admin-heading"><div>
       <Link className="text-link" href="/admin/center-exams">← {t('detail.crumbExams')}</Link>
       <h1>{t('guest.directory')}</h1><p>{t('guest.directoryHelp')}</p>
-    </div></div>
+    </div>{writer&&<Link className="button button-navy" href="/admin/center-exams/exam-only/new" data-exam-only-new-link>+ {t('guest.createStandalone')}</Link>}</div>
     <form className="admin-filters" method="get" data-exam-only-search>
       <label>{t('guest.find')}<input className="admin-input" name="q" defaultValue={search} maxLength={80}/></label>
       <button className="admin-mini-button">{t('guest.search')}</button>

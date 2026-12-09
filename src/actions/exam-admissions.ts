@@ -19,45 +19,70 @@ const amountOf=(raw:FormDataEntryValue|null)=>{const text=asciiDigits(String(raw
 const monthIndex=(value:string)=>Number(value.slice(0,4))*12+Number(value.slice(5,7))-1;
 const previousMonth=(value:string)=>{const index=monthIndex(value)-1;return `${Math.floor(index/12)}-${String(index%12+1).padStart(2,'0')}`};
 const error=(reason:string):ExamAdmissionState=>({status:'error',reason});
+type NewAdmission={requestId:string;name:string;guardianPhone:string;plan:'one_time'|'monthly';amount:number;startMonth:string;smsOptOut:boolean};
+function parseNewAdmission(form:FormData):NewAdmission|null{
+  const requestId=String(form.get('requestId')||'').toLowerCase();
+  const name=String(form.get('name')||'').trim(),guardianPhone=normalizePhone(String(form.get('phone')||''));
+  const plan=String(form.get('plan')||''),amount=amountOf(form.get('amount')),startMonth=String(form.get('startMonth')||'');
+  if(!uuid.test(requestId)||!name||name.length>200||!guardianPhone||(plan!=='one_time'&&plan!=='monthly')||
+     !Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||
+     monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12)return null;
+  return {requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut:form.get('consent')!=='YES'};
+}
+async function createOrReplayAdmission(input:NewAdmission,actor:string,session:mongoose.ClientSession){
+  const {requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut}=input;
+  const replay=await CenterExamAdmission.findOne({requestId}).session(session)
+    .lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;plan:string;amount:number;startMonth:string}|null>();
+  if(replay){
+    if(replay.name!==name||replay.guardianPhone!==guardianPhone||replay.plan!==plan||replay.amount!==amount||replay.startMonth!==startMonth)throw Error('CONFLICT');
+    return replay;
+  }
+  if(await CenterExamAdmission.exists({name,guardianPhone,status:'active'}).session(session))throw Error('DUPLICATE');
+  if(await CenterStudent.exists({'name.bn':name,guardianPhone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
+  const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut,admittedBy:actor}],{session});
+  await CenterActivityLog.create([{actor,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth}}],{session});
+  return created;
+}
+const admissionError=(e:unknown)=>error((e as {code?:number}).code===11000?'duplicate':
+  ({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly'} as Record<string,string>)[(e as Error).message]||'failed');
 const refresh=(exam?:string)=>{for(const locale of ['bn','en']){
   revalidatePath(`/${locale}/admin/center-exams/exam-only`);
   if(exam)revalidatePath(`/${locale}/admin/center-exams/${exam}`);
 }};
 async function permitted(){const [scope,payments]=await Promise.all([getExamScope(),getFeaturePermission('payments','write')]);return scope?.publish&&payments?scope:null}
 
+/** Admit to the exam-only program before choosing a particular exam or class. */
+export async function createExamOnlyAdmission(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
+  const scope=await permitted();if(!scope)return error('unauthorized');
+  const input=parseNewAdmission(form);if(!input)return error('invalid');
+  await CenterExamAdmission.init();
+  const session=await mongoose.startSession();let id='';
+  try{await session.withTransaction(async()=>{
+    await acquireCenterLocks([identityLock('exam-only',input.name,input.guardianPhone)],session);
+    id=String((await createOrReplayAdmission(input,scope.userId,session))._id);
+  })}catch(e){return admissionError(e)}
+  finally{await session.endSession()}
+  refresh();return {status:'ok',id};
+}
+
 export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
   const scope=await permitted();if(!scope)return error('unauthorized');
   const examId=String(form.get('exam')||''),classGroup=String(form.get('classGroup')||''),requestId=String(form.get('requestId')||'').toLowerCase();
   const existingId=String(form.get('admission')||'');
-  const name=String(form.get('name')||'').trim(),phone=normalizePhone(String(form.get('phone')||''));
-  const plan=String(form.get('plan')||''),amount=amountOf(form.get('amount')),startMonth=String(form.get('startMonth')||'');
+  const input=existingId?null:parseNewAdmission(form);
   const roll=String(form.get('roll')||'').trim();
   if(!mongoose.isValidObjectId(examId)||!mongoose.isValidObjectId(classGroup)||!uuid.test(requestId)||roll.length>40)return error('invalid');
-  if(existingId&&!mongoose.isValidObjectId(existingId))return error('invalid');
-  if(!existingId&&(!name||name.length>200||!phone||!['one_time','monthly'].includes(plan)||!Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12))return error('invalid');
+  if(existingId?!mongoose.isValidObjectId(existingId):!input)return error('invalid');
   await Promise.all([CenterExamAdmission.init(),CenterExamParticipant.init()]);
   const session=await mongoose.startSession();let id='';
   try{
     await session.withTransaction(async()=>{
-      await acquireCenterLocks([`exam:${examId.toLowerCase()}`,...(!existingId?[identityLock('exam-only',name,phone!)]:[`exam-admission:${existingId.toLowerCase()}`])],session);
+      await acquireCenterLocks([`exam:${examId.toLowerCase()}`,...(input?[identityLock('exam-only',input.name,input.guardianPhone)]:[`exam-admission:${existingId.toLowerCase()}`])],session);
       const exam=await CenterExam.findOne({_id:examId,classGroups:classGroup}).select('status classGroups').session(session).lean<{status:string;classGroups:mongoose.Types.ObjectId[]}|null>();
       if(!exam||!scopeCovers(scope,exam.classGroups))throw Error('UNAVAILABLE');
       let admission=existingId?await CenterExamAdmission.findOne({_id:existingId,status:'active'}).session(session).lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string}|null>():null;
       if(existingId&&!admission)throw Error('UNAVAILABLE');
-      if(!existingId){
-        const replay=await CenterExamAdmission.findOne({requestId}).session(session).lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;plan:string;amount:number;startMonth:string}|null>();
-        if(replay){
-          if(replay.name!==name||replay.guardianPhone!==phone||replay.plan!==plan||replay.amount!==amount||replay.startMonth!==startMonth)throw Error('CONFLICT');
-          admission=replay;
-        }else{
-          if(await CenterExamAdmission.exists({name,guardianPhone:phone,status:'active'}).session(session))throw Error('DUPLICATE');
-          if(await CenterStudent.exists({classGroup,'name.bn':name,guardianPhone:phone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
-          const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone:phone,plan,amount,startMonth,
-            smsOptOut:form.get('consent')!=='YES',admittedBy:scope.userId}],{session});
-          admission=created;
-          await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth}}],{session});
-        }
-      }
+      if(input)admission=await createOrReplayAdmission(input,scope.userId,session);
       id=String(admission!._id);
       const prior=await CenterExamParticipant.findOne({exam:examId,admission:id}).session(session).lean<{_id:mongoose.Types.ObjectId}|null>();
       if(prior)return;
@@ -71,7 +96,7 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
       }
       await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.register',target:new mongoose.Types.ObjectId(id),after:{exam:examId,classGroup}}],{session});
     });
-  }catch(e){const message=(e as Error).message;return error((e as {code?:number}).code===11000?'duplicate':({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly'} as Record<string,string>)[message]||'failed')}
+  }catch(e){return admissionError(e)}
   finally{await session.endSession()}
   refresh(examId);return {status:'ok',id};
 }

@@ -606,6 +606,24 @@ async function run(){
       'and the row names who takes the class, so the owner reads the assignment without opening anything');
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
+    // Exam-only admission must be discoverable from New student, even before an exam exists.
+    await ownerPage.goto(`${origin}/bn/admin/students?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
+    await ownerPage.locator('[data-student-admission-types] [data-create-exam-only-student]').click();
+    const standalone=ownerPage.locator('[data-exam-only-create]');
+    await standalone.waitFor({timeout:60000});
+    await standalone.locator('[name=name]').fill('নমুনা আগে ভর্তি পরীক্ষার্থী');
+    await standalone.locator('[name=phone]').fill('01712345672');
+    await standalone.locator('[name=amount]').fill('350');
+    await standalone.locator('[name=consent]').check();
+    await standalone.locator('button').click();
+    await ownerPage.locator('[data-exam-only-created]').waitFor({timeout:90000});
+    const standaloneAdmission=await CenterExamAdmission.findOne({name:'নমুনা আগে ভর্তি পরীক্ষার্থী'}).lean();
+    assert.ok(standaloneAdmission,'an exam-only admission can be created without an exam');
+    assert.equal(standaloneAdmission.plan,'one_time');
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা আগে ভর্তি পরীক্ষার্থী'}),0,'standalone admission does not create coaching fees or attendance');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:standaloneAdmission._id}),0,'new admission does not invent an exam registration');
+    await ownerPage.locator('[data-exam-only-created] a').first().click();
+    await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
     // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
     const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
@@ -663,6 +681,13 @@ async function run(){
     await secondJoin.locator('[data-exam-only-join] button').click();
     await until('monthly admission reused for another exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:monthlyAdmission._id})===1,90000);
     assert.equal(await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'}),1,'a second exam does not create a second monthly fee plan');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const standaloneJoin=ownerPage.locator('[data-exam-guest-form]');
+    await standaloneJoin.locator('summary').click();
+    await standaloneJoin.locator('[data-exam-only-join] [name=admission]').selectOption(String(standaloneAdmission._id));
+    await standaloneJoin.locator('[data-exam-only-join] button').click();
+    await until('standalone admission registered for a later exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:standaloneAdmission._id})===1,90000);
+    assert.equal(await CenterExamAdmission.countDocuments({_id:standaloneAdmission._id}),1,'joining later does not create another admission or fee');
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
     const noConsentForm=ownerPage.locator('[data-exam-guest-form]');
     await noConsentForm.locator('summary').click();
