@@ -8,8 +8,9 @@ import {
 } from "@/actions/academic";
 import type { ActionState } from "@/actions/admin";
 import { Link } from "@/i18n/navigation";
+import { isPortalRole } from "@/lib/academic/portal-account";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { StudentSearchPicker } from "./student-search-picker";
 
 type Option = { id: string; name: string };
@@ -17,26 +18,76 @@ type BatchOption = Option & { grade: string };
 
 const initial: ActionState = { status: "idle" };
 const GRADES = Array.from({ length: 9 }, (_, i) => i + 4);
+const STAFF_ROLES = [
+  "superadmin",
+  "admin",
+  "staff",
+  "content_editor",
+  "exam_manager",
+] as const;
 
 function Feedback({
   state,
   duplicateEmail = false,
+  canManageStaff = false,
 }: {
   state: ActionState;
   duplicateEmail?: boolean;
+  canManageStaff?: boolean;
 }) {
   const t = useTranslations("academic");
+  const tRole = useTranslations("accounts");
+  const tNav = useTranslations("adminRedesign");
   if (state.status === "idle") return null;
+  const holder = state.status === "conflict" ? state.holder : undefined;
+  const roleLabel = holder
+    ? isPortalRole(holder.role)
+      ? tRole(holder.role)
+      : (STAFF_ROLES as readonly string[]).includes(holder.role)
+        ? tNav(`role.${holder.role}`)
+        : t("conflictRoleStaff")
+    : "";
+  let text = t("error");
+  let next: { href: string; label: string } | null = null;
+  if (state.status === "ok") text = t("saved");
+  else if (holder) {
+    text = holder.binned
+      ? t("conflictBinned", { name: holder.name, role: roleLabel })
+      : t("conflictLive", { name: holder.name, role: roleLabel });
+    next = holder.binned
+      ? {
+          href: `/admin/recycle-bin?kind=portalAccount&q=${encodeURIComponent(holder.email)}`,
+          label: t("conflictOpenBin"),
+        }
+      : isPortalRole(holder.role)
+        ? {
+            href: `/admin/accounts?role=${holder.role}`,
+            label: t("conflictOpenAccounts"),
+          }
+        : canManageStaff
+          ? { href: "/admin/roles", label: t("conflictOpenStaff") }
+          : null;
+  } else if (state.status === "conflict" && duplicateEmail)
+    text = t("duplicateEmail");
+  else if (state.message === "errUnauthorized") text = t("errUnauthorized");
+  else if (state.message === "errName") text = t("errName");
+  else if (state.message === "errEmail") text = t("errEmail");
+  else if (state.message === "errPassword") text = t("errPassword");
+  else if (state.message === "errProfile") text = t("errProfile");
+  else if (state.message === "errBatch") text = t("errBatch");
+  else if (state.message === "errIndexBuild") text = t("errIndexBuild");
   return (
     <p
       role="status"
       className={`admin-feedback ${state.status !== "ok" ? "error" : ""}`}
     >
-      {state.status === "ok"
-        ? t("saved")
-        : state.status === "conflict" && duplicateEmail
-          ? t("duplicateEmail")
-          : t("error")}
+      {text}
+      {next && (
+        <>
+          {" "}
+          <Link href={next.href}>{next.label} →</Link>
+        </>
+      )}
     </p>
   );
 }
@@ -90,12 +141,18 @@ function Grade() {
 export function PortalAccountForm({
   batches,
   defaultRole = "teacher",
+  canManageStaff = false,
 }: {
   batches: BatchOption[];
   defaultRole?: string;
+  /** A plain admin cannot open Users & permissions, so the form never links them there. */
+  canManageStaff?: boolean;
 }) {
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(createPortalAccount, initial);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState(
     defaultRole === "student" || defaultRole === "parent"
       ? defaultRole
@@ -103,6 +160,16 @@ export function PortalAccountForm({
   );
   const [grade, setGrade] = useState("");
   const [batch, setBatch] = useState("");
+  const [school, setSchool] = useState("");
+  useEffect(() => {
+    if (state.status !== "ok") return;
+    setName("");
+    setEmail("");
+    setPassword("");
+    setGrade("");
+    setBatch("");
+    setSchool("");
+  }, [state]);
   const isStudent = role === "student";
   const gradeBatches = batches.filter((b) => b.grade === grade);
   const incomplete = isStudent && Boolean(grade) !== Boolean(batch);
@@ -118,6 +185,8 @@ export function PortalAccountForm({
             name="name"
             minLength={2}
             maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             required
           />
         </label>
@@ -130,6 +199,8 @@ export function PortalAccountForm({
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </label>
@@ -142,6 +213,8 @@ export function PortalAccountForm({
             autoComplete="new-password"
             minLength={12}
             maxLength={72}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </label>
@@ -203,7 +276,13 @@ export function PortalAccountForm({
             </label>
             <label>
               {t("school")}
-              <input className="admin-input" name="school" maxLength={160} />
+              <input
+                className="admin-input"
+                name="school"
+                maxLength={160}
+                value={school}
+                onChange={(e) => setSchool(e.target.value)}
+              />
             </label>
           </>
         )}
@@ -217,7 +296,11 @@ export function PortalAccountForm({
       )}
       <div className="academic-form-foot">
         <Button pending={pending} disabled={incomplete} />
-        <Feedback state={state} duplicateEmail />
+        <Feedback
+          state={state}
+          duplicateEmail
+          canManageStaff={canManageStaff}
+        />
       </div>
     </form>
   );

@@ -583,6 +583,16 @@
   color: #991b1b;
 }
 
+/* The recovery link a duplicate-email refusal carries: same colour as the sentence it follows. */
+.academic-form .admin-feedback a,
+.academic-inline-form .admin-feedback a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
 @keyframes af-fade {
   from {
     opacity: 0;
