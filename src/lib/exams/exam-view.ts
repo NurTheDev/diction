@@ -24,7 +24,7 @@ export interface ViewClass{id:string;name:string}
 export interface ViewSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface ViewBand{min:number;label:string;point:number}
 export interface ViewStudent{
-  id:string;name:string;studentId:string;roll:string;version:number;
+  id:string;name:string;studentId:string;roll:string;version:number;examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
@@ -122,13 +122,14 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     parts:(subject.parts||[]).map(part=>({name:localName(part.name,locale),marks:part.marks})),
   }));
   const byResult=new Map(results.map(row=>[String(row.student),row]));
+  const guestIds=new Set(guests.map(guest=>String(guest._id)));
   const viewStudents:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
     {roll:String(a.roll||''),name:localName(a.name,locale)},{roll:String(b.roll||''),name:localName(b.name,locale)}),
   ).map(student=>{
     const row=byResult.get(String(student._id));
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
-      roll:String(student.roll||''),version:row?row.revision??0:-1,
+      roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
       marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     };
   });
@@ -246,6 +247,11 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
      for every exam it is asking about, because `resultMessage` refuses a row with no position, and a prompt
      that says "there is nothing to send" about an exam holding 200 marked rows is the exact lie the count
      exists to prevent. The gated reader never re-ranks: a published row's stored position is the truth. */
+  // Publish repairs older partial-absence rows before ranking. Preview the same effective grade while
+  // still a draft, without mutating stored data or promising a message for an entirely absent student.
+  if(!publishedOnly)for(const row of results){
+    if(row.grade==='ABSENT'&&(row.marks||[]).some(mark=>!mark.absent&&mark.obtained!==null))row.grade='FAIL';
+  }
   const draftPositions=publishedOnly?new Map<string,number>():rankByRow(results);
   return results.flatMap(row=>{
     /* Absence is the grade the engine wrote, exactly as `examDetailView` reads it — the result row itself

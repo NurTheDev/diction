@@ -5018,7 +5018,8 @@
         "unavailable": "Only your draft exams can accept participants",
         "duplicate": "This participant already exists",
         "limit": "Participant limit reached"
-      }
+      },
+      "badge": "Exam only"
     },
     "individual": {
       "heading": "Send one result SMS",

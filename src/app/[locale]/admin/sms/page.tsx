@@ -205,7 +205,8 @@ export default async function SmsPage({
   const oldStudents=logs.filter(log=>log.templateKey==='exam_result'&&log.student&& !examByBatch.has(String(log.batch))).map(log=>log.student!._id);
   const oldResults=oldStudents.length?await CenterExamResult.find({student:{$in:oldStudents}}).select('student exam').limit(500).lean<{student:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId}[]>():[];
   const possibleIds=[...new Set([...examByBatch.values(),...oldResults.map(row=>String(row.exam))])];
-  const publishedExams=await CenterExam.find({_id:{$in:possibleIds},status:'published'}).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+  const publishedExams=await CenterExam.find({_id:{$in:possibleIds},status:'published'}).select('_id name').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>();
+  const examNames=new Map(publishedExams.map(row=>[String(row._id),locale==='en'?row.name.en||row.name.bn:row.name.bn]));
   const publishedIds=new Set(publishedExams.map(row=>String(row._id)));
   const resultExamOptions=(log:LogRow):string[]=>{
     const direct=examByBatch.get(String(log.batch));
@@ -469,7 +470,7 @@ export default async function SmsPage({
                               )}
                               {log.templateKey==='exam_result'&&['skipped','failed'].includes(log.status)&&<div className="smx-retry" data-result-retry={String(log._id)}>
                                 {resultExamOptions(log).map(examId=><Link key={examId} className="admin-mini-button" href={`/admin/center-exams/${examId}?student=${log.examParticipant?._id||log.student?._id||''}`}>
-                                  {ts('page.retryResult')}
+                                  {ts('page.retryResult')} · {examNames.get(examId)||''}
                                 </Link>)}
                                 {!resultExamOptions(log).length&&<Link className="text-link" href="/admin/center-exams">{ts('page.findResult')}</Link>}
                               </div>}

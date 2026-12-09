@@ -46,6 +46,7 @@ export interface GridStudent{
       a teacher marking from a paper roll reads down a column of numbers, not a column of names. */
   roll:string;
   version:number;
+  examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 /** One typed component score, as text: blank is untouched, digits are a mark. Keyed student::subject, then slot. */
@@ -501,7 +502,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         const row=live.rows.find(entry=>entry.studentId===student.id);
         return <tr key={student.id} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
           <td data-cell-roll>{student.roll||'—'}</td>
-          <th scope="row">{student.name}<small>{student.studentId}</small></th>
+          <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small></th>
           {columns.map((column,columnIndex)=>{
             const subject=subjects.find(entry=>entry.id===column.subject);
             if(!subject)return null;
