@@ -53,7 +53,7 @@ import {chromium} from 'playwright';
 import type {Page,BrowserContext} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
+import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterExamAdmission,CenterExamFeePayment,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
@@ -606,7 +606,7 @@ async function run(){
       'and the row names who takes the class, so the owner reads the assignment without opening anything');
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
-    // ── Result-SMS repair: a guest without admission, an MCQ score and an absent CQ ──────────
+    // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
     const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
       name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[repairClass._id],
@@ -618,11 +618,53 @@ async function run(){
     await guestForm.locator('summary').click();
     await guestForm.locator('[name=name]').fill('নমুনা বাইরের পরীক্ষার্থী');
     await guestForm.locator('[name=phone]').fill('01712345678');
+    await guestForm.locator('[name=amount]').fill('600');
     await guestForm.locator('[name=consent]').check();
     await guestForm.locator('button').click();
     await until('exam-only guest stored',async()=>await CenterExamParticipant.countDocuments({exam:repairId})===1,90000);
     const guest=await CenterExamParticipant.findOne({exam:repairId}).lean();
-    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা বাইরের পরীক্ষার্থী'}),0,'an exam guest never becomes an admitted/billed student');
+    const admission=await CenterExamAdmission.findById(guest.admission).lean();
+    assert.equal(admission.plan,'one_time');assert.equal(admission.amount,600,'admission records a one-time exam fee');
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:admission._id}),0,'uncollected fee is never marked paid');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const feePanel=ownerPage.locator('[data-exam-fee-row]').first();
+    await feePanel.locator('[data-exam-fee-pay] [name=amount]').fill('600');
+    await feePanel.locator('[data-exam-fee-pay] button').click();
+    await until('exam-only receipt saved',async()=>await CenterExamFeePayment.countDocuments({admission:admission._id,status:'valid'})===1,90000);
+    assert.match((await CenterExamFeePayment.findOne({admission:admission._id}).lean()).receiptNo,/^EO-/,'exam-only payment receives its own receipt');
+    // Another exam-only student chooses a monthly exam program, not a coaching monthly fee.
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const monthlyForm=ownerPage.locator('[data-exam-guest-form]');
+    await monthlyForm.locator('summary').click();
+    await monthlyForm.locator('[data-exam-only-admit] [name=name]').fill('নমুনা মাসিক পরীক্ষার্থী');
+    await monthlyForm.locator('[data-exam-only-admit] [name=phone]').fill('01712345679');
+    await monthlyForm.locator('[data-exam-only-admit] [name=plan]').selectOption('monthly');
+    await monthlyForm.locator('[data-exam-only-admit] [name=amount]').fill('250');
+    await monthlyForm.locator('[data-exam-only-admit] [name=consent]').check();
+    await monthlyForm.locator('[data-exam-only-admit] button').click();
+    await until('monthly exam-only admission stored',async()=>await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'})===1,90000);
+    const monthlyAdmission=await CenterExamAdmission.findOne({name:'নমুনা মাসিক পরীক্ষার্থী'}).lean();
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা মাসিক পরীক্ষার্থী'}),0,'monthly exam fees do not enroll the child in coaching');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const monthlyFeeRow=ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`);
+    assert.ok((await monthlyFeeRow.innerText()).includes(bnDigits(250)),'monthly exam fee is visible on its own admission');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').fill('100');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
+    await until('monthly partial payment recorded',async()=>await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id,status:'valid',amount:100})===1,90000);
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`).innerText()).includes(bnDigits(150)),'the remaining monthly exam-only balance is visible');
+    const secondExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:'নমুনা আরেক পরীক্ষা'},date:'2026-02-04',type:'monthly',status:'draft',classGroups:[repairClass._id],
+      subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${String(secondExam._id)}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const secondJoin=ownerPage.locator('[data-exam-guest-form]');
+    await secondJoin.locator('summary').click();
+    await secondJoin.locator('[data-exam-only-join] [name=admission]').selectOption(String(monthlyAdmission._id));
+    await secondJoin.locator('[data-exam-only-join] button').click();
+    await until('monthly admission reused for another exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:monthlyAdmission._id})===1,90000);
+    assert.equal(await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'}),1,'a second exam does not create a second monthly fee plan');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা বাইরের পরীক্ষার্থী'}),0,'an exam-only admission never creates a coaching student or coaching dues');
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
     const guestRow=ownerPage.locator(`[data-row="${String(guest._id)}"]`);
     await guestRow.waitFor({timeout:60000});

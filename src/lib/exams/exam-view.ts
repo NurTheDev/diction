@@ -28,7 +28,7 @@ export interface ViewStudent{
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
-  id:string;studentId:string;name:string;classId:string;
+  id:string;studentId:string;name:string;classId:string;examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
   total:number;fullTotal:number;percentage:number;grade:string;point:number;position:number|null;
 }
@@ -136,7 +136,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
   const viewResults:ViewResult[]=results.map(row=>({
     id:String(row._id),studentId:String(row.student),
-    name:names.get(String(row.student))||'',classId:String(row.classGroup||''),
+    name:names.get(String(row.student))||'',classId:String(row.classGroup||''),examOnly:guestIds.has(String(row.student)),
     marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     total:row.total??0,fullTotal:row.fullTotal??0,percentage:row.percentage??0,grade:String(row.grade||''),
     point:row.point??0,position:row.grade==='ABSENT'?null:row.position??null,

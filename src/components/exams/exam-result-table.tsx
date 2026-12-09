@@ -27,7 +27,7 @@ export async function ExamResultsTable({results,subjects,digits,showClass}:{
       <th>{t('col.point')}</th><th>{t('col.rank')}</th>
     </tr></thead>
     <tbody>{results.map(result=><tr key={result.id} data-result-row={result.studentId}>
-      <td>{result.name}</td>
+      <td>{result.name}{result.examOnly&&<small className="exam-only-badge">{t('guest.badge')}</small>}</td>
       {showClass&&<td>{result.classId}</td>}
       {subjects.map(subject=>{
         const mark=result.marks[subject.id];

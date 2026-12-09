@@ -2,56 +2,17 @@
 /** Narrow, independently authorized doors for an exam-only attendee and an individual result send. */
 import {randomUUID} from 'node:crypto';
 import mongoose from 'mongoose';
-import {revalidatePath} from 'next/cache';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {scopeCovers,scopeCoversClass} from '@/lib/exams/exam-scope';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {audit} from '@/lib/admin/helpers';
-import {normalizePhone} from '@/lib/center/phone';
-import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterSmsBatch,CenterSmsLog} from '@/models/CenterRecords';
+import {CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog} from '@/models/CenterRecords';
 import {resultMessagesForExam} from '@/lib/exams/exam-view';
 import {resolveSmsSource} from '@/lib/center/sms-source';
 import {examGuestSmsCandidates} from '@/lib/center/exam-guests';
 import {buildSmsPlan,executeSmsPlan,smsTemplateBody} from '@/lib/center/sms-send';
 import {createSmsProvider} from '@/lib/center/sms-provider';
 import {hasUnknownChip} from '@/lib/center/sms-templates';
-import {acquireCenterLocks} from '@/lib/center/import-locks';
-
-export interface GuestState{status:'idle'|'ok'|'error';reason?:string}
-export async function addExamParticipant(_:GuestState,form:FormData):Promise<GuestState>{
-  const scope=await getExamScope();
-  if(!scope?.publish||scope.teacher)return {status:'error',reason:'unauthorized'};
-  const examId=String(form.get('exam')||''),classGroup=String(form.get('classGroup')||'');
-  const name=String(form.get('name')||'').trim(),phone=normalizePhone(String(form.get('phone')||''));
-  const roll=String(form.get('roll')||'').trim();
-  if(!mongoose.isValidObjectId(examId)||!mongoose.isValidObjectId(classGroup)||!name||name.length>200||!phone||roll.length>40||form.get('consent')!=='YES')return {status:'error',reason:'invalid'};
-  await CenterExamParticipant.init();
-  const session=await mongoose.startSession();
-  let createdId='';
-  try{
-    await session.withTransaction(async()=>{
-      await acquireCenterLocks([`exam:${examId.toLowerCase()}`],session);
-      const exam=await CenterExam.findOne({_id:examId,status:'draft',classGroups:classGroup}).select('classGroups').session(session).lean<{classGroups:mongoose.Types.ObjectId[]}|null>();
-      if(!exam||!scopeCovers(scope,exam.classGroups))throw Error('UNAVAILABLE');
-      const [guest,enrolled]=await Promise.all([
-        CenterExamParticipant.exists({exam:examId,classGroup,name,guardianPhone:phone}).session(session),
-        CenterStudent.exists({classGroup,'name.bn':name,guardianPhone:phone,status:{$ne:'removed'}}).session(session),
-      ]);
-      if(guest||enrolled)throw Error('DUPLICATE');
-      if(await CenterExamParticipant.countDocuments({exam:examId,classGroup}).session(session)>=1000)throw Error('LIMIT');
-      // A guest is never a CenterStudent: this creates no fees, admission, dues or portal account.
-      const [created]=await CenterExamParticipant.create([{exam:examId,classGroup,name,guardianPhone:phone,roll}],{session});
-      createdId=String(created._id);
-    });
-  }catch(error){
-    const code=(error as {code?:number}).code;
-    const message=(error as Error).message;
-    return {status:'error',reason:code===11000||message==='DUPLICATE'?'duplicate':message==='LIMIT'?'limit':'unavailable'};
-  }finally{await session.endSession()}
-  await audit(scope.userId,'exam.participant.add',createdId);
-  for(const locale of ['bn','en'])revalidatePath(`/${locale}/admin/center-exams/${examId}`);
-  return {status:'ok'};
-}
 
 export interface IndividualResultState{
   status:'idle'|'preview'|'sent'|'error';reason?:string;requestId?:string;

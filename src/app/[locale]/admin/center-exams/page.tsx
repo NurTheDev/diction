@@ -3,6 +3,7 @@ import {getTranslations} from 'next-intl/server';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {scopeFilter} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
+import {getFeaturePermission} from '@/lib/admin/guard';
 import {examListView,gradingScales} from '@/lib/exams/exam-view';
 import {EXAM_TYPES,EXAM_TYPE_LABEL_KEYS,EXAM_STATUSES,EXAM_STATUS_LABEL_KEYS} from '@/lib/exams/vocab';
 import {ExamShapeForm} from '@/components/admin/center-exam-forms';
@@ -49,6 +50,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     id:String(group._id),
     name:`${(locale==='en'?group.name.en||group.name.bn:group.name.bn)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,digits)}`,
   }));
+  const canSeeExamFees=scope.publish&&!!await getFeaturePermission('payments','read');
   const canDelete=scope.role==='admin'||scope.role==='superadmin';
   const newExamQuery=new URLSearchParams({new:'1'});
   if(EXAM_TYPES.includes(query.type as (typeof EXAM_TYPES)[number]))newExamQuery.set('type',query.type!);
@@ -73,7 +75,8 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
       {!creating&&<p className="exam-workspace-links">{scope.scale&&<><Link className="text-link" href="/admin/grading-scale" data-link-scale>{t('list.scaleLink')}</Link>
         {' · '}</>}
         <Link className="text-link" href="/admin/center-exams/marksheet" data-link-marksheet>{t('list.marksheetLink')}</Link>
-        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link></p>}
+        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link>
+        {canSeeExamFees&&<>{' · '}<Link className="text-link" href="/admin/center-exams/exam-only" data-link-exam-only>{t('guest.directory')}</Link></>}</p>}
     </div>{creating?<Link href="/admin/center-exams" className="admin-mini-button exam-workspace-back">← {t('list.back')}</Link>
       :scope.manage&&<Link href={newExamHref} className="button button-navy" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}</div>
     {creating?<section className="admin-panel exam-create-panel" data-exam-create-panel>

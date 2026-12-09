@@ -127,3 +127,17 @@
 .exam-individual-send .exam-sms-sample-body { margin:0; white-space:pre-wrap; }
 .exam-individual-send .admin-edit > button { justify-self:start; }
 @media(max-width:600px){ .exam-individual-send .admin-edit > button { width:100%; } }
+
+/* Exam-only admission is a distinct financial track, never a coaching fee row. */
+.exam-only-badge { display:inline-flex; align-items:center; border-radius:100px; padding:3px 9px; background:#e8edff; color:#293e83; font-size:.76rem; font-weight:800; white-space:nowrap; }
+.exam-fee-row { border:1px solid #dbe4f2; border-radius:13px; padding:16px; margin:13px 0; background:#fbfcff; display:grid; gap:12px; overflow-wrap:anywhere; }
+.exam-fee-row p { margin:6px 0 0; }
+.exam-fee-row details summary { color:#314477; font-weight:700; cursor:pointer; }
+.exam-fee-row details ul { margin:10px 0; padding-left:22px; line-height:1.7; }
+.exam-fee-pay { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.exam-fee-pay label, .exam-fee-close label { display:grid; gap:5px; font-weight:700; }
+.exam-fee-pay .admin-input { max-width:180px; }
+.exam-fee-close { border-top:1px solid #e0e7f2; padding-top:12px; }
+.exam-fee-close form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:10px; }
+.exam-send-fold [data-exam-only-join] { margin-top:20px; border-top:1px solid #dce4f1; padding-top:18px; }
+@media(max-width:600px){.exam-fee-pay,.exam-fee-close form { display:grid; } .exam-fee-pay .admin-input { max-width:none; width:100%; }}

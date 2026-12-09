@@ -3,27 +3,129 @@ import {useActionState,useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
-import {addExamParticipant,individualExamResultAction,type GuestState,type IndividualResultState} from '@/actions/exam-participants';
+import {individualExamResultAction,type IndividualResultState} from '@/actions/exam-participants';
+import {admitExamOnly,collectExamOnlyFee,closeExamOnlyAdmission,voidExamOnlyFee,setExamOnlySmsOptOut,type ExamAdmissionState} from '@/actions/exam-admissions';
+import type {ExamAdmissionRow} from '@/lib/center/exam-admissions';
+import {formatNumber,type Digits} from '@/lib/admin/format';
 
-export function ExamGuestForm({exam,classes}:{exam:string;classes:{id:string;name:string}[]}){
+export function ExamGuestForm({exam,classes,admissions,currentMonth}:{exam:string;classes:{id:string;name:string}[];admissions:{id:string;name:string;guardianPhone:string;plan:string}[];currentMonth:string}){
   const t=useTranslations('exams');
   const router=useRouter();
-  const [state,action,pending]=useActionState<GuestState,FormData>(addExamParticipant,{status:'idle'});
-  useEffect(()=>{if(state.status==='ok')router.refresh()},[state.status,router]);
+  const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(admitExamOnly,{status:'idle'});
+  const [requestId,setRequestId]=useState('');
+  const [plan,setPlan]=useState('one_time');
+  useEffect(()=>{setRequestId(crypto.randomUUID())},[]);
+  useEffect(()=>{if(state.status==='ok'){router.refresh();setRequestId(crypto.randomUUID())}},[state.status,state.id,router]);
   return <details data-exam-guest-form className="exam-send-fold"><summary>{t('guest.heading')}</summary>
     <p className="admin-help">{t('guest.help')}</p>
-    <form action={action} className="admin-edit">
-      <input type="hidden" name="exam" value={exam}/>
+    <form action={action} className="admin-edit" data-exam-only-admit>
+      <input type="hidden" name="exam" value={exam}/><input type="hidden" name="requestId" value={requestId}/>
       <label>{t('guest.class')}<select className="admin-input" name="classGroup" required>{classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
       <label>{t('guest.name')}<input className="admin-input" name="name" maxLength={200} required/></label>
       <label>{t('guest.phone')}<input className="admin-input" name="phone" inputMode="tel" required/></label>
       <label>{t('guest.roll')}<input className="admin-input" name="roll" maxLength={40}/></label>
+      <label>{t('guest.plan')}<select className="admin-input" name="plan" value={plan} onChange={e=>setPlan(e.target.value)}>
+        <option value="one_time">{t('guest.oneTime')}</option><option value="monthly">{t('guest.monthly')}</option>
+      </select></label>
+      <label>{t('guest.amount')}<input className="admin-input" name="amount" inputMode="numeric" required/></label>
+      <label>{t('guest.startMonth')}<input className="admin-input" type="month" name="startMonth" defaultValue={currentMonth} max={currentMonth} required/></label>
+      <p className="admin-help">{plan==='monthly'?t('guest.monthlyHelp'):t('guest.oneTimeHelp')}</p>
       <label className="admin-check"><input type="checkbox" name="consent" value="YES" required/> {t('guest.consent')}</label>
-      <button className="button button-navy" disabled={pending}>{t('guest.add')}</button>
-      {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'invalid'}`)}</p>}
-      {state.status==='ok'&&<p role="status" className="admin-feedback success">{t('guest.added')}</p>}
+      <button className="button button-navy" disabled={pending||!requestId}>{t('guest.add')}</button>
     </form>
+    {admissions.length>0&&<form action={action} className="admin-edit" data-exam-only-join>
+      <h3>{t('guest.joinHeading')}</h3><p className="admin-help">{t('guest.joinHelp')}</p>
+      <input type="hidden" name="exam" value={exam}/><input type="hidden" name="requestId" value={requestId}/>
+      <label>{t('guest.class')}<select className="admin-input" name="classGroup" required>{classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+      <label>{t('guest.existing')}<select className="admin-input" name="admission" required>
+        <option value="">{t('guest.chooseExisting')}</option>{admissions.map(row=><option key={row.id} value={row.id}>{row.name} · {row.guardianPhone} · {t(`guest.${row.plan==='monthly'?'monthly':'oneTime'}`)}</option>)}
+      </select></label>
+      <label>{t('guest.roll')}<input className="admin-input" name="roll" maxLength={40}/></label>
+      <button className="admin-mini-button" disabled={pending||!requestId}>{t('guest.join')}</button>
+    </form>}
+    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'invalid'}`)}</p>}
+    {state.status==='ok'&&<p role="status" className="admin-feedback success">{t('guest.added')}</p>}
   </details>;
+}
+
+function VoidExamReceipt({id}:{id:string}){
+  const t=useTranslations('exams');const router=useRouter();
+  const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(voidExamOnlyFee,{status:'idle'});
+  useEffect(()=>{if(state.status==='ok')router.refresh()},[state.status,router]);
+  return <details className="exam-fee-void"><summary>{t('guest.voidReceipt')}</summary>
+    <form action={action}><input type="hidden" name="payment" value={id}/>
+      <label>{t('guest.voidReason')}<input className="admin-input" name="reason" minLength={3} maxLength={500} required/></label>
+      <label className="admin-check"><input type="checkbox" name="confirm" value="YES" required/> {t('guest.voidConfirm')}</label>
+      <button className="admin-mini-button" disabled={pending}>{t('guest.voidReceipt')}</button>
+    </form>
+    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'failed'}`)}</p>}
+  </details>;
+}
+
+function ExamOnlyConsent({id,optOut}:{id:string;optOut:boolean}){
+  const t=useTranslations('exams');const router=useRouter();
+  const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(setExamOnlySmsOptOut,{status:'idle'});
+  useEffect(()=>{if(state.status==='ok')router.refresh()},[state.status,state.id,router]);
+  return <form action={action} className="exam-only-consent"><input type="hidden" name="admission" value={id}/>
+    <input type="hidden" name="optOut" value={optOut?'NO':'YES'}/>
+    <span className="admin-help">{t(optOut?'guest.smsOff':'guest.smsOn')}</span>
+    <button className="admin-mini-button" disabled={pending}>{t(optOut?'guest.enableSms':'guest.disableSms')}</button>
+    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t('guest.errors.failed')}</p>}
+  </form>;
+}
+
+function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissionRow;digits:Digits;currentMonth:string;canCollect:boolean;canSms:boolean}){
+  const t=useTranslations('exams');
+  const router=useRouter();
+  const [payment,collect,pending]=useActionState<ExamAdmissionState,FormData>(collectExamOnlyFee,{status:'idle'});
+  const [closing,close,closingPending]=useActionState<ExamAdmissionState,FormData>(closeExamOnlyAdmission,{status:'idle'});
+  const [requestId,setRequestId]=useState('');
+  useEffect(()=>{setRequestId(crypto.randomUUID())},[]);
+  useEffect(()=>{if(payment.status==='ok'){router.refresh();setRequestId(crypto.randomUUID())}},[payment.status,payment.receipt,router]);
+  useEffect(()=>{if(closing.status==='ok')router.refresh()},[closing.status,router]);
+  return <article className="exam-fee-row" data-exam-fee-row={row.id}>
+    <div><strong>{row.name}</strong> <span className="exam-only-badge">{t('guest.badge')}</span>
+      <p className="admin-help">{row.guardianPhone} · {t(row.plan==='monthly'?'guest.monthly':'guest.oneTime')} · {t('guest.amount')}: {formatNumber(row.amount,digits)}</p>
+      <p>{t('guest.charged')}: <strong>{formatNumber(row.charged,digits)}</strong> · {t('guest.paid')}: <strong>{formatNumber(row.paid,digits)}</strong> · {t('guest.due')}: <strong>{formatNumber(row.due,digits)}</strong></p>
+      {row.status==='closed'&&<p className="admin-help">{t('guest.closed')}</p>}
+      {canSms&&<ExamOnlyConsent id={row.id} optOut={row.smsOptOut}/>}
+    </div>
+    {row.plan==='monthly'&&<details><summary>{t('guest.monthBreakdown')}</summary><ul>
+      {row.months.map(item=><li key={item.month}>{item.month}: {t('guest.charged')} {formatNumber(item.charge,digits)}, {t('guest.paid')} {formatNumber(item.paid,digits)}, {t('guest.due')} {formatNumber(item.due,digits)}</li>)}
+    </ul></details>}
+    {canCollect&&<form action={collect} className="exam-fee-pay" data-exam-fee-pay>
+      <input type="hidden" name="admission" value={row.id}/><input type="hidden" name="requestId" value={requestId}/>
+      {row.plan==='monthly'?<label>{t('guest.payMonth')}<input className="admin-input" type="month" name="month" defaultValue={currentMonth} min={row.startMonth} required/></label>:<input type="hidden" name="month" value=""/>}
+      <label>{t('guest.payAmount')}<input className="admin-input" name="amount" inputMode="numeric" required/></label>
+      <button className="admin-mini-button" disabled={pending||!requestId}>{t('guest.collect')}</button>
+    </form>}
+    {payment.status==='ok'&&<p role="status">{t('guest.receipt')}: <strong>{payment.receipt}</strong></p>}
+    {payment.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${payment.reason||'failed'}`)}</p>}
+    {row.payments.length>0&&<details><summary>{t('guest.receipts')}</summary><ul>{row.payments.map(item=><li key={item.id}>
+      {item.receiptNo} · {item.paidOn} · {item.month||t('guest.oneTime')} · {formatNumber(item.amount,digits)}
+      {item.status==='void'?` · ${t('guest.voided')}`:canCollect&&<VoidExamReceipt id={item.id}/>}
+    </li>)}</ul></details>}
+    {canCollect&&row.status==='active'&&row.plan==='monthly'&&<details className="exam-fee-close"><summary>{t('guest.stopHeading')}</summary>
+      <p className="admin-help">{t('guest.stopHelp')}</p>
+      <form action={close}><input type="hidden" name="admission" value={row.id}/>
+        <label>{t('guest.stopMonth')}<input className="admin-input" type="month" name="stopMonth" defaultValue={currentMonth} min={row.startMonth} required/></label>
+        <label className="admin-check"><input type="checkbox" name="confirm" value="YES" required/> {t('guest.stopConfirm')}</label>
+        <button className="admin-mini-button" disabled={closingPending}>{t('guest.stop')}</button>
+      </form>
+      {closing.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${closing.reason||'failed'}`)}</p>}
+    </details>}
+  </article>;
+}
+
+export function ExamFeePanel({rows,digits,currentMonth,canCollect,canSms=false}:{rows:ExamAdmissionRow[];digits:Digits;currentMonth:string;canCollect:boolean;canSms?:boolean}){
+  const t=useTranslations('exams');
+  return <section className="admin-panel" data-exam-only-fees>
+    <div className="admin-panel-head"><h2>{t('guest.feeHeading')}</h2><Link href="/admin/center-exams/exam-only" className="admin-mini-button">{t('guest.directory')}</Link></div>
+    <div className="admin-panel-body"><p className="admin-help">{t('guest.feeHelp')}</p>
+      {rows.length>0&&<p className="admin-help" data-exam-fee-totals>{t('guest.totalCollected')}: {formatNumber(rows.reduce((sum,row)=>sum+row.paid,0),digits)} · {t('guest.totalDue')}: {formatNumber(rows.reduce((sum,row)=>sum+row.due,0),digits)}</p>}
+      {rows.length?rows.map(row=><ExamFeeRow key={row.id} row={row} digits={digits} currentMonth={currentMonth} canCollect={canCollect} canSms={canSms}/>):<p className="admin-help">{t('guest.noAdmission')}</p>}
+    </div>
+  </section>;
 }
 
 export function IndividualResultSend({exam,students,body,selectedStudent}:{exam:string;students:{id:string;name:string}[];body:string;selectedStudent?:string}){
