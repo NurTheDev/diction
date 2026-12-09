@@ -607,8 +607,9 @@ async function run(){
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
     // ── Result-SMS repair: a guest without admission, an MCQ score and an absent CQ ──────────
+    const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
-      name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[classA._id],
+      name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[repairClass._id],
       subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33,
         parts:[{name:{bn:'MCQ'},marks:30},{name:{bn:'CQ'},marks:70}]}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
     const repairId=String(repairExam._id);
