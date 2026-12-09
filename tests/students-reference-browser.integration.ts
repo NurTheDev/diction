@@ -573,6 +573,16 @@ async function run(){
     const profileId=String((await stored(FIXTURES.paid))!._id);
     await boss.page.goto(`${origin}/bn/admin/students/${profileId}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('[data-profile-actions]').waitFor({timeout:60000});
+    assert.equal(await boss.page.locator('[data-profile-overview] dl > div').count(),4,
+      'the key enrollment facts form a compact, accessible definition list');
+    assert.equal(await boss.page.locator('[data-profile-contact] dl > div').count(),2,
+      'blank optional contact details do not stretch the page into empty rows');
+    assert.equal(await boss.page.locator('[data-profile-fees]').count(),1,'the current fee and its history remain visible');
+    await noOverflow(boss.page,'the student profile at 1440px');
+    await boss.page.setViewportSize({width:360,height:900});
+    await noOverflow(boss.page,'the student profile at 360px');
+    await shot(boss.page,'g1-student-profile-360');
+    await boss.page.setViewportSize({width:1440,height:900});
     assert.equal(await boss.page.locator('[data-profile-edit]').count(),1,'the profile keeps its visible Edit');
     assert.equal(await boss.page.locator('[data-profile-payment]').count(),1,'and its cash door');
     assert.equal(await boss.page.locator('[data-profile-status] [data-status-badge]').count(),1,
