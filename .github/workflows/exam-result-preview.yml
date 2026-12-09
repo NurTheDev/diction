@@ -42,7 +42,7 @@ jobs:
           set -e
           npm run test-mode > /tmp/exam-preview-server.log 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'if [ -n "${dev:-}" ]; then kill "$dev" 2>/dev/null || true; fi; kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 180); do
             if grep -q '^TEST_MONGO_URI=' /tmp/exam-preview-server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
             if ! kill -0 "$server" 2>/dev/null; then cat /tmp/exam-preview-server.log; exit 1; fi
@@ -52,6 +52,26 @@ jobs:
           export TEST_ORIGIN=http://localhost:3000
           export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' /tmp/exam-preview-server.log | tail -1)"
           export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' /tmp/exam-preview-server.log | tail -1)"
+          # The owner uses `next dev` with Turbopack. A production build cannot catch a missing
+          # client export in the development module manifest, so render intake there too.
+          export MONGODB_URI="$TEST_MONGO_URI"
+          export NEXTAUTH_SECRET=disposable-exam-dev-only-not-a-production-secret
+          export NEXTAUTH_URL=http://localhost:3001
+          export AUTH_URL=http://localhost:3001
+          export AUTH_TRUST_HOST=true
+          npx next dev -H 0.0.0.0 -p 3001 > /tmp/exam-preview-dev.log 2>&1 &
+          dev=$!
+          for i in $(seq 1 120); do
+            if curl -fsS http://localhost:3001/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$dev" 2>/dev/null; then cat /tmp/exam-preview-dev.log; exit 1; fi
+            sleep 2
+          done
+          if ! kill -0 "$dev" 2>/dev/null; then cat /tmp/exam-preview-dev.log; exit 1; fi
+          TEST_ORIGIN=http://localhost:3001 npx tsx tests/exam-only-admission-dev.integration.ts || { tail -n 120 /tmp/exam-preview-dev.log; exit 1; }
+          kill "$dev" 2>/dev/null || true
+          wait "$dev" 2>/dev/null || true
+          dev=''
+          unset MONGODB_URI NEXTAUTH_SECRET NEXTAUTH_URL AUTH_URL AUTH_TRUST_HOST
           set +e
           npm run test:browser:exams > /tmp/exam-preview-browser.log 2>&1
           result=$?
