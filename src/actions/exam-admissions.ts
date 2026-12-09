@@ -9,7 +9,7 @@ import {asciiDigits} from '@/lib/admin/format';
 import {normalizePhone} from '@/lib/center/phone';
 import {acquireCenterLocks,identityLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
-import {examOnlyPaymentAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
+import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
 import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterActivityLog} from '@/models/CenterRecords';
 
 export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string}
@@ -34,7 +34,7 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
   const roll=String(form.get('roll')||'').trim();
   if(!mongoose.isValidObjectId(examId)||!mongoose.isValidObjectId(classGroup)||!uuid.test(requestId)||roll.length>40)return error('invalid');
   if(existingId&&!mongoose.isValidObjectId(existingId))return error('invalid');
-  if(!existingId&&(form.get('consent')!=='YES'||!name||name.length>200||!phone||!['one_time','monthly'].includes(plan)||!Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12))return error('invalid');
+  if(!existingId&&(!name||name.length>200||!phone||!['one_time','monthly'].includes(plan)||!Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12))return error('invalid');
   await Promise.all([CenterExamAdmission.init(),CenterExamParticipant.init()]);
   const session=await mongoose.startSession();let id='';
   try{
@@ -52,7 +52,8 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
         }else{
           if(await CenterExamAdmission.exists({name,guardianPhone:phone,status:'active'}).session(session))throw Error('DUPLICATE');
           if(await CenterStudent.exists({classGroup,'name.bn':name,guardianPhone:phone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
-          const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone:phone,plan,amount,startMonth,admittedBy:scope.userId}],{session});
+          const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone:phone,plan,amount,startMonth,
+            smsOptOut:form.get('consent')!=='YES',admittedBy:scope.userId}],{session});
           admission=created;
           await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth}}],{session});
         }
@@ -86,8 +87,8 @@ export async function collectExamOnlyFee(_:ExamAdmissionState,form:FormData):Pro
       await acquireCenterLocks([`exam-admission:${admissionId.toLowerCase()}`],session);
       const admission=await CenterExamAdmission.findById(admissionId).session(session).lean<(ExamOnlyAdmission&{_id:mongoose.Types.ObjectId})|null>();
       if(!admission)throw Error('UNAVAILABLE');
-      const replay=await CenterExamFeePayment.findOne({requestId}).session(session).lean<{admission:mongoose.Types.ObjectId;month:string;amount:number;receiptNo:string}|null>();
-      if(replay){if(String(replay.admission)!==admissionId||replay.month!==paymentMonth||replay.amount!==amount)throw Error('CONFLICT');receipt=replay.receiptNo;return}
+      const replay=await CenterExamFeePayment.findOne({requestId}).session(session).lean<{admission:mongoose.Types.ObjectId;month:string;amount:number;receiptNo:string;status:string}|null>();
+      if(replay){if(replay.status!=='valid'||String(replay.admission)!==admissionId||replay.month!==paymentMonth||replay.amount!==amount)throw Error('CONFLICT');receipt=replay.receiptNo;return}
       const prior=await CenterExamFeePayment.find({admission:admissionId,status:'valid'}).select('month amount status').session(session).lean<ExamOnlyPayment[]>();
       if(!examOnlyPaymentAllowed(admission,prior,paymentMonth,amount,currentExamMonth()))throw Error('OVERPAYMENT');
       const id=new mongoose.Types.ObjectId();receipt=`EO-${String(id).toUpperCase()}`;
@@ -108,13 +109,16 @@ export async function closeExamOnlyAdmission(_:ExamAdmissionState,form:FormData)
   const session=await mongoose.startSession();
   try{await session.withTransaction(async()=>{
     await acquireCenterLocks([`exam-admission:${id.toLowerCase()}`],session);
-    const row=await CenterExamAdmission.findOne({_id:id,status:'active'}).session(session).lean<{_id:mongoose.Types.ObjectId;startMonth:string;plan:string}|null>();
+    const row=await CenterExamAdmission.findOne({_id:id,status:'active'}).session(session).lean<(ExamOnlyAdmission&{_id:mongoose.Types.ObjectId})|null>();
     if(!row)throw Error('UNAVAILABLE');
-    if(monthIndex(stopMonth)<monthIndex(row.startMonth)||monthIndex(stopMonth)>monthIndex(currentExamMonth())+1)throw Error('INVALID_MONTH');
-    const endMonth=row.plan==='monthly'?previousMonth(stopMonth):undefined;
-    await CenterExamAdmission.updateOne({_id:id,status:'active'},{$set:{status:'closed',...(endMonth?{endMonth}:{})}},{session,runValidators:true});
+    const paidAhead=await CenterExamFeePayment.find({admission:id,month:{$gte:stopMonth},status:'valid'})
+      .select('month amount status').session(session).lean<ExamOnlyPayment[]>();
+    if(paidAhead.length)throw Error('PREPAID');
+    if(!examOnlyStopAllowed(row,paidAhead,stopMonth,currentExamMonth()))throw Error('INVALID_MONTH');
+    const endMonth=previousMonth(stopMonth);
+    await CenterExamAdmission.updateOne({_id:id,status:'active'},{$set:{status:'closed',endMonth}},{session,runValidators:true});
     await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.close',target:row._id,after:{stopMonth,endMonth}}],{session});
-  })}catch(e){return error((e as Error).message==='INVALID_MONTH'?'invalid':'unavailable')}
+  })}catch(e){return error((e as Error).message==='PREPAID'?'prepaid':(e as Error).message==='INVALID_MONTH'?'invalid':'unavailable')}
   finally{await session.endSession()}
   refresh();return {status:'ok',id};
 }

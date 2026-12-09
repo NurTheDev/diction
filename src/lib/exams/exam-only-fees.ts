@@ -32,6 +32,13 @@ export function examOnlyFees(admission:ExamOnlyAdmission,payments:ExamOnlyPaymen
     });
   return {rows,charged:rows.reduce((n,row)=>n+row.charge,0),paid:[...paidBy.values()].reduce((n,value)=>n+value,0),due:rows.reduce((n,row)=>n+row.due,0)};
 }
+/** Prevent a stop date from silently turning an already-paid future month into an unbilled credit. */
+export function examOnlyStopAllowed(admission:ExamOnlyAdmission,payments:ExamOnlyPayment[],stopMonth:string,currentMonth:string):boolean{
+  if(admission.plan!=='monthly'||admission.status!=='active'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(stopMonth))return false;
+  const stop=monthIndex(stopMonth);
+  return stop>=monthIndex(admission.startMonth)&&stop<=monthIndex(currentMonth)+1
+    &&!payments.some(payment=>payment.status!=='void'&&payment.month&&monthIndex(payment.month)>=stop);
+}
 export function examOnlyPaymentAllowed(admission:ExamOnlyAdmission,payments:ExamOnlyPayment[],month:string,amount:number,currentMonth:string):boolean{
   if(!Number.isSafeInteger(amount)||amount<1)return false;
   if(admission.plan==='one_time')return month===''&&examOnlyFees(admission,payments,currentMonth).rows[0].due>=amount;

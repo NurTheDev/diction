@@ -30,7 +30,7 @@ export function ExamGuestForm({exam,classes,admissions,currentMonth}:{exam:strin
       <label>{t('guest.amount')}<input className="admin-input" name="amount" inputMode="numeric" required/></label>
       <label>{t('guest.startMonth')}<input className="admin-input" type="month" name="startMonth" defaultValue={currentMonth} max={currentMonth} required/></label>
       <p className="admin-help">{plan==='monthly'?t('guest.monthlyHelp'):t('guest.oneTimeHelp')}</p>
-      <label className="admin-check"><input type="checkbox" name="consent" value="YES" required/> {t('guest.consent')}</label>
+      <label className="admin-check"><input type="checkbox" name="consent" value="YES"/> {t('guest.consent')}</label>
       <button className="button button-navy" disabled={pending||!requestId}>{t('guest.add')}</button>
     </form>
     {admissions.length>0&&<form action={action} className="admin-edit" data-exam-only-join>

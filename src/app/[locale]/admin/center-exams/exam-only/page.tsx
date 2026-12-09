@@ -15,7 +15,9 @@ export default async function ExamOnlyDirectory({searchParams}:{searchParams:Pro
   ]);
   if(!scope?.publish||!reader)notFound();
   const query=await searchParams;
-  const search=String(query.q||'').trim().slice(0,80),page=Math.max(1,Math.min(10000,Number(query.page)||1));
+  const search=String(query.q||'').trim().slice(0,80);
+  const requestedPage=Number(query.page);
+  const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(10000,requestedPage):1;
   const [rows,digits,total]=await Promise.all([examAdmissionRows(undefined,page,search),dashboardDigits(scope.userId),examAdmissionCount(search)]);
   const href=(n:number)=>`/admin/center-exams/exam-only?${new URLSearchParams({...(search?{q:search}:{}),page:String(n)})}`;
   return <>

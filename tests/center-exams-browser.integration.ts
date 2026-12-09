@@ -663,6 +663,17 @@ async function run(){
     await secondJoin.locator('[data-exam-only-join] button').click();
     await until('monthly admission reused for another exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:monthlyAdmission._id})===1,90000);
     assert.equal(await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'}),1,'a second exam does not create a second monthly fee plan');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const noConsentForm=ownerPage.locator('[data-exam-guest-form]');
+    await noConsentForm.locator('summary').click();
+    await noConsentForm.locator('[data-exam-only-admit] [name=name]').fill('নমুনা সম্মতি ছাড়া পরীক্ষার্থী');
+    await noConsentForm.locator('[data-exam-only-admit] [name=phone]').fill('01712345670');
+    await noConsentForm.locator('[data-exam-only-admit] [name=amount]').fill('200');
+    await noConsentForm.locator('[data-exam-only-admit] button').click();
+    await until('exam-only admission without SMS consent',async()=>await CenterExamAdmission.countDocuments({name:'নমুনা সম্মতি ছাড়া পরীক্ষার্থী',smsOptOut:true})===1,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({exam:secondExam._id,name:'নমুনা সম্মতি ছাড়া পরীক্ষার্থী'}),1,'SMS refusal does not prevent admission for exams');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা মাসিক পরীক্ষার্থী')}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await ownerPage.locator('[data-exam-fee-row]').count(),1,'the searchable exam-only fee ledger shows only matching admissions');
     await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা বাইরের পরীক্ষার্থী'}),0,'an exam-only admission never creates a coaching student or coaching dues');
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
