@@ -4,12 +4,16 @@ import {getTranslations} from 'next-intl/server';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {getExamScope} from '@/lib/exams/exam-actor';
+import {modelTestSubjectName} from '@/lib/exams/exam-defaults';
 import {examDetailView,gradingScales} from '@/lib/exams/exam-view';
 import {resultSmsAudience} from '@/lib/center/exam-result-audience';
 import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatus} from '@/lib/exams/vocab';
 import {ExamShapeForm,PublishCenterExam} from '@/components/admin/center-exam-forms';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
 import {SendExamResults} from '@/components/admin/exam-result-send';
+import {ExamGuestForm,IndividualResultSend} from '@/components/admin/exam-participants';
+import {getFeaturePermission} from '@/lib/admin/guard';
+import {smsTemplateBody} from '@/lib/center/sms-send';
 import {ExamResultsTable,ExamSummaryPanel} from '@/components/exams/exam-result-table';
 
 export const dynamic='force-dynamic';
@@ -29,23 +33,25 @@ export const dynamic='force-dynamic';
  *   • **The summary is the stored results' own**, not the grid's live guess: what the owner reads beside
  *     the publish button is what was written, so publishing is a decision made on real numbers.
  */
-export default async function ExamDetail({params}:{params:Promise<{locale:string;id:string}>}){
+export default async function ExamDetail({params,searchParams}:{params:Promise<{locale:string;id:string}>;searchParams:Promise<{student?:string}>}){
   const t=await getTranslations('exams');
   const scope=await getExamScope();
   if(!scope)notFound();
   const {locale,id}=await params;
+  const {student:requestedStudent}=await searchParams;
   const view=await examDetailView(id,scope,locale);
   if(!view)notFound();
   const [digits,scales]=await Promise.all([dashboardDigits(scope.userId),gradingScales()]);
   const published=view.status==='published';
-  /* The publish prompt asks "send the result SMS now?" and answers with a number, so the number is counted
-     here — while the exam is still a draft, which is the only moment the question can be asked. A
-     published exam shows no prompt, so it is not asked and nothing is counted for it. */
-  const sms=scope.publish&&!published?await resultSmsAudience(view.id):undefined;
+  /* Before publication, preview the draft values that would be sent. Afterwards, read only stored
+     published values for the separate send action. Both use the same effective SMS template. */
+  const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
+  const canSms=published&&scope.publish&&!!await getFeaturePermission('sms','write');
+  const resultTemplate=canSms?await smsTemplateBody('exam_result'):null;
   return <>
     <div className="admin-heading"><div>
       <Link href="/admin/center-exams" className="text-link">← {t('detail.crumbExams')}</Link>
-      <h1 data-exam-name>{view.name}</h1>
+      <h1 data-exam-name>{modelTestSubjectName(view.name,view.type,view.subjects.map(subject=>subject.name))}</h1>
       <p data-exam-meta>{formatDate(view.date,digits,locale==='en'?'en':'bn')} · {t(EXAM_TYPE_LABEL_KEYS[view.type as ExamType]||'typeLabels.other')} · {t(EXAM_STATUS_LABEL_KEYS[view.status as ExamStatus]||'status.draft')} · {view.classes.map(entry=>entry.name).join(', ')}</p>
       {view.scaleName&&<p className="admin-help" data-exam-scale-name>{t('detail.scaleUsed',{scale:view.scaleName==='default'?t('form.scaleDefault'):view.scaleName})}</p>}
     </div></div>
@@ -81,20 +87,27 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
       <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
+        {scope.publish&&!published&&<ExamGuestForm exam={view.id} classes={view.classes}/>}
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
-          canWrite={scope.manage||scope.teacher} digits={digits} published={published}/>
+          canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
-    {/* Group 3: telling the guardians is its own step, not a checkbox somebody remembers — so the send
-        sits under the marks with the proof of what went out one click past it. */}
-    {scope.publish&&<section className="admin-panel" data-exam-results-sms>
+    {/* Keep the publish component mounted across the draft→published transition: its action outcome
+        remains visible, including queued or failed SMS, rather than disappearing on a section swap. */}
+    {scope.publish&&<section className="admin-panel" data-exam-publish-step>
+      <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
+      {!published&&<p className="admin-help" style={{padding:'0 1rem'}}>{t('results.publishStepHelp')}</p>}
+      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
+    </section>}
+    {/* Only published results have a separate send-again action. The initial SMS decision is made
+        in the publish prompt above, not in a disabled form for an unfinished draft. */}
+    {scope.publish&&published&&<section className="admin-panel" data-exam-results-sms>
       <div className="admin-panel-head"><h2>{t('results.heading')}</h2></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('results.panelHelp')}</p>
-      <div className="admin-panel-body"><SendExamResults exam={view.id} published={published} digits={digits}/></div>
-    </section>}
-    {scope.publish&&<section className="admin-panel">
-      <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
-      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
+      <div className="admin-panel-body">
+        {view.results.some(row=>row.grade==='ABSENT'&&Object.values(row.marks).some(mark=>!mark.absent&&mark.obtained!==null))&&<p role="alert" className="admin-feedback error" data-old-partial-absence>{t('individual.oldPartial')}</p>}
+        <SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/>
+        {canSms&&resultTemplate&&<IndividualResultSend exam={view.id} students={view.results.filter(row=>row.grade!=='ABSENT'&&!!row.position).map(row=>({id:row.studentId,name:row.name}))} body={resultTemplate.body} selectedStudent={view.results.some(row=>row.studentId===requestedStudent)?requestedStudent:undefined}/>}</div>
     </section>}
     <section className="admin-panel">
       <div className="admin-panel-head"><h2>{t('detail.savedResultsHeading')}</h2><span>{formatNumber(view.results.length,digits)}</span></div>

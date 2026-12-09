@@ -42,6 +42,7 @@ import {dailyLimitApplies,dailySmsLimitOf,dailyLimitReachedMessage} from './sms-
 import {resolveSmsSource} from './sms-source';
 import {isSmsTemplateKey,numberTemplateFits} from './sms-templates';
 import {resultMessagesForExam} from '@/lib/exams/exam-view';
+import {examGuestSmsCandidates} from './exam-guests';
 import {
   autoProblemText,findAutoSmsProblem,noteAutoSmsRetryFailed,recordAutoSmsProblem,resolveAutoSmsProblem,
   type AutoSmsCause,type AutoSmsContext,type AutoSmsTrigger,
@@ -445,14 +446,15 @@ export async function autoSendClassResults(input:{exam:string;classGroup:string}
     const provider=options.provider||createSmsProvider();
     const resolved=await resolveSmsSource({source:'class',classGroup:input.classGroup},now);
     who=resolved.className||smsPair('who.classFallback').bn;
-    if(!resolved.candidates.length)return {attempted:true,reason:'no students'};
+    const guests=await examGuestSmsCandidates(input.exam,input.classGroup);
+    if(!resolved.candidates.length&&!guests.length)return {attempted:true,reason:'no students'};
     /* Four of the sentence's five chips belong to one child each, so they are attached per candidate here
        rather than sent as class-wide values: a parent reading a total and a position has to be reading
        their own child's, and one result row per exam-and-student makes the id unambiguous. A candidate
        with no published row keeps no values and the plan skips them as `missing_value`, so an absent child
        is counted in the batch summary instead of being texted a result they do not have. */
     const valuesByStudent=new Map((await resultMessagesForExam(input.exam)).map(entry=>[entry.studentId,entry.values]));
-    const students=resolved.candidates.map(candidate=>{
+    const students=[...resolved.candidates,...guests].map(candidate=>{
       const values=valuesByStudent.get(candidate.id);
       return values?{...candidate,values:{...candidate.values,...values}}:candidate;
     });
@@ -462,7 +464,7 @@ export async function autoSendClassResults(input:{exam:string;classGroup:string}
     if(!students.some(candidate=>valuesByStudent.has(candidate.id)))return {attempted:true,reason:'no results'};
     const plan=await buildSmsPlan({
       requestId:autoKey(['result',input.exam,input.classGroup],options),
-      students,
+      students,examId:input.exam,examGuestIds:guests.map(guest=>guest.id),
       templateKey:'exam_result',
       audience:'guardian',
       onePerPhone:true,

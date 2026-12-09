@@ -76,15 +76,20 @@ const ROLES = [
   "exam_manager",
 ];
 function guardAccepts(source: string, role: string): boolean {
+  const feature=source.match(/requireFeaturePage\(["']([a-zA-Z]+)["']/)?.[1];
+  if(feature){
+    const defaults:Record<string,string[]>={classes:['admin','superadmin'],students:['admin','superadmin'],payments:['admin','superadmin'],schedule:['admin','superadmin','staff'],sms:['admin','superadmin'],blog:['admin','superadmin','staff','content_editor'],notice:['admin','superadmin','staff'],video:['admin','superadmin','staff'],gallery:['admin','superadmin','staff'],otherContent:['admin','superadmin','staff'],sheets:['admin','superadmin','staff','content_editor'],hero:['admin','superadmin','staff'],faculty:['admin','superadmin','staff'],centerExams:['admin','superadmin','staff','exam_manager'],examRoutine:['admin','superadmin','staff','exam_manager'],modelTests:['admin','superadmin','staff','exam_manager'],practice:['admin','superadmin','staff','exam_manager']};
+    return (defaults[feature]||[]).includes(role);
+  }
   if (/\boperatorScope\(/.test(source)) return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
   if (/role\s*!==\s*["']superadmin["']/.test(source))
     return role === "superadmin";
   if (/\brequireAdminPage\(|\bgetAdmin\(/.test(source))
     return role === "admin" || role === "superadmin";
   if (/requireStaffPermissionPage\(["']content["']\)/.test(source))
-    return ["superadmin", "admin", "content_editor"].includes(role);
+    return ["superadmin", "admin", "staff", "content_editor"].includes(role);
   if (/requireStaffPermissionPage\(["']exams["']\)/.test(source))
-    return ["superadmin", "admin", "exam_manager"].includes(role);
+    return ["superadmin", "admin", "staff", "exam_manager"].includes(role);
   if (/requireListAccessPage\(["']content["']\)/.test(source))
     return ["superadmin", "admin", "staff", "content_editor"].includes(role);
   if (/requireListAccessPage\(["']exams["']\)/.test(source))
@@ -134,8 +139,6 @@ for (const key of [
   "classes",
   "fees",
   "materials",
-  "sheets",
-  "practice",
   "intake",
 ])
   for (const section of Object.keys(SECTION_TABS) as SectionKey[])

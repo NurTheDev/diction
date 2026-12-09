@@ -54,6 +54,16 @@ export function suggestExamName(
     : `${label} · ${year}`;
 }
 
+/** Make a model-test round identifiable without rewriting a manually saved title.
+ * Also used by the list read model so older subject-less round titles remain recognisable. */
+export function modelTestSubjectName(name:string,type:string,subjects:readonly string[]):string{
+  if(type!=='model_test')return name;
+  const subjectNames=subjects.map(subject=>subject.trim()).filter(Boolean);
+  if(!subjectNames.length)return name;
+  const missing=subjectNames.filter(subject=>!name.toLocaleLowerCase().includes(subject.toLocaleLowerCase()));
+  return missing.length?`${name} · ${missing.join(' / ')}`:name;
+}
+
 /** One-click full/pass mark pairs offered on each subject row. */
 export const MARK_PRESETS = [
   { full: 100, pass: 33 },
@@ -75,4 +85,34 @@ export function splitTotal(written: number, mcq: number): {
 } {
   const full = written + mcq;
   return { full, pass: passMarkFor(full) };
+}
+
+/** Integer marks that actually reach each percentage floor for this exam's total.
+ * The grader compares the unrounded percentage to each floor, NOT a rounded display percentage.
+ * A narrow band can be unreachable on a small test; return null rather than inventing a mark.
+ */
+export function markBandsForTotal(
+  total: number,
+  ranges: readonly { min: number; grade: string }[],
+): { grade: string; from: number; to: number }[] | null {
+  if (!Number.isSafeInteger(total) || total <= 0) return null;
+  const ordered = [...ranges].sort((a, b) => b.min - a.min);
+  return ordered.map((band, index) => ({
+    grade: band.grade,
+    from: Math.ceil((band.min * total) / 100),
+    to: index === 0 ? total : Math.ceil((ordered[index - 1].min * total) / 100) - 1,
+  }));
+}
+
+/** Publication succeeded even when the optional SMS did not. Report delivery truthfully. */
+export function publishSmsOutcome(input: {
+  requested: boolean;
+  sent: number;
+  queued: boolean;
+  issue: boolean;
+}): 'sent' | 'queued' | 'issue' | 'none' {
+  if (!input.requested) return 'none';
+  if (input.issue) return 'issue';
+  if (input.queued) return 'queued';
+  return input.sent > 0 ? 'sent' : 'none';
 }

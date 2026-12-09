@@ -149,6 +149,10 @@ export interface ClassManagementProps {
   year: number;
   digits: Digits;
   canEdit: boolean;
+  canOpenHub?: boolean;
+  canOpenRoutine?: boolean;
+  canArchive?: boolean;
+  canDelete?: boolean;
 }
 
 /** The screen: a header with the one way in, then a card per class. */
@@ -159,6 +163,7 @@ export function ClassManagement({
   year,
   digits,
   canEdit,
+  canOpenHub=true,canOpenRoutine=true,canArchive=true,canDelete=true,
 }: ClassManagementProps) {
   const t = useTranslations("classAdmin");
   const [draft, setDraft] = useState<ClassDraft | null>(null);
@@ -220,6 +225,7 @@ export function ClassManagement({
               batchCount={batchCounts.get(card.id) || 0}
               digits={digits}
               canEdit={canEdit}
+              canOpenHub={canOpenHub} canOpenRoutine={canOpenRoutine} canArchive={canArchive} canDelete={canDelete}
               onEdit={() => setDraft(draftOf(card))}
             />
           ))}
@@ -250,13 +256,14 @@ function ClassCard({
   card,
   batchCount,
   digits,
-  canEdit,
+  canEdit,canOpenHub,canOpenRoutine,canArchive,canDelete,
   onEdit,
 }: {
   card: ClassCardView;
   batchCount: number;
   digits: Digits;
   canEdit: boolean;
+  canOpenHub:boolean;canOpenRoutine:boolean;canArchive:boolean;canDelete:boolean;
   onEdit: () => void;
 }) {
   const t = useTranslations("classAdmin");
@@ -386,20 +393,20 @@ function ClassCard({
 
       <div className="cm-card-actions">
         <div className="cm-links">
-          <Link
+          {canOpenHub&&<Link
             className="cm-btn cm-btn-ghost cm-btn-sm"
             data-class-students-link={card.id}
             href={`/admin/students/classes/${card.id}`}>
             <ListChecks size={15} aria-hidden="true" />
             {t("viewStudents")}
-          </Link>
-          <Link
+          </Link>}
+          {canOpenRoutine&&<Link
             className="cm-btn cm-btn-ghost cm-btn-sm"
             data-class-routine-link={card.id}
             href={`/admin/routine/master?classId=${card.id}`}>
             <CalendarClock size={15} aria-hidden="true" />
             {t("viewRoutine")}
-          </Link>
+          </Link>}
         </div>
         <div className="cm-manage">
           {canEdit && (
@@ -418,18 +425,18 @@ function ClassCard({
               {t("more")}
             </summary>
             <div className="cm-more-body">
-              <Link href={`/admin/students/classes/${card.id}`}>
+              {canOpenHub&&<Link href={`/admin/students/classes/${card.id}`}>
                 {t("viewHub")}
-              </Link>
-              <div className="cm-row-controls" data-class-id={card.id}>
+              </Link>}
+              {(canArchive||canDelete)&&<div className="cm-row-controls" data-class-id={card.id}>
                 <RowControls
                   kind="classGroup"
                   id={card.id}
                   name={card.name}
-                  canDelete={canEdit}
-                  canArchive
+                  canDelete={canDelete}
+                  canArchive={canArchive}
                 />
-              </div>
+              </div>}
               <span className="cm-help">
                 {batchCount
                   ? t("batchesCount", {

@@ -37,8 +37,10 @@ const protectedMiddleware = auth((req) => {
     const rest = path.replace(/^\/(bn|en)\/admin/, '');
     const safe =
       role === 'content_editor'
-        ? ['/content', '/public-sheets']
-        : ['/model-tests', '/practice-tests', '/center-exams', '/students/progress', '/students/exam-routine'];
+        ? ['/tasks','/content', '/public-sheets','/hero','/faculty','/classes','/routine/master','/routine/daily','/students','/sms','/model-tests','/practice-tests','/center-exams']
+        : ['/tasks','/model-tests', '/practice-tests', '/center-exams', '/students/progress', '/students/exam-routine','/content','/public-sheets','/hero','/faculty','/classes','/routine/master','/routine/daily','/students','/sms'];
+    if (rest?.startsWith('/students/') && !/^\/students\/(?:[a-f0-9]{24}|classes\/[a-f0-9]{24}|dues|fees-grid(?:\/export)?|collect|exam-routine|progress)$/.test(rest))
+      return NextResponse.redirect(new URL(`/${locale}/admin`, req.url));
     if (rest && rest !== '/' && !safe.some((p) => rest === p || rest.startsWith(p + '/')))
       return NextResponse.redirect(new URL(`/${locale}/admin`, req.url));
   }

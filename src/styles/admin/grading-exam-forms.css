@@ -1264,3 +1264,29 @@
   }
 }
 
+
+/* The total is the anchor for the live mark-band preview, not another editable scale. */
+.exf-scale-summary { margin: 16px 0 5px; padding: 12px 16px; border-radius: 10px; background: #edf5f2; color: #155944; font-weight: 800; }
+.exf-card [data-scale-preview] td[data-exam-mark-band] { white-space: nowrap; font-weight: 800; color: #155944; }
+
+/* The message itself is part of the send decision, not buried in the SMS history. */
+.exam-sms-sample {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #cbd9e9;
+  border-radius: 12px;
+  background: #f4f8fd;
+}
+.exam-sms-sample > * { margin: 0; min-width: 0; }
+.exam-sms-sample-body {
+  padding: 12px;
+  border: 1px solid #d9e3f1;
+  border-radius: 8px;
+  background: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.center-exam-send { display: grid; gap: 12px; }

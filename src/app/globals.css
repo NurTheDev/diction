@@ -55,4 +55,6 @@
 @import "../styles/public/content-polish.css";
 @import "../styles/admin/student-progress.css";
 @import "../styles/admin/exam-achievement-studio.css";
+@import "../styles/admin/student-detail.css";
+@import "../styles/admin/exam-workspace.css";
 @import "../styles/motion.css";

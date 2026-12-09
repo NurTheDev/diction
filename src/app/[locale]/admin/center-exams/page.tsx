@@ -38,6 +38,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
   const todayIso=`${cal.year}-${String(cal.month).padStart(2,'0')}-${String(cal.day).padStart(2,'0')}`;
   const initialType=EXAM_TYPES.includes(query.type as (typeof EXAM_TYPES)[number])?query.type!:'monthly';
   const filtered=Boolean(query.type||query.status||query.classId);
+  const creating=scope.manage&&query.new==='1';
   const [list,scales,groups]=await Promise.all([
     examListView(scope,{type:query.type,status:query.status,classId:query.classId},Number.isSafeInteger(page)?page:1,locale),
     gradingScales(),
@@ -49,6 +50,10 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     name:`${(locale==='en'?group.name.en||group.name.bn:group.name.bn)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,digits)}`,
   }));
   const canDelete=scope.role==='admin'||scope.role==='superadmin';
+  const newExamQuery=new URLSearchParams({new:'1'});
+  if(EXAM_TYPES.includes(query.type as (typeof EXAM_TYPES)[number]))newExamQuery.set('type',query.type!);
+  if(choices.some(choice=>choice.id===query.classId))newExamQuery.set('classId',query.classId!);
+  const newExamHref=`/admin/center-exams?${newExamQuery.toString()}`;
   // Paging keeps the filters: turning to page 2 of "draft model tests" must not quietly show everything.
   const filterQuery=(page:number):string=>{
     const next=new URLSearchParams();
@@ -60,21 +65,21 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     return text?`?${text}`:'';
   };
   return <><AdminSectionTabs section="academics" role={scope.role} pathname="/admin/center-exams" search={query} />
-    <div className="admin-heading"><div>
-      <h1>{t('list.title')}</h1>
-      <p>{t('list.desc')}</p>
-      <p className="admin-help">{scope.scale&&<><Link className="text-link" href="/admin/grading-scale" data-link-scale>{t('list.scaleLink')}</Link>
+    <div className="exam-workspace" data-exams-workspace data-view={creating?'create':'list'}>
+    <div className="admin-heading exam-workspace-heading"><div>
+      <span className="exam-workspace-eyebrow">{t('list.title')}</span>
+      <h1>{creating?t('list.createHeading'):t('list.title')}</h1>
+      <p>{creating?t('form.createIntro'):t('list.desc')}</p>
+      {!creating&&<p className="exam-workspace-links">{scope.scale&&<><Link className="text-link" href="/admin/grading-scale" data-link-scale>{t('list.scaleLink')}</Link>
         {' · '}</>}
-        {/* Group 3: the month's one sheet, beside the exams it is built from — the owner should not have
-            to know which screen the ranking lives on. */}
         <Link className="text-link" href="/admin/center-exams/marksheet" data-link-marksheet>{t('list.marksheetLink')}</Link>
-        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link></p>
-    </div>{scope.manage&&<Link href="/admin/center-exams?new=1" className="button button-navy" data-exam-new>+ {t('list.new')}</Link>}</div>
-    {scope.manage&&query.new==='1'&&<><div className="admin-heading"><div><h1>{t('list.createHeading')}</h1></div>
-      <Link href="/admin/center-exams" className="admin-mini-button">{t('list.back')}</Link></div>
-      <section className="admin-panel"><div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={{id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]}} presetClassId={query.classId} digits={digits}/></div>
-    </section></>}
-    <section className="admin-panel">
+        {' · '}<Link className="text-link" href="/admin/students/exam-routine">{routine('title')}</Link></p>}
+    </div>{creating?<Link href="/admin/center-exams" className="admin-mini-button exam-workspace-back">← {t('list.back')}</Link>
+      :scope.manage&&<Link href={newExamHref} className="button button-navy" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}</div>
+    {creating?<section className="admin-panel exam-create-panel" data-exam-create-panel>
+      <div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={{id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]}} presetClassId={query.classId} digits={digits}/></div>
+    </section>:<>
+    <section className="admin-panel exam-list-panel">
       <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span data-exam-total>{formatNumber(list.total,digits)}</span></div>
       <form className="admin-filters" method="get" data-exam-filters>
         <label>{t('filter.type')}<select className="admin-select" name="type" defaultValue={query.type||''}>
@@ -92,19 +97,19 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         <button className="admin-mini-button" type="submit">{t('filter.apply')}</button>
         {(query.type||query.status||query.classId)&&<Link className="admin-mini-button" href="/admin/center-exams">{t('filter.clear')}</Link>}
       </form>
-      <div className="admin-table-wrap"><table className="admin-table">
+      <div className="admin-table-wrap exam-list-wrap"><table className="admin-table exam-list-table">
         <thead><tr>
           <th>{t('col.exam')}</th><th>{t('col.type')}</th><th>{t('col.class')}</th><th>{t('col.date')}</th>
           <th>{t('col.status')}</th><th>{t('col.results')}</th>{canDelete&&<th>{t('col.delete')}</th>}
         </tr></thead>
         <tbody>{list.exams.map(exam=><tr key={exam.id} data-exam-row={exam.id}>
-          <td><Link className="text-link" href={`/admin/center-exams/${exam.id}`}>{exam.name}</Link></td>
-          <td>{t(EXAM_TYPE_LABEL_KEYS[exam.type as keyof typeof EXAM_TYPE_LABEL_KEYS]||'typeLabels.other')}</td>
-          <td>{exam.classes.join(', ')}</td>
-          <td>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
-          <td data-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as keyof typeof EXAM_STATUS_LABEL_KEYS]||'status.draft')}</td>
-          <td>{formatNumber(exam.results,digits)}</td>
-          {canDelete&&<td><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false}/></td>}
+          <td className="exam-list-primary"><Link className="text-link" href={`/admin/center-exams/${exam.id}`}>{exam.name}</Link></td>
+          <td data-label={t('col.type')}>{t(EXAM_TYPE_LABEL_KEYS[exam.type as keyof typeof EXAM_TYPE_LABEL_KEYS]||'typeLabels.other')}</td>
+          <td data-label={t('col.class')}>{exam.classes.join(', ')}</td>
+          <td data-label={t('col.date')}>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
+          <td data-label={t('col.status')}><span className="exam-list-status" data-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as keyof typeof EXAM_STATUS_LABEL_KEYS]||'status.draft')}</span></td>
+          <td data-label={t('col.results')}>{formatNumber(exam.results,digits)}</td>
+          {canDelete&&<td className="exam-list-delete" data-label={t('col.delete')}><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false}/></td>}
         </tr>)}</tbody>
       </table></div>
       {!list.exams.length&&<div className="ux-empty" role="status">
@@ -113,7 +118,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         <p className="admin-empty">{t('list.empty')}</p>
         <p>{filtered?t('form.emptyFilteredHelp'):t('form.emptyCreateHelp')}</p>
         {filtered?<Link className="admin-mini-button" href="/admin/center-exams">{t('filter.clear')}</Link>
-          :scope.manage&&<Link className="button button-navy" href="/admin/center-exams?new=1"><Plus size={16} aria-hidden="true"/>{t('list.new')}</Link>}
+          :scope.manage&&<Link className="button button-navy" href={newExamHref}><Plus size={16} aria-hidden="true"/>{t('list.new')}</Link>}
       </div>}
       <div className="admin-pagination">
         <span>{t('page')} {formatNumber(list.page,digits)} / {formatNumber(list.pages,digits)}</span>
@@ -123,5 +128,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         </div>
       </div>
     </section>
+    </>}
+    </div>
   </>;
 }

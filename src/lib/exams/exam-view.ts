@@ -12,23 +12,24 @@
  * here by never asking for it — a field nobody queries cannot leak.
  */
 import mongoose from 'mongoose';
-import {CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterStudent} from '../../models/CenterRecords';
+import {CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterGradingScale,CenterStudent} from '../../models/CenterRecords';
 import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
+import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
 export interface ViewClass{id:string;name:string}
 export interface ViewSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface ViewBand{min:number;label:string;point:number}
 export interface ViewStudent{
-  id:string;name:string;studentId:string;roll:string;version:number;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null}[]}>;
+  id:string;name:string;studentId:string;roll:string;version:number;examOnly?:boolean;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
   id:string;studentId:string;name:string;classId:string;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null}[]}>;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
   total:number;fullTotal:number;percentage:number;grade:string;point:number;position:number|null;
 }
 export interface ExamListView{id:string;name:string;type:string;date:string;status:string;classes:string[];results:number}
@@ -41,7 +42,7 @@ interface ExamDoc{
 }
 interface ResultDoc{
   _id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
-  revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null}[]}[];
+  revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];
   total:number;fullTotal:number;percentage:number;grade:string;point?:number;position?:number;
 }
 interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string}
@@ -110,6 +111,8 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
      `compareRoster` for what a roll that is not a number does. */
   const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
+  const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId}[]>();
+  students.push(...guests.map(guest=>({_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
   const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds},
     ...(exam.examShift?{student:{$in:students.map(student=>student._id)}}:{})})
     .select('student classGroup marks total fullTotal percentage grade point position revision')
@@ -119,21 +122,22 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     parts:(subject.parts||[]).map(part=>({name:localName(part.name,locale),marks:part.marks})),
   }));
   const byResult=new Map(results.map(row=>[String(row.student),row]));
+  const guestIds=new Set(guests.map(guest=>String(guest._id)));
   const viewStudents:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
     {roll:String(a.roll||''),name:localName(a.name,locale)},{roll:String(b.roll||''),name:localName(b.name,locale)}),
   ).map(student=>{
     const row=byResult.get(String(student._id));
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
-      roll:String(student.roll||''),version:row?row.revision??0:-1,
-      marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained}))}])),
+      roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
+      marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     };
   });
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
   const viewResults:ViewResult[]=results.map(row=>({
     id:String(row._id),studentId:String(row.student),
     name:names.get(String(row.student))||'',classId:String(row.classGroup||''),
-    marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained}))}])),
+    marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     total:row.total??0,fullTotal:row.fullTotal??0,percentage:row.percentage??0,grade:String(row.grade||''),
     point:row.point??0,position:row.grade==='ABSENT'?null:row.position??null,
   }));
@@ -174,7 +178,7 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
   }else if(filters.classId&&mongoose.isValidObjectId(filters.classId))where.classGroups=filters.classId;
   const perPage=20,safePage=Math.min(Math.max(1,Number.isSafeInteger(page)?page:1),10000);
   const [docs,total]=await Promise.all([
-    CenterExam.find(where).select('name date type status classGroups').sort({date:-1,_id:-1})
+    CenterExam.find(where).select('name date type status classGroups subjects.name').sort({date:-1,_id:-1})
       .skip((safePage-1)*perPage).limit(perPage).lean<ExamDoc[]>(),
     CenterExam.countDocuments(where),
   ]);
@@ -190,7 +194,8 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
     ])).map(row=>[String(row._id),row.count]),
   );
   const exams:ExamListView[]=docs.map(doc=>({
-    id:String(doc._id),name:localName(doc.name,locale),type:doc.type,date:doc.date,status:doc.status,
+    id:String(doc._id),name:modelTestSubjectName(localName(doc.name,locale),doc.type,(doc.subjects||[]).map(subject=>localName(subject.name,locale))),
+    type:doc.type,date:doc.date,status:doc.status,
     classes:doc.classGroups.map(group=>names.get(String(group))||'—').filter(Boolean),
     results:counts.get(String(doc._id))||0,
   }));
@@ -242,6 +247,11 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
      for every exam it is asking about, because `resultMessage` refuses a row with no position, and a prompt
      that says "there is nothing to send" about an exam holding 200 marked rows is the exact lie the count
      exists to prevent. The gated reader never re-ranks: a published row's stored position is the truth. */
+  // Publish repairs older partial-absence rows before ranking. Preview the same effective grade while
+  // still a draft, without mutating stored data or promising a message for an entirely absent student.
+  if(!publishedOnly)for(const row of results){
+    if(row.grade==='ABSENT'&&(row.marks||[]).some(mark=>!mark.absent&&mark.obtained!==null))row.grade='FAIL';
+  }
   const draftPositions=publishedOnly?new Map<string,number>():rankByRow(results);
   return results.flatMap(row=>{
     /* Absence is the grade the engine wrote, exactly as `examDetailView` reads it — the result row itself
@@ -249,7 +259,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
     const absent=row.grade==='ABSENT';
     const values=resultMessage({
       examName,subjects,
-      marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent})),
+      marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,
       position:absent?null:row.position??draftPositions.get(String(row._id))??null,absent,

@@ -39,7 +39,7 @@
 import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {getLocale,getTranslations} from 'next-intl/server';
-import {requireAdmin} from '@/lib/admin/guard';
+import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,shiftsOf} from '@/schemas/center';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {Batch} from '@/models/Academic';
@@ -169,11 +169,11 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
   void previous;
   actionLog(`enter save nameBn="${String(form.get('nameBn')||'')}" id="${String(form.get('id')||'')}"`);
   let admin:{id:string;role:string};
-  try{admin=await requireAdmin()}catch(error){
-    actionLog(`requireAdmin threw: ${String((error as Error)?.stack||error).split('\n').slice(0,3).join(' | ')}`);
+  try{admin=await requireFeaturePermission('classes')}catch(error){
+    actionLog(`requireFeaturePermission threw: ${String((error as Error)?.stack||error).split('\n').slice(0,3).join(' | ')}`);
     return {status:'error'};
   }
-  if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};
+
   const parsed=classGroupSchema.safeParse(Object.fromEntries(form));
   if(!parsed.success){
     const fields=[...new Set(parsed.error.issues.map(issue=>String(issue.path[0]||'')))];
@@ -294,11 +294,11 @@ export async function assignClassBatchesAction(previous:ClassActionState,form:Fo
   void previous;
   actionLog(`enter batches id="${String(form.get('id')||'')}"`);
   let admin:{id:string;role:string};
-  try{admin=await requireAdmin()}catch(error){
-    actionLog(`requireAdmin threw: ${String((error as Error)?.stack||error).split('\n').slice(0,3).join(' | ')}`);
+  try{admin=await requireFeaturePermission('classes')}catch(error){
+    actionLog(`requireFeaturePermission threw: ${String((error as Error)?.stack||error).split('\n').slice(0,3).join(' | ')}`);
     return {status:'error'};
   }
-  if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};
+
   const classId=String(form.get('id')||'');
   if(!mongoose.isValidObjectId(classId))return {status:'invalid',fields:['id']};
   const picked=[...new Set(form.getAll('batchIds').map(value=>String(value)))]

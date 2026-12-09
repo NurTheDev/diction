@@ -1,6 +1,7 @@
 "use client";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Digits } from "@/lib/admin/format";
+import type { PermissionOverrides } from "@/lib/admin/individual-permissions";
 import {
   ChevronDown,
   ExternalLink,
@@ -23,6 +24,7 @@ export function TopHeader({
   logout,
   userId,
   digits,
+  individualPermissions,
 }: {
   name: string;
   role: string;
@@ -30,6 +32,7 @@ export function TopHeader({
   logout: () => Promise<void>;
   userId: string;
   digits: Digits;
+  individualPermissions?: PermissionOverrides;
 }) {
   const t = useTranslations("adminRedesign"),
     locale = useLocale(),
@@ -68,7 +71,7 @@ export function TopHeader({
     for (const [href, k] of group.items) {
       const [p, q] = href.split("?");
       if (
-        permitted(k, role) &&
+        permitted(k, role, individualPermissions) &&
         (path === p || (p !== "/admin" && path.startsWith(p + "/"))) &&
         (!q ||
           q.split("&").every((pair) => {

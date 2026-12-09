@@ -8,7 +8,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { dhakaDay } from "@/lib/admin/today";
 import { classShiftWords } from "@/lib/classes/shift-words";
 import {
@@ -62,13 +62,14 @@ export default async function RoutineDailyPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ classId?: string; shift?: string; date?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('schedule');
   const { locale } = await params,
     query = await searchParams;
   const language: Language = locale === "en" ? "en" : "bn";
   const t = await getTranslations("routine");
+  const taskWords = await getTranslations("workTasks");
   const digits = await dashboardDigits(admin.id);
-  const canWrite = admin.role === "admin" || admin.role === "superadmin";
+  const canWrite = !!await getFeaturePermission('schedule','write');
   const classes = await routineClasses(language);
   const asked = String(query.classId || "");
   const chosen =
@@ -355,6 +356,7 @@ export default async function RoutineDailyPage({
             </span>
           </div>
           <div className="admin-panel-body">
+            {canWrite && sheet.docId && <p className="admin-help" data-routine-task-reference>{taskWords("recordKey")}: <code>{sheet.docId}</code> · {taskWords("recordHints.routine")}</p>}
             {/* The shift inside the body rather than in the head: it is the owner's own word, often written
               in Bangla, and the panel head is read by the two-language sweep on an English address. */}
             <p className="admin-help" data-daily-shift-line>

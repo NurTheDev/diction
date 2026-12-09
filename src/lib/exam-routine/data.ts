@@ -7,7 +7,7 @@ import {portalResultStudents} from '@/lib/exams/student-results';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {assignedShift,shiftsOf,validMonth} from './rules';
 export function currentMonth(){const now=dhakaCalendar(new Date());return `${now.year}-${String(now.month).padStart(2,'0')}`}
-export async function operatorScope(){const user=await getCurrentUser(),scope=await getExamScope();if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))return null;
+export async function operatorScope(){const user=await getCurrentUser(),scope=await getExamScope('examRoutine');if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))return null;
   const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
   return settings?.disabledRoles?.includes(scope.role)?null:scope;
 }

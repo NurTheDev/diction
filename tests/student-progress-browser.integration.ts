@@ -115,6 +115,32 @@ async function run() {
     assert.equal(await adminPage.locator('.progress-row').first().locator('.progress-rating-card').count(),4);
     assert.equal(await adminPage.locator('select[name=homework]').count(),0,
       'the 1–5 homework scale must not appear as an unexplained number-only dropdown');
+
+    // The student record uses the same real session and disposable class as the rest of this suite.
+    // Confirm the redesigned profile keeps its controls and fits both a desk and a phone.
+    await goto(adminPage, `/en/admin/students/${s1._id}`);
+    await adminPage.locator('[data-student-detail]').waitFor();
+    assert.equal(await adminPage.locator('[data-profile-overview] dl > div').count(),4);
+    assert.equal(await adminPage.locator('[data-profile-contact] dl > div').count(),3);
+    assert.equal(await adminPage.locator('[data-profile-more]').count(),0,
+      'empty optional fields do not create a wall of dashes');
+    assert.equal(await adminPage.locator('[data-profile-payment]').count(),1);
+    assert.equal(await adminPage.locator('[data-profile-status] [data-status-badge]').count(),1);
+    for (const width of [360, 768, 1440]) {
+      await adminPage.setViewportSize({width,height:900});
+      const layout=await adminPage.evaluate(()=>{
+        const main=document.querySelector('.student-detail-main')!.getBoundingClientRect();
+        const side=document.querySelector('.student-detail-side')!.getBoundingClientRect();
+        return {scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,
+          stacked:side.top>=main.bottom-1,parallel:side.left>=main.right-1};
+      });
+      assert.ok(layout.scroll<=layout.client+1,`student profile overflows at ${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(width===1440?layout.parallel:layout.stacked,
+        `student profile layout stays readable at ${width}px: ${JSON.stringify(layout)}`);
+    }
+    await adminPage.setViewportSize({width:1280,height:900});
+    await goto(adminPage, route);
+
     const teacherPage = await login(teacher, teacherRoute);
     const studentPage = await login(studentUser, '/en/dashboard/progress');
     const parentPage = await login(parent, '/en/parent/progress');

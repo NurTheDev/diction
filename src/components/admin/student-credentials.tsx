@@ -202,6 +202,7 @@ export function StudentAccountDoor({
   return (
     <section className="admin-panel profile-panel" data-student-account-panel>
       <div className="admin-panel-head">
+        <span className="student-detail-card-icon" aria-hidden="true"><KeyRound size={19} /></span>
         <h2>{t('account.panelTitle')}</h2>
         <span className={`admin-badge ${hasAccount ? 'enabled' : 'pending'}`}>
           {hasAccount ? t('account.statusActive') : t('account.statusMissing')}

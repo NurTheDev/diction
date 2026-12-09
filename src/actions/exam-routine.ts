@@ -14,8 +14,8 @@ const get=(f:FormData,k:string)=>String(f.get(k)||'').trim();
 const yearMonth=(d:string)=>d.slice(0,7);
 const errors=new Set(['INVALID_ENTRY','INVALID_SCOPE','STALE','RESULTS_LOCKED','DUPLICATE','UNAVAILABLE','FAILED']);
 async function actor(){
-  const user=await getCurrentUser(),scope=await getExamScope();
-  if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))throw Error('INVALID_SCOPE');
+  const user=await getCurrentUser(),scope=await getExamScope('examRoutine');
+  if(!user||user.mustChangePassword||!scope||!scope.write||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))throw Error('INVALID_SCOPE');
   // A disabled role cannot write even when the session is still valid.
   const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
   if(settings?.disabledRoles?.includes(scope.role))throw Error('INVALID_SCOPE');

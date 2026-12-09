@@ -8,9 +8,9 @@
  *
  * The rules, all of them from the brief:
  *
- *   • **Absence is not a zero.** A student marked absent is counted in the class as absent, is left out
- *     of every average, and gets no position. Folding them into a zero would drag an average down for a
- *     student who was never in the room.
+ *   • **Absence is not a zero.** A student absent for the entire exam is counted as absent, excluded from averages and
+ *     unranked. A student who sat one subject but missed another retains the scored marks, fails the
+ *     incomplete sitting, and receives a rank; the missed subject itself is never counted as zero.
  *   • **A subject below its own pass mark fails the result**, whatever the total says: the grade of a
  *     result with a failed subject is FAIL, and the scale is not consulted.
  *   • **Position is by total, ties share it, and the next position skips.** Three students on 120 are

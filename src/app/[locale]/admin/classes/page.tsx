@@ -1,6 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {requireAdminPage} from '@/lib/admin/guard';
+import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
+import {canChangeArchivedKind} from '@/lib/admin/individual-permissions';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classBoard} from '@/lib/classes/class-view';
@@ -23,7 +24,7 @@ export const dynamic='force-dynamic';
  * screens that write one are the same ones that may — and the menu offers this door to nobody else.
  */
 export default async function Classes({params}:{params:Promise<{locale:string}>}){
-  const admin=await requireAdminPage();
+  const admin=await requireFeaturePage('classes');
   const {locale}=await params;
   const t=await getTranslations('classAdmin');
   const [digits,read]=await Promise.all([dashboardDigits(admin.id),
@@ -32,7 +33,7 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
        only one of them is a fact about the centre. */
     classBoard(locale).then(board=>({board,failure:''})).catch(error=>
       ({board:null,failure:String((error as Error)?.message||error)}))]);
-  const board=read.board,canEdit=admin.role==='admin'||admin.role==='superadmin';
+  const board=read.board,canEdit=!!await getFeaturePermission('classes','write');
   return <>
     <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/classes"/>
     <div className="admin-heading">
@@ -48,6 +49,10 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
     </p>}
     <ClassManagement cards={board?.cards||[]} batchOptions={board?.batchOptions||[]}
       teacherOptions={board?.teacherOptions||[]}
-      year={dhakaCalendar(new Date()).year} digits={digits} canEdit={canEdit}/>
+      year={dhakaCalendar(new Date()).year} digits={digits} canEdit={canEdit}
+      canOpenHub={!!await getFeaturePermission('students','read')&&!!await getFeaturePermission('payments','read')}
+      canOpenRoutine={!!await getFeaturePermission('schedule','read')}
+      canDelete={admin.role==='admin'||admin.role==='superadmin'}
+      canArchive={['admin','superadmin','staff'].includes(admin.role)&&canChangeArchivedKind(admin.role,admin.featurePermissions,'classGroup')}/>
   </>;
 }

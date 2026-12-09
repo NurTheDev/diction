@@ -1,6 +1,6 @@
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {requireArchiverPage} from '@/lib/admin/guard';
+import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {dayHeaders,type Language} from '@/components/admin/list-dates';
@@ -37,12 +37,12 @@ export const dynamic='force-dynamic';
  */
 export default async function RoutineMasterPage({params,searchParams}:{
   params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string}>;}){
-  const admin=await requireArchiverPage();
+  const admin=await requireFeaturePage('schedule');
   const {locale}=await params,query=await searchParams;
   const language:Language=locale==='en'?'en':'bn';
   const t=await getTranslations('routine');
   const digits=await dashboardDigits(admin.id);
-  const canWrite=admin.role==='admin'||admin.role==='superadmin';
+  const canWrite=!!await getFeaturePermission('schedule','write');
   const classes=await routineClasses(language);
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;

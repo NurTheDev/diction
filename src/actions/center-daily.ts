@@ -1,5 +1,5 @@
 "use server";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireFeaturePermission } from "@/lib/admin/guard";
 import { calculateStudentDues, monthKey } from "@/lib/center/dues";
 import { acquireCenterLocks } from "@/lib/center/import-locks";
 import {
@@ -48,7 +48,7 @@ type Payment = {
   voidReason?: string;
 };
 export async function loadCashStudent(id: string, year: number) {
-  await requireAdmin();
+  await requireFeaturePermission('payments','read');
   if (
     !mongoose.isValidObjectId(id) ||
     !Number.isInteger(year) ||
@@ -166,7 +166,7 @@ export async function loadCashStudent(id: string, year: number) {
   };
 }
 export async function todayCenterCash() {
-  await requireAdmin();
+  await requireFeaturePermission('payments','read');
   const t = dhakaCalendar(new Date()),
     today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
   const batches = await CenterCashBatch.find({ paidOn: today, status: "valid" })
@@ -227,7 +227,7 @@ export async function todayCenterCash() {
   };
 }
 export async function setCenterDueDay(raw: string) {
-  const actor = await requireAdmin(),
+  const actor = await requireFeaturePermission('payments'),
     digits = raw
       .trim()
       .replace(/[\u09e6-\u09ef]/g, (c) => String(c.charCodeAt(0) - 0x09e6));
