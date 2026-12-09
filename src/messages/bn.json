@@ -5064,8 +5064,11 @@
       "smsOff": "ফলাফলের এসএমএস বন্ধ",
       "disableSms": "এসএমএস বন্ধ করুন",
       "enableSms": "এসএমএস চালু করুন",
-      "totalCollected": "মোট জমা",
-      "totalDue": "মোট বকেয়া"
+      "totalCollected": "এখানে দেখানো মোট জমা",
+      "totalDue": "এখানে দেখানো মোট বকেয়া",
+      "find": "নাম বা ফোন",
+      "search": "খুঁজুন",
+      "pageCount": "পৃষ্ঠা {page} / {pages}"
     },
     "individual": {
       "heading": "একজনের ফলাফলের এসএমএস",

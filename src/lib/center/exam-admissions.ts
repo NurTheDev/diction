@@ -13,16 +13,24 @@ export interface ExamAdmissionRow{
 export const currentExamMonth=(now=new Date())=>{const {year,month}=dhakaCalendar(now);return `${year}-${String(month).padStart(2,'0')}`};
 
 /** Admin-only call sites. Never import this reader into the shared teacher exam view. */
-export async function examAdmissionRows(ids?:string[]):Promise<ExamAdmissionRow[]>{
-  const filter=ids?{_id:{$in:ids.filter(id=>mongoose.isValidObjectId(id))}}:{};
-  const admissions=await CenterExamAdmission.find(filter).sort({createdAt:-1}).limit(500).lean<(ExamOnlyAdmission&{
-    _id:mongoose.Types.ObjectId;name:string;guardianPhone:string;smsOptOut?:boolean;status:'active'|'closed';startMonth:string;endMonth?:string
-  })[]>();
+export function examAdmissionFilter(ids?:string[],search=''){
+  if(ids)return {_id:{$in:ids.filter(id=>mongoose.isValidObjectId(id))}};
+  const escaped=search.trim().slice(0,80).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return escaped?{$or:[{name:{$regex:escaped,$options:'i'}},{guardianPhone:{$regex:escaped}}]}:{};
+}
+export async function examAdmissionCount(search=''):Promise<number>{return CenterExamAdmission.countDocuments(examAdmissionFilter(undefined,search))}
+export async function examAdmissionRows(ids?:string[],page=1,search=''):Promise<ExamAdmissionRow[]>{
+  const filter=examAdmissionFilter(ids,search);
+  const safePage=Number.isSafeInteger(page)&&page>0?Math.min(page,10000):1;
+  const admissions=await CenterExamAdmission.find(filter).sort({createdAt:-1})
+    .skip(ids?0:(safePage-1)*30).limit(ids?500:30).lean<(ExamOnlyAdmission&{
+      _id:mongoose.Types.ObjectId;name:string;guardianPhone:string;smsOptOut?:boolean;status:'active'|'closed';startMonth:string;endMonth?:string
+    })[]>();
   const payments=await CenterExamFeePayment.find({admission:{$in:admissions.map(a=>a._id)}})
-    .select('_id admission month amount paidOn receiptNo status').sort({createdAt:-1}).limit(5000).lean<{
+    .select('_id admission month amount paidOn receiptNo status').sort({createdAt:-1}).limit(10001).lean<{
       _id:mongoose.Types.ObjectId;admission:mongoose.Types.ObjectId;month:string;amount:number;paidOn:string;receiptNo:string;status:'valid'|'void'
     }[]>();
-  if(payments.length>=5000)throw Error('TOO_MANY_EXAM_PAYMENTS');
+  if(payments.length>10000)throw Error('TOO_MANY_EXAM_PAYMENTS');
   const current=currentExamMonth();
   return admissions.map(row=>{
     const own=payments.filter(payment=>String(payment.admission)===String(row._id));

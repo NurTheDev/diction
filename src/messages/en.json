@@ -5064,8 +5064,11 @@
       "smsOff": "Result SMS opted out",
       "disableSms": "Opt out of SMS",
       "enableSms": "Allow SMS",
-      "totalCollected": "Total collected",
-      "totalDue": "Total outstanding"
+      "totalCollected": "Collected for shown students",
+      "totalDue": "Outstanding for shown students",
+      "find": "Name or phone",
+      "search": "Search",
+      "pageCount": "Page {page} / {pages}"
     },
     "individual": {
       "heading": "Send one result SMS",
