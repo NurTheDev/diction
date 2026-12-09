@@ -45,7 +45,7 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdir,writeFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,9 +53,10 @@ import {chromium} from 'playwright';
 import type {Page,BrowserContext} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
+import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
+import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
 
 const t=bn.exams;
 const en_t=en.exams;
@@ -605,6 +606,61 @@ async function run(){
       'and the row names who takes the class, so the owner reads the assignment without opening anything');
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
+    // ── Result-SMS repair: a guest without admission, an MCQ score and an absent CQ ──────────
+    const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[classA._id],
+      subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33,
+        parts:[{name:{bn:'MCQ'},marks:30},{name:{bn:'CQ'},marks:70}]}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    const repairId=String(repairExam._id);
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const guestForm=ownerPage.locator('[data-exam-guest-form]');
+    await guestForm.locator('summary').click();
+    await guestForm.locator('[name=name]').fill('নমুনা বাইরের পরীক্ষার্থী');
+    await guestForm.locator('[name=phone]').fill('01712345678');
+    await guestForm.locator('[name=consent]').check();
+    await guestForm.locator('button').click();
+    await until('exam-only guest stored',async()=>await CenterExamParticipant.countDocuments({exam:repairId})===1,90000);
+    const guest=await CenterExamParticipant.findOne({exam:repairId}).lean();
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা বাইরের পরীক্ষার্থী'}),0,'an exam guest never becomes an admitted/billed student');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const guestRow=ownerPage.locator(`[data-row="${String(guest._id)}"]`);
+    await guestRow.waitFor({timeout:60000});
+    await guestRow.locator('[data-part="0"]').fill('18');
+    await guestRow.locator('[data-part="1"]').fill('A');
+    await until('MCQ and absent CQ saved',async()=>{
+      const row=await CenterExamResult.findOne({exam:repairId,student:guest._id}).lean();
+      return row?.total===18&&row.grade==='FAIL'&&row.marks[0].parts[1].absent===true;
+    },90000);
+    assert.equal((await guestRow.locator('[data-cell-grade]').innerText()).trim(),t.grades.fail,'live grid also shows FAIL, not whole-exam absence');
+    await ownerPage.locator('[data-publish-open]').click();
+    await ownerPage.locator('[data-publish-dialog] [data-publish-confirm]').check();
+    await ownerPage.locator('[data-publish-dialog] [data-publish-submit]').click();
+    await ownerPage.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
+    const guestResult=await CenterExamResult.findOne({exam:repairId,student:guest._id}).lean();
+    assert.ok(guestResult.position>0,'the guest with scored MCQ has a published rank');
+    const one=ownerPage.locator('[data-exam-individual-send]');
+    await one.waitFor({timeout:60000});
+    await one.locator('[name=student]').selectOption(String(guest._id));
+    await one.locator('[name=body]').fill('নমুনা ফল: {student_name} — {marks} — {total} — {rank}');
+    await one.locator('[data-individual-preview]').click();
+    await one.locator('[data-individual-message]').waitFor({timeout:60000});
+    assert.ok((await one.locator('[data-individual-message]').innerText()).includes('CQ A'),'the editable preview names the absent CQ and MCQ score');
+    await one.locator('[name=body]').fill('নতুন ফল: {student_name} — {marks} — {total} — {rank}');
+    assert.equal(await one.locator('[data-individual-send]').count(),0,'editing makes an earlier preview stale');
+    await one.locator('[data-individual-preview]').click();
+    await one.locator('[data-individual-send]').waitFor({timeout:60000});
+    await one.locator('input[type=checkbox]').last().check();
+    await one.locator('[data-individual-send]').click();
+    await until('individual SMS logged',async()=>await CenterSmsLog.countDocuments({examParticipant:guest._id,templateKey:'exam_result',status:{$in:['sent','queued']}})===1,90000);
+    assert.equal(await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'}),0,'one-student send never resends the class');
+    await ownerPage.goto(`${origin}/bn/admin/sms?template=exam_result`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok((await ownerPage.locator('.smx-table').innerText()).includes('নমুনা বাইরের পরীক্ষার্থী'),'SMS history names the exam-only participant');
+    await shot(ownerPage,'exam-result-retry-sms-bn-1440');
+    await ownerPage.setViewportSize({width:360,height:900});
+    await noOverflow(ownerPage,'the result SMS history');
+    await shot(ownerPage,'exam-result-retry-sms-bn-360');
+    await ownerPage.setViewportSize({width:1440,height:900});
+
     /* An English proof reads English all the way down, digits included: the digits are the operator's own
        per-account cookie, not a property of the address they typed, so the English sweep sets it the same way
        the language sweep does. */

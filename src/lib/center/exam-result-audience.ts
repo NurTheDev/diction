@@ -15,6 +15,7 @@ import mongoose from 'mongoose';
 import {CenterExam,CenterSettings} from '@/models/CenterRecords';
 import {resultMessagesForExam,resultMessagesIgnoringStatus} from '@/lib/exams/exam-view';
 import {resolveSmsSource} from './sms-source';
+import {examGuestSmsCandidates} from './exam-guests';
 import {resolveRecipients} from './sms-recipients';
 import {smsTemplateBody} from './sms-send';
 import {createSmsProvider} from './sms-provider';
@@ -62,9 +63,10 @@ export async function resultSmsAudience(examId:string,now=new Date(),published=f
   let sample:ResultSmsAudience['sample']=null;
   for(const classGroup of classGroups){
     const resolved=await resolveSmsSource({source:'class',classGroup:String(classGroup)},now);
-    if(!resolved.candidates.length)continue;
+    const guests=await examGuestSmsCandidates(examId,String(classGroup));
+    if(!resolved.candidates.length&&!guests.length)continue;
     const valuesBy=new Map(rows.filter(row=>row.classId===String(classGroup)).map(row=>[row.studentId,row.values]));
-    const candidates=resolved.candidates.map(candidate=>{
+    const candidates=[...resolved.candidates,...guests].map(candidate=>{
       const values=valuesBy.get(candidate.id);
       return values?{...candidate,values:{...candidate.values,...values}}:candidate;
     });

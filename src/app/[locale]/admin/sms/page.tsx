@@ -37,6 +37,8 @@ import {
 } from "@/lib/center/sms-templates";
 import {
   CenterClassGroup,
+  CenterExam,
+  CenterExamResult,
   CenterSmsBatch,
   CenterSmsLog,
 } from "@/models/CenterRecords";
@@ -60,6 +62,7 @@ type BatchRow = {
   quiet: boolean;
   scheduledFor?: Date;
   createdAt: Date;
+  exam?: mongoose.Types.ObjectId;
 };
 type LogRow = {
   _id: mongoose.Types.ObjectId;
@@ -75,7 +78,8 @@ type LogRow = {
   templateKey?: string;
   sentAt?: Date;
   createdAt: Date;
-  student?: { name: { bn: string; en?: string }; studentId: string };
+  examParticipant?: { _id:mongoose.Types.ObjectId; name:string };
+  student?: { _id:mongoose.Types.ObjectId; name: { bn: string; en?: string }; studentId: string };
 };
 
 const STATUSES = ["sent", "failed", "skipped", "queued"] as const;
@@ -185,6 +189,7 @@ export default async function SmsPage({
       .sort({ createdAt: -1 })
       .limit(100)
       .populate("student", "name studentId")
+      .populate("examParticipant", "name")
       .lean<LogRow[]>(),
     CenterSmsBatch.find({})
       .sort({ createdAt: -1 })
@@ -192,6 +197,21 @@ export default async function SmsPage({
       .lean<BatchRow[]>(),
   ]);
 
+  // A blocked result row needs a route back to its own published result, not another class-wide send.
+  // Old batches did not record the exam: offer only exams actually holding this student's result.
+  const batchIds=[...new Set(logs.map(log=>String(log.batch||'')).filter(id=>mongoose.isValidObjectId(id)))];
+  const logBatches=await CenterSmsBatch.find({_id:{$in:batchIds}}).select('_id exam').lean<{_id:mongoose.Types.ObjectId;exam?:mongoose.Types.ObjectId}[]>();
+  const examByBatch=new Map(logBatches.filter(row=>row.exam).map(row=>[String(row._id),String(row.exam)]));
+  const oldStudents=logs.filter(log=>log.templateKey==='exam_result'&&log.student&& !examByBatch.has(String(log.batch))).map(log=>log.student!._id);
+  const oldResults=oldStudents.length?await CenterExamResult.find({student:{$in:oldStudents}}).select('student exam').limit(500).lean<{student:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId}[]>():[];
+  const possibleIds=[...new Set([...examByBatch.values(),...oldResults.map(row=>String(row.exam))])];
+  const publishedExams=await CenterExam.find({_id:{$in:possibleIds},status:'published'}).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+  const publishedIds=new Set(publishedExams.map(row=>String(row._id)));
+  const resultExamOptions=(log:LogRow):string[]=>{
+    const direct=examByBatch.get(String(log.batch));
+    if(direct)return publishedIds.has(direct)?[direct]:[];
+    return [...new Set(oldResults.filter(row=>String(row.student)===String(log.student?._id)&&publishedIds.has(String(row.exam))).map(row=>String(row.exam)))];
+  };
   const ts = await getTranslations("sms");
   /* A stored enum value is data, but the operator reads a word: every status and every template name
      goes through the catalog, and a value this build does not know is shown as itself rather than as a
@@ -431,7 +451,7 @@ export default async function SmsPage({
                           <td data-label={ts("page.student")}>
                             {log.student
                               ? `${log.student.name.bn} · ${log.student.studentId}`
-                              : "—"}
+                              : log.examParticipant?.name||"—"}
                           </td>
                           <td data-label={ts("page.number")}>
                             {formatDigits(log.phone, digits)}
@@ -447,6 +467,12 @@ export default async function SmsPage({
                               {log.providerMessage && (
                                 <small>{log.providerMessage}</small>
                               )}
+                              {log.templateKey==='exam_result'&&['skipped','failed'].includes(log.status)&&<div className="smx-retry" data-result-retry={String(log._id)}>
+                                {resultExamOptions(log).map(examId=><Link key={examId} className="admin-mini-button" href={`/admin/center-exams/${examId}?student=${log.examParticipant?._id||log.student?._id||''}`}>
+                                  {ts('page.retryResult')}
+                                </Link>)}
+                                {!resultExamOptions(log).length&&<Link className="text-link" href="/admin/center-exams">{ts('page.findResult')}</Link>}
+                              </div>}
                               {log.reason && (
                                 <small>
                                   {ts("page.reason")}: {reasonLabel(log.reason)}

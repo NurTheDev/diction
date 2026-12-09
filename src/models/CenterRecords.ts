@@ -412,6 +412,17 @@ examSchema.index(
   { unique: true, partialFilterExpression: { requestId: { $type: "string" } } },
 );
 addRecycleFields(examSchema);
+// Exam-only guests are NOT CenterStudents: no admission, class membership or fee ledger is created.
+const examParticipantSchema = new Schema({
+  exam: ref("CenterExam"), classGroup: ref("CenterClassGroup"),
+  name: {type:String,required:true,trim:true,maxlength:200},
+  guardianPhone: {type:String,required:true,match:/^01[3-9]\d{8}$/},
+  smsOptOut: {type:Boolean,default:false},
+  roll: {type:String,trim:true,maxlength:40,default:""},
+}, {timestamps:true});
+examParticipantSchema.index({exam:1,classGroup:1});
+examParticipantSchema.index({exam:1,classGroup:1,name:1,guardianPhone:1},{unique:true});
+
 const resultSchema = new Schema(
   {
     revision: {
@@ -435,6 +446,7 @@ const resultSchema = new Schema(
             {
               name: { type: String, required: true, maxlength: 200 },
               obtained: { type: Number, default: null },
+              absent: { type: Boolean, default: false },
             },
           ],
           default: [],
@@ -495,6 +507,7 @@ const smsBatchSchema = new Schema(
       ],
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    exam: { type: Schema.Types.ObjectId, ref: "CenterExam" },
     topic: { type: String, trim: true, maxlength: 120, default: "" },
     trigger: {
       type: String,
@@ -539,6 +552,7 @@ const smsLogSchema = new Schema(
     batch: { type: Schema.Types.ObjectId, ref: "CenterSmsBatch" },
     student: { type: Schema.Types.ObjectId, ref: "CenterStudent" },
     lead: { type: Schema.Types.ObjectId, ref: "Lead" },
+    examParticipant: { type: Schema.Types.ObjectId, ref: "CenterExamParticipant" },
     phone: { type: String, required: true },
     message: { type: String, required: true, maxlength: 2000 },
     segments: { type: Number, required: true, min: 1 },
@@ -832,6 +846,7 @@ export const CenterPayment =
 export const CenterFeeWaiver =
   models.CenterFeeWaiver || model("CenterFeeWaiver", waiverSchema);
 export const CenterExam = models.CenterExam || model("CenterExam", examSchema);
+export const CenterExamParticipant = models.CenterExamParticipant || model("CenterExamParticipant", examParticipantSchema);
 export const CenterExamResult =
   models.CenterExamResult || model("CenterExamResult", resultSchema);
 export const CenterGradingScale =

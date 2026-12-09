@@ -12,7 +12,7 @@
  * here by never asking for it — a field nobody queries cannot leak.
  */
 import mongoose from 'mongoose';
-import {CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterStudent} from '../../models/CenterRecords';
+import {CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterGradingScale,CenterStudent} from '../../models/CenterRecords';
 import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
@@ -25,11 +25,11 @@ export interface ViewSubject{id:string;name:string;full:number;pass:number;parts
 export interface ViewBand{min:number;label:string;point:number}
 export interface ViewStudent{
   id:string;name:string;studentId:string;roll:string;version:number;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null}[]}>;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
   id:string;studentId:string;name:string;classId:string;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null}[]}>;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
   total:number;fullTotal:number;percentage:number;grade:string;point:number;position:number|null;
 }
 export interface ExamListView{id:string;name:string;type:string;date:string;status:string;classes:string[];results:number}
@@ -42,7 +42,7 @@ interface ExamDoc{
 }
 interface ResultDoc{
   _id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
-  revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null}[]}[];
+  revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];
   total:number;fullTotal:number;percentage:number;grade:string;point?:number;position?:number;
 }
 interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string}
@@ -111,6 +111,8 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
      `compareRoster` for what a roll that is not a number does. */
   const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
+  const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId}[]>();
+  students.push(...guests.map(guest=>({_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
   const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds},
     ...(exam.examShift?{student:{$in:students.map(student=>student._id)}}:{})})
     .select('student classGroup marks total fullTotal percentage grade point position revision')
@@ -127,14 +129,14 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
       roll:String(student.roll||''),version:row?row.revision??0:-1,
-      marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained}))}])),
+      marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     };
   });
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
   const viewResults:ViewResult[]=results.map(row=>({
     id:String(row._id),studentId:String(row.student),
     name:names.get(String(row.student))||'',classId:String(row.classGroup||''),
-    marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained}))}])),
+    marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     total:row.total??0,fullTotal:row.fullTotal??0,percentage:row.percentage??0,grade:String(row.grade||''),
     point:row.point??0,position:row.grade==='ABSENT'?null:row.position??null,
   }));
@@ -251,7 +253,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
     const absent=row.grade==='ABSENT';
     const values=resultMessage({
       examName,subjects,
-      marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent})),
+      marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,
       position:absent?null:row.position??draftPositions.get(String(row._id))??null,absent,

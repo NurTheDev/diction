@@ -53,8 +53,11 @@ const partial=resultMessage({
   marks:[{subject:'bn',obtained:80,absent:false},{subject:'math',obtained:null,absent:true}],
   total:80,fullTotal:150,position:2,
 });
-assert.equal(partial!.marks,'বাংলা ৮০, গণিত —','one absent subject still leaves a message worth sending');
+assert.equal(partial!.marks,'বাংলা ৮০, গণিত A','one absent subject still leaves a message worth sending');
 assert.equal(partial!.total,'৮০/১৫০','and the total is the one the engine stored, not a recomputed guess');
+
+const component=resultMessage({examName:exam,subjects:[{id:'bn',name:'বাংলা'}],marks:[{subject:'bn',obtained:18,absent:false,parts:[{name:'MCQ',obtained:18},{name:'CQ',obtained:null,absent:true}]}],total:18,fullTotal:100,position:3});
+assert.equal(component!.marks,'বাংলা ১৮ (MCQ ১৮, CQ A)','an absent component is visible without erasing the scored component');
 
 // ── 4. What gets no message at all ──────────────────────────────────────────────────────────────────
 const absentMarks=[{subject:'bn',obtained:null,absent:true},{subject:'math',obtained:null,absent:true}];

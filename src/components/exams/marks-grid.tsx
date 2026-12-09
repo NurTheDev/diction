@@ -46,7 +46,7 @@ export interface GridStudent{
       a teacher marking from a paper roll reads down a column of numbers, not a column of names. */
   roll:string;
   version:number;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null}[]}>;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 /** One typed component score, as text: blank is untouched, digits are a mark. Keyed student::subject, then slot. */
 type PartCells=Record<string,Record<string,Record<number,string>>>;
@@ -70,7 +70,7 @@ const initialCells=(students:GridStudent[],subjects:GridSubject[]):Cells=>
 const initialPartCells=(students:GridStudent[],subjects:GridSubject[]):PartCells=>
   Object.fromEntries(students.map(student=>[student.id,Object.fromEntries(subjects.filter(subject=>subject.parts.length)
     .map(subject=>[cellKey(student.id,subject.id),Object.fromEntries((student.marks[subject.id]?.parts||[])
-      .map((part,slot)=>[slot,part.obtained===null||part.obtained===undefined?'':String(part.obtained)]))]))]));
+      .map((part,slot)=>[slot,part.absent?'A':part.obtained===null||part.obtained===undefined?'':String(part.obtained)]))]))]));
 const columnsOf=(subjects:GridSubject[]):GridColumn[]=>
   subjects.flatMap((subject):GridColumn[]=>subject.parts.length?subject.parts.map((_,part)=>({subject:subject.id,part})):[{subject:subject.id,part:null}]);
 /** Whatever keyboard typed it: Bangla digits count as digits, so a total can add up either way. */
@@ -91,7 +91,7 @@ export interface GridLive{
  * A row with an unreadable or empty cell scores nothing and is not in the summary — a half-typed row is
  * not a result, and showing a total for one would be a number the teacher did not enter.
  */
-export function liveGrid(students:GridStudent[],subjects:GridSubject[],bands:{min:number;label:string;point:number}[],cells:Cells):GridLive{
+export function liveGrid(students:GridStudent[],subjects:GridSubject[],bands:{min:number;label:string;point:number}[],cells:Cells,partCells:PartCells={}):GridLive{
   const examSubjects:ExamSubject[]=subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass}));
   const rows:GridLive['rows']=[];
   const summaryRows:SummaryRow[]=[];
@@ -109,6 +109,9 @@ export function liveGrid(students:GridStudent[],subjects:GridSubject[],bands:{mi
     });
     try{
       const calculated=calculateResult(examSubjects,bands,marks);
+      if(!calculated.absent&&subjects.some(subject=>subject.parts.some((_,slot)=>isAbsentToken(partText(partCells,student.id,subject.id,slot))))){
+        calculated.grade='FAIL';calculated.failed=true;calculated.point=0;
+      }
       rows.push({
         studentId:student.id,name:student.name,total:calculated.total,percentage:calculated.percentage,
         grade:calculated.grade,point:calculated.point,position:null,absent:calculated.absent,
@@ -175,7 +178,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   // without depending on state that a refresh would otherwise overwrite.
   const dirtyRef=useRef<Record<string,boolean>>({});
   const editable=canWrite&&!published;
-  const live=useMemo(()=>liveGrid(students,subjects,bands,cells),[students,subjects,bands,cells]);
+  const live=useMemo(()=>liveGrid(students,subjects,bands,cells,partCells),[students,subjects,bands,cells,partCells]);
   const dirtyIds=useMemo(()=>Object.keys(dirty).filter(id=>dirty[id]),[dirty]);
 
   // Stored values arriving as new props (a publish, an import, another teacher's save) are taken as the
@@ -232,8 +235,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const part=subject.parts[slot];
     const text=value.trim(),key=cellKey(studentId,subjectId),cellErrorKey=`${key}::${slot}`;
     const asNumber=digitsOf(text);
-    const bad=text!==''&&!Number.isFinite(asNumber);
-    const tooHigh=!bad&&text!==''&&asNumber>part.marks;
+    const bad=text!==''&&!isAbsentToken(text)&&!Number.isFinite(asNumber);
+    const tooHigh=!bad&&text!==''&&!isAbsentToken(text)&&asNumber>part.marks;
     const nextPartCells:PartCells={...partCells,[studentId]:{...(partCells[studentId]||{}),[key]:{...(partCells[studentId]?.[key]||{}),[slot]:text}}};
     setPartCells(nextPartCells);
     setErrors(current=>{
@@ -247,8 +250,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const slots=subject.parts.map((_,index)=>index===slot?text:partText(nextPartCells,studentId,subjectId,index));
     const absent=isAbsentToken((cells[studentId]||{})[subjectId]||'');
     const every=slots.every(entry=>entry.trim()!=='');
-    const sum=slots.reduce((total,entry)=>total+digitsOf(entry),0);
-    const nextCell=slots.every(entry=>entry.trim()==='')?(absent?'A':''):every?String(sum):(absent?'A':'');
+    const sum=slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0);
+    const nextCell=slots.every(entry=>entry.trim()==='')?(absent?'A':''):every?(slots.every(isAbsentToken)?'A':String(sum)):(absent?'A':'');
     setCells(current=>({...current,[studentId]:{...(current[studentId]||{}),[subjectId]:nextCell}}));
     if(every){
       setDirty(current=>({...current,[studentId]:true}));
@@ -288,7 +291,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
            was built. Blank stays blank: an unscored component is not a zero. */
         const parts=subject.parts.length?subject.parts.map((part,slot)=>{
           const raw=partText(partCells,studentId,subject.id,slot).trim(),asNumber=digitsOf(raw);
-          return {name:part.name,obtained:raw!==''&&Number.isFinite(asNumber)?Math.round(asNumber):null};
+          return {name:part.name,obtained:raw!==''&&!isAbsentToken(raw)&&Number.isFinite(asNumber)?Math.round(asNumber):null,absent:isAbsentToken(raw)};
         }):undefined;
         return {subject:subject.id,obtained:read.obtained,absent:read.absent,...(parts?{parts}:{})};
       });
@@ -386,7 +389,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
           const row={...(nextPartCells[student.id]||{}),[key]:{...(nextPartCells[student.id]?.[key]||{}),[column.part]:value}};
           nextPartCells[student.id]=row;
           const asNumber=digitsOf(value);
-          if(!Number.isFinite(asNumber)||asNumber>part.marks){
+          if(!isAbsentToken(value)&&(!Number.isFinite(asNumber)||asNumber>part.marks)){
             refused+=1;
             nextErrors[errorKey]={messageKey:'grid.errors.partTooHigh',params:{max:part.marks,part:part.name,student:student.name}};
             return;
@@ -394,7 +397,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
           filled+=1;nextDirty[student.id]=true;delete nextErrors[errorKey];
           const slots=subject.parts.map((_,slot)=>slot===column.part?value:(row[key]?.[slot]??''));
           if(slots.every(entry=>entry.trim()!=='')){
-            nextCells[student.id]={...(nextCells[student.id]||{}),[subject.id]:String(slots.reduce((total,entry)=>total+digitsOf(entry),0))};
+            nextCells[student.id]={...(nextCells[student.id]||{}),[subject.id]:slots.every(isAbsentToken)?'A':String(slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0))};
           }
           return;
         }
@@ -423,7 +426,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       // Coming back from absent, a subject with components re-adds itself from what was already typed.
       if(!subject.parts.length)return [subject.id,''];
       const slots=subject.parts.map((_,slot)=>partText(partCells,studentId,subject.id,slot).trim());
-      return [subject.id,slots.every(entry=>entry!=='')?String(slots.reduce((total,entry)=>total+digitsOf(entry),0)):''];
+      return [subject.id,slots.every(entry=>entry!=='')?slots.every(isAbsentToken)?'A':String(slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0)):''];
     }));
     void values;
     setCells(current=>({...current,[studentId]:next}));

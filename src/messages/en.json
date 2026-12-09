@@ -4110,7 +4110,9 @@
       "skippedUnit": "skipped",
       "costColumnNote": "Every cost figure on this page is stored per row: segments × the unit cost in Settings at the time it was sent. Changing the unit cost never rewrites them — an old row keeps the old price.",
       "batchFilter": "Showing the {count} messages of one send.",
-      "batchFilterClear": "Show every message"
+      "batchFilterClear": "Show every message",
+      "retryResult": "Preview and retry result",
+      "findResult": "Find published result"
     },
     "panel": {
       "createTemplate": "Create a named template",
@@ -4999,6 +5001,65 @@
       },
       "footStudents": "{count} students",
       "footNote": "Taken from the published results"
+    },
+    "guest": {
+      "heading": "Add an exam-only participant",
+      "help": "This is not an admission. No fees, dues or student account will be created. Add to a draft exam, then enter marks.",
+      "class": "Exam class",
+      "name": "Name",
+      "phone": "Guardian mobile",
+      "roll": "Roll (optional)",
+      "consent": "I have permission to send result SMS to this guardian",
+      "add": "Add participant",
+      "added": "Participant added. You can now enter marks.",
+      "errors": {
+        "unauthorized": "Permission denied",
+        "invalid": "Check name, phone and consent",
+        "unavailable": "Only your draft exams can accept participants",
+        "duplicate": "This participant already exists",
+        "limit": "Participant limit reached"
+      }
+    },
+    "individual": {
+      "heading": "Send one result SMS",
+      "help": "Choose one published result. Edit the wording and reopen the preview as often as needed. Check the message before sending; failed or skipped messages can be sent again here.",
+      "student": "Participant",
+      "body": "Message draft (template variables supported)",
+      "preview": "Preview / refresh preview",
+      "previewHeading": "Message for this participant",
+      "cost": "Estimated cost: {cost}",
+      "resend": "Resend even if a result was already sent or queued",
+      "confirm": "I checked the preview and agree to send",
+      "send": "Send to this participant only",
+      "sent": "Delivery status: {status}.",
+      "errors": {
+        "unauthorized": "Exam and SMS permissions are required",
+        "invalid": "Check the message and participant",
+        "unavailable": "Published result unavailable",
+        "missingResult": "No complete published result for this participant",
+        "template": "Result template is not active",
+        "noRecipient": "No eligible phone number",
+        "missing_phone": "Guardian phone missing",
+        "invalid_phone": "Invalid phone number",
+        "opted_out": "SMS opt-out is enabled",
+        "removed": "Student removed",
+        "missing_value": "Required result value missing",
+        "previewFirst": "Preview first",
+        "previewChanged": "Message changed; refresh the preview",
+        "alreadySent": "Already sent; explicitly confirm resend",
+        "provider": "SMS provider is unavailable",
+        "balance": "Insufficient balance",
+        "EMPTY_MESSAGE": "Message is empty",
+        "MISSING_INSTITUTE_PHONE": "Set the institute phone"
+      },
+      "oldPartial": "This published exam has an older partial-absence result. Unpublish, check the marks, and republish to recalculate its total and class ranks; then preview and retry this student’s message. Other ranks may change too.",
+      "phone": "Phone: {phone}",
+      "quiet": "Quiet hours: this message will be queued, not marked sent.",
+      "delivery": {
+        "queued": "queued",
+        "failed": "failed",
+        "done": "submitted"
+      }
     }
   },
   "legacy": {

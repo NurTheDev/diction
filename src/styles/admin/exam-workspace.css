@@ -111,3 +111,19 @@
   .exam-workspace-heading .exam-workspace-links { line-height:1.8; }
 }
 @media (prefers-reduced-motion:reduce) { .exf-grade-details summary span { transition:none; } }
+
+/* Published-result repair: keep the editable message and proof in the same visual step. */
+.exam-send-fold { margin:0 0 20px; border:1px solid #d8e3f1; border-radius:14px; background:#f8faff; padding:15px 18px; }
+.exam-send-fold summary { color:#263f80; font-weight:800; cursor:pointer; }
+.exam-send-fold[open] summary { padding-bottom:12px; }
+.exam-send-fold .admin-edit { max-width:700px; display:grid; gap:12px; }
+.exam-send-fold .admin-edit > label, .exam-individual-send .admin-edit > label { display:grid; gap:6px; font-weight:700; color:#354564; }
+.exam-send-fold .admin-edit > .admin-check, .exam-individual-send .admin-edit .admin-check { display:flex; align-items:flex-start; gap:8px; font-weight:500; }
+.exam-individual-send { margin-top:22px; border:1px solid #d8e3f1; border-radius:16px; padding:clamp(16px,3vw,25px); background:linear-gradient(150deg,#f7faff,#fff 60%); }
+.exam-individual-send h3 { margin:0 0 5px; color:#203776; }
+.exam-individual-send .admin-edit { max-width:720px; display:grid; gap:15px; margin-top:16px; }
+.exam-individual-send textarea { width:100%; min-height:104px; resize:vertical; line-height:1.6; }
+.exam-individual-send .exam-sms-sample { display:grid; gap:10px; padding:18px; border:1px solid #c8d9ef; border-radius:12px; background:#fff; overflow-wrap:anywhere; }
+.exam-individual-send .exam-sms-sample-body { margin:0; white-space:pre-wrap; }
+.exam-individual-send .admin-edit > button { justify-self:start; }
+@media(max-width:600px){ .exam-individual-send .admin-edit > button { width:100%; } }

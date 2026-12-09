@@ -11,6 +11,9 @@ import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatu
 import {ExamShapeForm,PublishCenterExam} from '@/components/admin/center-exam-forms';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
 import {SendExamResults} from '@/components/admin/exam-result-send';
+import {ExamGuestForm,IndividualResultSend} from '@/components/admin/exam-participants';
+import {getFeaturePermission} from '@/lib/admin/guard';
+import {smsTemplateBody} from '@/lib/center/sms-send';
 import {ExamResultsTable,ExamSummaryPanel} from '@/components/exams/exam-result-table';
 
 export const dynamic='force-dynamic';
@@ -30,11 +33,12 @@ export const dynamic='force-dynamic';
  *   • **The summary is the stored results' own**, not the grid's live guess: what the owner reads beside
  *     the publish button is what was written, so publishing is a decision made on real numbers.
  */
-export default async function ExamDetail({params}:{params:Promise<{locale:string;id:string}>}){
+export default async function ExamDetail({params,searchParams}:{params:Promise<{locale:string;id:string}>;searchParams:Promise<{student?:string}>}){
   const t=await getTranslations('exams');
   const scope=await getExamScope();
   if(!scope)notFound();
   const {locale,id}=await params;
+  const {student:requestedStudent}=await searchParams;
   const view=await examDetailView(id,scope,locale);
   if(!view)notFound();
   const [digits,scales]=await Promise.all([dashboardDigits(scope.userId),gradingScales()]);
@@ -42,6 +46,8 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
   /* Before publication, preview the draft values that would be sent. Afterwards, read only stored
      published values for the separate send action. Both use the same effective SMS template. */
   const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
+  const canSms=published&&scope.publish&&!!await getFeaturePermission('sms','write');
+  const resultTemplate=canSms?await smsTemplateBody('exam_result'):null;
   return <>
     <div className="admin-heading"><div>
       <Link href="/admin/center-exams" className="text-link">← {t('detail.crumbExams')}</Link>
@@ -81,6 +87,7 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
       <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
+        {scope.publish&&!published&&<ExamGuestForm exam={view.id} classes={view.classes}/>}
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
@@ -97,7 +104,10 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
     {scope.publish&&published&&<section className="admin-panel" data-exam-results-sms>
       <div className="admin-panel-head"><h2>{t('results.heading')}</h2></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('results.panelHelp')}</p>
-      <div className="admin-panel-body"><SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/></div>
+      <div className="admin-panel-body">
+        {view.results.some(row=>row.grade==='ABSENT'&&Object.values(row.marks).some(mark=>!mark.absent&&mark.obtained!==null))&&<p role="alert" className="admin-feedback error" data-old-partial-absence>{t('individual.oldPartial')}</p>}
+        <SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/>
+        {canSms&&resultTemplate&&<IndividualResultSend exam={view.id} students={view.results.filter(row=>row.grade!=='ABSENT'&&!!row.position).map(row=>({id:row.studentId,name:row.name}))} body={resultTemplate.body} selectedStudent={view.results.some(row=>row.studentId===requestedStudent)?requestedStudent:undefined}/>}</div>
     </section>}
     <section className="admin-panel">
       <div className="admin-panel-head"><h2>{t('detail.savedResultsHeading')}</h2><span>{formatNumber(view.results.length,digits)}</span></div>

@@ -21,7 +21,7 @@
  *     share a position, and an absent student is left out entirely — so an exam covering three classes
  *     produces three 1st places, not one.
  */
-import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
+import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
 import {positionOf} from '@/lib/exams/grading';
 const id=z.string().regex(/^[a-f0-9]{24}$/i),uuid=z.string().uuid(),validDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>{const d=new Date(x+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===x});
 const subjectInput=z.object({name:z.string().trim().min(1).max(100),full:z.number().int().min(1).max(10000),pass:z.number().int().min(0).max(10000),parts:z.array(z.object({name:z.string().trim().min(1).max(100),marks:z.number().int().min(1).max(10000)})).max(8).default([])});
@@ -44,12 +44,12 @@ const bandsWithPoints=(exam:Ex)=>{const bands=[...exam.gradeBands].sort((a,b)=>b
 const allowed=z.array(z.string()).optional();
 /* Group 3: a mark may carry its component scores. They are context the grid typed, checked here against
    the subject's own parts, and stored so a result can show how it was built — never graded twice. */
-const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:z.number().int().min(0).max(10000).nullable()});
+const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:z.number().int().min(0).max(10000).nullable(),absent:z.boolean().optional()});
 const markShape=z.object({subject:id,obtained:z.number().int().min(0).nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(8)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(8)})).min(1).max(500)});
 type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string};
-type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean}[];total?:number;grade?:string;percentage?:number;position?:number};
+type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];total?:number;grade?:string;percentage?:number;position?:number};
 /** An exam may be asked for one class at a time (the old single-class form) or several at once (R5). */
 export function classIdsOf(input:unknown):string[]{const raw=(input as {classIds?:unknown;classId?:unknown})||{};const list=Array.isArray(raw.classIds)?raw.classIds:raw.classId?[raw.classId]:[];return [...new Set(list.map(x=>String(x).toLowerCase()))]}
 const sortedIds=(list:{toString():string}[])=>list.map(x=>String(x).toLowerCase()).sort();
@@ -67,7 +67,7 @@ function reachable(exam:Ex,allowedClasses?:string[]){
   return classes.filter(group=>slice.has(group));
 }
 /** One student's marks, recalculated, as the row stores them. Shared by the single save and the batch. */
-function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null}[]}[],actor:string,classGroup:string){
+function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[],actor:string,classGroup:string){
   /* A component score may not exceed the component's own ceiling, and the components may not add up to
      more than the subject's total: the grid refuses these as they are typed, and the engine refuses them
      again here, because a stored result is read by people who never saw the grid. */
@@ -79,14 +79,17 @@ function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:strin
     let sum=0;
     for(let i=0;i<mark.parts.length;i+=1){
       const got=mark.parts[i].obtained;
+      if(mark.parts[i].absent){if(got!==null)throw Error('INVALID_MARKS');continue}
       if(got==null)continue;
       if(got>defs[i].marks)throw Error('INVALID_MARKS');
       sum+=got;
     }
-    if(mark.obtained!=null&&mark.parts.every(part=>part.obtained!=null)&&sum!==mark.obtained)throw Error('INVALID_MARKS');
+    if(mark.obtained!=null&&mark.parts.every(part=>part.obtained!=null||part.absent)&&sum!==mark.obtained)throw Error('INVALID_MARKS');
   }
   const normalized=marks.map(m=>({...m,parts:m.parts||[],subject:m.subject.toLowerCase()})),bands=bandsWithPoints(exam);
   const calculated=calculateExam(exam.subjects.map(s=>({id:String(s._id),full:s.fullMarks,pass:s.passMarks})),bands,normalized);
+  // A missed component is not a zero: retain the MCQ score but fail the result, rather than erasing the whole sitting.
+  if(calculated.grade!=='ABSENT'&&normalized.some(m=>m.parts?.some(p=>p.absent))){calculated.grade='FAIL';calculated.failed=true}
   return {value:{classGroup,marks:normalized,total:calculated.total,fullTotal:calculated.fullTotal,percentage:calculated.percentage,grade:calculated.grade,point:pointFor(bands,calculated.percentage,calculated.grade),recordedBy:actor},calculated,bands,normalized};
 }
 export async function createCenterExam(input:unknown,actor:string){
@@ -167,6 +170,7 @@ export async function updateCenterExam(input:unknown,actor:string){
           const marks=(row.marks||[]).map(m=>({subject:String(m.subject).toLowerCase(),obtained:m.absent?null:m.obtained,absent:!!m.absent}));
           if(marks.length!==exam.subjects.length)continue;
           const calculated=calculateExam(exam.subjects.map(s=>({id:String(s._id),full:s.fullMarks,pass:s.passMarks})),bands,marks);
+          if(calculated.grade!=='ABSENT'&&(row.marks||[]).some(m=>m.parts?.some(part=>part.absent))){calculated.grade='FAIL';calculated.failed=true}
           await CenterExamResult.updateOne({_id:row._id},{$set:{grade:calculated.grade,percentage:calculated.percentage,point:pointFor(bands,calculated.percentage,calculated.grade)}},{session,runValidators:true});
           recomputed+=1;
         }
@@ -186,15 +190,17 @@ export async function saveCenterExamMarks(input:unknown,actor:string){
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
       const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
-      if(!student)throw Error('STUDENT_UNAVAILABLE');
+      const guest=student?null:await CenterExamParticipant.findOne({_id:p.studentId,exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+      if(!student&&!guest)throw Error('STUDENT_UNAVAILABLE');
+      const participant=student||guest!;
       const current=await CenterExamResult.findOne({exam:p.examId,student:p.studentId}).session(session).lean<Row>();
       if((current?(current.revision??0):-1)!==p.version)throw Error('STALE_RESULT');
-      const applied=applyMarks(ex,p.studentId,p.version,p.marks,actor,String(student.classGroup)),value={exam:ex._id,student:p.studentId,...applied.value};
+      const applied=applyMarks(ex,p.studentId,p.version,p.marks,actor,String(participant.classGroup)),value={exam:ex._id,student:p.studentId,...applied.value};
       if(current){
         const updated=await CenterExamResult.updateOne({_id:current._id,...(p.version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:p.version})},{$set:value,$inc:{revision:1}},{session,runValidators:true});
         if(updated.modifiedCount!==1)throw Error('STALE_RESULT');
       }else await CenterExamResult.create([{...value,revision:0}],{session});
-      await CenterStudent.updateOne({_id:p.studentId},{$inc:{revision:1}},{session});
+      if(student)await CenterStudent.updateOne({_id:p.studentId},{$inc:{revision:1}},{session});
       await CenterActivityLog.create([{actor,action:'exam.marks',target:ex._id,before:current?{student:p.studentId,marks:current.marks,total:current.total,grade:current.grade}:null,after:{student:p.studentId,marks:value.marks,total:applied.calculated.total,grade:applied.calculated.grade}}],{session});
     });
   }finally{await session.endSession()}
@@ -224,7 +230,9 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
       const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
-      const byId=new Map(roster.map(s=>[String(s._id).toLowerCase(),s]));
+      const guests=await CenterExamParticipant.find({_id:{$in:students},exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+      const byId=new Map([...roster,...guests].map(s=>[String(s._id).toLowerCase(),s]));
+      const enrolled=new Set(roster.map(s=>String(s._id).toLowerCase()));
       const existing=await CenterExamResult.find({exam:ex._id,student:{$in:students}}).session(session).lean<Row[]>();
       const currentByStudent=new Map(existing.map(row=>[String(row.student).toLowerCase(),row]));
       for(const row of p.rows){
@@ -239,7 +247,7 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
             const updated=await CenterExamResult.updateOne({_id:current._id,...(row.version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:row.version})},{$set:value,$inc:{revision:1}},{session,runValidators:true});
             if(updated.modifiedCount!==1){rows.push({studentId:row.studentId,status:'stale',reason:'STALE_RESULT'});continue}
           }else{const [created]=await CenterExamResult.create([{...value,revision:0}],{session});currentByStudent.set(key,{_id:created._id,student:student._id,classGroup:student.classGroup,revision:0,marks:value.marks,total:value.total,grade:value.grade})}
-          await CenterStudent.updateOne({_id:student._id},{$inc:{revision:1}},{session});
+          if(enrolled.has(key))await CenterStudent.updateOne({_id:student._id},{$inc:{revision:1}},{session});
           await CenterActivityLog.create([{actor,action:'exam.marks',target:ex._id,before:current?{student:key,marks:current.marks,total:current.total,grade:current.grade}:null,after:{student:key,marks:value.marks,total:applied.calculated.total,grade:applied.calculated.grade}}],{session});
           saved+=1;rows.push({studentId:row.studentId,status:'saved'});
         }catch(error){rows.push({studentId:row.studentId,status:'refused',reason:(error as Error)?.message||'INVALID_MARKS'})}
@@ -268,6 +276,20 @@ export async function publishCenterExam(examId:string,actor:string){
       if(exam.status==='published')return;
       const results=await CenterExamResult.find({exam:exam._id}).session(session).lean<Row[]>();
       if(!results.length)throw Error('NO_RESULTS');
+      // Older saves treated one missed subject as absence for the whole exam. On the deliberate
+      // unpublish → republish path, restore the scored subjects and re-rank the entire class together.
+      let corrected=0;
+      const bands=bandsWithPoints(exam);
+      for(const row of results){
+        if(row.grade!=='ABSENT'||!(row.marks||[]).some(mark=>!mark.absent&&mark.obtained!==null))continue;
+        const marks=(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent}));
+        const grade=calculateExam(exam.subjects.map(subject=>({id:String(subject._id),full:subject.fullMarks,pass:subject.passMarks})),bands,marks);
+        if(grade.grade==='ABSENT')continue;
+        row.grade=grade.grade;
+        if((row.marks||[]).some(mark=>mark.parts?.some(part=>part.absent)))row.grade='FAIL';
+        await CenterExamResult.updateOne({_id:row._id},{$set:{grade:row.grade,total:grade.total,fullTotal:grade.fullTotal,percentage:grade.percentage,point:pointFor(bands,grade.percentage,row.grade)}},{session,runValidators:true});
+        corrected++;
+      }
       const byClass=new Map<string,Row[]>();
       for(const row of results){const key=String(row.classGroup||'');const list=byClass.get(key)||[];list.push(row);byClass.set(key,list)}
       for(const [,list] of byClass){
@@ -283,7 +305,7 @@ export async function publishCenterExam(examId:string,actor:string){
       }
       await CenterExam.updateOne({_id:examId,status:'draft'},{$set:{status:'published'}},{session,runValidators:true});
       published=true;
-      await CenterActivityLog.create([{actor,action:'exam.publish',target:examId,after:{results:results.length,classes:byClass.size}}],{session});
+      await CenterActivityLog.create([{actor,action:'exam.publish',target:examId,after:{results:results.length,classes:byClass.size,correctedPartialAbsences:corrected}}],{session});
     });
     return {published};
   }finally{await session.endSession()}
