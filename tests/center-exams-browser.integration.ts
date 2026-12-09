@@ -543,6 +543,8 @@ async function run(){
     const size=firstPage.getViewport({scale:1});
     assert.ok(size.width>size.height,'the marksheet uses landscape paper');
     assert.equal(document.numPages,1,'the four-row monthly marksheet fits one page');
+    const printed=await firstPage.getTextContent();
+    assert.ok(printed.items.length>=12,'the PDF contains the report table, not a blank sheet');
     await document.destroy();
     await page.emulateMedia({media:'screen'});
     await page.goto(`${origin}/bn/admin/center-exams/${examId}`,{waitUntil:'domcontentloaded',timeout:180000});
