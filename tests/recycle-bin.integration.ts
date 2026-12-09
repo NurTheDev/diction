@@ -13,6 +13,7 @@ import {SiteSettingsContent} from '../src/models/PublicContent';
 import {Student as AcademicStudent} from '../src/models/Academic';
 import {purgeExpiredProofMilestones} from '../src/lib/admin/proof-bin';
 import {softDelete,restoreRecord,binList,binCounts,purgeExpired} from '../src/lib/admin/recycle';
+import {createPortalAccountRecord} from '../src/lib/academic/portal-account-create';
 import {liveFilter,binFilter} from '../src/models/recycle';
 
 async function run(){
@@ -185,6 +186,21 @@ async function run(){
     const plain=await User.create({name:'Plain Parent',email:'plain-parent@example.test',passwordHash:hash,role:'parent',active:true});
     assert.equal((await softDelete('portalAccount',String(plain._id),actorId)).status,'ok','an account with no role and no profile bins normally');
     assert.equal((await restoreRecord('portalAccount',String(plain._id),actorId)).status,'ok');
+
+    // 10. Creating a portal login refuses an email that a hidden account already holds, and names the
+    //     holder. The two invisible cases are a staff account (the portal list only shows student,
+    //     teacher and parent) and a binned one (every list hides it) — the operator used to get a bare
+    //     "this email already has an account" and no way to find it.
+    const heldByStaff=await createPortalAccountRecord({name:'Fresh Parent',email:'staff-holder@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    assert.equal(heldByStaff.status,'conflict','a staff account still holds its email');
+    assert.deepEqual(heldByStaff.holder,{name:'Staff Holder',role:'staff',email:'staff-holder@example.test',binned:false},'the refusal names the live staff holder');
+    const binnedHolder=await User.create({name:'Binned Holder',email:'binned-holder@example.test',passwordHash:hash,role:'parent',active:true});
+    assert.equal((await softDelete('portalAccount',String(binnedHolder._id),actorId)).status,'ok');
+    const heldByBin=await createPortalAccountRecord({name:'Fresh Parent',email:'binned-holder@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    assert.equal(heldByBin.status,'conflict','a binned account keeps its email and blocks a second one');
+    assert.deepEqual(heldByBin.holder,{name:'Binned Holder',role:'parent',email:'binned-holder@example.test',binned:true},'the refusal says the holder is in the Recycle Bin');
+    const free=await createPortalAccountRecord({name:'Fresh Parent',email:'fresh-parent@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    assert.equal(free.status,'ok','an email nobody holds still creates the account');
 
     console.log('Recycle Bin engine: reference-blocked delete with exact counts, 30-day bin, restore, purge, audit rows, every query shape hidden, and the daily job (401 without the secret; purges only expired rows and trims old logs) passed.');
   }finally{
