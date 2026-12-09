@@ -4,7 +4,7 @@ import {Link} from '@/i18n/navigation';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
-import {ExamOnlyAdmissionForm} from '@/components/admin/exam-participants';
+import {ExamOnlyAdmissionForm} from '@/components/admin/exam-only-admission-form';
 
 export const dynamic='force-dynamic';
 
