@@ -39,9 +39,8 @@ export default async function ExamDetail({params}:{params:Promise<{locale:string
   if(!view)notFound();
   const [digits,scales]=await Promise.all([dashboardDigits(scope.userId),gradingScales()]);
   const published=view.status==='published';
-  /* The publish prompt asks "send the result SMS now?" and answers with a number, so the number is counted
-     here — while the exam is still a draft, which is the only moment the question can be asked. A
-     published exam shows no prompt, so it is not asked and nothing is counted for it. */
+  /* Before publication, preview the draft values that would be sent. Afterwards, read only stored
+     published values for the separate send action. Both use the same effective SMS template. */
   const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
   return <>
     <div className="admin-heading"><div>

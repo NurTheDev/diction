@@ -814,7 +814,7 @@ function ExamShapeFormBody({
   );
 }
 
-/** What the publish prompt is allowed to know about the result SMS: a count and how the box starts. It is
+/** What the publish prompt may show: the audience, one rendered sample and the checkbox default. It is
     computed on the server by `src/lib/center/exam-result-audience.ts` and passed down as plain data, so
     this client component reads no ledger, no settings document and no provider. */
 export interface PublishSmsPrompt {

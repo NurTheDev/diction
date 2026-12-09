@@ -676,7 +676,7 @@ async function run(){
        centre's classes, and a class named in Bangla is data the owner typed, not interface chrome.
        The top bar is the same case one level up, and twice over: it holds the signed-in person's own
        name — this fixture is named in Bangla on purpose, because the Bangla steps read that name off
-       the screen — and it holds the digit setting and the language switcher, which name each language
+       the screen — including the dropdown avatar initial — and it holds the digit setting and the language switcher, which name each language
        in that language the way the public header-nav does (see the allow note in `top-header.tsx`). So
        the desk header is read with those three lifted out, exactly as the two-language sweep reads it
        on every operator screen, and what is left of the chrome has to be English. The desk copy is
@@ -687,7 +687,7 @@ async function run(){
       if(!clone)return '';
       /* The signed-in person's own name is painted twice — on the closed box and again at the top of the
          opened one — and it is data, so both copies go; the pickers go for the reason above. */
-      for(const node of clone.querySelectorAll('.admin-digit-setting,.admin-user-menu summary,.admin-user-dropdown strong,.admin-user-dropdown a[href^="/bn"],.admin-user-dropdown a[href^="/en"]'))node.remove();
+      for(const node of clone.querySelectorAll('.admin-digit-setting,.admin-user-menu summary,.admin-user-dropdown .tph-avatar,.admin-user-dropdown strong,.admin-user-dropdown a[href^="/bn"],.admin-user-dropdown a[href^="/en"]'))node.remove();
       return (clone.innerText||clone.textContent||'').trim();
     });
     const chromeBangla=[headerChrome,...await english.page.locator('.admin-nav,.admin-panel-head,.admin-heading,.admin-table thead').allInnerTexts()]
