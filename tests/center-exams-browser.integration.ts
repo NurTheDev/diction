@@ -659,7 +659,7 @@ async function run(){
     const blockedLog=await CenterSmsLog.create({batch:blockedBatch._id,examParticipant:guest._id,phone:guest.guardianPhone,
       message:'নমুনা ফল: {student_name} — {marks} — {total} — {rank}',segments:1,cost:0,templateKey:'exam_result',status:'skipped',reason:'missing_value'});
     await ownerPage.goto(`${origin}/bn/admin/sms?template=exam_result`,{waitUntil:'domcontentloaded',timeout:180000});
-    assert.ok((await ownerPage.locator('.smx-table').innerText()).includes('নমুনা বাইরের পরীক্ষার্থী'),'SMS history names the exam-only participant');
+    assert.ok((await ownerPage.locator('.smx-table').first().innerText()).includes('নমুনা বাইরের পরীক্ষার্থী'),'SMS history names the exam-only participant');
     const retryLink=ownerPage.locator(`[data-result-retry="${String(blockedLog._id)}"] a`).first();
     assert.ok((await retryLink.getAttribute('href')).includes(`${repairId}?student=${String(guest._id)}`),'blocked history leads to the actual exam and participant');
     await shot(ownerPage,'exam-result-retry-sms-bn-1440');
