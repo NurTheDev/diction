@@ -650,16 +650,26 @@ async function run(){
     await one.locator('[data-individual-preview]').click();
     await one.locator('[data-individual-send]').waitFor({timeout:60000});
     await one.locator('input[type=checkbox]').last().check();
+    const classmatesBefore=await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'});
     await one.locator('[data-individual-send]').click();
     await until('individual SMS logged',async()=>await CenterSmsLog.countDocuments({examParticipant:guest._id,templateKey:'exam_result',status:{$in:['sent','queued']}})===1,90000);
-    assert.equal(await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'}),0,'one-student send never resends the class');
+    assert.equal(await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'}),classmatesBefore,'one-student send never resends the class');
+    // The screenshot-facing blocked history row must have a one-student repair door, not a class retry.
+    const blockedBatch=await CenterSmsBatch.create({requestId:randomUUID(),exam:repairExam._id,purpose:'exam_result',templateKey:'exam_result',createdBy:owner._id,status:'done'});
+    const blockedLog=await CenterSmsLog.create({batch:blockedBatch._id,examParticipant:guest._id,phone:guest.guardianPhone,
+      message:'নমুনা ফল: {student_name} — {marks} — {total} — {rank}',segments:1,cost:0,templateKey:'exam_result',status:'skipped',reason:'missing_value'});
     await ownerPage.goto(`${origin}/bn/admin/sms?template=exam_result`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok((await ownerPage.locator('.smx-table').innerText()).includes('নমুনা বাইরের পরীক্ষার্থী'),'SMS history names the exam-only participant');
+    const retryLink=ownerPage.locator(`[data-result-retry="${String(blockedLog._id)}"] a`).first();
+    assert.ok((await retryLink.getAttribute('href')).includes(`${repairId}?student=${String(guest._id)}`),'blocked history leads to the actual exam and participant');
     await shot(ownerPage,'exam-result-retry-sms-bn-1440');
     await ownerPage.setViewportSize({width:360,height:900});
     await noOverflow(ownerPage,'the result SMS history');
     await shot(ownerPage,'exam-result-retry-sms-bn-360');
     await ownerPage.setViewportSize({width:1440,height:900});
+    await retryLink.click();
+    await ownerPage.locator('[data-exam-individual-send] [name=student]').waitFor({timeout:60000});
+    assert.equal(await ownerPage.locator('[data-exam-individual-send] [name=student]').inputValue(),String(guest._id),'retry starts at the intended participant, with a fresh preview required');
 
     /* An English proof reads English all the way down, digits included: the digits are the operator's own
        per-account cookie, not a property of the address they typed, so the English sweep sets it the same way
