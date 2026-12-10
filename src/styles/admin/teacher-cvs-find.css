@@ -1010,7 +1010,7 @@
 }
 
 /* hide the native box; the chip itself is the control (still focusable + clickable) */
-.cvf-need-form input[type="checkbox"] {
+.cvf-need-form label:has(> input[type="checkbox"]) > input[type="checkbox"] {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1020,7 +1020,7 @@
   cursor: pointer;
 }
 
-.cvf-need-form label:has(> input[type="checkbox"]):hover {
+.cvf-need-form label:has(> input[type="checkbox"]:hover) {
   border-color: color-mix(in srgb, var(--cvf-primary) 40%, var(--cvf-border));
   background: var(--cvf-primary-soft);
 }
@@ -1578,6 +1578,12 @@
   .cvf-table thead {
     display: none;
   }
+  .cvf-table tbody,
+  .cvf-table tr,
+  .cvf-table th,
+  .cvf-table td {
+    display: block;
+  }
   .cvf-table tbody {
     display: grid;
     gap: 12px;
@@ -1649,4 +1655,3 @@
     transition: none !important;
   }
 }
-
