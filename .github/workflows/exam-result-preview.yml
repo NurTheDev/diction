@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - 'tests/center-exams-browser.integration.ts'
       - 'tests/students-reference-browser.integration.ts'
+      - 'tests/admissions-list-browser.integration.ts'
       - 'tests/admin-workspace-ux.test.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -92,5 +93,14 @@ jobs:
             tail -n 80 /tmp/exam-preview-server.log
             detail=$(tail -n 45 /tmp/student-preview-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
             echo "::error title=Student actions browser failure::$detail"
+            exit "$result"
+          fi
+          npx tsx tests/admissions-list-browser.integration.ts > /tmp/admissions-browser.log 2>&1
+          result=$?
+          cat /tmp/admissions-browser.log
+          if [ "$result" -ne 0 ]; then
+            tail -n 80 /tmp/exam-preview-server.log
+            detail=$(tail -n 45 /tmp/admissions-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Admissions mobile browser failure::$detail"
           fi
           exit "$result"

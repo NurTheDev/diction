@@ -118,3 +118,91 @@
   .gs .gsf-table :is(th,td):first-child { width:auto; }
   [data-master-filters] [data-master-form] button { width:100%; }
 }
+
+/* Admissions: a compact desktop ledger that becomes an actual information card on phones.
+   Keep the single semantic table (and one set of dialogs) rather than cloning rows for mobile. */
+.admissions-workspace { min-width:0; }
+.admissions-workspace > .admin-heading { align-items:center; gap:16px; margin:0 0 14px; }
+.admissions-workspace > .admin-heading h1 { margin:0 0 4px; font-size:clamp(1.4rem,2.3vw,1.9rem); }
+.admissions-workspace > .admin-heading p { max-width:62ch; line-height:1.55; }
+.admissions-export { flex:0 1 280px; text-align:end; }
+.admissions-export > a { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; border-color:#cbd5e8; border-radius:10px; }
+.admissions-export p { margin:5px 0 0!important; font-size:.78rem!important; line-height:1.4; }
+.admissions-filters { display:grid; grid-template-columns:minmax(180px,2fr) minmax(150px,1fr) auto auto; align-items:end; gap:12px; margin:0 0 18px; padding:16px 18px; border:1px solid #dce4f1; border-radius:14px; background:#fff; }
+.admissions-filters label,.admissions-filters label:first-of-type { display:grid; min-width:0; gap:6px; font-size:.82rem; flex:none; }
+.admissions-filters :is(.admin-input,.admin-select) { width:100%; min-height:44px; border-color:#cdd8e9; font-size:.93rem; }
+.admissions-filters > :is(button,a) { display:inline-flex; justify-content:center; align-items:center; min-height:44px; border-radius:9px; white-space:nowrap; }
+.admissions-panel { overflow:hidden; border:1px solid #dce4f1; border-radius:16px; box-shadow:0 8px 24px #1523480a; }
+.admissions-panel > .admin-panel-head { padding:17px 20px; border-bottom:1px solid #e7ecf4; background:#fff; }
+.admissions-panel > .admin-panel-head h2 { margin:0; font-size:1.07rem; color:#202c4b; }
+.admissions-panel > .admin-panel-head .admin-help { padding:5px 10px; border-radius:100px; background:#eef2fb; color:#344a7b; font-size:.8rem; white-space:nowrap; }
+.admissions-table { min-width:790px; table-layout:fixed; }
+.admissions-table th { color:#52617a; background:#f7f9fd; font-size:.78rem; border-bottom:1px solid #e7ecf4; }
+.admissions-table :is(th,td) { padding:13px 14px; }
+.admissions-table th:nth-child(1) { width:19%; }
+.admissions-table th:nth-child(2) { width:22%; }
+.admissions-table th:nth-child(3) { width:14%; }
+.admissions-table th:nth-child(4) { width:12%; }
+.admissions-table th:nth-child(5) { width:15%; }
+.admissions-table th:nth-child(6) { width:18%; }
+.admissions-table tbody tr:hover { background:#f9fbff; }
+.admissions-table tbody td { color:#2e3c56; line-height:1.45; overflow-wrap:anywhere; }
+.admissions-person-content,.admissions-guardian > div { display:grid; justify-items:start; gap:5px; min-width:0; }
+.admissions-person-content > strong,.admissions-guardian strong { color:#1e2b4e; font-weight:750; }
+.admissions-person-content .overview-reference { max-width:100%; }
+.admissions-guardian a { display:inline-flex; min-height:28px; align-items:center; text-decoration:none; overflow-wrap:anywhere; }
+.admissions-action-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.admissions-action-buttons > :is(button,.dr-trigger) { min-height:40px; display:inline-flex; justify-content:center; align-items:center; border-radius:9px; }
+.admissions-mobile-label { display:none; }
+.admissions-panel .admin-pagination { border-top:1px solid #e7ecf4; font-size:.84rem; }
+@media (max-width:900px) and (min-width:761px) {
+  .admissions-filters { grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; }
+  .admissions-filters > a { grid-column:3; }
+}
+@media (max-width:760px) {
+  .admissions-workspace .sec-tabs { margin-bottom:18px; }
+  .admissions-workspace .sec-tabs-track { scroll-snap-type:x proximity; padding-bottom:2px; }
+  .admissions-workspace .sec-tab { scroll-snap-align:start; }
+  .admissions-workspace > .admin-heading { align-items:flex-start; flex-direction:column; gap:12px; }
+  .admissions-workspace > .admin-heading h1 { font-size:1.55rem; line-height:1.25; }
+  .admissions-export { width:100%; flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; text-align:start; }
+  .admissions-export > a { min-height:44px; padding-inline:14px; }
+  .admissions-export p { flex:1 1 160px; }
+  .admissions-filters { grid-template-columns:minmax(0,1fr) auto; padding:14px; gap:12px; }
+  .admissions-filters label:first-of-type { grid-column:1/-1; }
+  .admissions-filters > a { grid-column:1/-1; }
+  .admissions-filters > button { min-width:100px; }
+  .admissions-panel > .admin-panel-head { padding:15px 16px; }
+  .admissions-table-wrap { overflow:visible; }
+  .admissions-table { min-width:0; table-layout:auto; }
+  .admissions-table tbody { gap:12px; padding:12px; }
+  .admissions-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"person status" "guardian guardian" "class date" "actions actions"; align-items:start; column-gap:8px; row-gap:0; padding:0; border:1px solid #dce4f0; border-radius:13px; background:#fff; overflow:hidden; box-shadow:0 3px 12px #17264a09; }
+  .admissions-table tbody td { display:block; min-width:0; border:0!important; text-align:start; padding:0; font-size:.9rem; }
+  .admissions-table tbody td::before { display:none; }
+  .admissions-table tbody .admissions-person { grid-area:person; padding:15px 0 7px 15px; }
+  .admissions-table tbody .admissions-status { grid-area:status; justify-self:end; padding:15px 15px 0 0; }
+  .admissions-table tbody .admissions-guardian { grid-area:guardian; padding:7px 15px 12px; }
+  .admissions-table tbody .admissions-guardian > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; }
+  .admissions-table tbody .admissions-guardian .admissions-mobile-label { grid-column:1/-1; }
+  .admissions-table tbody .admissions-guardian a { justify-self:end; min-height:44px; }
+  .admissions-table tbody .admissions-class { grid-area:class; }
+  .admissions-table tbody .admissions-date { grid-area:date; }
+  .admissions-table tbody :is(.admissions-class,.admissions-date) { display:grid; align-content:start; gap:3px; padding:11px 15px; border-top:1px solid #edf0f6!important; background:#fafbfe; }
+  .admissions-table tbody .admissions-date { text-align:end; }
+  .admissions-table tbody .admissions-actions { grid-area:actions; padding:11px 15px; border-top:1px solid #edf0f6!important; }
+  .admissions-action-buttons { display:flex; justify-content:flex-start; gap:8px; }
+  .admissions-action-buttons > :is(button,.dr-trigger) { min-height:44px; padding-inline:15px; }
+  .admissions-person-content { gap:3px; }
+  .admissions-person-content > strong { font-size:1.04rem; line-height:1.35; }
+  .admissions-person-content .overview-reference { font-size:.85rem; }
+  .admissions-mobile-label { display:block; font-size:.74rem; color:#61718d; font-weight:650; }
+  .admissions-panel .admin-pagination { padding:14px 16px; }
+}
+@media (max-width:390px) {
+  .admissions-table tbody .admissions-guardian > div { grid-template-columns:1fr; }
+  .admissions-table tbody .admissions-guardian a { justify-self:start; }
+  .admissions-table tbody :is(.admissions-class,.admissions-date) { padding-inline:12px; }
+  .admissions-table tbody .admissions-person { padding-left:12px; }
+  .admissions-table tbody .admissions-status { padding-right:12px; }
+  .admissions-table tbody .admissions-guardian,.admissions-table tbody .admissions-actions { padding-inline:12px; }
+}

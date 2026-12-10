@@ -68,23 +68,24 @@ export default async function Admissions({
     String(value || ""),
   ];
   return (
-    <><AdminSectionTabs section="intake" role={user.role} pathname="/admin/admissions" search={query} />
+    <div className="admissions-workspace" data-admissions-workspace>
+      <AdminSectionTabs section="intake" role={user.role} pathname="/admin/admissions" search={query} />
       <div className="admin-heading">
         <div>
           <h1>{t("admissions")}</h1>
           <p>{t("admissionsDesc")}</p>
         </div>
-        <a
-          className="button button-white"
-          href={`/api/admin/admissions/export?${new URLSearchParams({ q, status: status || "" })}`}>
-          <Download size={18} aria-hidden="true" />
-          {t("export")}
-        </a>
+        <div className="admissions-export">
+          <a
+            className="button button-white"
+            href={`/api/admin/admissions/export?${new URLSearchParams({ q, status: status || "" })}`}>
+            <Download size={18} aria-hidden="true" />
+            {t("export")}
+          </a>
+          <p className="admin-help">{formatDigits(t("exportLimit"), digits)}</p>
+        </div>
       </div>
-      <p className="admin-help list-export-help">
-        {formatDigits(t("exportLimit"), digits)}
-      </p>
-      <form className="admin-filter list-filter" aria-label={v("filters")}>
+      <form className="admin-filter list-filter admissions-filters" aria-label={v("filters")}>
         <label>
           <span>{t("search")}</span>
           <input
@@ -105,14 +106,14 @@ export default async function Admissions({
             ))}
           </select>
         </label>
-        <button className="button button-navy">{t("apply")}</button>
+        <button className="button button-navy" type="submit">{t("apply")}</button>
         {(q || status) && (
           <Link className="admin-mini-button" href="/admin/admissions">
             {v("clear")}
           </Link>
         )}
       </form>
-      <section className="admin-panel list-panel">
+      <section className="admin-panel list-panel admissions-panel">
         <div className="admin-panel-head">
           <h2>{t("admissions")}</h2>
           <span className="admin-help">
@@ -120,8 +121,8 @@ export default async function Admissions({
           </span>
         </div>
         {items.length ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table admin-responsive-table">
+          <div className="admin-table-wrap admissions-table-wrap">
+            <table className="admin-table admin-responsive-table admissions-table">
               <thead>
                 <tr>
                   <th>{t("student")}</th>
@@ -168,39 +169,36 @@ export default async function Admissions({
                       f("date", formatDate(x.createdAt, digits, language)),
                     ];
                   return (
-                    <tr key={id}>
-                      <td data-label={t("student")}>
-                        <div>
+                    <tr key={id} data-admission-row>
+                      <td className="admissions-person" data-label={t("student")}>
+                        <div className="admissions-person-content">
+                          <span className="admissions-mobile-label">{t("student")}</span>
                           <strong>{x.studentName}</strong>
-                          <br />
-                          <CopyReference
-                            reference={x.reference}
-                            digits={digits}
-                          />
+                          <CopyReference reference={x.reference} digits={digits} />
                         </div>
                       </td>
-                      <td data-label={t("guardian")}>
+                      <td className="admissions-guardian" data-label={t("guardian")}>
                         <div>
-                          {x.guardianName}
-                          <br />
-                          <a
-                            href={`tel:${(x.phone || "").replace(/[^+\d]/g, "")}`}>
-                            {formatDigits(x.phone || "", digits)}
-                          </a>
+                          <span className="admissions-mobile-label">{t("guardian")}</span>
+                          <strong>{x.guardianName}</strong>
+                          {x.phone && <a href={`tel:${x.phone.replace(/[^+\d]/g, "")}`}>
+                            {formatDigits(x.phone, digits)}
+                          </a>}
                         </div>
                       </td>
-                      <td data-label={t("class")}>
-                        {formatClass(x.grade, digits, language, t("class"))}
+                      <td className="admissions-class" data-label={t("class")}>
+                        <span className="admissions-mobile-label">{t("class")}</span>
+                        <span>{formatClass(x.grade, digits, language, t("class"))}</span>
                       </td>
-                      <td data-label={t("status")}>
-                        <span className={`admin-badge ${x.status}`}>
-                          {t(x.status)}
-                        </span>
+                      <td className="admissions-status" data-label={t("status")}>
+                        <span className={`admin-badge ${x.status}`}>{t(x.status)}</span>
                       </td>
-                      <td data-label={t("date")}>
-                        {formatDate(x.createdAt, digits, language)}
+                      <td className="admissions-date" data-label={t("date")}>
+                        <span className="admissions-mobile-label">{t("date")}</span>
+                        <span>{formatDate(x.createdAt, digits, language)}</span>
                       </td>
-                      <td data-label={t("action")}>
+                      <td className="admissions-actions" data-label={t("action")}>
+                        <div className="admissions-action-buttons">
                         <OverviewDetail
                           title={x.studentName}
                           fields={fields}
@@ -216,6 +214,7 @@ export default async function Admissions({
                             canArchive={false}
                           />
                         )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -245,6 +244,6 @@ export default async function Admissions({
           digits={digits}
         />
       </section>
-    </>
+    </div>
   );
 }
