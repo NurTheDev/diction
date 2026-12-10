@@ -30,6 +30,7 @@ export function DeleteRow({
   name,
   canDelete = true,
   canArchive = true,
+  compact = false,
   onDone,
 }: {
   kind: RecycleKind;
@@ -37,6 +38,7 @@ export function DeleteRow({
   name: string;
   canDelete?: boolean;
   canArchive?: boolean;
+  compact?: boolean;
   onDone?: () => void;
 }) {
   const dialogId = useId(),
@@ -102,9 +104,10 @@ export function DeleteRow({
       <button
         ref={trigger}
         type="button"
-        className="dr-trigger"
+        className={`dr-trigger${compact ? ' dr-trigger-compact' : ''}`}
         disabled={!canDelete || pending}
         onClick={() => dialog.current?.showModal()}>
+        {compact&&<Trash2 size={15} aria-hidden="true"/>}
         {t("deleteAction")}
       </button>
       <dialog

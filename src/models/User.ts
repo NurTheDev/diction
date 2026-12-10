@@ -1,6 +1,7 @@
 import mongoose, { Schema, model, models } from 'mongoose';
 import { roles } from '@/schemas/auth';
 import { addRecycleFields } from './recycle';
+import { individualFeatures, type PermissionOverrides } from '@/lib/admin/individual-permissions';
 
 export interface IUser {
   name: string;
@@ -15,6 +16,7 @@ export interface IUser {
   mustChangePassword?: boolean;
   /** Direct link to the centre student record this student login belongs to. */
   centerStudent?: mongoose.Types.ObjectId;
+  featurePermissions?: PermissionOverrides;
   sessionVersion?: number;
   authMutationRevision?: number;
   resetTokenHash?: string;
@@ -32,6 +34,9 @@ const userSchema = new Schema<IUser>(
     active: { type: Boolean, default: true },
     mustChangePassword: { type: Boolean, default: false },
     centerStudent: { type: Schema.Types.ObjectId, ref: 'CenterStudent' },
+    featurePermissions: Object.fromEntries(
+      [...individualFeatures,'content','exams'].map(key=>[key,{type:String,enum:['inherit','none','read','write'],default:'inherit'}])
+    ),
     sessionVersion: { type: Number, default: 0, min: 0 },
     authMutationRevision: { type: Number, default: 0, min: 0 },
     resetTokenHash: { type: String, select: false },

@@ -9,6 +9,9 @@ on:
       - 'src/**'
       - 'tests/sms-dialog.integration.ts'
       - 'tests/sms-templates.test.ts'
+      - 'tests/work-tasks.test.ts'
+      - 'tests/work-tasks.integration.ts'
+      - 'tests/individual-permissions*'
       - 'tests/nav-groups.test.ts'
       - 'tests/admin-section-tabs.test.ts'
       - 'tests/admin-nav-results.test.ts'
@@ -32,11 +35,19 @@ jobs:
           path: ~/.cache/mongodb-memory-server
           key: admin-ux-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
-      - run: npm run typecheck && npm run test:sms && npm run test:i18n && npx tsx tests/nav-groups.test.ts && npx tsx tests/admin-section-tabs.test.ts && npx tsx tests/admin-nav-results.test.ts
+      - run: npm run typecheck && npm run test:sms && npm run test:i18n && npx tsx tests/nav-groups.test.ts && npx tsx tests/admin-section-tabs.test.ts && npx tsx tests/admin-nav-results.test.ts && npx tsx tests/work-tasks.test.ts && npx tsx tests/individual-permissions.test.ts && npx tsx tests/portal-home-ux.test.ts
       - name: Verify consent, opt-out, templates, batching and idempotency with synthetic recipients and a fake provider
         env:
           CENTER_DATA_MODE: test
         run: npm run test:sms:dialog
+      - name: Verify task isolation, overdue status and review using disposable accounts
+        env:
+          CENTER_DATA_MODE: test
+        run: npx tsx --conditions=react-server tests/work-tasks.integration.ts
+      - name: Verify live individual access grants and revocations in disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+        run: npx tsx tests/individual-permissions.integration.ts
       - name: Production build
         env:
           CENTER_DATA_MODE: test

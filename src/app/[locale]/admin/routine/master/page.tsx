@@ -1,6 +1,6 @@
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {requireArchiverPage} from '@/lib/admin/guard';
+import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {dayHeaders,type Language} from '@/components/admin/list-dates';
@@ -37,12 +37,12 @@ export const dynamic='force-dynamic';
  */
 export default async function RoutineMasterPage({params,searchParams}:{
   params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string}>;}){
-  const admin=await requireArchiverPage();
+  const admin=await requireFeaturePage('schedule');
   const {locale}=await params,query=await searchParams;
   const language:Language=locale==='en'?'en':'bn';
   const t=await getTranslations('routine');
   const digits=await dashboardDigits(admin.id);
-  const canWrite=admin.role==='admin'||admin.role==='superadmin';
+  const canWrite=!!await getFeaturePermission('schedule','write');
   const classes=await routineClasses(language);
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;
@@ -86,6 +86,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
   return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
+    <div className="routine-master-overview">
     <div className="admin-heading" data-routine-master={chosen.id}>
       <div>
         <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
@@ -110,6 +111,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       <div><dt>{t('master.kpiDaysOn')}</dt><dd data-kpi-days>{formatNumber(teachingDays,digits)}</dd></div>
       <div><dt>{t('master.kpiClashes')}</dt><dd data-kpi-clashes>{formatNumber(clashes.length,digits)}</dd></div>
     </dl>
+    </div>
 
     <section className="admin-panel" data-master-filters>
       <div className="admin-panel-head"><h2>{t('master.title')}</h2></div>

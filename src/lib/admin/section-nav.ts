@@ -5,7 +5,7 @@
  * `permitted()` table the sidebar uses, with the same active-route rule (deepest path + query match).
  * Pure data + pure matcher: importable from server components and unit tests without directives.
  */
-import { permitted } from "@/components/admin/nav-items";
+import { permitted,featureForNav } from "@/components/admin/nav-items";
 
 export type SectionKey =
   "visitors" | "intake" | "academics" | "finance" | "people" | "learning";
@@ -71,7 +71,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       roles: [...ARCHIVERS, "content_editor"],
     },
     { href: "/admin/teacher-cvs", key: "teacherCvs", roles: ADMINS },
-    { href: "/admin/roles", key: "roles" },
+    { href: "/admin/permissions", key: "roles", roles: ADMINS },
   ],
   learning: [
     { href: "/admin/courses", key: "courses" },
@@ -79,7 +79,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     {
       href: "/admin/public-sheets",
       key: "sheets",
-      roles: ["superadmin", "admin", "content_editor"],
+      roles: ["superadmin", "admin", "staff", "content_editor"],
     },
     {
       href: "/admin/model-tests",
@@ -89,15 +89,15 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     {
       href: "/admin/practice-tests",
       key: "practice",
-      roles: ["superadmin", "admin", "exam_manager"],
+      roles: ["superadmin", "admin", "staff", "exam_manager"],
     },
   ],
 };
 
-export function tabsForRole(section: SectionKey, role: string): SectionTab[] {
+export function tabsForRole(section: SectionKey, role: string, overrides?:import('@/lib/admin/individual-permissions').PermissionOverrides): SectionTab[] {
   return SECTION_TABS[section].filter(
     (tab) =>
-      permitted(tab.key, role) && (!tab.roles || tab.roles.includes(role)),
+      permitted(tab.key, role, overrides) && (!tab.roles || tab.roles.includes(role) || !!(featureForNav[tab.key] && overrides?.[featureForNav[tab.key]] && overrides[featureForNav[tab.key]]!=='inherit')),
   );
 }
 

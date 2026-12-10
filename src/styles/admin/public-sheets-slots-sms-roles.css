@@ -3552,3 +3552,6 @@
   }
 }
 
+/* A blocked exam result now leads directly to a fresh, editable one-student preview. */
+.smx-retry { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+.smx-retry .admin-mini-button { text-decoration:none; font-size:.78rem; }

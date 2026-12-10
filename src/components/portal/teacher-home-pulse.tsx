@@ -32,8 +32,12 @@ export async function TeacherHomePulse({
   pulse,
   digits,
   language,
+  canExams = true,
+  canWriteExams = true,
 }: {
   pulse: TeacherPulse;
+  canExams?: boolean;
+  canWriteExams?: boolean;
   digits: Digits;
   language: "bn" | "en";
 }) {
@@ -74,19 +78,19 @@ export async function TeacherHomePulse({
           <span className="ph-kpi-label">{t("periodsWeek")}</span>
           <strong className="ph-kpi-value">{num(pulse.periodsThisWeek)}</strong>
         </Link>
-        <Link href="/teacher/exams" className="ph-kpi">
+        {canExams && <Link href="/teacher/exams" className="ph-kpi">
           <span className="ph-kpi-icon" aria-hidden="true"><FileClock size={18} /></span>
           <span className="ph-kpi-label">{t("upcomingExams")}</span>
           <strong className="ph-kpi-value">{num(pulse.upcoming.length)}</strong>
-        </Link>
-        <Link
+        </Link>}
+        {canWriteExams && <Link
           href="/teacher/exams"
           className={`ph-kpi${pulse.awaitingMarks.length ? " ph-kpi--alert" : ""}`}
         >
           <span className="ph-kpi-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
           <span className="ph-kpi-label">{t("awaitingMarks")}</span>
           <strong className="ph-kpi-value">{num(pulse.awaitingMarks.length)}</strong>
-        </Link>
+        </Link>}
       </div>
 
       <div className="ph-scope-line">
@@ -152,7 +156,7 @@ export async function TeacherHomePulse({
           )}
         </section>
 
-        <section className="ph-panel" data-teacher-awaiting-marks>
+        {canWriteExams && <section className="ph-panel" data-teacher-awaiting-marks>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><ClipboardCheck size={17} /></span>
@@ -205,9 +209,9 @@ export async function TeacherHomePulse({
               ))}
             </ul>
           )}
-        </section>
+        </section>}
 
-        <section className="ph-panel" data-teacher-upcoming>
+        {canExams && <section className="ph-panel" data-teacher-upcoming>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><FileClock size={17} /></span>
@@ -238,9 +242,9 @@ export async function TeacherHomePulse({
               ))}
             </ul>
           )}
-        </section>
+        </section>}
 
-        <section className="ph-panel" data-teacher-performance>
+        {canExams && <section className="ph-panel" data-teacher-performance>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><BarChart3 size={17} /></span>
@@ -306,7 +310,7 @@ export async function TeacherHomePulse({
               <p className="ph-subline">{t("latestExam", { name: latestPerf.name })}</p>
             </>
           )}
-        </section>
+        </section>}
 
         <section className="ph-panel" data-teacher-classes>
           <header className="ph-panel-head">

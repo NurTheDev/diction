@@ -77,6 +77,7 @@ export default async function Accounts({
           <h1>{t("title")}</h1>
           <p>{t("description")}</p>
         </div>
+        {canDelete && <Link href="/admin/permissions" className="admin-mini-button">{t("individualPermissions")}</Link>}
         {canDelete &&
           (showNew ? (
             <Link href={roleHref(role)} className="admin-mini-button">
@@ -156,21 +157,17 @@ export default async function Accounts({
                       </span>
                     </td>
                     <td data-label={t("action")}>
-                      <div>
-                        <RowControls
-                          kind="portalAccount"
-                          id={String(u._id)}
-                          name={u.email || u.phone || u.name}
-                          canDelete={canDelete}
-                          canArchive
-                        />
-                        <AccountToggle id={String(u._id)} active={u.active} />
-                        <AccountEdit
-                          id={String(u._id)}
-                          name={u.name}
-                          email={u.email || ""}
-                        />
-                      </div>
+                      <details className="account-more">
+                        <summary className="admin-mini-button">{t("more")}</summary>
+                        <div className="account-more-items">
+                          {canDelete && u.role === "teacher" && <Link className="admin-mini-button" href={`/admin/permissions?person=${String(u._id)}`}>{t("individualPermissions")}</Link>}
+                          <AccountEdit id={String(u._id)} name={u.name} email={u.email || ""} />
+                          <AccountToggle id={String(u._id)} active={u.active} />
+                          <RowControls kind="portalAccount" id={String(u._id)}
+                            name={u.email || u.phone || u.name} canDelete={canDelete}
+                            canArchive mode="inline" />
+                        </div>
+                      </details>
                     </td>
                   </tr>
                 ))}

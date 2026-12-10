@@ -45,7 +45,7 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdir,writeFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,9 +53,11 @@ import {chromium} from 'playwright';
 import type {Page,BrowserContext} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterGradingScale,CenterSmsBatch,CenterSettings} from '../src/models/CenterRecords';
+import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterExamAdmission,CenterExamFeePayment,CenterGradingScale,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate,CenterSettings} from '../src/models/CenterRecords';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
+import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
+import {createCenterExam} from '../src/lib/center/exam-batch';
 
 const t=bn.exams;
 const en_t=en.exams;
@@ -200,16 +202,24 @@ async function run(){
        demand, so a suite that means to fill the form has to ask for it. */
     await page.goto(origin+'/bn/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(page.url().includes('center-exams'),'an exam manager was not let in; landed on '+page.url());
-    await page.locator('h1').filter({hasText:t.list.title}).waitFor({timeout:60000});
+    await page.locator('h1').filter({hasText:t.list.createHeading}).waitFor({timeout:60000});
     const form=page.locator('[data-exam-form="create"]');
     await form.waitFor({timeout:60000});
-    await form.locator('[name=name]').fill('নমুনা মাসিক পরীক্ষা');
     await form.locator('[name=classId]').first().check();
     await form.locator('[name=classId]').nth(1).check();
     await form.getByLabel(String(key(bn,'common.dateParts.day')),{exact:true}).selectOption('2');
     await form.getByLabel(String(key(bn,'common.dateParts.month')),{exact:true}).selectOption('2');
     await form.getByLabel(String(key(bn,'common.dateParts.year')),{exact:true}).selectOption('2026');
     await form.locator('[name=type]').selectOption('monthly');
+    // The untouched model-test suggestion follows the subject; a typed title does not.
+    await form.locator('[name=type]').selectOption('model_test');
+    await form.locator('[name=subject-0]').fill('গণিত');
+    assert.ok((await form.locator('[name=name]').inputValue()).includes('গণিত'),
+      'a new model-test round names its subject before saving');
+    await form.locator('[name=name]').fill('নমুনা মাসিক পরীক্ষা');
+    await form.locator('[name=type]').selectOption('monthly');
+    assert.equal(await form.locator('[name=name]').inputValue(),'নমুনা মাসিক পরীক্ষা',
+      'changing type does not overwrite an operator-written title');
     await form.locator('[name=subject-0]').fill('বাংলা');
     await form.locator('[name=full-0]').fill(bnDigits(100));
     await form.locator('[name=pass-0]').fill(bnDigits(33));
@@ -217,8 +227,34 @@ async function run(){
     await form.locator('[name=subject-1]').fill('গণিত');
     await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[name=pass-1]').fill(bnDigits(20));
+    assert.equal(await form.locator('[data-exam-steps] .exf-step').count(),4,
+      'the setup exposes four navigable sections instead of one undifferentiated long form');
+    assert.equal(await form.locator('[data-exam-grade-details]').getAttribute('open'),null,
+      'grade-band details stay out of the way until the operator asks to inspect them');
+    await form.locator('[data-exam-grade-details] summary').click();
+    assert.ok(await form.locator('[data-exam-grade-details]').getAttribute('open')!==null,
+      'and the full grading table is available on demand');
+    assert.ok((await form.locator('[data-exam-full-marks]').innerText()).includes(bnDigits(150)),
+      'the live exam total follows the two subjects');
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(120)}–${bnDigits(150)}`,'the 150-mark grade is shown in marks, not only percent');
+    await form.locator('[name=full-1]').fill(bnDigits(30));
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(104)}–${bnDigits(130)}`,'editing a subject recalculates the grade without scale editing');
+    await form.locator('[name=full-1]').fill(bnDigits(50));
+    await form.locator('[name=full-0]').fill(bnDigits(30));
+    assert.ok((await form.locator('[data-exam-full-marks]').innerText()).includes(bnDigits(80)),
+      'the form recalculates the exam total to 80 without editing the grading scale');
+    assert.equal((await form.locator('[data-exam-mark-band="A+"]').innerText()).trim(),
+      `${bnDigits(64)}–${bnDigits(80)}`,'64 of 80 reaches the unchanged 80 percent A+ band');
+    await form.locator('[name=full-0]').fill(bnDigits(100));
+    await form.locator('[name=full-1]').fill(bnDigits(50));
     await form.locator('[data-scale-preview]').waitFor();
     assert.equal(await form.locator('[data-scale-preview] tbody tr').count(),7,'the form shows the seven bands of the standard scale before anything is written');
+    await page.setViewportSize({width:360,height:900});
+    await noOverflow(page,'the mobile exam setup');
+    assert.equal(await form.locator('[data-exam-steps] .exf-step').count(),4);
+    await page.setViewportSize({width:1440,height:900});
     const createButton=form.locator('[data-exam-submit]');
     /* The button enables itself once the form has minted its request id and a class is ticked — that is the
        whole of the condition now. It used to also need CENTER_EXAM_WRITE_ENABLED, so waiting for it here is
@@ -237,6 +273,10 @@ async function run(){
     assert.equal(exam.subjects[0].fullMarks,100,'a full mark typed in Bangla digits was read as the number it says');
     const examId=String(exam._id);
     const subjectIds=exam.subjects.map(subject=>String(subject._id));
+    assert.equal(await page.locator('[data-exam-row]').count(),0,
+      'the create workspace keeps the exam list on its own page');
+    await page.goto(origin+'/bn/admin/center-exams',{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator(`[data-exam-row="${examId}"]`).waitFor({timeout:60000});
     await shot(page,'exams-list-bn-1440');
     await page.setViewportSize({width:360,height:900});
     await shot(page,'exams-list-bn-360');
@@ -247,6 +287,10 @@ async function run(){
     const grid=page.locator('[data-exam-grid]');
     await grid.waitFor({timeout:60000});
     assert.equal(await grid.getAttribute('data-editable'),'yes','a draft exam takes marks');
+    await page.locator('[data-publish-open]').click();
+    assert.equal((await page.locator('[data-publish-dialog] [data-exam-sms-empty]').innerText()).trim(),
+      t.results.previewEmpty,'without result rows the prompt does not invent an SMS example');
+    await page.locator('[data-publish-cancel]').click();
     assert.equal(await page.locator('[data-row]').count(),5,'both classes are on one grid for the owner');
     await cellOf(page,'নমুনা ছাত্র ক','বাংলা').click();
     await page.keyboard.type(bnDigits(90));
@@ -407,6 +451,11 @@ async function run(){
     assert.equal((await CenterExamResult.findOne({exam:examId,student:s1._id}).lean()).total,148,'the sheet overwrote the typed marks of the student it named');
     assert.equal((await CenterExamResult.findOne({exam:examId,student:s2._id}).lean()).total,100,'and left the incomplete row alone');
 
+    // The preview must read the effective stored template, not a hard-coded example.
+    await CenterSmsTemplate.create({key:'exam_result',name:'Custom exam result',
+      body:{bn:'নমুনা ফল: {student_name} — {exam} — {marks} — {total} — {rank}'},
+      variables:['student_name','exam','marks','total','rank'],active:true});
+
     // ── 8. Publishing freezes the exam and ranks each class on its own ──────────────────────────
     await page.reload({waitUntil:'domcontentloaded',timeout:180000});
     await page.locator('[data-exam-grid]').waitFor({timeout:60000});
@@ -430,6 +479,12 @@ async function run(){
     assert.equal(quotable,4,'four of the five rows can be quoted; the absent student has no result to send');
     assert.ok((await dialog.locator('[data-publish-count]').innerText()).includes(bnDigits(quotable)),
       `the prompt counts the messages ticking the box would send, and it counted ${bnDigits(quotable)}`);
+    const publishMessage=(await dialog.locator('[data-exam-sms-message]').innerText()).trim();
+    assert.ok(publishMessage.startsWith('নমুনা ফল: নমুনা ছাত্র'),
+      'the publish prompt renders the current stored SMS template for a real student');
+    assert.ok(publishMessage.includes('১৪৮')||publishMessage.includes('148'),
+      'the preview uses actual published-to-be marks, not placeholder chips');
+    assert.ok(!/\{\w+\}/.test(publishMessage),'no unfilled chip is shown as sendable');
     await shot(page,'exam-publish-prompt-bn-1440');
     await page.setViewportSize({width:360,height:900});
     await shot(page,'exam-publish-prompt-bn-360');
@@ -457,7 +512,44 @@ async function run(){
     assert.equal(await serverOf('absent'),bnDigits(1),'one of them is an absence, and it is not a zero');
     assert.equal(await serverOf('highest'),bnDigits(148),'the sheet that overwrote the typed row is the highest total now');
     assert.equal(await serverOf('lowest'),bnDigits(85));
+    const publishedPreview=(await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim();
+    assert.equal(publishedPreview,publishMessage,'the post-publish preview uses the published results');
     await shot(page,'exam-published-bn-1440');
+
+    /* The same published results must remain a readable table on paper, not the mobile row cards
+       pushed halfway down a portrait page by an invisible sidebar and filter panel. */
+    await page.goto(`${origin}/bn/admin/center-exams/marksheet?class=${String(classA._id)}&month=${exam.date.slice(0,7)}`,
+      {waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('[data-marksheet-row]').first().waitFor({timeout:60000});
+    assert.equal(await page.locator('[data-marksheet-row]').count(),4,'the class marksheet includes every student on the roll');
+    await shot(page,'monthly-marksheet-bn-1440');
+    await noOverflow(page,'the monthly marksheet');
+    await page.emulateMedia({media:'print'});
+    const printLayout=await page.evaluate(()=>({
+      row:getComputedStyle(document.querySelector('[data-marksheet-row]')!).display,
+      sidebar:getComputedStyle(document.querySelector('.admin-sidebar')!).display,
+      filters:getComputedStyle(document.querySelector('[data-marksheet-form]')!).display,
+      top:document.querySelector('[data-marksheet]')!.getBoundingClientRect().top,
+      count:getComputedStyle(document.querySelector('.marksheet-print-count')!).display,
+    }));
+    assert.equal(printLayout.row,'table-row','print restores table rows instead of mobile cards');
+    assert.equal(printLayout.sidebar,'none','the sidebar occupies no paper');
+    assert.equal(printLayout.filters,'none','filters occupy no paper');
+    assert.notEqual(printLayout.count,'none','paper carries its own student and exam count');
+    assert.ok(printLayout.top<80,`the report starts at the top of paper, not after hidden UI (${printLayout.top}px)`);
+    const pdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
+    const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const document=await getDocument({data:new Uint8Array(pdf)}).promise;
+    const firstPage=await document.getPage(1);
+    const size=firstPage.getViewport({scale:1});
+    assert.ok(size.width>size.height,'the marksheet uses landscape paper');
+    assert.equal(document.numPages,1,'the four-row monthly marksheet fits one page');
+    const printed=await firstPage.getTextContent();
+    assert.ok(printed.items.length>=12,'the PDF contains the report table, not a blank sheet');
+    await document.destroy();
+    await page.emulateMedia({media:'screen'});
+    await page.goto(`${origin}/bn/admin/center-exams/${examId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('[data-exam-publish="unpublish"]').waitFor({timeout:60000});
 
     const unpublish=page.locator('[data-exam-publish="unpublish"]');
     await unpublish.locator('[name=confirm]').check();
@@ -475,6 +567,10 @@ async function run(){
     await dialog.locator('[data-publish-submit]').click();
     await page.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
     assert.equal((await page.locator('[data-publish-status]').innerText()).trim(),t.publish.smsSent,'the screen says the messages went out');
+    assert.equal((await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim(),publishMessage,
+      'the separate send also previews the exact rendered message before confirmation');
+    assert.ok(await CenterSmsLog.exists({templateKey:'exam_result',message:publishMessage,status:'sent'}),
+      'the previewed message is one of the messages the publish action actually sent');
     const batches=await CenterSmsBatch.find({purpose:'exam_result',trigger:'auto_result'}).lean();
     assert.equal(batches.length,2,'one batch per class, because a result message quotes a class’s own students and their own positions');
     assert.equal(batches.reduce((total,batch)=>total+(batch.sentCount||0),0),quotable,`and the send wrote the ${quotable} messages the prompt had promised`);
@@ -546,6 +642,240 @@ async function run(){
       'and the row names who takes the class, so the owner reads the assignment without opening anything');
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
+    const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
+    // A shift-specific admission belongs to its matching draft roster, never the other shift or
+    // an already published exam. A class-wide exam includes every shift of that class.
+    const cohortClass=await CenterClassGroup.create({name:{bn:'নমুনা দুই শিফট',en:'Two-shift sample'},
+      academicYear:2026,active:true,shifts:['morning','evening']});
+    const feeMonth=new Date(Date.now()+6*3600_000).toISOString().slice(0,7);
+    const makeCohortExam=(shift:string,status:'draft'|'published')=>CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:`নমুনা শিফট পরীক্ষা ${shift||'সকল'}`},date:`${feeMonth}-10`,type:'monthly',status,classGroups:[cohortClass._id],
+      examShift:shift,subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    const morning=bn.classAdmin.shiftMorning,evening=bn.classAdmin.shiftEvening;
+    const [morningExam,eveningExam,classWideExam,publishedExam]=await Promise.all([
+      makeCohortExam(morning,'draft'),makeCohortExam(evening,'draft'),makeCohortExam('','draft'),makeCohortExam(morning,'published'),
+    ]);
+    // Exam-only admission must be discoverable from New student, even before an exam exists.
+    await ownerPage.goto(`${origin}/bn/admin/students?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
+    await ownerPage.locator('[data-student-admission-types] [data-create-exam-only-student]').click();
+    const standalone=ownerPage.locator('[data-exam-only-create]');
+    await standalone.waitFor({timeout:60000});
+    await standalone.locator('[name=classGroup]').selectOption(String(repairClass._id));
+    await standalone.locator('[name=name]').fill('নমুনা আগে ভর্তি পরীক্ষার্থী');
+    await standalone.locator('[name=phone]').fill('01712345672');
+    await standalone.locator('[name=amount]').fill('350');
+    await standalone.locator('[name=consent]').check();
+    await standalone.locator('button').click();
+    await ownerPage.locator('[data-exam-only-created]').waitFor({timeout:90000});
+    const standaloneAdmission=await CenterExamAdmission.findOne({name:'নমুনা আগে ভর্তি পরীক্ষার্থী'}).lean();
+    assert.ok(standaloneAdmission,'an exam-only admission can be created without an exam');
+    assert.equal(standaloneAdmission.plan,'one_time');
+    assert.equal(String(standaloneAdmission.classGroup),String(repairClass._id),'standalone admission stores the chosen exam class');
+    assert.equal(standaloneAdmission.examShift,'','a class without a configured shift keeps an explicit class-wide choice');
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা আগে ভর্তি পরীক্ষার্থী'}),0,'standalone admission does not create coaching fees or attendance');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:standaloneAdmission._id}),0,'new admission does not invent an exam registration');
+    await ownerPage.locator('[data-exam-only-created] a').first().click();
+    await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
+    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"] [data-exam-only-cohort]`).innerText()).includes('নমুনা অতিথি শ্রেণি'),'the directory shows the saved exam class');
+    assert.equal((await ownerPage.locator('h1').innerText()).trim(),t.guest.directoryHeading,'the directory names exam-only students, not all exams');
+    assert.equal(await ownerPage.locator('[data-exam-only-fees] a[href$="/exam-only"]').count(),0,'the directory panel does not link back to the same page');
+
+    // A second admission chooses a real shift. It must immediately appear on the matching marks grid.
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only/new`,{waitUntil:'domcontentloaded',timeout:180000});
+    const shifted=ownerPage.locator('[data-exam-only-create]');
+    await shifted.locator('[name=classGroup]').selectOption(String(cohortClass._id));
+    await shifted.locator('[name=examShift]').selectOption(morning);
+    await shifted.locator('[name=name]').fill('নমুনা সকালের পরীক্ষার্থী');
+    await shifted.locator('[name=phone]').fill('01712345671');
+    await shifted.locator('[name=amount]').fill('200');
+    await shifted.locator('button').click();
+    await ownerPage.locator('[data-exam-only-created]').waitFor({timeout:90000});
+    const shiftedAdmission=await CenterExamAdmission.findOne({name:'নমুনা সকালের পরীক্ষার্থী'}).lean();
+    assert.equal(shiftedAdmission.examShift,morning,'the admission keeps the actual shift the operator picked');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id}),2,'matching shift and class-wide drafts both include the new student');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:eveningExam._id}),0,'the other shift stays untouched');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:publishedExam._id}),0,'published exams remain frozen');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${String(morningExam._id)}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const shiftedParticipant=await CenterExamParticipant.findOne({exam:morningExam._id,admission:shiftedAdmission._id}).lean();
+    await ownerPage.locator(`[data-row="${String(shiftedParticipant._id)}"]`).waitFor({timeout:60000});
+    assert.ok((await ownerPage.locator(`[data-row="${String(shiftedParticipant._id)}"]`).innerText()).includes(t.guest.badge),'the marks grid identifies this exam-only student');
+    // Future exams created by the normal exam engine inherit the same cohort.
+    const future=await createCenterExam({requestId:randomUUID(),name:'নমুনা পরের পরীক্ষা',date:`${feeMonth}-15`,type:'monthly',
+      classIds:[String(cohortClass._id)],subjects:[{name:'বাংলা',full:100,pass:33}],
+      bands:DEFAULT_GRADING_RANGES.map(row=>({min:row.min,label:row.grade,point:row.point}))},String(owner._id));
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:future.id}),1,'a later matching draft also gets the student');
+    assert.equal(await CenterExamParticipant.countDocuments({exam:eveningExam._id,admission:shiftedAdmission._id}),0);
+    // Existing exam-only records from before class/shift selection can be assigned from the
+    // directory; this repairs the user's already-admitted student without a second admission.
+    const legacyAdmission=await CenterExamAdmission.create({requestId:randomUUID(),name:'নমুনা পুরোনো ভর্তি',
+      guardianPhone:'01712345673',plan:'one_time',amount:100,startMonth:feeMonth,admittedBy:owner._id});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা পুরোনো ভর্তি')}`,
+      {waitUntil:'domcontentloaded',timeout:180000});
+    const legacyRow=ownerPage.locator(`[data-exam-fee-row="${String(legacyAdmission._id)}"]`);
+    assert.ok((await legacyRow.locator('[data-exam-only-cohort-editor] summary').innerText()).includes(t.guest.edit),'each exam-only student has a visible edit control');
+    await legacyRow.locator('[data-exam-only-cohort-editor] summary').click();
+    await noOverflow(ownerPage,'the exam-only edit form');
+    await legacyRow.locator('[data-exam-only-cohort-editor] [name=classGroup]').selectOption(String(cohortClass._id));
+    await legacyRow.locator('[data-exam-only-cohort-editor] [name=examShift]').selectOption(morning);
+    await legacyRow.locator('[data-exam-only-cohort-editor] button').click();
+    await until('old admission added to matching drafts',async()=>await CenterExamParticipant.countDocuments({admission:legacyAdmission._id})===3,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,exam:publishedExam._id}),0);
+    assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'assignment does not create a second fee plan');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const corrected=ownerPage.locator(`[data-exam-fee-row="${String(legacyAdmission._id)}"]`);
+    await corrected.locator('[data-exam-only-cohort-editor] summary').click();
+    await corrected.locator('[data-exam-only-cohort-editor] [name=name]').fill('নমুনা সকালের পরীক্ষার্থী');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=phone]').fill('01712345671');
+    await corrected.locator('[data-exam-only-cohort-editor] button').click();
+    await corrected.getByRole('alert').filter({hasText:t.guest.errors.duplicate}).waitFor({timeout:90000});
+    assert.equal(await corrected.locator('[data-exam-only-cohort-editor] [name=name]').inputValue(),'নমুনা সকালের পরীক্ষার্থী','a refused correction keeps the entered name visible');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=name]').fill('নমুনা সংশোধিত ভর্তি');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=phone]').fill('01712345674');
+    await corrected.locator('[data-exam-only-cohort-editor] button').click();
+    await until('exam-only contact correction stored',async()=>await CenterExamAdmission.countDocuments({_id:legacyAdmission._id,name:'নমুনা সংশোধিত ভর্তি',guardianPhone:'01712345674'})===1,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,name:'নমুনা সংশোধিত ভর্তি',guardianPhone:'01712345674'}),3,'draft rosters show the corrected name and phone without changing the linked admission');
+    assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'editing never creates another admission or fee plan');
+
+    // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
+    const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[repairClass._id],
+      subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33,
+        parts:[{name:{bn:'MCQ'},marks:30},{name:{bn:'CQ'},marks:70}]}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    const repairId=String(repairExam._id);
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const guestForm=ownerPage.locator('[data-exam-guest-form]');
+    await guestForm.locator('summary').click();
+    assert.equal(await guestForm.locator('[data-exam-only-admit] [name=classGroup]').inputValue(),String(repairClass._id),'admitting on an exam starts with its class');
+    await guestForm.locator('[name=name]').fill('নমুনা বাইরের পরীক্ষার্থী');
+    await guestForm.locator('[name=phone]').fill('01712345678');
+    await guestForm.locator('[name=amount]').fill('600');
+    await guestForm.locator('[name=consent]').check();
+    await guestForm.locator('[data-exam-only-admit] button').click();
+    await until('exam-only guest stored',async()=>await CenterExamParticipant.countDocuments({exam:repairId})===1,90000);
+    const guest=await CenterExamParticipant.findOne({exam:repairId}).lean();
+    const admission=await CenterExamAdmission.findById(guest.admission).lean();
+    assert.equal(admission.plan,'one_time');assert.equal(admission.amount,600,'admission records a one-time exam fee');
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:admission._id}),0,'uncollected fee is never marked paid');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const feePanel=ownerPage.locator('[data-exam-fee-row]').first();
+    await feePanel.locator('[data-exam-fee-pay] [name=amount]').fill('600');
+    assert.equal(await feePanel.locator('[data-exam-fee-pay] [name=receiptNo]').count(),1,'the operator can enter the number on their existing receipt');
+    await feePanel.locator('[data-exam-fee-pay] button').click();
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:admission._id}),0,'payment without a receipt number is not accepted');
+    await feePanel.locator('[data-exam-fee-pay] [name=receiptNo]').fill('১২৩৪৫');
+    await feePanel.locator('[data-exam-fee-pay] button').click();
+    await until('exam-only receipt saved',async()=>await CenterExamFeePayment.countDocuments({admission:admission._id,status:'valid'})===1,90000);
+    const paidReceipt=await CenterExamFeePayment.findOne({admission:admission._id}).lean();
+    assert.equal(paidReceipt.receiptNo,'12345','the handwritten Bangla-digit receipt number is stored in searchable ASCII digits, not replaced by an EO identifier');
+    assert.equal(paidReceipt.receiptKey,'12345','a normalized unique key protects the real receipt number');
+    // Another exam-only student chooses a monthly exam program, not a coaching monthly fee.
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const monthlyForm=ownerPage.locator('[data-exam-guest-form]');
+    await monthlyForm.locator('summary').click();
+    await monthlyForm.locator('[data-exam-only-admit] [name=name]').fill('নমুনা মাসিক পরীক্ষার্থী');
+    await monthlyForm.locator('[data-exam-only-admit] [name=phone]').fill('01712345679');
+    await monthlyForm.locator('[data-exam-only-admit] [name=plan]').selectOption('monthly');
+    await monthlyForm.locator('[data-exam-only-admit] [name=amount]').fill('250');
+    await monthlyForm.locator('[data-exam-only-admit] [name=consent]').check();
+    await monthlyForm.locator('[data-exam-only-admit] button').click();
+    await until('monthly exam-only admission stored',async()=>await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'})===1,90000);
+    const monthlyAdmission=await CenterExamAdmission.findOne({name:'নমুনা মাসিক পরীক্ষার্থী'}).lean();
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা মাসিক পরীক্ষার্থী'}),0,'monthly exam fees do not enroll the child in coaching');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const monthlyFeeRow=ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`);
+    assert.ok((await monthlyFeeRow.innerText()).includes(bnDigits(250)),'monthly exam fee is visible on its own admission');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').fill('100');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').fill('১২৩৪৫');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
+    await monthlyFeeRow.getByRole('alert').filter({hasText:t.guest.errors.receiptUsed}).waitFor({timeout:90000});
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id}),0,'a receipt number cannot be assigned to a second admission');
+    assert.equal(await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').inputValue(),'100','a rejected receipt does not erase the amount the operator typed');
+    assert.equal(await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').inputValue(),'১২৩৪৫','a rejected receipt remains visible for correction');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').fill('EX/0002');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
+    await until('monthly partial payment recorded',async()=>await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id,status:'valid',amount:100})===1,90000);
+    assert.equal((await CenterExamFeePayment.findOne({admission:monthlyAdmission._id}).lean()).receiptNo,'EX/0002','monthly installments keep the operator-entered alphanumeric receipt');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`).innerText()).includes(bnDigits(150)),'the remaining monthly exam-only balance is visible');
+    const secondExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:'নমুনা আরেক পরীক্ষা'},date:'2026-02-04',type:'monthly',status:'draft',classGroups:[repairClass._id],
+      subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${String(secondExam._id)}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const secondJoin=ownerPage.locator('[data-exam-guest-form]');
+    await secondJoin.locator('summary').click();
+    await secondJoin.locator('[data-exam-only-join] [name=admission]').selectOption(String(monthlyAdmission._id));
+    await secondJoin.locator('[data-exam-only-join] button').click();
+    await until('monthly admission reused for another exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:monthlyAdmission._id})===1,90000);
+    assert.equal(await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'}),1,'a second exam does not create a second monthly fee plan');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const standaloneJoin=ownerPage.locator('[data-exam-guest-form]');
+    await standaloneJoin.locator('summary').click();
+    await standaloneJoin.locator('[data-exam-only-join] [name=admission]').selectOption(String(standaloneAdmission._id));
+    await standaloneJoin.locator('[data-exam-only-join] button').click();
+    await until('standalone admission registered for a later exam',async()=>await CenterExamParticipant.countDocuments({exam:secondExam._id,admission:standaloneAdmission._id})===1,90000);
+    assert.equal(await CenterExamAdmission.countDocuments({_id:standaloneAdmission._id}),1,'joining later does not create another admission or fee');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const noConsentForm=ownerPage.locator('[data-exam-guest-form]');
+    await noConsentForm.locator('summary').click();
+    await noConsentForm.locator('[data-exam-only-admit] [name=name]').fill('নমুনা সম্মতি ছাড়া পরীক্ষার্থী');
+    await noConsentForm.locator('[data-exam-only-admit] [name=phone]').fill('01712345670');
+    await noConsentForm.locator('[data-exam-only-admit] [name=amount]').fill('200');
+    await noConsentForm.locator('[data-exam-only-admit] button').click();
+    await until('exam-only admission without SMS consent',async()=>await CenterExamAdmission.countDocuments({name:'নমুনা সম্মতি ছাড়া পরীক্ষার্থী',smsOptOut:true})===1,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({exam:secondExam._id,name:'নমুনা সম্মতি ছাড়া পরীক্ষার্থী'}),1,'SMS refusal does not prevent admission for exams');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা মাসিক পরীক্ষার্থী')}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await ownerPage.locator('[data-exam-fee-row]').count(),1,'the searchable exam-only fee ledger shows only matching admissions');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা বাইরের পরীক্ষার্থী'}),0,'an exam-only admission never creates a coaching student or coaching dues');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const guestRow=ownerPage.locator(`[data-row="${String(guest._id)}"]`);
+    await guestRow.waitFor({timeout:60000});
+    await guestRow.locator('[data-part="0"]').fill('18');
+    await guestRow.locator('[data-part="1"]').fill('A');
+    await until('MCQ and absent CQ saved',async()=>{
+      const row=await CenterExamResult.findOne({exam:repairId,student:guest._id}).lean();
+      return row?.total===18&&row.grade==='FAIL'&&row.marks[0].parts[1].absent===true;
+    },90000);
+    assert.equal((await guestRow.locator('[data-cell-grade]').innerText()).trim(),t.grades.fail,'live grid also shows FAIL, not whole-exam absence');
+    await ownerPage.locator('[data-publish-open]').click();
+    await ownerPage.locator('[data-publish-dialog] [data-publish-confirm]').check();
+    await ownerPage.locator('[data-publish-dialog] [data-publish-submit]').click();
+    await ownerPage.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
+    const guestResult=await CenterExamResult.findOne({exam:repairId,student:guest._id}).lean();
+    assert.ok(guestResult.position>0,'the guest with scored MCQ has a published rank');
+    const one=ownerPage.locator('[data-exam-individual-send]');
+    await one.waitFor({timeout:60000});
+    await one.locator('[name=student]').selectOption(String(guest._id));
+    await one.locator('[name=body]').fill('নমুনা ফল: {student_name} — {marks} — {total} — {rank}');
+    await one.locator('[data-individual-preview]').click();
+    await one.locator('[data-individual-message]').waitFor({timeout:60000});
+    assert.ok((await one.locator('[data-individual-message]').innerText()).includes('CQ A'),'the editable preview names the absent CQ and MCQ score');
+    await one.locator('[name=body]').fill('নতুন ফল: {student_name} — {marks} — {total} — {rank}');
+    assert.equal(await one.locator('[data-individual-send]').count(),0,'editing makes an earlier preview stale');
+    await one.locator('[data-individual-preview]').click();
+    await one.locator('[data-individual-send]').waitFor({timeout:60000});
+    await one.locator('input[type=checkbox]').last().check();
+    const classmatesBefore=await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'});
+    await one.locator('[data-individual-send]').click();
+    await until('individual SMS logged',async()=>await CenterSmsLog.countDocuments({examParticipant:guest._id,templateKey:'exam_result',status:{$in:['sent','queued']}})===1,90000);
+    assert.equal(await CenterSmsLog.countDocuments({student:{$in:[s1._id,s2._id,s3._id]},templateKey:'exam_result'}),classmatesBefore,'one-student send never resends the class');
+    // The screenshot-facing blocked history row must have a one-student repair door, not a class retry.
+    const blockedBatch=await CenterSmsBatch.create({requestId:randomUUID(),exam:repairExam._id,purpose:'exam_result',templateKey:'exam_result',createdBy:owner._id,status:'done'});
+    const blockedLog=await CenterSmsLog.create({batch:blockedBatch._id,examParticipant:guest._id,phone:guest.guardianPhone,
+      message:'নমুনা ফল: {student_name} — {marks} — {total} — {rank}',segments:1,cost:0,templateKey:'exam_result',status:'skipped',reason:'missing_value'});
+    await ownerPage.goto(`${origin}/bn/admin/sms?template=exam_result`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok((await ownerPage.locator('.smx-table').first().innerText()).includes('নমুনা বাইরের পরীক্ষার্থী'),'SMS history names the exam-only participant');
+    const retryLink=ownerPage.locator(`[data-result-retry="${String(blockedLog._id)}"] a`).first();
+    assert.ok((await retryLink.getAttribute('href')).includes(`${repairId}?student=${String(guest._id)}`),'blocked history leads to the actual exam and participant');
+    await shot(ownerPage,'exam-result-retry-sms-bn-1440');
+    await ownerPage.setViewportSize({width:360,height:900});
+    await noOverflow(ownerPage,'the result SMS history');
+    await shot(ownerPage,'exam-result-retry-sms-bn-360');
+    await ownerPage.setViewportSize({width:1440,height:900});
+    await retryLink.click();
+    await ownerPage.locator('[data-exam-individual-send] [name=student]').waitFor({timeout:60000});
+    assert.equal(await ownerPage.locator('[data-exam-individual-send] [name=student]').inputValue(),String(guest._id),'retry starts at the intended participant, with a fresh preview required');
+
     /* An English proof reads English all the way down, digits included: the digits are the operator's own
        per-account cookie, not a property of the address they typed, so the English sweep sets it the same way
        the language sweep does. */
@@ -624,15 +954,33 @@ async function run(){
     await shot(otherSession.page,'teacher-other-class-bn-1440');
     await otherSession.context.close();
 
+    const visualOwner=await session('r5-owner@example.test',String(owner._id));
+    const visualPage=visualOwner.page;
+    await visualPage.goto(`${origin}/bn/admin/center-exams`,{waitUntil:'domcontentloaded',timeout:180000});
+    const quickLinks=visualPage.locator('.exam-workspace-tools');
+    assert.equal(await quickLinks.locator('a.exam-workspace-tool').count(),4,'the four related exam destinations are visible as separate navigation controls');
+    assert.equal(await quickLinks.locator('a.exam-workspace-tool svg').count(),8,'each tool has a distinct icon and direction cue');
+    const examsBeforeVisual=await CenterExam.countDocuments({});
+    const deleteTrigger=visualPage.locator('[data-exam-row] .exam-list-delete .dr-trigger-compact').first();
+    await deleteTrigger.click();
+    await visualPage.locator('.dr-dialog[open] .dr-btn-ghost').first().click();
+    assert.equal(await CenterExam.countDocuments({}),examsBeforeVisual,'cancelling the softer delete control does not remove an exam');
+    await noOverflow(visualPage,'the exam list and quick navigation');
+    await visualOwner.context.close();
+
     // ── 13. English chrome, a redirected editor, and the overflow rule ──────────────────────────
     const english=await session('r5-manager@example.test',String(manager._id),'en');
     await english.page.goto(origin+'/en/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});
+    await english.page.locator('[data-exam-form="create"]').waitFor({timeout:60000});
+    assert.equal((await english.page.locator('[data-exam-steps] .exf-step').first().locator('span').nth(1).innerText()).trim(),en_t.form.stepBasics,
+      'the guided form speaks English too');
+    await english.page.goto(origin+'/en/admin/center-exams',{waitUntil:'domcontentloaded',timeout:180000});
     await english.page.locator('h1').filter({hasText:en_t.list.title}).waitFor({timeout:60000});
     /* The filter form is read one select at a time rather than as a box: its third select lists the
        centre's classes, and a class named in Bangla is data the owner typed, not interface chrome.
        The top bar is the same case one level up, and twice over: it holds the signed-in person's own
        name — this fixture is named in Bangla on purpose, because the Bangla steps read that name off
-       the screen — and it holds the digit setting and the language switcher, which name each language
+       the screen — including the dropdown avatar initial — and it holds the digit setting and the language switcher, which name each language
        in that language the way the public header-nav does (see the allow note in `top-header.tsx`). So
        the desk header is read with those three lifted out, exactly as the two-language sweep reads it
        on every operator screen, and what is left of the chrome has to be English. The desk copy is
@@ -643,7 +991,7 @@ async function run(){
       if(!clone)return '';
       /* The signed-in person's own name is painted twice — on the closed box and again at the top of the
          opened one — and it is data, so both copies go; the pickers go for the reason above. */
-      for(const node of clone.querySelectorAll('.admin-digit-setting,.admin-user-menu summary,.admin-user-dropdown strong,.admin-user-dropdown a[href^="/bn"],.admin-user-dropdown a[href^="/en"]'))node.remove();
+      for(const node of clone.querySelectorAll('.admin-digit-setting,.admin-user-menu summary,.admin-user-dropdown .tph-avatar,.admin-user-dropdown strong,.admin-user-dropdown a[href^="/bn"],.admin-user-dropdown a[href^="/en"]'))node.remove();
       return (clone.innerText||clone.textContent||'').trim();
     });
     const chromeBangla=[headerChrome,...await english.page.locator('.admin-nav,.admin-panel-head,.admin-heading,.admin-table thead').allInnerTexts()]

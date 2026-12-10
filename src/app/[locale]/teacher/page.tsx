@@ -1,9 +1,15 @@
 import { BookOpen } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { ComingFeatures, PortalHero } from "@/components/portal/learner";
 import { TeacherForms } from "@/components/portal/teacher-forms";
+import { MyTaskBoard } from "@/components/work-tasks/task-board";
+import { myTaskBoard } from "@/lib/work-task-board";
+import { featureAccess } from "@/lib/admin/individual-permissions";
+import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
+import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
@@ -25,6 +31,7 @@ export default async function Teacher({
 }) {
   const { locale } = await params;
   const schedule=await getTranslations("examRoutine");
+  const tr=await getTranslations("teacherRecords");
   const user = await getPortalUser("teacher");
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);
   const language = locale === "en" ? "en" : "bn";
@@ -41,6 +48,9 @@ export default async function Teacher({
     getTranslations("progress"),
     dashboardDigits(user.id),
   ]);
+
+  const tasks = await myTaskBoard(user.id);
+  const taskMessages = pickedMessages(await getMessages(), ['workTasks']);
 
   const pulse = await getTeacherPulse({ id: user.id, role: user.role }, language).catch(
     () => emptyTeacherPulse([], true),
@@ -89,16 +99,17 @@ export default async function Teacher({
       })),
   }));
 
+  const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
+  const canWriteExams = featureAccess(user.role,user.featurePermissions,'exams','write');
   return (
     <>
       <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
       <section className="portal-area">
         <div className="wrap portal-container">
-          <div className="notice-box">
-            {t("teacherNote")} {t("resultLocked")}
-          </div>
-
-          <TeacherHomePulse pulse={pulse} digits={digits} language={language} />
+          <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
+          <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
+          <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
+          <div className="notice-box">{t("teacherNote")} {t("resultLocked")}</div>
 
           <section className="portal-card" id="courses">
             <div className="portal-card-head">
@@ -128,8 +139,9 @@ export default async function Teacher({
 
           <TeacherForms batches={options} />
 
+          {(['students','payments','sms'] as const).some(feature=>featureAccess('teacher',user.featurePermissions,feature,'read'))&&<div className="study-entry" data-teacher-records-entry><div><strong>{tr('entryTitle')}</strong><span>{tr('entryDesc')}</span></div><Link className="button button-navy" href="/teacher/records">{tr('open')}</Link></div>}
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
-          <div className="study-entry">
+          <div className="portal-directory"><div className="study-entry">
             <div>
               <strong>{mat("title")}</strong>
               <span>{mat("description")}</span>
@@ -175,7 +187,7 @@ export default async function Teacher({
               {rt("portal.entryOpen")}
             </Link>
           </div>
-          <ComingFeatures />
+          </div><ComingFeatures />
         </div>
       </section>
     </>

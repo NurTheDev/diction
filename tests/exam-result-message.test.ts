@@ -47,14 +47,17 @@ assert.equal(resultMessage({examName:exam,subjects,marks:[{subject:'bn',obtained
 assert.equal(resultMessage({examName:exam,subjects,marks:[{subject:'bn',obtained:0,absent:false},{subject:'math',obtained:0,absent:false}],total:0,fullTotal:150,position:12})!.marks,'বাংলা ০, গণিত ০',
   'and a genuine zero is a zero — it is absence that is refused, not a low mark');
 
-// ── 3. A subject the child did not sit is a dash, not a zero ────────────────────────────────────────
+// ── 3. A subject the child did not sit is A, not a zero ────────────────────────────────────────
 const partial=resultMessage({
   examName:exam,subjects,
   marks:[{subject:'bn',obtained:80,absent:false},{subject:'math',obtained:null,absent:true}],
   total:80,fullTotal:150,position:2,
 });
-assert.equal(partial!.marks,'বাংলা ৮০, গণিত —','one absent subject still leaves a message worth sending');
+assert.equal(partial!.marks,'বাংলা ৮০, গণিত A','one absent subject still leaves a message worth sending');
 assert.equal(partial!.total,'৮০/১৫০','and the total is the one the engine stored, not a recomputed guess');
+
+const component=resultMessage({examName:exam,subjects:[{id:'bn',name:'বাংলা'}],marks:[{subject:'bn',obtained:18,absent:false,parts:[{name:'MCQ',obtained:18},{name:'CQ',obtained:null,absent:true}]}],total:18,fullTotal:100,position:3});
+assert.equal(component!.marks,'বাংলা ১৮ (MCQ ১৮, CQ A)','an absent component is visible without erasing the scored component');
 
 // ── 4. What gets no message at all ──────────────────────────────────────────────────────────────────
 const absentMarks=[{subject:'bn',obtained:null,absent:true},{subject:'math',obtained:null,absent:true}];
@@ -88,4 +91,4 @@ assert.equal(shuffled!.marks,'বাংলা ৯০, গণিত ৪৫',
 const tied=(position:number)=>resultMessage({examName:exam,subjects,marks:[{subject:'bn',obtained:90,absent:false},{subject:'math',obtained:45,absent:false}],total:135,fullTotal:150,position})!.rank;
 assert.deepEqual([tied(1),tied(1),tied(3)],['১','১','৩'],'a tie shares its position and the next one skips');
 
-console.log('Result SMS: the spec sentence renders byte-for-byte in Bangla digits with no chip left in it, the values cover exactly the chips the template asks for, an absent subject is a dash rather than a zero, an absent or unranked child is sent nothing at all, subjects are listed in the exam’s own order, and a tie reads as the position publishing wrote.');
+console.log('Result SMS: the spec sentence renders byte-for-byte in Bangla digits with no chip left in it, the values cover exactly the chips the template asks for, an absent subject is A rather than a zero, an absent or unranked child is sent nothing at all, subjects are listed in the exam’s own order, and a tie reads as the position publishing wrote.');

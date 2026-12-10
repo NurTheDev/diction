@@ -2,6 +2,7 @@ import {redirect} from 'next/navigation';
 import {getLocale} from 'next-intl/server';
 import {getCurrentUser} from '@/lib/current-user';
 import {CenterSettings} from '@/models/CenterRecords';
+import {featureAccess,type IndividualFeature} from '@/lib/admin/individual-permissions';
 
 /** A managed role can be switched off as a whole (R1 §E6 third wave): nobody holding it keeps admin access. */
 async function roleDisabled(role:string):Promise<boolean>{try{const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;return !!settings&&(settings.disabledRoles||[]).includes(role)}catch{return false}}
@@ -32,13 +33,25 @@ export async function getStaff(){const user=await getCurrentUser();if(!user||use
 /** Archive/hide is the staff floor (owner decision 2026-11-12): staff, admin and super admin. Delete stays behind requireAdmin. */
 export async function getArchiver(){const user=await getCurrentUser();if(!user||!['superadmin','admin','staff'].includes(user.role))return null;return (await roleDisabled(user.role))?null:user}
 export async function requireArchiver(){const archiver=await getArchiver();if(!archiver)throw new Error('UNAUTHORIZED');return archiver}
-export async function getStaffPermission(permission:StaffPermission){const user=await getStaff();if(!user)return null;return user.role==='admin'||user.role==='superadmin'||(permission==='content'&&user.role==='content_editor')||(permission==='exams'&&user.role==='exam_manager')?user:null}
+export async function getStaffPermission(permission:StaffPermission, mode:'read'|'write'='write'){const user=await getStaff();if(!user)return null;return featureAccess(user.role,user.featurePermissions,permission,mode)?user:null}
 /**
  * List access, one step below authoring: `staff` may open the list to archive or hide a record and
  * to restore it from the Recycle Bin, but never to create, edit or delete. Authoring keeps using
  * getStaffPermission(), so no write action was widened by giving staff a view.
  */
-export async function getListAccess(permission:StaffPermission){const user=await getStaff();if(!user)return null;return user.role==='staff'?user:getStaffPermission(permission)}
+export async function getFeaturePermission(feature:IndividualFeature,mode:'read'|'write'='read'){
+  const user=await getStaff();
+  return user&&featureAccess(user.role,user.featurePermissions,feature,mode)?user:null;
+}
+export async function requireFeaturePermission(feature:IndividualFeature,mode:'read'|'write'='write'){
+  const user=await getFeaturePermission(feature,mode);
+  if(!user)throw new Error('UNAUTHORIZED');
+  return user;
+}
+export async function requireFeaturePage(feature:IndividualFeature,mode:'read'|'write'='read'){
+  return orOverview(await getFeaturePermission(feature,mode));
+}
+export async function getListAccess(permission:StaffPermission){return getStaffPermission(permission,'read')}
 export async function requireListAccess(permission:StaffPermission){const user=await getListAccess(permission);if(!user)throw new Error('UNAUTHORIZED');return user}
 export async function requireStaffPermission(permission:StaffPermission){const user=await getStaffPermission(permission);if(!user)throw new Error('UNAUTHORIZED');return user}
 
@@ -52,4 +65,4 @@ async function orOverview<T>(user:T|null):Promise<T>{
 }
 export async function requireArchiverPage(){return orOverview(await getArchiver())}
 export async function requireListAccessPage(permission:StaffPermission){return orOverview(await getListAccess(permission))}
-export async function requireStaffPermissionPage(permission:StaffPermission){return orOverview(await getStaffPermission(permission))}
+export async function requireStaffPermissionPage(permission:StaffPermission){return orOverview(await getStaffPermission(permission,'read'))}

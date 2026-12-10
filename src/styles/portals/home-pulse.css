@@ -635,3 +635,30 @@
     display: none !important;
   }
 }
+/* A focused front door before the detailed daily panels. */
+.portal-shortcuts { margin-bottom: 22px; padding: clamp(18px, 2.5vw, 28px); border-radius: 20px; color: #fff; background: linear-gradient(120deg,#1b285d 0%,#303c87 65%,#405aa1 100%); box-shadow: 0 16px 34px rgb(22 36 88 / .15); }
+.portal-shortcuts-head { margin-bottom: 17px; }
+.portal-shortcuts-overline { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #bfcdfd; }
+.portal-shortcuts-head h2 { margin: 2px 0 3px; color: #fff; font-size: clamp(1.25rem,2.5vw,1.7rem); }
+.portal-shortcuts-head p { margin: 0; color: #e0e7ff; font-size: .89rem; }
+.portal-shortcuts-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.portal-shortcut { display: flex; position: relative; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 135px; padding: 14px; border: 1px solid rgb(255 255 255 / .22); border-radius: 14px; background: rgb(255 255 255 / .95); text-decoration: none; color: #172454; transition: transform .15s ease, box-shadow .15s ease; }
+.portal-shortcut:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(9 21 63 / .2); }
+.portal-shortcut:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.portal-shortcut-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #354ba0; background: #e8edfe; margin-bottom: 10px; }
+.portal-shortcut--2 .portal-shortcut-icon { color: #117c64; background: #dff7ed; }
+.portal-shortcut--3 .portal-shortcut-icon { color: #98540c; background: #fff0d8; }
+.portal-shortcut--4 .portal-shortcut-icon { color: #8844a2; background: #f5e9fa; }
+.portal-shortcut-copy { display: grid; gap: 3px; padding-right: 12px; }
+.portal-shortcut-copy strong { font-size: .94rem; line-height: 1.3; }
+.portal-shortcut-copy small { color: #56617d; font-size: .75rem; line-height: 1.35; }
+.portal-shortcut-count { position: absolute; right: 12px; top: 14px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; background: #fff0de; color: #844210; font-weight: 800; font-size: .75rem; }
+.portal-shortcut-arrow { position: absolute; right: 12px; bottom: 12px; color: #546698; }
+.portal-directory { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0 24px; }
+.portal-directory .study-entry { margin: 0; min-height: 98px; padding: 17px; background: #fff; color: #1c2653; border: 1px solid #dce2f0; box-shadow: 0 2px 10px rgb(25 35 75 / .04); }
+.portal-directory .study-entry > div { display: grid; gap: 3px; }
+.portal-directory .study-entry strong { font-size: .94rem; }
+.portal-directory .study-entry span { color: #626c83; line-height: 1.4; }
+.portal-directory .study-entry .button { background: #e9edfa; color: #273879; font-size: .8rem; padding: 9px 11px; }
+@media(max-width:900px) { .portal-shortcuts-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .portal-shortcuts { border-radius: 15px; } .portal-shortcuts-grid { gap: 8px; } .portal-shortcut { min-height: 140px; padding: 11px; } .portal-shortcut-copy strong { font-size: .84rem; } .portal-directory { grid-template-columns: 1fr; } .portal-directory .study-entry { gap: 12px; } }

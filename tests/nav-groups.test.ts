@@ -73,11 +73,11 @@ assert.equal(
   "no screen appears in the menu twice",
 );
 /* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
-   and Call schedules joined the Visitors fold, so the menu still carries 53 distinct doors. */
+   and Call schedules joined the Visitors fold, so the menu still carries 54 distinct doors. */
 assert.equal(
   keys.length,
-  53,
-  `the menu still carries all 53 screens (found ${keys.length})`,
+  54,
+  `the menu now carries all 54 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -226,7 +226,7 @@ for (const fold of NAV_FOLDS) {
 // ── 4. Who may see what, frozen ────────────────────────────────────────────────────────────────────
 /* Derived from the authorization rules as they stood before the regrouping, and not to be edited
    without changing `permitted()` on purpose: the student screens, the CV bank and the grading scale are
-   the administrator's and the owner's; the roles, audit, AI and backup doors are the owner's alone; SMS
+   the administrator's and the owner's; audit, AI and backup doors are the owner's alone; SMS
    is not a staff spend; a content editor writes the blog and the public sheet; an exam manager runs
    exams; and a role the admin gate does not know sees no door at all. */
 const ALL = keys;
@@ -234,7 +234,7 @@ const without = (...drop: string[]): string[] =>
   ALL.filter((key) => !drop.includes(key));
 const expected: Record<string, string[]> = {
   superadmin: ALL,
-  admin: without("roles", "audit", "ai", "backup"),
+  admin: without("audit", "ai", "backup"),
   staff: without(
     "classes",
     "centerStudents",
@@ -245,14 +245,14 @@ const expected: Record<string, string[]> = {
     "intake",
     "gradingScale",
     "leadSchedules",
-    "roles",
+      "roles",
     "audit",
     "ai",
     "backup",
     "sms",
   ),
-  content_editor: ["blog", "sheets"],
-  exam_manager: ["centerExams", "examRoutine", "modelTests", "practice"],
+  content_editor: ["workTasks", "blog", "sheets"],
+  exam_manager: ["workTasks", "centerExams", "examRoutine", "modelTests", "practice"],
   teacher: [],
 };
 for (const [role, visible] of Object.entries(expected)) {

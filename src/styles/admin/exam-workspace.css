@@ -1,0 +1,263 @@
+/* Exam setup has its own visual rhythm: one task per section, one screen per task. */
+.exam-workspace { --ew-ink:#1d2b4a; --ew-muted:#61708b; --ew-line:#dfe6f1; display:grid; gap:20px; min-width:0; }
+.exam-workspace > * { min-width:0; }
+.exam-workspace .exam-workspace-heading {
+  display:block; position:relative; margin:0; padding:0;
+  border:1px solid #dce5f2; border-radius:18px;
+  background:#fff; box-shadow:0 12px 32px #233d6610; overflow:hidden;
+}
+.exam-workspace-heading::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:#384aab; }
+.exam-workspace-hero { display:flex; align-items:center; justify-content:space-between; gap:20px; min-width:0; padding:25px 28px 22px; background:linear-gradient(112deg,#f0f4ff 0%,#f9fbff 68%,#fff 100%); }
+.exam-workspace-intro { min-width:0; flex:1 1 440px; }
+.exam-workspace-eyebrow { display:block; margin-bottom:7px; color:#4557a9; font-size:.73rem; font-weight:800; letter-spacing:.04em; }
+.exam-workspace-heading h1 { margin:0 0 5px; color:var(--ew-ink); font-size:clamp(1.45rem,2.4vw,2rem); font-weight:800; line-height:1.25; }
+.exam-workspace-heading .exam-workspace-intro p { margin:0; color:var(--ew-muted); max-width:780px; line-height:1.6; }
+.exam-workspace-heading .exam-workspace-hero > a { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; text-decoration:none; flex:none; border-radius:11px; }
+.exam-workspace-tools { display:block; min-width:0; padding:16px 28px 22px; border-top:1px solid #e8edf5; }
+.exam-workspace-tools-title { display:block; margin-bottom:11px; color:#53627d; font-size:.77rem; font-weight:800; }
+.exam-workspace-tools-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; min-width:0; }
+.exam-workspace-tool { display:flex; align-items:center; gap:10px; min-width:0; min-height:58px; padding:9px 12px; border:1px solid #dce4f0; border-radius:12px; background:#fbfcff; color:#233764; font-size:.81rem; font-weight:750; line-height:1.35; text-decoration:none; box-shadow:0 2px 6px #253e6208; transition:background .16s,border-color .16s,box-shadow .16s,transform .16s; }
+.exam-workspace-tool > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+.exam-workspace-tool-icon { display:grid; place-items:center; flex:none; width:37px; height:37px; border-radius:10px; background:#e9edff; color:#35499a; }
+.exam-workspace-tool-arrow { flex:none; margin-inline-start:auto; color:#6273a9; transition:transform .16s; }
+.exam-workspace-tool:hover { background:#f1f4ff; border-color:#9caee0; box-shadow:0 6px 16px #233d661a; transform:translateY(-2px); }
+.exam-workspace-tool:hover .exam-workspace-tool-arrow { transform:translateX(3px); }
+.exam-workspace-tool:focus-visible { outline:3px solid #5267bd; outline-offset:2px; }
+.exam-workspace .exam-create-panel { border:0; background:transparent; box-shadow:none; margin:0; min-width:0; }
+.exam-create-panel > .admin-panel-body { padding:0; min-width:0; }
+.exam-workspace .exam-create-panel .exf { max-width:1120px; margin:0 auto; gap:18px; }
+.exam-create-panel .exf-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; min-width:0; }
+.exf-step { display:flex; align-items:center; gap:9px; min-width:0; min-height:56px; padding:8px 12px; border:1px solid var(--ew-line); border-radius:12px; background:#fff; color:#50617c; font-size:.83rem; font-weight:700; line-height:1.3; text-decoration:none; box-shadow:0 2px 8px #1c2e5108; }
+.exf-step:hover { border-color:#8395dc; background:#f8faff; color:#253b87; }
+.exf-step:focus-visible,.exf-grade-details summary:focus-visible { outline:3px solid #7989e0; outline-offset:3px; }
+.exf-step-number,.exf-section-number { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:#e9edfa; color:#394998; font-size:.78rem; font-weight:800; }
+.exf-step-check { margin-inline-start:auto; color:#15805e; font-size:1.1rem; }
+.exf-step[data-step-complete="true"] { border-color:#c7dfd4; background:#f5faf7; color:#1d5945; }
+.exf-step[data-step-complete="true"] .exf-step-number { background:#dcefe6; color:#197253; }
+.exam-create-panel .exf-card { scroll-margin-top:22px; gap:17px; padding:24px 27px; border:1px solid var(--ew-line); border-radius:17px; background:#fff; box-shadow:0 5px 20px #1b33520b; }
+.exam-create-panel .exf-card:focus-within { border-color:#b2bde7; }
+.exf-section-head { display:flex; align-items:center; gap:12px; min-width:0; padding-bottom:15px; border-bottom:1px solid #e9edf5; }
+.exf-section-head .exf-section-number,.exam-create-panel .exf-legend .exf-section-number { width:34px; height:34px; border-radius:11px; background:#e9edfb; font-size:.9rem; }
+.exf-section-head h2 { margin:0 0 3px; color:var(--ew-ink); font-size:1.04rem; font-weight:800; }
+.exf-section-head p { margin:0; color:var(--ew-muted); font-size:.81rem; line-height:1.5; }
+.exam-create-panel .exf-legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 0 13px; border-bottom:1px solid #e9edf5; border-radius:0; background:transparent; color:var(--ew-ink); font-size:1.04rem; }
+.exam-create-panel .exf-field > .exf-label { color:#3b4d6c; font-size:.83rem; }
+.exam-create-panel .exf-field input:not([type="hidden"]):not([type="checkbox"]),
+.exam-create-panel .exf-field select { background:#fbfcff; border-color:#d5dfee; border-radius:10px; }
+.exam-create-panel .exf-chip { border-radius:10px; background:#f9fbff; font-size:.82rem; padding:6px 12px; min-height:42px; white-space:normal; }
+.exam-create-panel .exf-chip:has(input:checked) { background:#edf1ff; border-color:#6778c8; }
+.exf-selection { margin:0; color:#445576; font-size:.81rem; font-weight:700; }
+.exam-create-panel .exf-subject { gap:14px; background:#f8faff; border:1px solid #dde5f3; border-left:3px solid #4659b3; padding:18px; }
+.exf-subject-title { display:flex; align-items:center; gap:8px; min-width:0; padding-bottom:8px; border-bottom:1px solid #e3e9f5; }
+.exf-subject-title strong { color:#26395f; font-size:.84rem; overflow-wrap:anywhere; }
+.exf-subject-index { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; background:#e4e9fc; color:#384c9f; font-size:.75rem; font-weight:800; }
+.exam-create-panel .exf-presets { gap:7px; margin:0; }
+.exam-create-panel .exf-presets-marks { border-top:1px dashed #dce4f1; padding-top:12px; }
+.exam-create-panel .exf-preset-chip { min-height:34px; padding:5px 12px; border-radius:9px; font-size:.79rem; }
+.exam-create-panel .exf-parts { padding-top:11px; }
+.exam-create-panel .exf-scale-summary { margin:0; padding:15px 17px; border:1px solid #cde6d9; border-radius:12px; background:#eff9f3; color:#175c46; }
+.exf-grade-details { min-width:0; border:1px solid #dfe6f1; border-radius:11px; background:#fbfcff; overflow:hidden; }
+.exf-grade-details summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 16px; cursor:pointer; color:#344b94; font-size:.86rem; font-weight:800; list-style:none; }
+.exf-grade-details summary::-webkit-details-marker { display:none; }
+.exf-grade-details summary:hover { background:#f2f5fe; }
+.exf-grade-details summary span { transition:transform .2s; }
+.exf-grade-details[open] summary span { transform:rotate(180deg); }
+.exf-grade-content { display:grid; gap:12px; padding:0 15px 16px; }
+.exf-review { display:grid; gap:5px; padding:18px 20px; border-radius:13px; border:1px solid #cbd8f2; background:linear-gradient(110deg,#eef2ff,#f7faff); color:#213969; }
+.exf-review strong { font-size:.96rem; }
+.exf-review p,.exf-review small { margin:0; line-height:1.55; }
+.exf-review p { font-weight:700; font-size:.86rem; }
+.exf-review small { color:#566887; font-size:.78rem; }
+.exam-create-panel .exf-actions { bottom:10px; border-color:#cbd6ec; box-shadow:0 10px 30px #17294b23; }
+.exam-create-panel .exf-actions button:not([type="button"]) { border-radius:10px; }
+.exam-list-panel { overflow:hidden; border:1px solid var(--ew-line); border-radius:17px; background:#fff; box-shadow:0 8px 24px #2033550c; }
+.exam-list-panel .admin-panel-head { align-items:center; padding:19px 22px; background:#fff; border-bottom:1px solid #e9edf5; }
+.exam-list-panel .admin-panel-head h2 { color:#233251; font-size:1.05rem; font-weight:800; }
+.exam-list-count { display:grid; place-items:center; min-width:34px; min-height:34px; padding:4px 9px; border-radius:10px; background:#eef1ff; color:#35499a; font-size:.87rem; font-weight:800; }
+.exam-list-panel .admin-filters { align-items:end; gap:11px; padding:17px 22px; border-bottom:1px solid #e8edf5; background:#fbfcff; }
+.exam-list-panel .admin-filters label { color:#445676; font-size:.78rem; font-weight:750; }
+.exam-list-panel .admin-filters select { min-height:44px; border-color:#d8e1ef; background:#fff; border-radius:10px; }
+.exam-list-panel .admin-filters select:focus-visible { outline:2px solid #5368c2; outline-offset:2px; }
+.exam-list-panel .admin-filters > button { min-height:44px; border:1px solid #bfcbee; border-radius:10px; background:#e9eeff; color:#2d438a; font-weight:800; }
+.exam-list-panel .admin-filters > button:hover { background:#dfe7ff; border-color:#879dde; }
+.exam-list-panel .admin-filters > a { min-height:44px; display:inline-flex; align-items:center; }
+.exam-list-table { min-width:800px; font-size:.87rem; }
+.exam-list-table th { padding:13px 16px; background:#f5f7fc; color:#52627f; font-size:.75rem; font-weight:800; }
+.exam-list-table th:last-child,.exam-list-table td:last-child { text-align:end; }
+.exam-list-table td { padding:16px; color:#3d4d68; line-height:1.5; border-bottom:1px solid #edf1f7; }
+.exam-list-table tbody tr:nth-child(even) { background:#fcfdff; }
+.exam-list-table tbody tr:hover { background:#f3f6ff; }
+.exam-list-table .exam-list-primary a { display:inline-flex; align-items:center; gap:7px; max-width:360px; color:#273c8b; text-decoration:none; font-weight:800; line-height:1.45; overflow-wrap:anywhere; }
+.exam-list-table .exam-list-primary a svg { flex:none; color:#7786bb; transition:transform .16s; }
+.exam-list-table .exam-list-primary a:hover { color:#172a75; text-decoration:underline; text-underline-offset:3px; }
+.exam-list-table .exam-list-primary a:hover svg { transform:translateX(3px); }
+.exam-list-table .exam-list-primary a:focus-visible { outline:3px solid #5368c2; outline-offset:3px; border-radius:3px; }
+.exam-list-results { display:inline-grid; place-items:center; min-width:30px; min-height:30px; border-radius:9px; background:#f2f4f9; color:#526078; font-weight:800; }
+.exam-list-results[data-has-results="true"] { background:#edf4ff; color:#2c5292; }
+.exam-list-status { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:99px; font-size:.75rem; font-weight:800; white-space:nowrap; }
+.exam-list-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.exam-list-status[data-exam-status="published"] { background:#e9f7ee; color:#186446; }
+.exam-list-status[data-exam-status="draft"] { background:#f1f3f8; color:#57647c; }
+.exam-list-delete .dr-trigger-compact { display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:0 11px; border:1px solid #dfe5ee; border-radius:10px; background:#fff; color:#526078; font-size:.8rem; font-weight:700; box-shadow:0 1px 3px #2436570c; }
+.exam-list-delete .dr-trigger-compact:hover:not(:disabled) { background:#fff3f4; border-color:#e9bfc6; color:#9d3144; }
+.exam-list-delete .dr-trigger-compact:focus-visible { outline:3px solid #a23d51; outline-offset:2px; }
+@media (max-width:900px) {
+  .exam-workspace-tools-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .exam-create-panel .exf-steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .exam-list-panel .admin-filters label { flex:1 1 180px; }
+}
+@media (max-width:700px) {
+  .exam-workspace { gap:13px; }
+  .exam-workspace-hero { flex-wrap:wrap; padding:20px; }
+  .exam-workspace-intro { flex-basis:100%; }
+  .exam-workspace-heading .exam-workspace-hero > a { width:100%; }
+  .exam-workspace-tools { padding:15px 20px 20px; }
+  .exam-create-panel .exf-steps { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .exf-step { min-height:52px; padding:8px; font-size:.75rem; }
+  .exam-create-panel .exf-card { padding:17px; gap:15px; }
+  .exam-create-panel .exf-subject { padding:14px; }
+  .exam-create-panel .exf-grid3 { grid-template-columns:1fr 1fr; gap:12px; }
+  .exam-create-panel .exf-grid3 > :first-child { grid-column:1 / -1; }
+  .exam-create-panel .exf-field .bangla-date-parts { display:flex; flex-wrap:wrap; min-width:0; }
+  .exam-create-panel .exf-field .bangla-date-parts select { min-width:0; flex:1 1 80px; }
+  .exam-list-panel .admin-filters { padding:14px; }
+  .exam-list-wrap { overflow:visible; padding:12px; }
+  .exam-list-table { min-width:0; display:block; }
+  .exam-list-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .exam-list-table tbody { display:grid; gap:10px; }
+  .exam-list-table tbody tr,.exam-list-table tbody tr:nth-child(even) { display:grid; min-width:0; padding:12px 15px; border:1px solid var(--ew-line); border-radius:12px; background:#fff; box-shadow:0 3px 12px #1a35500a; }
+  .exam-list-table tbody td { display:flex; justify-content:space-between; align-items:center; gap:12px; min-width:0; padding:6px 0; border:0; text-align:end; overflow-wrap:anywhere; }
+  .exam-list-table tbody td::before { content:attr(data-label); color:#66758e; font-weight:700; font-size:.76rem; text-align:start; flex:none; }
+  .exam-list-table tbody .exam-list-primary { display:block; text-align:start; padding:2px 0 10px; margin-bottom:5px; border-bottom:1px solid #edf0f6; }
+  .exam-list-table tbody .exam-list-primary::before { content:none; }
+  .exam-list-table .exam-list-primary a { max-width:100%; }
+  .exam-list-table .exam-list-delete { border-top:1px solid #edf0f6; margin-top:4px; }
+}
+@media (max-width:560px) {
+  .exam-workspace-tools-grid { grid-template-columns:1fr; }
+  .exam-workspace-tool { min-height:54px; }
+}
+@media (max-width:420px) {
+  .exam-create-panel .exf-grid3 { grid-template-columns:1fr 1fr; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .exf-grade-details summary span,.exam-workspace-tool,.exam-workspace-tool-arrow,.exam-list-table .exam-list-primary a svg { transition:none; }
+  .exam-workspace-tool:hover,.exam-workspace-tool:hover .exam-workspace-tool-arrow,.exam-list-table .exam-list-primary a:hover svg { transform:none; }
+}
+
+/* Published-result repair: keep the editable message and proof in the same visual step. */
+.exam-send-fold { margin:0 0 20px; border:1px solid #d8e3f1; border-radius:14px; background:#f8faff; padding:15px 18px; }
+.exam-send-fold summary { color:#263f80; font-weight:800; cursor:pointer; }
+.exam-send-fold[open] summary { padding-bottom:12px; }
+.exam-send-fold .admin-edit { max-width:700px; display:grid; gap:12px; }
+.exam-send-fold .admin-edit > label, .exam-individual-send .admin-edit > label { display:grid; gap:6px; font-weight:700; color:#354564; }
+.exam-send-fold .admin-edit > .admin-check, .exam-individual-send .admin-edit .admin-check { display:flex; align-items:flex-start; gap:8px; font-weight:500; }
+.exam-individual-send { margin-top:22px; border:1px solid #d8e3f1; border-radius:16px; padding:clamp(16px,3vw,25px); background:linear-gradient(150deg,#f7faff,#fff 60%); }
+.exam-individual-send h3 { margin:0 0 5px; color:#203776; }
+.exam-individual-send .admin-edit { max-width:720px; display:grid; gap:15px; margin-top:16px; }
+.exam-individual-send textarea { width:100%; min-height:104px; resize:vertical; line-height:1.6; }
+.exam-individual-send .exam-sms-sample { display:grid; gap:10px; padding:18px; border:1px solid #c8d9ef; border-radius:12px; background:#fff; overflow-wrap:anywhere; }
+.exam-individual-send .exam-sms-sample-body { margin:0; white-space:pre-wrap; }
+.exam-individual-send .admin-edit > button { justify-self:start; }
+@media(max-width:600px){ .exam-individual-send .admin-edit > button { width:100%; } }
+
+/* A clear admission door on the students screen, before any exam has been created. */
+[data-exam-only-create] { max-width:660px; }
+[data-exam-only-create] .admin-input { width:100%; min-width:0; }
+[data-exam-only-create] .admin-check { display:flex; align-items:flex-start; gap:9px; }
+[data-exam-only-create] .admin-check input { flex:none; margin-top:4px; }
+[data-student-admission-types] .admin-panel-body { display:grid; justify-items:start; gap:9px; }
+[data-student-admission-types] .admin-panel-body p { margin:0 0 5px; }
+/* Exam-only admission is a distinct financial track, never a coaching fee row. */
+.exam-only-badge { display:inline-flex; align-items:center; border-radius:100px; padding:3px 9px; background:#e8edff; color:#293e83; font-size:.76rem; font-weight:800; white-space:nowrap; }
+.exam-fee-row { border:1px solid #dbe4f2; border-radius:13px; padding:16px; margin:13px 0; background:#fbfcff; display:grid; gap:12px; overflow-wrap:anywhere; }
+.exam-fee-row p { margin:6px 0 0; }
+.exam-fee-row details summary { color:#314477; font-weight:700; cursor:pointer; }
+.exam-fee-row details ul { margin:10px 0; padding-left:22px; line-height:1.7; }
+.exam-fee-pay { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.exam-fee-pay label, .exam-fee-close label { display:grid; gap:5px; font-weight:700; }
+.exam-fee-pay .admin-input { max-width:180px; }
+.exam-fee-pay-hint { flex-basis:100%; margin:0!important; color:#536381; }
+.exam-fee-close { border-top:1px solid #e0e7f2; padding-top:12px; }
+.exam-fee-close form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:10px; }
+.exam-send-fold [data-exam-only-join] { margin-top:20px; border-top:1px solid #dce4f1; padding-top:18px; }
+@media(max-width:600px){.exam-fee-pay,.exam-fee-close form { display:grid; } .exam-fee-pay .admin-input { max-width:none; width:100%; }}
+/* The exam-only cohort is part of admission, not coaching enrollment. */
+.exam-only-cohort-editor { margin-top:10px; border-top:1px solid #e1e8f2; padding-top:10px; }
+.exam-only-cohort-editor summary { width:max-content; max-width:100%; }
+.exam-only-cohort-editor .admin-edit { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-top:10px; }
+.exam-only-cohort-editor .admin-edit label { display:grid; gap:5px; min-width:min(100%,190px); }
+.exam-only-cohort-editor .admin-edit select { min-height:42px; }
+.exam-only-cohort-editor .admin-edit button { min-height:42px; }
+[data-exam-only-create] label:has([name=classGroup]),[data-exam-only-create] label:has([name=examShift]) { min-width:0; }
+/* Exam-only ledger: profile, balance, payment and history are separate readable steps. */
+.exam-only-directory { display:grid; gap:16px; min-width:0; }
+.exam-only-directory > .admin-heading { align-items:center; gap:16px; padding:20px 24px; border:1px solid #dbe4f2; border-radius:16px; background:linear-gradient(105deg,#eef3ff,#fff); }
+.exam-only-directory > .admin-heading h1 { margin:5px 0; }
+.exam-only-directory > .admin-heading p { margin:0; color:#566581; }
+.exam-only-directory > .admin-heading > a { flex:none; }
+.exam-only-directory [data-exam-only-search] { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:0; padding:16px 20px; border:1px solid #dbe4f2; border-radius:14px; background:#fff; }
+.exam-only-directory [data-exam-only-search] label { display:grid; gap:6px; width:min(100%,360px); font-weight:700; }
+.exam-only-directory [data-exam-only-search] input { min-height:44px; width:100%; }
+.exam-only-directory [data-exam-only-search] button { min-height:44px; }
+.exam-only-directory [data-exam-only-fees] { margin:0; border:1px solid #dbe4f2; border-radius:16px; box-shadow:0 8px 24px #2535520a; }
+.exam-only-directory [data-exam-only-fees] > .admin-panel-body { padding:20px; }
+.exam-fee-row { padding:0; gap:0; border-color:#dbe4f2; border-radius:16px; background:#fff; box-shadow:0 6px 22px #2535520a; overflow:hidden; }
+.exam-fee-overview { padding:20px 22px; background:linear-gradient(110deg,#f7f9ff,#fff 70%); }
+.exam-fee-topline { display:flex; align-items:start; flex-wrap:wrap; gap:12px 18px; justify-content:space-between; }
+.exam-fee-person { min-width:0; flex:1 1 260px; }
+.exam-fee-name { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:#1d3058; font-size:1.08rem; line-height:1.4; }
+.exam-fee-person > p { color:#52617b; line-height:1.55; }
+.exam-fee-cohort { display:inline-flex; max-width:100%; margin:12px 0 0!important; padding:6px 11px; border:1px solid #dce5f6; border-radius:10px; background:#fff; color:#304578; font-weight:700; }
+.exam-fee-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 0; }
+.exam-fee-metrics > div { min-width:0; padding:12px 15px; border:1px solid #dfe7f2; border-radius:12px; background:#fff; }
+.exam-fee-metrics dt { color:#596982; font-size:.8rem; font-weight:700; }
+.exam-fee-metrics dd { margin:4px 0 0; color:#263a71; font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.exam-fee-metrics > div:last-child { background:#f4f6ff; }
+.exam-fee-overview .exam-only-consent { margin-top:14px; }
+.exam-only-cohort-editor { margin:0; padding:0; border:0; flex:none; }
+.exam-only-cohort-editor summary.admin-mini-button { display:inline-flex; align-items:center; min-height:42px; width:auto; padding:8px 14px; border:1px solid #cad6eb; border-radius:10px; background:#fff; color:#293e82; font-weight:800; list-style:none; }
+.exam-only-cohort-editor summary.admin-mini-button::-webkit-details-marker { display:none; }
+.exam-only-cohort-editor summary.admin-mini-button:focus-visible { outline:3px solid #abb8f5; outline-offset:2px; }
+.exam-only-cohort-editor[open] { flex-basis:100%; order:3; }
+.exam-only-cohort-editor[open] summary { margin-left:auto; }
+.exam-fee-edit-body { margin-top:10px; padding:17px; border:1px solid #dce4f2; border-radius:12px; background:#fff; }
+.exam-fee-edit-body > p { margin:0 0 12px; }
+.exam-only-cohort-editor .admin-edit { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:12px; max-width:860px; margin:0; }
+.exam-only-cohort-editor .admin-edit label { display:grid; gap:6px; min-width:0; font-weight:700; }
+.exam-only-cohort-editor .admin-edit :is(input,select) { width:100%; min-height:44px; }
+.exam-only-cohort-editor .admin-edit button { justify-self:start; min-height:44px; }
+.exam-only-cohort-editor .admin-feedback { margin-top:10px; }
+.exam-fee-breakdown,.exam-fee-receipts,.exam-fee-close { margin:0 22px; padding:15px 0; border-top:1px solid #e2e8f3; }
+.exam-fee-pay { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:10px 12px; align-items:end; margin:0 22px 16px; padding:17px; border:1px solid #dbe4f2; border-radius:12px; background:#f7f9fd; }
+.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
+.exam-fee-section-title { grid-column:1 / -1; color:#263967; font-size:.96rem; }
+.exam-fee-pay label { min-width:0; width:100%; color:#34445e; font-size:.83rem; }
+.exam-fee-pay .admin-input { max-width:none; min-height:44px; width:100%; border-color:#cdd9ec; background:#fff; border-radius:9px; }
+.exam-fee-pay button { min-height:44px; white-space:nowrap; border-radius:9px; }
+.exam-fee-pay-hint { grid-column:1 / -1; margin:0!important; line-height:1.5; }
+.exam-fee-row > [role=status],.exam-fee-row > [role=alert] { margin:0 22px 14px; }
+.exam-fee-close { margin-bottom:18px; }
+@media(max-width:900px) {
+  .exam-fee-pay,.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .exam-fee-pay button { width:100%; }
+}
+@media(max-width:600px) {
+  .exam-only-directory > .admin-heading { padding:16px; flex-wrap:wrap; }
+  .exam-only-directory > .admin-heading > a { width:100%; text-align:center; }
+  .exam-only-directory [data-exam-only-search] { padding:14px; }
+  .exam-only-directory [data-exam-only-search] label { width:100%; }
+  .exam-only-directory [data-exam-only-search] button { width:100%; }
+  .exam-only-directory [data-exam-only-fees] > .admin-panel-body { padding:14px; }
+  .exam-fee-overview { padding:16px; }
+  .exam-only-cohort-editor { width:100%; }
+  .exam-only-cohort-editor summary.admin-mini-button { width:100%; justify-content:center; }
+  .exam-fee-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .exam-fee-metrics > div { padding:9px; }
+  .exam-fee-metrics dd { font-size:1rem; }
+  .exam-only-cohort-editor .admin-edit { grid-template-columns:1fr; }
+  .exam-only-cohort-editor .admin-edit button { width:100%; }
+  .exam-fee-breakdown,.exam-fee-receipts,.exam-fee-close { margin-inline:16px; }
+  .exam-fee-pay,.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:1fr; margin:0 16px 16px; padding:14px; }
+  .exam-fee-section-title,.exam-fee-pay-hint { grid-column:1; }
+}

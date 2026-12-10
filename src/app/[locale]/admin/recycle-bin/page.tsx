@@ -1,6 +1,9 @@
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {getArchiver} from '@/lib/admin/guard';
+import {canChangeArchivedKind,editorialFeature,featureAccess} from '@/lib/admin/individual-permissions';
+import {Editorial} from '@/models/Editorial';
+import {binFilter} from '@/models/recycle';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {binList,binCounts,recycleRegistry,type RecycleKind} from '@/lib/admin/recycle';
 import {formatDate,formatNumber} from '@/lib/admin/format';
@@ -26,8 +29,15 @@ export default async function RecycleBin({params,searchParams}:{params:Promise<{
   const digits=await dashboardDigits(user.id);
   const t=await getTranslations('recycleBin'),r=await getTranslations('adminRedesign');
   const [entries,counts]=await Promise.all([binList(kind),binCounts()]);
-  const total=kind?counts[kind]??0:Object.values(counts).reduce((sum,value)=>sum+value,0);
-  const rows=entries.filter(entry=>!q||entry.name.toLowerCase().includes(q)||entry.id.includes(q));
+  const editorials=await Editorial.find({_id:{$in:entries.filter(e=>e.kind==='editorial').map(e=>e.id)},...binFilter}).select('_id kind').lean<{_id:unknown;kind:string}[]>();
+  const editorialKinds=new Map(editorials.map(e=>[String(e._id),e.kind]));
+  const readable=entries.filter(entry=>entry.kind!=='editorial'||featureAccess(user.role,user.featurePermissions,editorialFeature(editorialKinds.get(entry.id)||''),'read')).filter(entry=>{
+    if(entry.kind==='editorial')return editorialKinds.has(entry.id);
+    const feature=({publicSheet:'sheets',heroBanner:'hero',teacher:'faculty',practiceTest:'practice',modelTest:'modelTests',exam:'centerExams',centerExam:'centerExams',classGroup:'classes',masterRoutine:'schedule',dailyRoutine:'schedule',teachingAssignment:'schedule'} as const)[entry.kind as 'publicSheet'];
+    return !feature||featureAccess(user.role,user.featurePermissions,feature,'read');
+  });
+  const total=user.role==='staff'?readable.length:kind?counts[kind]??0:Object.values(counts).reduce((sum,value)=>sum+value,0);
+  const rows=readable.filter(entry=>!q||entry.name.toLowerCase().includes(q)||entry.id.includes(q));
   const canPurge=user.role==='superadmin';
   const now=Date.now();
   return <>
@@ -55,7 +65,7 @@ export default async function RecycleBin({params,searchParams}:{params:Promise<{
             <td data-label={t('kind')}>{t(entry.labelKey)}</td>
             <td data-label={t('deleted')}>{entry.deletedAt?formatDate(entry.deletedAt,digits,language):'—'}</td>
             <td data-label={t('daysLeftHeader')}>{t('daysLeft',{days:formatNumber(days,digits)})}</td>
-            <td><BinRow kind={entry.kind} id={entry.id} name={entry.name} canPurge={canPurge}/></td>
+            <td><BinRow kind={entry.kind} id={entry.id} name={entry.name} canPurge={canPurge} canRestore={canChangeArchivedKind(user.role,user.featurePermissions,entry.kind,editorialKinds.get(entry.id))}/></td>
           </tr>;
         })}</tbody>
       </table></div>:<div className="admin-empty"><p>{q||kind?t('noResults'):t('empty')}</p></div>}

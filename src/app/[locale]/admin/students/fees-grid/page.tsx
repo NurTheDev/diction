@@ -2,7 +2,7 @@ import { CenterPrintButton } from "@/components/admin/center-print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatNumber } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { getCenterSheet } from "@/lib/center/sheet-view";
@@ -43,7 +43,7 @@ export default async function Grid({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ class?: string; year?: string; owing?: string; page?: string }>;
 }) {
-  const actor = await requireAdminPage();
+  const actor = await requireFeaturePage('payments');
   const daily = await getTranslations("daily"),
     t = await getTranslations("center"),
     common = await getTranslations("common");

@@ -10,12 +10,14 @@ import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {rangesToBands,DEFAULT_GRADING_RANGES} from '@/lib/exams/vocab';
 import {keyOf,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
 import {asciiDigits} from '@/lib/admin/format';
+import {acquireCenterLocks} from '@/lib/center/import-locks';
+import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const get=(f:FormData,k:string)=>String(f.get(k)||'').trim();
 const yearMonth=(d:string)=>d.slice(0,7);
 const errors=new Set(['INVALID_ENTRY','INVALID_SCOPE','STALE','RESULTS_LOCKED','DUPLICATE','UNAVAILABLE','FAILED']);
 async function actor(){
-  const user=await getCurrentUser(),scope=await getExamScope();
-  if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))throw Error('INVALID_SCOPE');
+  const user=await getCurrentUser(),scope=await getExamScope('examRoutine');
+  if(!user||user.mustChangePassword||!scope||!scope.write||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))throw Error('INVALID_SCOPE');
   // A disabled role cannot write even when the session is still valid.
   const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
   if(settings?.disabledRoles?.includes(scope.role))throw Error('INVALID_SCOPE');
@@ -68,8 +70,10 @@ export async function saveExamRoutine(form:FormData):Promise<void>{
         const replay=await CenterExamRoutine.findOne({requestId}).session(session);
         if(replay){if(String(replay.createdBy)!==scope.userId||String(replay.classGroup)!==classId||replay.month!==month||replay.shift!==shift||replay.date!==date||replay.subject!==subject||replay.syllabus!==syllabus||replay.fullMarks!==fullMarks||replay.passMarks!==passMarks)throw Error('STALE');return}
         if(await CenterExamRoutine.exists({classGroup:classId,shift,date,subjectKey:keyOf(subject)}).session(session))throw Error('DUPLICATE');
+        await acquireCenterLocks([`exam-class:${classId.toLowerCase()}`],session);
         const [exam]=await CenterExam.create([{requestId:randomUUID(),createdBy:scope.userId,name:{bn:`${subject} · ${shift}`,en:''},date,type:'monthly',
           classGroups:[classId],examShift:shift,subjects:[{name:{bn:subject,en:''},fullMarks,passMarks}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES).map(b=>({min:b.min,label:b.label,point:b.point})),scaleName:'default',status:'draft'}],{session});
+        await registerExamAdmissionsForNewDraft(exam,scope.userId,session);
         const [created]=await CenterExamRoutine.create([{requestId,classGroup:classId,shift,month:yearMonth(date),date,subject,subjectKey:keyOf(subject),syllabus,fullMarks,passMarks,exam:exam._id,createdBy:scope.userId,updatedBy:scope.userId}],{session});
         await CenterActivityLog.create([{actor:scope.userId,action:'exam.routine.published',target:created._id,after:{classId,shift,month,date,subject,exam:exam._id}}],{session});
       }

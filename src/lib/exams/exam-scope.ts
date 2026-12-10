@@ -38,6 +38,8 @@ export interface ExamScope{
   classGroups:string[]|null;
   /** True when the scope came from a teacher account: the payment-free portal shape applies. */
   teacher:boolean;
+  /** May write marks / exam routine; read-only exceptions remain class-scoped. */
+  write?:boolean;
 }
 
 /** The assigned class groups of one teacher, as ids; a teacher on no class has an empty scope. */

@@ -503,7 +503,22 @@ async function run(){
     assert.ok(await removeForm.locator('button[type="submit"]').isDisabled(),
       'and the verb is a dead button until a month is picked: a hidden input cannot be required');
     await shot(boss.page,'g1-students-more-menu-1440',false);
+    const menuBounds=await more.evaluate(node=>{
+      const surface=node.closest('.pop-body')!;
+      const box=surface.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,height:box.height,
+        viewportWidth:innerWidth,viewportHeight:innerHeight,scroll:surface.scrollHeight};
+    });
+    assert.ok(menuBounds.left>=0&&menuBounds.right<=menuBounds.viewportWidth&&menuBounds.top>=0&&menuBounds.bottom<=menuBounds.viewportHeight,
+      `the entire student action menu remains within the viewport: ${JSON.stringify(menuBounds)}`);
+    assert.ok(menuBounds.height<menuBounds.viewportHeight,'the menu scrolls internally rather than disappearing past the bottom');
     await pickMonth(removeForm,'leave',ym(lastMonth.year,lastMonth.month));
+    const afterPick=await more.evaluate(node=>{
+      const box=node.closest('.pop-body')!.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:innerWidth,height:innerHeight};
+    });
+    assert.ok(afterPick.left>=0&&afterPick.right<=afterPick.width&&afterPick.top>=0&&afterPick.bottom<=afterPick.height,
+      `the expanded student action menu is still reachable: ${JSON.stringify(afterPick)}`);
     await shot(boss.page,'g1-students-month-picker-1440',false);
     assert.ok(await removeForm.locator('button[type="submit"]').isEnabled(),'picking the month is what arms the verb');
     await removeForm.locator('[name="reason"]').fill('পরিবার চট্টগ্রামে চলে গেছে');
@@ -573,6 +588,16 @@ async function run(){
     const profileId=String((await stored(FIXTURES.paid))!._id);
     await boss.page.goto(`${origin}/bn/admin/students/${profileId}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('[data-profile-actions]').waitFor({timeout:60000});
+    assert.equal(await boss.page.locator('[data-profile-overview] dl > div').count(),4,
+      'the key enrollment facts form a compact, accessible definition list');
+    assert.equal(await boss.page.locator('[data-profile-contact] dl > div').count(),2,
+      'blank optional contact details do not stretch the page into empty rows');
+    assert.equal(await boss.page.locator('[data-profile-fees]').count(),1,'the current fee and its history remain visible');
+    await noOverflow(boss.page,'the student profile at 1440px');
+    await boss.page.setViewportSize({width:360,height:900});
+    await noOverflow(boss.page,'the student profile at 360px');
+    await shot(boss.page,'g1-student-profile-360');
+    await boss.page.setViewportSize({width:1440,height:900});
     assert.equal(await boss.page.locator('[data-profile-edit]').count(),1,'the profile keeps its visible Edit');
     assert.equal(await boss.page.locator('[data-profile-payment]').count(),1,'and its cash door');
     assert.equal(await boss.page.locator('[data-profile-status] [data-status-badge]').count(),1,
