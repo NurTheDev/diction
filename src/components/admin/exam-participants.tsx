@@ -97,7 +97,9 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
       <input type="hidden" name="admission" value={row.id}/><input type="hidden" name="requestId" value={requestId}/>
       {row.plan==='monthly'?<label>{t('guest.payMonth')}<input className="admin-input" type="month" name="month" defaultValue={currentMonth} min={row.startMonth} required/></label>:<input type="hidden" name="month" value=""/>}
       <label>{t('guest.payAmount')}<input className="admin-input" name="amount" inputMode="numeric" required/></label>
+      <label>{t('guest.receiptNumber')}<input className="admin-input" name="receiptNo" type="text" autoComplete="off" maxLength={40} required data-exam-receipt-no/></label>
       <button className="admin-mini-button" disabled={pending||!requestId}>{t('guest.collect')}</button>
+      <p className="admin-help exam-fee-pay-hint">{t('guest.receiptHelp')}</p>
     </form>}
     {payment.status==='ok'&&<p role="status">{t('guest.receipt')}: <strong>{payment.receipt}</strong></p>}
     {payment.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${payment.reason||'failed'}`)}</p>}
@@ -117,10 +119,10 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
   </article>;
 }
 
-export function ExamFeePanel({rows,digits,currentMonth,canCollect,canSms=false}:{rows:ExamAdmissionRow[];digits:Digits;currentMonth:string;canCollect:boolean;canSms?:boolean}){
+export function ExamFeePanel({rows,digits,currentMonth,canCollect,canSms=false,showDirectoryLink=true}:{rows:ExamAdmissionRow[];digits:Digits;currentMonth:string;canCollect:boolean;canSms?:boolean;showDirectoryLink?:boolean}){
   const t=useTranslations('exams');
   return <section className="admin-panel" data-exam-only-fees>
-    <div className="admin-panel-head"><h2>{t('guest.feeHeading')}</h2><Link href="/admin/center-exams/exam-only" className="admin-mini-button">{t('guest.directory')}</Link></div>
+    <div className="admin-panel-head"><h2>{t('guest.feeHeading')}</h2>{showDirectoryLink&&<Link href="/admin/center-exams/exam-only" className="admin-mini-button">{t('guest.directory')}</Link>}</div>
     <div className="admin-panel-body"><p className="admin-help">{t('guest.feeHelp')}</p>
       {rows.length>0&&<p className="admin-help" data-exam-fee-totals>{t('guest.totalCollected')}: {formatNumber(rows.reduce((sum,row)=>sum+row.paid,0),digits)} · {t('guest.totalDue')}: {formatNumber(rows.reduce((sum,row)=>sum+row.due,0),digits)}</p>}
       {rows.length?rows.map(row=><ExamFeeRow key={row.id} row={row} digits={digits} currentMonth={currentMonth} canCollect={canCollect} canSms={canSms}/>):<p className="admin-help">{t('guest.noAdmission')}</p>}

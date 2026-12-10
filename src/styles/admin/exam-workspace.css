@@ -177,6 +177,7 @@
 .exam-fee-pay { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
 .exam-fee-pay label, .exam-fee-close label { display:grid; gap:5px; font-weight:700; }
 .exam-fee-pay .admin-input { max-width:180px; }
+.exam-fee-pay-hint { flex-basis:100%; margin:0!important; color:#536381; }
 .exam-fee-close { border-top:1px solid #e0e7f2; padding-top:12px; }
 .exam-fee-close form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:10px; }
 .exam-send-fold [data-exam-only-join] { margin-top:20px; border-top:1px solid #dce4f1; padding-top:18px; }

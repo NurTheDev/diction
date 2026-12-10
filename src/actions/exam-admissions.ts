@@ -7,10 +7,10 @@ import {scopeCovers} from '@/lib/exams/exam-scope';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {asciiDigits} from '@/lib/admin/format';
 import {normalizePhone} from '@/lib/center/phone';
-import {acquireCenterLocks,identityLock} from '@/lib/center/import-locks';
+import {acquireCenterLocks,identityLock,normalizedReceipt,receiptLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
-import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterActivityLog} from '@/models/CenterRecords';
+import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterPayment,CenterActivityLog} from '@/models/CenterRecords';
 
 export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,24 +105,33 @@ export async function collectExamOnlyFee(_:ExamAdmissionState,form:FormData):Pro
   const scope=await permitted();if(!scope)return error('unauthorized');
   const admissionId=String(form.get('admission')||''),requestId=String(form.get('requestId')||'').toLowerCase();
   const paymentMonth=String(form.get('month')||''),amount=amountOf(form.get('amount'));
+  const receiptNo=asciiDigits(String(form.get('receiptNo')||'').normalize('NFKC').trim());
   if(!mongoose.isValidObjectId(admissionId)||!uuid.test(requestId)||(!month.test(paymentMonth)&&paymentMonth!=='')||!Number.isSafeInteger(amount)||amount<1||amount>100000000)return error('invalid');
-  await CenterExamFeePayment.init();const session=await mongoose.startSession();let receipt='';
+  // The number comes from the operator's physical receipt. EO- is reserved for old, auto-issued receipts.
+  if(!/^[A-Za-z0-9][A-Za-z0-9/_-]{0,39}$/.test(receiptNo)||/^EO-/i.test(receiptNo))return error('invalidReceipt');
+  const receiptKey=normalizedReceipt(receiptNo);
+  await Promise.all([CenterExamFeePayment.init(),CenterPayment.init()]);const session=await mongoose.startSession();let receipt='';
   try{
     await session.withTransaction(async()=>{
-      await acquireCenterLocks([`exam-admission:${admissionId.toLowerCase()}`],session);
+      await acquireCenterLocks([`exam-admission:${admissionId.toLowerCase()}`,receiptLock(receiptNo)],session);
       const admission=await CenterExamAdmission.findById(admissionId).session(session).lean<(ExamOnlyAdmission&{_id:mongoose.Types.ObjectId})|null>();
       if(!admission)throw Error('UNAVAILABLE');
       const replay=await CenterExamFeePayment.findOne({requestId}).session(session).lean<{admission:mongoose.Types.ObjectId;month:string;amount:number;receiptNo:string;status:string}|null>();
-      if(replay){if(replay.status!=='valid'||String(replay.admission)!==admissionId||replay.month!==paymentMonth||replay.amount!==amount)throw Error('CONFLICT');receipt=replay.receiptNo;return}
+      if(replay){if(replay.status!=='valid'||String(replay.admission)!==admissionId||replay.month!==paymentMonth||replay.amount!==amount||normalizedReceipt(replay.receiptNo)!==receiptKey)throw Error('CONFLICT');receipt=replay.receiptNo;return}
+      // A void receipt still belongs to its original transaction. Never recycle its number.
+      if(await CenterExamFeePayment.exists({$or:[{receiptKey},{receiptNo}]}).session(session)||
+         await CenterPayment.exists({$or:[{receiptKey},{receiptNo}]}).session(session))throw Error('RECEIPT_USED');
       const prior=await CenterExamFeePayment.find({admission:admissionId,status:'valid'}).select('month amount status').session(session).lean<ExamOnlyPayment[]>();
       if(!examOnlyPaymentAllowed(admission,prior,paymentMonth,amount,currentExamMonth()))throw Error('OVERPAYMENT');
-      const id=new mongoose.Types.ObjectId();receipt=`EO-${String(id).toUpperCase()}`;
+      const id=new mongoose.Types.ObjectId();receipt=receiptNo;
       const {year,month:current,day}=await import('@/lib/center/month-status').then(m=>m.dhakaCalendar(new Date()));
       const paidOn=`${year}-${String(current).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-      await CenterExamFeePayment.create([{_id:id,requestId,admission:admissionId,month:paymentMonth,amount,receiptNo:receipt,paidOn,receivedBy:scope.userId}],{session});
+      await CenterExamFeePayment.create([{_id:id,requestId,admission:admissionId,month:paymentMonth,amount,receiptNo:receipt,receiptKey,paidOn,receivedBy:scope.userId}],{session});
       await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.payment',target:id,after:{admission:admissionId,month:paymentMonth,amount,receiptNo:receipt}}],{session});
     });
-  }catch(e){return error((e as {code?:number}).code===11000?'conflict':({UNAVAILABLE:'unavailable',OVERPAYMENT:'overpayment',CONFLICT:'conflict',INVALID_MONTH:'invalid'} as Record<string,string>)[(e as Error).message]||'failed')}
+  }catch(e){const duplicate=e as {code?:number;keyPattern?:Record<string,number>};return error(duplicate.code===11000
+    ?duplicate.keyPattern?.receiptKey||duplicate.keyPattern?.receiptNo?'receiptUsed':'conflict'
+    :({UNAVAILABLE:'unavailable',OVERPAYMENT:'overpayment',CONFLICT:'conflict',RECEIPT_USED:'receiptUsed',INVALID_MONTH:'invalid'} as Record<string,string>)[(e as Error).message]||'failed')}
   finally{await session.endSession()}
   refresh();return {status:'ok',id:admissionId,receipt};
 }

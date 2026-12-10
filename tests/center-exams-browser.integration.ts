@@ -659,6 +659,8 @@ async function run(){
     assert.equal(await CenterExamParticipant.countDocuments({admission:standaloneAdmission._id}),0,'new admission does not invent an exam registration');
     await ownerPage.locator('[data-exam-only-created] a').first().click();
     await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
+    assert.equal((await ownerPage.locator('h1').innerText()).trim(),t.guest.directoryHeading,'the directory names exam-only students, not all exams');
+    assert.equal(await ownerPage.locator('[data-exam-only-fees] a[href$="/exam-only"]').count(),0,'the directory panel does not link back to the same page');
     // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
     const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
@@ -682,9 +684,15 @@ async function run(){
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
     const feePanel=ownerPage.locator('[data-exam-fee-row]').first();
     await feePanel.locator('[data-exam-fee-pay] [name=amount]').fill('600');
+    assert.equal(await feePanel.locator('[data-exam-fee-pay] [name=receiptNo]').count(),1,'the operator can enter the number on their existing receipt');
+    await feePanel.locator('[data-exam-fee-pay] button').click();
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:admission._id}),0,'payment without a receipt number is not accepted');
+    await feePanel.locator('[data-exam-fee-pay] [name=receiptNo]').fill('১২৩৪৫');
     await feePanel.locator('[data-exam-fee-pay] button').click();
     await until('exam-only receipt saved',async()=>await CenterExamFeePayment.countDocuments({admission:admission._id,status:'valid'})===1,90000);
-    assert.match((await CenterExamFeePayment.findOne({admission:admission._id}).lean()).receiptNo,/^EO-/,'exam-only payment receives its own receipt');
+    const paidReceipt=await CenterExamFeePayment.findOne({admission:admission._id}).lean();
+    assert.equal(paidReceipt.receiptNo,'12345','the handwritten Bangla-digit receipt number is stored in searchable ASCII digits, not replaced by an EO identifier');
+    assert.equal(paidReceipt.receiptKey,'12345','a normalized unique key protects the real receipt number');
     // Another exam-only student chooses a monthly exam program, not a coaching monthly fee.
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
     const monthlyForm=ownerPage.locator('[data-exam-guest-form]');
@@ -702,8 +710,14 @@ async function run(){
     const monthlyFeeRow=ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`);
     assert.ok((await monthlyFeeRow.innerText()).includes(bnDigits(250)),'monthly exam fee is visible on its own admission');
     await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').fill('100');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').fill('১২৩৪৫');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
+    await monthlyFeeRow.getByRole('alert').filter({hasText:t.guest.errors.receiptUsed}).waitFor({timeout:90000});
+    assert.equal(await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id}),0,'a receipt number cannot be assigned to a second admission');
+    await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').fill('EX/0002');
     await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
     await until('monthly partial payment recorded',async()=>await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id,status:'valid',amount:100})===1,90000);
+    assert.equal((await CenterExamFeePayment.findOne({admission:monthlyAdmission._id}).lean()).receiptNo,'EX/0002','monthly installments keep the operator-entered alphanumeric receipt');
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
     assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`).innerText()).includes(bnDigits(150)),'the remaining monthly exam-only balance is visible');
     const secondExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,

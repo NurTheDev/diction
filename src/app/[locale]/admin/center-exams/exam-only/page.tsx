@@ -23,13 +23,13 @@ export default async function ExamOnlyDirectory({searchParams}:{searchParams:Pro
   return <>
     <div className="admin-heading"><div>
       <Link className="text-link" href="/admin/center-exams">← {t('detail.crumbExams')}</Link>
-      <h1>{t('guest.directory')}</h1><p>{t('guest.directoryHelp')}</p>
+      <h1>{t('guest.directoryHeading')}</h1><p>{t('guest.directoryHelp')}</p>
     </div>{writer&&<Link className="button button-navy" href="/admin/center-exams/exam-only/new" data-exam-only-new-link>+ {t('guest.createStandalone')}</Link>}</div>
     <form className="admin-filters" method="get" data-exam-only-search>
       <label>{t('guest.find')}<input className="admin-input" name="q" defaultValue={search} maxLength={80}/></label>
       <button className="admin-mini-button">{t('guest.search')}</button>
     </form>
-    <ExamFeePanel rows={rows} digits={digits} currentMonth={currentExamMonth()} canCollect={!!writer} canSms={!!sms}/>
+    <ExamFeePanel rows={rows} digits={digits} currentMonth={currentExamMonth()} canCollect={!!writer} canSms={!!sms} showDirectoryLink={false}/>
     <div className="admin-pagination">
       <span>{t('guest.pageCount',{page:String(page),pages:String(Math.max(1,Math.ceil(total/30)))})}</span>
       <div>{page>1&&<Link className="admin-mini-button" href={href(page-1)}>{t('previous')}</Link>}

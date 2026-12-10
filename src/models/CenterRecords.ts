@@ -434,6 +434,9 @@ const examFeePaymentSchema = new Schema({
   month: {type:String,default:'',match:/^(?:|\d{4}-(0[1-9]|1[0-2]))$/},
   amount: {...money,min:1,required:true},
   receiptNo: {type:String,required:true,unique:true,maxlength:40},
+  // Normalized receipt identifiers are unique even across letter case and Bangla/English digits.
+  // Legacy auto-issued EO receipts have no key, so only new operator-entered receipts are indexed.
+  receiptKey: {type:String,maxlength:40},
   paidOn: {type:String,required:true,match:/^\d{4}-\d{2}-\d{2}$/},
   receivedBy: ref('User'),
   status: {type:String,enum:['valid','void'],default:'valid'},
@@ -441,6 +444,7 @@ const examFeePaymentSchema = new Schema({
   voidedBy: {type:Schema.Types.ObjectId,ref:'User'},
   voidedAt: Date,
 }, {timestamps:true});
+examFeePaymentSchema.index({receiptKey:1},{unique:true,partialFilterExpression:{receiptKey:{$type:'string'}}});
 examFeePaymentSchema.index({requestId:1},{unique:true});
 examFeePaymentSchema.index({admission:1,month:1,status:1});
 // An exam registration snapshots the name and contact for its result. The admission is the reusable
