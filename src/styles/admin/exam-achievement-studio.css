@@ -158,3 +158,43 @@
   body:has(.exam-routine-sheet) .exam-routine-sheet-footer { break-inside: avoid; }
 }
 @page { size: A4; margin: 15mm; }
+
+/* Ink-saving exam routine handouts. Screen keeps the full preview; paper gets 4/2/1
+   black-and-white copies according to how much syllabus actually has to fit. */
+.exam-routine-paper-grid { display:none; }
+@page exam-routine-handout { size:A4 portrait; margin:8mm; }
+@media print {
+  body:has(.exam-routine-sheet) .exam-routine-sheet { page:exam-routine-handout; color:#000!important; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet > :not(.exam-routine-paper-grid) { display:none!important; }
+  body:has(.exam-routine-sheet) .exam-routine-paper-grid {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4mm;
+    width:100%; margin:0; padding:0; align-items:start; color:#000!important;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-paper-grid[data-routine-print-density="one"] { grid-template-columns:minmax(0,1fr); }
+  body:has(.exam-routine-sheet) .exam-routine-paper-grid :is(*,th,td) {
+    color:#000!important; background:#fff!important; box-shadow:none!important; text-shadow:none!important;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy {
+    box-sizing:border-box; min-width:0; margin:0; padding:0; border:1px solid #000;
+    break-inside:avoid; page-break-inside:avoid; font-family:Arial,sans-serif;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-print-heading { display:grid; gap:1mm; padding:2mm 2mm 1.5mm; text-align:center; font-size:9pt; line-height:1.2; }
+  body:has(.exam-routine-sheet) .exam-routine-print-heading strong:first-child { font-size:10pt; }
+  body:has(.exam-routine-sheet) .exam-routine-print-heading span { font-size:8pt; }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy table {
+    width:100%!important; table-layout:fixed; border-collapse:collapse; margin:0!important; font-size:7.6pt;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy :is(th,td) {
+    box-sizing:border-box; border:1px solid #000!important; padding:1mm 1.2mm!important;
+    text-align:start; vertical-align:top; font-size:7.6pt!important; line-height:1.22;
+    overflow-wrap:anywhere; white-space:pre-wrap;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy th { font-weight:700; }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy :is(th,td):first-child { width:23%; }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy :is(th,td):nth-child(2) { width:22%; }
+  body:has(.exam-routine-sheet) .exam-routine-print-copy :is(th,td):last-child { width:17%; text-align:center; }
+  body:has(.exam-routine-sheet) .exam-routine-print-foot {
+    margin:0; padding:1.5mm 2mm 2mm; border-top:1px solid #000; font-size:7.2pt; line-height:1.25; text-align:center;
+  }
+  body:has(.exam-routine-sheet) .exam-routine-paper-grid[data-routine-print-density="one"] .exam-routine-print-copy { max-width:130mm; }
+}

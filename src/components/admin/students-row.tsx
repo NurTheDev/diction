@@ -23,7 +23,7 @@
  */
 import {useActionState,useEffect,useRef,useState,type ChangeEvent,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
-import {ArrowRightLeft,ChevronDown,CirclePause,MessageSquare,MoreHorizontal,RotateCcw,Trash2,UserRound,Wallet,X} from 'lucide-react';
+import {ArrowRightLeft,ChevronDown,CirclePause,EllipsisVertical,MessageSquare,RotateCcw,Trash2,UserRound,Wallet,X} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {
   removeCenterStudent,restoreCenterStudent,updateCenterStudent,
@@ -238,9 +238,8 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
         }}
         /* The row's own SMS dialog lives in the action cell, where the visitors row keeps its drawer: a
            `<dialog>` inside a `<tbody>` is not a row, and a browser is allowed to move it out. */
-        menu={<RowMenu title={t('row.more')}
-          label={<span className="student-menu-trigger"><MoreHorizontal size={17} aria-hidden="true"/>
-            <span>{t('row.more')}</span><ChevronDown size={14} aria-hidden="true"/></span>}>
+        menu={<RowMenu title={t('row.menuTitle')}
+          label={<EllipsisVertical size={20} aria-hidden="true"/>}>
           {close=><>
           <div className="student-menu-head" role="presentation" data-student-menu-header>
             <div><span>{t('row.menuTitle')}</span><strong title={name}>{name}</strong></div>

@@ -213,14 +213,11 @@
 /* Student row actions: name the trigger and keep rare, consequential forms tucked away.
    This is only the student menu; visitor status menus keep their shared popover contract. */
 @media(min-width:761px) {
-  .student-table { min-width:1100px; }
-  .student-table .list-act { width:234px; }
+  .student-table .list-act { width:150px; text-align:end; }
+  .student-table .list-act .pop { vertical-align:middle; }
 }
-.student-table .pop-more > .pop-anchor { padding:0 10px; min-height:44px; color:#273d78; font-weight:750; white-space:nowrap; border-radius:10px; }
-.student-menu-trigger { display:inline-flex; align-items:center; gap:6px; line-height:1; }
-.student-menu-trigger svg:last-child { opacity:.65; transition:transform .18s ease; }
+.student-table .pop-more > .pop-anchor { display:inline-flex; align-items:center; justify-content:center; width:44px; min-width:44px; height:44px; padding:0; color:#273d78; border-radius:10px; }
 .student-table .pop-more > .pop-anchor[aria-expanded="true"] { border-color:#879bd1; color:#263e8d; box-shadow:0 0 0 2px #dfe7fa; }
-.student-table .pop-more > .pop-anchor[aria-expanded="true"] .student-menu-trigger svg:last-child { transform:rotate(180deg); }
 .student-table .pop-more > .pop-body { width:min(344px,calc(100vw - 20px)); max-width:calc(100vw - 20px); padding:0; border-color:#ccd7e9; border-radius:14px; background:#fff; box-shadow:0 20px 50px #172b5030,0 3px 10px #172b5014; }
 .student-table .pop-more .pop-menu { gap:0; }
 .student-menu-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; justify-content:space-between; min-width:0; padding:14px 16px 12px; border-bottom:1px solid #e5eaf3; background:#f6f8fe; border-radius:14px 14px 0 0; }

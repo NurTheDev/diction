@@ -70,8 +70,25 @@ async function run(){
     assert.equal(state.visibility,'visible');assert.equal(state.cellVisibility,'visible');
     assert.ok(!state.hiddenAncestor&&state.display!=='none'&&state.width>400&&state.height>100,
       `${expected} sheet has no printable box: ${JSON.stringify(state)}`);
+    const handouts=page.locator('[data-routine-print-copy]');
+    assert.equal(await handouts.count(),4,`${expected} short schedule provides four copies to cut from one A4 page`);
+    assert.equal(await handouts.first().isVisible(),true,'paper shows the compact copy, not only the screen preview');
+    const ink=await handouts.first().evaluate(copy=>({
+      text:getComputedStyle(copy.querySelector('td')!).color,
+      background:getComputedStyle(copy.querySelector('th')!).backgroundColor,
+      border:getComputedStyle(copy.querySelector('td')!).borderTopColor,
+    }));
+    assert.deepEqual(ink,{text:'rgb(0, 0, 0)',background:'rgb(255, 255, 255)',border:'rgb(0, 0, 0)'},
+      `${expected} print uses only black ink and white paper`);
     const pdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
     assert.ok(pdf.length>3000,`${expected} print PDF is unexpectedly empty`);
+    const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const printed=await getDocument({data:new Uint8Array(pdf)}).promise;
+    assert.equal(printed.numPages,1,`${expected} four handouts use one page, not four expensive pages`);
+    const firstPage=await printed.getPage(1),content=await firstPage.getTextContent();
+    const text=content.items.map(item=>'str'in item?item.str:'').join(' ');
+    assert.ok((text.match(/Algebra/g)||[]).length>=4,`${expected} PDF carries all four matching exam tables`);
+    await printed.destroy();
     await page.emulateMedia({media:'screen'});
   }
   const route=`/en/teacher/exam-routine?class=${group._id}&shift=morning&month=${month}`;

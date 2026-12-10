@@ -493,8 +493,10 @@ async function run(){
     // ── 7. Remove → Restore: the destructive verb, with a month picked and a reason typed ─────────
     await openMore(boss.page,FIXTURES.dues);
     const menuTrigger=rowOf(boss.page,FIXTURES.dues).locator('.student-act .pop-more > .pop-anchor');
-    assert.ok((await menuTrigger.innerText()).includes(row.more),'the action trigger names its purpose instead of showing only dots');
-    assert.equal(await menuTrigger.getAttribute('aria-expanded'),'true','the labelled trigger announces the open menu');
+    assert.equal((await menuTrigger.innerText()).trim(),'','the menu button stays icon-only');
+    assert.equal(await menuTrigger.getAttribute('aria-label'),row.menuTitle,'the icon has a meaningful accessible name');
+    assert.equal(await menuTrigger.getAttribute('title'),row.menuTitle,'hover shows what the icon opens');
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'),'true','the icon announces the open menu');
     const more=rowOf(boss.page,FIXTURES.dues).locator('[data-more-menu]');
     await more.waitFor({state:'visible',timeout:60000});
     assert.ok((await more.locator('[data-student-menu-header]').innerText()).includes(FIXTURES.dues),'the action card names the student');
@@ -716,6 +718,14 @@ async function run(){
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       assert.ok(targets.length>0&&targets.every(size=>size>=44),
         `every row target at ${width}px is at least 44px tall (smallest ${Math.min(...targets)}px of ${targets.length})`);
+      const actionLayout=await rowOf(desk.page,FIXTURES.long).locator('.student-act').evaluate(cell=>{
+        const edit=cell.querySelector('[data-student-edit]')!.getBoundingClientRect();
+        const menu=cell.querySelector('.pop-more > .pop-anchor')!.getBoundingClientRect();
+        const bounds=cell.getBoundingClientRect();
+        return {gap:menu.left-edit.right,right:menu.right-bounds.right};
+      });
+      assert.ok(actionLayout.gap>=-1&&actionLayout.gap<=15&&actionLayout.right<=1,
+        `edit and icon form one aligned action group at ${width}px (${JSON.stringify(actionLayout)})`);
       const badge=await desk.page.locator('tr[data-student-row] .student-status .pop-anchor')
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       if(width<=760)assert.ok(badge.every(size=>size>=44),`and on a phone the status badge is a thumb target too (smallest ${Math.min(...badge)}px)`);
