@@ -164,7 +164,12 @@
 .exam-routine-paper-grid { display:none; }
 @page exam-routine-handout { size:A4 portrait; margin:8mm; }
 @media print {
-  body:has(.exam-routine-sheet) .exam-routine-sheet { page:exam-routine-handout; color:#000!important; }
+  /* A named page on the sheet alone can create a blank page before the handouts.
+     Give the whole print job the same page, and collapse hidden screen chrome rather
+     than leaving visibility:hidden elements taking up the first sheet. */
+  body:has(.exam-routine-sheet) { page:exam-routine-handout; }
+  body:has(.exam-routine-sheet) :not(.exam-routine-sheet):not(:has(.exam-routine-sheet)):not(.exam-routine-sheet *) { display:none!important; }
+  body:has(.exam-routine-sheet) .exam-routine-sheet { color:#000!important; }
   body:has(.exam-routine-sheet) .exam-routine-sheet > :not(.exam-routine-paper-grid) { display:none!important; }
   body:has(.exam-routine-sheet) .exam-routine-paper-grid {
     display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4mm;

@@ -261,4 +261,6 @@
   .student-menu-head { padding-top:16px; }
   .student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]),
   .student-menu-disclosure summary { min-height:46px; }
+  .student-table tbody td.student-act { justify-content:flex-end; gap:6px; }
+  .student-table tbody td.student-act::before { margin-right:auto; }
 }

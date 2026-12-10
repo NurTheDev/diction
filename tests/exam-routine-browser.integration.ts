@@ -84,7 +84,11 @@ async function run(){
     assert.ok(pdf.length>3000,`${expected} print PDF is unexpectedly empty`);
     const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
     const printed=await getDocument({data:new Uint8Array(pdf)}).promise;
-    assert.equal(printed.numPages,1,`${expected} four handouts use one page, not four expensive pages`);
+    const pagePreviews=await Promise.all(Array.from({length:printed.numPages},async(_,i)=>{
+      const page=await printed.getPage(i+1),words=await page.getTextContent();
+      return words.items.map(item=>'str'in item?item.str:'').join(' ').slice(0,100);
+    }));
+    assert.equal(printed.numPages,1,`${expected} four handouts use one page, not four expensive pages: ${JSON.stringify(pagePreviews)}`);
     const firstPage=await printed.getPage(1),content=await firstPage.getTextContent();
     const text=content.items.map(item=>'str'in item?item.str:'').join(' ');
     assert.ok((text.match(/Algebra/g)||[]).length>=4,`${expected} PDF carries all four matching exam tables`);
