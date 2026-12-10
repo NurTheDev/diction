@@ -492,7 +492,7 @@ async function run(){
 
     // ── 7. Remove → Restore: the destructive verb, with a month picked and a reason typed ─────────
     await openMore(boss.page,FIXTURES.dues);
-    const menuTrigger=rowOf(boss.page,FIXTURES.dues).locator('.student-act .pop-more .pop-anchor');
+    const menuTrigger=rowOf(boss.page,FIXTURES.dues).locator('.student-act .pop-more > .pop-anchor');
     assert.ok((await menuTrigger.innerText()).includes(row.more),'the action trigger names its purpose instead of showing only dots');
     assert.equal(await menuTrigger.getAttribute('aria-expanded'),'true','the labelled trigger announces the open menu');
     const more=rowOf(boss.page,FIXTURES.dues).locator('[data-more-menu]');
