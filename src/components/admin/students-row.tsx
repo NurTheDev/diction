@@ -23,6 +23,7 @@
  */
 import {useActionState,useEffect,useRef,useState,type ChangeEvent,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
+import {ArrowRightLeft,ChevronDown,CirclePause,MessageSquare,MoreHorizontal,RotateCcw,Trash2,UserRound,Wallet,X} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {
   removeCenterStudent,restoreCenterStudent,updateCenterStudent,
@@ -98,12 +99,12 @@ type Status=typeof STATUS_OPTIONS[number];
 const statusBadge=(status:string):string=>status==='active'?'enabled':status==='on_hold'?'pending':'disabled';
 
 /** One labelled item in the ⋯ menu: a button that does the thing, then closes the menu it lives in. */
-function MenuItem({marker,onClick,disabled,children}:{marker:string;onClick?:()=>void;disabled?:boolean;children:ReactNode}){
+function MenuItem({marker,onClick,disabled,icon,children}:{marker:string;onClick?:()=>void;disabled?:boolean;icon?:ReactNode;children:ReactNode}){
   return <button type="button" role="menuitem" {...attr(`data-more-${marker}`)} disabled={disabled}
     /* A menu item hands its action the FormData itself and then closes: `type="submit"` with
        `onClick={close}` never submits, because closing detaches the button before the browser runs the
        click's activation behaviour, and the tap looks accepted while nothing is written. */
-    onClick={onClick}>{children}</button>;
+    onClick={onClick}>{icon&&<span className="student-menu-icon" aria-hidden="true">{icon}</span>}{children}</button>;
 }
 
 /** The fields an inline edit lets the operator type in — the ones the draft must keep. */
@@ -237,24 +238,43 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
         }}
         /* The row's own SMS dialog lives in the action cell, where the visitors row keeps its drawer: a
            `<dialog>` inside a `<tbody>` is not a row, and a browser is allowed to move it out. */
-        menu={<RowMenu title={t('row.more')}>{close=><>
-          <span className="pop-item"><Link className="admin-mini-button" href={`/admin/students/${student.id}`}
-            {...attr('data-more-view')} onClick={close}>{t('view')}</Link></span>
-          {maySendSms&&<MenuItem marker="sms" onClick={()=>{setSmsOpen(true);close()}}>{t('row.sendSms')}</MenuItem>}
-          <span className="pop-item"><Link className="admin-mini-button" href={`/admin/students/${student.id}/collect`}
-            {...attr('data-more-payment')} onClick={close}>{t('row.payment')}</Link></span>
-          {!removed&&<MenuItem marker="hold" onClick={()=>{openHoldDoor(held?'active':'on_hold');close()}}>
-            {held?t('unhold'):t('hold')}</MenuItem>}
-          {/* S1 · the two doors that change a student from a month: the class they sit in, and what a
-              month costs. Both are a sheet with a month in it, not a field on the inline edit. */}
-          {!removed&&classes.some(choice=>choice.id!==student.classId)
-            &&<MenuItem marker="transfer" onClick={()=>{setDoor('transfer');close()}}>{t('row.transfer')}</MenuItem>}
-          {!removed&&<MenuItem marker="fee" onClick={()=>{setDoor('fee');close()}}>{t('row.fee')}</MenuItem>}
+        menu={<RowMenu title={t('row.more')}
+          label={<span className="student-menu-trigger"><MoreHorizontal size={17} aria-hidden="true"/>
+            <span>{t('row.more')}</span><ChevronDown size={14} aria-hidden="true"/></span>}>
+          {close=><>
+          <div className="student-menu-head" role="presentation" data-student-menu-header>
+            <div><span>{t('row.menuTitle')}</span><strong title={name}>{name}</strong></div>
+            <button type="button" role="menuitem" className="student-menu-close" onClick={close} aria-label={t('row.closeMenu')}>
+              <X size={17} aria-hidden="true"/>
+            </button>
+          </div>
+          <div className="student-menu-group" role="group" aria-label={t('row.profileGroup')}>
+            <p className="student-menu-heading">{t('row.profileGroup')}</p>
+            <span className="pop-item"><Link className="admin-mini-button" href={`/admin/students/${student.id}`}
+              role="menuitem" {...attr('data-more-view')} onClick={close}>
+              <span className="student-menu-icon" aria-hidden="true"><UserRound size={17}/></span>{t('view')}</Link></span>
+            {maySendSms&&<MenuItem marker="sms" icon={<MessageSquare size={17}/>} onClick={()=>{setSmsOpen(true);close()}}>{t('row.sendSms')}</MenuItem>}
+          </div>
+          <div className="student-menu-group" role="group" aria-label={t('row.accountGroup')}>
+            <p className="student-menu-heading">{t('row.accountGroup')}</p>
+            <span className="pop-item"><Link className="admin-mini-button" href={`/admin/students/${student.id}/collect`}
+              role="menuitem" {...attr('data-more-payment')} onClick={close}>
+              <span className="student-menu-icon" aria-hidden="true"><Wallet size={17}/></span>{t('row.payment')}</Link></span>
+            {!removed&&<MenuItem marker="hold" icon={<CirclePause size={17}/>} onClick={()=>{openHoldDoor(held?'active':'on_hold');close()}}>
+              {held?t('unhold'):t('hold')}</MenuItem>}
+            {/* S1 · these two changes take effect from a month, not the inline edit. */}
+            {!removed&&classes.some(choice=>choice.id!==student.classId)
+              &&<MenuItem marker="transfer" icon={<ArrowRightLeft size={17}/>} onClick={()=>{setDoor('transfer');close()}}>{t('row.transfer')}</MenuItem>}
+            {!removed&&<MenuItem marker="fee" icon={<Wallet size={17}/>} onClick={()=>{setDoor('fee');close()}}>{t('row.fee')}</MenuItem>}
+          </div>
           {canManage
             ?removed
               /* Restore is Remove's mirror image: the month the fee starts again and the reason, typed
                  by a person, before the row comes back into the list the centre works from. */
-              ?<MenuForm marker="restore" action={restoreAction} state={restoreState} onDone={close}
+              ?<details className="student-menu-disclosure student-menu-restore" data-more-restore-section>
+                <summary role="menuitem" data-more-restore-toggle><RotateCcw size={17} aria-hidden="true"/>
+                  <span>{t('row.restoreAction')}</span><ChevronDown size={15} aria-hidden="true"/></summary>
+                <MenuForm marker="restore" action={restoreAction} state={restoreState} onDone={close}
                 submitLabel={t('restore.submit')}
                 disabled={restorePending||!resumeMonth||(needsClass&&!restoreClass)}>
                 <input type="hidden" name="id" value={student.id}/>
@@ -283,8 +303,12 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
                   &&<span className="admin-help pop-hint" data-restore-refused>
                     {restoreState.message
                       ||(restoreState.status==='duplicate'?t('restore.duplicate'):t('restore.failed'))}</span>}
-              </MenuForm>
-              :<MenuForm marker="remove" action={removeAction} state={removeState} onDone={close}
+                </MenuForm>
+              </details>
+              :<details className="student-menu-disclosure student-menu-remove" data-more-remove-section>
+                <summary role="menuitem" data-more-remove-toggle><Trash2 size={17} aria-hidden="true"/>
+                  <span>{t('row.removeAction')}</span><ChevronDown size={15} aria-hidden="true"/></summary>
+                <MenuForm marker="remove" action={removeAction} state={removeState} onDone={close}
                 submitLabel={t('remove')} disabled={removePending||!leaveMonth}>
                 <input type="hidden" name="id" value={student.id}/>
                 {/* The month is picked, never typed: `type="month"` paints mm/yyyy in one browser and a
@@ -296,8 +320,9 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
                   <textarea className="admin-input" name="reason" rows={2} minLength={3} maxLength={500} required placeholder={t('row.removeHint')}/></label>
                 {removeState.status!=='idle'&&removeState.status!=='ok'
                   &&<span className="admin-help pop-hint">{t('removeInvalid')}</span>}
-              </MenuForm>
-            :<MenuHint adminOnly text={t('row.removeAdminOnly')}/>}
+                </MenuForm>
+              </details>
+            :<div className="student-menu-permission"><MenuHint adminOnly text={t('row.removeAdminOnly')}/></div>}
           {/* The reason a row looks the way it does is read where the verb is, not on another page. */}
           {/* A pause is read where the verb is: the month it took effect, and the reason if there is
               one. The months inside it are the months the fee run skips, and the row says so. */}

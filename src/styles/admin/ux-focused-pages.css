@@ -209,3 +209,59 @@
   .admissions-table tbody .admissions-status { padding-right:12px; }
   .admissions-table tbody .admissions-guardian,.admissions-table tbody .admissions-actions { padding-inline:12px; }
 }
+
+/* Student row actions: name the trigger and keep rare, consequential forms tucked away.
+   This is only the student menu; visitor status menus keep their shared popover contract. */
+@media(min-width:761px) {
+  .student-table { min-width:1100px; }
+  .student-table .list-act { width:234px; }
+}
+.student-table .pop-more > .pop-anchor { padding:0 10px; min-height:44px; color:#273d78; font-weight:750; white-space:nowrap; border-radius:10px; }
+.student-menu-trigger { display:inline-flex; align-items:center; gap:6px; line-height:1; }
+.student-menu-trigger svg:last-child { opacity:.65; transition:transform .18s ease; }
+.student-table .pop-more > .pop-anchor[aria-expanded="true"] { border-color:#879bd1; color:#263e8d; box-shadow:0 0 0 2px #dfe7fa; }
+.student-table .pop-more > .pop-anchor[aria-expanded="true"] .student-menu-trigger svg:last-child { transform:rotate(180deg); }
+.student-table .pop-more > .pop-body { width:min(344px,calc(100vw - 20px)); max-width:calc(100vw - 20px); padding:0; border-color:#ccd7e9; border-radius:14px; background:#fff; box-shadow:0 20px 50px #172b5030,0 3px 10px #172b5014; }
+.student-table .pop-more .pop-menu { gap:0; }
+.student-menu-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; justify-content:space-between; min-width:0; padding:14px 16px 12px; border-bottom:1px solid #e5eaf3; background:#f6f8fe; border-radius:14px 14px 0 0; }
+.student-menu-head > div { display:grid; gap:2px; min-width:0; }
+.student-menu-head span { color:#596b88; font-size:.75rem; font-weight:700; }
+.student-menu-head strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1d2d52; font-size:.94rem; }
+.student-table .pop-more .pop-menu .student-menu-close { flex:none; justify-content:center; width:36px; min-height:36px; padding:0; border:1px solid #dce4f1; border-radius:9px; color:#4a5974; background:#fff; }
+.student-menu-group { padding:10px 12px; }
+.student-menu-group + .student-menu-group { border-top:1px solid #edf0f5; }
+.student-menu-heading { margin:0 0 5px; padding:0 9px; color:#64738b; font-size:.73rem; font-weight:800; line-height:1.5; }
+.student-table .pop-more .student-menu-group .pop-item { padding:0; }
+.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]) { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:8px 10px; border:0; border-radius:9px; background:transparent; color:#293952; font-size:.86rem; font-weight:650; line-height:1.35; white-space:normal; text-decoration:none; text-align:start; }
+.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]):hover,
+.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]):focus-visible { background:#edf2ff; color:#253e8e; }
+.student-menu-icon { display:inline-flex; align-items:center; justify-content:center; width:29px; height:29px; flex:none; border-radius:8px; background:#edf2fb; color:#405b9d; }
+.student-menu-disclosure { border-top:1px solid #e5eaf3; padding:9px 12px 11px; }
+.student-menu-disclosure summary { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border-radius:9px; cursor:pointer; list-style:none; font-size:.86rem; font-weight:750; color:#a03a46; }
+.student-menu-disclosure summary::-webkit-details-marker { display:none; }
+.student-menu-disclosure summary:hover,.student-menu-disclosure[open] summary { background:#fff1f2; }
+.student-menu-disclosure summary:focus-visible { outline:2px solid #a53e4a; outline-offset:2px; }
+.student-menu-disclosure summary svg:first-child { flex:none; }
+.student-menu-disclosure summary span { flex:1; }
+.student-menu-disclosure summary svg:last-child { flex:none; transition:transform .18s ease; }
+.student-menu-disclosure[open] summary svg:last-child { transform:rotate(180deg); }
+.student-menu-restore summary { color:#176b50; }
+.student-menu-restore summary:hover,.student-menu-restore[open] summary { background:#e9f8f1; }
+.student-menu-restore summary:focus-visible { outline-color:#176b50; }
+.student-table .pop-more .student-menu-disclosure .pop-inline { display:grid; gap:11px; margin:8px 0 0; padding:13px; border:1px solid #f0d9dd; border-radius:10px; background:#fffafa; }
+.student-table .pop-more .student-menu-restore .pop-inline { border-color:#cce9da; background:#f7fcf9; }
+.student-table .pop-more .student-menu-disclosure .pop-inline > label { color:#33445e; font-size:.81rem; font-weight:700; }
+.student-table .pop-more .student-menu-disclosure .pop-inline :is(.admin-input,.admin-select) { min-height:44px; border-color:#cad6e7; border-radius:9px; background:#fff; font-size:.86rem; }
+.student-table .pop-more .student-menu-disclosure .pop-inline textarea { min-height:74px; resize:vertical; }
+.student-table .pop-more .student-menu-disclosure .pop-inline > button[type="submit"] { justify-content:center; width:100%; min-height:44px; padding:10px 14px; color:#fff; border:0; border-radius:9px; background:#a23f4c; font-weight:800; }
+.student-table .pop-more .student-menu-disclosure .pop-inline > button[type="submit"]:disabled { opacity:.55; cursor:not-allowed; }
+.student-table .pop-more .student-menu-restore .pop-inline > button[type="submit"] { background:#196b50; }
+.student-menu-permission { padding:12px 14px; border-top:1px solid #e5eaf3; background:#f9fafc; }
+.student-menu-permission .pop-hint { padding:0; line-height:1.5; white-space:normal; }
+.student-table .pop-more .pop-menu > .pop-hint { margin:0; padding:9px 16px; border-top:1px solid #e5eaf3; font-size:.78rem; line-height:1.5; white-space:normal; }
+@media(max-width:760px) {
+  .student-table .pop-more > .pop-body { width:auto; max-width:none; padding:0; border-radius:16px; }
+  .student-menu-head { padding-top:16px; }
+  .student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]),
+  .student-menu-disclosure summary { min-height:46px; }
+}
