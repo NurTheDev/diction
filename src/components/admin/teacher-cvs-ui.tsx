@@ -10,9 +10,9 @@
  *     component may import it) and prints the chips it suggests beside the sentence as written. Nothing is
  *     replaced: the form posts `subjectsText` exactly as typed plus the suggested subjects and classes, and
  *     a word the parser could not settle is printed as a tag suggestion rather than dropped.
- *  2. **A number is printed as a mask and exists only as a dial destination.** Rows hold
- *     `{masked,tel,whatsapp}` — see `lib/teachers/cv-ui.ts` — so this file could not paint a full number
- *     even by accident. The `tel:` and `wa.me` hrefs are the brief's own requirement.
+ *  2. **An authorised admin can read the phone number and contact the candidate.** The dial
+ *     destination supplies the displayed digits without adding the phone to search URLs or audit logs;
+ *     duplicate suggestions still use masks.
  *  3. **The drawer writes through the actions, then re-reads.** Every write answers with one sentence in
  *     the operator's language; a timeline note, a hire or an interview change re-reads the CV so what is on
  *     screen is what is stored, not what the form hoped for.
@@ -26,7 +26,7 @@ import {
   setCvInterview,setTeachingNeedFilled,
 } from '@/actions/teacher-cvs';
 import {
-  idleCvFormState,outcomeLabel,ratingLabel,sourceLabel,statusLabel,subjectLabel,
+  candidatePhoneNumber,idleCvFormState,outcomeLabel,ratingLabel,sourceLabel,statusLabel,subjectLabel,
   shiftLabel,type CandidateDetailView,type CandidateRowView,type CvFormState,
 } from '@/lib/teachers/cv-ui';
 import {readAvailability,readSalary,readSubjectsText} from '@/lib/teachers/subjects';
@@ -365,7 +365,7 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       </div>}
       <div className="cv-drawer-contact">
         {row.phones[0]?<>
-          <span className="cv-drawer-phone">{row.phones[0].masked}</span>
+          <span className="cv-drawer-phone" data-cv-number="">{candidatePhoneNumber(row.phones[0])}</span>
           <a className="admin-mini-button" href={row.phones[0].tel}><Phone size={15} aria-hidden="true"/>{t('call')}</a>
           <a className="admin-mini-button" href={row.phones[0].whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>
           {kit&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[seed.id]}} templates={kit.templates}

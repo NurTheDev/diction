@@ -32,7 +32,7 @@ import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,teacherSchedule
 import {classDispatchText} from '../src/lib/routine/dispatch';
 
 const FRIDAY=5,SATURDAY=6;
-const FRIDAY_DATE='2026-11-20',SATURDAY_DATE='2026-11-21';
+const FRIDAY_DATE='2026-11-20',SATURDAY_DATE='2027-01-02';
 const SHIFT='সকাল';
 
 const period=(teacher:string)=>({id:'',masterPeriod:'',start:'09:00',end:'09:50',subjectBn:'গণিত',subjectEn:'Maths',
@@ -100,13 +100,11 @@ async function run(){
 
     /* ── weekly exam day, on a weekday nobody had written ───────────────────────────────────────── */
     assert.equal((await day(SATURDAY)).id,null,'Saturday has no document yet');
-    assert.equal((await type(SATURDAY,'exam')).status,'invalid','future weekly exam planning is retired');
-    // Seed a legacy exam day directly: its historical documents remain readable.
-    await MasterRoutine.create({classGroup:group._id,shift:SHIFT,weekday:SATURDAY,dayType:'exam',periods:[]});
+    assert.equal((await type(SATURDAY,'exam')).status,'ok','the weekly board can mark an empty day for exams');
     const exam=await day(SATURDAY);
     assert.deepEqual([exam.dayType,exam.periods.length,exam.id!==null],['exam',0,true],'an empty weekday can carry a type');
-    assert.equal((await dailySheet(classId,SHIFT,'2027-01-02','bn'))!.dayType,'class','the old weekly flag must not plan a new exam');
-    assert.equal((await printNotice('2027-01-02','bn'))!.classes.find(entry=>entry.classId===classId)!.dayType,'class');
+    assert.equal((await dailySheet(classId,SHIFT,'2027-01-02','bn'))!.dayType,'exam','the same weekday remains an exam day on a future date');
+    assert.equal((await printNotice('2027-01-02','bn'))!.classes.find(entry=>entry.classId===classId)!.dayType,'exam');
     const examSheet=(await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!;
     assert.deepEqual([examSheet.dayType,examSheet.status],['exam','normal'],'an exam day is still a day that runs');
     const examNotice=(await printNotice(SATURDAY_DATE,'bn'))!.classes.find(entry=>entry.classId===classId)!;
@@ -136,8 +134,11 @@ async function run(){
 
     /* ── re-saving the same type writes nothing, and a day from before the field reads as taught ── */
     const before=await history(SATURDAY);
-    assert.equal((await type(SATURDAY,'exam')).status,'invalid');
-    assert.equal(await history(SATURDAY),before,'retired control does not rewrite history');
+    assert.equal((await type(SATURDAY,'exam')).status,'ok');
+    assert.equal(await history(SATURDAY),before,'reselecting the same type does not rewrite history');
+    assert.equal((await type(SATURDAY,'class')).status,'ok');
+    assert.equal((await dailySheet(classId,SHIFT,'2027-01-02','bn'))!.dayType,'class','the type can be changed again');
+    assert.equal((await type(SATURDAY,'exam')).status,'ok','the exam day can be restored');
     await MasterRoutine.collection.updateOne({classGroup:group._id,shift:SHIFT,weekday:FRIDAY},{$unset:{dayType:1}});
     assert.equal((await day(FRIDAY)).dayType,'class','a day written before the field existed is a teaching day');
     assert.equal((await centreSlots(FRIDAY)).length,1,'and it still counts in the clash check');

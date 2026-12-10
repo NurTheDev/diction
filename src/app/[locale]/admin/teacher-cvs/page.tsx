@@ -21,6 +21,7 @@ import {
 } from "@/lib/teachers/candidates";
 import {
   candidateListView,
+  candidatePhoneNumber,
   ratingBadge,
   ratingLabel,
   shiftLabel,
@@ -82,10 +83,9 @@ const flatten = (raw: RawQuery): Query =>
  *     and the person holding it is standing there.
  *   • **A CV older than a year is counted out loud at the top**, and nothing is deleted for it: the brief
  *     asks for a reminder, and the Recycle Bin is the only door out.
- *   • **A number is printed as a mask and dialed from a `tel:` link.** The search box refuses a
- *     phone-shaped search for the same reason the Visitors list does — a number in a URL is a number in
- *     browser history, in `Referer` and in every log between here and the proxy. The drawer answers
- *     "is this number already on file" instead, which is the question behind it.
+ *   • **An admin can read and dial a full candidate number.** The search box still refuses a
+ *     phone-shaped search: a number in a URL would enter browser history and proxy logs.
+ *     Duplicate suggestions remain masked.
  *
  * Nothing here queries `TeacherCandidate`: rows, counts and refusals all come from
  * `src/lib/teachers/candidates.ts`, so this page cannot disagree with the rule layer, the importer or a
@@ -519,10 +519,8 @@ export default async function TeacherCvs({
                                 <span
                                   key={index}
                                   className="list-row-actions cv-phone">
-                                  {/* The mask is what is printed; the number exists only as a dial or
-                                      WhatsApp destination, which is the one place the brief allows it. */}
-                                  <span className="admin-badge" data-cv-mask="">
-                                    {phone.masked}
+                                  <span className="admin-badge" data-cv-number="">
+                                    {candidatePhoneNumber(phone)}
                                   </span>
                                   <a
                                     className="admin-mini-button"

@@ -9,6 +9,8 @@ on:
       - 'src/components/admin/send-sms-dialog.tsx'
       - 'src/components/admin/teacher-directory-note.tsx'
       - 'src/app/[locale]/admin/teacher-cvs/page.tsx'
+      - 'src/app/[locale]/admin/teacher-cvs/find/page.tsx'
+      - 'src/lib/teachers/cv-ui.ts'
       - 'src/styles/admin/teacher-cvs-find.css'
       - 'src/messages/bn.json'
       - 'src/messages/en.json'

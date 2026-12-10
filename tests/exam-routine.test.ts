@@ -23,7 +23,7 @@ assert.equal(assignedShift(group,'evening'),'evening');
 assert.equal(assignedShift({shifts:['morning']},''),'morning','legacy single-shift records remain readable');
 assert.deepEqual(shiftsOf({}),['general']);
 assert.equal(plannedDayType('exam','2026-11-20'),'exam','retained historical exam days');
-assert.equal(plannedDayType('exam','2027-02-25'),'class','retire future weekly exam days');
+assert.equal(plannedDayType('exam','2027-02-25'),'exam','a recurring exam weekday remains available alongside dated exams');
 const action=readFileSync('src/actions/exam-routine.ts','utf8');
 assert.match(action,/session\.withTransaction/);
 assert.match(action,/CenterExam\.create\(/);

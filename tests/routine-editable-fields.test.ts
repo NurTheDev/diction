@@ -44,6 +44,8 @@ const FILES={
   engine:'src/lib/routine/engine.ts',
 } as const;
 type FileKey=keyof typeof FILES;
+assert.match(readFileSync(FILES.master,'utf8'),/\[\"class\", \"off\", \"exam\"\]/,
+  'the weekly board offers an exam day beside class and day off');
 const source:Record<FileKey,string>={
   master:readFileSync(FILES.master,'utf8'),
   daily:readFileSync(FILES.daily,'utf8'),

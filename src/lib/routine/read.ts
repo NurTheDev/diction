@@ -375,8 +375,9 @@ export async function jointOptions(weekday:number):Promise<{id:string;label:stri
  * Returns `null` only when the class or the date is not real; a day with nothing written is a sheet
  * full of the master's periods and `stored:false`, which is the honest empty state.
  */
-// A dated master exam is historical only; the new monthly schedule owns all dates after cutover.
-export const plannedDayType=(type:DayType,date:string):DayType=>type==='exam'&&date>='2026-12-06'?'class':type;
+// The weekly flag describes a recurring class/shift weekday. A dated exam routine still owns
+// the particular exam's date, subject and marks; it does not erase the weekly day type.
+export const plannedDayType=(type:DayType,_date:string):DayType=>type;
 export async function dailySheet(classId:string,shift:string,date:string,language:Language):Promise<DailySheetView|null>{
   const group=await routineClass(classId,language);
   if(!group||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
@@ -387,8 +388,7 @@ export async function dailySheet(classId:string,shift:string,date:string,languag
   ]);
   const masterDay=week.find(day=>day.weekday===weekday);
   const masterPeriods=masterDay?.periods||[];
-  // The weekly exam flag remains in historical master records. It must never create a future
-  // exam notice: the dated monthly routine is the sole source for new exam dates.
+  // A class/shift's recurring exam weekday is reflected in its daily sheet and notice.
   const dayType=plannedDayType(masterDay?.dayType||'class',date);
   /* A date with no sheet of its own follows the week, and the week may say this weekday is the class's
      day off: then it is a holiday with nothing running. A stored sheet always has the last word. */

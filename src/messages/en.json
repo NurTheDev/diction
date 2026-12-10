@@ -6361,7 +6361,7 @@
       "back": "Back to the portal",
       "print": "Print my schedule"
     },
-    "monthlyExamNote": "Weekly exam-day planning has moved to a separate dated schedule. Past weekly exam days remain in your history.",
+    "monthlyExamNote": "Use the weekly routine to choose a recurring exam weekday; use the dated exam schedule to set each exam's subject and date.",
     "monthlyExamLink": "Open monthly exam routine"
   },
   "classAdmin": {
