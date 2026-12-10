@@ -190,3 +190,74 @@
 .exam-only-cohort-editor .admin-edit select { min-height:42px; }
 .exam-only-cohort-editor .admin-edit button { min-height:42px; }
 [data-exam-only-create] label:has([name=classGroup]),[data-exam-only-create] label:has([name=examShift]) { min-width:0; }
+/* Exam-only ledger: profile, balance, payment and history are separate readable steps. */
+.exam-only-directory { display:grid; gap:16px; min-width:0; }
+.exam-only-directory > .admin-heading { align-items:center; gap:16px; padding:20px 24px; border:1px solid #dbe4f2; border-radius:16px; background:linear-gradient(105deg,#eef3ff,#fff); }
+.exam-only-directory > .admin-heading h1 { margin:5px 0; }
+.exam-only-directory > .admin-heading p { margin:0; color:#566581; }
+.exam-only-directory > .admin-heading > a { flex:none; }
+.exam-only-directory [data-exam-only-search] { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:0; padding:16px 20px; border:1px solid #dbe4f2; border-radius:14px; background:#fff; }
+.exam-only-directory [data-exam-only-search] label { display:grid; gap:6px; width:min(100%,360px); font-weight:700; }
+.exam-only-directory [data-exam-only-search] input { min-height:44px; width:100%; }
+.exam-only-directory [data-exam-only-search] button { min-height:44px; }
+.exam-only-directory [data-exam-only-fees] { margin:0; border:1px solid #dbe4f2; border-radius:16px; box-shadow:0 8px 24px #2535520a; }
+.exam-only-directory [data-exam-only-fees] > .admin-panel-body { padding:20px; }
+.exam-fee-row { padding:0; gap:0; border-color:#dbe4f2; border-radius:16px; background:#fff; box-shadow:0 6px 22px #2535520a; overflow:hidden; }
+.exam-fee-overview { padding:20px 22px; background:linear-gradient(110deg,#f7f9ff,#fff 70%); }
+.exam-fee-topline { display:flex; align-items:start; flex-wrap:wrap; gap:12px 18px; justify-content:space-between; }
+.exam-fee-person { min-width:0; flex:1 1 260px; }
+.exam-fee-name { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:#1d3058; font-size:1.08rem; line-height:1.4; }
+.exam-fee-person > p { color:#52617b; line-height:1.55; }
+.exam-fee-cohort { display:inline-flex; max-width:100%; margin:12px 0 0!important; padding:6px 11px; border:1px solid #dce5f6; border-radius:10px; background:#fff; color:#304578; font-weight:700; }
+.exam-fee-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 0; }
+.exam-fee-metrics > div { min-width:0; padding:12px 15px; border:1px solid #dfe7f2; border-radius:12px; background:#fff; }
+.exam-fee-metrics dt { color:#596982; font-size:.8rem; font-weight:700; }
+.exam-fee-metrics dd { margin:4px 0 0; color:#263a71; font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.exam-fee-metrics > div:last-child { background:#f4f6ff; }
+.exam-fee-overview .exam-only-consent { margin-top:14px; }
+.exam-only-cohort-editor { margin:0; padding:0; border:0; flex:none; }
+.exam-only-cohort-editor summary.admin-mini-button { display:inline-flex; align-items:center; min-height:42px; width:auto; padding:8px 14px; border:1px solid #cad6eb; border-radius:10px; background:#fff; color:#293e82; font-weight:800; list-style:none; }
+.exam-only-cohort-editor summary.admin-mini-button::-webkit-details-marker { display:none; }
+.exam-only-cohort-editor summary.admin-mini-button:focus-visible { outline:3px solid #abb8f5; outline-offset:2px; }
+.exam-only-cohort-editor[open] { flex-basis:100%; order:3; }
+.exam-only-cohort-editor[open] summary { margin-left:auto; }
+.exam-fee-edit-body { margin-top:10px; padding:17px; border:1px solid #dce4f2; border-radius:12px; background:#fff; }
+.exam-fee-edit-body > p { margin:0 0 12px; }
+.exam-only-cohort-editor .admin-edit { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:12px; max-width:860px; margin:0; }
+.exam-only-cohort-editor .admin-edit label { display:grid; gap:6px; min-width:0; font-weight:700; }
+.exam-only-cohort-editor .admin-edit :is(input,select) { width:100%; min-height:44px; }
+.exam-only-cohort-editor .admin-edit button { justify-self:start; min-height:44px; }
+.exam-only-cohort-editor .admin-feedback { margin-top:10px; }
+.exam-fee-breakdown,.exam-fee-receipts,.exam-fee-close { margin:0 22px; padding:15px 0; border-top:1px solid #e2e8f3; }
+.exam-fee-pay { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:10px 12px; align-items:end; margin:0 22px 16px; padding:17px; border:1px solid #dbe4f2; border-radius:12px; background:#f7f9fd; }
+.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
+.exam-fee-section-title { grid-column:1 / -1; color:#263967; font-size:.96rem; }
+.exam-fee-pay label { min-width:0; width:100%; color:#34445e; font-size:.83rem; }
+.exam-fee-pay .admin-input { max-width:none; min-height:44px; width:100%; border-color:#cdd9ec; background:#fff; border-radius:9px; }
+.exam-fee-pay button { min-height:44px; white-space:nowrap; border-radius:9px; }
+.exam-fee-pay-hint { grid-column:1 / -1; margin:0!important; line-height:1.5; }
+.exam-fee-row > [role=status],.exam-fee-row > [role=alert] { margin:0 22px 14px; }
+.exam-fee-close { margin-bottom:18px; }
+@media(max-width:900px) {
+  .exam-fee-pay,.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .exam-fee-pay button { width:100%; }
+}
+@media(max-width:600px) {
+  .exam-only-directory > .admin-heading { padding:16px; flex-wrap:wrap; }
+  .exam-only-directory > .admin-heading > a { width:100%; text-align:center; }
+  .exam-only-directory [data-exam-only-search] { padding:14px; }
+  .exam-only-directory [data-exam-only-search] label { width:100%; }
+  .exam-only-directory [data-exam-only-search] button { width:100%; }
+  .exam-only-directory [data-exam-only-fees] > .admin-panel-body { padding:14px; }
+  .exam-fee-overview { padding:16px; }
+  .exam-only-cohort-editor { width:100%; }
+  .exam-only-cohort-editor summary.admin-mini-button { width:100%; justify-content:center; }
+  .exam-fee-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .exam-fee-metrics > div { padding:9px; }
+  .exam-fee-metrics dd { font-size:1rem; }
+  .exam-only-cohort-editor .admin-edit { grid-template-columns:1fr; }
+  .exam-only-cohort-editor .admin-edit button { width:100%; }
+  .exam-fee-breakdown,.exam-fee-receipts,.exam-fee-close { margin-inline:16px; }
+  .exam-fee-pay,.exam-fee-pay:not(:has(input[type=month])) { grid-template-columns:1fr; margin:0 16px 16px; padding:14px; }
+  .exam-fee-section-title,.exam-fee-pay-hint { grid-column:1; }
+}

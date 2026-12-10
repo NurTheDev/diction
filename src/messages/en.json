@@ -5095,7 +5095,12 @@
       "changeCohort": "Change exam class and shift",
       "saveCohort": "Save class and shift",
       "cohortHelp": "The student appears automatically on matching draft exam marks grids from the admission month onward. Published exams are never changed. A class or shift cannot be changed after marks are recorded or an exam is published.",
-      "unassigned": "Not assigned yet"
+      "unassigned": "Not assigned yet",
+      "edit": "Edit details",
+      "cancelEdit": "Close edit",
+      "saveDetails": "Save changes",
+      "recordPayment": "Record a payment",
+      "feeEditHelp": "The fee plan and amount are kept unchanged to preserve existing charges and receipts."
     },
     "individual": {
       "heading": "Send one result SMS",

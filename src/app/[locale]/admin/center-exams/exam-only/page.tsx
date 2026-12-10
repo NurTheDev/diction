@@ -21,7 +21,7 @@ export default async function ExamOnlyDirectory({params,searchParams}:{params:Pr
   const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(10000,requestedPage):1;
   const [rows,digits,total,classes]=await Promise.all([examAdmissionRows(undefined,page,search),dashboardDigits(scope.userId),examAdmissionCount(search),examOnlyClasses((await params).locale)]);
   const href=(n:number)=>`/admin/center-exams/exam-only?${new URLSearchParams({...(search?{q:search}:{}),page:String(n)})}`;
-  return <>
+  return <div className="exam-only-directory">
     <div className="admin-heading"><div>
       <Link className="text-link" href="/admin/center-exams">← {t('detail.crumbExams')}</Link>
       <h1>{t('guest.directoryHeading')}</h1><p>{t('guest.directoryHelp')}</p>
@@ -36,5 +36,5 @@ export default async function ExamOnlyDirectory({params,searchParams}:{params:Pr
       <div>{page>1&&<Link className="admin-mini-button" href={href(page-1)}>{t('previous')}</Link>}
         {page*30<total&&<Link className="admin-mini-button" href={href(page+1)}>{t('next')}</Link>}</div>
     </div>
-  </>;
+  </div>;
 }

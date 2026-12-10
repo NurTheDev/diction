@@ -712,13 +712,29 @@ async function run(){
     await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা পুরোনো ভর্তি')}`,
       {waitUntil:'domcontentloaded',timeout:180000});
     const legacyRow=ownerPage.locator(`[data-exam-fee-row="${String(legacyAdmission._id)}"]`);
+    assert.ok((await legacyRow.locator('[data-exam-only-cohort-editor] summary').innerText()).includes(t.guest.edit),'each exam-only student has a visible edit control');
     await legacyRow.locator('[data-exam-only-cohort-editor] summary').click();
+    await noOverflow(ownerPage,'the exam-only edit form');
     await legacyRow.locator('[data-exam-only-cohort-editor] [name=classGroup]').selectOption(String(cohortClass._id));
     await legacyRow.locator('[data-exam-only-cohort-editor] [name=examShift]').selectOption(morning);
     await legacyRow.locator('[data-exam-only-cohort-editor] button').click();
     await until('old admission added to matching drafts',async()=>await CenterExamParticipant.countDocuments({admission:legacyAdmission._id})===3,90000);
     assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,exam:publishedExam._id}),0);
     assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'assignment does not create a second fee plan');
+    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const corrected=ownerPage.locator(`[data-exam-fee-row="${String(legacyAdmission._id)}"]`);
+    await corrected.locator('[data-exam-only-cohort-editor] summary').click();
+    await corrected.locator('[data-exam-only-cohort-editor] [name=name]').fill('নমুনা সকালের পরীক্ষার্থী');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=phone]').fill('01712345671');
+    await corrected.locator('[data-exam-only-cohort-editor] button').click();
+    await corrected.getByRole('alert').filter({hasText:t.guest.errors.duplicate}).waitFor({timeout:90000});
+    assert.equal(await corrected.locator('[data-exam-only-cohort-editor] [name=name]').inputValue(),'নমুনা সকালের পরীক্ষার্থী','a refused correction keeps the entered name visible');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=name]').fill('নমুনা সংশোধিত ভর্তি');
+    await corrected.locator('[data-exam-only-cohort-editor] [name=phone]').fill('01712345674');
+    await corrected.locator('[data-exam-only-cohort-editor] button').click();
+    await until('exam-only contact correction stored',async()=>await CenterExamAdmission.countDocuments({_id:legacyAdmission._id,name:'নমুনা সংশোধিত ভর্তি',guardianPhone:'01712345674'})===1,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,name:'নমুনা সংশোধিত ভর্তি',guardianPhone:'01712345674'}),3,'draft rosters show the corrected name and phone without changing the linked admission');
+    assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'editing never creates another admission or fee plan');
 
     // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,

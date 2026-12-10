@@ -79,16 +79,23 @@ function ExamOnlyConsent({id,optOut}:{id:string;optOut:boolean}){
 function ExamOnlyClassEditor({row,classes}:{row:ExamAdmissionRow;classes:ExamOnlyClassChoice[]}){
   const t=useTranslations('exams');const router=useRouter();
   const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(assignExamOnlyClass,{status:'idle'});
-  useEffect(()=>{if(state.status==='ok')router.refresh()},[state.status,state.id,router]);
-  return <details className="exam-only-cohort-editor" data-exam-only-cohort-editor>
-    <summary>{row.classGroup?t('guest.changeCohort'):t('guest.assignCohort')}</summary>
-    <p className="admin-help">{t('guest.cohortHelp')}</p>
-    <form action={action} className="admin-edit">
-      <input type="hidden" name="admission" value={row.id}/>
-      <ExamOnlyCohortFields classes={classes} initialClass={row.classGroup} initialShift={row.examShift}/>
-      <button className="admin-mini-button" disabled={pending||!classes.length}>{t('guest.saveCohort')}</button>
-    </form>
-    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'failed'}`)}</p>}
+  const [open,setOpen]=useState(false),[name,setName]=useState(row.name),[phone,setPhone]=useState(row.guardianPhone);
+  useEffect(()=>{setName(row.name);setPhone(row.guardianPhone)},[row.name,row.guardianPhone]);
+  useEffect(()=>{if(state.status==='ok'){setOpen(false);router.refresh()}},[state.status,state.id,router]);
+  return <details className="exam-only-cohort-editor" data-exam-only-cohort-editor open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary className="admin-mini-button" role="button">{open?t('guest.cancelEdit'):t('guest.edit')}</summary>
+    <div className="exam-fee-edit-body">
+      <p className="admin-help">{t('guest.cohortHelp')}</p>
+      <form action={action} className="admin-edit">
+        <input type="hidden" name="admission" value={row.id}/>
+        <label>{t('guest.name')}<input className="admin-input" name="name" value={name} onChange={e=>setName(e.target.value)} maxLength={200} required/></label>
+        <label>{t('guest.phone')}<input className="admin-input" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} inputMode="tel" required/></label>
+        <ExamOnlyCohortFields classes={classes} initialClass={row.classGroup} initialShift={row.examShift}/>
+        <button className="button button-navy" disabled={pending||!classes.length}>{t('guest.saveDetails')}</button>
+      </form>
+      <p className="admin-help">{t('guest.feeEditHelp')}</p>
+      {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'failed'}`)}</p>}
+    </div>
   </details>;
 }
 
@@ -109,19 +116,27 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms,classes=[]}:{row:
   }},[payment.status,payment.receipt,currentMonth,router]);
   useEffect(()=>{if(closing.status==='ok')router.refresh()},[closing.status,router]);
   return <article className="exam-fee-row" data-exam-fee-row={row.id}>
-    <div><strong>{row.name}</strong> <span className="exam-only-badge">{t('guest.badge')}</span>
-      <p className="admin-help">{row.guardianPhone} · {t(row.plan==='monthly'?'guest.monthly':'guest.oneTime')} · {t('guest.amount')}: {formatNumber(row.amount,digits)}</p>
-      <p>{t('guest.charged')}: <strong>{formatNumber(row.charged,digits)}</strong> · {t('guest.paid')}: <strong>{formatNumber(row.paid,digits)}</strong> · {t('guest.due')}: <strong>{formatNumber(row.due,digits)}</strong></p>
+    <div className="exam-fee-overview">
+      <div className="exam-fee-topline">
+        <div className="exam-fee-person"><div className="exam-fee-name"><strong>{row.name}</strong><span className="exam-only-badge">{t('guest.badge')}</span></div>
+          <p className="admin-help">{row.guardianPhone} · {t(row.plan==='monthly'?'guest.monthly':'guest.oneTime')} · {t('guest.amount')}: {formatNumber(row.amount,digits)}</p></div>
+        {canCollect&&classes.length>0&&<ExamOnlyClassEditor row={row} classes={classes}/>}
+      </div>
+      <p className="admin-help exam-fee-cohort" data-exam-only-cohort>{t('guest.class')}: {classes.find(group=>group.id===row.classGroup)?.name||t('guest.unassigned')}{row.examShift?` · ${row.examShift}`:''}</p>
+      <dl className="exam-fee-metrics">
+        <div><dt>{t('guest.charged')}</dt><dd>{formatNumber(row.charged,digits)}</dd></div>
+        <div><dt>{t('guest.paid')}</dt><dd>{formatNumber(row.paid,digits)}</dd></div>
+        <div><dt>{t('guest.due')}</dt><dd>{formatNumber(row.due,digits)}</dd></div>
+      </dl>
       {row.status==='closed'&&<p className="admin-help">{t('guest.closed')}</p>}
-      <p className="admin-help" data-exam-only-cohort>{t('guest.class')}: {classes.find(group=>group.id===row.classGroup)?.name||t('guest.unassigned')}{row.examShift?` · ${row.examShift}`:''}</p>
-      {canCollect&&classes.length>0&&<ExamOnlyClassEditor row={row} classes={classes}/>}
       {canSms&&<ExamOnlyConsent id={row.id} optOut={row.smsOptOut}/>}
     </div>
-    {row.plan==='monthly'&&<details><summary>{t('guest.monthBreakdown')}</summary><ul>
+    {row.plan==='monthly'&&<details className="exam-fee-breakdown"><summary>{t('guest.monthBreakdown')}</summary><ul>
       {row.months.map(item=><li key={item.month}>{item.month}: {t('guest.charged')} {formatNumber(item.charge,digits)}, {t('guest.paid')} {formatNumber(item.paid,digits)}, {t('guest.due')} {formatNumber(item.due,digits)}</li>)}
     </ul></details>}
     {canCollect&&<form action={collect} className="exam-fee-pay" data-exam-fee-pay>
       <input type="hidden" name="admission" value={row.id}/><input type="hidden" name="requestId" value={requestId}/>
+      <strong className="exam-fee-section-title">{t('guest.recordPayment')}</strong>
       {row.plan==='monthly'?<label>{t('guest.payMonth')}<input className="admin-input" type="month" name="month" value={payMonth} onChange={e=>setPayMonth(e.target.value)} min={row.startMonth} required/></label>:<input type="hidden" name="month" value=""/>}
       <label>{t('guest.payAmount')}<input className="admin-input" name="amount" inputMode="numeric" value={payAmount} onChange={e=>setPayAmount(e.target.value)} required/></label>
       <label>{t('guest.receiptNumber')}<input className="admin-input" name="receiptNo" type="text" autoComplete="off" maxLength={40} value={receiptNumber} onChange={e=>setReceiptNumber(e.target.value)} required data-exam-receipt-no/></label>
@@ -130,7 +145,7 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms,classes=[]}:{row:
     </form>}
     {payment.status==='ok'&&<p role="status">{t('guest.receipt')}: <strong>{payment.receipt}</strong></p>}
     {payment.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${payment.reason||'failed'}`)}</p>}
-    {row.payments.length>0&&<details><summary>{t('guest.receipts')}</summary><ul>{row.payments.map(item=><li key={item.id}>
+    {row.payments.length>0&&<details className="exam-fee-receipts"><summary>{t('guest.receipts')}</summary><ul>{row.payments.map(item=><li key={item.id}>
       {item.receiptNo} · {item.paidOn} · {item.month||t('guest.oneTime')} · {formatNumber(item.amount,digits)}
       {item.status==='void'?` · ${t('guest.voided')}`:canCollect&&<VoidExamReceipt id={item.id}/>}
     </li>)}</ul></details>}

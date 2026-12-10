@@ -119,23 +119,42 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
   refresh(examId);return {status:'ok',id};
 }
 
-/** Assign or correct an exam-only student's cohort; leave published marks untouched. */
+/** Edit the exam-only identity and cohort without touching coaching enrollment or past results. */
 export async function assignExamOnlyClass(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
   const scope=await permitted();if(!scope)return error('unauthorized');
   const id=String(form.get('admission')||''),classGroup=String(form.get('classGroup')||''),examShift=String(form.get('examShift')||'').trim();
-  if(!mongoose.isValidObjectId(id)||!mongoose.isValidObjectId(classGroup)||examShift.length>100)return error('invalid');
-  await CenterExamParticipant.init();
+  const name=String(form.get('name')||'').trim(),guardianPhone=normalizePhone(String(form.get('phone')||''));
+  if(!mongoose.isValidObjectId(id)||!mongoose.isValidObjectId(classGroup)||examShift.length>100||!name||name.length>200||!guardianPhone)return error('invalid');
+  await Promise.all([CenterExamAdmission.init(),CenterExamParticipant.init()]);
   const session=await mongoose.startSession();
   try{await session.withTransaction(async()=>{
-    await acquireCenterLocks([`exam-admission:${id.toLowerCase()}`,`exam-class:${classGroup.toLowerCase()}`],session);
+    await acquireCenterLocks([`exam-admission:${id.toLowerCase()}`,`exam-class:${classGroup.toLowerCase()}`,
+      identityLock('exam-only',name,guardianPhone)],session);
     const admission=await CenterExamAdmission.findById(id).session(session)
       .lean<{_id:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;examShift?:string;name:string;guardianPhone:string;startMonth:string}|null>();
     if(!admission)throw Error('UNAVAILABLE');
-    if(String(admission.classGroup||'')===classGroup&&String(admission.examShift||'')===examShift){
-      await validExamOnlyClass(classGroup,examShift,session);
-      await registerExamOnlyDrafts(admission,scope.userId,session);return;
+    if(admission.classGroup&&String(admission.classGroup)!==classGroup)
+      await acquireCenterLocks([`exam-class:${String(admission.classGroup).toLowerCase()}`],session);
+    await validExamOnlyClass(classGroup,examShift,session);
+    const identityChanged=admission.name!==name||admission.guardianPhone!==guardianPhone;
+    if(identityChanged){
+      if(await CenterExamAdmission.exists({_id:{$ne:id},name,guardianPhone,status:'active'}).session(session)||
+         await CenterStudent.exists({'name.bn':name,guardianPhone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
     }
-    await replaceExamOnlyClass(admission,classGroup,examShift,scope.userId,session);
+    const cohortChanged=String(admission.classGroup||'')!==classGroup||String(admission.examShift||'')!==examShift;
+    if(cohortChanged)await replaceExamOnlyClass(admission,classGroup,examShift,scope.userId,session);
+    if(identityChanged){
+      await CenterExamAdmission.updateOne({_id:id},{$set:{name,guardianPhone}},{session,runValidators:true});
+      const linked=await CenterExamParticipant.find({admission:id}).select('exam').session(session)
+        .lean<{exam:mongoose.Types.ObjectId}[]>();
+      const exams=await CenterExam.find({_id:{$in:linked.map(row=>row.exam)},status:'draft'}).select('_id').session(session)
+        .lean<{_id:mongoose.Types.ObjectId}[]>();
+      await CenterExamParticipant.updateMany({admission:id,exam:{$in:exams.map(exam=>exam._id)}},
+        {$set:{name,guardianPhone}},{session,runValidators:true});
+      await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.edit',target:admission._id,
+        before:{name:admission.name,guardianPhone:admission.guardianPhone},after:{name,guardianPhone}}],{session});
+    }
+    await registerExamOnlyDrafts({...admission,classGroup:new mongoose.Types.ObjectId(classGroup),examShift,name,guardianPhone},scope.userId,session);
   })}catch(e){return admissionError(e)}
   finally{await session.endSession()}
   refresh();return {status:'ok',id};
