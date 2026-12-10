@@ -674,6 +674,12 @@ async function run(){
     assert.equal(standaloneAdmission.examShift,'','a class without a configured shift keeps an explicit class-wide choice');
     assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা আগে ভর্তি পরীক্ষার্থী'}),0,'standalone admission does not create coaching fees or attendance');
     assert.equal(await CenterExamParticipant.countDocuments({admission:standaloneAdmission._id}),0,'new admission does not invent an exam registration');
+    await ownerPage.locator('[data-exam-only-created] a').first().click();
+    await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
+    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"] [data-exam-only-cohort]`).innerText()).includes('নমুনা অতিথি শ্রেণি'),'the directory shows the saved exam class');
+    assert.equal((await ownerPage.locator('h1').innerText()).trim(),t.guest.directoryHeading,'the directory names exam-only students, not all exams');
+    assert.equal(await ownerPage.locator('[data-exam-only-fees] a[href$="/exam-only"]').count(),0,'the directory panel does not link back to the same page');
+
     // A second admission chooses a real shift. It must immediately appear on the matching marks grid.
     await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only/new`,{waitUntil:'domcontentloaded',timeout:180000});
     const shifted=ownerPage.locator('[data-exam-only-create]');
@@ -714,11 +720,6 @@ async function run(){
     assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,exam:publishedExam._id}),0);
     assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'assignment does not create a second fee plan');
 
-    await ownerPage.locator('[data-exam-only-created] a').first().click();
-    await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
-    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"] [data-exam-only-cohort]`).innerText()).includes('নমুনা অতিথি শ্রেণি'),'the directory shows the saved exam class');
-    assert.equal((await ownerPage.locator('h1').innerText()).trim(),t.guest.directoryHeading,'the directory names exam-only students, not all exams');
-    assert.equal(await ownerPage.locator('[data-exam-only-fees] a[href$="/exam-only"]').count(),0,'the directory panel does not link back to the same page');
     // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
       name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[repairClass._id],
