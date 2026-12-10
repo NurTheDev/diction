@@ -412,10 +412,7 @@ export default async function TeacherCvs({
       <CvSmsPicker rows={smsRows} kit={sms} digits={digits} language={language}>
         <section className="admin-panel list-panel">
           <div className="admin-panel-head">
-            <h2>{t("title")}</h2>
-            <span className="admin-help" data-cv-total="">
-              {t("total", { count: formatNumber(result.total, digits) })}
-            </span>
+            <h2 data-cv-total="">{t("total", { count: formatNumber(result.total, digits) })}</h2>
             <CvSmsBar digits={digits} />
           </div>
           {view.rows.length ? (

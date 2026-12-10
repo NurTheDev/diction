@@ -387,12 +387,6 @@
 }
 
 .cv-bank .list-panel > .admin-panel-head [data-cv-total] {
-  padding: 2px 12px;
-  border-radius: 999px;
-  background: var(--cv-navy-soft);
-  color: var(--cv-navy);
-  font-size: 0.82rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1655,3 +1649,109 @@
     transition: none !important;
   }
 }
+
+
+/* Candidate detail is shared by the CV bank and Find a Teacher. Keep the decision,
+   contact and profile in view before the less frequent administrative actions. */
+.admin-shell .cv-drawer {
+  width: min(640px, 100vw);
+  max-width: min(640px, 100vw);
+  padding: 0 24px 32px;
+  overscroll-behavior: contain;
+  box-shadow: -18px 0 48px rgb(17 24 55 / 15%);
+}
+.cv-drawer .cv-drawer-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0 -24px 20px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e7f1;
+  background: #fff;
+}
+.cv-drawer-header > div { min-width: 0; }
+.cv-drawer-header h2 { margin: 2px 0 4px; font-size: 1.35rem; line-height: 1.35; overflow-wrap: anywhere; }
+.cv-drawer-eyebrow { color: #4c5783; font-size: .78rem; font-weight: 700; }
+.cv-drawer-id { color: #5b6784; font-size: .8rem; overflow-wrap: anywhere; }
+.cv-drawer-header > button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+.cv-drawer .cv-drawer-overview {
+  padding: 16px;
+  border: 1px solid #dce4f3;
+  border-radius: 14px;
+  background: #f5f7fc;
+}
+.cv-drawer .cv-drawer-badges { margin: 0 0 12px; }
+.cv-drawer-contact { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cv-drawer-phone { font-weight: 700; color: #253269; margin-inline-end: 4px; }
+.cv-drawer-contact .admin-mini-button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; }
+.cv-drawer .cv-drawer-overview h3 { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid #dce4f3; font-size: .95rem; }
+.cv-drawer form.list-filter.cv-review-form,
+.cv-drawer form.list-filter.cv-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  background: transparent;
+}
+.cv-drawer form.list-filter.cv-review-form label,
+.cv-drawer form.list-filter.cv-edit-form label { min-width: 0; width: 100%; margin: 0; }
+.cv-drawer .cv-review-form .cv-form-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: 0; border: 0; }
+.cv-drawer .cv-review-form .cv-form-foot button { min-height: 40px; }
+.cv-drawer .cv-drawer-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e7f1; min-width: 0; }
+.cv-drawer .cv-drawer-section > h3,
+.cv-drawer .cv-drawer-section-heading h3 { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.4; }
+.cv-drawer .cv-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin: 0; }
+.cv-drawer .cv-fields > div,
+.overview-drawer.cv-drawer dl > div { min-width: 0; padding: 9px 0; border-bottom: 1px solid #edf0f6; }
+.cv-drawer .cv-fields dt { color: #5b6784; font-size: .78rem; font-weight: 600; }
+.cv-drawer .cv-fields dd { margin-top: 3px; font-size: .93rem; font-weight: 600; line-height: 1.45; }
+.cv-drawer .cv-edit-details { margin-top: 14px; border: 1px solid #dce4f3; border-radius: 10px; overflow: hidden; }
+.cv-drawer .cv-edit-details > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 44px; padding: 10px 14px; color: #27317f; font-weight: 700; cursor: pointer; list-style: none;
+}
+.cv-drawer .cv-edit-details > summary::-webkit-details-marker { display: none; }
+.cv-drawer .cv-edit-details[open] > summary { background: #f5f7fc; border-bottom: 1px solid #dce4f3; }
+.cv-drawer .cv-edit-details[open] > summary svg { transform: rotate(180deg); }
+.cv-drawer .cv-edit-details form.list-filter.cv-edit-form { padding: 16px; }
+.cv-drawer .cv-edit-options { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 10px; border: 1px solid #e1e5ef; border-radius: 10px; }
+.cv-drawer .cv-edit-options legend { padding: 0 5px; font-size: .82rem; font-weight: 700; }
+.cv-drawer .cv-edit-options .cv-chips { margin: 0; }
+.cv-drawer .cv-edit-form .cv-form-foot { grid-column: 1 / -1; }
+.cv-drawer .cv-drawer-section > .admin-help { margin: 6px 0 12px; line-height: 1.5; }
+.cv-drawer .cv-drawer-section > .list-row-actions { justify-content: flex-start; margin: 0; }
+.cv-drawer .cv-notes li { padding: 10px 0; }
+.cv-drawer .cv-notes li:last-child { border: 0; }
+.cv-drawer .cv-notes p { margin: 5px 0 0; }
+.cv-drawer .cv-drawer-section > form:not(.list-filter) { display: grid; gap: 12px; }
+.cv-drawer .cv-drawer-section > form:not(.list-filter) label { display: grid; gap: 6px; }
+.cv-drawer .cv-drawer-section > form:not(.list-filter) :is(textarea,select) { width: 100%; }
+.cv-drawer .cv-drawer-section > form.list-filter { margin: 0; }
+.cv-drawer .overview-drawer-actions { align-items: flex-start; }
+.cv-drawer .overview-drawer-actions > .admin-help { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .admin-shell .cv-drawer { max-width: 100%; padding: 0 16px 24px; }
+  .cv-drawer .cv-drawer-header { margin-inline: -16px; padding: 14px 16px; }
+}
+@media (max-width: 520px) {
+  .cv-drawer form.list-filter.cv-review-form,
+  .cv-drawer form.list-filter.cv-edit-form,
+  .cv-drawer .cv-fields { grid-template-columns: minmax(0, 1fr); }
+  .cv-drawer .cv-drawer-overview { padding: 14px; }
+  .cv-drawer .cv-review-form .cv-form-foot button { width: 100%; }
+}
+
+/* Secondary cross-directory explanation: present but not a three-card obstacle
+   between the application tabs and the candidate list. */
+.accounts-guide-collapsible > summary {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: #27317f;
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.accounts-guide-collapsible[open] > summary { border-bottom: 1px solid #e1e5ef; }
+.accounts-guide-collapsible > summary:focus-visible { outline: 3px solid #00aeef; outline-offset: 2px; }

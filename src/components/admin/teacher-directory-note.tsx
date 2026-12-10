@@ -36,30 +36,26 @@ export async function TeacherDirectoryNote({
       <span>{desc}</span>
     </li>
   );
+  const directories = (
+    <ul className="accounts-guide-grid">
+      {item("accounts", "/admin/accounts?role=teacher", t("guideLogins"), t("guideLoginsDesc"))}
+      {item("faculty", "/admin/faculty", t("guideFaculty"), t("guideFacultyDesc"))}
+      {canCvs && item("cvs", "/admin/teacher-cvs", t("guideCvs"), t("guideCvsDesc"))}
+    </ul>
+  );
+  // Applications are the primary task on this page; keep the three-directory explanation
+  // available without making everyone scroll past its three large cards on every visit.
+  if (current === "cvs") return (
+    <details className="admin-panel accounts-guide accounts-guide-collapsible" data-accounts-guide>
+      <summary>{t("guideTitle")}</summary>
+      <div className="admin-panel-body">{directories}</div>
+    </details>
+  );
   return (
-    <section
-      className="admin-panel accounts-guide"
-      aria-label={t("guideTitle")}
-      data-accounts-guide
-    >
+    <section className="admin-panel accounts-guide" aria-label={t("guideTitle")} data-accounts-guide>
       <div className="admin-panel-body">
         <h2 className="accounts-guide-title">{t("guideTitle")}</h2>
-        <ul className="accounts-guide-grid">
-          {item(
-            "accounts",
-            "/admin/accounts?role=teacher",
-            t("guideLogins"),
-            t("guideLoginsDesc"),
-          )}
-          {item(
-            "faculty",
-            "/admin/faculty",
-            t("guideFaculty"),
-            t("guideFacultyDesc"),
-          )}
-          {canCvs &&
-            item("cvs", "/admin/teacher-cvs", t("guideCvs"), t("guideCvsDesc"))}
-        </ul>
+        {directories}
       </div>
     </section>
   );

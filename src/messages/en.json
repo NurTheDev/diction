@@ -3534,6 +3534,7 @@
       "title": "CV",
       "hint": "Every change is written at once; the timeline below shows who wrote what and when.",
       "fieldsTitle": "What the CV says",
+      "editFields": "Edit candidate details",
       "ratingTitle": "Rating and status",
       "notesTitle": "Timeline",
       "addNote": "Add note",

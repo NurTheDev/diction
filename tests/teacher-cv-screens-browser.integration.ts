@@ -219,6 +219,11 @@ async function run(){
     assert.equal(await chips.count(),9,'all nine statuses are printed as chips…');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="new"]').innerText()).includes('৩'),'…with their counts');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="hired"]').innerText()).includes('০'),'including the status nobody is in, at zero');
+    assert.ok(!await boss.page.locator('[data-accounts-guide]').evaluate(node=>(node as HTMLDetailsElement).open),
+      'the directory explanation stays available without pushing the applications below three cards');
+    assert.equal(await boss.page.locator('.cv-bank h1').count(),1,'applications have one primary heading');
+    assert.equal(await boss.page.locator('.cv-bank .list-panel h2[data-cv-total]').count(),1,
+      'the results panel shows the count rather than repeating the page title');
     const wide=await noOverflow(boss.page,'the CV list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'teacher-cvs-list-bn-1440');
@@ -294,6 +299,24 @@ async function run(){
        list and the status form arrive a beat later, so the drawer is read once its body has landed —
        otherwise the note is "missing" only because nothing had been fetched yet. */
     await drawer.locator('[data-cv-status]').waitFor({state:'visible',timeout:60000});
+    const editDetails=drawer.locator('[data-cv-edit-details]');
+    assert.ok(!await editDetails.evaluate(node=>(node as HTMLDetailsElement).open),
+      'the long edit form stays out of the way while the candidate profile is being read');
+    assert.ok(await drawer.locator('.cv-fields').isVisible(),'the candidate information remains readable without opening the editor');
+    assert.ok(await drawer.locator('.cv-drawer-contact').innerText().then(text=>text.includes(MASK_2)),
+      'the contact actions belong with the candidate, and display only a masked number');
+    await editDetails.locator('summary').click();
+    assert.ok(await editDetails.locator('input[name="university"]').isVisible(),
+      'the edit control reveals the existing editable fields');
+    assert.ok(await editDetails.getByRole('group',{name:t.fields.subjects}).isVisible(),
+      'subject checkboxes have their own named group');
+    await editDetails.locator('summary').click();
+    await boss.page.setViewportSize({width:360,height:900});
+    await noOverflow(boss.page,'candidate detail at 360');
+    const drawerWidth=await drawer.evaluate(node=>({client:node.clientWidth,scroll:node.scrollWidth}));
+    assert.ok(drawerWidth.scroll<=drawerWidth.client+1,'the candidate detail itself does not overflow at 360px');
+    await shot(boss.page,'teacher-cvs-drawer-bn-360',false);
+    await boss.page.setViewportSize({width:1440,height:900});
     const drawerText=await drawer.innerText();
     assert.ok(drawerText.includes(KARIM),'the drawer is about the CV whose row was tapped');
     assert.ok(drawerText.includes('নমুনা টীকা: আগ্রহী, সাক্ষাৎকার দরকার'),'and its timeline note is there, word for word');
