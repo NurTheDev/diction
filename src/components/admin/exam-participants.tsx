@@ -80,8 +80,15 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
   const [payment,collect,pending]=useActionState<ExamAdmissionState,FormData>(collectExamOnlyFee,{status:'idle'});
   const [closing,close,closingPending]=useActionState<ExamAdmissionState,FormData>(closeExamOnlyAdmission,{status:'idle'});
   const [requestId,setRequestId]=useState('');
+  const [payMonth,setPayMonth]=useState(currentMonth);
+  const [payAmount,setPayAmount]=useState('');
+  const [receiptNumber,setReceiptNumber]=useState('');
   useEffect(()=>{setRequestId(crypto.randomUUID())},[]);
-  useEffect(()=>{if(payment.status==='ok'){router.refresh();setRequestId(crypto.randomUUID())}},[payment.status,payment.receipt,router]);
+  // An action result resets native form controls even on refusal. Keep the operator's amount,
+  // month and physical receipt number in state until the payment actually succeeds.
+  useEffect(()=>{if(payment.status==='ok'){
+    router.refresh();setRequestId(crypto.randomUUID());setPayMonth(currentMonth);setPayAmount('');setReceiptNumber('');
+  }},[payment.status,payment.receipt,currentMonth,router]);
   useEffect(()=>{if(closing.status==='ok')router.refresh()},[closing.status,router]);
   return <article className="exam-fee-row" data-exam-fee-row={row.id}>
     <div><strong>{row.name}</strong> <span className="exam-only-badge">{t('guest.badge')}</span>
@@ -95,9 +102,9 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
     </ul></details>}
     {canCollect&&<form action={collect} className="exam-fee-pay" data-exam-fee-pay>
       <input type="hidden" name="admission" value={row.id}/><input type="hidden" name="requestId" value={requestId}/>
-      {row.plan==='monthly'?<label>{t('guest.payMonth')}<input className="admin-input" type="month" name="month" defaultValue={currentMonth} min={row.startMonth} required/></label>:<input type="hidden" name="month" value=""/>}
-      <label>{t('guest.payAmount')}<input className="admin-input" name="amount" inputMode="numeric" required/></label>
-      <label>{t('guest.receiptNumber')}<input className="admin-input" name="receiptNo" type="text" autoComplete="off" maxLength={40} required data-exam-receipt-no/></label>
+      {row.plan==='monthly'?<label>{t('guest.payMonth')}<input className="admin-input" type="month" name="month" value={payMonth} onChange={e=>setPayMonth(e.target.value)} min={row.startMonth} required/></label>:<input type="hidden" name="month" value=""/>}
+      <label>{t('guest.payAmount')}<input className="admin-input" name="amount" inputMode="numeric" value={payAmount} onChange={e=>setPayAmount(e.target.value)} required/></label>
+      <label>{t('guest.receiptNumber')}<input className="admin-input" name="receiptNo" type="text" autoComplete="off" maxLength={40} value={receiptNumber} onChange={e=>setReceiptNumber(e.target.value)} required data-exam-receipt-no/></label>
       <button className="admin-mini-button" disabled={pending||!requestId}>{t('guest.collect')}</button>
       <p className="admin-help exam-fee-pay-hint">{t('guest.receiptHelp')}</p>
     </form>}

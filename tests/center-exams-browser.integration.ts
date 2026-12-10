@@ -714,6 +714,8 @@ async function run(){
     await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
     await monthlyFeeRow.getByRole('alert').filter({hasText:t.guest.errors.receiptUsed}).waitFor({timeout:90000});
     assert.equal(await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id}),0,'a receipt number cannot be assigned to a second admission');
+    assert.equal(await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').inputValue(),'100','a rejected receipt does not erase the amount the operator typed');
+    assert.equal(await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').inputValue(),'১২৩৪৫','a rejected receipt remains visible for correction');
     await monthlyFeeRow.locator('[data-exam-fee-pay] [name=receiptNo]').fill('EX/0002');
     await monthlyFeeRow.locator('[data-exam-fee-pay] button').click();
     await until('monthly partial payment recorded',async()=>await CenterExamFeePayment.countDocuments({admission:monthlyAdmission._id,status:'valid',amount:100})===1,90000);
