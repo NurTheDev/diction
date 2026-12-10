@@ -10,6 +10,8 @@ import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {rangesToBands,DEFAULT_GRADING_RANGES} from '@/lib/exams/vocab';
 import {keyOf,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
 import {asciiDigits} from '@/lib/admin/format';
+import {acquireCenterLocks} from '@/lib/center/import-locks';
+import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const get=(f:FormData,k:string)=>String(f.get(k)||'').trim();
 const yearMonth=(d:string)=>d.slice(0,7);
 const errors=new Set(['INVALID_ENTRY','INVALID_SCOPE','STALE','RESULTS_LOCKED','DUPLICATE','UNAVAILABLE','FAILED']);
@@ -68,8 +70,10 @@ export async function saveExamRoutine(form:FormData):Promise<void>{
         const replay=await CenterExamRoutine.findOne({requestId}).session(session);
         if(replay){if(String(replay.createdBy)!==scope.userId||String(replay.classGroup)!==classId||replay.month!==month||replay.shift!==shift||replay.date!==date||replay.subject!==subject||replay.syllabus!==syllabus||replay.fullMarks!==fullMarks||replay.passMarks!==passMarks)throw Error('STALE');return}
         if(await CenterExamRoutine.exists({classGroup:classId,shift,date,subjectKey:keyOf(subject)}).session(session))throw Error('DUPLICATE');
+        await acquireCenterLocks([`exam-class:${classId.toLowerCase()}`],session);
         const [exam]=await CenterExam.create([{requestId:randomUUID(),createdBy:scope.userId,name:{bn:`${subject} · ${shift}`,en:''},date,type:'monthly',
           classGroups:[classId],examShift:shift,subjects:[{name:{bn:subject,en:''},fullMarks,passMarks}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES).map(b=>({min:b.min,label:b.label,point:b.point})),scaleName:'default',status:'draft'}],{session});
+        await registerExamAdmissionsForNewDraft(exam,scope.userId,session);
         const [created]=await CenterExamRoutine.create([{requestId,classGroup:classId,shift,month:yearMonth(date),date,subject,subjectKey:keyOf(subject),syllabus,fullMarks,passMarks,exam:exam._id,createdBy:scope.userId,updatedBy:scope.userId}],{session});
         await CenterActivityLog.create([{actor:scope.userId,action:'exam.routine.published',target:created._id,after:{classId,shift,month,date,subject,exam:exam._id}}],{session});
       }

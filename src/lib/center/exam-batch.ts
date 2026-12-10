@@ -23,6 +23,7 @@
  */
 import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
 import {positionOf} from '@/lib/exams/grading';
+import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const id=z.string().regex(/^[a-f0-9]{24}$/i),uuid=z.string().uuid(),validDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>{const d=new Date(x+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===x});
 const subjectInput=z.object({name:z.string().trim().min(1).max(100),full:z.number().int().min(1).max(10000),pass:z.number().int().min(0).max(10000),parts:z.array(z.object({name:z.string().trim().min(1).max(100),marks:z.number().int().min(1).max(10000)})).max(8).default([])});
 const bandInput=z.object({min:z.number().int().min(0).max(100),label:z.string().trim().min(1).max(20),point:z.number().min(0).max(5).default(0)});
@@ -99,7 +100,7 @@ export async function createCenterExam(input:unknown,actor:string){
   await CenterExam.init();const session=await mongoose.startSession();let resultId='';
   try{
     await session.withTransaction(async()=>{
-      await acquireCenterLocks([`exam-create:${req}`],session);
+      await acquireCenterLocks([`exam-create:${req}`,...classIds.map(id=>`exam-class:${id.toLowerCase()}`)],session);
       const found=await CenterExam.findOne({requestId:req}).session(session).lean<Ex>();
       if(found){
         /* A replay is the same request asking again, so it is answered with the exam already written —
@@ -114,6 +115,7 @@ export async function createCenterExam(input:unknown,actor:string){
       if(groups.length!==classIds.length)throw Error('CLASS_UNAVAILABLE');
       const [created]=await CenterExam.create([{requestId:req,createdBy:actor,name:{bn:p.name,en:''},date:p.date,type:p.type,scaleName:p.scaleName,classGroups:groups.map(g=>g._id),subjects:p.subjects.map(s=>({name:{bn:s.name,en:''},fullMarks:s.full,passMarks:s.pass,parts:(s.parts||[]).map(part=>({name:{bn:part.name,en:''},marks:part.marks}))})),gradeBands:validateBands(p.bands.map(b=>({min:b.min,label:b.label}))).map((b,i)=>({...b,point:p.bands.find(x=>x.min===b.min)?.point??0})),status:'draft'}],{session});
       resultId=String(created._id);
+      await registerExamAdmissionsForNewDraft(created,actor,session);
       await CenterActivityLog.create([{actor,action:'exam.create',target:created._id,after:{classGroups:classIds,name:p.name,date:p.date,type:p.type,subjects:p.subjects.length}}],{session});
     });
     return {id:resultId};
@@ -326,8 +328,10 @@ export async function unpublishCenterExam(examId:string,actor:string){
       const exam=await CenterExam.findById(examId).session(session).lean<Ex>();
       if(!exam)throw Error('EXAM_UNAVAILABLE');
       if(exam.status!=='published')return;
+      await acquireCenterLocks(exam.classGroups.map(id=>`exam-class:${String(id).toLowerCase()}`),session);
       const results=await CenterExamResult.countDocuments({exam:exam._id}).session(session);
       await CenterExam.updateOne({_id:examId,status:'published'},{$set:{status:'draft'}},{session,runValidators:true});
+      await registerExamAdmissionsForNewDraft(exam,actor,session);
       await CenterActivityLog.create([{actor,action:'exam.unpublish',target:examId,after:{results}}],{session});
     });
   }finally{await session.endSession()}

@@ -503,7 +503,22 @@ async function run(){
     assert.ok(await removeForm.locator('button[type="submit"]').isDisabled(),
       'and the verb is a dead button until a month is picked: a hidden input cannot be required');
     await shot(boss.page,'g1-students-more-menu-1440',false);
+    const menuBounds=await more.evaluate(node=>{
+      const surface=node.closest('.pop-body')!;
+      const box=surface.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,height:box.height,
+        viewportWidth:innerWidth,viewportHeight:innerHeight,scroll:surface.scrollHeight};
+    });
+    assert.ok(menuBounds.left>=0&&menuBounds.right<=menuBounds.viewportWidth&&menuBounds.top>=0&&menuBounds.bottom<=menuBounds.viewportHeight,
+      `the entire student action menu remains within the viewport: ${JSON.stringify(menuBounds)}`);
+    assert.ok(menuBounds.height<menuBounds.viewportHeight,'the menu scrolls internally rather than disappearing past the bottom');
     await pickMonth(removeForm,'leave',ym(lastMonth.year,lastMonth.month));
+    const afterPick=await more.evaluate(node=>{
+      const box=node.closest('.pop-body')!.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:innerWidth,height:innerHeight};
+    });
+    assert.ok(afterPick.left>=0&&afterPick.right<=afterPick.width&&afterPick.top>=0&&afterPick.bottom<=afterPick.height,
+      `the expanded student action menu is still reachable: ${JSON.stringify(afterPick)}`);
     await shot(boss.page,'g1-students-month-picker-1440',false);
     assert.ok(await removeForm.locator('button[type="submit"]').isEnabled(),'picking the month is what arms the verb');
     await removeForm.locator('[name="reason"]').fill('পরিবার চট্টগ্রামে চলে গেছে');

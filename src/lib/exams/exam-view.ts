@@ -28,7 +28,7 @@ export interface ViewStudent{
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
-  id:string;studentId:string;name:string;classId:string;
+  id:string;studentId:string;name:string;classId:string;examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
   total:number;fullTotal:number;percentage:number;grade:string;point:number;position:number|null;
 }
@@ -54,7 +54,7 @@ const localName=(name:{bn:string;en?:string},locale:string):string=>(locale==='e
 const visibleClasses=scopeClasses;
 
 export interface ExamDetailView{
-  id:string;name:string;type:string;date:string;status:string;scaleName:string;
+  id:string;name:string;type:string;date:string;status:string;scaleName:string;examShift:string;
   classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
@@ -136,7 +136,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
   const viewResults:ViewResult[]=results.map(row=>({
     id:String(row._id),studentId:String(row.student),
-    name:names.get(String(row.student))||'',classId:String(row.classGroup||''),
+    name:names.get(String(row.student))||'',classId:String(row.classGroup||''),examOnly:guestIds.has(String(row.student)),
     marks:Object.fromEntries((row.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     total:row.total??0,fullTotal:row.fullTotal??0,percentage:row.percentage??0,grade:String(row.grade||''),
     point:row.point??0,position:row.grade==='ABSENT'?null:row.position??null,
@@ -149,7 +149,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   }));
   return {
     id:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,status:exam.status,
-    scaleName:String(exam.scaleName||''),
+    scaleName:String(exam.scaleName||''),examShift:String(exam.examShift||''),
     classes:groups.map(group=>({id:String(group._id),name:`${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`})),
     subjects,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),

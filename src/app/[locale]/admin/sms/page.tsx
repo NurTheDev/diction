@@ -214,6 +214,7 @@ export default async function SmsPage({
     return [...new Set(oldResults.filter(row=>String(row.student)===String(log.student?._id)&&publishedIds.has(String(row.exam))).map(row=>String(row.exam)))];
   };
   const ts = await getTranslations("sms");
+  const te = await getTranslations("exams");
   /* A stored enum value is data, but the operator reads a word: every status and every template name
      goes through the catalog, and a value this build does not know is shown as itself rather than as a
      key path (B.3: no raw "partial" or "payment_receipt" on a Bangla page). */
@@ -453,6 +454,7 @@ export default async function SmsPage({
                             {log.student
                               ? `${log.student.name.bn} · ${log.student.studentId}`
                               : log.examParticipant?.name||"—"}
+                            {log.examParticipant&&<small className="exam-only-badge">{te("guest.badge")}</small>}
                           </td>
                           <td data-label={ts("page.number")}>
                             {formatDigits(log.phone, digits)}

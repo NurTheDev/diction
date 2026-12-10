@@ -99,7 +99,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
     return tied?`${word} · ${t('marksheet.rank.joint')}`:word;
   };
 
-  return <>
+  return <div className="marksheet-page">
     <div className="admin-heading">
       <div>
         <Link href="/admin/center-exams" className="text-link">← {t('marksheet.crumb')}</Link>
@@ -132,7 +132,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
       </div>
     </section>
 
-    {chosen&&sheet&&<section className="admin-panel">
+    {chosen&&sheet&&<section className="admin-panel marksheet-result">
       <div className="admin-panel-head">
         <h2 data-marksheet-heading>{t('marksheet.sheetHeading',{class:className,month:monthName})}</h2>
         <span data-marksheet-count>{t('marksheet.counts',{students:formatNumber(studentsCount,digits),exams:formatNumber(sheet.held,digits)})}</span>
@@ -145,9 +145,10 @@ export default async function MonthlyMarksheet({params,searchParams}:{
         <p className="admin-help">{t('marksheet.ruleNote')}</p>
         {!sheet.held
           ? <p className="admin-empty" data-marksheet-none>{t('marksheet.noExams',{month:monthName})}</p>
-          : <div className="report-print admin-table-wrap" data-marksheet>
+          : <div className="report-print admin-table-wrap marksheet-sheet" data-marksheet>
               <p className="report-brand" data-marksheet-brand>{t('marksheet.reportTitle')}</p>
               <h3 className="report-sheet-title">{className} · {monthName}</h3>
+              <p className="marksheet-print-count">{t('marksheet.counts',{students:formatNumber(studentsCount,digits),exams:formatNumber(sheet.held,digits)})}</p>
               <table className="admin-table matrix-table" data-marksheet-table>
                 <thead><tr>
                   <th scope="col">{t('marksheet.col.student')}</th>
@@ -184,5 +185,5 @@ export default async function MonthlyMarksheet({params,searchParams}:{
             </div>}
       </div>
     </section>}
-  </>;
+  </div>;
 }

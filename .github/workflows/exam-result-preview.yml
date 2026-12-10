@@ -7,6 +7,7 @@ on:
       - '.github/workflows/exam-result-preview.yml'
       - 'src/**'
       - 'tests/center-exams-browser.integration.ts'
+      - 'tests/students-reference-browser.integration.ts'
       - 'tests/admin-workspace-ux.test.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -34,7 +35,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:i18n && npx tsx tests/admin-workspace-ux.test.ts && npx tsx tests/exam-result-message.test.ts
-      - name: Real browser, real template, disposable exam and guardians
+      - name: Real browser, disposable exam results and student-list actions
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
@@ -42,7 +43,7 @@ jobs:
           set -e
           npm run test-mode > /tmp/exam-preview-server.log 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'if [ -n "${dev:-}" ]; then kill "$dev" 2>/dev/null || true; fi; kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 180); do
             if grep -q '^TEST_MONGO_URI=' /tmp/exam-preview-server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
             if ! kill -0 "$server" 2>/dev/null; then cat /tmp/exam-preview-server.log; exit 1; fi
@@ -52,6 +53,26 @@ jobs:
           export TEST_ORIGIN=http://localhost:3000
           export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' /tmp/exam-preview-server.log | tail -1)"
           export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' /tmp/exam-preview-server.log | tail -1)"
+          # The owner uses `next dev` with Turbopack. A production build cannot catch a missing
+          # client export in the development module manifest, so render intake there too.
+          export MONGODB_URI="$TEST_MONGO_URI"
+          export NEXTAUTH_SECRET=disposable-exam-dev-only-not-a-production-secret
+          export NEXTAUTH_URL=http://localhost:3001
+          export AUTH_URL=http://localhost:3001
+          export AUTH_TRUST_HOST=true
+          npx next dev -H 0.0.0.0 -p 3001 > /tmp/exam-preview-dev.log 2>&1 &
+          dev=$!
+          for i in $(seq 1 120); do
+            if curl -fsS http://localhost:3001/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$dev" 2>/dev/null; then cat /tmp/exam-preview-dev.log; exit 1; fi
+            sleep 2
+          done
+          if ! kill -0 "$dev" 2>/dev/null; then cat /tmp/exam-preview-dev.log; exit 1; fi
+          TEST_ORIGIN=http://localhost:3001 npx tsx tests/exam-only-admission-dev.integration.ts || { tail -n 120 /tmp/exam-preview-dev.log; exit 1; }
+          kill "$dev" 2>/dev/null || true
+          wait "$dev" 2>/dev/null || true
+          dev=''
+          unset MONGODB_URI NEXTAUTH_SECRET NEXTAUTH_URL AUTH_URL AUTH_TRUST_HOST
           set +e
           npm run test:browser:exams > /tmp/exam-preview-browser.log 2>&1
           result=$?
@@ -60,5 +81,16 @@ jobs:
             tail -n 80 /tmp/exam-preview-server.log
             detail=$(tail -n 45 /tmp/exam-preview-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
             echo "::error title=Exam result preview browser failure::$detail"
+            exit "$result"
+          fi
+          # The same isolated server and database can prove the student's tall action menu stays
+          # reachable after it grows. The student suite reseeds its own fixtures after exams exit.
+          npx tsx tests/students-reference-browser.integration.ts > /tmp/student-preview-browser.log 2>&1
+          result=$?
+          cat /tmp/student-preview-browser.log
+          if [ "$result" -ne 0 ]; then
+            tail -n 80 /tmp/exam-preview-server.log
+            detail=$(tail -n 45 /tmp/student-preview-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Student actions browser failure::$detail"
           fi
           exit "$result"
