@@ -56,6 +56,7 @@ async function run(){
         assert.ok(card.height<320,`at ${width}px the application is a compact card (${card.height}px)`);
         const labels=await firstRow.locator('.admissions-mobile-label').evaluateAll(nodes=>nodes.map(node=>({text:node.textContent,display:getComputedStyle(node).display,rect:node.getBoundingClientRect().toJSON(),parent:(node.parentElement as HTMLElement).className})));
         assert.equal(await firstRow.locator('.admissions-mobile-label:visible').count(),3,`guardian, class and date labels stay visible at ${width}px: ${JSON.stringify(labels)}`);
+        assert.equal(await firstRow.locator('.admissions-status .admin-badge:visible').count(),1,'application status is never hidden by the shared table rule');
         const buttons=await firstRow.locator('.admissions-action-buttons > button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
         assert.ok(buttons.length===2&&buttons.every(height=>height>=44),`detail and delete have thumb-size targets at ${width}px`);
       }else{
