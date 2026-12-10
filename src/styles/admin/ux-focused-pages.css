@@ -176,8 +176,13 @@
   .admissions-table-wrap { overflow:visible; }
   .admissions-table { min-width:0; table-layout:auto; }
   .admissions-table tbody { gap:12px; padding:12px; }
-  .admissions-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%); grid-template-areas:"person status" "guardian guardian" "class date" "actions actions"; align-items:start; column-gap:8px; row-gap:0; padding:0; border:1px solid #dce4f0; border-radius:13px; background:#fff; overflow:hidden; box-shadow:0 3px 12px #17264a09; }
+  .admissions-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%); grid-template-areas:"person status" "guardian guardian" "class date" "actions actions"; align-items:start; column-gap:8px; row-gap:0; margin:0; padding:0; border:1px solid #dce4f0; border-radius:13px; background:#fff; overflow:hidden; box-shadow:0 3px 12px #17264a09; }
   .admissions-table tbody td { display:block; min-width:0; border:0!important; text-align:start; padding:0; font-size:.9rem; }
+  /* The shared admin-table phone rule otherwise hides columns four and five entirely and
+     right-justifies the last cell. This list deliberately keeps status and date. */
+  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-status,
+  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-actions { display:block; }
+  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-date { display:grid; }
   .admissions-table tbody td::before { display:none; }
   .admissions-table tbody .admissions-person { grid-area:person; padding:15px 0 7px 15px; }
   .admissions-table tbody .admissions-status { grid-area:status; justify-self:end; padding:15px 15px 0 0; }
