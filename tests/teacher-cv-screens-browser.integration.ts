@@ -351,12 +351,11 @@ async function run(){
     await shot(boss.page,'teacher-cvs-drawer-bn-1440');
 
     // The hired CV refuses to bin, and says why where the operator can read it.
-    await drawer.locator('.overview-drawer-actions button.admin-danger-text').first().click();
-    /* Every row on the page carries its own confirm dialog, mounted and shut; the one a hand just
-       opened is the one with the `open` attribute. */
-    const confirm=boss.page.locator('dialog.admin-confirm[open]');
+    await drawer.locator('.overview-drawer-actions button.dr-trigger').click();
+    /* Every row mounts a confirmation dialog; only the one opened from this drawer is active. */
+    const confirm=boss.page.locator('dialog.dr-dialog[open]');
     await confirm.waitFor({state:'visible',timeout:30000});
-    await confirm.locator('button.button.admin-danger').click();
+    await confirm.locator('button.dr-btn-danger').click();
     const refusal=bn.recycleBin.kinds.teacherCandidateHired;
     await until(async()=>(await boss.page.locator('body').innerText()).includes(refusal),
       'the refusal to reach the screen, in the words the bin gives for a hired CV');
@@ -371,8 +370,8 @@ async function run(){
     const jamalDrawer=boss.page.locator('[data-cv-drawer][open]');
     await jamalDrawer.waitFor({state:'visible',timeout:60000});
     await jamalDrawer.locator('[data-cv-status]').waitFor({state:'visible',timeout:60000});
-    await jamalDrawer.locator('.overview-drawer-actions button.admin-danger-text').first().click();
-    await boss.page.locator('dialog.admin-confirm[open] button.button.admin-danger').click();
+    await jamalDrawer.locator('.overview-drawer-actions button.dr-trigger').click();
+    await boss.page.locator('dialog.dr-dialog[open] button.dr-btn-danger').click();
     await until(async()=>(await TeacherCandidate.countDocuments({name:JAMAL}))===0,'the binned CV to leave the list');
     assert.equal(await TeacherCandidate.countDocuments({name:JAMAL}).setOptions({recycleAny:true} as never),1,'while staying stored, in the bin');
     await boss.page.goto(`${origin}/bn/admin/recycle-bin`,{waitUntil:'domcontentloaded',timeout:180000});
