@@ -172,7 +172,6 @@ export default async function Admissions({
                     <tr key={id} data-admission-row>
                       <td className="admissions-person" data-label={t("student")}>
                         <div className="admissions-person-content">
-                          <span className="admissions-mobile-label">{t("student")}</span>
                           <strong>{x.studentName}</strong>
                           <CopyReference reference={x.reference} digits={digits} />
                         </div>

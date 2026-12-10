@@ -53,8 +53,8 @@ async function run(){
       assert.ok(person&&guardian&&card,'names and row paint in a real browser');
       if(width<=760){
         assert.ok(person.x-card.x<40&&guardian.x-card.x<40,`at ${width}px both names align to the leading edge instead of the far right`);
-        assert.ok(card.height<340,`at ${width}px the application is a compact card (${card.height}px)`);
-        assert.equal(await firstRow.locator('.admissions-mobile-label:visible').count(),4,'mobile data labels stay visible');
+        assert.ok(card.height<320,`at ${width}px the application is a compact card (${card.height}px)`);
+        assert.equal(await firstRow.locator('.admissions-mobile-label:visible').count(),3,'guardian, class and date labels stay visible');
         const buttons=await firstRow.locator('.admissions-action-buttons > button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
         assert.ok(buttons.length===2&&buttons.every(height=>height>=44),`detail and delete have thumb-size targets at ${width}px`);
       }else{

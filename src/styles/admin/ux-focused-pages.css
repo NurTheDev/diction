@@ -199,8 +199,6 @@
   .admissions-panel .admin-pagination { padding:14px 16px; }
 }
 @media (max-width:390px) {
-  .admissions-table tbody .admissions-guardian > div { grid-template-columns:1fr; }
-  .admissions-table tbody .admissions-guardian a { justify-self:start; }
   .admissions-table tbody :is(.admissions-class,.admissions-date) { padding-inline:12px; }
   .admissions-table tbody .admissions-person { padding-left:12px; }
   .admissions-table tbody .admissions-status { padding-right:12px; }
