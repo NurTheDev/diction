@@ -444,6 +444,8 @@ async function run(){
     await skipped.waitFor({state:'visible',timeout:30000});
     assert.ok((await skipped.innerText()).includes(bn.sms.skip.missing_value),
       '…and says why, in the words the dialog gives for a message whose information is incomplete');
+    assert.ok(!await dialog.locator('[data-sms-next]').isDisabled(),
+      `the operator can continue to the template and fill the missing subject: ${await dialog.innerText()}`);
     await dialog.locator('[data-sms-next]').click();
     const subjectField=dialog.locator('input[name="smsSubject"]');
     await subjectField.waitFor({state:'visible',timeout:30000});

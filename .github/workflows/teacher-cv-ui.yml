@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/teacher-cv-ui.yml'
       - 'src/components/admin/teacher-cvs-ui.tsx'
+      - 'src/components/admin/send-sms-dialog.tsx'
       - 'src/components/admin/teacher-directory-note.tsx'
       - 'src/app/[locale]/admin/teacher-cvs/page.tsx'
       - 'src/styles/admin/teacher-cvs-find.css'

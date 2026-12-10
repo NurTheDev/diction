@@ -1673,7 +1673,7 @@
 .cv-drawer-header h2 { margin: 2px 0 4px; font-size: 1.35rem; line-height: 1.35; overflow-wrap: anywhere; }
 .cv-drawer-eyebrow { color: #4c5783; font-size: .78rem; font-weight: 700; }
 .cv-drawer-id { color: #5b6784; font-size: .8rem; overflow-wrap: anywhere; }
-.cv-drawer-header > button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+.cv-drawer-header > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 .cv-drawer .cv-drawer-overview {
   padding: 16px;
   border: 1px solid #dce4f3;
@@ -1683,7 +1683,7 @@
 .cv-drawer .cv-drawer-badges { margin: 0 0 12px; }
 .cv-drawer-contact { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cv-drawer-phone { font-weight: 700; color: #253269; margin-inline-end: 4px; }
-.cv-drawer-contact .admin-mini-button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; }
+.cv-drawer-contact .admin-mini-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .cv-drawer .cv-drawer-overview h3 { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid #dce4f3; font-size: .95rem; }
 .cv-drawer form.list-filter.cv-review-form,
 .cv-drawer form.list-filter.cv-edit-form {

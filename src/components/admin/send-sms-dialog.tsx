@@ -957,7 +957,9 @@ export default function SendSmsDialog({
               type="button"
               className="button button-navy"
               onClick={() => setStep((value) => Math.min(4, value + 1))}
-              disabled={!!hardError || (step === 2 && subjectMissing)}
+              // A missing template variable is fixed on step 2. Let the operator reach that
+              // editor from the recipient preview; still block review/send while unresolved.
+              disabled={step === 1 ? !preview && !!previewError : !!hardError || (step === 2 && subjectMissing)}
               data-sms-next="">
               {ts("dialog.next")}
             </button>
