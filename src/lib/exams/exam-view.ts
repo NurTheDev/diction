@@ -54,7 +54,7 @@ const localName=(name:{bn:string;en?:string},locale:string):string=>(locale==='e
 const visibleClasses=scopeClasses;
 
 export interface ExamDetailView{
-  id:string;name:string;type:string;date:string;status:string;scaleName:string;
+  id:string;name:string;type:string;date:string;status:string;scaleName:string;examShift:string;
   classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
@@ -149,7 +149,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   }));
   return {
     id:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,status:exam.status,
-    scaleName:String(exam.scaleName||''),
+    scaleName:String(exam.scaleName||''),examShift:String(exam.examShift||''),
     classes:groups.map(group=>({id:String(group._id),name:`${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`})),
     subjects,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),

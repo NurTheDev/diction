@@ -4,11 +4,13 @@ import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {individualExamResultAction,type IndividualResultState} from '@/actions/exam-participants';
-import {admitExamOnly,collectExamOnlyFee,closeExamOnlyAdmission,voidExamOnlyFee,setExamOnlySmsOptOut,type ExamAdmissionState} from '@/actions/exam-admissions';
+import {admitExamOnly,collectExamOnlyFee,closeExamOnlyAdmission,voidExamOnlyFee,setExamOnlySmsOptOut,assignExamOnlyClass,type ExamAdmissionState} from '@/actions/exam-admissions';
 import type {ExamAdmissionRow} from '@/lib/center/exam-admissions';
+import type {ExamOnlyClassChoice} from '@/lib/exams/exam-only-roster';
+import {ExamOnlyCohortFields} from './exam-only-cohort-fields';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 
-export function ExamGuestForm({exam,classes,admissions,currentMonth}:{exam:string;classes:{id:string;name:string}[];admissions:{id:string;name:string;guardianPhone:string;plan:string}[];currentMonth:string}){
+export function ExamGuestForm({exam,classes,examShift,admissions,currentMonth}:{exam:string;classes:ExamOnlyClassChoice[];examShift:string;admissions:{id:string;name:string;guardianPhone:string;plan:string;classGroup:string;examShift:string}[];currentMonth:string}){
   const t=useTranslations('exams');
   const router=useRouter();
   const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(admitExamOnly,{status:'idle'});
@@ -20,7 +22,7 @@ export function ExamGuestForm({exam,classes,admissions,currentMonth}:{exam:strin
     <p className="admin-help">{t('guest.help')}</p>
     <form action={action} className="admin-edit" data-exam-only-admit>
       <input type="hidden" name="exam" value={exam}/><input type="hidden" name="requestId" value={requestId}/>
-      <label>{t('guest.class')}<select className="admin-input" name="classGroup" required>{classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+      <ExamOnlyCohortFields classes={classes} initialClass={classes[0]?.id||''} examShift={examShift||undefined}/>
       <label>{t('guest.name')}<input className="admin-input" name="name" maxLength={200} required/></label>
       <label>{t('guest.phone')}<input className="admin-input" name="phone" inputMode="tel" required/></label>
       <label>{t('guest.roll')}<input className="admin-input" name="roll" maxLength={40}/></label>
@@ -36,7 +38,7 @@ export function ExamGuestForm({exam,classes,admissions,currentMonth}:{exam:strin
     {admissions.length>0&&<form action={action} className="admin-edit" data-exam-only-join>
       <h3>{t('guest.joinHeading')}</h3><p className="admin-help">{t('guest.joinHelp')}</p>
       <input type="hidden" name="exam" value={exam}/><input type="hidden" name="requestId" value={requestId}/>
-      <label>{t('guest.class')}<select className="admin-input" name="classGroup" required>{classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+      <ExamOnlyCohortFields classes={classes} initialClass={classes[0]?.id||''} examShift={examShift||undefined}/>
       <label>{t('guest.existing')}<select className="admin-input" name="admission" required>
         <option value="">{t('guest.chooseExisting')}</option>{admissions.map(row=><option key={row.id} value={row.id}>{row.name} · {row.guardianPhone} · {t(`guest.${row.plan==='monthly'?'monthly':'oneTime'}`)}</option>)}
       </select></label>
@@ -74,7 +76,23 @@ function ExamOnlyConsent({id,optOut}:{id:string;optOut:boolean}){
   </form>;
 }
 
-function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissionRow;digits:Digits;currentMonth:string;canCollect:boolean;canSms:boolean}){
+function ExamOnlyClassEditor({row,classes}:{row:ExamAdmissionRow;classes:ExamOnlyClassChoice[]}){
+  const t=useTranslations('exams');const router=useRouter();
+  const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(assignExamOnlyClass,{status:'idle'});
+  useEffect(()=>{if(state.status==='ok')router.refresh()},[state.status,state.id,router]);
+  return <details className="exam-only-cohort-editor" data-exam-only-cohort-editor>
+    <summary>{row.classGroup?t('guest.changeCohort'):t('guest.assignCohort')}</summary>
+    <p className="admin-help">{t('guest.cohortHelp')}</p>
+    <form action={action} className="admin-edit">
+      <input type="hidden" name="admission" value={row.id}/>
+      <ExamOnlyCohortFields classes={classes} initialClass={row.classGroup} initialShift={row.examShift}/>
+      <button className="admin-mini-button" disabled={pending||!classes.length}>{t('guest.saveCohort')}</button>
+    </form>
+    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'failed'}`)}</p>}
+  </details>;
+}
+
+function ExamFeeRow({row,digits,currentMonth,canCollect,canSms,classes=[]}:{row:ExamAdmissionRow;digits:Digits;currentMonth:string;canCollect:boolean;canSms:boolean;classes?:ExamOnlyClassChoice[]}){
   const t=useTranslations('exams');
   const router=useRouter();
   const [payment,collect,pending]=useActionState<ExamAdmissionState,FormData>(collectExamOnlyFee,{status:'idle'});
@@ -95,6 +113,8 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
       <p className="admin-help">{row.guardianPhone} · {t(row.plan==='monthly'?'guest.monthly':'guest.oneTime')} · {t('guest.amount')}: {formatNumber(row.amount,digits)}</p>
       <p>{t('guest.charged')}: <strong>{formatNumber(row.charged,digits)}</strong> · {t('guest.paid')}: <strong>{formatNumber(row.paid,digits)}</strong> · {t('guest.due')}: <strong>{formatNumber(row.due,digits)}</strong></p>
       {row.status==='closed'&&<p className="admin-help">{t('guest.closed')}</p>}
+      <p className="admin-help" data-exam-only-cohort>{t('guest.class')}: {classes.find(group=>group.id===row.classGroup)?.name||t('guest.unassigned')}{row.examShift?` · ${row.examShift}`:''}</p>
+      {canCollect&&classes.length>0&&<ExamOnlyClassEditor row={row} classes={classes}/>}
       {canSms&&<ExamOnlyConsent id={row.id} optOut={row.smsOptOut}/>}
     </div>
     {row.plan==='monthly'&&<details><summary>{t('guest.monthBreakdown')}</summary><ul>
@@ -126,13 +146,13 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms}:{row:ExamAdmissi
   </article>;
 }
 
-export function ExamFeePanel({rows,digits,currentMonth,canCollect,canSms=false,showDirectoryLink=true}:{rows:ExamAdmissionRow[];digits:Digits;currentMonth:string;canCollect:boolean;canSms?:boolean;showDirectoryLink?:boolean}){
+export function ExamFeePanel({rows,digits,currentMonth,canCollect,canSms=false,showDirectoryLink=true,classes=[]}:{rows:ExamAdmissionRow[];digits:Digits;currentMonth:string;canCollect:boolean;canSms?:boolean;showDirectoryLink?:boolean;classes?:ExamOnlyClassChoice[]}){
   const t=useTranslations('exams');
   return <section className="admin-panel" data-exam-only-fees>
     <div className="admin-panel-head"><h2>{t('guest.feeHeading')}</h2>{showDirectoryLink&&<Link href="/admin/center-exams/exam-only" className="admin-mini-button">{t('guest.directory')}</Link>}</div>
     <div className="admin-panel-body"><p className="admin-help">{t('guest.feeHelp')}</p>
       {rows.length>0&&<p className="admin-help" data-exam-fee-totals>{t('guest.totalCollected')}: {formatNumber(rows.reduce((sum,row)=>sum+row.paid,0),digits)} · {t('guest.totalDue')}: {formatNumber(rows.reduce((sum,row)=>sum+row.due,0),digits)}</p>}
-      {rows.length?rows.map(row=><ExamFeeRow key={row.id} row={row} digits={digits} currentMonth={currentMonth} canCollect={canCollect} canSms={canSms}/>):<p className="admin-help">{t('guest.noAdmission')}</p>}
+      {rows.length?rows.map(row=><ExamFeeRow key={row.id} row={row} digits={digits} currentMonth={currentMonth} canCollect={canCollect} canSms={canSms} classes={classes}/>):<p className="admin-help">{t('guest.noAdmission')}</p>}
     </div>
   </section>;
 }

@@ -182,3 +182,11 @@
 .exam-fee-close form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:10px; }
 .exam-send-fold [data-exam-only-join] { margin-top:20px; border-top:1px solid #dce4f1; padding-top:18px; }
 @media(max-width:600px){.exam-fee-pay,.exam-fee-close form { display:grid; } .exam-fee-pay .admin-input { max-width:none; width:100%; }}
+/* The exam-only cohort is part of admission, not coaching enrollment. */
+.exam-only-cohort-editor { margin-top:10px; border-top:1px solid #e1e8f2; padding-top:10px; }
+.exam-only-cohort-editor summary { width:max-content; max-width:100%; }
+.exam-only-cohort-editor .admin-edit { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-top:10px; }
+.exam-only-cohort-editor .admin-edit label { display:grid; gap:5px; min-width:min(100%,190px); }
+.exam-only-cohort-editor .admin-edit select { min-height:42px; }
+.exam-only-cohort-editor .admin-edit button { min-height:42px; }
+[data-exam-only-create] label:has([name=classGroup]),[data-exam-only-create] label:has([name=examShift]) { min-width:0; }

@@ -14,6 +14,7 @@ import {SendExamResults} from '@/components/admin/exam-result-send';
 import {ExamGuestForm,ExamFeePanel,IndividualResultSend} from '@/components/admin/exam-participants';
 import {CenterExamAdmission,CenterExamParticipant} from '@/models/CenterRecords';
 import {examAdmissionsForExam,currentExamMonth} from '@/lib/center/exam-admissions';
+import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {smsTemplateBody} from '@/lib/center/sms-send';
 import {ExamResultsTable,ExamSummaryPanel} from '@/components/exams/exam-result-table';
@@ -54,9 +55,10 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
   const canCollect=canSeeFees&&!!await getFeaturePermission('payments','write');
   const [feeRows,availableAdmissions,unlinked]=canSeeFees?await Promise.all([
     examAdmissionsForExam(view.id),
-    CenterExamAdmission.find({status:'active'}).select('_id name guardianPhone plan').sort({createdAt:-1}).limit(300).lean<{_id:unknown;name:string;guardianPhone:string;plan:string}[]>(),
+    CenterExamAdmission.find({status:'active'}).select('_id name guardianPhone plan classGroup examShift').sort({createdAt:-1}).limit(300).lean<{_id:unknown;name:string;guardianPhone:string;plan:string;classGroup?:unknown;examShift?:string}[]>(),
     CenterExamParticipant.countDocuments({exam:view.id,admission:{$exists:false}}),
   ]):[[],[],0];
+  const availableClasses=canCollect?(await examOnlyClasses(locale)).filter(item=>view.classes.some(group=>group.id===item.id)&&(!view.examShift||item.shifts.includes(view.examShift))):[];
   const currentMonth=currentExamMonth();
   const resultTemplate=canSms?await smsTemplateBody('exam_result'):null;
   return <>
@@ -98,12 +100,12 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
       <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
-        {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={view.classes} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan}))} currentMonth={currentMonth}/>}
+        {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={availableClasses} examShift={view.examShift} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan,classGroup:String(row.classGroup||''),examShift:row.examShift||''}))} currentMonth={currentMonth}/>}
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
-    {canSeeFees&&<ExamFeePanel rows={feeRows} digits={digits} currentMonth={currentMonth} canCollect={!!canCollect} canSms={!!canManageSms}/>}
+    {canSeeFees&&<ExamFeePanel rows={feeRows} digits={digits} currentMonth={currentMonth} canCollect={!!canCollect} canSms={!!canManageSms} classes={availableClasses}/>}
     {/* Keep the publish component mounted across the draft→published transition: its action outcome
         remains visible, including queued or failed SMS, rather than disappearing on a section swap. */}
     {scope.publish&&<section className="admin-panel" data-exam-publish-step>

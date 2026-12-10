@@ -57,6 +57,7 @@ import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterExamPar
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
+import {createCenterExam} from '../src/lib/center/exam-batch';
 
 const t=bn.exams;
 const en_t=en.exams;
@@ -641,11 +642,25 @@ async function run(){
       'and the row names who takes the class, so the owner reads the assignment without opening anything');
     await shot(ownerPage,'classes-teachers-bn-1440');
     await noOverflow(ownerPage,'the classes screen');
+    const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
+    // A shift-specific admission belongs to its matching draft roster, never the other shift or
+    // an already published exam. A class-wide exam includes every shift of that class.
+    const cohortClass=await CenterClassGroup.create({name:{bn:'নমুনা দুই শিফট',en:'Two-shift sample'},
+      academicYear:2026,active:true,shifts:['morning','evening']});
+    const feeMonth=new Date(Date.now()+6*3600_000).toISOString().slice(0,7);
+    const makeCohortExam=(shift:string,status:'draft'|'published')=>CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
+      name:{bn:`নমুনা শিফট পরীক্ষা ${shift||'সকল'}`},date:`${feeMonth}-10`,type:'monthly',status,classGroups:[cohortClass._id],
+      examShift:shift,subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    const morning=bn.classAdmin.shiftMorning,evening=bn.classAdmin.shiftEvening;
+    const [morningExam,eveningExam,classWideExam,publishedExam]=await Promise.all([
+      makeCohortExam(morning,'draft'),makeCohortExam(evening,'draft'),makeCohortExam('','draft'),makeCohortExam(morning,'published'),
+    ]);
     // Exam-only admission must be discoverable from New student, even before an exam exists.
     await ownerPage.goto(`${origin}/bn/admin/students?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
     await ownerPage.locator('[data-student-admission-types] [data-create-exam-only-student]').click();
     const standalone=ownerPage.locator('[data-exam-only-create]');
     await standalone.waitFor({timeout:60000});
+    await standalone.locator('[name=classGroup]').selectOption(String(repairClass._id));
     await standalone.locator('[name=name]').fill('নমুনা আগে ভর্তি পরীক্ষার্থী');
     await standalone.locator('[name=phone]').fill('01712345672');
     await standalone.locator('[name=amount]').fill('350');
@@ -655,14 +670,56 @@ async function run(){
     const standaloneAdmission=await CenterExamAdmission.findOne({name:'নমুনা আগে ভর্তি পরীক্ষার্থী'}).lean();
     assert.ok(standaloneAdmission,'an exam-only admission can be created without an exam');
     assert.equal(standaloneAdmission.plan,'one_time');
+    assert.equal(String(standaloneAdmission.classGroup),String(repairClass._id),'standalone admission stores the chosen exam class');
+    assert.equal(standaloneAdmission.examShift,'','a class without a configured shift keeps an explicit class-wide choice');
     assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা আগে ভর্তি পরীক্ষার্থী'}),0,'standalone admission does not create coaching fees or attendance');
     assert.equal(await CenterExamParticipant.countDocuments({admission:standaloneAdmission._id}),0,'new admission does not invent an exam registration');
+    // A second admission chooses a real shift. It must immediately appear on the matching marks grid.
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only/new`,{waitUntil:'domcontentloaded',timeout:180000});
+    const shifted=ownerPage.locator('[data-exam-only-create]');
+    await shifted.locator('[name=classGroup]').selectOption(String(cohortClass._id));
+    await shifted.locator('[name=examShift]').selectOption(morning);
+    await shifted.locator('[name=name]').fill('নমুনা সকালের পরীক্ষার্থী');
+    await shifted.locator('[name=phone]').fill('01712345671');
+    await shifted.locator('[name=amount]').fill('200');
+    await shifted.locator('button').click();
+    await ownerPage.locator('[data-exam-only-created]').waitFor({timeout:90000});
+    const shiftedAdmission=await CenterExamAdmission.findOne({name:'নমুনা সকালের পরীক্ষার্থী'}).lean();
+    assert.equal(shiftedAdmission.examShift,morning,'the admission keeps the actual shift the operator picked');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id}),2,'matching shift and class-wide drafts both include the new student');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:eveningExam._id}),0,'the other shift stays untouched');
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:publishedExam._id}),0,'published exams remain frozen');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${String(morningExam._id)}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const shiftedParticipant=await CenterExamParticipant.findOne({exam:morningExam._id,admission:shiftedAdmission._id}).lean();
+    await ownerPage.locator(`[data-row="${String(shiftedParticipant._id)}"]`).waitFor({timeout:60000});
+    assert.ok((await ownerPage.locator(`[data-row="${String(shiftedParticipant._id)}"]`).innerText()).includes(t.guest.badge),'the marks grid identifies this exam-only student');
+    // Future exams created by the normal exam engine inherit the same cohort.
+    const future=await createCenterExam({requestId:randomUUID(),name:'নমুনা পরের পরীক্ষা',date:`${feeMonth}-15`,type:'monthly',
+      classIds:[String(cohortClass._id)],subjects:[{name:'বাংলা',full:100,pass:33}],
+      bands:DEFAULT_GRADING_RANGES.map(row=>({min:row.min,label:row.grade,point:row.point}))},String(owner._id));
+    assert.equal(await CenterExamParticipant.countDocuments({admission:shiftedAdmission._id,exam:future.id}),1,'a later matching draft also gets the student');
+    assert.equal(await CenterExamParticipant.countDocuments({exam:eveningExam._id,admission:shiftedAdmission._id}),0);
+    // Existing exam-only records from before class/shift selection can be assigned from the
+    // directory; this repairs the user's already-admitted student without a second admission.
+    const legacyAdmission=await CenterExamAdmission.create({requestId:randomUUID(),name:'নমুনা পুরোনো ভর্তি',
+      guardianPhone:'01712345673',plan:'one_time',amount:100,startMonth:feeMonth,admittedBy:owner._id});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা পুরোনো ভর্তি')}`,
+      {waitUntil:'domcontentloaded',timeout:180000});
+    const legacyRow=ownerPage.locator(`[data-exam-fee-row="${String(legacyAdmission._id)}"]`);
+    await legacyRow.locator('[data-exam-only-cohort-editor] summary').click();
+    await legacyRow.locator('[data-exam-only-cohort-editor] [name=classGroup]').selectOption(String(cohortClass._id));
+    await legacyRow.locator('[data-exam-only-cohort-editor] [name=examShift]').selectOption(morning);
+    await legacyRow.locator('[data-exam-only-cohort-editor] button').click();
+    await until('old admission added to matching drafts',async()=>await CenterExamParticipant.countDocuments({admission:legacyAdmission._id})===3,90000);
+    assert.equal(await CenterExamParticipant.countDocuments({admission:legacyAdmission._id,exam:publishedExam._id}),0);
+    assert.equal(await CenterExamAdmission.countDocuments({_id:legacyAdmission._id}),1,'assignment does not create a second fee plan');
+
     await ownerPage.locator('[data-exam-only-created] a').first().click();
     await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"]`).waitFor({timeout:60000});
+    assert.ok((await ownerPage.locator(`[data-exam-fee-row="${String(standaloneAdmission._id)}"] [data-exam-only-cohort]`).innerText()).includes('নমুনা অতিথি শ্রেণি'),'the directory shows the saved exam class');
     assert.equal((await ownerPage.locator('h1').innerText()).trim(),t.guest.directoryHeading,'the directory names exam-only students, not all exams');
     assert.equal(await ownerPage.locator('[data-exam-only-fees] a[href$="/exam-only"]').count(),0,'the directory panel does not link back to the same page');
     // ── Result-SMS repair: exam-only admission, an MCQ score and an absent CQ ──────────
-    const repairClass=await CenterClassGroup.create({name:{bn:'নমুনা অতিথি শ্রেণি',en:'Sample Guest Class'},academicYear:2026,active:true});
     const repairExam=await CenterExam.create({requestId:randomUUID(),createdBy:owner._id,
       name:{bn:'নমুনা মেরামত পরীক্ষা'},date:'2026-02-03',type:'monthly',status:'draft',classGroups:[repairClass._id],
       subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33,
@@ -671,6 +728,7 @@ async function run(){
     await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
     const guestForm=ownerPage.locator('[data-exam-guest-form]');
     await guestForm.locator('summary').click();
+    assert.equal(await guestForm.locator('[data-exam-only-admit] [name=classGroup]').inputValue(),String(repairClass._id),'admitting on an exam starts with its class');
     await guestForm.locator('[name=name]').fill('নমুনা বাইরের পরীক্ষার্থী');
     await guestForm.locator('[name=phone]').fill('01712345678');
     await guestForm.locator('[name=amount]').fill('600');

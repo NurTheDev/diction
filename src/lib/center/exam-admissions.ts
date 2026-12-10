@@ -5,7 +5,7 @@ import {examOnlyFees,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/ex
 import {dhakaCalendar} from './month-status';
 
 export interface ExamAdmissionRow{
-  id:string;name:string;guardianPhone:string;smsOptOut:boolean;plan:'one_time'|'monthly';amount:number;startMonth:string;
+  id:string;name:string;guardianPhone:string;classGroup:string;examShift:string;smsOptOut:boolean;plan:'one_time'|'monthly';amount:number;startMonth:string;
   status:'active'|'closed';endMonth?:string;paid:number;due:number;charged:number;
   months:{month:string;charge:number;paid:number;due:number}[];
   payments:{id:string;month:string;amount:number;paidOn:string;receiptNo:string;status:string}[];
@@ -24,7 +24,7 @@ export async function examAdmissionRows(ids?:string[],page=1,search=''):Promise<
   const safePage=Number.isSafeInteger(page)&&page>0?Math.min(page,10000):1;
   const admissions=await CenterExamAdmission.find(filter).sort({createdAt:-1})
     .skip(ids?0:(safePage-1)*30).limit(ids?500:30).lean<(ExamOnlyAdmission&{
-      _id:mongoose.Types.ObjectId;name:string;guardianPhone:string;smsOptOut?:boolean;status:'active'|'closed';startMonth:string;endMonth?:string
+      _id:mongoose.Types.ObjectId;name:string;guardianPhone:string;classGroup?:mongoose.Types.ObjectId;examShift?:string;smsOptOut?:boolean;status:'active'|'closed';startMonth:string;endMonth?:string
     })[]>();
   const payments=await CenterExamFeePayment.find({admission:{$in:admissions.map(a=>a._id)}})
     .select('_id admission month amount paidOn receiptNo status').sort({createdAt:-1}).limit(10001).lean<{
@@ -35,7 +35,7 @@ export async function examAdmissionRows(ids?:string[],page=1,search=''):Promise<
   return admissions.map(row=>{
     const own=payments.filter(payment=>String(payment.admission)===String(row._id));
     const summary=examOnlyFees(row,own as ExamOnlyPayment[],current);
-    return {id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,smsOptOut:!!row.smsOptOut,plan:row.plan,amount:row.amount,
+    return {id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,classGroup:String(row.classGroup||''),examShift:row.examShift||'',smsOptOut:!!row.smsOptOut,plan:row.plan,amount:row.amount,
       startMonth:row.startMonth,status:row.status,endMonth:row.endMonth,paid:summary.paid,due:summary.due,charged:summary.charged,
       months:summary.rows,payments:own.map(payment=>({id:String(payment._id),month:payment.month,amount:payment.amount,paidOn:payment.paidOn,receiptNo:payment.receiptNo,status:payment.status}))};
   });

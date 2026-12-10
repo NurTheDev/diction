@@ -418,6 +418,9 @@ const examAdmissionSchema = new Schema({
   requestId: {type:String,required:true,match:/^[0-9a-f-]{36}$/},
   name: {type:String,required:true,trim:true,maxlength:200},
   guardianPhone: {type:String,required:true,match:/^01[3-9]\d{8}$/},
+  // Assigned exam cohort; legacy admissions remain unassigned until the operator chooses one.
+  classGroup: {type:Schema.Types.ObjectId,ref:'CenterClassGroup'},
+  examShift: {type:String,trim:true,maxlength:100,default:''},
   smsOptOut: {type:Boolean,default:false},
   plan: {type:String,required:true,enum:['one_time','monthly']},
   amount: {...money,min:1,required:true},
@@ -428,6 +431,7 @@ const examAdmissionSchema = new Schema({
 }, {timestamps:true});
 examAdmissionSchema.index({requestId:1},{unique:true});
 examAdmissionSchema.index({guardianPhone:1,name:1,status:1});
+examAdmissionSchema.index({classGroup:1,examShift:1,status:1});
 const examFeePaymentSchema = new Schema({
   requestId: {type:String,required:true,match:/^[0-9a-f-]{36}$/},
   admission: ref('CenterExamAdmission'),

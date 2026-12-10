@@ -6,10 +6,11 @@ import {getFeaturePermission} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {examAdmissionRows,examAdmissionCount,currentExamMonth} from '@/lib/center/exam-admissions';
 import {ExamFeePanel} from '@/components/admin/exam-participants';
+import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
 
 export const dynamic='force-dynamic';
 /** One exam-only program ledger, reusable across exams. It never reads coaching fee history. */
-export default async function ExamOnlyDirectory({searchParams}:{searchParams:Promise<{page?:string;q?:string}>}){
+export default async function ExamOnlyDirectory({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;q?:string}>}){
   const [scope,reader,writer,sms,t]=await Promise.all([
     getExamScope(),getFeaturePermission('payments','read'),getFeaturePermission('payments','write'),getFeaturePermission('sms','write'),getTranslations('exams'),
   ]);
@@ -18,7 +19,7 @@ export default async function ExamOnlyDirectory({searchParams}:{searchParams:Pro
   const search=String(query.q||'').trim().slice(0,80);
   const requestedPage=Number(query.page);
   const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(10000,requestedPage):1;
-  const [rows,digits,total]=await Promise.all([examAdmissionRows(undefined,page,search),dashboardDigits(scope.userId),examAdmissionCount(search)]);
+  const [rows,digits,total,classes]=await Promise.all([examAdmissionRows(undefined,page,search),dashboardDigits(scope.userId),examAdmissionCount(search),examOnlyClasses((await params).locale)]);
   const href=(n:number)=>`/admin/center-exams/exam-only?${new URLSearchParams({...(search?{q:search}:{}),page:String(n)})}`;
   return <>
     <div className="admin-heading"><div>
@@ -29,7 +30,7 @@ export default async function ExamOnlyDirectory({searchParams}:{searchParams:Pro
       <label>{t('guest.find')}<input className="admin-input" name="q" defaultValue={search} maxLength={80}/></label>
       <button className="admin-mini-button">{t('guest.search')}</button>
     </form>
-    <ExamFeePanel rows={rows} digits={digits} currentMonth={currentExamMonth()} canCollect={!!writer} canSms={!!sms} showDirectoryLink={false}/>
+    <ExamFeePanel rows={rows} digits={digits} currentMonth={currentExamMonth()} canCollect={!!writer} canSms={!!sms} classes={classes} showDirectoryLink={false}/>
     <div className="admin-pagination">
       <span>{t('guest.pageCount',{page:String(page),pages:String(Math.max(1,Math.ceil(total/30)))})}</span>
       <div>{page>1&&<Link className="admin-mini-button" href={href(page-1)}>{t('previous')}</Link>}

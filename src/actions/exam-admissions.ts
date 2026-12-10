@@ -10,6 +10,7 @@ import {normalizePhone} from '@/lib/center/phone';
 import {acquireCenterLocks,identityLock,normalizedReceipt,receiptLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
+import {validExamOnlyClass,registerExamOnlyDrafts,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
 import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterPayment,CenterActivityLog} from '@/models/CenterRecords';
 
 export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string}
@@ -19,32 +20,34 @@ const amountOf=(raw:FormDataEntryValue|null)=>{const text=asciiDigits(String(raw
 const monthIndex=(value:string)=>Number(value.slice(0,4))*12+Number(value.slice(5,7))-1;
 const previousMonth=(value:string)=>{const index=monthIndex(value)-1;return `${Math.floor(index/12)}-${String(index%12+1).padStart(2,'0')}`};
 const error=(reason:string):ExamAdmissionState=>({status:'error',reason});
-type NewAdmission={requestId:string;name:string;guardianPhone:string;plan:'one_time'|'monthly';amount:number;startMonth:string;smsOptOut:boolean};
+type NewAdmission={requestId:string;name:string;guardianPhone:string;plan:'one_time'|'monthly';amount:number;startMonth:string;smsOptOut:boolean;classGroup:string;examShift:string};
 function parseNewAdmission(form:FormData):NewAdmission|null{
   const requestId=String(form.get('requestId')||'').toLowerCase();
   const name=String(form.get('name')||'').trim(),guardianPhone=normalizePhone(String(form.get('phone')||''));
   const plan=String(form.get('plan')||''),amount=amountOf(form.get('amount')),startMonth=String(form.get('startMonth')||'');
+  const classGroup=String(form.get('classGroup')||''),examShift=String(form.get('examShift')||'').trim();
   if(!uuid.test(requestId)||!name||name.length>200||!guardianPhone||(plan!=='one_time'&&plan!=='monthly')||
-     !Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||
+     !mongoose.isValidObjectId(classGroup)||examShift.length>100||!Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||
      monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12)return null;
-  return {requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut:form.get('consent')!=='YES'};
+  return {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut:form.get('consent')!=='YES'};
 }
 async function createOrReplayAdmission(input:NewAdmission,actor:string,session:mongoose.ClientSession){
-  const {requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut}=input;
+  const {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut}=input;
+  await validExamOnlyClass(classGroup,examShift,session);
   const replay=await CenterExamAdmission.findOne({requestId}).session(session)
-    .lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;plan:string;amount:number;startMonth:string}|null>();
+    .lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;plan:string;amount:number;startMonth:string;classGroup?:mongoose.Types.ObjectId;examShift?:string}|null>();
   if(replay){
-    if(replay.name!==name||replay.guardianPhone!==guardianPhone||replay.plan!==plan||replay.amount!==amount||replay.startMonth!==startMonth)throw Error('CONFLICT');
+    if(replay.name!==name||replay.guardianPhone!==guardianPhone||replay.plan!==plan||replay.amount!==amount||replay.startMonth!==startMonth||String(replay.classGroup||'')!==classGroup||String(replay.examShift||'')!==examShift)throw Error('CONFLICT');
     return replay;
   }
   if(await CenterExamAdmission.exists({name,guardianPhone,status:'active'}).session(session))throw Error('DUPLICATE');
   if(await CenterStudent.exists({'name.bn':name,guardianPhone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
-  const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone,plan,amount,startMonth,smsOptOut,admittedBy:actor}],{session});
-  await CenterActivityLog.create([{actor,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth}}],{session});
+  const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut,admittedBy:actor}],{session});
+  await CenterActivityLog.create([{actor,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth,classGroup,examShift}}],{session});
   return created;
 }
 const admissionError=(e:unknown)=>error((e as {code?:number}).code===11000?'duplicate':
-  ({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly'} as Record<string,string>)[(e as Error).message]||'failed');
+  ({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly',CLASS_UNAVAILABLE:'classUnavailable',SHIFT_UNAVAILABLE:'shiftUnavailable',LIMIT:'limit',RESULTS_LOCKED:'resultsLocked'} as Record<string,string>)[(e as Error).message]||'failed');
 const refresh=(exam?:string)=>{for(const locale of ['bn','en']){
   revalidatePath(`/${locale}/admin/center-exams/exam-only`);
   if(exam)revalidatePath(`/${locale}/admin/center-exams/${exam}`);
@@ -55,11 +58,13 @@ async function permitted(){const [scope,payments]=await Promise.all([getExamScop
 export async function createExamOnlyAdmission(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
   const scope=await permitted();if(!scope)return error('unauthorized');
   const input=parseNewAdmission(form);if(!input)return error('invalid');
-  await CenterExamAdmission.init();
+  await Promise.all([CenterExamAdmission.init(),CenterExamParticipant.init()]);
   const session=await mongoose.startSession();let id='';
   try{await session.withTransaction(async()=>{
-    await acquireCenterLocks([identityLock('exam-only',input.name,input.guardianPhone)],session);
-    id=String((await createOrReplayAdmission(input,scope.userId,session))._id);
+    await acquireCenterLocks([identityLock('exam-only',input.name,input.guardianPhone),`exam-class:${input.classGroup.toLowerCase()}`],session);
+    const admission=await createOrReplayAdmission(input,scope.userId,session);
+    id=String(admission._id);
+    await registerExamOnlyDrafts(admission,scope.userId,session);
   })}catch(e){return admissionError(e)}
   finally{await session.endSession()}
   refresh();return {status:'ok',id};
@@ -77,15 +82,27 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
   const session=await mongoose.startSession();let id='';
   try{
     await session.withTransaction(async()=>{
-      await acquireCenterLocks([`exam:${examId.toLowerCase()}`,...(input?[identityLock('exam-only',input.name,input.guardianPhone)]:[`exam-admission:${existingId.toLowerCase()}`])],session);
-      const exam=await CenterExam.findOne({_id:examId,classGroups:classGroup}).select('status classGroups').session(session).lean<{status:string;classGroups:mongoose.Types.ObjectId[]}|null>();
+      await acquireCenterLocks([`exam:${examId.toLowerCase()}`,`exam-class:${classGroup.toLowerCase()}`,...(input?[identityLock('exam-only',input.name,input.guardianPhone)]:[`exam-admission:${existingId.toLowerCase()}`])],session);
+      const exam=await CenterExam.findOne({_id:examId,classGroups:classGroup}).select('status classGroups examShift').session(session).lean<{status:string;classGroups:mongoose.Types.ObjectId[];examShift?:string}|null>();
       if(!exam||!scopeCovers(scope,exam.classGroups))throw Error('UNAVAILABLE');
-      let admission=existingId?await CenterExamAdmission.findOne({_id:existingId,status:'active'}).session(session).lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string}|null>():null;
+      if(input&&input.classGroup!==classGroup)throw Error('CLASS_UNAVAILABLE');
+      if(exam.examShift&&input&&exam.examShift!==input.examShift)throw Error('SHIFT_UNAVAILABLE');
+      let admission=existingId?await CenterExamAdmission.findOne({_id:existingId,status:'active'}).session(session).lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;classGroup?:mongoose.Types.ObjectId;examShift?:string;startMonth:string}|null>():null;
       if(existingId&&!admission)throw Error('UNAVAILABLE');
+      if(existingId&&admission?.classGroup&&String(admission.classGroup)!==classGroup)throw Error('CLASS_UNAVAILABLE');
+      if(existingId&&admission?.classGroup&&exam.examShift&&admission.examShift!==exam.examShift)throw Error('SHIFT_UNAVAILABLE');
       if(input)admission=await createOrReplayAdmission(input,scope.userId,session);
+      // Older admissions without a class get one on their first explicit exam registration.
+      if(existingId&&admission&&!admission.classGroup){
+        const assignedShift=String(form.get('examShift')||'').trim();
+        await validExamOnlyClass(classGroup,assignedShift,session);
+        if(exam.examShift&&exam.examShift!==assignedShift)throw Error('SHIFT_UNAVAILABLE');
+        await CenterExamAdmission.updateOne({_id:existingId},{$set:{classGroup,examShift:assignedShift}},{session,runValidators:true});
+        admission={...admission,classGroup:new mongoose.Types.ObjectId(classGroup),examShift:assignedShift};
+      }
       id=String(admission!._id);
       const prior=await CenterExamParticipant.findOne({exam:examId,admission:id}).session(session).lean<{_id:mongoose.Types.ObjectId}|null>();
-      if(prior)return;
+      if(prior){await registerExamOnlyDrafts(admission!,scope.userId,session);return;}
       // Old exam-only attendees had no fee plan. Linking their exact registration keeps their marks
       // and history intact; a new registration cannot be added once the exam is published.
       const legacy=await CenterExamParticipant.findOne({exam:examId,classGroup,name:admission!.name,guardianPhone:admission!.guardianPhone,admission:{$exists:false}}).session(session).lean<{_id:mongoose.Types.ObjectId}|null>();
@@ -95,10 +112,33 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
         await CenterExamParticipant.create([{exam:examId,classGroup,admission:id,name:admission!.name,guardianPhone:admission!.guardianPhone,roll}],{session});
       }
       await CenterActivityLog.create([{actor:scope.userId,action:'exam-only.register',target:new mongoose.Types.ObjectId(id),after:{exam:examId,classGroup}}],{session});
+      await registerExamOnlyDrafts(admission!,scope.userId,session);
     });
   }catch(e){return admissionError(e)}
   finally{await session.endSession()}
   refresh(examId);return {status:'ok',id};
+}
+
+/** Assign or correct an exam-only student's cohort; leave published marks untouched. */
+export async function assignExamOnlyClass(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
+  const scope=await permitted();if(!scope)return error('unauthorized');
+  const id=String(form.get('admission')||''),classGroup=String(form.get('classGroup')||''),examShift=String(form.get('examShift')||'').trim();
+  if(!mongoose.isValidObjectId(id)||!mongoose.isValidObjectId(classGroup)||examShift.length>100)return error('invalid');
+  await CenterExamParticipant.init();
+  const session=await mongoose.startSession();
+  try{await session.withTransaction(async()=>{
+    await acquireCenterLocks([`exam-admission:${id.toLowerCase()}`,`exam-class:${classGroup.toLowerCase()}`],session);
+    const admission=await CenterExamAdmission.findById(id).session(session)
+      .lean<{_id:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;examShift?:string;name:string;guardianPhone:string;startMonth:string}|null>();
+    if(!admission)throw Error('UNAVAILABLE');
+    if(String(admission.classGroup||'')===classGroup&&String(admission.examShift||'')===examShift){
+      await validExamOnlyClass(classGroup,examShift,session);
+      await registerExamOnlyDrafts(admission,scope.userId,session);return;
+    }
+    await replaceExamOnlyClass(admission,classGroup,examShift,scope.userId,session);
+  })}catch(e){return admissionError(e)}
+  finally{await session.endSession()}
+  refresh();return {status:'ok',id};
 }
 
 export async function collectExamOnlyFee(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
