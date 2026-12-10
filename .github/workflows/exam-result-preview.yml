@@ -84,17 +84,8 @@ jobs:
             echo "::error title=Exam result preview browser failure::$detail"
             exit "$result"
           fi
-          # The same isolated server and database can prove the student's tall action menu stays
-          # reachable after it grows. The student suite reseeds its own fixtures after exams exit.
-          npx tsx tests/students-reference-browser.integration.ts > /tmp/student-preview-browser.log 2>&1
-          result=$?
-          cat /tmp/student-preview-browser.log
-          if [ "$result" -ne 0 ]; then
-            tail -n 80 /tmp/exam-preview-server.log
-            detail=$(tail -n 45 /tmp/student-preview-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
-            echo "::error title=Student actions browser failure::$detail"
-            exit "$result"
-          fi
+          # Admissions gets its own fixture on the shared disposable server, before the longer
+          # student-suite cleanup so a student test failure cannot mask a mobile layout regression.
           npx tsx tests/admissions-list-browser.integration.ts > /tmp/admissions-browser.log 2>&1
           result=$?
           cat /tmp/admissions-browser.log
@@ -102,5 +93,15 @@ jobs:
             tail -n 80 /tmp/exam-preview-server.log
             detail=$(tail -n 45 /tmp/admissions-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
             echo "::error title=Admissions mobile browser failure::$detail"
+            exit "$result"
+          fi
+          # The same isolated server and database prove the student's action menu remains reachable.
+          npx tsx tests/students-reference-browser.integration.ts > /tmp/student-preview-browser.log 2>&1
+          result=$?
+          cat /tmp/student-preview-browser.log
+          if [ "$result" -ne 0 ]; then
+            tail -n 80 /tmp/exam-preview-server.log
+            detail=$(tail -n 45 /tmp/student-preview-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Student actions browser failure::$detail"
           fi
           exit "$result"
