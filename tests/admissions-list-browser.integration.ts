@@ -1,11 +1,13 @@
 /* The web-admission inbox at the phone widths in the supplied screenshot. The server and
    disposable MongoDB are supplied by test-mode; nothing touches a production admission. */
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import {chromium} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {Admission} from '../src/models/Intake';
+import {User} from '../src/models/User';
 
 async function run(){
   const origin=process.env.TEST_ORIGIN||'http://localhost:3000';
@@ -14,6 +16,9 @@ async function run(){
   await mongoose.connect(process.env.TEST_MONGO_URI,{dbName:testDbName()});
   const prefix=`test-admission-${randomUUID()}`;
   const first=`${prefix}-1`,second=`${prefix}-2`;
+  const email=`admissions-${randomUUID()}@example.test`,password=randomBytes(20).toString('base64url');
+  await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
+  await User.create({name:'Disposable admissions admin',email,passwordHash:await bcrypt.hash(password,12),role:'admin',active:true});
   await Admission.create([
     {reference:first,studentName:'তাসনিম আক্তার',dob:'2010-04-12',gender:'female',guardianName:'রফিক আহমেদ',phone:'01912512345',grade:'10',status:'pending',consent:true},
     {reference:second,studentName:'Nur Islam',dob:'2011-05-13',gender:'male',guardianName:'MD. Shahadad',phone:'01912512346',grade:'9',status:'contacted',consent:true},
@@ -24,7 +29,7 @@ async function run(){
     const csrf=await (await context.request.get(`${origin}/api/auth/csrf`)).json();
     await context.request.post(`${origin}/api/auth/callback/credentials`,{
       headers:{origin,'content-type':'application/x-www-form-urlencoded'},
-      form:{csrfToken:csrf.csrfToken,identifier:'demo-admin@example.test',password:'DemoOnly-2026!',callbackUrl:`${origin}/bn/admin`},
+      form:{csrfToken:csrf.csrfToken,identifier:email,password,callbackUrl:`${origin}/bn/admin`},
     });
     const session=await (await context.request.get(`${origin}/api/auth/session`)).json();
     assert.ok(session?.user,'disposable admin signs in');
@@ -70,6 +75,7 @@ async function run(){
   }finally{
     await browser.close();
     await Admission.deleteMany({reference:{$in:[first,second]}});
+    await User.deleteOne({email});
     await mongoose.disconnect();
   }
 }
