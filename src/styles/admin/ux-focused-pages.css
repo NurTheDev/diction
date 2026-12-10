@@ -184,17 +184,17 @@
   .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-actions { display:block; }
   .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-date { display:grid; }
   .admissions-table tbody td::before { display:none; }
-  .admissions-table tbody .admissions-person { grid-area:person; padding:15px 0 7px 15px; }
-  .admissions-table tbody .admissions-status { grid-area:status; justify-self:end; padding:15px 15px 0 0; }
-  .admissions-table tbody .admissions-guardian { grid-area:guardian; padding:7px 15px 12px; }
+  .admissions-table tbody .admissions-person { grid-area:person; padding:12px 0 4px 15px; }
+  .admissions-table tbody .admissions-status { grid-area:status; justify-self:end; padding:12px 15px 0 0; }
+  .admissions-table tbody .admissions-guardian { grid-area:guardian; padding:4px 15px 9px; }
   .admissions-table tbody .admissions-guardian > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; }
   .admissions-table tbody .admissions-guardian .admissions-mobile-label { grid-column:1/-1; }
   .admissions-table tbody .admissions-guardian a { justify-self:end; min-height:44px; }
   .admissions-table tbody .admissions-class { grid-area:class; }
   .admissions-table tbody .admissions-date { grid-area:date; }
-  .admissions-table tbody :is(.admissions-class,.admissions-date) { display:grid; align-content:start; gap:3px; padding:11px 15px; border-top:1px solid #edf0f6!important; background:#fafbfe; }
+  .admissions-table tbody :is(.admissions-class,.admissions-date) { display:grid; align-content:start; gap:3px; padding:9px 15px; border-top:1px solid #edf0f6!important; background:#fafbfe; }
   .admissions-table tbody .admissions-date { text-align:end; }
-  .admissions-table tbody .admissions-actions { grid-area:actions; padding:11px 15px; border-top:1px solid #edf0f6!important; }
+  .admissions-table tbody .admissions-actions { grid-area:actions; padding:9px 15px; border-top:1px solid #edf0f6!important; }
   .admissions-action-buttons { display:flex; justify-content:flex-start; gap:8px; }
   .admissions-action-buttons > :is(button,.dr-trigger) { min-height:44px; padding-inline:15px; }
   .admissions-person-content { gap:3px; }
