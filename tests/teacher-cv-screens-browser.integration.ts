@@ -44,6 +44,7 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
+import {CenterSettings} from '../src/models/CenterRecords';
 import {TeacherNeed} from '../src/models/TeacherNeed';
 import {TeacherImportBatch} from '../src/models/TeacherImportBatch';
 import {TeacherContent} from '../src/models/PublicContent';
@@ -93,6 +94,9 @@ async function run(){
   await TeacherContent.deleteMany({slug:/^cv-/});
   await AdminAudit.deleteMany({action:/^teacher-cv\./});
   await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
+  // A candidate-contact template needs the centre's phone as well as the subject the operator types.
+  // Use an entirely synthetic number so this suite checks the complete preview, not a missing setting.
+  await CenterSettings.findOneAndUpdate({key:'main'},{$set:{institutePhone:'01711000000',quietStart:'00:00',quietEnd:'00:00'}},{upsert:true});
 
   const password=randomBytes(20).toString('base64url'),hash=await bcrypt.hash(password,12);
   const accounts={admin:'cv-boss@example.test',staff:'cv-desk@example.test'};
@@ -436,22 +440,17 @@ async function run(){
       return found?found[1]:null;
     };
     await until(async()=>(await counted())!==null,'the dialog to finish counting who it is about to text');
-    /* The teacher template asks for {subject}, which is the one value no source can know. Until a hand
-       types it the message would go out with a hole in it, so the plan counts nobody and says why: that
-       is the dialog refusing to send a broken message, not the CV bank losing its candidate. */
-    assert.equal(await counted(),'০','a template with a hole in it counts nobody…');
-    const skipped=dialog.locator('[data-sms-skipped]');
-    await skipped.waitFor({state:'visible',timeout:30000});
-    assert.ok((await skipped.innerText()).includes(bn.sms.skip.missing_value),
-      '…and says why, in the words the dialog gives for a message whose information is incomplete');
-    assert.ok(!await dialog.locator('[data-sms-next]').isDisabled(),
-      `the operator can continue to the template and fill the missing subject: ${await dialog.innerText()}`);
+    // The first preview uses a provisional subject to count recipients; the template step must
+    // still refuse to advance until the operator types the real one. No SMS is sent in this suite.
+    assert.equal(await counted(),'১','the selected candidate with a number is counted in the preview');
     await dialog.locator('[data-sms-next]').click();
     const subjectField=dialog.locator('input[name="smsSubject"]');
     await subjectField.waitFor({state:'visible',timeout:30000});
+    assert.ok(await dialog.locator('[data-sms-next]').isDisabled(),
+      'a provisional preview cannot be approved without a real teaching subject');
     await subjectField.fill('রসায়ন');
     await dialog.locator('[data-sms-back]').click();
-    await until(async()=>(await counted())==='১','the count to become the one CV that was ticked, once the message is whole');
+    await until(async()=>(await counted())==='১','the completed message to keep the one selected candidate');
     const recipients=dialog.locator('[data-sms-recipients]');
     if(!await recipients.isVisible().catch(()=>false))await dialog.locator('[data-sms-recipients-toggle]').click();
     await recipients.waitFor({state:'visible',timeout:30000});
