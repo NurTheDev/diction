@@ -235,6 +235,7 @@ async function run(){
     assert.equal(await rows(boss.page).count(),1,'a name search narrows the list to the CV it names');
     assert.ok(boss.page.url().includes('q='),'and the name travels as a parameter, so the search can be shared');
     await boss.page.goto(`${origin}${LIST}?q=${P2}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.getByText(t.searchNumberHelp).waitFor({state:'visible',timeout:60000});
     const refused=await boss.page.locator('body').innerText();
     assert.ok(refused.includes(t.searchNumberHelp),'a number typed into the search box is refused with a sentence…');
     assert.equal(await rows(boss.page).count(),3,'…and the list is shown whole rather than filtered by a number');
