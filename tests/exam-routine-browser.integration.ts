@@ -151,6 +151,22 @@ async function run(){
   await weekly.locator('[data-master-linked-exam]').waitFor({timeout:30000});
   assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Algebra'));
   assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Chapter 4'));
+  const monthAction=weekly.getByRole('link',{name:'Open monthly exam routine'});
+  const actionBox=await monthAction.evaluate(link=>{
+    const style=getComputedStyle(link),rect=link.getBoundingClientRect();
+    return {height:rect.height,width:rect.width,background:style.backgroundColor,border:style.borderTopStyle,cursor:style.cursor};
+  });
+  assert.ok(actionBox.height>=44&&actionBox.width>180&&actionBox.background!=='rgba(0, 0, 0, 0)'&&
+    actionBox.border==='solid'&&actionBox.cursor==='pointer',
+    `monthly navigation must look and feel like a button: ${JSON.stringify(actionBox)}`);
+  await adminPage.setViewportSize({width:390,height:844});
+  const mobile=await monthAction.evaluate(link=>{
+    const box=link.getBoundingClientRect(),parent=link.parentElement!.getBoundingClientRect();
+    return {height:box.height,left:box.left,right:box.right,parentRight:parent.right,screen:innerWidth};
+  });
+  assert.ok(mobile.height>=44&&mobile.right<=mobile.parentRight+1&&mobile.right<=mobile.screen,
+    `monthly button must stay tappable inside the exam card on phones: ${JSON.stringify(mobile)}`);
+  await adminPage.setViewportSize({width:1280,height:900});
   await goto(adminPage,`/en/admin/routine/daily?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&date=${examDate}`);
   assert.ok((await adminPage.locator('[data-daily-linked-exams]').innerText()).includes('Chapter 4'));
   assert.ok((await adminPage.locator('[data-dispatch-class-text]').innerText()).includes('Chapter 4'));

@@ -6313,7 +6313,8 @@
     "linked": {
       "month": "Exam month",
       "title": "Published monthly exam routine",
-      "noneWeekday": "No published exam on this weekday in the selected month.",
+      "cardTitle": "Exams on this weekday",
+      "noneWeekday": "No exam on this weekday this month.",
       "noneDate": "No published exam for this class and shift on this date.",
       "marks": "Full {full} · Pass {pass}",
       "openMonth": "Open monthly exam routine",

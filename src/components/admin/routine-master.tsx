@@ -46,7 +46,9 @@ import {
 } from "@/lib/routine/time";
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarClock,
+  CalendarDays,
   Clock,
   DoorOpen,
   History as HistoryIcon,
@@ -925,20 +927,41 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                       {t(`day.type.${day.dayType}Help`)}
                     </p>
                   )}
-                  {day.dayType==='exam'&&<div className="rm-linked-exams" data-master-linked-exams={day.weekday}>
-                    <strong>{t('linked.title')} · {formatMonth(props.examMonth,props.digits,props.language)}</strong>
-                    {dayExams.length?<ul>{dayExams.map(entry=><li key={entry.id} data-master-linked-exam={entry.date}>
-                      <Link href={`/admin/routine/daily?classId=${props.classId}&shift=${encodeURIComponent(props.shift)}&date=${entry.date}`}>
-                        {formatDate(entry.date,props.digits,props.language)} · {entry.subject}
-                      </Link>
-                      <span>{entry.syllabus} · {t('linked.marks',{full:formatNumber(entry.fullMarks,props.digits),pass:formatNumber(entry.passMarks,props.digits)})}</span>
-                    </li>)}</ul>:<p>{t('linked.noneWeekday')}</p>}
-                    <Link href={`/admin/students/exam-routine?class=${props.classId}&shift=${encodeURIComponent(props.examShift)}&month=${props.examMonth}`}>{t('linked.openMonth')}</Link>
-                  </div>}
                 </header>
 
+                {day.dayType === "exam" && (
+                  <section className="rm-linked-exams" data-master-linked-exams={day.weekday} aria-label={t("linked.title")}>
+                    <div className="rm-linked-exams-head">
+                      <span className="rm-linked-exams-icon"><CalendarDays size={18} aria-hidden="true" /></span>
+                      <div>
+                        <h3>{t("linked.cardTitle")}</h3>
+                        <span>{formatMonth(props.examMonth, props.digits, props.language)}</span>
+                      </div>
+                    </div>
+                    {dayExams.length ? (
+                      <ul className="rm-linked-exams-list">
+                        {dayExams.map(entry => <li key={entry.id} data-master-linked-exam={entry.date}>
+                          <Link className="rm-linked-exam-date" href={`/admin/routine/daily?classId=${props.classId}&shift=${encodeURIComponent(props.shift)}&date=${entry.date}`}>
+                            <span>{formatDate(entry.date, props.digits, props.language)} · {entry.subject}</span>
+                            <ArrowRight size={16} aria-hidden="true" />
+                          </Link>
+                          <p className="rm-linked-exam-syllabus">{entry.syllabus}</p>
+                          <span className="rm-linked-exam-marks">{t("linked.marks", {full:formatNumber(entry.fullMarks,props.digits),pass:formatNumber(entry.passMarks,props.digits)})}</span>
+                        </li>)}
+                      </ul>
+                    ) : <p className="rm-linked-exams-empty">{t("linked.noneWeekday")}</p>}
+                    <Link
+                      className="rm-btn rm-btn-soft rm-linked-exams-action"
+                      data-master-month-link
+                      href={`/admin/students/exam-routine?class=${props.classId}&shift=${encodeURIComponent(props.examShift)}&month=${props.examMonth}`}>
+                      {t("linked.openMonth")}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                  </section>
+                )}
+
                 {day.periods.length === 0 ? (
-                  <div className="rm-day-empty" data-routine-empty-day>
+                  <div className={`rm-day-empty${day.dayType === "exam" ? " rm-day-empty-exam" : ""}`} data-routine-empty-day>
                     <CalendarClock size={22} aria-hidden="true" />
                     <p>{t("master.noPeriods")}</p>
                   </div>

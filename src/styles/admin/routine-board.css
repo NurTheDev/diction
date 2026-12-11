@@ -1261,18 +1261,118 @@
 }
 
 
-/* Published exam dates belong to a month; a weekday card only lists matching dates. */
+/* The exam preview is read-only. The action below is a real navigation control, not a text link. */
 .rm-linked-exams {
-  border: 1px solid var(--rm-border, #dce2e9);
-  border-radius: 10px;
-  background: var(--rm-surface, #fff);
-  padding: 10px 12px;
+  display: grid;
+  gap: 12px;
   min-width: 0;
-  font-size: .84rem;
-  line-height: 1.5;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--rm-warn) 22%, var(--rm-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rm-warn-soft) 50%, var(--rm-surface));
   overflow-wrap: anywhere;
 }
-.rm-linked-exams ul { margin: 8px 0; padding-left: 20px; }
-.rm-linked-exams li + li { margin-top: 6px; }
-.rm-linked-exams li span { display: block; }
-.rm-linked-exams p { margin: 8px 0; }
+.rm-linked-exams-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rm-linked-exams-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--rm-warn);
+  background: var(--rm-surface);
+  border: 1px solid color-mix(in srgb, var(--rm-warn) 18%, var(--rm-border));
+}
+.rm-linked-exams-head h3 {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.35;
+  color: var(--rm-ink);
+}
+.rm-linked-exams-head > div > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--rm-muted);
+  font-size: .78rem;
+}
+.rm-linked-exams-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-linked-exams-list li {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--rm-border);
+  border-radius: 9px;
+  background: var(--rm-surface);
+}
+.rm-linked-exams .rm-linked-exam-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--rm-primary);
+  font-size: .84rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.rm-linked-exam-date svg { flex: none; }
+.rm-linked-exam-date:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.rm-linked-exam-date:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--rm-info) 45%, transparent);
+  outline-offset: 3px;
+}
+.rm-linked-exam-syllabus {
+  margin: 6px 0;
+  color: var(--rm-ink);
+  font-size: .8rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.rm-linked-exam-marks {
+  display: inline-flex;
+  color: var(--rm-muted);
+  font-size: .76rem;
+  font-weight: 600;
+}
+.rm-linked-exams-empty {
+  margin: 0;
+  color: var(--rm-muted);
+  font-size: .81rem;
+  line-height: 1.5;
+}
+.rm-linked-exams .rm-linked-exams-action {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: start;
+  color: var(--rm-primary);
+  background: var(--rm-surface);
+  border: 1px solid color-mix(in srgb, var(--rm-primary) 28%, var(--rm-border));
+  box-shadow: var(--rm-shadow-sm);
+}
+.rm-linked-exams-action svg { flex: none; }
+.rm-linked-exams .rm-linked-exams-action:hover {
+  color: #fff;
+  background: var(--rm-primary);
+  border-color: var(--rm-primary);
+}
+.rm-day-empty-exam {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--rm-surface);
+}
+.rm-day-empty-exam svg { width: 18px; height: 18px; }
