@@ -229,6 +229,21 @@ async function run(){
     assert.equal(await boss.page.locator('.cv-bank h1').count(),1,'applications have one primary heading');
     assert.equal(await boss.page.locator('.cv-bank .list-panel h2[data-cv-total]').count(),1,
       'the results panel shows the count rather than repeating the page title');
+    const listSend=boss.page.locator('.cv-bank [data-cv-sms-bar] [data-cv-sms-host] [data-sms-open]');
+    const listSelectAll=boss.page.locator('.cv-bank [data-cv-sms-bar] input.cv-sms-check');
+    assert.equal(await boss.page.locator('.cv-bank [data-cv-sms-host]').count(),0,
+      'the list has no persistent bulk-contact control, including below the rows');
+    await listSelectAll.check();
+    await listSend.waitFor({state:'visible'});
+    assert.ok((await listSend.innerText()).includes('২'),
+      'select all offers contact for only the two candidates with phone numbers');
+    await listSelectAll.uncheck();
+    await listSend.waitFor({state:'detached'});
+    assert.equal(await listSend.count(),0,'clearing the list selection hides bulk contact');
+    await rahimRow.locator('input.cv-sms-check').check();
+    await listSend.waitFor({state:'visible'});
+    assert.ok((await listSend.innerText()).includes('১'),'one selected row offers contact above the list');
+    await rahimRow.locator('input.cv-sms-check').uncheck();
     const wide=await noOverflow(boss.page,'the CV list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'teacher-cvs-list-bn-1440');
@@ -420,13 +435,18 @@ async function run(){
     await boss.page.setViewportSize({width:1440,height:900});
 
     // The bulk send counts only what is on screen and ticked.
-    const sendTrigger=boss.page.locator('[data-cv-sms-host] [data-sms-open]');
-    assert.ok(await sendTrigger.count()>0,'a “contact selected” send is offered on this screen');
-    assert.ok((await sendTrigger.first().innerText()).includes('০'),'reading out that nobody is picked yet');
-    assert.ok(await sendTrigger.first().isDisabled(),'and it is off until somebody is');
+    const sendTrigger=boss.page.locator('[data-cv-sms-bar] [data-cv-sms-host] [data-sms-open]');
+    assert.equal(await sendTrigger.count(),0,'no bulk contact button sits below the list or appears before selection');
+    const selectAll=boss.page.locator('[data-cv-sms-bar] input.cv-sms-check');
+    await selectAll.check();
+    await sendTrigger.waitFor({state:'visible'});
+    assert.ok((await sendTrigger.innerText()).includes('১'),'select all reveals the toolbar action with the contactable count');
+    await selectAll.uncheck();
+    await sendTrigger.waitFor({state:'detached'});
+    assert.equal(await sendTrigger.count(),0,'clearing selection hides the toolbar action again');
     await boss.page.locator('tr[data-cv-row] input.cv-sms-check').first().check();
-    await until(async()=>!(await sendTrigger.first().isDisabled()),'the send to wake up');
-    assert.ok((await sendTrigger.first().innerText()).includes('১'),'now counting the one CV picked');
+    await sendTrigger.waitFor({state:'visible'});
+    assert.ok((await sendTrigger.innerText()).includes('১'),'an individual selection also reveals the action');
     await sendTrigger.first().click();
     const dialog=boss.page.locator('[data-sms-dialog]');
     await dialog.waitFor({state:'visible',timeout:60000});

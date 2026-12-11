@@ -216,7 +216,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
 /** The picker's context: which CVs are ticked, and the tally the bar reads out loud. */
 interface CvSmsContextValue{
   picked:string[];toggle:(id:string,on:boolean)=>void;selectPage:(on:boolean)=>void;allPicked:boolean;
-  tally:{sendable:number;withoutPhone:number};kit:TeacherSmsKit;
+  tally:{sendable:number;withoutPhone:number};kit:TeacherSmsKit;language:'bn'|'en';
 }
 const CvSmsContext=createContext<CvSmsContextValue|null>(null);
 
@@ -226,10 +226,9 @@ const CvSmsContext=createContext<CvSmsContextValue|null>(null);
  * on screen drops out of the send rather than riding along invisibly — the button counts the ids it will
  * actually hand over, so the number the operator reads is the number that goes.
  */
-export function CvSmsPicker({rows,kit,digits='bn',language='bn',children}:{
-  rows:{id:string;name:string;hasPhone:boolean}[];kit:TeacherSmsKit|null;digits?:Digits;language?:'bn'|'en';children:ReactNode;
+export function CvSmsPicker({rows,kit,language='bn',children}:{
+  rows:{id:string;name:string;hasPhone:boolean}[];kit:TeacherSmsKit|null;language?:'bn'|'en';children:ReactNode;
 }){
-  const t=useTranslations('teacherCvs');
   const [picked,setPicked]=useState<string[]>([]);
   const ids=useMemo(()=>rows.filter(row=>row.hasPhone).map(row=>row.id),[rows]);
   const live=useMemo(()=>new Set(ids),[ids]);
@@ -244,26 +243,11 @@ export function CvSmsPicker({rows,kit,digits='bn',language='bn',children}:{
     for(const row of rows){if(row.hasPhone)sendable+=1;else withoutPhone+=1}
     return {sendable,withoutPhone};
   },[rows]);
-  const value=useMemo<CvSmsContextValue>(()=>({picked:sendIds,toggle,selectPage,allPicked,tally,kit:kit!}),
-    [sendIds,toggle,selectPage,allPicked,tally,kit]);
+  const value=useMemo<CvSmsContextValue>(()=>({picked:sendIds,toggle,selectPage,allPicked,tally,kit:kit!,language}),
+    [sendIds,toggle,selectPage,allPicked,tally,kit,language]);
   // No kit, no picker: a screen that cannot load the catalog must not offer a send.
   if(!kit)return <>{children}</>;
-  return <CvSmsContext.Provider value={value}>
-    {children}
-    <div className="cv-sms-host" data-cv-sms-host="">
-      <SmsDialogTrigger
-        request={{source:'teacherCandidates',ids:sendIds}}
-        templates={kit.templates}
-        institutePhone={kit.institutePhone}
-        title={t('sms.title')}
-        label={`${t('sms.contactSelected')} · ${formatNumber(sendIds.length,digits)}`}
-        defaultTemplateKey="teacher_opening"
-        en={language==='en'}
-        variant="navy"
-        disabled={!sendIds.length}
-      />
-    </div>
-  </CvSmsContext.Provider>;
+  return <CvSmsContext.Provider value={value}>{children}</CvSmsContext.Provider>;
 }
 
 /** The bar above the list: pick the page, read what is excluded. */
@@ -278,6 +262,18 @@ export function CvSmsBar({digits='bn'}:{digits?:Digits}){
     </label>
     <span className="admin-help">{t('sms.selected',{count:formatNumber(sms.picked.length,digits)})}</span>
     {sms.tally.withoutPhone>0&&<span className="admin-help cv-sms-excluded">{t('sms.noPhone',{count:formatNumber(sms.tally.withoutPhone,digits)})}</span>}
+    {sms.picked.length>0&&<div className="cv-sms-host" data-cv-sms-host="">
+      <SmsDialogTrigger
+        request={{source:'teacherCandidates',ids:sms.picked}}
+        templates={sms.kit.templates}
+        institutePhone={sms.kit.institutePhone}
+        title={t('sms.title')}
+        label={`${t('sms.contactSelected')} · ${formatNumber(sms.picked.length,digits)}`}
+        defaultTemplateKey="teacher_opening"
+        en={sms.language==='en'}
+        variant="navy"
+      />
+    </div>}
   </div>;
 }
 

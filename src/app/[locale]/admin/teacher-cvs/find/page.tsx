@@ -333,7 +333,7 @@ export default async function FindTeacher({
       )}
 
       {/* ───────────── Results ───────────── */}
-      <CvSmsPicker rows={smsRows} kit={sms} digits={digits} language={language}>
+      <CvSmsPicker rows={smsRows} kit={sms} language={language}>
         <section className="cvf-card cvf-results">
           <div className="cvf-card-head cvf-results-head">
             <h2 className="cvf-card-title">

@@ -239,177 +239,179 @@ export default async function TeacherCvs({
         </form>
       </div>
 
-      <nav className="lead-chips cv-chips-nav" aria-label={t("fields.status")}>
-        <Link
-          href={href({ status: undefined })}
-          className={checked.status ? "" : "selected"}
-          aria-current={checked.status ? undefined : "page"}>
-          {t("filters.all")} <span>{formatNumber(everyCv, digits)}</span>
-        </Link>
-        {counts.map((entry) => {
-          const selected = checked.status === entry.status;
-          return (
-            <Link
-              key={entry.status}
-              href={href({ status: entry.status })}
-              className={selected ? "selected" : ""}
-              aria-current={selected ? "page" : undefined}
-              data-cv-chip={entry.status}>
-              {statusLabel(t, entry.status)}{" "}
-              <span>{formatNumber(entry.count, digits)}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <div className="cv-refine">
+        <nav className="lead-chips cv-chips-nav" aria-label={t("fields.status")}>
+          <Link
+            href={href({ status: undefined })}
+            className={checked.status ? "" : "selected"}
+            aria-current={checked.status ? undefined : "page"}>
+            {t("filters.all")} <span>{formatNumber(everyCv, digits)}</span>
+          </Link>
+          {counts.map((entry) => {
+            const selected = checked.status === entry.status;
+            return (
+              <Link
+                key={entry.status}
+                href={href({ status: entry.status })}
+                className={selected ? "selected" : ""}
+                aria-current={selected ? "page" : undefined}
+                data-cv-chip={entry.status}>
+                {statusLabel(t, entry.status)}{" "}
+                <span>{formatNumber(entry.count, digits)}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-      <details
-        className="admin-help-panel cv-filter-panel"
-        open={activeFilters > 1 || undefined}>
-        <summary className="admin-mini-button">
-          {t("filters.title")}
-          {activeFilters ? ` · ${formatNumber(activeFilters, digits)}` : ""}
-        </summary>
-        <form method="get" className="list-filter" data-cv-filters="">
-          {checked.q && !refusedPhone && (
-            <input type="hidden" name="q" value={checked.q} />
-          )}
-          <label>
-            {t("filters.status")}
-            <select
-              className="admin-select"
-              name="status"
-              defaultValue={checked.status}
-              data-cv-filter-status="">
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_STATUSES.map((option) => (
-                <option key={option} value={option}>
-                  {statusLabel(t, option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.rating")}
-            <select
-              className="admin-select"
-              name="rating"
-              defaultValue={checked.rating}
-              data-cv-filter-rating="">
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_RATINGS.map((option) => (
-                <option key={option} value={option}>
-                  {ratingLabel(t, option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.subject")}
-            <select
-              className="admin-select"
-              name="subject"
-              defaultValue={checked.subject}
-              data-cv-filter-subject="">
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_SUBJECTS.map((option) => (
-                <option key={option} value={option}>
-                  {subjectLabel(t, option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.classLevel")}
-            <select
-              className="admin-select"
-              name="classLevel"
-              defaultValue={checked.classLevel}
-              data-cv-filter-class="">
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_CLASS_LEVELS.map((option) => (
-                <option key={option} value={option}>
-                  {formatNumber(Number(option), digits)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.shift")}
-            <select
-              className="admin-select"
-              name="shift"
-              defaultValue={checked.shift}>
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_SHIFTS.map((option) => (
-                <option key={option} value={option}>
-                  {shiftLabel(t, option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.source")}
-            <select
-              className="admin-select"
-              name="source"
-              defaultValue={checked.source}>
-              <option value="">{t("filters.all")}</option>
-              {TEACHER_SOURCES.map((option) => (
-                <option key={option} value={option}>
-                  {t(`sourceLabels.${option}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("filters.availability")}
-            <input
-              className="admin-input"
-              name="availability"
-              defaultValue={checked.availability}
-              placeholder={t("filters.availabilityPlaceholder")}
-              data-cv-filter-availability=""
-            />
-          </label>
-          <label>
-            {t("filters.from")}
-            <input
-              className="admin-input"
-              type="date"
-              name="from"
-              defaultValue={checked.from}
-            />
-          </label>
-          <label>
-            {t("filters.to")}
-            <input
-              className="admin-input"
-              type="date"
-              name="to"
-              defaultValue={checked.to}
-            />
-          </label>
-          <label className="admin-check">
-            <input
-              type="checkbox"
-              name="review"
-              value="old"
-              defaultChecked={checked.review === "old"}
-            />
-            <span>{t("filters.review")}</span>
-          </label>
-          <div className="cv-form-foot">
-            <button type="submit" className="button button-navy">
-              {t("filters.apply")}
-            </button>
-            <Link className="admin-mini-button" href="/admin/teacher-cvs">
-              {t("filters.reset")}
-            </Link>
-          </div>
-        </form>
-      </details>
+        <details
+          className="admin-help-panel cv-filter-panel"
+          open={activeFilters > 1 || undefined}>
+          <summary className="admin-mini-button">
+            {t("filters.title")}
+            {activeFilters ? ` · ${formatNumber(activeFilters, digits)}` : ""}
+          </summary>
+          <form method="get" className="list-filter" data-cv-filters="">
+            {checked.q && !refusedPhone && (
+              <input type="hidden" name="q" value={checked.q} />
+            )}
+            <label>
+              {t("filters.status")}
+              <select
+                className="admin-select"
+                name="status"
+                defaultValue={checked.status}
+                data-cv-filter-status="">
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_STATUSES.map((option) => (
+                  <option key={option} value={option}>
+                    {statusLabel(t, option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.rating")}
+              <select
+                className="admin-select"
+                name="rating"
+                defaultValue={checked.rating}
+                data-cv-filter-rating="">
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_RATINGS.map((option) => (
+                  <option key={option} value={option}>
+                    {ratingLabel(t, option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.subject")}
+              <select
+                className="admin-select"
+                name="subject"
+                defaultValue={checked.subject}
+                data-cv-filter-subject="">
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_SUBJECTS.map((option) => (
+                  <option key={option} value={option}>
+                    {subjectLabel(t, option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.classLevel")}
+              <select
+                className="admin-select"
+                name="classLevel"
+                defaultValue={checked.classLevel}
+                data-cv-filter-class="">
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_CLASS_LEVELS.map((option) => (
+                  <option key={option} value={option}>
+                    {formatNumber(Number(option), digits)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.shift")}
+              <select
+                className="admin-select"
+                name="shift"
+                defaultValue={checked.shift}>
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_SHIFTS.map((option) => (
+                  <option key={option} value={option}>
+                    {shiftLabel(t, option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.source")}
+              <select
+                className="admin-select"
+                name="source"
+                defaultValue={checked.source}>
+                <option value="">{t("filters.all")}</option>
+                {TEACHER_SOURCES.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`sourceLabels.${option}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("filters.availability")}
+              <input
+                className="admin-input"
+                name="availability"
+                defaultValue={checked.availability}
+                placeholder={t("filters.availabilityPlaceholder")}
+                data-cv-filter-availability=""
+              />
+            </label>
+            <label>
+              {t("filters.from")}
+              <input
+                className="admin-input"
+                type="date"
+                name="from"
+                defaultValue={checked.from}
+              />
+            </label>
+            <label>
+              {t("filters.to")}
+              <input
+                className="admin-input"
+                type="date"
+                name="to"
+                defaultValue={checked.to}
+              />
+            </label>
+            <label className="admin-check">
+              <input
+                type="checkbox"
+                name="review"
+                value="old"
+                defaultChecked={checked.review === "old"}
+              />
+              <span>{t("filters.review")}</span>
+            </label>
+            <div className="cv-form-foot">
+              <button type="submit" className="button button-navy">
+                {t("filters.apply")}
+              </button>
+              <Link className="admin-mini-button" href="/admin/teacher-cvs">
+                {t("filters.reset")}
+              </Link>
+            </div>
+          </form>
+        </details>
+      </div>
 
-      <CvSmsPicker rows={smsRows} kit={sms} digits={digits} language={language}>
+      <CvSmsPicker rows={smsRows} kit={sms} language={language}>
         <section className="admin-panel list-panel">
           <div className="admin-panel-head">
             <h2 data-cv-total="">{t("total", { count: formatNumber(result.total, digits) })}</h2>
