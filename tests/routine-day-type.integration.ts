@@ -162,7 +162,7 @@ async function run(){
       &&!classDispatchText({...base,holiday:'Weekly day off'},say).includes('dispatch.noPeriods'),
       'a day off says so instead of "no periods"');
     assert.ok(classDispatchText(base,say).includes('dispatch.noPeriods'),'an ordinary empty day is unchanged');
-    assert.ok(classDispatchText({...base,exam:true,linkedExams:linked.linkedExams},(key,params)=>
+    assert.ok(classDispatchText({...base,exam:true,linkedExams:(await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!.linkedExams},(key,params)=>
       `${key}:${params?.subject||''}:${params?.syllabus||''}`).includes('linked.dispatchLine:Science:Revised chapter'),
       'the group announcement includes the published syllabus');
 
