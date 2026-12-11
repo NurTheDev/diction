@@ -5,6 +5,7 @@ import {
   HeroVideo,
 } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
+import { HomeReveals } from "@/components/public/home-reveals";
 import { Link } from "@/i18n/navigation";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
@@ -24,7 +25,6 @@ import {
   Heart,
   Lightbulb,
   Pencil,
-  Play,
   Ruler,
   School,
   Star,
@@ -99,8 +99,10 @@ export default async function Home({
     videos.find((v) => v.videoId)?.videoId ||
     (channelIsDefault ? "DKIrRxaLgBo" : null);
   const subjects = p.raw("subjectMarquee") as string[];
+  const featuredVideo = videos.find((video) => video.videoId);
   return (
-    <>
+    <div className="home-page">
+      <HomeReveals />
       <section className="hero">
         <div className="hero-blob hero-blob-cyan" aria-hidden="true" />
         <div className="hero-blob hero-blob-red" aria-hidden="true" />
@@ -475,10 +477,10 @@ export default async function Home({
           </div>
           <div className="class-grid">
             {[
-              [4, 5, c("primary")],
-              [6, 10, c("secondary")],
-              [11, 12, c("higher")],
-            ].map(([start, end, desc]) => (
+              [4, 5, c("primary"), c("primaryFocus")],
+              [6, 10, c("secondary"), c("secondaryFocus")],
+              [11, 12, c("higher"), c("higherFocus")],
+            ].map(([start, end, desc, focus]) => (
               <article className="class-card" key={String(start)}>
                 <div className="class-number">
                   <School size={16} aria-hidden="true" />
@@ -490,6 +492,7 @@ export default async function Home({
                   {num(Number(end))}
                 </div>
                 <h3>{desc}</h3>
+                <p>{focus}</p>
                 <Link href="/courses" className="text-link">
                   {c("view")} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
@@ -499,7 +502,7 @@ export default async function Home({
         </div>
       </section>
       {faculty.length > 0 && (
-        <section className="section">
+        <section className="section home-faculty">
           <div className="wrap">
             <div className="section-head">
               <div className="section-tag">✦ &nbsp; {p("homeTeachersTag")}</div>
@@ -519,19 +522,13 @@ export default async function Home({
         <div className="wrap demo-split">
           <div className="demo-image">
             <Image
-              src="/brand/about-illustration_v2.jpg"
+              src={featuredVideo?.imageUrl || "/brand/about-illustration_v2.jpg"}
               fill
+              loading="eager"
               sizes="(max-width: 800px) 100vw, 550px"
               alt=""
             />
-            <Link
-              href="/demo-classes"
-              className="demo-play"
-              aria-label={p("homeDemoButton")}>
-              <span>
-                <Play size={25} fill="currentColor" />
-              </span>
-            </Link>
+            <HeroVideo videoId={featuredVideo?.videoId || null} poster />
           </div>
           <div className="demo-copy">
             <span className="section-tag">✦ &nbsp; {p("homeDemoTag")}</span>
@@ -544,7 +541,7 @@ export default async function Home({
         </div>
       </section>
       {(posts.length > 0 || toppers.length > 0 || testimonials.length > 0) && (
-        <section className="section">
+        <section className="section home-community">
           <div className="wrap">
             <div className="section-head">
               <div className="section-tag">✦ &nbsp; {p("communityTag")}</div>
@@ -554,6 +551,7 @@ export default async function Home({
             <div className="public-card-grid">
               {posts.length > 0 && (
                 <article className="public-card">
+                  {posts[0]?.imageUrl && <div className="home-story-image"><Image src={posts[0].imageUrl} alt="" fill sizes="(max-width: 700px) 90vw, 340px" /></div>}
                   <div className="card-icon">
                     <BookOpen size={22} />
                   </div>
@@ -568,6 +566,7 @@ export default async function Home({
               )}
               {toppers.length > 0 && (
                 <article className="public-card">
+                  {toppers[0]?.imageUrl && <div className="home-story-image"><Image src={toppers[0].imageUrl} alt="" fill sizes="(max-width: 700px) 90vw, 340px" /></div>}
                   <div className="card-icon">
                     <Trophy size={22} />
                   </div>
@@ -580,6 +579,7 @@ export default async function Home({
               )}
               {testimonials.length > 0 && (
                 <article className="public-card">
+                  {testimonials[0]?.imageUrl && <div className="home-story-image"><Image src={testimonials[0].imageUrl} alt="" fill sizes="(max-width: 700px) 90vw, 340px" /></div>}
                   <div className="card-icon">
                     <UsersRound size={22} />
                   </div>
@@ -628,6 +628,6 @@ export default async function Home({
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
