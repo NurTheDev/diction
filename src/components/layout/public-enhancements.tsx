@@ -31,7 +31,7 @@ export function PublicEnhancements({children}:{children:React.ReactNode}){
   const click=(event:MouseEvent)=>{
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    const anchor=(event.target as Element).closest?.('a[href]') as HTMLAnchorElement|null;
-   if(!anchor||anchor.target||anchor.hasAttribute('download')||anchor.matches('.hero-demo-link, [data-video-trigger]'))return;
+   if(!anchor||anchor.target||anchor.hasAttribute('download')||anchor.classList.contains('hero-demo-link'))return;
    const url=new URL(anchor.href,window.location.href);
    if(url.origin!==location.origin||url.pathname===location.pathname)return;
    /* Entering a workspace from a public page must not flash the marketing loading screen over it. */
