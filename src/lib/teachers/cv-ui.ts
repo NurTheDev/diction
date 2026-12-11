@@ -2,10 +2,9 @@
  * R4 · The shapes a CV screen is allowed to hold.
  *
  * The rule layer (`candidates.ts`) reads a CV whole, including the normalized numbers it matches on. A
- * browser has no business holding those: they are not needed to paint a row, and anything in a client
- * bundle can be copied out of it. So every view here is the same row minus the digits — a mask for the
- * operator to read, and the two `tel:` / `wa.me` destinations the brief requires, which are the only
- * places a number may appear.
+ * browser receives only the dial destinations and a masked fallback, never the original phone row
+ * or the database matching key. Admin-only CV screens display the dialable number from the
+ * destination; search URLs, duplicate suggestions and audit rows still keep phones out.
  *
  * The dates become ISO strings for the same reason the leads' views do: a `Date` crossing the
  * server → client boundary is a timezone question nobody asked, and an ISO day or instant is not.
@@ -21,6 +20,13 @@ import {
 } from './vocab';
 
 export interface CandidatePhoneView{masked:string;tel:string;whatsapp:string}
+
+/** On admin-only CV screens, print the dialable number instead of leaving the operator
+ * guessing behind a mask. The URL never goes into a search query or an audit entry. */
+export function candidatePhoneNumber(phone:CandidatePhoneView):string{
+  const match=/^tel:\+88(1\d{9})$/.exec(phone.tel);
+  return match?`0${match[1]}`:phone.masked;
+}
 
 export type CandidateRowView=Omit<CandidateRow,'phones'|'interviewAt'|'lastNote'>&{
   phones:CandidatePhoneView[];

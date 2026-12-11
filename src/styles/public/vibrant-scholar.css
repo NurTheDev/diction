@@ -916,7 +916,7 @@ body:has(.private-motion-disabled) .scroll-progress {
 
 /* ---------- marquee frame ---------- */
 .subject-marquee {
-  --subject-speed: 24s; /* change this one value to speed up / slow down */
+  --subject-speed: 48s; /* one full circuit of the expanded subject list */
   width: 100%;
   margin-top: 26px;
   /* room above and below so the hover lift and shadow are not clipped */
@@ -1080,7 +1080,7 @@ button.subject-chip {
 /* ---------- small screens ---------- */
 @media (max-width: 560px) {
   .subject-marquee {
-    --subject-speed: 30s;
+    --subject-speed: 54s;
     margin-top: 20px;
   }
   .subject-chip {

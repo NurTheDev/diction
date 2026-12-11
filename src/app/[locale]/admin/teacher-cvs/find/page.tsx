@@ -16,6 +16,7 @@ import { teacherSmsDialogData } from "@/lib/center/sms-dialog-data";
 import { listCandidates } from "@/lib/teachers/candidates";
 import {
   candidateListView,
+  candidatePhoneNumber,
   candidateRowView,
   ratingBadge,
   ratingLabel,
@@ -71,7 +72,7 @@ type Query = {
  *   • One table either way: opening a need renders the same full rows as a filtered search.
  *   • Rows are dialable, WhatsApp-able and SMS-able in place, and can be ticked and texted together
  *     through the app's one SMS dialog (`teacher_opening` template).
- *   • A number is a mask on screen and a `tel:` / WhatsApp destination in the link.
+ *   • An admin can read and dial the number; it never becomes a search URL.
  */
 export default async function FindTeacher({
   params,
@@ -454,9 +455,8 @@ export default async function FindTeacher({
                           {row.phones.length ? (
                             row.phones.map((phone, phoneIndex) => (
                               <div key={phoneIndex} className="cvf-phone">
-                                {/* The mask is what is printed; the number exists only as a dial or WhatsApp destination. */}
-                                <span className="cvf-mask" data-cv-mask="">
-                                  {phone.masked}
+                                <span className="cvf-mask" data-cv-number="">
+                                  {candidatePhoneNumber(phone)}
                                 </span>
                                 <a
                                   className="cvf-btn cvf-btn-call cvf-btn-sm"

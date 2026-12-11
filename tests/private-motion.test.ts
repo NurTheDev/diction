@@ -222,7 +222,7 @@ const noLift = rules.filter(
     r.file === "src/styles/motion.css" &&
     !isQuietMedia(r.media) &&
     r.selector.includes(".button:is(:hover, :active)") &&
-    decl(r.body, "transform").includes("none"),
+    decl(r.body, "transform").some((v) => v.replace(/\s*!important$/, "") === "none"),
 );
 assert.equal(noLift.length, 1, "shared .button hover/active transform must be suppressed on private routes");
 const publicButtonHoverOrder = rules.find(
