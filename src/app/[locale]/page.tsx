@@ -98,7 +98,7 @@ export default async function Home({
   const demoVideo =
     videos.find((v) => v.videoId)?.videoId ||
     (channelIsDefault ? "DKIrRxaLgBo" : null);
-  const subjects = p.raw("subjects") as string[];
+  const subjects = p.raw("subjectMarquee") as string[];
   return (
     <>
       <section className="hero">
@@ -419,7 +419,7 @@ export default async function Home({
         </div>
         <div className="subject-marquee" aria-label={s("subjects")}>
           <div className="subject-marquee-track">
-            {[0, 1, 2, 3].map((copy) => (
+            {[0, 1].map((copy) => (
               <div
                 className="subject-marquee-group"
                 key={copy}

@@ -545,22 +545,24 @@ export function DailyCollection({
                   )}
                 </p>
               )}
-              <form onSubmit={(e) => void submit(e)} noValidate>
-                <label>
-                  {t("receiptLabel")}
-                  <input
-                    ref={receiptRef}
-                    className="admin-input"
-                    value={receipt}
-                    onChange={(e) => setReceipt(e.target.value)}
-                    inputMode="numeric"
-                    aria-label={t("receiptLabel")}
-                  />
-                </label>
-                <label>
-                  {t("dateLabel")}{" "}
-                  <BanglaDate value={date} onChange={setDate} required />
-                </label>
+              <form className="daily-payment-form" onSubmit={(e) => void submit(e)} noValidate>
+                <div className="daily-payment-details">
+                  <label>
+                    {t("receiptLabel")}
+                    <input
+                      ref={receiptRef}
+                      className="admin-input"
+                      value={receipt}
+                      onChange={(e) => setReceipt(e.target.value)}
+                      inputMode="numeric"
+                      aria-label={t("receiptLabel")}
+                    />
+                  </label>
+                  <label>
+                    {t("dateLabel")}
+                    <BanglaDate value={date} onChange={setDate} required />
+                  </label>
+                </div>
                 <div className="daily-chips">
                   {(["admission", "exam_fee", "other"] as const).map((k, i) => (
                     <button

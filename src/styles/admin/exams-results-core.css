@@ -1791,3 +1791,69 @@
   padding: 0 0 4px;
 }
 
+
+/* Visitor schedules are a full-width admin screen, not the compact lead drawer.
+   Keep the selected message readable and give every control a clear vertical rhythm. */
+.lead-schedule-form.lead-edit-form {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 20px;
+}
+.lead-schedule-form .lead-edit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+.lead-schedule-form label {
+  gap: 8px;
+  align-content: start;
+  margin: 0;
+  line-height: 1.45;
+}
+.lead-schedule-form :is(.admin-input, .admin-select) {
+  min-height: 46px;
+  padding: 10px 12px;
+}
+.lead-schedule-form .admin-help {
+  color: #4c5b73;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lead-schedule-form .lead-schedule-text {
+  min-height: 120px;
+  resize: vertical;
+}
+.lead-schedule-form .lead-schedule-preview {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid #dce5f3;
+  border-left: 4px solid #2e3192;
+  border-radius: 10px;
+  background: #f7f9fe;
+}
+.lead-schedule-form .lead-schedule-preview p {
+  max-width: 72ch;
+  margin: 8px 0 0;
+  color: #1a2542;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.lead-schedule-form .lead-schedule-window {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.lead-schedule-form .lead-edit-foot {
+  align-items: center;
+  padding-top: 4px;
+}
+@media (max-width: 700px) {
+  .lead-schedule-form .lead-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

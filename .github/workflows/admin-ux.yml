@@ -15,6 +15,7 @@ on:
       - 'tests/nav-groups.test.ts'
       - 'tests/admin-section-tabs.test.ts'
       - 'tests/retired-batch-exams.test.ts'
+      - 'tests/screenshot-ui-polish.test.ts'
       - 'tests/admin-nav-results.test.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -36,7 +37,7 @@ jobs:
           path: ~/.cache/mongodb-memory-server
           key: admin-ux-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
-      - run: npm run typecheck && npm run test:sms && npm run test:i18n && npx tsx tests/nav-groups.test.ts && npx tsx tests/admin-section-tabs.test.ts && npx tsx tests/retired-batch-exams.test.ts && npx tsx tests/admin-nav-results.test.ts && npx tsx tests/work-tasks.test.ts && npx tsx tests/individual-permissions.test.ts && npx tsx tests/portal-home-ux.test.ts
+      - run: npm run typecheck && npm run test:sms && npm run test:i18n && npx tsx tests/nav-groups.test.ts && npx tsx tests/admin-section-tabs.test.ts && npx tsx tests/retired-batch-exams.test.ts && npx tsx tests/screenshot-ui-polish.test.ts && npx tsx tests/admin-nav-results.test.ts && npx tsx tests/work-tasks.test.ts && npx tsx tests/individual-permissions.test.ts && npx tsx tests/portal-home-ux.test.ts
       - name: Verify consent, opt-out, templates, batching and idempotency with synthetic recipients and a fake provider
         env:
           CENTER_DATA_MODE: test
