@@ -325,3 +325,62 @@ p[data-daily-discount] {
   }
 }
 
+
+/* Cash entry: labels belong above their inputs, with receipt and date side by side
+   where there is room. Scoped so the other fee and search forms keep their layouts. */
+.daily-entry .daily-payment-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.daily-entry .daily-payment-form label {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.daily-entry .daily-payment-form .admin-input,
+.daily-entry .daily-payment-form .admin-select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+}
+.daily-payment-details {
+  display: grid;
+  grid-template-columns: minmax(180px, .8fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #e0e8f1;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.daily-payment-form .daily-chips {
+  margin: 0;
+  gap: 10px;
+}
+.daily-payment-form .daily-chips button {
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.daily-payment-form .daily-discount {
+  max-width: 380px;
+}
+.daily-payment-form .daily-discount small {
+  color: #536475;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.daily-payment-form .daily-save {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .daily-payment-details {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+}

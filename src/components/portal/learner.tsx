@@ -2,7 +2,6 @@ import { Link } from "@/i18n/navigation";
 import type { LearnerView } from "@/lib/academic-read";
 import { signOut } from "@/lib/auth";
 import {
-  BarChart3,
   BookOpen,
   CalendarCheck,
   GraduationCap,
@@ -101,48 +100,6 @@ export async function Learner({
             <p className="portal-empty">{t("noAttendance")}</p>
           )}
         </section>
-        <section
-          className="portal-card portal-wide"
-          id={anchors ? "results" : undefined}>
-          <div className="portal-card-head">
-            <div className="portal-icon cyan">
-              <BarChart3 size={20} />
-            </div>
-            <div>
-              <span>{t("resultSummary")}</span>
-              <h2>{t("results")}</h2>
-            </div>
-          </div>
-          {view.results.length ? (
-            <div className="result-grid">
-              {view.results.map((r) => (
-                <article className="result-card" key={r.id}>
-                  <span>{r.batch}</span>
-                  <h3>{r.exam}</h3>
-                  <div className="result-numbers">
-                    <strong>{number(r.marks)}</strong>
-                    <span> / {number(r.maxMarks)}</span>
-                  </div>
-                  <div
-                    className="result-bar"
-                    role="progressbar"
-                    aria-label={r.exam}
-                    aria-valuemin={0}
-                    aria-valuemax={r.maxMarks}
-                    aria-valuenow={r.marks}>
-                    <i
-                      style={{
-                        width: `${Math.min(100, (r.marks / r.maxMarks) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="portal-empty">{t("noResults")}</p>
-          )}
-        </section>
       </div>
     </div>
   );
@@ -180,7 +137,6 @@ export async function PortalHero({
             <>
               <a href="#courses">{t("courses")}</a>
               <a href="#attendance">{t("attendance")}</a>
-              <a href="#results">{t("results")}</a>
             </>
           )}
           {!preview && <Link href="/account/security">{r("security")}</Link>}

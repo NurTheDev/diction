@@ -387,6 +387,7 @@ async function run(){
     await leaverRow.waitFor({state:'visible',timeout:60000});
     await leaverRow.locator('.student-act .pop-more .pop-anchor').click();
     const removeForm=leaverRow.locator('[data-more-remove]');
+    await leaverRow.locator('[data-more-remove-toggle]').click();
     await removeForm.waitFor({state:'visible',timeout:60000});
     assert.equal(await removeForm.locator('button[type="submit"]').isDisabled(),true,
       'removing a student asks for a month and a reason before it will run');

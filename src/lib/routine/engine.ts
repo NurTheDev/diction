@@ -367,8 +367,7 @@ export interface MasterDayTypeWrite{classId:string;shift:string;weekday:number;d
 export async function setMasterDayType({classId,shift,weekday,dayType,actor}:MasterDayTypeWrite):Promise<RoutineOutcome>{
   if(!validId(classId)||!Number.isInteger(weekday)||weekday<0||weekday>6)return {status:'invalid',fields:['weekday']};
   if(!shift.trim())return {status:'invalid',fields:['shift']};
-  // Existing exam-day records remain readable, but new repeating exam days are retired.
-  if(dayType==='exam'||!(DAY_TYPES as readonly string[]).includes(dayType))return {status:'invalid',fields:['dayType']};
+  if(!(DAY_TYPES as readonly string[]).includes(dayType))return {status:'invalid',fields:['dayType']};
   /* A dev server started before this field existed still holds the old cached model, and Mongoose drops a
      write to a field it does not know without a word. Say so (restart the server) rather than answer ok. */
   if(!MasterRoutine.schema.path('dayType'))return {status:'error'};
@@ -407,7 +406,7 @@ export async function saveDailySheet({classId,shift,date,status,holidayReason,no
   const week=await masterWeek(classId,shift,'bn');
   const masterDay=week.find(day=>day.weekday===weekday);
   const masterShapes=shapesOf(masterDay?.periods||[]);
-  const dayType=masterDay?.dayType==='exam'&&date>='2026-12-06'?'class':masterDay?.dayType||'class';
+  const dayType=masterDay?.dayType||'class';
   /* A weekly day off is not a teaching day: only a date explicitly adjusted into a make-up class may
      carry periods. The master page hides its add buttons for the same reason, and this is the refusal
      that makes the rule true even when a form posts past the screen. */

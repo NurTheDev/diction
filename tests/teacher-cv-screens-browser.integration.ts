@@ -6,8 +6,8 @@
  *
  *  1. "শিক্ষক সিভি" is in the sidebar for an admin and is NOT there for a staff account, and a staff
  *     account that types the address is sent to the dashboard instead of being shown a CV;
- *  2. the list shows every seeded CV with its status, its rating, its subjects, its number as a MASK and
- *     the digits only inside the `tel:` and `wa.me` destinations — nowhere in the served HTML otherwise;
+ *  2. the admin-only list shows each full dialable candidate phone alongside status, rating and subjects,
+ *     while duplicate hints stay masked and phone-shaped searches never become URL parameters;
  *  3. the twelve-month review is a banner with a count, and the row that needs it carries a badge — no CV
  *     was deleted to make the number smaller;
  *  4. quick-add reads the brief's own messy subject cell AS IT IS TYPED — the classes and subjects appear
@@ -44,6 +44,7 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
+import {CenterSettings} from '../src/models/CenterRecords';
 import {TeacherNeed} from '../src/models/TeacherNeed';
 import {TeacherImportBatch} from '../src/models/TeacherImportBatch';
 import {TeacherContent} from '../src/models/PublicContent';
@@ -65,7 +66,7 @@ const FIXTURE=path.join('tests','fixtures','Teacher-CV-FAKE-SAMPLE.xlsx');
 const LIST='/bn/admin/teacher-cvs',FIND='/bn/admin/teacher-cvs/find',IMPORT='/bn/admin/teacher-cvs/import';
 
 const P1='01712817090',P2='01811223344',P3='01933445566';
-const MASK_1=phoneSearchMask(P1),MASK_2=phoneSearchMask(P2);
+const MASK_2=phoneSearchMask(P2);
 const RAHIM='নমুনা শিক্ষক রহিম',KARIM='নমুনা শিক্ষক করিম',JAMAL='নমুনা শিক্ষক জামাল',TYPED='নমুনা শিক্ষক টাইপ করা';
 const MESSY='6, 7, 8 (Math, Eng) 9-GS, Other';
 const day=(offset:number):string=>dhakaDay(new Date(Date.now()+offset*86400000));
@@ -93,6 +94,9 @@ async function run(){
   await TeacherContent.deleteMany({slug:/^cv-/});
   await AdminAudit.deleteMany({action:/^teacher-cv\./});
   await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
+  // A candidate-contact template needs the centre's phone as well as the subject the operator types.
+  // Use an entirely synthetic number so this suite checks the complete preview, not a missing setting.
+  await CenterSettings.findOneAndUpdate({key:'main'},{$set:{institutePhone:'01711000000',quietStart:'00:00',quietEnd:'00:00'}},{upsert:true});
 
   const password=randomBytes(20).toString('base64url'),hash=await bcrypt.hash(password,12);
   const accounts={admin:'cv-boss@example.test',staff:'cv-desk@example.test'};
@@ -129,12 +133,13 @@ async function run(){
     assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,`${label}: nothing overflows horizontally at ${metrics.clientWidth}px (scrollWidth ${metrics.scrollWidth})`);
     return metrics;
   };
-  /** A number may exist in the served HTML only as one of the two destinations the brief requires. */
-  const onlyAsDestination=async(page:Page,number:string,label:string)=>{
-    const html=await page.content();
-    const stripped=html.split(`tel:+88${number.slice(1)}`).join('').split(`https://wa.me/88${number.slice(1)}`).join('');
-    assert.ok(!stripped.includes(number),`${label}: ${number} appears nowhere in the served HTML outside its tel: and wa.me destinations`);
-    assert.ok(html.includes(`tel:+88${number.slice(1)}`),`${label}: and the call destination it needs is there`);
+  /** Admin-only rows print a usable phone, but a phone must never become a search URL. */
+  const visiblePhone=async(page:Page,number:string,label:string)=>{
+    assert.ok(await page.locator('[data-cv-number]',{hasText:number}).count()>0,
+      `${label}: the full phone can be read by an authorised admin`);
+    assert.ok(await page.locator(`a[href="tel:+88${number.slice(1)}"]`).count()>0,
+      `${label}: the call destination still works`);
+    assert.ok(!page.url().includes(number),`${label}: the phone is not in the URL`);
   };
   const rows=(page:Page)=>page.locator('tr[data-cv-row]');
   /** Wait for a write to land in the database rather than for a sentence to appear on screen. */
@@ -185,6 +190,7 @@ async function run(){
     await desk.page.goto(`${origin}${LIST}`,{waitUntil:'domcontentloaded',timeout:180000});
     await desk.page.waitForURL(/\/bn\/admin\/?$/,{timeout:60000});
     assert.ok(!desk.page.url().includes('teacher-cvs'),'a staff account that types the address is sent to the dashboard, not shown a CV');
+    assert.ok(!(await desk.page.locator('body').innerText()).includes(P1),'a staff account cannot read a candidate phone');
     assert.equal(await desk.page.locator('aside.admin-sidebar nav.admin-nav a[href="/bn/admin/teacher-cvs"]').count(),0,
       'and “শিক্ষক সিভি” is not in a staff sidebar at all — CVs are sensitive');
     assert.equal(await desk.page.locator('nav.admin-bottom-nav a, nav.admin-bottom-nav button').count(),4,'the mobile bottom bar still has exactly four targets');
@@ -194,8 +200,7 @@ async function run(){
     await rows(boss.page).first().waitFor({timeout:60000});
     const body=await boss.page.locator('body').innerText();
     for(const name of [RAHIM,KARIM,JAMAL])assert.ok(body.includes(name),`the list shows ${name}`);
-    assert.ok(body.includes(MASK_1),`a number is shown as its mask (${MASK_1})`);
-    assert.ok(!body.includes(P1),'and the number itself is never printed');
+    assert.ok(body.includes(P1),'the admin can read the complete number without guessing the masked digits');
     assert.ok(body.includes(JAMAL),'a CV with no number is still a row');
     assert.ok(body.includes(t.noPhone),`which says “${t.noPhone}” instead of leaving an empty cell`);
     assert.ok(body.includes(statusLabel(ct,'new')),'with its status');
@@ -203,8 +208,8 @@ async function run(){
     assert.ok(body.includes(subjectLabel(ct,'chemistry')),'and the subjects it can teach, in words');
     assert.ok(await boss.page.locator(`a[href="tel:+88${P1.slice(1)}"]`).count()>0,'the call destination is a real link');
     assert.ok(await boss.page.locator(`a[href="https://wa.me/88${P1.slice(1)}"]`).count()>0,'and so is WhatsApp');
-    await onlyAsDestination(boss.page,P1,'the list');
-    await onlyAsDestination(boss.page,P2,'the list');
+    await visiblePhone(boss.page,P1,'the list');
+    await visiblePhone(boss.page,P2,'the list');
 
     // The twelve-month review: a banner with a count, a badge on the row, and nothing deleted.
     const reviewBanner=boss.page.locator('[data-cv-review=""]');
@@ -219,6 +224,11 @@ async function run(){
     assert.equal(await chips.count(),9,'all nine statuses are printed as chips…');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="new"]').innerText()).includes('৩'),'…with their counts');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="hired"]').innerText()).includes('০'),'including the status nobody is in, at zero');
+    assert.ok(!await boss.page.locator('[data-accounts-guide]').evaluate(node=>(node as HTMLDetailsElement).open),
+      'the directory explanation stays available without pushing the applications below three cards');
+    assert.equal(await boss.page.locator('.cv-bank h1').count(),1,'applications have one primary heading');
+    assert.equal(await boss.page.locator('.cv-bank .list-panel h2[data-cv-total]').count(),1,
+      'the results panel shows the count rather than repeating the page title');
     const wide=await noOverflow(boss.page,'the CV list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'teacher-cvs-list-bn-1440');
@@ -230,6 +240,7 @@ async function run(){
     assert.equal(await rows(boss.page).count(),1,'a name search narrows the list to the CV it names');
     assert.ok(boss.page.url().includes('q='),'and the name travels as a parameter, so the search can be shared');
     await boss.page.goto(`${origin}${LIST}?q=${P2}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.getByText(t.searchNumberHelp).waitFor({state:'visible',timeout:60000});
     const refused=await boss.page.locator('body').innerText();
     assert.ok(refused.includes(t.searchNumberHelp),'a number typed into the search box is refused with a sentence…');
     assert.equal(await rows(boss.page).count(),3,'…and the list is shown whole rather than filtered by a number');
@@ -294,12 +305,30 @@ async function run(){
        list and the status form arrive a beat later, so the drawer is read once its body has landed —
        otherwise the note is "missing" only because nothing had been fetched yet. */
     await drawer.locator('[data-cv-status]').waitFor({state:'visible',timeout:60000});
+    const editDetails=drawer.locator('[data-cv-edit-details]');
+    assert.ok(!await editDetails.evaluate(node=>(node as HTMLDetailsElement).open),
+      'the long edit form stays out of the way while the candidate profile is being read');
+    assert.ok(await drawer.locator('.cv-fields').isVisible(),'the candidate information remains readable without opening the editor');
+    assert.ok(await drawer.locator('.cv-drawer-contact').innerText().then(text=>text.includes(P2)),
+      'the contact actions belong with the candidate and display the full dialable number');
+    await editDetails.locator('summary').click();
+    assert.ok(await editDetails.locator('input[name="university"]').isVisible(),
+      'the edit control reveals the existing editable fields');
+    assert.ok(await editDetails.getByRole('group',{name:t.fields.subjects}).isVisible(),
+      'subject checkboxes have their own named group');
+    await editDetails.locator('summary').click();
+    await boss.page.setViewportSize({width:360,height:900});
+    await noOverflow(boss.page,'candidate detail at 360');
+    const drawerWidth=await drawer.evaluate(node=>({client:node.clientWidth,scroll:node.scrollWidth}));
+    assert.ok(drawerWidth.scroll<=drawerWidth.client+1,'the candidate detail itself does not overflow at 360px');
+    await shot(boss.page,'teacher-cvs-drawer-bn-360',false);
+    await boss.page.setViewportSize({width:1440,height:900});
     const drawerText=await drawer.innerText();
     assert.ok(drawerText.includes(KARIM),'the drawer is about the CV whose row was tapped');
     assert.ok(drawerText.includes('নমুনা টীকা: আগ্রহী, সাক্ষাৎকার দরকার'),'and its timeline note is there, word for word');
     assert.ok(drawerText.includes(outcomeLabel(ct,'interested')),'with the outcome it was filed under');
     assert.ok(drawerText.includes(t.drawer.dupNone)||drawerText.includes(MASK_2),'the duplicates section answers either way');
-    assert.ok(!drawerText.includes(P2),'and no number is printed inside it');
+    assert.ok(drawerText.includes(P2),'and the admin can read the full number in the drawer');
     await drawer.locator('[data-cv-status]').selectOption('shortlisted');
     await drawer.locator('[data-cv-rating]').selectOption('excellent');
     await drawer.locator('[data-cv-save-status]').click();
@@ -327,12 +356,11 @@ async function run(){
     await shot(boss.page,'teacher-cvs-drawer-bn-1440');
 
     // The hired CV refuses to bin, and says why where the operator can read it.
-    await drawer.locator('.overview-drawer-actions button.admin-danger-text').first().click();
-    /* Every row on the page carries its own confirm dialog, mounted and shut; the one a hand just
-       opened is the one with the `open` attribute. */
-    const confirm=boss.page.locator('dialog.admin-confirm[open]');
+    await drawer.locator('.overview-drawer-actions button.dr-trigger').click();
+    /* Every row mounts a confirmation dialog; only the one opened from this drawer is active. */
+    const confirm=boss.page.locator('dialog.dr-dialog[open]');
     await confirm.waitFor({state:'visible',timeout:30000});
-    await confirm.locator('button.button.admin-danger').click();
+    await confirm.locator('button.dr-btn-danger').click();
     const refusal=bn.recycleBin.kinds.teacherCandidateHired;
     await until(async()=>(await boss.page.locator('body').innerText()).includes(refusal),
       'the refusal to reach the screen, in the words the bin gives for a hired CV');
@@ -347,8 +375,8 @@ async function run(){
     const jamalDrawer=boss.page.locator('[data-cv-drawer][open]');
     await jamalDrawer.waitFor({state:'visible',timeout:60000});
     await jamalDrawer.locator('[data-cv-status]').waitFor({state:'visible',timeout:60000});
-    await jamalDrawer.locator('.overview-drawer-actions button.admin-danger-text').first().click();
-    await boss.page.locator('dialog.admin-confirm[open] button.button.admin-danger').click();
+    await jamalDrawer.locator('.overview-drawer-actions button.dr-trigger').click();
+    await boss.page.locator('dialog.dr-dialog[open] button.dr-btn-danger').click();
     await until(async()=>(await TeacherCandidate.countDocuments({name:JAMAL}))===0,'the binned CV to leave the list');
     assert.equal(await TeacherCandidate.countDocuments({name:JAMAL}).setOptions({recycleAny:true} as never),1,'while staying stored, in the bin');
     await boss.page.goto(`${origin}/bn/admin/recycle-bin`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -370,15 +398,15 @@ async function run(){
     await boss.page.locator('[data-cv-need-save]').click();
     await until(async()=>(await TeacherNeed.countDocuments({subject:'math'}))===1,'the second need to be saved');
     await until(async()=>(await boss.page.locator('[data-cv-need]').count())===2,'and it to join the list of needs on screen');
-    // Open the first need's matches: the same full rows, the same masks, the same dial links.
+    // Open the first need's matches: the same readable phone and dial links as the list.
     await boss.page.goto(`${origin}${FIND}?need=${need.id}`,{waitUntil:'domcontentloaded',timeout:180000});
     await rows(boss.page).first().waitFor({timeout:60000});
     assert.equal(await rows(boss.page).count(),1,'the need opens the CVs that fit it, and only those');
     assert.ok((await boss.page.locator('body').innerText()).includes(KARIM),'which is the chemistry teacher for classes 9-10 in the evening');
-    assert.ok((await boss.page.locator('[data-cv-mask]').first().innerText()).includes(MASK_2),'with its number as a mask');
+    assert.ok((await boss.page.locator('[data-cv-number]').first().innerText()).includes(P2),'with a readable number');
     assert.ok(await boss.page.locator(`a[data-cv-call][href="tel:+88${P2.slice(1)}"]`).count()>0,'and a call link on the row itself');
     assert.ok(await boss.page.locator('[data-cv-detail]').count()>0,'plus the same drawer the list opens — one table, two entrances');
-    await onlyAsDestination(boss.page,P2,'the need matches');
+    await visiblePhone(boss.page,P2,'the need matches');
     await shot(boss.page,'teacher-cvs-find-bn-1440');
 
     // The hand-set filters agree with the need, because both go through the one filter.
@@ -413,26 +441,22 @@ async function run(){
       return found?found[1]:null;
     };
     await until(async()=>(await counted())!==null,'the dialog to finish counting who it is about to text');
-    /* The teacher template asks for {subject}, which is the one value no source can know. Until a hand
-       types it the message would go out with a hole in it, so the plan counts nobody and says why: that
-       is the dialog refusing to send a broken message, not the CV bank losing its candidate. */
-    assert.equal(await counted(),'০','a template with a hole in it counts nobody…');
-    const skipped=dialog.locator('[data-sms-skipped]');
-    await skipped.waitFor({state:'visible',timeout:30000});
-    assert.ok((await skipped.innerText()).includes(bn.sms.skip.missing_value),
-      '…and says why, in the words the dialog gives for a message whose information is incomplete');
+    // The first preview uses a provisional subject to count recipients; the template step must
+    // still refuse to advance until the operator types the real one. No SMS is sent in this suite.
+    assert.equal(await counted(),'১','the selected candidate with a number is counted in the preview');
     await dialog.locator('[data-sms-next]').click();
     const subjectField=dialog.locator('input[name="smsSubject"]');
     await subjectField.waitFor({state:'visible',timeout:30000});
+    assert.ok(await dialog.locator('[data-sms-next]').isDisabled(),
+      'a provisional preview cannot be approved without a real teaching subject');
     await subjectField.fill('রসায়ন');
     await dialog.locator('[data-sms-back]').click();
-    await until(async()=>(await counted())==='১','the count to become the one CV that was ticked, once the message is whole');
+    await until(async()=>(await counted())==='১','the completed message to keep the one selected candidate');
     const recipients=dialog.locator('[data-sms-recipients]');
     if(!await recipients.isVisible().catch(()=>false))await dialog.locator('[data-sms-recipients-toggle]').click();
     await recipients.waitFor({state:'visible',timeout:30000});
-    /* The recipient table is the one place this app spells a number out, because it is the destination the
-       operator is about to pay for. What has to be true here is that the send covers exactly the CV that was
-       ticked and names it — the screen behind the dialog was already proven to carry masks only. */
+    /* The send must cover exactly the selected candidate; the admin list and drawer now also
+       display that candidate's full dialable phone. */
     const recipientRows=recipients.locator('tbody tr');
     assert.equal(await recipientRows.count(),1,'one CV picked, one recipient: nobody rides along invisibly');
     assert.ok((await recipientRows.first().innerText()).includes(KARIM),'and the recipient is the candidate whose row was ticked');
@@ -531,7 +555,7 @@ async function run(){
     assert.deepEqual(boss.errors,[],'no page error was thrown on any screen this suite drove');
     assert.deepEqual(desk.errors,[],'and none on the staff account that was sent away');
 
-    console.log('The Teacher CV bank in the browser, photographed at 360 px and 1440 px into screenshots/r4: “শিক্ষক সিভি” in an admin sidebar and absent from a staff one, with a staff account that types the address sent to the dashboard; the list showing three seeded CVs with statuses, ratings, subject words, masks and the digits only inside tel: and wa.me, a review banner counting one and badging its row while all three stayed stored, and nine status chips with their counts including the empty one; a name search narrowing to one CV and travelling as a parameter while a number in the box was refused with a sentence and left the list whole; quick-add reading “6, 7, 8 (Math, Eng) 9-GS, Other” into chips as it was typed with GS announced, Enter saving classes 6-9 and the tag, and a second CV on the same number asking the duplicate question by readable id and mask before a hand wrote it; the drawer changing status and rating, filing a note with its outcome, moving the status to interview scheduled, hiring into one unpublished profile carrying the candidate’s own name in both languages, refusing to bin the hired CV with the reason on screen, and binning an unhired one that left the list and appeared in the Recycle Bin; find-a-teacher saving a second need, opening the first need’s one match as the same full row with mask, call link and drawer, agreeing with the same three values hand-set, counting the picked CV on the send button and opening the SMS dialog that counted nobody while the teacher template still had {subject} in it and said why, then covering exactly that one candidate, named, once a hand typed the subject; the import wizard counting ten rows and two unwritable, asking about “Column 1” with a select, keeping Save off until the date the sheet wrote and the reader doubted had an answer, writing eight with the sheet’s comments as first notes (the Bangla one word for word) and GS as a tag, then undoing with a reason so eight left the list and stayed in the bin; and all three screens reading as English at /en with no Bangla character, no Bangla digit, no horizontal overflow at 360 px and no page error anywhere.');
+    console.log('The Teacher CV bank in the browser, photographed at 360 px and 1440 px into screenshots/r4: “শিক্ষক সিভি” in an admin sidebar and absent from a staff one, with a staff account that types the address sent to the dashboard; the list showing three seeded CVs with statuses, ratings, subject words and full dialable phones, a review banner counting one and badging its row while all three stayed stored, and nine status chips with their counts including the empty one; a name search narrowing to one CV and travelling as a parameter while a number in the box was refused with a sentence and left the list whole; quick-add reading “6, 7, 8 (Math, Eng) 9-GS, Other” into chips as it was typed with GS announced, Enter saving classes 6-9 and the tag, and a second CV on the same number asking the duplicate question by readable id and mask before a hand wrote it; the drawer changing status and rating, filing a note with its outcome, moving the status to interview scheduled, hiring into one unpublished profile carrying the candidate’s own name in both languages, refusing to bin the hired CV with the reason on screen, and binning an unhired one that left the list and appeared in the Recycle Bin; find-a-teacher saving a second need, opening the first need’s one match as the same full row with readable phone, call link and drawer, agreeing with the same three values hand-set, counting the picked CV on the send button and opening the SMS dialog that requires a real subject before review and covers exactly that selected candidate; the import wizard counting ten rows and two unwritable, asking about “Column 1” with a select, keeping Save off until the date the sheet wrote and the reader doubted had an answer, writing eight with the sheet’s comments as first notes (the Bangla one word for word) and GS as a tag, then undoing with a reason so eight left the list and stayed in the bin; and all three screens reading as English at /en with no Bangla character, no Bangla digit, no horizontal overflow at 360 px and no page error anywhere.');
   }finally{
     await browser.close();
     await mongoose.disconnect();

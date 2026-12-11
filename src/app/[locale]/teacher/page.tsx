@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
 import { emptyTeacherPulse, getTeacherPulse } from "@/lib/portal/teacher-pulse";
-import { Batch, Exam, Student } from "@/models/Academic";
+import { Batch, Student } from "@/models/Academic";
 import { User } from "@/models/User";
 
 export const dynamic = "force-dynamic";
@@ -61,16 +61,10 @@ export default async function Teacher({
     .limit(200)
     .lean()
     .catch(() => []);
-  const [students, exams] = await Promise.all([
-    Student.find({ batches: { $in: batches.map((b) => b._id) } })
-      .limit(2000)
-      .lean()
-      .catch(() => []),
-    Exam.find({ batch: { $in: batches.map((b) => b._id) }, published: false })
-      .limit(500)
-      .lean()
-      .catch(() => []),
-  ]);
+  const students = await Student.find({ batches: { $in: batches.map((b) => b._id) } })
+    .limit(2000)
+    .lean()
+    .catch(() => []);
   const users = await User.find({
     _id: { $in: students.map((s) => s.user) },
     role: "student",
@@ -90,13 +84,6 @@ export default async function Teacher({
           s.batches.some((x) => String(x) === String(b._id)),
       )
       .map((s) => ({ id: String(s._id), name: names.get(String(s.user))! })),
-    exams: exams
-      .filter((e) => String(e.batch) === String(b._id))
-      .map((e) => ({
-        id: String(e._id),
-        name: local(e.titleBn, e.titleEn),
-        maxMarks: e.maxMarks,
-      })),
   }));
 
   const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
@@ -109,7 +96,7 @@ export default async function Teacher({
           <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
           <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
-          <div className="notice-box">{t("teacherNote")} {t("resultLocked")}</div>
+          <div className="notice-box">{t("teacherNote")}</div>
 
           <section className="portal-card" id="courses">
             <div className="portal-card-head">

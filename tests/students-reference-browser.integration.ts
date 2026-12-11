@@ -492,8 +492,17 @@ async function run(){
 
     // ── 7. Remove → Restore: the destructive verb, with a month picked and a reason typed ─────────
     await openMore(boss.page,FIXTURES.dues);
+    const menuTrigger=rowOf(boss.page,FIXTURES.dues).locator('.student-act .pop-more > .pop-anchor');
+    assert.equal((await menuTrigger.innerText()).trim(),'','the menu button stays icon-only');
+    assert.equal(await menuTrigger.getAttribute('aria-label'),row.menuTitle,'the icon has a meaningful accessible name');
+    assert.equal(await menuTrigger.getAttribute('title'),row.menuTitle,'hover shows what the icon opens');
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'),'true','the icon announces the open menu');
     const more=rowOf(boss.page,FIXTURES.dues).locator('[data-more-menu]');
     await more.waitFor({state:'visible',timeout:60000});
+    assert.ok((await more.locator('[data-student-menu-header]').innerText()).includes(FIXTURES.dues),'the action card names the student');
+    assert.equal(await more.locator('.student-menu-group').count(),2,'profile and account actions are separated into clear groups');
+    assert.equal(await more.locator('[data-more-remove-section]').getAttribute('open'),null,'the consequential remove form is closed by default');
+    assert.equal(await more.locator('[data-more-remove]').isVisible(),false,'the long removal form does not fill the initial menu card');
     for(const [marker,label] of [['view',c.view],['sms',row.sendSms],['payment',row.payment],['hold',c.hold],
       ['transfer',row.transfer],['fee',row.fee]] as const)
       assert.ok((await more.locator(`[data-more-${marker}]`).innerText()).includes(label),`the ⋯ menu offers ${label}`);
@@ -512,6 +521,8 @@ async function run(){
     assert.ok(menuBounds.left>=0&&menuBounds.right<=menuBounds.viewportWidth&&menuBounds.top>=0&&menuBounds.bottom<=menuBounds.viewportHeight,
       `the entire student action menu remains within the viewport: ${JSON.stringify(menuBounds)}`);
     assert.ok(menuBounds.height<menuBounds.viewportHeight,'the menu scrolls internally rather than disappearing past the bottom');
+    await more.locator('[data-more-remove-toggle]').click();
+    await removeForm.waitFor({state:'visible'});
     await pickMonth(removeForm,'leave',ym(lastMonth.year,lastMonth.month));
     const afterPick=await more.evaluate(node=>{
       const box=node.closest('.pop-body')!.getBoundingClientRect();
@@ -536,6 +547,7 @@ async function run(){
     await rowOf(boss.page,FIXTURES.dues).waitFor({timeout:90000});
     await openMore(boss.page,FIXTURES.dues);
     const restoreForm=rowOf(boss.page,FIXTURES.dues).locator('[data-more-restore]');
+    await rowOf(boss.page,FIXTURES.dues).locator('[data-more-restore-toggle]').click();
     await restoreForm.waitFor({state:'visible',timeout:60000});
     assert.equal(await rowOf(boss.page,FIXTURES.dues).locator('[data-more-remove]').count(),0,
       'a removed row offers Restore, not Remove — the verb follows the state the row is in');
@@ -662,6 +674,7 @@ async function run(){
     assert.equal(await rowCount(owner.page),7,'the owner reads the same seven');
     await openMore(owner.page,FIXTURES.held);
     const ownerRemove=rowOf(owner.page,FIXTURES.held).locator('[data-more-remove]');
+    await rowOf(owner.page,FIXTURES.held).locator('[data-more-remove-toggle]').click();
     await ownerRemove.waitFor({state:'visible',timeout:60000});
     await pickMonth(ownerRemove,'leave',ym(lastMonth.year,lastMonth.month));
     await ownerRemove.locator('[name="reason"]').fill('মালিক সরিয়েছেন');
@@ -705,6 +718,14 @@ async function run(){
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       assert.ok(targets.length>0&&targets.every(size=>size>=44),
         `every row target at ${width}px is at least 44px tall (smallest ${Math.min(...targets)}px of ${targets.length})`);
+      const actionLayout=await rowOf(desk.page,FIXTURES.long).locator('.student-act').evaluate(cell=>{
+        const edit=cell.querySelector('[data-student-edit]')!.getBoundingClientRect();
+        const menu=cell.querySelector('.pop-more > .pop-anchor')!.getBoundingClientRect();
+        const bounds=cell.getBoundingClientRect();
+        return {gap:menu.left-edit.right,right:menu.right-bounds.right};
+      });
+      assert.ok(actionLayout.gap>=-1&&actionLayout.gap<=15&&actionLayout.right<=1,
+        `edit and icon form one aligned action group at ${width}px (${JSON.stringify(actionLayout)})`);
       const badge=await desk.page.locator('tr[data-student-row] .student-status .pop-anchor')
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       if(width<=760)assert.ok(badge.every(size=>size>=44),`and on a phone the status badge is a thumb target too (smallest ${Math.min(...badge)}px)`);
@@ -720,6 +741,7 @@ async function run(){
       const deskMore=rowOf(desk.page,FIXTURES.heldBack).locator('[data-more-menu]');
       await deskMore.waitFor({state:'visible',timeout:60000});
       await shot(desk.page,`g1-students-more-${width}`,false);
+      await deskMore.locator('[data-more-remove-toggle]').click();
       await pickMonth(deskMore.locator('[data-more-remove]'),'leave',ym(lastMonth.year,lastMonth.month));
       await shot(desk.page,`g1-students-month-${width}`,false);
       await desk.page.keyboard.press('Escape');

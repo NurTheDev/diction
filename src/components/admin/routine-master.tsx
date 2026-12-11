@@ -27,7 +27,8 @@ import {
   setMasterDayTypeAction,
   type RoutineActionState,
 } from "@/actions/routine";
-import { formatNumber, type Digits } from "@/lib/admin/format";
+import { formatDate,formatMonth,formatNumber, type Digits } from "@/lib/admin/format";
+import type {LinkedExam} from "@/lib/routine/linked-exams";
 import {Link} from "@/i18n/navigation";
 import { dayTotals, type RoutineClash } from "@/lib/routine/conflicts";
 import type {
@@ -40,11 +41,14 @@ import {
   endAfter,
   nextPeriodSeed,
   rangeWord,
+  weekdayOf,
   type ChainSeed,
 } from "@/lib/routine/time";
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarClock,
+  CalendarDays,
   Clock,
   DoorOpen,
   History as HistoryIcon,
@@ -91,6 +95,10 @@ export interface RoutineMasterProps {
   /** Dhaka's today and the last date the replacement range offers — decided on the server, not here. */
   today: string;
   until: string;
+  examMonth:string;
+  examShift:string;
+  language:'bn'|'en';
+  linkedExams:LinkedExam[];
   days: MasterDayView[];
   /** The seven weekday names, in the screen's own language, starting on Sunday. */
   weekdays: string[];
@@ -136,7 +144,7 @@ function DayTypeControl(props: {
         className="rm-daytype-group"
         role="group"
         aria-label={t("day.type.label")}>
-        {(["class", "off"] as const).map((type) => (
+        {(["class", "off", "exam"] as const).map((type) => (
           <button
             key={type}
             type="submit"
@@ -805,6 +813,8 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
 
         <div className="rm-week" data-routine-week>
           {props.days.map((day) => {
+            const dayExams=day.dayType==='exam'&&(day.shift||props.shift)===props.shift
+              ?props.linkedExams.filter(entry=>weekdayOf(entry.date)===day.weekday):[];
             const totals = dayTotals(
               day.periods.map((period) => ({
                 weekday: day.weekday,
@@ -919,8 +929,39 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                   )}
                 </header>
 
+                {day.dayType === "exam" && (
+                  <section className="rm-linked-exams" data-master-linked-exams={day.weekday} aria-label={t("linked.title")}>
+                    <div className="rm-linked-exams-head">
+                      <span className="rm-linked-exams-icon"><CalendarDays size={18} aria-hidden="true" /></span>
+                      <div>
+                        <h3>{t("linked.cardTitle")}</h3>
+                        <span>{formatMonth(props.examMonth, props.digits, props.language)}</span>
+                      </div>
+                    </div>
+                    {dayExams.length ? (
+                      <ul className="rm-linked-exams-list">
+                        {dayExams.map(entry => <li key={entry.id} data-master-linked-exam={entry.date}>
+                          <Link className="rm-linked-exam-date" href={`/admin/routine/daily?classId=${props.classId}&shift=${encodeURIComponent(props.shift)}&date=${entry.date}`}>
+                            <span>{formatDate(entry.date, props.digits, props.language)} · {entry.subject}</span>
+                            <ArrowRight size={16} aria-hidden="true" />
+                          </Link>
+                          <p className="rm-linked-exam-syllabus">{entry.syllabus}</p>
+                          <span className="rm-linked-exam-marks">{t("linked.marks", {full:formatNumber(entry.fullMarks,props.digits),pass:formatNumber(entry.passMarks,props.digits)})}</span>
+                        </li>)}
+                      </ul>
+                    ) : <p className="rm-linked-exams-empty">{t("linked.noneWeekday")}</p>}
+                    <Link
+                      className="rm-btn rm-btn-soft rm-linked-exams-action"
+                      data-master-month-link
+                      href={`/admin/students/exam-routine?class=${props.classId}&shift=${encodeURIComponent(props.examShift)}&month=${props.examMonth}`}>
+                      {t("linked.openMonth")}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                  </section>
+                )}
+
                 {day.periods.length === 0 ? (
-                  <div className="rm-day-empty" data-routine-empty-day>
+                  <div className={`rm-day-empty${day.dayType === "exam" ? " rm-day-empty-exam" : ""}`} data-routine-empty-day>
                     <CalendarClock size={22} aria-hidden="true" />
                     <p>{t("master.noPeriods")}</p>
                   </div>

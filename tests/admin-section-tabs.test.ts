@@ -154,9 +154,9 @@ assert.ok(
   batches.includes('query.new === "1"') && batches.includes("<BatchForm"),
 );
 assert.ok(batches.includes('href="/admin/batches?new=1"'));
-assert.ok(
-  batches.includes("<ExamForm") && batches.includes("<PublicationForm"),
-);
+assert.ok(!batches.includes("<ExamForm") && !batches.includes("<PublicationForm"));
+assert.ok(batches.includes('query.view === "portal-exams"') && batches.includes('redirect({href:"/admin/batches",locale})'),
+  "old batch-exam bookmarks return to batches without showing duplicate exams");
 
 const accounts = read("src/app/[locale]/admin/accounts/page.tsx");
 assert.ok(

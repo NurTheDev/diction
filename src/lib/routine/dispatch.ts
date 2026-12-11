@@ -12,8 +12,9 @@
  * same builder writes Bangla on a Bangla screen and English on an English one, and the numbers are
  * in the reader's own digits.
  */
-import {formatDate,type Digits} from '@/lib/admin/format';
+import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import {rangeWord,type Language} from './time';
+import type {LinkedExam} from './linked-exams';
 
 /** A translate function for the `routine` group, as the server hands it out. */
 export type RoutineSay=(key:string,params?:Record<string,string|number>)=>string;
@@ -48,14 +49,19 @@ export function classDispatchText(args:{
   examSubject?:string;
   /** The date runs the exam and no classes: the message says so rather than "no periods". */
   examOnly?:boolean;
+  linkedExams?:LinkedExam[];
 },say:RoutineSay):string{
   const lines=[
     `${say('dispatch.classTitle')} — ${args.className}${args.shift?` (${args.shift})`:''}`,
     say('dispatch.dateLine',{date:formatDate(new Date(`${args.date}T00:00:00${DHAKA_OFFSET}`),args.digits,args.language)}),
   ];
-  if(args.exam){
+  if(args.exam&&!args.holiday){
     lines.push(say('dispatch.examDay'));
     if(args.examSubject)lines.push(say('dispatch.examSubject',{subject:args.examSubject}));
+    for(const entry of args.linkedExams||[]){
+      lines.push(say('linked.dispatchLine',{subject:entry.subject,syllabus:entry.syllabus,
+        full:formatNumber(entry.fullMarks,args.digits),pass:formatNumber(entry.passMarks,args.digits)}));
+    }
   }
   if(args.periods.length===0)lines.push(args.holiday?say('dispatch.holiday',{reason:args.holiday})
     :args.examOnly?say('dispatch.examOnly'):say('dispatch.noPeriods'));

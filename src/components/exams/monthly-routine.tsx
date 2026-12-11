@@ -5,6 +5,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatMonth,formatNumber} from '@/lib/admin/format';
 import {operatorScope,groupsFor,scheduleFor,currentMonth} from '@/lib/exam-routine/data';
 import {validMonth} from '@/lib/exam-routine/rules';
+import {routinePaperDensity} from '@/lib/exam-routine/paper';
 import {saveExamRoutine} from '@/actions/exam-routine';
 import {PrintProgressButton} from '@/components/progress/print-button';
 
@@ -12,10 +13,26 @@ const shiftKey=(shift:string)=>['morning','day','evening','general'].includes(sh
 type Entry={id:string;date:string;subject:string;syllabus:string;fullMarks:number;passMarks:number;examId:string;revision:number;historyCount:number};
 export async function ExamRoutineSheet({entries,month,shift,className,locale,digits}:{entries:Pick<Entry,'date'|'subject'|'syllabus'|'fullMarks'|'passMarks'>[];month:string;shift:string;className:string;locale:string;digits:'bn'|'en'}){
  const t=await getTranslations('examRoutine');const language=locale==='en'?'en':'bn';
+ // A short routine is handed out four-up on one sheet; longer text gets more room instead of
+ // shrinking until the syllabus is illegible or letting a copy break across pages.
+ const density=routinePaperDensity(entries);
+ const count=density==='four'?4:density==='two'?2:1;
+ const shiftName=shiftKey(shift)?t(`shift.${shiftKey(shift)}`):shift;
  return <section className="exam-routine-sheet" aria-label={t('title')}><header><div className="exam-routine-sheet-brand"><span className="exam-routine-brand-mark" aria-hidden="true">D</span><div><span>{t('centerName')}</span><small>{t('sheetEyebrow')}</small></div></div><div className="exam-routine-sheet-heading"><h2>{t('sheetTitle')}</h2><p>{className} <span aria-hidden="true">/</span> {(shiftKey(shift)?t(`shift.${shiftKey(shift)}`):shift)} <span aria-hidden="true">/</span> {formatMonth(month,digits,language)}</p></div><span className="exam-routine-sheet-count">{formatNumber(entries.length,digits)} {t('examCount')}</span></header>
   {entries.length?<table><thead><tr><th>{t('date')}</th><th>{t('subject')}</th><th>{t('syllabus')}</th><th>{t('fullPass')}</th></tr></thead><tbody>{entries.map(row=><tr key={`${row.date}:${row.subject}`}><td><strong className="exam-routine-date">{formatDate(row.date,digits,language)}</strong></td><td><strong>{row.subject}</strong></td><td className="exam-routine-syllabus">{row.syllabus}</td><td><span className="exam-routine-marks">{formatNumber(row.fullMarks,digits)} <span aria-hidden="true">/</span> {formatNumber(row.passMarks,digits)}</span></td></tr>)}</tbody></table>
     :<p className="exam-routine-empty">{t('empty')}</p>}
-  <footer className="exam-routine-sheet-footer"><span>{t('checkUpdates')}</span><span>{t('centerName')}</span></footer></section>
+  <footer className="exam-routine-sheet-footer"><span>{t('checkUpdates')}</span><span>{t('centerName')}</span></footer>
+  <div className="exam-routine-paper-grid" data-routine-print-density={density} aria-hidden="true">
+    {Array.from({length:count},(_,copy)=><article className="exam-routine-print-copy" data-routine-print-copy key={copy}>
+      <div className="exam-routine-print-heading"><strong>{t('centerName')}</strong><strong>{t('sheetTitle')}</strong>
+        <span>{className} · {shiftName} · {formatMonth(month,digits,language)}</span></div>
+      {entries.length?<table><thead><tr><th>{t('date')}</th><th>{t('subject')}</th><th>{t('syllabus')}</th><th>{t('fullPass')}</th></tr></thead>
+        <tbody>{entries.map(row=><tr key={`${row.date}:${row.subject}`}><td>{formatDate(row.date,digits,language)}</td><td>{row.subject}</td>
+          <td className="exam-routine-print-syllabus">{row.syllabus}</td><td>{formatNumber(row.fullMarks,digits)} / {formatNumber(row.passMarks,digits)}</td></tr>)}</tbody></table>
+        :<p>{t('empty')}</p>}
+      <p className="exam-routine-print-foot">{t('checkUpdates')}</p>
+    </article>)}
+  </div></section>
 }
 export async function ExamRoutineEditor({locale,section,query}:{locale:string;section:'teacher'|'admin';query:{class?:string;shift?:string;month?:string;error?:string;notice?:string}}){
   const scope=await operatorScope();if(!scope||(scope.role==='teacher')!==(section==='teacher'))return null;

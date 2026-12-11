@@ -10,7 +10,9 @@ import {preflight} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterStudent,CenterClassGroup,CenterExam,CenterSettings} from '../src/models/CenterRecords';
 import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
+import {Batch as LegacyBatch,Exam as LegacyExam,Result as LegacyResult,Student as LegacyStudent} from '../src/models/Academic';
 import {dhakaCalendar} from '../src/lib/center/month-status';
+import {weekdayOf} from '../src/lib/routine/time';
 const origin='http://127.0.0.1:3188';
 const now=dhakaCalendar(new Date());
 const month=`${now.year}-${String(now.month).padStart(2,'0')}`;
@@ -70,8 +72,29 @@ async function run(){
     assert.equal(state.visibility,'visible');assert.equal(state.cellVisibility,'visible');
     assert.ok(!state.hiddenAncestor&&state.display!=='none'&&state.width>400&&state.height>100,
       `${expected} sheet has no printable box: ${JSON.stringify(state)}`);
+    const handouts=page.locator('[data-routine-print-copy]');
+    assert.equal(await handouts.count(),4,`${expected} short schedule provides four copies to cut from one A4 page`);
+    assert.equal(await handouts.first().isVisible(),true,'paper shows the compact copy, not only the screen preview');
+    const ink=await handouts.first().evaluate(copy=>({
+      text:getComputedStyle(copy.querySelector('td')!).color,
+      background:getComputedStyle(copy.querySelector('th')!).backgroundColor,
+      border:getComputedStyle(copy.querySelector('td')!).borderTopColor,
+    }));
+    assert.deepEqual(ink,{text:'rgb(0, 0, 0)',background:'rgb(255, 255, 255)',border:'rgb(0, 0, 0)'},
+      `${expected} print uses only black ink and white paper`);
     const pdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
     assert.ok(pdf.length>3000,`${expected} print PDF is unexpectedly empty`);
+    const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const printed=await getDocument({data:new Uint8Array(pdf)}).promise;
+    const pagePreviews=await Promise.all(Array.from({length:printed.numPages},async(_,i)=>{
+      const page=await printed.getPage(i+1),words=await page.getTextContent();
+      return words.items.map(item=>'str'in item?item.str:'').join(' ').slice(0,100);
+    }));
+    assert.equal(printed.numPages,1,`${expected} four handouts use one page, not four expensive pages: ${JSON.stringify(pagePreviews)}`);
+    const firstPage=await printed.getPage(1),content=await firstPage.getTextContent();
+    const text=content.items.map(item=>'str'in item?item.str:'').join(' ');
+    assert.ok((text.match(/Algebra/g)||[]).length>=4,`${expected} PDF carries all four matching exam tables`);
+    await printed.destroy();
     await page.emulateMedia({media:'screen'});
   }
   const route=`/en/teacher/exam-routine?class=${group._id}&shift=morning&month=${month}`;
@@ -121,6 +144,62 @@ async function run(){
   await adminPage.locator('.exam-routine-shift-form select[name=shift]').selectOption('evening');
   await adminPage.getByRole('button',{name:'Save shift'}).click();
   await adminPage.getByRole('status').getByText('Exam shift saved').waitFor({timeout:30000});
+  // Historical batch exam rows remain stored, but no longer spawn a parallel marks/results UI.
+  const oldBatch=await LegacyBatch.create({titleBn:'পুরোনো ব্যাচ',titleEn:'Legacy batch',grade:'9',teacher:teacher._id,active:true});
+  const oldProfile=await LegacyStudent.create({user:child._id,parent:guardian._id,grade:'9',school:'',batches:[oldBatch._id]});
+  const oldExam=await LegacyExam.create({titleBn:'পুরোনো পরীক্ষা',titleEn:'RETIRED BATCH EXAM',batch:oldBatch._id,maxMarks:100,published:true});
+  await LegacyResult.create({student:oldProfile._id,exam:oldExam._id,marks:88,recordedBy:teacher._id});
+  await goto(childPage,'/en/dashboard');
+  assert.ok(!(await childPage.locator('body').innerText()).includes('RETIRED BATCH EXAM'),
+    'student home never shows retired batch-exam results');
+  await goto(parent,'/en/parent');
+  assert.ok(!(await parent.locator('body').innerText()).includes('RETIRED BATCH EXAM'),
+    'parent home never shows retired batch-exam results');
+  await goto(adminPage,'/en/admin/batches?view=portal-exams');
+  assert.equal(new URL(adminPage.url()).pathname,'/en/admin/batches','old batch-exam bookmarks go to batches');
+  assert.equal(await adminPage.locator('.academics-exams, [name="maxMarks"]').count(),0,
+    'batch management no longer offers a duplicate exam form or list');
+  await goto(teacherPage,'/en/teacher');
+  assert.equal(await teacherPage.locator('#results form').count(),0,'legacy batch marks entry is gone');
+  assert.equal(await teacherPage.locator('#attendance form').count(),1,'batch attendance remains available');
+  assert.equal(await teacherPage.locator('[data-teacher-exams-entry]').count(),1,
+    'the main teacher Exams workspace remains available');
+  await goto(childPage,'/en/dashboard/history?tab=results');
+  assert.equal(new URL(childPage.url()).pathname,'/en/dashboard/results',
+    'old batch-result history bookmarks use the main exam results');
+  // The weekly choice connects to the existing dated notice, without publishing a second entry.
+  const examDate=`${month}-10`,examWeekday=weekdayOf(examDate);
+  await goto(adminPage,`/en/admin/routine/master?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&examMonth=${month}`);
+  const weekly=adminPage.locator(`[data-routine-day="${examWeekday}"]`);
+  await weekly.locator('[data-day-type="exam"]').click();
+  await weekly.locator('[data-master-linked-exam]').waitFor({timeout:30000});
+  assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Algebra'));
+  assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Chapter 4'));
+  const monthAction=weekly.getByRole('link',{name:'Open monthly exam routine'});
+  const actionBox=await monthAction.evaluate(link=>{
+    const style=getComputedStyle(link),rect=link.getBoundingClientRect();
+    return {height:rect.height,width:rect.width,background:style.backgroundColor,border:style.borderTopStyle,cursor:style.cursor};
+  });
+  assert.ok(actionBox.height>=44&&actionBox.width>180&&actionBox.background!=='rgba(0, 0, 0, 0)'&&
+    actionBox.border==='solid'&&actionBox.cursor==='pointer',
+    `monthly navigation must look and feel like a button: ${JSON.stringify(actionBox)}`);
+  await adminPage.setViewportSize({width:390,height:844});
+  const mobile=await monthAction.evaluate(link=>{
+    const box=link.getBoundingClientRect(),parent=link.parentElement!.getBoundingClientRect();
+    return {height:box.height,left:box.left,right:box.right,parentRight:parent.right,screen:innerWidth};
+  });
+  assert.ok(mobile.height>=44&&mobile.right<=mobile.parentRight+1&&mobile.right<=mobile.screen,
+    `monthly button must stay tappable inside the exam card on phones: ${JSON.stringify(mobile)}`);
+  await adminPage.setViewportSize({width:1280,height:900});
+  await goto(adminPage,`/en/admin/routine/daily?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&date=${examDate}`);
+  assert.ok((await adminPage.locator('[data-daily-linked-exams]').innerText()).includes('Chapter 4'));
+  assert.ok((await adminPage.locator('[data-dispatch-class-text]').innerText()).includes('Chapter 4'));
+  assert.ok((await adminPage.locator('[data-notice-linked-exams]').textContent())?.includes('Chapter 4'));
+  const linkedHref=await adminPage.locator('[data-linked-month-link]').getAttribute('href');
+  assert.equal(new URL(linkedHref!,origin).searchParams.get('shift'),'morning');
+  assert.equal(new URL(linkedHref!,origin).searchParams.get('class'),String(group._id));
+  assert.equal(await CenterExamRoutine.countDocuments({classGroup:group._id,shift:'morning',month}),1,
+    'linking the weekly board never duplicates the monthly published entry');
   await goto(noShift,'/en/dashboard/exam-routine');
   assert.equal(await noShift.locator('.exam-routine-syllabus').innerText(),'Evening only: shapes',
     'assigning the shift reveals only that shift’s notice');
@@ -139,6 +218,9 @@ async function run(){
   await teacherPage.getByRole('button',{name:'Save changes'}).click();
   await teacherPage.getByRole('status').getByText('Routine updated').waitFor({timeout:30000});
   assert.equal((await CenterExamRoutine.findById(rows[0]._id).lean<{revision:number}|null>())?.revision,2);
+  await goto(adminPage,`/en/admin/routine/daily?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&date=${examDate}`);
+  assert.ok((await adminPage.locator('[data-daily-linked-exams]').innerText()).includes('Chapter 5 only'),
+    'editing the monthly source updates the weekly daily display without a second save');
   await goto(childPage,'/bn/dashboard/exam-routine');
   assert.equal(await childPage.locator('.exam-routine-syllabus').innerText(),'Chapter 5 only','syllabus is unchanged in either language');
   assert.equal((await CenterExam.findById(rows[0].exam).lean<{status:string;examShift:string;subjects:{passMarks:number}[]}|null>())?.status,'draft');
