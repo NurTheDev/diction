@@ -916,6 +916,9 @@
   .admin-shell[data-rail="collapsed"] .admin-sidebar.sbx {
     padding: 10px 8px 8px;
     overflow: visible;
+    /* The sticky aside is its own stacking context. Keep that whole context above
+       the workspace so a fixed flyout covers positioned page buttons too. */
+    z-index: 60;
   }
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-brand {
     justify-content: center;

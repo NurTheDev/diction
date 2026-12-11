@@ -172,6 +172,14 @@ assert.ok(
   desktopBlock.includes(".sbx.sbx .sbx-group-body"),
   "open groups use a bounded internal scroll pane",
 );
+// A fixed flyout cannot outrank a page button if its sticky aside's stacking context
+// sits below the workspace. Compare the parent layer, not only the flyout's z-index.
+const railRule = /\.admin-shell\[data-rail="collapsed"\] \.admin-sidebar\.sbx\s*\{([^}]*)\}/.exec(desktopBlock)?.[1] ?? "";
+const flyoutRule = /\.sbx\.sbx \.sbx-flyout\s*\{([^}]*)\}/.exec(desktopBlock)?.[1] ?? "";
+const headerRule = /\.admin-top\.tph\s*\{([^}]*)\}/.exec(readFileSync("src/styles/admin/top-header.css", "utf8"))?.[1] ?? "";
+const layer = (rule: string) => Number(/z-index:\s*(\d+)/.exec(rule)?.[1] ?? 0);
+assert.ok(layer(railRule) > layer(headerRule) && layer(flyoutRule) > layer(railRule),
+  "the collapsed aside and its flyout stay above positioned workspace controls and the header");
 const phoneBlock = css.slice(css.lastIndexOf("@media (max-width: 760px)"));
 assert.ok(
   !/data-rail/.test(phoneBlock),
