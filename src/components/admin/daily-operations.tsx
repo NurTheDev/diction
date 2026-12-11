@@ -36,7 +36,13 @@ export async function DailyOperations({
   digits,
   role,
   currency,
+  part = "all",
+  canAddStudent = false,
+  canCreateExam = false,
 }: {
+  part?: "all" | "actions";
+  canAddStudent?: boolean;
+  canCreateExam?: boolean;
   data: Operations;
   digits: Digits;
   role: string;
@@ -133,10 +139,11 @@ export async function DailyOperations({
     },
   ] as const;
 
-  /* The four verbs of a morning: collect a fee, register a visitor, the class routine, send an SMS.
-     Dues and parent messages already have their own cards above, so the toolbar stays a 2×2 thumb block
-     on phones instead of wrapping into three rows; Add student / New exam live in the command bar. */
+  /* Preserve the four morning verbs. On the admin dashboard, creation links join this single
+     action bar instead of appearing again beside search; the original variant stays unchanged. */
   const verbs = [
+    ...(canAddStudent ? [{key:"centerStudents",href:"/admin/students?new=1",icon:Plus,label:t("workspace.addStudent")}] : []),
+    ...(canCreateExam ? [{key:"centerExams",href:"/admin/center-exams?new=1",icon:CalendarRange,label:t("workspace.newExam")}] : []),
     {
       key: "centerDailyCash",
       href: "/admin/students/collect",
@@ -165,12 +172,12 @@ export async function DailyOperations({
 
   return (
     <section className="dops" data-daily-operations="">
-      <div className="dops-head">
+      {part === "all" && <div className="dops-head">
         <h2>{t("operations.title")}</h2>
         <p>{t("operations.lede")}</p>
-      </div>
+      </div>}
 
-      <div className="dops-cards">
+      {part === "all" && <div className="dops-cards">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -200,7 +207,7 @@ export async function DailyOperations({
             </Link>
           );
         })}
-      </div>
+      </div>}
 
       {verbs.length > 0 && (
         <nav

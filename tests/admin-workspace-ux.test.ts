@@ -128,14 +128,14 @@ for (const hook of [
   assert.ok(bar.includes(hook), `command bar includes ${hook}`);
 }
 
-// ── 5. Morning toolbar is the exact four owner-named verbs ────────────────────────────────────
+// ── 5. Single morning toolbar retains the four owner-named verbs plus creation links ────────────────────────────────────
 const dops = read("src/components/admin/daily-operations.tsx");
 const verbsBlock = dops.slice(dops.indexOf("const verbs = ["), dops.indexOf("].filter((verb) => permitted"));
 const verbKeys = [...verbsBlock.matchAll(/key:\s*"([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(
   verbKeys,
-  ["centerDailyCash", "leads", "batches", "sms"],
-  "quick actions are Collect fee, New visitor, Routine, Send SMS in that order (2×2 on phones)",
+  ["centerStudents", "centerExams", "centerDailyCash", "leads", "batches", "sms"],
+  "single quick-action bar includes creation and the four original verbs",
 );
 
 // ── 6. Forms keep every field visible and offer one-tap next steps ────────────────────────────
@@ -158,5 +158,5 @@ assert.ok(!/AdminCommandBar|OverviewExams|DailyOperations/.test(staffBranch), "a
 console.log(
   "Admin workspace UX: ⅓ pass defaults (10 full-mark cases), active scale & localized title suggestions, " +
     "role-gated ReDoS-safe quick search, non-throwing exam pulse, stale-safe command bar states, " +
-    "exact 4-verb morning toolbar, and one-tap post-save next steps verified.",
+    "single 6-action morning toolbar, and one-tap post-save next steps verified.",
 );

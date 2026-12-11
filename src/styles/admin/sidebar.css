@@ -1101,3 +1101,7 @@
     animation: none !important;
   }
 }
+/* Visitor and intake are subfolds inside Daily: keep the chevron at the edge. */
+.sbx.sbx .admin-subfold[data-fold="visitors"] > summary .sbx-chev {margin-inline-start:auto;flex:none}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-summary-text {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-count {white-space:nowrap;flex:none}

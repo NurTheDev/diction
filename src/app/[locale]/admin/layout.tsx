@@ -5,6 +5,7 @@ import { getStaff } from "@/lib/admin/guard";
 import { dhakaDay, dhakaToday } from "@/lib/admin/today";
 import { followUpBoard } from "@/lib/leads/leads";
 import { WorkTask } from "@/models/WorkTask";
+import {managerTaskBadgeQuery} from "@/lib/work-task-board";
 import { Admission, ContactMessage, Slot, TrialBooking } from "@/models/Intake";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
@@ -56,11 +57,10 @@ export default async function Layout({
   // jobs; staff see only their own due/blocked jobs. A failed count never pretends to be zero.
   try {
     const day = dhakaDay();
-    const workTasks = await WorkTask.countDocuments({ archivedAt: { $exists: false },
+    const workTasks = await WorkTask.countDocuments({
       ...(admin.role === "admin" || admin.role === "superadmin" ? {
-        $or: [{ status: "reported" }, { status: "blocked" },
-          { status: { $in: ["open", "in_progress"] }, dueDay: { $lte: day } }],
-      } : { assignee: admin.id, status: { $in: ["open", "in_progress", "blocked"] },
+        ...managerTaskBadgeQuery(day),
+      } : { archivedAt: { $exists: false }, assignee: admin.id, status: { $in: ["open", "in_progress", "blocked"] },
         $or: [{ dueDay: { $lte: day } }, { status: "blocked" }] }),
     });
     counts = { ...counts, workTasks };

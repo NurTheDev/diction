@@ -2197,7 +2197,11 @@
       "enterMarks": "নম্বর দিন",
       "viewExam": "দেখুন",
       "todayBadge": "আজ",
-      "tomorrowBadge": "আগামীকাল"
+      "tomorrowBadge": "আগামীকাল",
+      "daysAgo": "{count} দিন আগে",
+      "allOpenTasks": "সব খোলা কাজ",
+      "attentionCount": "নজরদারির কাজ",
+      "noDueTasks": "আজ বাকি বা আটকে থাকা কাজ নেই"
     },
     "sections": {
       "visitors": "ভিজিটর",
@@ -2223,6 +2227,38 @@
       "leadSchedules": "শিডিউল করা ভিজিটর এসএমএস",
       "leadsFunnel": "ভিজিটর থেকে ভর্তি",
       "importLeads": "স্প্রেডশিট থেকে আমদানি"
+    },
+    "monthlyCard": {
+      "title": "মাসিক মূল্যায়ন",
+      "viewAll": "সব দেখুন",
+      "published": "প্রকাশিত",
+      "draftCount": "{count} খসড়া",
+      "notStartedCount": "{count} শুরু হয়নি",
+      "pendingCount": "{count} জন বাকি",
+      "allPublished": "সব প্রকাশিত ✓",
+      "empty": "এই মাসে কোনো শিক্ষার্থী নেই",
+      "tooMany": "বিস্তারিত মূল্যায়ন পাতায় দেখুন",
+      "error": "মূল্যায়নের তথ্য পড়া যায়নি",
+      "retry": "আবার চেষ্টা করুন"
+    },
+    "todayClasses": "আজকের ক্লাস",
+    "dashboard": {
+      "todayClasses": "আজকের ক্লাস",
+      "viewRoutine": "রুটিন দেখুন",
+      "periods": "পিরিয়ড",
+      "noClasses": "আজ কোনো ক্লাস নেই",
+      "readError": "তথ্য পড়া যায়নি",
+      "retry": "আবার চেষ্টা করুন",
+      "viewAll": "সব দেখুন",
+      "dues": "বকেয়া",
+      "owingStudents": "{count} জন শিক্ষার্থীর বকেয়া",
+      "todayCash": "আজকের জমা",
+      "smsBalance": "এসএমএস ব্যালেন্স",
+      "viewSms": "এসএমএস দেখুন",
+      "todayWork": "আজকের কাজ",
+      "leadTab": "ফলো-আপ",
+      "taskTab": "টিমের কাজ",
+      "more": "অন্যান্য ব্যবস্থাপনা"
     }
   },
   "adminWork": {
@@ -3441,7 +3477,9 @@
       "deleteAdminOnly": "রিসাইকেল বিনে শুধু অ্যাডমিনই নিতে পারেন। ডেস্কের জন্য সারিটি বন্ধ করার উপায় হলো “আগ্রহী নন” হিসেবে চিহ্নিত করা।"
     },
     "guardian": "অভিভাবক",
-    "interested": "আগ্রহ"
+    "interested": "আগ্রহ",
+    "readError": "ফলো-আপ পড়া যায়নি",
+    "retry": "আবার চেষ্টা করুন"
   },
   "teacherCvs": {
     "title": "শিক্ষক সিভি",

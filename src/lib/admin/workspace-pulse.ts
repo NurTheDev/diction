@@ -61,16 +61,14 @@ export async function loadWorkspacePulse(
         .sort({ date: 1, _id: 1 })
         .limit(4)
         .lean<ExamDoc[]>(),
-      /* Drafts whose exam day has arrived (or passed within the last 45 days) still need marks entered
-         and published — the exact list an operator otherwise has to filter `/admin/center-exams` to find. */
+      /* All past-date draft exams need marks, including older records. */
       CenterExam.find({
         date: { $lt: today },
         status: "draft",
-        createdAt: { $gte: new Date(now.getTime() - 45 * 86_400_000) },
       })
         .select("name type date status classGroups subjects")
-        .sort({ date: -1, _id: -1 })
-        .limit(3)
+        .sort({ date: 1, _id: 1 })
+        .limit(5)
         .lean<ExamDoc[]>(),
     ]);
     const docs = [...upcomingDocs, ...heldDocs];

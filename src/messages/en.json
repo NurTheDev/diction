@@ -2197,7 +2197,11 @@
       "enterMarks": "Enter marks",
       "viewExam": "View",
       "todayBadge": "Today",
-      "tomorrowBadge": "Tomorrow"
+      "tomorrowBadge": "Tomorrow",
+      "daysAgo": "{count} days ago",
+      "allOpenTasks": "All open tasks",
+      "attentionCount": "Needs attention",
+      "noDueTasks": "No due or blocked tasks"
     },
     "sections": {
       "visitors": "Visitors",
@@ -2223,6 +2227,38 @@
       "leadSchedules": "Scheduled visitor SMS",
       "leadsFunnel": "Visitor to admission",
       "importLeads": "Bring in a spreadsheet"
+    },
+    "monthlyCard": {
+      "title": "Monthly evaluation",
+      "viewAll": "View all",
+      "published": "published",
+      "draftCount": "{count} drafts",
+      "notStartedCount": "{count} not started",
+      "pendingCount": "{count} pending",
+      "allPublished": "All published ✓",
+      "empty": "No students this month",
+      "tooMany": "Open monthly evaluation for details",
+      "error": "Could not load evaluations",
+      "retry": "Retry"
+    },
+    "todayClasses": "Today's classes",
+    "dashboard": {
+      "todayClasses": "Today's classes",
+      "viewRoutine": "View routine",
+      "periods": "periods",
+      "noClasses": "No classes today",
+      "readError": "Could not load",
+      "retry": "Retry",
+      "viewAll": "View all",
+      "dues": "Dues",
+      "owingStudents": "{count} students owing",
+      "todayCash": "Collected today",
+      "smsBalance": "SMS balance",
+      "viewSms": "View SMS",
+      "todayWork": "Today's work",
+      "leadTab": "Follow-ups",
+      "taskTab": "Team tasks",
+      "more": "Other management"
     }
   },
   "adminWork": {
@@ -3441,7 +3477,9 @@
       "deleteAdminOnly": "Only an Admin can move a visitor to the Recycle Bin. To close a row at the desk, mark the visitor not interested."
     },
     "guardian": "Guardian",
-    "interested": "Interested in"
+    "interested": "Interested in",
+    "readError": "Could not load follow-ups",
+    "retry": "Retry"
   },
   "teacherCvs": {
     "title": "Teacher CVs",

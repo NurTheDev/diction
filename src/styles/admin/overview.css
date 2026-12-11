@@ -1311,3 +1311,61 @@
   }
 }
 
+
+/* Compact admin dashboard: the monthly card owns its Suspense and never stretches the exam panel. */
+.db-page {gap:18px; padding-block-end:24px}
+.db-page .ov-heading {margin:0}
+.db-page .ov-kpis {grid-template-columns:repeat(4,minmax(0,1fr))}
+.db-page .dops {gap:0}
+.db-page .dops-actions {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.db-page .dops-action {padding:10px 8px;white-space:normal;text-align:center;line-height:1.2;min-height:48px}
+.db-page .ov-panel {min-width:0}
+.db-exams {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:16px;align-items:start}
+.db-exams > * {min-width:0}
+.db-focus {padding:18px 20px}
+.db-focus .ov-panel-head {margin-bottom:12px}
+.db-rows,.mec-list {list-style:none;padding:0;margin:0}
+.db-rows li {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;border-top:1px solid #e5e9f2;padding:9px 0;font-size:.86rem}
+.db-rows li:first-child {border-top:0}
+.db-rows strong,.db-rows small {display:block}
+.db-rows small,.db-rows li > span:not(:first-child) {color:#64748b}
+.db-state,.mec-state {margin:6px 0;color:#64748b;font-size:.88rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.db-dues {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:12px}
+.db-dues strong {font-size:1.75rem;line-height:1.15;color:#1e1b4b}
+.db-dues span,.db-mini {font-size:.85rem;color:#475569}
+.db-mini {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:9px;border-top:1px solid #e5e9f2}
+.db-mini strong {margin-inline-start:auto;color:#0f172a}
+.db-mini[data-tone="warn"] strong {color:#92400e}
+.db-work {min-width:0}
+.db-work > h2 {font-size:1.15rem;margin:0 0 10px;color:#0f172a}
+.db-tabs {display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid #e5e9f2}
+.db-tabs button {font:inherit;font-weight:700;color:#475569;border:0;border-bottom:3px solid transparent;background:none;padding:9px 14px;cursor:pointer}
+.db-tabs button[aria-selected="true"] {color:#3730a3;border-bottom-color:#4f46e5}
+.db-tabs button:focus-visible,.db-page a:focus-visible,.mec button:focus-visible {outline:3px solid #6366f1;outline-offset:2px}
+.db-work [hidden] {display:none!important}
+.db-work .lf-head-text p {display:none}
+.db-work .lf-empty {padding:18px}
+.db-work .task-board {margin:0}
+.db-task-history {display:flex;gap:16px;margin-top:12px}
+.db-more {border:1px solid #e5e9f2;border-radius:14px;background:#fff;padding:12px 16px}
+.db-more > h2 {font-size:1rem;font-weight:700;color:#1e1b4b;margin:0 0 16px}
+.db-more > .ov-block + .ov-block {margin-top:16px}
+.mec {padding:18px;border-color:#e5e9f2}
+.mec[data-tone="warn"] {border-color:#f59e0b;background:#fffbeb}
+.mec[data-tone="good"] {border-color:#34d399;background:#f0fdf4}
+.mec .ov-panel-head {margin-bottom:12px}
+.mec-summary {display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.mec-done {color:#047857;font-weight:700}
+.mec-progress {display:block;width:100%;height:7px;accent-color:#4f46e5;margin:12px 0}
+.mec-chips {display:flex;gap:8px;flex-wrap:wrap;font-size:.8rem;color:#475569}
+.mec-chips span {background:#eef2ff;padding:4px 9px;border-radius:99px}
+.mec-list {margin-top:10px}
+.mec-list li {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e5e9f2;padding:8px 0;font-size:.84rem}
+.mec-list li > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mec-list a {white-space:nowrap}
+.mec-skeleton {height:120px;border-radius:12px;background:linear-gradient(100deg,#eef2f7 25%,#f8fafc 50%,#eef2f7 75%);background-size:200% 100%;animation:mec-shimmer 1.5s linear infinite}
+@keyframes mec-shimmer {to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.mec-skeleton{animation:none}}
+@media (max-width:1050px){.db-page .dops-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.db-page .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.db-page{gap:14px}.db-page .dops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.db-exams{grid-template-columns:minmax(0,1fr)}.db-rows li{gap:8px}.db-page .ov-columns{grid-template-columns:minmax(0,1fr)}.db-focus,.mec{padding:15px}}
+.db-page .ov-kpis {margin-block-end:0}
