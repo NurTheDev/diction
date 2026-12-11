@@ -61,15 +61,21 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
   const availableClasses=canCollect?(await examOnlyClasses(locale)).filter(item=>view.classes.some(group=>group.id===item.id)&&(!view.examShift||item.shifts.includes(view.examShift))):[];
   const currentMonth=currentExamMonth();
   const resultTemplate=canSms?await smsTemplateBody('exam_result'):null;
-  return <>
+  return <main className="exam-detail-page">
     <div className="admin-heading"><div>
       <Link href="/admin/center-exams" className="text-link">← {t('detail.crumbExams')}</Link>
       <h1 data-exam-name>{modelTestSubjectName(view.name,view.type,view.subjects.map(subject=>subject.name))}</h1>
-      <p data-exam-meta>{formatDate(view.date,digits,locale==='en'?'en':'bn')} · {t(EXAM_TYPE_LABEL_KEYS[view.type as ExamType]||'typeLabels.other')} · {t(EXAM_STATUS_LABEL_KEYS[view.status as ExamStatus]||'status.draft')} · {view.classes.map(entry=>entry.name).join(', ')}</p>
+      <p className="exam-detail-meta" data-exam-meta>
+        <span>{formatDate(view.date,digits,locale==='en'?'en':'bn')}</span>
+        <span>{t(EXAM_TYPE_LABEL_KEYS[view.type as ExamType]||'typeLabels.other')}</span>
+        <span data-exam-status={view.status}>{t(EXAM_STATUS_LABEL_KEYS[view.status as ExamStatus]||'status.draft')}</span>
+        <span>{view.classes.map(entry=>entry.name).join(', ')}</span>
+      </p>
       {view.scaleName&&<p className="admin-help" data-exam-scale-name>{t('detail.scaleUsed',{scale:view.scaleName==='default'?t('form.scaleDefault'):view.scaleName})}</p>}
     </div></div>
     {view.tooMany&&<p role="alert" className="admin-feedback error">{t('detail.tooManyRecords')}</p>}
-    <section className="admin-panel">
+    <div className="exam-detail-setup">
+    <section className="admin-panel exam-detail-subjects">
       <div className="admin-panel-head"><h2>{t('detail.subjectsHeading')}</h2></div>
       <div className="admin-panel-body">
         <table className="admin-table" data-exam-subjects><thead><tr>
@@ -80,7 +86,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
         <p className="admin-help" data-exam-bands>{t('detail.bandsHeading')}: {view.bands.map(band=>`${formatNumber(band.min,digits)}% ${band.label} (${formatNumber(band.point,digits)})`).join(' · ')}</p>
       </div>
     </section>
-    {scope.manage&&<section className="admin-panel">
+    {scope.manage&&<section className="admin-panel exam-detail-edit">
       <div className="admin-panel-head"><h2>{published?t('detail.editLockedHeading'):t('detail.editHeading')}</h2></div>
       <div className="admin-panel-body">
         {published
@@ -96,9 +102,10 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
             </details>}
       </div>
     </section>}
-    <section className="admin-panel">
+    </div>
+    <section className="admin-panel exam-detail-marks">
       <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
-      <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.marksHelp')}</p>
+      <p className="admin-help exam-detail-section-help">{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
         {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={availableClasses} examShift={view.examShift} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan,classGroup:String(row.classGroup||''),examShift:row.examShift||''}))} currentMonth={currentMonth}/>}
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
@@ -108,26 +115,26 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
     {canSeeFees&&<ExamFeePanel rows={feeRows} digits={digits} currentMonth={currentMonth} canCollect={!!canCollect} canSms={!!canManageSms} classes={availableClasses}/>}
     {/* Keep the publish component mounted across the draft→published transition: its action outcome
         remains visible, including queued or failed SMS, rather than disappearing on a section swap. */}
-    {scope.publish&&<section className="admin-panel" data-exam-publish-step>
+    {scope.publish&&<section className="admin-panel exam-detail-publish" data-exam-publish-step>
       <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
-      {!published&&<p className="admin-help" style={{padding:'0 1rem'}}>{t('results.publishStepHelp')}</p>}
+      {!published&&<p className="admin-help exam-detail-section-help">{t('results.publishStepHelp')}</p>}
       <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
     </section>}
     {/* Only published results have a separate send-again action. The initial SMS decision is made
         in the publish prompt above, not in a disabled form for an unfinished draft. */}
     {scope.publish&&published&&<section className="admin-panel" data-exam-results-sms>
       <div className="admin-panel-head"><h2>{t('results.heading')}</h2></div>
-      <p className="admin-help" style={{padding:'0 1rem'}}>{t('results.panelHelp')}</p>
+      <p className="admin-help exam-detail-section-help">{t('results.panelHelp')}</p>
       <div className="admin-panel-body">
         {view.results.some(row=>row.grade==='ABSENT'&&Object.values(row.marks).some(mark=>!mark.absent&&mark.obtained!==null))&&<p role="alert" className="admin-feedback error" data-old-partial-absence>{t('individual.oldPartial')}</p>}
         <SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/>
         {canSms&&resultTemplate&&<IndividualResultSend exam={view.id} students={view.results.filter(row=>row.grade!=='ABSENT'&&!!row.position).map(row=>({id:row.studentId,name:row.name}))} body={resultTemplate.body} selectedStudent={view.results.some(row=>row.studentId===requestedStudent)?requestedStudent:undefined}/>}</div>
     </section>}
-    <section className="admin-panel">
+    <section className="admin-panel exam-detail-results">
       <div className="admin-panel-head"><h2>{t('detail.savedResultsHeading')}</h2><span>{formatNumber(view.results.length,digits)}</span></div>
-      <p className="admin-help" style={{padding:'0 1rem'}}>{t('detail.rankHelp')}</p>
+      <p className="admin-help exam-detail-section-help">{t('detail.rankHelp')}</p>
       <div className="admin-panel-body"><ExamSummaryPanel summary={view.summary} digits={digits}/></div>
       <ExamResultsTable results={view.results} subjects={view.subjects} digits={digits} showClass={view.classes.length>1}/>
     </section>
-  </>;
+  </main>;
 }
