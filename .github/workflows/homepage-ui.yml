@@ -44,9 +44,7 @@ jobs:
         env:
           PREVIEW_WITHOUT_SERVICES: "1"
         run: |
-          # Preview mode runs in dev: production startup requires real DB/auth secrets.
-          # The production build above is checked independently; no external services are contacted here.
-          npm run dev -- -p 3000 > /tmp/homepage-server.log 2>&1 &
+          npm run start -- -p 3000 > /tmp/homepage-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do
