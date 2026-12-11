@@ -26,6 +26,9 @@ import {preflight} from './helpers/env-preflight';
 import {CenterClassGroup} from '../src/models/CenterRecords';
 import {MasterRoutine} from '../src/models/Routine';
 import {User} from '../src/models/User';
+import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
+import {keyOf} from '../src/lib/exam-routine/rules';
+import {examShiftForRoutine,linkedExamsForMonth} from '../src/lib/routine/linked-exams';
 import {saveDailySheet,saveMasterPeriod,setMasterDayType} from '../src/lib/routine/engine';
 import {duplicateMasterDay} from '../src/lib/routine/bulk';
 import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,teacherSchedule} from '../src/lib/routine/read';
@@ -110,6 +113,47 @@ async function run(){
     const examNotice=(await printNotice(SATURDAY_DATE,'bn'))!.classes.find(entry=>entry.classId===classId)!;
     assert.equal(examNotice.dayType,'exam');
 
+    /* The monthly publisher uses canonical keys, while the weekly board stores the class's Bangla
+       shift label. Only the exact dated class/shift match is brought into a weekly exam day. */
+    const labels=[SHIFT,'দুপুর','সন্ধ্যা'];
+    assert.equal(examShiftForRoutine(group,SHIFT,labels),'morning');
+    assert.equal(examShiftForRoutine({shift:'প্রভাতী',shifts:[]},'প্রভাতী',labels),'প্রভাতী',
+      'a legacy free-form shift must not be guessed into a canonical shift');
+    const publish=async(date:string,shift='morning',subject='Science')=>CenterExamRoutine.create({
+      requestId:crypto.randomUUID(),classGroup:group._id,shift,month:date.slice(0,7),date,subject,
+      subjectKey:keyOf(subject),syllabus:'Chapter 4',fullMarks:80,passMarks:30,
+      exam:new mongoose.Types.ObjectId(),createdBy:actor,updatedBy:actor,
+    });
+    const first=await publish(SATURDAY_DATE);
+    const second=await publish(SATURDAY_DATE,'morning','Mathematics');
+    await publish('2027-01-09','morning','Next Saturday');
+    await publish(SATURDAY_DATE,'evening','Other shift');
+    await publish('2027-01-03','morning','Sunday exam');
+    const otherGroup=await CenterClassGroup.create({name:{bn:'নবম',en:'Nine'},academicYear:2026,
+      shift:SHIFT,shifts:['morning'],active:true,monthlyFee:1000});
+    await CenterExamRoutine.create({requestId:crypto.randomUUID(),classGroup:otherGroup._id,shift:'morning',
+      month:'2027-01',date:SATURDAY_DATE,subject:'Other class',subjectKey:'other class',
+      syllabus:'Not ours',fullMarks:60,passMarks:20,exam:new mongoose.Types.ObjectId(),createdBy:actor,updatedBy:actor});
+    assert.deepEqual((await linkedExamsForMonth(classId,'morning','2027-01')).map(row=>row.subject),
+      ['Mathematics','Science','Sunday exam','Next Saturday'].sort((a,b)=>{
+        const dates:{[key:string]:string}={Mathematics:SATURDAY_DATE,Science:SATURDAY_DATE,
+          'Sunday exam':'2027-01-03','Next Saturday':'2027-01-09'};
+        return dates[a].localeCompare(dates[b])||a.localeCompare(b);
+      }),'the monthly board keeps the dates rather than treating every Saturday as one exam');
+    const linked=(await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!;
+    assert.deepEqual(linked.linkedExams.map(row=>row.subject),['Mathematics','Science']);
+    assert.deepEqual((await printNotice(SATURDAY_DATE,'en'))!.classes.find(row=>row.classId===classId)!.linkedExams.map(row=>row.subject),
+      ['Mathematics','Science'],'the printable notice shares the live, class-scoped date');
+    assert.deepEqual((await dailySheet(classId,SHIFT,'2027-01-09','bn'))!.linkedExams.map(row=>row.subject),['Next Saturday']);
+    assert.deepEqual((await dailySheet(classId,SHIFT,'2027-01-03','bn'))!.linkedExams,[],
+      'a dated monthly entry alone does not convert an ordinary teaching day into an exam day');
+    assert.deepEqual((await dailySheet(classId,'evening',SATURDAY_DATE,'bn'))!.linkedExams,[],
+      'another shift cannot borrow the weekly designation of this shift');
+    await first.updateOne({$set:{syllabus:'Revised chapter',fullMarks:90}});
+    assert.equal((await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!.linkedExams.find(row=>row.subject==='Science')!.syllabus,'Revised chapter',
+      'monthly edits appear immediately without a duplicate daily record');
+    assert.equal((await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!.stored,false);
+
     /* ── the words that leave the building ──────────────────────────────────────────────────────── */
     const say=(key:string,params?:Record<string,string|number>)=>params?.reason?`${key}:${params.reason}`:key;
     const base={date:SATURDAY_DATE,className:'C',shift:SHIFT,periods:[],language:'en' as const,digits:'en' as const};
@@ -118,6 +162,9 @@ async function run(){
       &&!classDispatchText({...base,holiday:'Weekly day off'},say).includes('dispatch.noPeriods'),
       'a day off says so instead of "no periods"');
     assert.ok(classDispatchText(base,say).includes('dispatch.noPeriods'),'an ordinary empty day is unchanged');
+    assert.ok(classDispatchText({...base,exam:true,linkedExams:linked.linkedExams},(key,params)=>
+      `${key}:${params?.subject||''}:${params?.syllabus||''}`).includes('linked.dispatchLine:Science:Revised chapter'),
+      'the group announcement includes the published syllabus');
 
     /* ── the exam's own choices, written on the date ───────────────────────────────────────────── */
     assert.equal((await saveDailySheet({classId,shift:SHIFT,date:SATURDAY_DATE,status:'normal',holidayReason:'',
@@ -131,6 +178,18 @@ async function run(){
     const examBothSheet=(await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!;
     assert.deepEqual([examBothSheet.examMode,examBothSheet.periods.length],['both',1],
       'the same date can run the exam and its classes together');
+    assert.equal(examBothSheet.linkedExams.length,2,'manual exam/period choices do not overwrite published entries');
+    assert.equal((await saveDailySheet({classId,shift:SHIFT,date:SATURDAY_DATE,status:'holiday',holidayReason:'Closed',
+      notes:'',examSubjectBn:'',examSubjectEn:'',examMode:'both',periods:[],actor})).status,'ok');
+    assert.deepEqual((await dailySheet(classId,SHIFT,SATURDAY_DATE,'bn'))!.linkedExams,[],
+      'a cancelled day does not announce an exam');
+    assert.deepEqual((await printNotice(SATURDAY_DATE,'bn'))!.classes.find(row=>row.classId===classId)!.linkedExams,[],
+      'the notice respects the holiday too');
+    assert.equal((await linkedExamsForMonth(classId,'morning','2027-01')).length,4,
+      'closing a day never deletes its monthly published schedule');
+    await second.deleteOne();
+    assert.equal((await dailySheet(classId,SHIFT,'2027-01-09','bn'))!.linkedExams.length,1,
+      'removing one published date does not remove another');
 
     /* ── re-saving the same type writes nothing, and a day from before the field reads as taught ── */
     const before=await history(SATURDAY);

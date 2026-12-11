@@ -27,7 +27,8 @@ import {
   setMasterDayTypeAction,
   type RoutineActionState,
 } from "@/actions/routine";
-import { formatNumber, type Digits } from "@/lib/admin/format";
+import { formatDate,formatMonth,formatNumber, type Digits } from "@/lib/admin/format";
+import type {LinkedExam} from "@/lib/routine/linked-exams";
 import {Link} from "@/i18n/navigation";
 import { dayTotals, type RoutineClash } from "@/lib/routine/conflicts";
 import type {
@@ -40,6 +41,7 @@ import {
   endAfter,
   nextPeriodSeed,
   rangeWord,
+  weekdayOf,
   type ChainSeed,
 } from "@/lib/routine/time";
 import {
@@ -91,6 +93,10 @@ export interface RoutineMasterProps {
   /** Dhaka's today and the last date the replacement range offers — decided on the server, not here. */
   today: string;
   until: string;
+  examMonth:string;
+  examShift:string;
+  language:'bn'|'en';
+  linkedExams:LinkedExam[];
   days: MasterDayView[];
   /** The seven weekday names, in the screen's own language, starting on Sunday. */
   weekdays: string[];
@@ -805,6 +811,8 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
 
         <div className="rm-week" data-routine-week>
           {props.days.map((day) => {
+            const dayExams=day.dayType==='exam'&&(day.shift||props.shift)===props.shift
+              ?props.linkedExams.filter(entry=>weekdayOf(entry.date)===day.weekday):[];
             const totals = dayTotals(
               day.periods.map((period) => ({
                 weekday: day.weekday,
@@ -917,6 +925,16 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                       {t(`day.type.${day.dayType}Help`)}
                     </p>
                   )}
+                  {day.dayType==='exam'&&<div className="rm-linked-exams" data-master-linked-exams={day.weekday}>
+                    <strong>{t('linked.title')} · {formatMonth(props.examMonth,props.digits,props.language)}</strong>
+                    {dayExams.length?<ul>{dayExams.map(entry=><li key={entry.id} data-master-linked-exam={entry.date}>
+                      <Link href={`/admin/routine/daily?classId=${props.classId}&shift=${encodeURIComponent(props.shift)}&date=${entry.date}`}>
+                        {formatDate(entry.date,props.digits,props.language)} · {entry.subject}
+                      </Link>
+                      <span>{entry.syllabus} · {t('linked.marks',{full:formatNumber(entry.fullMarks,props.digits),pass:formatNumber(entry.passMarks,props.digits)})}</span>
+                    </li>)}</ul>:<p>{t('linked.noneWeekday')}</p>}
+                    <Link href={`/admin/students/exam-routine?class=${props.classId}&shift=${encodeURIComponent(props.examShift)}&month=${props.examMonth}`}>{t('linked.openMonth')}</Link>
+                  </div>}
                 </header>
 
                 {day.periods.length === 0 ? (

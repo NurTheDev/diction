@@ -1143,3 +1143,6 @@
   background-color: #00a651;
 }
 
+
+.notice-linked-exams { font-size: 14px; padding-left: 20px; margin: 4px 0 10px; overflow-wrap: anywhere; }
+.notice-linked-exams li + li { margin-top: 5px; }

@@ -1260,3 +1260,19 @@
   }
 }
 
+
+/* Published exam dates belong to a month; a weekday card only lists matching dates. */
+.rm-linked-exams {
+  border: 1px solid var(--rm-border, #dce2e9);
+  border-radius: 10px;
+  background: var(--rm-surface, #fff);
+  padding: 10px 12px;
+  min-width: 0;
+  font-size: .84rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rm-linked-exams ul { margin: 8px 0; padding-left: 20px; }
+.rm-linked-exams li + li { margin-top: 6px; }
+.rm-linked-exams li span { display: block; }
+.rm-linked-exams p { margin: 8px 0; }

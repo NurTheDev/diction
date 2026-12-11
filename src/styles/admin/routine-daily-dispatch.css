@@ -3122,3 +3122,16 @@ form[data-daily-form-filters] [data-daily-show] {
   }
 }
 
+
+/* Read-only live monthly exam notice above the editable day controls. */
+.routine-linked-exams {
+  border: 1px solid #bfd2e4;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0 20px;
+  background: color-mix(in srgb, #d9eafb 28%, white);
+  overflow-wrap: anywhere;
+}
+.routine-linked-exams ul { margin: 10px 0; padding-left: 20px; }
+.routine-linked-exams li + li { margin-top: 8px; }
+.routine-linked-exams .admin-help { margin: 10px 0; }

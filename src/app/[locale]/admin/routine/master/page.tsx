@@ -9,6 +9,8 @@ import {assignments,centreWeek,jointOptionsForWeek,knownRooms,knownShifts,master
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {shiftDate} from '@/lib/routine/time';
 import {dhakaDay} from '@/lib/admin/today';
+import {validMonth} from '@/lib/exam-routine/rules';
+import {examShiftForRoutine,linkedExamsForMonth} from '@/lib/routine/linked-exams';
 import {dayTotals,scanSlots,type RoutineSlot} from '@/lib/routine/conflicts';
 import {RoutineMasterBoard} from '@/components/admin/routine-master';
 import {RoutineAssignments} from '@/components/admin/routine-assignments';
@@ -36,7 +38,7 @@ export const dynamic='force-dynamic';
  *     admin panel uses.
  */
 export default async function RoutineMasterPage({params,searchParams}:{
-  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string}>;}){
+  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string;examMonth?:string}>;}){
   const admin=await requireFeaturePage('schedule');
   const {locale}=await params,query=await searchParams;
   const language:Language=locale==='en'?'en':'bn';
@@ -65,13 +67,15 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const shifts=await shiftsForClass(chosen,shiftLabels);
   const askedShift=String(query.shift||'');
   const shift=shifts.includes(askedShift)?askedShift:(shifts[0]||chosen.shift||'');
-  const [days,slots,teachers,rooms,assignmentRows,everyShift]=await Promise.all([
+  const today=dhakaDay();
+  const examMonth=query.examMonth&&validMonth(query.examMonth)?query.examMonth:today.slice(0,7);
+  const [days,slots,teachers,rooms,assignmentRows,everyShift,linkedExams]=await Promise.all([
     masterWeek(chosen.id,shift,language),centreWeek(),teacherOptions(),knownRooms(),
     assignments(language,chosen.id),knownShifts(),
+    linkedExamsForMonth(chosen.id,examShiftForRoutine(chosen,shift,shiftLabels),examMonth),
   ]);
   /* The replacement tool's own range, decided here rather than in the browser: Dhaka's today, and a
      fortnight on, which is as long as a sick leave usually is and as far as it is worth offering. */
-  const today=dhakaDay();
   const until=shiftDate(today,13);
   const joints=jointOptionsForWeek(slots);
   /* Only the clashes this class is a party to: a page about one class does not lecture about two others. */
@@ -127,6 +131,9 @@ export default async function RoutineMasterPage({params,searchParams}:{
               {(shifts.length?shifts:[shift]).filter(Boolean).map(value=><option key={value} value={value}>{value}</option>)}
               {!shifts.length&&<option value="">{t('master.noShift')}</option>}
             </select></label>
+          <label><span>{t('linked.month')}</span>
+            <input className="admin-input" type="month" name="examMonth" defaultValue={examMonth} data-master-exam-month/>
+          </label>
           <button type="submit" className="button button-navy" data-master-show>{t('master.show')}</button>
         </form>
       </div>
@@ -139,7 +146,8 @@ export default async function RoutineMasterPage({params,searchParams}:{
         <p className="admin-help" data-master-week-help>{t('master.weekHelp')}</p>
         <RoutineMasterBoard classId={chosen.id} className={chosen.name} shift={shift} days={days}
           classes={classes.map(group=>({id:group.id,name:group.name}))} shifts={everyShift}
-          today={today} until={until}
+          today={today} until={until} examMonth={examMonth} linkedExams={linkedExams} language={language}
+          examShift={examShiftForRoutine(chosen,shift,shiftLabels)}
           weekdays={dayHeaders(language)} teachers={teachers} rooms={rooms} joints={joints} clashes={clashes}
           digits={digits} canEdit={canWrite} canDelete={canWrite}/>
       </div>

@@ -6310,6 +6310,16 @@
         "unknown": "A change was written"
       }
     },
+    "linked": {
+      "month": "Exam month",
+      "title": "Published monthly exam routine",
+      "noneWeekday": "No published exam on this weekday in the selected month.",
+      "noneDate": "No published exam for this class and shift on this date.",
+      "marks": "Full {full} · Pass {pass}",
+      "openMonth": "Open monthly exam routine",
+      "liveHelp": "This comes from the published monthly schedule and updates automatically. Your daily subject and exam-only choices remain separate; change the published exam in the monthly routine.",
+      "dispatchLine": "Published exam: {subject} · Syllabus: {syllabus} · Full {full} · Pass {pass}"
+    },
     "dispatch": {
       "title": "Send the day out",
       "help": "One message for the class group, and each teacher their own schedule. Copy it into WhatsApp, or share it straight from here.",

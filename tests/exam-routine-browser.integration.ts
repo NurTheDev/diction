@@ -11,6 +11,7 @@ import {User} from '../src/models/User';
 import {CenterStudent,CenterClassGroup,CenterExam,CenterSettings} from '../src/models/CenterRecords';
 import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
 import {dhakaCalendar} from '../src/lib/center/month-status';
+import {weekdayOf} from '../src/lib/routine/time';
 const origin='http://127.0.0.1:3188';
 const now=dhakaCalendar(new Date());
 const month=`${now.year}-${String(now.month).padStart(2,'0')}`;
@@ -142,6 +143,23 @@ async function run(){
   await adminPage.locator('.exam-routine-shift-form select[name=shift]').selectOption('evening');
   await adminPage.getByRole('button',{name:'Save shift'}).click();
   await adminPage.getByRole('status').getByText('Exam shift saved').waitFor({timeout:30000});
+  // The weekly choice connects to the existing dated notice, without publishing a second entry.
+  const examDate=`${month}-10`,examWeekday=weekdayOf(examDate);
+  await goto(adminPage,`/en/admin/routine/master?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&examMonth=${month}`);
+  const weekly=adminPage.locator(`[data-routine-day="${examWeekday}"]`);
+  await weekly.locator('[data-day-type="exam"]').click();
+  await weekly.locator('[data-master-linked-exam]').waitFor({timeout:30000});
+  assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Algebra'));
+  assert.ok((await weekly.locator('[data-master-linked-exam]').innerText()).includes('Chapter 4'));
+  await goto(adminPage,`/en/admin/routine/daily?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&date=${examDate}`);
+  assert.ok((await adminPage.locator('[data-daily-linked-exams]').innerText()).includes('Chapter 4'));
+  assert.ok((await adminPage.locator('[data-dispatch-class-text]').innerText()).includes('Chapter 4'));
+  assert.ok((await adminPage.locator('[data-notice-linked-exams]').textContent())?.includes('Chapter 4'));
+  const linkedHref=await adminPage.locator('[data-linked-month-link]').getAttribute('href');
+  assert.equal(new URL(linkedHref!,origin).searchParams.get('shift'),'morning');
+  assert.equal(new URL(linkedHref!,origin).searchParams.get('class'),String(group._id));
+  assert.equal(await CenterExamRoutine.countDocuments({classGroup:group._id,shift:'morning',month}),1,
+    'linking the weekly board never duplicates the monthly published entry');
   await goto(noShift,'/en/dashboard/exam-routine');
   assert.equal(await noShift.locator('.exam-routine-syllabus').innerText(),'Evening only: shapes',
     'assigning the shift reveals only that shift’s notice');
@@ -160,6 +178,9 @@ async function run(){
   await teacherPage.getByRole('button',{name:'Save changes'}).click();
   await teacherPage.getByRole('status').getByText('Routine updated').waitFor({timeout:30000});
   assert.equal((await CenterExamRoutine.findById(rows[0]._id).lean<{revision:number}|null>())?.revision,2);
+  await goto(adminPage,`/en/admin/routine/daily?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&date=${examDate}`);
+  assert.ok((await adminPage.locator('[data-daily-linked-exams]').innerText()).includes('Chapter 5 only'),
+    'editing the monthly source updates the weekly daily display without a second save');
   await goto(childPage,'/bn/dashboard/exam-routine');
   assert.equal(await childPage.locator('.exam-routine-syllabus').innerText(),'Chapter 5 only','syllabus is unchanged in either language');
   assert.equal((await CenterExam.findById(rows[0].exam).lean<{status:string;examShift:string;subjects:{passMarks:number}[]}|null>())?.status,'draft');

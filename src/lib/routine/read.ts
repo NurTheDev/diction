@@ -25,6 +25,8 @@ import {dhakaDay} from '@/lib/admin/today';
 import {hasPassed,shiftDate,weekdayOf,type Language} from './time';
 import {roomKey,type RoutineSlot} from './conflicts';
 import {routineShiftWords} from '@/lib/classes/class-shared';
+import {classShiftWords} from '@/lib/classes/shift-words';
+import {examShiftForRoutine,linkedExamsForDate,linkedExamsForNotice,type LinkedExam} from './linked-exams';
 
 export interface RoutineClass{id:string;nameBn:string;nameEn:string;name:string;shift:string;shifts:string[];active:boolean}
 export interface RoutineTeacher{id:string;name:string}
@@ -79,6 +81,8 @@ export interface DailySheetView{
   examSubjectBn:string;
   examSubjectEn:string;
   examMode:ExamMode;
+  /** Live monthly notices for this exact date and class shift, never copied into the daily document. */
+  linkedExams:LinkedExam[];
   notes:string;
   periods:DailyPeriodView[];
   masterPeriods:PeriodView[];
@@ -126,6 +130,7 @@ export interface NoticeClass{
   examSubjectBn:string;
   examSubjectEn:string;
   examMode:ExamMode;
+  linkedExams:LinkedExam[];
   notes:string;
   periods:PeriodView[];
   /** True when this date has its own sheet; false when the class simply runs the week. */
@@ -401,6 +406,8 @@ export async function dailySheet(classId:string,shift:string,date:string,languag
       masterPeriod:period.masterPeriod?String(period.masterPeriod):''};
   }):weekOff?[]:masterPeriods.map(view=>({...view,source:'master' as const,masterPeriod:view.id}))).sort(byDay);
   const status:DayStatus=doc?.status||(weekOff?'holiday':'normal');
+  const linkedExams=dayType==='exam'&&status!=='holiday'
+    ?await linkedExamsForDate(classId,examShiftForRoutine(group,shift,await classShiftWords()),date):[];
   const sentAt=doc?.sentAt instanceof Date?doc.sentAt:null;
   const examDay=dayType==='exam';
   const examSubjectBn=examDay?doc?.examSubjectBn||'':'';
@@ -410,7 +417,7 @@ export async function dailySheet(classId:string,shift:string,date:string,languag
     date,weekday,classId,className:group.name,shift,
     stored:!!doc,docId:doc?String(doc._id):null,
     status,holidayReason:doc?.holidayReason||'',dayType,
-    examSubjectBn,examSubjectEn,examMode,notes:doc?.notes||'',
+    examSubjectBn,examSubjectEn,examMode,linkedExams,notes:doc?.notes||'',
     periods,masterPeriods,
     sent:!!sentAt,sentAt:sentAt?sentAt.toISOString():null,
     sentByName:doc?.sentBy?teacherNames.get(String(doc.sentBy))||'':'',
@@ -545,7 +552,7 @@ export async function printNotice(date:string,language:Language):Promise<DayNoti
     const dayType=plannedDayType(dayTypeOf(doc.dayType),date);
     notices.set(key,{classId,className:nameOf.get(classId)||'',shift:doc.shift,
       status:dayType==='off'?'holiday':'normal',holidayReason:'',dayType,
-      examSubjectBn:'',examSubjectEn:'',examMode:'both',notes:'',stored:false,
+      examSubjectBn:'',examSubjectEn:'',examMode:'both',linkedExams:[],notes:'',stored:false,
       periods:dayType==='off'?[]:doc.periods.filter(live).map(period=>viewOf(period,teacherNames)).sort(byDay)});
   }
   for(const sheet of sheets){
@@ -556,8 +563,18 @@ export async function printNotice(date:string,language:Language):Promise<DayNoti
       status:sheet.status||'normal',holidayReason:sheet.holidayReason||'',
       dayType,examSubjectBn:exam?sheet.examSubjectBn||'':'',
       examSubjectEn:exam?sheet.examSubjectEn||'':'',examMode:exam?examModeOf(sheet.examMode):'both',
-      notes:sheet.notes||'',stored:true,
+      linkedExams:[],notes:sheet.notes||'',stored:true,
       periods:sheet.periods.filter(live).map(period=>viewOf(period,teacherNames)).sort(byDay)});
+  }
+  if([...notices.values()].some(entry=>entry.dayType==='exam'&&entry.status!=='holiday')){
+    const [published,labels]=await Promise.all([linkedExamsForNotice(date),classShiftWords()]);
+    const groupOf=new Map(groups.map(group=>[group.id,group]));
+    for(const entry of notices.values()){
+      if(entry.dayType!=='exam'||entry.status==='holiday')continue;
+      const group=groupOf.get(entry.classId);
+      const examShift=group?examShiftForRoutine(group,entry.shift,labels):entry.shift;
+      entry.linkedExams=published.get([entry.classId,examShift].join('~'))||[];
+    }
   }
   const order=new Map(groups.map((group,index)=>[group.id,index]));
   const classes=[...notices.values()].sort((a,b)=>
