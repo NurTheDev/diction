@@ -128,14 +128,14 @@ for (const hook of [
   assert.ok(bar.includes(hook), `command bar includes ${hook}`);
 }
 
-// ── 5. Morning toolbar is the exact four owner-named verbs ────────────────────────────────────
+// ── 5. Single morning toolbar retains the four owner-named verbs plus creation links ────────────────────────────────────
 const dops = read("src/components/admin/daily-operations.tsx");
 const verbsBlock = dops.slice(dops.indexOf("const verbs = ["), dops.indexOf("].filter((verb) => permitted"));
 const verbKeys = [...verbsBlock.matchAll(/key:\s*"([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(
   verbKeys,
-  ["centerDailyCash", "leads", "batches", "sms"],
-  "quick actions are Collect fee, New visitor, Routine, Send SMS in that order (2×2 on phones)",
+  ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
+  "single quick-action bar includes creation and the four original verbs",
 );
 
 // ── 6. Forms keep every field visible and offer one-tap next steps ────────────────────────────
@@ -155,8 +155,19 @@ const home = read("src/app/[locale]/admin/page.tsx");
 const staffBranch = home.slice(home.indexOf("if (scope.followUps && !scope.intake)"), home.indexOf("const admin = await requireAdmin();"));
 assert.ok(!/AdminCommandBar|OverviewExams|DailyOperations/.test(staffBranch), "a front-desk staff session still sees only the visitor queue");
 
+// The standalone dashboard cards must share the original panel tokens, not copy or omit them.
+const dashboardCss = read("src/styles/admin/overview.css");
+const panelTokens = dashboardCss.match(/\.ov,\s*\.ov-heading,\s*\.db-page\s*\{([^}]+)\}/)?.[1] || "";
+for (const token of ["--ov-ink", "--ov-muted", "--ov-line", "--ov-surface", "--ov-brand", "--ov-radius", "--ov-shadow"])
+  assert.ok(panelTokens.includes(token + ":"), `dashboard shares ${token} with the old cards`);
+assert.ok(/\.db-focus \.ov-panel-head,\s*\.mec \.ov-panel-head\s*\{\s*margin:\s*0/.test(dashboardCss), "new cards reuse the prior panel header without double padding");
+assert.ok(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/.test(dashboardCss), "actions have readable desktop widths");
+assert.ok(/\.db-exams > \.oxp,\s*\.db-exams > \.mec\s*\{\s*align-self:\s*start;\s*height:\s*auto/.test(dashboardCss), "exam and monthly cards never stretch each other");
+for (const catalog of [bn, en])
+  assert.ok(catalog.adminRedesign.workspace.viewAll && !catalog.adminRedesign.workspace.viewAll.includes("adminRedesign"), "exam link has a translated View all label");
+
 console.log(
   "Admin workspace UX: ⅓ pass defaults (10 full-mark cases), active scale & localized title suggestions, " +
     "role-gated ReDoS-safe quick search, non-throwing exam pulse, stale-safe command bar states, " +
-    "exact 4-verb morning toolbar, and one-tap post-save next steps verified.",
+    "single 6-action morning toolbar, and one-tap post-save next steps verified.",
 );

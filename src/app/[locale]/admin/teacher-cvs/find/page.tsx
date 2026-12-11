@@ -3,7 +3,7 @@ import {
   CvDetailDrawer,
   CvNeedForm,
   CvNeedRow,
-  CvRowControls,
+  CvRowSms,
   CvSmsBar,
   CvSmsCheck,
   CvSmsPicker,
@@ -153,37 +153,40 @@ export default async function FindTeacher({
         </Link>
       </header>
 
-      {/* ───────────── Saved needs ───────────── */}
-      <div className="cvf-need-form">
-        <CvNeedForm digits={digits} />
-      </div>
-
-      <section className="cvf-saved" aria-label={t("needs.title")}>
-        <div className="cvf-saved-head">
-          <ClipboardList size={18} aria-hidden="true" />
-          <h2 className="cvf-sr">{t("needs.title")}</h2>
-          <span className="cvf-pill" data-cv-needs-count="">
-            {formatNumber(needs.length, digits)}
-          </span>
+      {/* Create a need and revisit saved ones in one workspace, rather than two disconnected rows. */}
+      <div className="cvf-workbench" data-cvf-workbench="">
+        <div className="cvf-need-form">
+          <CvNeedForm digits={digits} />
         </div>
 
-        {needs.length ? (
-          <ul className="cv-needs cvf-needs" data-cv-needs="">
-            {needs.map((entry) => (
-              <CvNeedRow
-                key={entry.id}
-                need={entry}
-                digits={digits}
-                matchesHref={`/admin/teacher-cvs/find?need=${entry.id}`}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="cvf-muted-box" data-cv-needs-empty="">
-            {t("needs.empty")}
-          </p>
-        )}
-      </section>
+        <section className="cvf-saved" aria-label={t("needs.savedTitle")}>
+          <div className="cvf-saved-head">
+            <ClipboardList size={18} aria-hidden="true" />
+            <h2>{t("needs.savedTitle")}</h2>
+            <span className="cvf-pill" data-cv-needs-count="">
+              {formatNumber(needs.length, digits)}
+            </span>
+          </div>
+
+          {needs.length ? (
+            <ul className="cv-needs cvf-needs" data-cv-needs="">
+              {needs.map((entry) => (
+                <CvNeedRow
+                  key={entry.id}
+                  need={entry}
+                  active={entry.id === needId}
+                  digits={digits}
+                  matchesHref={`/admin/teacher-cvs/find?need=${entry.id}#teacher-results`}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="cvf-muted-box" data-cv-needs-empty="">
+              {t("needs.empty")}
+            </p>
+          )}
+        </section>
+      </div>
 
       {/* ───────────── Filters ───────────── */}
       <details className="cvf-filters" open={active > 0 || undefined}>
@@ -333,12 +336,12 @@ export default async function FindTeacher({
       )}
 
       {/* ───────────── Results ───────────── */}
-      <CvSmsPicker rows={smsRows} kit={sms} digits={digits} language={language}>
-        <section className="cvf-card cvf-results">
+      <CvSmsPicker rows={smsRows} kit={sms} language={language}>
+        <section id="teacher-results" className="cvf-card cvf-results">
           <div className="cvf-card-head cvf-results-head">
             <h2 className="cvf-card-title">
               <Users size={18} aria-hidden="true" />
-              {need ? t("needs.showMatches") : t("findTitle")}
+              {need ? t("needs.matchTitle") : t("findResults")}
             </h2>
             <span className="cvf-pill" data-cv-find-total="">
               {t("total", { count: formatNumber(total, digits) })}
@@ -474,6 +477,7 @@ export default async function FindTeacher({
                                   <MessageCircle size={14} aria-hidden="true" />
                                   {t("whatsapp")}
                                 </a>
+                                {phoneIndex === 0 && <CvRowSms id={row.id} kit={sms} language={language} />}
                               </div>
                             ))
                           ) : (
@@ -516,11 +520,6 @@ export default async function FindTeacher({
                             language={language}
                             digits={digits}
                             kit={sms}
-                          />
-                          <CvRowControls
-                            row={row}
-                            kit={sms}
-                            language={language}
                           />
                         </div>
                       </td>

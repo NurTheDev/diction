@@ -215,6 +215,10 @@ async function run(){
     const reviewBanner=boss.page.locator('[data-cv-review=""]');
     assert.equal(await reviewBanner.count(),1,'the review banner is on screen because one CV has waited a year');
     assert.ok((await reviewBanner.innerText()).includes('১'),'and it counts in the operator’s own digits');
+    assert.ok((await boss.page.locator('[data-cv-overview="all"]').innerText()).includes('৩'),
+      'the header gives an immediate total across all application statuses');
+    assert.ok((await boss.page.locator('[data-cv-overview="review"]').innerText()).includes('১'),
+      'and surfaces the review count without making the user search the table');
     assert.equal(await TeacherCandidate.countDocuments({}),3,'the reminder deleted nothing: all three CVs are still stored');
     const rahimRow=boss.page.locator('tr[data-cv-row]',{hasText:RAHIM});
     assert.ok((await rahimRow.innerText()).includes(t.reviewBadge),'the row that needs a second look carries the badge');
@@ -229,6 +233,27 @@ async function run(){
     assert.equal(await boss.page.locator('.cv-bank h1').count(),1,'applications have one primary heading');
     assert.equal(await boss.page.locator('.cv-bank .list-panel h2[data-cv-total]').count(),1,
       'the results panel shows the count rather than repeating the page title');
+    const listSend=boss.page.locator('.cv-bank [data-cv-sms-bar] [data-cv-sms-host] [data-sms-open]');
+    const listSelectAll=boss.page.locator('.cv-bank [data-cv-sms-bar] input.cv-sms-check');
+    assert.equal(await boss.page.locator('.cv-bank [data-cv-sms-host]').count(),0,
+      'the list has no persistent bulk-contact control, including below the rows');
+    await listSelectAll.check();
+    await listSend.waitFor({state:'visible'});
+    assert.ok((await listSend.innerText()).includes('২'),
+      'select all offers contact for only the two candidates with phone numbers');
+    assert.equal(await boss.page.getByRole('button',{name:new RegExp(t.sms.contactSelected)}).count(),1,
+      'only the bulk action calls itself contact selected; individual SMS is named separately');
+    assert.equal(await rahimRow.locator('[data-cv-call]').count(),1,'each candidate has one call action');
+    assert.equal(await rahimRow.locator('[data-cv-whatsapp]').count(),1,'each candidate has one WhatsApp action');
+    assert.ok((await rahimRow.locator('td').nth(4).innerText()).includes(t.sms.contactOne),
+      'individual SMS sits beside that candidate’s number, not with the selection action');
+    await listSelectAll.uncheck();
+    await listSend.waitFor({state:'detached'});
+    assert.equal(await listSend.count(),0,'clearing the list selection hides bulk contact');
+    await rahimRow.locator('input.cv-sms-check').check();
+    await listSend.waitFor({state:'visible'});
+    assert.ok((await listSend.innerText()).includes('১'),'one selected row offers contact above the list');
+    await rahimRow.locator('input.cv-sms-check').uncheck();
     const wide=await noOverflow(boss.page,'the CV list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'teacher-cvs-list-bn-1440');
@@ -386,6 +411,24 @@ async function run(){
     // ---- 7. Find a teacher: a saved need, its matches, and one table either way.
     await boss.page.goto(`${origin}${FIND}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1',{hasText:t.findTitle}).first().waitFor({timeout:60000});
+    const needForm=boss.page.locator('[data-cv-need-form]');
+    const savedNeeds=boss.page.locator('.cvf-saved');
+    const formBounds=await needForm.boundingBox(), savedBounds=await savedNeeds.boundingBox();
+    assert.ok(formBounds&&savedBounds&&savedBounds.x>=formBounds.x+formBounds.width-2,
+      'at desktop widths saved needs share the same workspace row as the composer');
+    assert.ok(savedBounds.height<formBounds.height,
+      'one saved need stays content-height rather than stretching into an empty tall rail');
+    const classGroup=needForm.getByRole('group',{name:t.needs.chooseClasses});
+    assert.equal(await classGroup.locator('input[name="classLevels"]').count(),12,
+      'all twelve class choices remain in an accessible labelled group');
+    assert.equal(await classGroup.evaluate(el=>getComputedStyle(el).display),'grid',
+      'the class choices use a real grid, not a fieldset flex fallback');
+    const firstClass=await classGroup.locator('label').nth(0).boundingBox();
+    const secondClass=await classGroup.locator('label').nth(1).boundingBox();
+    const seventhClass=await classGroup.locator('label').nth(6).boundingBox();
+    assert.ok(firstClass&&secondClass&&seventhClass&&Math.abs(firstClass.width-secondClass.width)<4
+      && Math.abs(firstClass.y-secondClass.y)<3&&seventhClass.y>firstClass.y+firstClass.height-2,
+      'desktop classes form two even rows of six, never twelve full-width rows');
     const needRow=boss.page.locator('[data-cv-need]').first();
     await needRow.waitFor({state:'visible',timeout:60000});
     const needText=await needRow.innerText();
@@ -402,6 +445,8 @@ async function run(){
     await boss.page.goto(`${origin}${FIND}?need=${need.id}`,{waitUntil:'domcontentloaded',timeout:180000});
     await rows(boss.page).first().waitFor({timeout:60000});
     assert.equal(await rows(boss.page).count(),1,'the need opens the CVs that fit it, and only those');
+    assert.equal(await boss.page.locator('.cvf-saved [data-cv-need].is-active').count(),1,
+      'the saved need currently being viewed is visibly distinguished');
     assert.ok((await boss.page.locator('body').innerText()).includes(KARIM),'which is the chemistry teacher for classes 9-10 in the evening');
     assert.ok((await boss.page.locator('[data-cv-number]').first().innerText()).includes(P2),'with a readable number');
     assert.ok(await boss.page.locator(`a[data-cv-call][href="tel:+88${P2.slice(1)}"]`).count()>0,'and a call link on the row itself');
@@ -415,18 +460,30 @@ async function run(){
     assert.equal(await rows(boss.page).count(),1,'the same three values as a hand-set filter find the same one CV');
     assert.ok((await boss.page.locator('[data-cv-find-total]').innerText()).includes('১'),'and the total says so');
     await boss.page.setViewportSize({width:360,height:900});
+    const mobileForm=await boss.page.locator('[data-cv-need-form]').boundingBox();
+    const mobileNeeds=await boss.page.locator('.cvf-saved').boundingBox();
+    assert.ok(mobileForm&&mobileNeeds&&mobileNeeds.y>=mobileForm.y+mobileForm.height-2,
+      'at phone widths saved needs stack below the composer rather than squeezing beside it');
     await noOverflow(boss.page,'find a teacher at 360');
     await shot(boss.page,'teacher-cvs-find-bn-360');
     await boss.page.setViewportSize({width:1440,height:900});
 
     // The bulk send counts only what is on screen and ticked.
-    const sendTrigger=boss.page.locator('[data-cv-sms-host] [data-sms-open]');
-    assert.ok(await sendTrigger.count()>0,'a “contact selected” send is offered on this screen');
-    assert.ok((await sendTrigger.first().innerText()).includes('০'),'reading out that nobody is picked yet');
-    assert.ok(await sendTrigger.first().isDisabled(),'and it is off until somebody is');
+    const sendTrigger=boss.page.locator('[data-cv-sms-bar] [data-cv-sms-host] [data-sms-open]');
+    assert.equal(await sendTrigger.count(),0,'no bulk contact button sits below the list or appears before selection');
+    const selectAll=boss.page.locator('[data-cv-sms-bar] input.cv-sms-check');
+    await selectAll.check();
+    await sendTrigger.waitFor({state:'visible'});
+    assert.ok((await sendTrigger.innerText()).includes('১'),'select all reveals the toolbar action with the contactable count');
+    assert.equal(await boss.page.getByRole('button',{name:new RegExp(t.sms.contactSelected)}).count(),1,
+      'Find a Teacher also distinguishes bulk contact from the individual SMS action');
+    assert.equal(await rows(boss.page).first().locator('[data-cv-call]').count(),1,'Find a Teacher has one call link per row');
+    await selectAll.uncheck();
+    await sendTrigger.waitFor({state:'detached'});
+    assert.equal(await sendTrigger.count(),0,'clearing selection hides the toolbar action again');
     await boss.page.locator('tr[data-cv-row] input.cv-sms-check').first().check();
-    await until(async()=>!(await sendTrigger.first().isDisabled()),'the send to wake up');
-    assert.ok((await sendTrigger.first().innerText()).includes('১'),'now counting the one CV picked');
+    await sendTrigger.waitFor({state:'visible'});
+    assert.ok((await sendTrigger.innerText()).includes('১'),'an individual selection also reveals the action');
     await sendTrigger.first().click();
     const dialog=boss.page.locator('[data-sms-dialog]');
     await dialog.waitFor({state:'visible',timeout:60000});
