@@ -708,7 +708,7 @@
     "noUsers": "No portal accounts yet.",
     "enrolled": "Enrolled students",
     "noEnrolled": "No students are linked to this batch.",
-    "teacherNote": "You can enter attendance for your assigned batches and marks for unpublished exams only.",
+    "teacherNote": "Record attendance for your assigned batches here. Enter exam marks in your main Exams workspace.",
     "resultLocked": "Ask an admin to unpublish an exam before changing its marks.",
     "unavailable": "Could not load the dashboard. Please try again.",
     "site": "Website",
@@ -1380,8 +1380,6 @@
     "accountInactive": "account inactive",
     "classLabel": "Class",
     "classNone": "No class picked",
-    "portalExamsTab": "Portal exams & publication",
-    "portalExamsDesc": "Batch exams for the student and teacher portals: create an exam, publish or unpublish its marks.",
     "readOnlyHelp": "You can view running and archived batches. Ask an administrator to create, edit or archive a batch."
   },
   "materials": {
@@ -1519,9 +1517,9 @@
   },
   "history": {
     "section": "Academic history",
-    "title": "Results and attendance history",
-    "description": "Browse published exam results and recorded attendance.",
-    "note": "Only records for currently linked batches are shown. Unpublished results are hidden. Contact the institution to correct an entry.",
+    "title": "Attendance history",
+    "description": "Browse recorded attendance for your enrolled batches.",
+    "note": "Only attendance from currently linked batches is shown. Contact the institution to correct an entry.",
     "tabs": "History type",
     "results": "Exam results",
     "attendance": "Attendance",

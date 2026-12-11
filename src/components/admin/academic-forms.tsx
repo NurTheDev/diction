@@ -1,10 +1,8 @@
 "use client";
 import {
   createBatch,
-  createExam,
   createPortalAccount,
   enrollStudent,
-  publishExam,
 } from "@/actions/academic";
 import type { ActionState } from "@/actions/admin";
 import { Link } from "@/i18n/navigation";
@@ -445,98 +443,6 @@ export function EnrollmentForm({
         <Button pending={pending} />
         <Feedback state={state} />
       </div>
-    </form>
-  );
-}
-
-export function ExamForm({ batches }: { batches: Option[] }) {
-  const t = useTranslations("academic");
-  const [state, action, pending] = useActionState(createExam, initial);
-  return (
-    <form className="academic-form admin-edit" action={action}>
-      <div className="admin-slot-grid">
-        <label>
-          {t("titleBn")}
-          <input
-            className="admin-input"
-            name="titleBn"
-            required
-            minLength={2}
-            maxLength={120}
-          />
-        </label>
-        <label>
-          {t("titleEn")}
-          <input
-            className="admin-input"
-            name="titleEn"
-            required
-            minLength={2}
-            maxLength={120}
-          />
-        </label>
-        <label>
-          {t("batch")}
-          <select className="admin-select" name="batch" required>
-            <Options items={batches} />
-          </select>
-        </label>
-        <label>
-          {t("maxMarks")}
-          <input
-            className="admin-input"
-            name="maxMarks"
-            type="number"
-            min="1"
-            max="1000"
-            step="0.01"
-            defaultValue="100"
-            required
-          />
-        </label>
-      </div>
-      <div className="academic-form-foot">
-        <Button pending={pending} />
-        <Feedback state={state} />
-      </div>
-    </form>
-  );
-}
-
-export function PublicationForm({
-  id,
-  published,
-}: {
-  id: string;
-  published: boolean;
-}) {
-  const t = useTranslations("academic");
-  const [state, action, pending] = useActionState(publishExam, initial);
-  return (
-    <form
-      className="academic-inline-form"
-      action={action}
-      onSubmit={(e) => {
-        if (
-          !window.confirm(
-            published ? t("unpublishConfirm") : t("publishConfirm"),
-          )
-        )
-          e.preventDefault();
-      }}
-    >
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="published" value={String(!published)} />
-      <button
-        type="submit"
-        className="admin-mini-button"
-        data-state={published ? "unpublish" : "publish"}
-        aria-busy={pending}
-        disabled={pending}
-      >
-        {published ? t("unpublish") : t("publish")}
-      </button>
-      <Feedback state={state} />
     </form>
   );
 }

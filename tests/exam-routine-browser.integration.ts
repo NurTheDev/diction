@@ -10,6 +10,7 @@ import {preflight} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterStudent,CenterClassGroup,CenterExam,CenterSettings} from '../src/models/CenterRecords';
 import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
+import {Batch as LegacyBatch,Exam as LegacyExam,Result as LegacyResult,Student as LegacyStudent} from '../src/models/Academic';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import {weekdayOf} from '../src/lib/routine/time';
 const origin='http://127.0.0.1:3188';
@@ -143,6 +144,29 @@ async function run(){
   await adminPage.locator('.exam-routine-shift-form select[name=shift]').selectOption('evening');
   await adminPage.getByRole('button',{name:'Save shift'}).click();
   await adminPage.getByRole('status').getByText('Exam shift saved').waitFor({timeout:30000});
+  // Historical batch exam rows remain stored, but no longer spawn a parallel marks/results UI.
+  const oldBatch=await LegacyBatch.create({titleBn:'পুরোনো ব্যাচ',titleEn:'Legacy batch',grade:'9',teacher:teacher._id,active:true});
+  const oldProfile=await LegacyStudent.create({user:child._id,parent:guardian._id,grade:'9',school:'',batches:[oldBatch._id]});
+  const oldExam=await LegacyExam.create({titleBn:'পুরোনো পরীক্ষা',titleEn:'RETIRED BATCH EXAM',batch:oldBatch._id,maxMarks:100,published:true});
+  await LegacyResult.create({student:oldProfile._id,exam:oldExam._id,marks:88,recordedBy:teacher._id});
+  await goto(childPage,'/en/dashboard');
+  assert.ok(!(await childPage.locator('body').innerText()).includes('RETIRED BATCH EXAM'),
+    'student home never shows retired batch-exam results');
+  await goto(parent,'/en/parent');
+  assert.ok(!(await parent.locator('body').innerText()).includes('RETIRED BATCH EXAM'),
+    'parent home never shows retired batch-exam results');
+  await goto(adminPage,'/en/admin/batches?view=portal-exams');
+  assert.equal(new URL(adminPage.url()).pathname,'/en/admin/batches','old batch-exam bookmarks go to batches');
+  assert.equal(await adminPage.locator('.academics-exams, [name="maxMarks"]').count(),0,
+    'batch management no longer offers a duplicate exam form or list');
+  await goto(teacherPage,'/en/teacher');
+  assert.equal(await teacherPage.locator('#results form').count(),0,'legacy batch marks entry is gone');
+  assert.equal(await teacherPage.locator('#attendance form').count(),1,'batch attendance remains available');
+  assert.equal(await teacherPage.locator('[data-teacher-exams-entry]').count(),1,
+    'the main teacher Exams workspace remains available');
+  await goto(childPage,'/en/dashboard/history?tab=results');
+  assert.equal(new URL(childPage.url()).pathname,'/en/dashboard/results',
+    'old batch-result history bookmarks use the main exam results');
   // The weekly choice connects to the existing dated notice, without publishing a second entry.
   const examDate=`${month}-10`,examWeekday=weekdayOf(examDate);
   await goto(adminPage,`/en/admin/routine/master?classId=${group._id}&shift=${encodeURIComponent('সকাল')}&examMonth=${month}`);
