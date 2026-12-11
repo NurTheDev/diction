@@ -3,7 +3,7 @@
  *
  * The operator's morning question is four numbers: what came in today, who is running and what they
  * owe, who we promised to call, and whether we can still send. Every one of them already has a home —
- * the cash desk totals the day, the year summary totals what is owed, the follow-up board is the same
+ * the cash desk totals the day, the live class dues screen totals what is owed, the follow-up board is the same
  * range query the Visitors list and the daily job read, and the provider answers its own balance — so
  * this loader calls those and nothing else: no second definition of "today", no second fee engine, no
  * number that could disagree with the screen an operator opens next.
@@ -16,7 +16,7 @@ import 'server-only';
 import {CenterStudent} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
 import {todayCenterCash} from '@/actions/center-daily';
-import {loadYearSummary} from '@/lib/reports/year-summary-data';
+import {liveClassDueSummary} from '@/lib/center/dues-query';
 import {followUpBoard} from '@/lib/leads/leads';
 import {autoSmsProblems} from '@/lib/center/sms-auto-problems';
 import {createSmsProvider,type SmsBalance} from '@/lib/center/sms-provider';
@@ -51,10 +51,10 @@ export async function loadDailyOperations(locale:string,now=new Date()):Promise<
       .catch(()=>({total:0,receipts:0,today:'',error:true})),
     CenterStudent.countDocuments({status:'active'}).catch(()=>null),
     CenterStudent.countDocuments({status:'on_hold'}).catch(()=>null),
-    /* What the centre is still owed this year: the year summary's own total, so the dashboard and the
-       year report cannot say two different things about the same taka. */
-    loadYearSummary(year,locale,now)
-      .then(summary=>({outstanding:summary.totals.outstanding,students:summary.totals.students,year,error:false}))
+    // Use the same live class dues read as the dues screen, for both amount and owing roll.
+    liveClassDueSummary(now)
+      .then(summary=>({outstanding:summary.total,students:summary.rows.reduce((sum,row)=>sum+row.owing,0),year,
+        error:summary.rows.some(row=>row.partial)}))
       .catch(()=>({outstanding:0,students:0,year,error:true})),
     /* New visitors are the leads created on today's Dhaka day; the recycle plugin's own scope keeps a
        binned lead out of the count, exactly as it keeps it out of the list. */

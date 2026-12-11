@@ -916,6 +916,9 @@
   .admin-shell[data-rail="collapsed"] .admin-sidebar.sbx {
     padding: 10px 8px 8px;
     overflow: visible;
+    /* The sticky aside is its own stacking context. Keep that whole context above
+       the workspace so a fixed flyout covers positioned page buttons too. */
+    z-index: 60;
   }
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-brand {
     justify-content: center;
@@ -1109,3 +1112,7 @@
     animation: none !important;
   }
 }
+/* Visitor and intake are subfolds inside Daily: keep the chevron at the edge. */
+.sbx.sbx .admin-subfold[data-fold="visitors"] > summary .sbx-chev {margin-inline-start:auto;flex:none}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-summary-text {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-count {white-space:nowrap;flex:none}

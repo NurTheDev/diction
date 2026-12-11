@@ -39,7 +39,7 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
     </form>
     {!chosen && <p className="admin-empty">{t('prompt')}</p>}
     {chosen && !students.length && <p className="admin-empty">{t('empty')}</p>}
-    {chosen && students.length > 0 && <div className="progress-list-heading"><div><h2>{formatMonth(month,digits,locale === 'en' ? 'en' : 'bn')}</h2>
+    {chosen && students.length > 0 && <div className="progress-list-heading"><div><h2>{formatMonth(month,section === 'admin' ? (locale === 'en' ? 'en' : 'bn') : digits,locale === 'en' ? 'en' : 'bn')}</h2>
       <p>{formatNumber(submitted,digits)} {t('reviewsSaved')} · {t('noReminders')}</p></div></div>}
     <div className="progress-roster">{students.map((student,position) => {
       const draft = student.report?.draft || blankAssessment();

@@ -14,6 +14,7 @@ import {
   Plus,
 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CardRetry } from "./card-retry";
 
 function dayBadge(
   iso: string,
@@ -36,9 +37,8 @@ export async function OverviewExams({
   digits: Digits;
   canCreate: boolean;
 }) {
-  const [t, examsT, locale] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getTranslations("adminRedesign.workspace"),
-    getTranslations("exams"),
     getLocale(),
   ]);
   const lang = locale === "en" ? "en" : "bn";
@@ -48,12 +48,14 @@ export async function OverviewExams({
 
   const renderRow = (exam: PulseExam, mode: "upcoming" | "marks") => {
     const badge = mode === "upcoming" ? dayBadge(exam.date, pulse.today, (k) => t(k as "todayBadge")) : null;
+    const daysAgo = mode === "marks" ? Math.round((Date.parse(`${pulse.today}T00:00:00Z`)-Date.parse(`${exam.date}T00:00:00Z`))/86_400_000) : 0;
     return (
       <li className="oxp-row" key={`${mode}-${exam.id}`}>
         <Link href={`/admin/center-exams/${exam.id}`} className="oxp-main">
           <span className="oxp-top">
             <strong>{exam.name}</strong>
             {badge && <span className="oxp-day">{badge}</span>}
+            {daysAgo > 0 && <span className="oxp-day">{t("daysAgo", {count:num(daysAgo)})}</span>}
           </span>
           <span className="oxp-meta">
             <span>{dateOf(exam.date)}</span>
@@ -95,7 +97,7 @@ export async function OverviewExams({
             </Link>
           )}
           <Link href="/admin/center-exams" className="ov-link">
-            {examsT("list.title")}
+            {t("viewAll")}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
@@ -106,10 +108,7 @@ export async function OverviewExams({
         <div className="ov-empty oxp-error" role="alert">
           <AlertCircle size={26} aria-hidden="true" />
           <strong>{t("pulseError")}</strong>
-          <Link href="/admin/center-exams" className="ov-link">
-            {t("retry")}
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+          <CardRetry label={t("retry")}/>
         </div>
       ) : (
         <div className="oxp-sections">

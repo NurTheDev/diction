@@ -35,7 +35,9 @@ export function AdminCommandBar({
   canAddStudent,
   canCreateExam,
   digits,
+  showCreate = true,
 }: {
+  showCreate?: boolean;
   canAddStudent: boolean;
   canCreateExam: boolean;
   digits: Digits;
@@ -191,7 +193,7 @@ export function AdminCommandBar({
           )}
         </div>
 
-        {(canAddStudent || canCreateExam) && (
+        {showCreate && (canAddStudent || canCreateExam) && (
           <div className="wcb-create">
             {canAddStudent && (
               <Link href="/admin/students?new=1" className="wcb-btn wcb-btn-primary">

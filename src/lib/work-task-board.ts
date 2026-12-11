@@ -51,17 +51,23 @@ export async function myTaskBoard(userId: string, role: string = 'teacher') {
   return { today, active: await views([...ranked(todayRows), ...ranked(overdueRows), ...ranked(futureRows)],role), recent: await views(recentRows,role),
     remaining: await WorkTask.countDocuments({ ...live, assignee: userId, ...active, dueDay: { $lte: today } }) };
 }
+/** Same definition as the manager's sidebar work badge. */
+export const managerTaskBadgeQuery = (day:string)=>({ ...live,
+  $or: [{ status: 'reported' }, { status: 'blocked' },
+    { status: { $in: ['open', 'in_progress'] }, dueDay: { $lte: day } }],
+});
 export async function adminTaskPulse() {
   const today = dhakaDay();
-  const [overdue, due, reported, blocked, samples] = await Promise.all([
+  const [overdue, due, reported, blocked, samples, attention] = await Promise.all([
     WorkTask.countDocuments({ ...live, ...active, dueDay: { $lt: today } }),
     WorkTask.countDocuments({ ...live, ...active, dueDay: today }),
     WorkTask.countDocuments({ ...live, status: 'reported' }),
     WorkTask.countDocuments({ ...live, status: 'blocked' }),
     WorkTask.find({ ...live, ...active, $or: [{ dueDay: { $lte: today } }, { status: 'blocked' }] })
       .sort({ dueDay: 1 }).limit(5).lean<Raw[]>(),
+    WorkTask.countDocuments(managerTaskBadgeQuery(today)),
   ]);
-  return { overdue, due, reported, blocked, samples: await views(samples,"admin") };
+  return { overdue, due, reported, blocked, attention, samples: await views(samples,"admin") };
 }
 export async function adminTaskBoard(filter: 'active'|'blocked'|'reported'|'verified', page: number, assignee?: string) {
   const query = { ...live, status: filter === 'active' ? { $in: ['open','in_progress','blocked'] } : filter,

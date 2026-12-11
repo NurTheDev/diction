@@ -2197,7 +2197,12 @@
       "enterMarks": "Enter marks",
       "viewExam": "View",
       "todayBadge": "Today",
-      "tomorrowBadge": "Tomorrow"
+      "tomorrowBadge": "Tomorrow",
+      "daysAgo": "{count} days ago",
+      "allOpenTasks": "All open tasks",
+      "attentionCount": "Needs attention",
+      "noDueTasks": "No due or blocked tasks",
+      "viewAll": "View all"
     },
     "sections": {
       "visitors": "Visitors",
@@ -2223,6 +2228,38 @@
       "leadSchedules": "Scheduled visitor SMS",
       "leadsFunnel": "Visitor to admission",
       "importLeads": "Bring in a spreadsheet"
+    },
+    "monthlyCard": {
+      "title": "Monthly evaluation",
+      "viewAll": "View all",
+      "published": "published",
+      "draftCount": "{count} drafts",
+      "notStartedCount": "{count} not started",
+      "pendingCount": "{count} pending",
+      "allPublished": "All published ✓",
+      "empty": "No students this month",
+      "tooMany": "Open monthly evaluation for details",
+      "error": "Could not load evaluations",
+      "retry": "Retry"
+    },
+    "todayClasses": "Today's classes",
+    "dashboard": {
+      "todayClasses": "Today's classes",
+      "viewRoutine": "View routine",
+      "periods": "periods",
+      "noClasses": "No classes today",
+      "readError": "Could not load",
+      "retry": "Retry",
+      "viewAll": "View all",
+      "dues": "Dues",
+      "owingStudents": "{count} students owing",
+      "todayCash": "Collected today",
+      "smsBalance": "SMS balance",
+      "viewSms": "View SMS",
+      "todayWork": "Today's work",
+      "leadTab": "Follow-ups",
+      "taskTab": "Team tasks",
+      "more": "Other management"
     }
   },
   "adminWork": {
@@ -3441,13 +3478,16 @@
       "deleteAdminOnly": "Only an Admin can move a visitor to the Recycle Bin. To close a row at the desk, mark the visitor not interested."
     },
     "guardian": "Guardian",
-    "interested": "Interested in"
+    "interested": "Interested in",
+    "readError": "Could not load follow-ups",
+    "retry": "Retry"
   },
   "teacherCvs": {
     "title": "Teacher CVs",
     "desc": "Every CV the centre has received, with the subject, class and shift readings kept beside the sheet's own words.",
     "find": "Find a teacher",
     "findTitle": "Find a teacher",
+    "findResults": "Candidate results",
     "findDesc": "Filter the bank by subject, class, shift, university, rating and free time, then call, message or SMS the people who fit.",
     "backToList": "Back to all CVs",
     "add": "Quick add",
@@ -3513,6 +3553,12 @@
     "reviewBanner": "{count} CVs have waited over a year without a hire. Nothing is deleted automatically — this is only a reminder to read them again.",
     "reviewNone": "No CV has been waiting for a year.",
     "reviewBadge": "Over a year",
+    "overview": {
+      "title": "Teacher application overview",
+      "all": "Total applications",
+      "new": "New applications",
+      "review": "Needs review"
+    },
     "columns": {
       "id": "Id",
       "received": "Received",
@@ -3588,6 +3634,9 @@
     },
     "needs": {
       "title": "Teaching needs",
+      "savedTitle": "Saved needs",
+      "chooseClasses": "Classes you need a teacher for",
+      "matchTitle": "Matching candidates",
       "desc": "Save what you are looking for; the list below shows every CV that fits it.",
       "add": "Save this need",
       "subject": "Subject",
@@ -3606,6 +3655,7 @@
     },
     "sms": {
       "contactSelected": "Contact selected",
+      "contactOne": "Send SMS",
       "title": "SMS to selected candidates",
       "hint": "The teacher-opening template is used; the subject comes from the teaching need or the row you picked.",
       "selected": "{count} selected",

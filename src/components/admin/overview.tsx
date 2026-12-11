@@ -33,7 +33,7 @@ type Item = {
   fields?: [string, string][];
 };
 type OverviewData = {
-  counts: [number | string, number | string, number | string, number | string];
+  counts: (number | string)[];
   newToday?: number;
   admissions: Item[];
   bookings: Item[];
@@ -106,7 +106,11 @@ export async function Overview({
   name = "Admin",
   digits = "bn",
   withHeading = true,
+  part = "all",
+  todayClasses,
 }: {
+  part?: "all" | "kpis" | "requests";
+  todayClasses?: number | string;
   data: OverviewData;
   preview?: boolean;
   name?: string;
@@ -142,21 +146,24 @@ export async function Overview({
         : undefined,
     },
     {
+      label: t("todayClasses"),
+      icon: CalendarCheck,
+      href: "/admin/routine/daily",
+      tone: "green",
+      hint: undefined,
+    },
+    {
       label: t("unreadMessages"),
       icon: Inbox,
       href: "/admin/messages",
       tone: "rose",
       hint: undefined,
     },
-    {
-      label: t("activeBatches"),
-      icon: UsersRound,
-      href: "/admin/batches",
-      tone: "green",
-      hint: undefined,
-    },
-  ] as const;
+  ];
 
+  if(part==='all')kpis.splice(2,2,
+    {label:t("unreadMessages"),icon:Inbox,href:"/admin/messages",tone:"rose",hint:undefined},
+    {label:t("activeBatches"),icon:UsersRound,href:"/admin/batches",tone:"green",hint:undefined});
   const todayCount = typeof data.counts[1] === "number" ? data.counts[1] : 0;
   /* The pill is the TOTAL waiting, not the five rows shown: "5" beside twelve pending would mislead. */
   const admissionsTotal =
@@ -178,9 +185,9 @@ export async function Overview({
         />
       )}
 
-      <div className="ov-kpis">
+      {part !== "requests" && <div className="ov-kpis">
         {kpis.map(({ label, icon: Icon, href, tone, hint }, i) => {
-          const raw = data.counts[i];
+          const raw = part === "all" ? data.counts[i] : i === 2 ? todayClasses ?? "—" : data.counts[i === 3 ? 2 : i];
           return (
             <Link href={href} className="ov-kpi" data-tone={tone} key={href}>
               <span className="ov-kpi-icon">
@@ -200,9 +207,9 @@ export async function Overview({
             </Link>
           );
         })}
-      </div>
+      </div>}
 
-      <div className="ov-columns">
+      {part !== "kpis" && <div className="ov-columns">
         {/* Recent admissions */}
         <section className="ov-panel" aria-labelledby="ov-adm-title">
           <div className="ov-panel-head">
@@ -348,7 +355,7 @@ export async function Overview({
             </div>
           )}
         </section>
-      </div>
+      </div>}
     </div>
   );
 }

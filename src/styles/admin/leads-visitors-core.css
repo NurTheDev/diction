@@ -392,9 +392,15 @@
 }
 .cv-sms-host {
   display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-inline-start: auto;
+}
+.cv-sms-host [data-sms-open] { min-height: 44px; }
+@media (max-width: 560px) {
+  .cv-sms-bar .cv-sms-host { width: 100%; margin-inline-start: 0; }
+  .cv-sms-bar .cv-sms-host [data-sms-open] { width: 100%; }
 }
 .cv-needs {
   display: grid;
