@@ -928,7 +928,10 @@
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-menu-search,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-pin-head,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-chev,
-  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-toggle .sbx-rail-toggle-text,
+  .admin-shell[data-rail="collapsed"]
+    .sbx.sbx
+    .sbx-rail-toggle
+    .sbx-rail-toggle-text,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-rail-toggle .sbx-kbd {
     display: none;
   }
@@ -981,8 +984,13 @@
     width: 30px;
     height: 30px;
   }
-  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-group-toggle[aria-expanded="true"],
-  .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group[data-active] .admin-group-toggle {
+  .admin-shell[data-rail="collapsed"]
+    .sbx.sbx
+    .admin-group-toggle[aria-expanded="true"],
+  .admin-shell[data-rail="collapsed"]
+    .sbx.sbx
+    .admin-nav-group[data-active]
+    .admin-group-toggle {
     background: color-mix(in srgb, var(--sbx-primary) 12%, #fff);
     color: var(--sbx-primary);
   }
