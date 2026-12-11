@@ -2201,7 +2201,8 @@
       "daysAgo": "{count} days ago",
       "allOpenTasks": "All open tasks",
       "attentionCount": "Needs attention",
-      "noDueTasks": "No due or blocked tasks"
+      "noDueTasks": "No due or blocked tasks",
+      "viewAll": "View all"
     },
     "sections": {
       "visitors": "Visitors",

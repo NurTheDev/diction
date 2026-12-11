@@ -1,6 +1,7 @@
 /* ── Dashboard Overview · the heading, compact KPI strip, panels, admissions table and today's trials. ── */
 .ov,
-.ov-heading {
+.ov-heading,
+.db-page {
   --ov-ink: #0f172a;
   --ov-muted: #64748b;
   --ov-line: #e5e9f2;
@@ -1312,18 +1313,25 @@
 }
 
 
-/* Compact admin dashboard: the monthly card owns its Suspense and never stretches the exam panel. */
-.db-page {gap:18px; padding-block-end:24px}
+/* The standalone cards inherit the exact same surface tokens as the older .ov panels above. */
+.db-page {--db-pad:20px;gap:18px;padding-block-end:24px}
 .db-page .ov-heading {margin:0}
 .db-page .ov-kpis {grid-template-columns:repeat(4,minmax(0,1fr))}
 .db-page .dops {gap:0}
-.db-page .dops-actions {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.db-page .dops-action {padding:10px 8px;white-space:normal;text-align:center;line-height:1.2;min-height:48px}
+.db-page .dops-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.db-page .dops-action {padding:11px 16px;white-space:normal;text-align:center;line-height:1.35;min-height:48px}
 .db-page .ov-panel {min-width:0}
 .db-exams {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:16px;align-items:start}
+.db-exams > .oxp,.db-exams > .mec {align-self:start;height:auto}
 .db-exams > * {min-width:0}
-.db-focus {padding:18px 20px}
-.db-focus .ov-panel-head {margin-bottom:12px}
+/* Reuse the previous panel's padded header and unpadded card shell. */
+.db-focus,.mec {padding:0}
+.db-focus .ov-panel-head,.mec .ov-panel-head {margin:0}
+.db-focus .db-rows {padding:8px var(--db-pad) 12px}
+.db-focus .db-dues {padding:16px var(--db-pad) 12px}
+.db-focus .db-mini {margin-inline:var(--db-pad)}
+.db-focus > .ov-link {margin:0 var(--db-pad) 14px}
+.db-focus .db-state,.mec .mec-state {padding:14px var(--db-pad);margin:0}
 .db-rows,.mec-list {list-style:none;padding:0;margin:0}
 .db-rows li {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;border-top:1px solid #e5e9f2;padding:9px 0;font-size:.86rem}
 .db-rows li:first-child {border-top:0}
@@ -1350,22 +1358,26 @@
 .db-more {border:1px solid #e5e9f2;border-radius:14px;background:#fff;padding:12px 16px}
 .db-more > h2 {font-size:1rem;font-weight:700;color:#1e1b4b;margin:0 0 16px}
 .db-more > .ov-block + .ov-block {margin-top:16px}
-.mec {padding:18px;border-color:#e5e9f2}
+.mec {border-color:#e5e9f2}
 .mec[data-tone="warn"] {border-color:#f59e0b;background:#fffbeb}
 .mec[data-tone="good"] {border-color:#34d399;background:#f0fdf4}
-.mec .ov-panel-head {margin-bottom:12px}
+.mec-summary {padding:16px var(--db-pad) 0}
+.mec-progress {width:calc(100% - 2 * var(--db-pad));margin:12px var(--db-pad)}
+.mec-chips {padding:0 var(--db-pad) 12px}
+.mec-list {margin:0 var(--db-pad) 8px}
+.mec > .mec-skeleton {width:calc(100% - 2 * var(--db-pad));margin:var(--db-pad)}
 .mec-summary {display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem}
 .mec-done {color:#047857;font-weight:700}
-.mec-progress {display:block;width:100%;height:7px;accent-color:#4f46e5;margin:12px 0}
+.mec-progress {display:block;height:7px;accent-color:#4f46e5}
 .mec-chips {display:flex;gap:8px;flex-wrap:wrap;font-size:.8rem;color:#475569}
 .mec-chips span {background:#eef2ff;padding:4px 9px;border-radius:99px}
-.mec-list {margin-top:10px}
+.mec-list {list-style:none}
 .mec-list li {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e5e9f2;padding:8px 0;font-size:.84rem}
 .mec-list li > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mec-list a {white-space:nowrap}
 .mec-skeleton {height:120px;border-radius:12px;background:linear-gradient(100deg,#eef2f7 25%,#f8fafc 50%,#eef2f7 75%);background-size:200% 100%;animation:mec-shimmer 1.5s linear infinite}
 @keyframes mec-shimmer {to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.mec-skeleton{animation:none}}
-@media (max-width:1050px){.db-page .dops-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.db-page .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:720px){.db-page{gap:14px}.db-page .dops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.db-exams{grid-template-columns:minmax(0,1fr)}.db-rows li{gap:8px}.db-page .ov-columns{grid-template-columns:minmax(0,1fr)}.db-focus,.mec{padding:15px}}
+@media (max-width:1050px){.db-page .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.db-page{--db-pad:15px;gap:14px}.db-page .dops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.db-exams{grid-template-columns:minmax(0,1fr)}.db-rows li{gap:8px}.db-page .ov-columns{grid-template-columns:minmax(0,1fr)}}
 .db-page .ov-kpis {margin-block-end:0}

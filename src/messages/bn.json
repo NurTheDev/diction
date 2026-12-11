@@ -2201,7 +2201,8 @@
       "daysAgo": "{count} দিন আগে",
       "allOpenTasks": "সব খোলা কাজ",
       "attentionCount": "নজরদারির কাজ",
-      "noDueTasks": "আজ বাকি বা আটকে থাকা কাজ নেই"
+      "noDueTasks": "আজ বাকি বা আটকে থাকা কাজ নেই",
+      "viewAll": "সব দেখুন"
     },
     "sections": {
       "visitors": "ভিজিটর",

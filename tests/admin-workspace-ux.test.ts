@@ -134,7 +134,7 @@ const verbsBlock = dops.slice(dops.indexOf("const verbs = ["), dops.indexOf("].f
 const verbKeys = [...verbsBlock.matchAll(/key:\s*"([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(
   verbKeys,
-  ["centerStudents", "centerExams", "centerDailyCash", "leads", "batches", "sms"],
+  ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
   "single quick-action bar includes creation and the four original verbs",
 );
 
@@ -154,6 +154,17 @@ assert.ok(examForm.includes('data-exam-saved') && examForm.includes('data-exam-s
 const home = read("src/app/[locale]/admin/page.tsx");
 const staffBranch = home.slice(home.indexOf("if (scope.followUps && !scope.intake)"), home.indexOf("const admin = await requireAdmin();"));
 assert.ok(!/AdminCommandBar|OverviewExams|DailyOperations/.test(staffBranch), "a front-desk staff session still sees only the visitor queue");
+
+// The standalone dashboard cards must share the original panel tokens, not copy or omit them.
+const dashboardCss = read("src/styles/admin/overview.css");
+const panelTokens = dashboardCss.match(/\.ov,\s*\.ov-heading,\s*\.db-page\s*\{([^}]+)\}/)?.[1] || "";
+for (const token of ["--ov-ink", "--ov-muted", "--ov-line", "--ov-surface", "--ov-brand", "--ov-radius", "--ov-shadow"])
+  assert.ok(panelTokens.includes(token + ":"), `dashboard shares ${token} with the old cards`);
+assert.ok(dashboardCss.includes(".db-focus .ov-panel-head,.mec .ov-panel-head"), "new cards reuse the prior panel header without double padding");
+assert.ok(dashboardCss.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "actions have readable desktop widths");
+assert.ok(dashboardCss.includes(".db-exams > .oxp,.db-exams > .mec {align-self:start;height:auto}"), "exam and monthly cards never stretch each other");
+for (const catalog of [bn, en])
+  assert.ok(catalog.adminRedesign.workspace.viewAll && !catalog.adminRedesign.workspace.viewAll.includes("adminRedesign"), "exam link has a translated View all label");
 
 console.log(
   "Admin workspace UX: ⅓ pass defaults (10 full-mark cases), active scale & localized title suggestions, " +

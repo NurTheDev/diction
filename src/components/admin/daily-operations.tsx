@@ -142,8 +142,6 @@ export async function DailyOperations({
   /* Preserve the four morning verbs. On the admin dashboard, creation links join this single
      action bar instead of appearing again beside search; the original variant stays unchanged. */
   const verbs = [
-    ...(canAddStudent ? [{key:"centerStudents",href:"/admin/students?new=1",icon:Plus,label:t("workspace.addStudent")}] : []),
-    ...(canCreateExam ? [{key:"centerExams",href:"/admin/center-exams?new=1",icon:CalendarRange,label:t("workspace.newExam")}] : []),
     {
       key: "centerDailyCash",
       href: "/admin/students/collect",
@@ -168,6 +166,8 @@ export async function DailyOperations({
       icon: MessageSquareQuote,
       label: t("operations.sendSms"),
     },
+    ...(canAddStudent ? [{key:"centerStudents",href:"/admin/students?new=1",icon:Plus,label:t("workspace.addStudent")}] : []),
+    ...(canCreateExam ? [{key:"centerExams",href:"/admin/center-exams?new=1",icon:CalendarRange,label:t("workspace.newExam")}] : []),
   ].filter((verb) => permitted(verb.key, role));
 
   return (
