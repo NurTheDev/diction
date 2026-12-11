@@ -3,7 +3,7 @@ import {
   CvDetailDrawer,
   CvNeedForm,
   CvNeedRow,
-  CvRowControls,
+  CvRowSms,
   CvSmsBar,
   CvSmsCheck,
   CvSmsPicker,
@@ -474,6 +474,7 @@ export default async function FindTeacher({
                                   <MessageCircle size={14} aria-hidden="true" />
                                   {t("whatsapp")}
                                 </a>
+                                {phoneIndex === 0 && <CvRowSms id={row.id} kit={sms} language={language} />}
                               </div>
                             ))
                           ) : (
@@ -516,11 +517,6 @@ export default async function FindTeacher({
                             language={language}
                             digits={digits}
                             kit={sms}
-                          />
-                          <CvRowControls
-                            row={row}
-                            kit={sms}
-                            language={language}
                           />
                         </div>
                       </td>

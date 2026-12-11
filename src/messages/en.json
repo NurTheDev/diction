@@ -3552,6 +3552,12 @@
     "reviewBanner": "{count} CVs have waited over a year without a hire. Nothing is deleted automatically — this is only a reminder to read them again.",
     "reviewNone": "No CV has been waiting for a year.",
     "reviewBadge": "Over a year",
+    "overview": {
+      "title": "Teacher application overview",
+      "all": "Total applications",
+      "new": "New applications",
+      "review": "Needs review"
+    },
     "columns": {
       "id": "Id",
       "received": "Received",
@@ -3645,6 +3651,7 @@
     },
     "sms": {
       "contactSelected": "Contact selected",
+      "contactOne": "Send SMS",
       "title": "SMS to selected candidates",
       "hint": "The teacher-opening template is used; the subject comes from the teaching need or the row you picked.",
       "selected": "{count} selected",

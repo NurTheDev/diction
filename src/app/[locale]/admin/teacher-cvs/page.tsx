@@ -2,7 +2,7 @@ import { Pagination } from "@/components/admin/pagination";
 import {
   CvDetailDrawer,
   CvQuickAdd,
-  CvRowControls,
+  CvRowSms,
   CvSmsBar,
   CvSmsCheck,
   CvSmsPicker,
@@ -168,6 +168,7 @@ export default async function TeacherCvs({
     return text ? `/admin/teacher-cvs?${text}` : "/admin/teacher-cvs";
   };
   const everyCv = counts.reduce((sum, entry) => sum + entry.count, 0);
+  const newCv = counts.find((entry) => entry.status === "new")?.count ?? 0;
 
   return (
     <>
@@ -189,15 +190,25 @@ export default async function TeacherCvs({
             {t("importButton")}
           </Link>
         </div>
+        <dl className="cv-overview" aria-label={t("overview.title")}>
+          <div data-cv-overview="all">
+            <dt>{t("overview.all")}</dt>
+            <dd>{formatNumber(everyCv, digits)}</dd>
+          </div>
+          <div data-cv-overview="new">
+            <dt>{t("overview.new")}</dt>
+            <dd>{formatNumber(newCv, digits)}</dd>
+          </div>
+          <div data-cv-overview="review" className={review > 0 ? "cv-overview-attention" : undefined}>
+            <dt>{t("overview.review")}</dt>
+            <dd>{formatNumber(review, digits)}</dd>
+          </div>
+        </dl>
       </div>
 
-      {review > 0 ? (
+      {review > 0 && (
         <p className="admin-feedback cv-review" role="status" data-cv-review="">
           {t("reviewBanner", { count: formatNumber(review, digits) })}
-        </p>
-      ) : (
-        <p className="admin-help cv-review-none" data-cv-review="none">
-          {t("reviewNone")}
         </p>
       )}
 
@@ -543,6 +554,7 @@ export default async function TeacherCvs({
                                     />
                                     {t("whatsapp")}
                                   </a>
+                                  {index === 0 && <CvRowSms id={row.id} kit={sms} language={language} />}
                                 </span>
                               ))
                             ) : (
@@ -593,11 +605,6 @@ export default async function TeacherCvs({
                                 kit={sms}
                               />
                             </div>
-                            <CvRowControls
-                              row={row}
-                              kit={sms}
-                              language={language}
-                            />
                           </div>
                         </td>
                       </tr>

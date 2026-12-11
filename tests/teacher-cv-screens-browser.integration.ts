@@ -215,6 +215,10 @@ async function run(){
     const reviewBanner=boss.page.locator('[data-cv-review=""]');
     assert.equal(await reviewBanner.count(),1,'the review banner is on screen because one CV has waited a year');
     assert.ok((await reviewBanner.innerText()).includes('১'),'and it counts in the operator’s own digits');
+    assert.ok((await boss.page.locator('[data-cv-overview="all"]').innerText()).includes('৩'),
+      'the header gives an immediate total across all application statuses');
+    assert.ok((await boss.page.locator('[data-cv-overview="review"]').innerText()).includes('১'),
+      'and surfaces the review count without making the user search the table');
     assert.equal(await TeacherCandidate.countDocuments({}),3,'the reminder deleted nothing: all three CVs are still stored');
     const rahimRow=boss.page.locator('tr[data-cv-row]',{hasText:RAHIM});
     assert.ok((await rahimRow.innerText()).includes(t.reviewBadge),'the row that needs a second look carries the badge');
@@ -237,6 +241,12 @@ async function run(){
     await listSend.waitFor({state:'visible'});
     assert.ok((await listSend.innerText()).includes('২'),
       'select all offers contact for only the two candidates with phone numbers');
+    assert.equal(await boss.page.getByRole('button',{name:new RegExp(t.sms.contactSelected)}).count(),1,
+      'only the bulk action calls itself contact selected; individual SMS is named separately');
+    assert.equal(await rahimRow.locator('[data-cv-call]').count(),1,'each candidate has one call action');
+    assert.equal(await rahimRow.locator('[data-cv-whatsapp]').count(),1,'each candidate has one WhatsApp action');
+    assert.ok((await rahimRow.locator('td').nth(4).innerText()).includes(t.sms.contactOne),
+      'individual SMS sits beside that candidate’s number, not with the selection action');
     await listSelectAll.uncheck();
     await listSend.waitFor({state:'detached'});
     assert.equal(await listSend.count(),0,'clearing the list selection hides bulk contact');
@@ -441,6 +451,9 @@ async function run(){
     await selectAll.check();
     await sendTrigger.waitFor({state:'visible'});
     assert.ok((await sendTrigger.innerText()).includes('১'),'select all reveals the toolbar action with the contactable count');
+    assert.equal(await boss.page.getByRole('button',{name:new RegExp(t.sms.contactSelected)}).count(),1,
+      'Find a Teacher also distinguishes bulk contact from the individual SMS action');
+    assert.equal(await rows(boss.page).first().locator('[data-cv-call]').count(),1,'Find a Teacher has one call link per row');
     await selectAll.uncheck();
     await sendTrigger.waitFor({state:'detached'});
     assert.equal(await sendTrigger.count(),0,'clearing selection hides the toolbar action again');

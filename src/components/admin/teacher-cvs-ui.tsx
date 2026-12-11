@@ -286,21 +286,13 @@ export function CvSmsCheck({row,noPhone}:{row:{id:string;name:string;hasPhone:bo
     checked={sms.picked.includes(row.id)} onChange={event=>sms.toggle(row.id,event.target.checked)}/>;
 }
 
-/** One row's three ways to reach a candidate: dial, WhatsApp, or the shared SMS dialog. */
-export function CvRowControls({row,kit,language='bn'}:{row:CandidateRowView;kit:TeacherSmsKit|null;language?:'bn'|'en'}){
+/** Individual SMS lives beside the candidate's number, never in the bulk-selection toolbar. */
+export function CvRowSms({id,kit,language='bn'}:{id:string;kit:TeacherSmsKit|null;language?:'bn'|'en'}){
   const t=useTranslations('teacherCvs');
-  const phone=row.phones[0];
-  return <div className="list-row-actions">
-    {phone
-      ?<>
-        <a className="admin-mini-button" href={phone.tel} data-cv-call=""><Phone size={15} aria-hidden="true"/>{t('call')}</a>
-        <a className="admin-mini-button" href={phone.whatsapp} target="_blank" rel="noreferrer" data-cv-whatsapp=""><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>
-        {kit&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[row.id]}} templates={kit.templates}
-          institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactSelected')}
-          defaultTemplateKey="teacher_opening" en={language==='en'}/>}
-      </>
-      :<span className="admin-help">{t('noPhone')}</span>}
-  </div>;
+  if(!kit)return null;
+  return <SmsDialogTrigger request={{source:'teacherCandidates',ids:[id]}} templates={kit.templates}
+    institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactOne')}
+    defaultTemplateKey="teacher_opening" en={language==='en'}/>;
 }
 
 /** The drawer: fields, rating and status, the timeline, the interview, the file, the duplicates, the hire. */
@@ -365,7 +357,7 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
           <a className="admin-mini-button" href={row.phones[0].tel}><Phone size={15} aria-hidden="true"/>{t('call')}</a>
           <a className="admin-mini-button" href={row.phones[0].whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>
           {kit&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[seed.id]}} templates={kit.templates}
-            institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactSelected')} defaultTemplateKey="teacher_opening" en={language==='en'}/>}
+            institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactOne')} defaultTemplateKey="teacher_opening" en={language==='en'}/>}
         </>:<span className="admin-help">{t('noPhone')}</span>}
       </div>
 
