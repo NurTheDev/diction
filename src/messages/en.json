@@ -3487,6 +3487,7 @@
     "desc": "Every CV the centre has received, with the subject, class and shift readings kept beside the sheet's own words.",
     "find": "Find a teacher",
     "findTitle": "Find a teacher",
+    "findResults": "Candidate results",
     "findDesc": "Filter the bank by subject, class, shift, university, rating and free time, then call, message or SMS the people who fit.",
     "backToList": "Back to all CVs",
     "add": "Quick add",
@@ -3633,6 +3634,9 @@
     },
     "needs": {
       "title": "Teaching needs",
+      "savedTitle": "Saved needs",
+      "chooseClasses": "Classes you need a teacher for",
+      "matchTitle": "Matching candidates",
       "desc": "Save what you are looking for; the list below shows every CV that fits it.",
       "add": "Save this need",
       "subject": "Subject",

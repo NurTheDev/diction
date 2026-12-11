@@ -560,11 +560,12 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
         </select>
       </label>
       <label>{t('needs.note')}<input className="admin-input" name="note" maxLength={300} placeholder={t('needs.notePlaceholder')}/></label>
-      <div className="cv-chips">
+      <fieldset className="cvf-class-group">
+        <legend>{t('needs.chooseClasses')}</legend>
         {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
           <input type="checkbox" name="classLevels" value={level}/><span>{formatNumber(Number(level),digits)}</span>
         </label>)}
-      </div>
+      </fieldset>
       <div className="cv-form-foot">
         <button type="submit" className="button button-navy" disabled={pending} data-cv-need-save="">{t('needs.add')}</button>
         {state.status!=='idle'&&<p role="status" className={`admin-feedback ${state.status==='ok'?'':'error'}`}>{state.message}</p>}
@@ -574,15 +575,15 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
 }
 
 /** One saved need, with the buttons that fill it, open its matches or remove it. */
-export function CvNeedRow({need,matchesHref,digits='bn'}:{
+export function CvNeedRow({need,matchesHref,active=false,digits='bn'}:{
   need:{id:string;subject:string;classLevels:string[];shift:string;note:string;filled:boolean;matches:number};
-  matchesHref:string;digits?:Digits;
+  matchesHref:string;active?:boolean;digits?:Digits;
 }){
   const t=useTranslations('teacherCvs');
   const [filledState,filledAction,filledPending]=useActionState(setTeachingNeedFilled,idleCvFormState());
   const [removedState,removedAction,removedPending]=useActionState(removeTeachingNeed,idleCvFormState());
   const message=[filledState,removedState].filter(entry=>entry.status!=='idle').slice(-1)[0];
-  return <li className="cv-need" data-cv-need="">
+  return <li className={`cv-need${active?' is-active':''}`} data-cv-need="">
     <div>
       <strong>{need.subject?subjectLabel(t,need.subject):t('filters.all')}</strong>
       {need.classLevels.length>0&&<span className="admin-help"> · {need.classLevels.map(level=>formatNumber(Number(level),digits)).join(', ')}</span>}
@@ -593,7 +594,7 @@ export function CvNeedRow({need,matchesHref,digits='bn'}:{
       {message&&<p role="status" className={`admin-feedback ${message.status==='ok'?'':'error'}`}>{message.message}</p>}
     </div>
     <div className="list-row-actions">
-      {need.matches>0&&<Link className="admin-mini-button" href={matchesHref} data-cv-need-open="">{t('needs.showMatches')}</Link>}
+      {need.matches>0&&<Link className="admin-mini-button" href={matchesHref} aria-current={active?'page':undefined} data-cv-need-open="">{t('needs.showMatches')}</Link>}
       <form action={filledAction}>
         <input type="hidden" name="needId" value={need.id}/>
         <input type="hidden" name="filled" value={need.filled?'false':'true'}/>

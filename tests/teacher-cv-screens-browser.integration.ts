@@ -411,6 +411,19 @@ async function run(){
     // ---- 7. Find a teacher: a saved need, its matches, and one table either way.
     await boss.page.goto(`${origin}${FIND}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1',{hasText:t.findTitle}).first().waitFor({timeout:60000});
+    const needForm=boss.page.locator('[data-cv-need-form]');
+    const savedNeeds=boss.page.locator('.cvf-saved');
+    const formBounds=await needForm.boundingBox(), savedBounds=await savedNeeds.boundingBox();
+    assert.ok(formBounds&&savedBounds&&savedBounds.x>=formBounds.x+formBounds.width-2,
+      'at desktop widths saved needs share the same workspace row as the composer');
+    const classGroup=needForm.locator('fieldset.cvf-class-group');
+    assert.equal(await classGroup.locator('input[name="classLevels"]').count(),12,
+      'all twelve class choices remain grouped under one accessible legend');
+    assert.ok((await classGroup.locator('legend').innerText()).includes(t.needs.chooseClasses));
+    const firstClass=await classGroup.locator('label').nth(0).boundingBox();
+    const secondClass=await classGroup.locator('label').nth(1).boundingBox();
+    assert.ok(firstClass&&secondClass&&Math.abs(firstClass.width-secondClass.width)<4,
+      'class choices are evenly sized, not one huge first chip');
     const needRow=boss.page.locator('[data-cv-need]').first();
     await needRow.waitFor({state:'visible',timeout:60000});
     const needText=await needRow.innerText();
@@ -427,6 +440,8 @@ async function run(){
     await boss.page.goto(`${origin}${FIND}?need=${need.id}`,{waitUntil:'domcontentloaded',timeout:180000});
     await rows(boss.page).first().waitFor({timeout:60000});
     assert.equal(await rows(boss.page).count(),1,'the need opens the CVs that fit it, and only those');
+    assert.equal(await boss.page.locator('.cvf-saved [data-cv-need].is-active').count(),1,
+      'the saved need currently being viewed is visibly distinguished');
     assert.ok((await boss.page.locator('body').innerText()).includes(KARIM),'which is the chemistry teacher for classes 9-10 in the evening');
     assert.ok((await boss.page.locator('[data-cv-number]').first().innerText()).includes(P2),'with a readable number');
     assert.ok(await boss.page.locator(`a[data-cv-call][href="tel:+88${P2.slice(1)}"]`).count()>0,'and a call link on the row itself');
@@ -440,6 +455,10 @@ async function run(){
     assert.equal(await rows(boss.page).count(),1,'the same three values as a hand-set filter find the same one CV');
     assert.ok((await boss.page.locator('[data-cv-find-total]').innerText()).includes('১'),'and the total says so');
     await boss.page.setViewportSize({width:360,height:900});
+    const mobileForm=await boss.page.locator('[data-cv-need-form]').boundingBox();
+    const mobileNeeds=await boss.page.locator('.cvf-saved').boundingBox();
+    assert.ok(mobileForm&&mobileNeeds&&mobileNeeds.y>=mobileForm.y+mobileForm.height-2,
+      'at phone widths saved needs stack below the composer rather than squeezing beside it');
     await noOverflow(boss.page,'find a teacher at 360');
     await shot(boss.page,'teacher-cvs-find-bn-360');
     await boss.page.setViewportSize({width:1440,height:900});
