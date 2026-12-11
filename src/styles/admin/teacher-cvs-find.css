@@ -956,18 +956,8 @@
   color: var(--cvf-muted);
 }
 
-/* the group that holds the class checkboxes → full row, wrapping chips */
-.cvf-need-form form > :has(> label > input[type="checkbox"]),
-.cvf-need-form form > fieldset {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
+/* The labelled class group is laid out by .cvf-class-group below. Avoid a
+   broad :has selector here: it outranks the grid and stacks every chip. */
 
 /* each class checkbox → compact toggle chip */
 .cvf-need-form label:has(> input[type="checkbox"]) {
@@ -1857,10 +1847,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(320px, .75fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
   min-width: 0;
 }
-.cvf-need-form > [data-cv-need-form] { height: 100%; overflow: hidden; }
+.cvf-need-form > [data-cv-need-form] { overflow: hidden; }
 .cvf-need-form .admin-panel-head {
   padding: 16px 20px;
   border-bottom: 1px solid var(--cvf-border);
@@ -1875,17 +1865,20 @@
 }
 .cvf-need-form .cv-form-hint { padding: 0 0 12px; }
 .cvf-need-form form > .cvf-class-group {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
+  margin: 0;
   padding: 12px;
   border: 1px solid var(--cvf-border);
   border-radius: 12px;
   background: #f8faff;
   min-width: 0;
 }
-.cvf-class-group legend {
-  padding: 0 6px;
+.cvf-class-title {
+  grid-column: 1 / -1;
+  margin: 0 0 3px;
   color: var(--cvf-ink);
   font-size: .83rem;
   font-weight: 700;
@@ -1913,7 +1906,7 @@
   border-top: 1px solid var(--cvf-border);
 }
 .cvf-saved {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-content: start;
   gap: 0;
   min-height: 0;

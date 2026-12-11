@@ -560,12 +560,12 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
         </select>
       </label>
       <label>{t('needs.note')}<input className="admin-input" name="note" maxLength={300} placeholder={t('needs.notePlaceholder')}/></label>
-      <fieldset className="cvf-class-group">
-        <legend>{t('needs.chooseClasses')}</legend>
+      <div className="cvf-class-group" role="group" aria-labelledby="cvf-need-classes">
+        <p id="cvf-need-classes" className="cvf-class-title">{t('needs.chooseClasses')}</p>
         {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
           <input type="checkbox" name="classLevels" value={level}/><span>{formatNumber(Number(level),digits)}</span>
         </label>)}
-      </fieldset>
+      </div>
       <div className="cv-form-foot">
         <button type="submit" className="button button-navy" disabled={pending} data-cv-need-save="">{t('needs.add')}</button>
         {state.status!=='idle'&&<p role="status" className={`admin-feedback ${state.status==='ok'?'':'error'}`}>{state.message}</p>}

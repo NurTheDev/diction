@@ -416,14 +416,19 @@ async function run(){
     const formBounds=await needForm.boundingBox(), savedBounds=await savedNeeds.boundingBox();
     assert.ok(formBounds&&savedBounds&&savedBounds.x>=formBounds.x+formBounds.width-2,
       'at desktop widths saved needs share the same workspace row as the composer');
-    const classGroup=needForm.locator('fieldset.cvf-class-group');
+    assert.ok(savedBounds.height<formBounds.height,
+      'one saved need stays content-height rather than stretching into an empty tall rail');
+    const classGroup=needForm.getByRole('group',{name:t.needs.chooseClasses});
     assert.equal(await classGroup.locator('input[name="classLevels"]').count(),12,
-      'all twelve class choices remain grouped under one accessible legend');
-    assert.ok((await classGroup.locator('legend').innerText()).includes(t.needs.chooseClasses));
+      'all twelve class choices remain in an accessible labelled group');
+    assert.equal(await classGroup.evaluate(el=>getComputedStyle(el).display),'grid',
+      'the class choices use a real grid, not a fieldset flex fallback');
     const firstClass=await classGroup.locator('label').nth(0).boundingBox();
     const secondClass=await classGroup.locator('label').nth(1).boundingBox();
-    assert.ok(firstClass&&secondClass&&Math.abs(firstClass.width-secondClass.width)<4,
-      'class choices are evenly sized, not one huge first chip');
+    const seventhClass=await classGroup.locator('label').nth(6).boundingBox();
+    assert.ok(firstClass&&secondClass&&seventhClass&&Math.abs(firstClass.width-secondClass.width)<4
+      && Math.abs(firstClass.y-secondClass.y)<3&&seventhClass.y>firstClass.y+firstClass.height-2,
+      'desktop classes form two even rows of six, never twelve full-width rows');
     const needRow=boss.page.locator('[data-cv-need]').first();
     await needRow.waitFor({state:'visible',timeout:60000});
     const needText=await needRow.innerText();
