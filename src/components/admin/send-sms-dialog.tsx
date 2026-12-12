@@ -195,14 +195,15 @@ export default function SendSmsDialog({
   const [force, setForce] = useState(false);
   const [skipDuplicates, setSkipDuplicates] = useState(false);
   const [showRecipients, setShowRecipients] = useState(false);
-  const [preview, setPreview] = useState<SmsPreview | null>(null);
+  const [rawPreview, setPreview] = useState<SmsPreview | null>(null);
+  const [previewFor, setPreviewFor] = useState("");
   /** R3.11: what today's ceiling leaves for this operator, reported by every preview. */
   const [daily, setDaily] = useState<{
     limit: number;
     sent: number;
     remaining: number;
   } | null>(null);
-  const [previewError, setPreviewError] = useState("");
+  const [rawPreviewError, setPreviewError] = useState("");
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [sending, setSending] = useState(false);
   /** R3.11: the whole answer, not just the send summary — a refusal can carry the sentence to show. */
@@ -215,6 +216,15 @@ export default function SendSmsDialog({
   // A caller that rebuilds its request object on every render must not reset an open dialog, so the
   // reset keys on the serialized request rather than on object identity.
   const requestKey = useMemo(() => JSON.stringify(request), [request]);
+  // Never show or send a preview from the previous template/text while a new
+  // preview is still loading. A stale response must not overwrite the newest one.
+  const previewKey = JSON.stringify([
+    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings,
+  ]);
+  const latestPreviewKey = useRef(previewKey);
+  latestPreviewKey.current = previewKey;
+  const preview = previewFor === previewKey ? rawPreview : null;
+  const previewError = previewFor === previewKey ? rawPreviewError : "";
   const requestRef = useRef(request);
   useEffect(() => {
     requestRef.current = request;
@@ -230,6 +240,7 @@ export default function SendSmsDialog({
     setSkipDuplicates(false);
     setShowRecipients(false);
     setPreview(null);
+    setPreviewFor("");
     setPreviewError("");
     setRequestId(newRequestId());
     setTemplateKey(defaultTemplateKey);
@@ -270,6 +281,7 @@ export default function SendSmsDialog({
 
   const loadPreview = useCallback(async () => {
     if (!requestId) return;
+    const key = previewKey;
     setLoadingPreview(true);
     // The topic is typed on step 2, so an empty one is previewed as "…": otherwise step 1 counts every
     // recipient as skipped for missing data before the operator has had a chance to write it.
@@ -282,6 +294,8 @@ export default function SendSmsDialog({
       target: sendTarget,
       groupSiblings,
     });
+    if (latestPreviewKey.current !== key) return;
+    setPreviewFor(key);
     if (status && data?.ok && data.preview) {
       setPreview(data.preview);
       setDaily(data.daily || null);
@@ -300,7 +314,7 @@ export default function SendSmsDialog({
       );
     }
     setLoadingPreview(false);
-  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings]);
+  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, previewKey]);
 
   // Debounced, so typing a custom message does not fire a request per keystroke.
   useEffect(() => {
@@ -364,7 +378,10 @@ export default function SendSmsDialog({
         : activeTemplate?.body || preview?.body || "";
   const characters = [...(preview?.body || body)].length;
   const emptyMessage = templateKey === "custom" && !text.trim();
-  const needsSubject = /\{subject\}/.test(preview?.body || body);
+  // Check the currently selected message, not the previous async preview: switching
+  // from Notice to free text must not inherit Notice's {subject} requirement.
+  const needsSubject = /\{subject\}/.test(body);
+  const topicRequired = needsSubject;
   // A blocked plan is the server telling us the message would go out with a hole in it. The operator
   // gets the reason plus, for the two fixable ones, the field that fixes it.
   const planBlocked =
@@ -382,7 +399,7 @@ export default function SendSmsDialog({
           ? ts("dialog.noInstitutePhone")
           : planBlocked;
   const quietBlocked = !!preview?.quiet && !force;
-  const subjectMissing = (needsSubject || request.source === "numbers") && !subject.trim();
+  const subjectMissing = topicRequired && !subject.trim();
   const canSend =
     !!preview &&
     preview.phones > 0 &&
@@ -710,9 +727,11 @@ export default function SendSmsDialog({
                 ))}
               </div>
             )}
-            {(needsSubject || request.source === "numbers") && (
+            {(topicRequired || request.source === "numbers") && (
               <label className="sms-text-label" htmlFor="sms-subject">
-                <span>{ts("dialog.subjectValueSubject")}</span>
+                <span>
+                  {ts(topicRequired ? "dialog.subjectValueSubject" : "dialog.optionalTopic")}
+                </span>
                 <input
                   id="sms-subject"
                   className="admin-input"
@@ -959,7 +978,9 @@ export default function SendSmsDialog({
               onClick={() => setStep((value) => Math.min(4, value + 1))}
               // A missing template variable is fixed on step 2. Let the operator reach that
               // editor from the recipient preview; still block review/send while unresolved.
-              disabled={step === 1 ? !preview && !!previewError : !!hardError || (step === 2 && subjectMissing)}
+              disabled={step === 1
+                ? !preview && !!previewError
+                : !!hardError || (step === 2 && (subjectMissing || emptyMessage))}
               data-sms-next="">
               {ts("dialog.next")}
             </button>

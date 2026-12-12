@@ -3,7 +3,7 @@
  * the wording in docs/SPEC.md, and that variable substitution never silently invents a value.
  */
 import assert from 'node:assert/strict';
-import {SMS_TEMPLATE_DEFAULTS,SMS_VARIABLES,classTemplateFits,numberTemplateFits,defaultTemplate,smsTemplateName,hasUnknownChip,isSmsTemplateKey,renderSmsTemplate,templateVariablesOf} from '../src/lib/center/sms-templates';
+import {SMS_TEMPLATE_DEFAULTS,SMS_VARIABLES,classTemplateFits,numberTemplateFits,enteredNumberTopic,defaultTemplate,smsTemplateName,hasUnknownChip,isSmsTemplateKey,renderSmsTemplate,templateVariablesOf} from '../src/lib/center/sms-templates';
 
 function run(){
   // 1. The exact bodies the owner's spec lists. A wording drift here changes what families read.
@@ -71,3 +71,17 @@ assert.equal(classTemplateFits(['month','due_amount']),false);
 assert.equal(numberTemplateFits('Hi {subject}, call {institute_phone}'),true);
 assert.equal(numberTemplateFits('Hi {student_name}'),false);
 assert.equal(numberTemplateFits('Hi {invented_chip}'),false);
+
+// A manual-number send keeps a durable batch topic. Any message with no
+// {subject} chip supplies it from the first line; a chip still needs the entry.
+assert.equal(enteredNumberTopic('ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট ৪২/৬০',''),
+  'ডিকশন কোচিং: পরীক্ষার ফলাফল');
+assert.equal(enteredNumberTopic('শুভেচ্ছা','নিজস্ব বিষয়'),'নিজস্ব বিষয়');
+assert.equal(enteredNumberTopic('ডিকশন কোচিং: {subject}',''),'',
+  'a missing substitution must not be invented from its placeholder');
+assert.equal(enteredNumberTopic('   ','') ,'', 'an empty message has no topic');
+assert.equal(enteredNumberTopic('ডিকশন কোচিং: {subject}',''),'',
+  'stored templates with the chip still require an explicit topic');
+assert.equal(enteredNumberTopic('ডিকশন কোচিং: {subject}','বার্ষিক পরীক্ষা'),'বার্ষিক পরীক্ষা');
+assert.equal(enteredNumberTopic('ভর্তির জন্য ধন্যবাদ। {institute_phone}',''),'ভর্তির জন্য ধন্যবাদ। {institute_phone}',
+  'a stored template without the chip needs no extra topic');
