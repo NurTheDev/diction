@@ -583,6 +583,26 @@ async function run(){
     await boss.page.goto(`${origin}${LIST}`,{waitUntil:'domcontentloaded',timeout:180000});
     await rows(boss.page).first().waitFor({timeout:60000});
     await noOverflow(boss.page,'the CV list at 360');
+    const mobileCv=await rows(boss.page).first().evaluate(row=>{
+      const cells=[...row.querySelectorAll('td')];
+      return {
+        tableDisplay:getComputedStyle(row.closest('table')!).display,
+        rowDisplay:getComputedStyle(row).display,
+        cells:cells.map(cell=>({
+          display:getComputedStyle(cell).display,
+          top:cell.getBoundingClientRect().top,
+          height:cell.getBoundingClientRect().height,
+        })),
+      };
+    });
+    assert.equal(mobileCv.tableDisplay,'block','the CV list uses its own mobile card layout');
+    assert.equal(mobileCv.rowDisplay,'grid','each CV is one grid card');
+    assert.ok(mobileCv.cells.every(cell=>cell.display!=='none'&&cell.height>0),
+      'mobile cards retain selection, date, name, subjects, contact, status and details');
+    assert.equal(mobileCv.cells[0].top,mobileCv.cells[2].top,
+      'the row checkbox sits beside the candidate name, not in a separate row');
+    assert.ok(mobileCv.cells[1].top<mobileCv.cells[3].top && mobileCv.cells[5].top<mobileCv.cells[3].top && mobileCv.cells[4].top<mobileCv.cells[6].top,
+      'date and status precede subjects; contact precedes the detail action');
     await shot(boss.page,'teacher-cvs-list-bn-360');
     await boss.page.setViewportSize({width:1440,height:900});
     /* An English proof reads English all the way down, digits included — the same per-account cookie the

@@ -344,6 +344,31 @@ async function run(){
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden',timeout:30000});
 
+    // Entered numbers: switching from Notice to one's own complete text must not keep the
+    // previous template's topic requirement. No send is performed in this browser check.
+    await page.goto(`${origin}/bn/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('.smp-manual textarea').fill('01733333331');
+    await page.locator('.smp-manual input[type="checkbox"]').check();
+    await page.locator('.smp-manual button.smp-btn-primary').click();
+    await dialog.waitFor({state:'visible',timeout:60000});
+    await toStep(2);
+    assert.equal(await page.locator('[data-sms-next]').isDisabled(),true,
+      'a Notice with {subject} still requires a topic for entered numbers');
+    await page.locator('input[name="smsTemplate"][value="custom"]').check();
+    await page.locator('#sms-custom-text').fill('ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০');
+    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/ঐচ্ছিক/,
+      'the separate topic is clearly optional for a complete custom message');
+    assert.equal(await page.locator('#sms-subject').inputValue(),'');
+    assert.equal(await page.locator('[data-sms-next]').isDisabled(),false,
+      'custom text alone enables the next step');
+    await toStep(3);
+    await page.locator('[data-sms-preview]').first().getByText('মোট নম্বর ৪২/৬০',{exact:false}).waitFor({timeout:30000});
+    await toStep(4);
+    assert.equal(await page.locator('[data-sms-send]').isDisabled(),false,
+      'the reviewed custom message may be sent without a duplicate topic');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden',timeout:30000});
+
     // 9. English labels, a narrow screen, staff, and no credential in the served HTML.
     await page.goto(`${origin}/en/admin/students/dues?class=${group._id}`,{waitUntil:'domcontentloaded',timeout:180000});
     const enTrigger=page.locator('[data-sms-open]').first();

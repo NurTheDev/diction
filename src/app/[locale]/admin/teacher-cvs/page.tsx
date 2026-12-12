@@ -38,7 +38,7 @@ import {
   TEACHER_SUBJECTS,
   teacherListQuery,
 } from "@/lib/teachers/vocab";
-import { FileUp, MessageCircle, Phone, Search, UserSearch } from "lucide-react";
+import { FileDown, FileUp, MessageCircle, Phone, Search, UserSearch } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
@@ -112,9 +112,10 @@ export default async function TeacherCvs({
 
   // Independent of each other, so they resolve together. The CV bank is admin-only, so the SMS kit is
   // loaded for whoever can read this page at all.
-  const [digits, t, rawQuery, sms] = await Promise.all([
+  const [digits, t, tx, rawQuery, sms] = await Promise.all([
     dashboardDigits(user.id),
     getTranslations("teacherCvs"),
+    getTranslations("dataExports"),
     searchParams,
     teacherSmsDialogData(),
   ]);
@@ -181,6 +182,9 @@ export default async function TeacherCvs({
           <p>{t("desc")}</p>
         </div>
         <div className="list-row-actions cv-head-actions">
+          <Link className="admin-mini-button" href="/admin/exports" data-cv-export="">
+            <FileDown size={16} aria-hidden="true"/>{tx('link')}
+          </Link>
           <Link className="admin-mini-button" href="/admin/teacher-cvs/find">
             <UserSearch size={16} aria-hidden="true" />
             {t("find")}
@@ -430,7 +434,7 @@ export default async function TeacherCvs({
           </div>
           {view.rows.length ? (
             <div className="admin-table-wrap cv-scroll">
-              <table className="admin-table admin-responsive-table cv-table">
+              <table className="admin-table cv-table">
                 <thead>
                   <tr>
                     <th className="cv-col-select">{t("select")}</th>

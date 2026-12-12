@@ -40,6 +40,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   const canPayWrite=!!await getFeaturePermission('payments','write');
   const canExams=!!await getFeaturePermission('centerExams','read');
   const t=await getTranslations('center');
+  const tx=await getTranslations('dataExports');
   /* F-15 · an address that names no class is a wrong turn, not a dead end. A hard 404 tells an operator
      who followed a stale link — or typed an id from a printed list — that the centre has nothing, when
      what it has is every other class. So the page falls back to the roll it can always read, says which
@@ -104,6 +105,8 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
         </p>
       </div>
       <div className="center-student-actions">
+        {canManage&&<a href={`/${locale}/admin/exports/students?class=${String(group._id)}`}
+          className="admin-mini-button" data-class-export="">{tx('download')}</a>}
         {canPayWrite&&<Link href={`/admin/students/collect`} className="button button-navy" data-class-collect>{t('hub.collectFee')}</Link>}
         <details className="admin-more admin-page-more" data-class-more>
           <summary>{t('hub.more')}</summary>

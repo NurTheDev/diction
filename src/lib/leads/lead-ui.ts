@@ -139,6 +139,7 @@ export interface LeadHandoffView{
   trial:TrialPrefill;
   blockedAdmission:HandoffRefusal|null;
   blockedTrial:HandoffRefusal|null;
+  hasTrialProgram?:boolean;
   /** `doNotContact` does not close a hand-off — a parent who said "stop calling" may still be admitted. */
   doNotContact:boolean;
   status:LeadStatus;
@@ -178,12 +179,13 @@ export function rowView(row:LeadRowSource):LeadRowView{
   return {...shown,phones:phoneViews(row.phones),flags:(row.flags||[]).map(({original:_original,...flag})=>flag)};
 }
 
-export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;outcome:string;byName:string}[];family:LeadRowSource[];dupMates?:LeadDupHolderView[];handoffSource?:{admission:string|null;trialBooking:string|null}}):LeadDetailView{
+export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;outcome:string;byName:string}[];family:LeadRowSource[];dupMates?:LeadDupHolderView[];handoffSource?:{admission:string|null;trialBooking:string|null;trialProgram?:string|null}}):LeadDetailView{
   const row=detail.row;
   const handoffLead:HandoffLead={
     id:String(row.id),leadId:row.leadId,studentName:row.studentName,guardianName:row.guardianName,
     school:row.school,classGroup:row.classGroup,phones:row.phones||[],
     admission:detail.handoffSource?.admission||null,trialBooking:detail.handoffSource?.trialBooking||null,
+    trialProgram:detail.handoffSource?.trialProgram||null,
   };
   return {
     row:rowView(row),notes:detail.notes||[],family:(detail.family||[]).map(rowView),dupMates:detail.dupMates||[],
@@ -192,6 +194,7 @@ export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;
       trial:trialPrefill(handoffLead),
       blockedAdmission:handoffBlock(handoffLead,'admission'),
       blockedTrial:handoffBlock(handoffLead,'trial'),
+      hasTrialProgram:!!handoffLead.trialProgram,
       doNotContact:row.doNotContact,status:row.status,
     },
   };

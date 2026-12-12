@@ -7,8 +7,8 @@
    Every rule is scoped under .cv-bank, so no other admin page is affected.
    Change the variables below to re-theme.
 
-   Deliberately NOT restyled: the table's stacked phone layout (it belongs to
-   .admin-responsive-table), so table rules apply from 761px up only.
+   The desktop table starts at 761px; a dedicated phone card layout keeps
+   these candidate rows readable without the generic responsive-table rules.
    ========================================================================== */
 
 .cv-bank {
@@ -1985,4 +1985,149 @@
   .cvf-need-form form > .cvf-class-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cvf-need-form .cv-form-foot > button { width: 100%; }
   .cvf-results-head { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* Applications: on phones the generic table-to-card helper separates each
+   cell with space-between, leaving enormous empty rows and a stray checkbox.
+   Give this table its own compact, semantic card layout instead. */
+@media (max-width: 760px) {
+  .cv-bank .cv-scroll {
+    overflow: visible;
+    padding: 12px;
+    background: #f7f8fc;
+  }
+  .cv-bank .cv-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+  }
+  .cv-bank .cv-table thead { display: none; }
+  .cv-bank .cv-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .cv-bank .cv-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name pick"
+      "date date"
+      "status status"
+      "subjects subjects"
+      "contact contact"
+      "actions actions";
+    gap: 0 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--cv-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 10px rgb(25 36 73 / 5%);
+  }
+  .cv-bank .cv-table tbody tr.needs-review {
+    border-inline-start: 3px solid #dda72c;
+    background: #fffdf7;
+  }
+  .cv-bank .cv-table tbody tr:has(input.cv-sms-check:checked) {
+    border-color: var(--cv-navy);
+    background: #f4f6ff;
+  }
+  .cv-bank .cv-table tbody tr:has(input.cv-sms-check:checked) td {
+    background: transparent;
+  }
+  .cv-bank .cv-table tbody tr:has(input.cv-sms-check:checked) td:first-child {
+    box-shadow: none;
+  }
+  .cv-bank .cv-table tbody td {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+    vertical-align: top;
+    font-size: .9rem;
+  }
+  /* The shared admin-table phone rule hides columns four through six.
+     Candidates need those columns for subjects, contact and status. */
+  .cv-bank .admin-table.cv-table tbody td:nth-child(n+4):not(:last-child) {
+    display: block;
+  }
+  .cv-bank .cv-table tbody td::before { display: none; }
+  .cv-bank .cv-table tbody td:nth-child(1) {
+    grid-area: pick;
+    justify-self: end;
+    align-self: start;
+    padding-inline-start: 8px;
+    color: var(--cv-muted);
+    font-size: .78rem;
+    text-align: end;
+  }
+  .cv-bank .cv-table tbody td:nth-child(2) { grid-area: date; margin-top: 8px; }
+  .cv-bank .cv-table tbody td:nth-child(3) { grid-area: name; }
+  .cv-bank .cv-table tbody td:nth-child(4) { grid-area: subjects; }
+  .cv-bank .cv-table tbody td:nth-child(5) { grid-area: contact; }
+  .cv-bank .cv-table tbody td:nth-child(6) { grid-area: status; margin-top: 10px; }
+  .cv-bank .cv-table tbody td:nth-child(7) { grid-area: actions; }
+  .cv-bank .cv-table tbody td:nth-child(4),
+  .cv-bank .cv-table tbody td:nth-child(5) {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f6;
+  }
+  .cv-bank .cv-table tbody td:nth-child(4)::before,
+  .cv-bank .cv-table tbody td:nth-child(5)::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 5px;
+    color: var(--cv-muted);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .cv-bank .cv-table tbody td:nth-child(7) {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f6;
+  }
+  .cv-bank .cv-table .cv-name { font-size: 1.05rem; line-height: 1.35; }
+  .cv-bank .cv-table .cv-id { margin-top: 2px; }
+  .cv-bank .cv-table .cv-received {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    white-space: normal;
+    color: var(--cv-muted);
+    font-size: .8rem;
+  }
+  .cv-bank .cv-table .cv-phone {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 7px;
+  }
+  .cv-bank .cv-table .cv-phone > [data-cv-number] { grid-column: 1 / -1; }
+  .cv-bank .cv-table .cv-phone .admin-mini-button {
+    width: 100%;
+    min-height: 42px;
+    padding-inline: 8px;
+  }
+  .cv-bank .cv-table .cv-phone [data-sms-open] { grid-column: 1 / -1; }
+  .cv-bank .cv-table .cv-contact { width: 100%; }
+  .cv-bank .cv-table .cv-actions { align-items: flex-end; }
+  .cv-bank .cv-table .cv-actions .admin-mini-button { min-height: 42px; }
+}
+@media (max-width: 560px) {
+  .cv-bank .cv-tools { padding: 12px; }
+  .cv-bank .cv-tools .cv-search {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
 }

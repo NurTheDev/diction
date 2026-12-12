@@ -413,6 +413,24 @@ async function run(){
     assert.equal((await invoke({mode:'send'})).body.batchId,sentManual.body.batchId,'retries with the same UUID do not resubmit');
     assert.equal(f.itemCount(),2);
 
+    // A complete free-text message to entered numbers does not need a duplicate Topic field.
+    // The first line names the batch in history, while {subject} still requires an explicit value.
+    const ownText='ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০';
+    const own={mode:'preview',templateKey:'custom',text:ownText,subject:'',numbers:['01711000001'],requestId:randomUUID()};
+    const ownPreview=await invoke(own);
+    assert.equal(ownPreview.status,200,'manual custom text can be previewed without an extra topic');
+    assert.equal(ownPreview.body.preview.phones,1);
+    assert.equal(ownPreview.body.preview.recipients[0].preview,ownText);
+    const ownSent=await invoke({...own,mode:'send'});
+    assert.equal(ownSent.status,200,'the same free-text message can be sent');
+    assert.equal((await CenterSmsBatch.findById(ownSent.body.batchId).lean()).topic,'ডিকশন কোচিং: পরীক্ষার ফলাফল',
+      'the batch retains a useful topic from the first line');
+    assert.equal((await invoke({...own,requestId:randomUUID(),text:'ডিকশন কোচিং: {subject}',mode:'send'})).status,400,
+      'a free-text {subject} chip still requires a typed subject');
+    const noChip=await invoke({...own,requestId:randomUUID(),templateKey:'visitor_thanks',text:'',mode:'preview'});
+    assert.equal(noChip.status,200,'a stored template without {subject} needs no separate topic either');
+    assert.equal(noChip.body.preview.phones,1);
+
     // ---- 11. Deterministic keys, and no credential anywhere.
     assert.match(autoRequestId('a','b'),/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,'an automatic requestId satisfies the batch schema');
     assert.equal(autoRequestId('receipt','x','1'),autoRequestId('receipt','x','1'),'and is stable, which is what makes an auto-send idempotent');

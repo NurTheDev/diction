@@ -906,7 +906,7 @@
 .smp-manual{margin:1.5rem 0 0;padding:1.2rem;border:1px solid #c7d9e5;border-radius:14px;background:#f6fafc;display:grid;gap:.65rem}
 .smp-manual h3{margin:0;color:#173e55}.smp-manual textarea{width:100%;min-height:110px;padding:.75rem;border:1px solid #a6bdca;border-radius:9px;background:#fff}
 .smp-manual .smp-check{display:flex;align-items:start;gap:.65rem;line-height:1.5}.smp-manual .smp-btn{justify-self:start}
-.smp-tpl-create{margin-bottom:1rem;display:grid;gap:.75rem;padding:1rem;border:1px solid #afcfdd;border-radius:12px;background:#f3fafd}.smp-tpl-create h3{margin:0}
+.smp-tpl-create{margin-bottom:0;display:grid;gap:.75rem;padding:1rem;border:1px solid #afcfdd;border-radius:12px;background:#f3fafd}
 
 .smx-day-group th{background:#eaf3f8;color:#234a61;text-align:start;padding:.65rem .9rem;font-weight:750;border-top:1px solid #c8d9e4}
 .smx-table td .smx-link{font-weight:700;line-height:1.5;text-underline-offset:3px}
@@ -1023,3 +1023,66 @@
 @media(max-width:680px){.ip-layout{grid-template-columns:1fr}.ip-directory{position:static}.ip-people{max-height:230px}.ip-details{min-height:260px}.ip-feature-list{grid-template-columns:1fr}}
 /* The teacher record door is deliberately separate from the unscoped admin workspace. */
 .tr-page{padding-block:2rem 4rem}.tr-layout{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:start;gap:1.25rem;margin-top:1.5rem}.tr-page .portal-card{padding:1.4rem;margin-bottom:1rem}.tr-list{max-height:75vh;overflow:auto}.tr-list h2,.tr-details h2{margin:0 0 1rem}.tr-person{display:flex;flex-direction:column;gap:.2rem;padding:.8rem .9rem;border-radius:.7rem;border:1px solid transparent;text-decoration:none;color:inherit}.tr-person:hover,.tr-person[aria-current=page]{background:#edf4f5;border-color:#c9dfe1}.tr-person small{opacity:.7}.tr-pages{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem}.tr-details .portal-card>p{overflow-wrap:anywhere}.tr-form{display:grid;gap:.8rem;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem}.tr-form label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}.tr-form label:has(textarea),.tr-form p{grid-column:1/-1}.tr-form input,.tr-form select,.tr-form textarea{min-width:0;width:100%;padding:.65rem;border:1px solid #cbd5d6;border-radius:.45rem;background:#fff;font:inherit}.tr-form button{justify-self:start}.tr-payments{display:grid;gap:.4rem;margin-bottom:1rem}.tr-payments>div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #e2e8e8;padding:.65rem 0}.tr-page details{margin-top:1rem}.tr-page summary{cursor:pointer;font-weight:700;color:#174c59}@media(max-width:720px){.tr-layout{grid-template-columns:1fr}.tr-list{max-height:360px}.tr-form{grid-template-columns:1fr}.tr-payments>div{flex-direction:column;gap:.15rem}}
+
+/* Private, full-record CSV downloads: keep each dataset and the per-class picker
+   readable on phones instead of hiding downloads behind an overflowing toolbar. */
+.data-exports { max-width: 1100px; margin-inline: auto; }
+.data-exports-subtitle { margin: 28px 0 12px; font-size: 1.12rem; }
+.data-exports-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.data-export-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 10px; padding: 20px; }
+.data-export-card h2 { margin: 0; font-size: 1.1rem; line-height: 1.4; }
+.data-export-card p { margin: 0 0 8px; color: #4a5072; line-height: 1.55; }
+.data-export-card .admin-mini-button, .data-export-card .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: auto; }
+.data-export-card form { display: grid; gap: 10px; width: 100%; margin-top: auto; }
+.data-export-card form label { font-weight: 700; }
+.data-export-card form select { width: 100%; min-width: 0; min-height: 44px; }
+.data-export-card form button { justify-self: start; }
+.csv-import-panel { margin-bottom: 20px; min-width: 0; }
+.csv-import-panel .admin-panel-body { display: grid; gap: 16px; }
+.csv-import-panel .admin-help { margin: 0; line-height: 1.6; }
+.csv-import-controls { display: grid; grid-template-columns: minmax(180px,1fr) auto minmax(220px,1.3fr) auto; align-items: end; gap: 12px; }
+.csv-import-controls label { display: grid; gap: 7px; min-width: 0; font-weight: 650; }
+.csv-import-controls select,.csv-import-controls input { width: 100%; min-width: 0; min-height: 44px; }
+.csv-import-controls a,.csv-import-controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; white-space: nowrap; }
+.csv-import-review { display: grid; gap: 14px; min-width: 0; }
+.csv-import-review > p { margin: 0; font-weight: 700; }
+.csv-import-review .admin-table-wrap { max-height: 360px; overflow: auto; }
+.csv-import-review td { overflow-wrap: anywhere; }
+.csv-import-confirm { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px; border: 1px solid #ccd8e8; border-radius: 12px; background: #f5f8fc; }
+.csv-import-confirm label { display: flex; align-items: start; gap: 9px; flex: 1 1 230px; line-height: 1.5; }
+.csv-import-confirm input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+@media (max-width: 1000px) { .csv-import-controls { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 700px) {
+  .csv-import-controls { grid-template-columns: minmax(0,1fr); }
+  .csv-import-controls a,.csv-import-controls button,.csv-import-confirm button { width: 100%; }
+  .data-exports-grid { grid-template-columns: minmax(0,1fr); }
+  .data-export-card { padding: 16px; }
+  .data-export-card .admin-mini-button, .data-export-card form button { width: 100%; }
+}
+
+/* A visitor's multi-day trial stays readable as one day per card, with independent staff and
+   family feedback. The shareable public form never inherits the wide admin table layout. */
+.trial-program { display: grid; gap: 14px; min-width: 0; }
+.trial-day h3 { margin: 0 0 12px; }
+.trial-day p { overflow-wrap: anywhere; }
+.trial-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: end; }
+.trial-form label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+.trial-form input,.trial-form textarea,.trial-form select { width: 100%; min-width: 0; min-height: 44px; }
+.trial-form label:has(textarea) { grid-column: 1 / -1; }
+.trial-form button { justify-self: start; }
+.trial-public { max-width: 720px; padding-block: 36px 64px; }
+.trial-public .admin-panel { margin-block: 16px; }
+@media (max-width: 650px) { .trial-form { grid-template-columns: 1fr; } .trial-form button { width: 100%; } }
+
+/* Due trial decisions appear as a compact work notice on both staff and admin Overviews. */
+.trial-review-notice { padding:18px 20px; border:1px solid #cfdaf3; border-inline-start:4px solid #3544aa; border-radius:12px; background:#f9fbff; box-shadow:0 4px 20px #263e740d; }
+.trial-review-head,.trial-review-notice li { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.trial-review-head h2 { margin:0 0 4px; font-size:1.05rem; }
+.trial-review-head p,.trial-review-notice li span { margin:0; color:#526178; font-size:.86rem; }
+.trial-review-notice ul { list-style:none; padding:0; margin:14px 0 0; }
+.trial-review-notice li { padding:10px 0; border-top:1px solid #e1e8f5; }
+.trial-review-notice li div { display:grid; gap:3px; min-width:0; }
+.trial-review-notice li strong,.trial-review-notice li span { overflow-wrap:anywhere; }
+.trial-review-notice a { flex:none; }
+.trial-class-context { grid-column:1/-1; }
+@media (max-width:650px) { .trial-review-head,.trial-review-notice li { align-items:stretch; flex-direction:column; } .trial-review-notice a { align-self:flex-start; } }

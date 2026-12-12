@@ -87,6 +87,7 @@ const leadSchema=new Schema({
   // the Recycle Bin can refuse to delete something an admission or a student now depends on.
   admission:{type:Schema.Types.ObjectId,ref:'Admission',default:null},
   trialBooking:{type:Schema.Types.ObjectId,ref:'TrialBooking',default:null},
+  trialProgram:{type:Schema.Types.ObjectId,ref:'LeadTrial',default:null},
   student:{type:Schema.Types.ObjectId,ref:'CenterStudent',default:null},
   convertedAt:{type:Date,default:null},
   /** Where an imported row came from: the file name, and the batch that made it idempotent. */

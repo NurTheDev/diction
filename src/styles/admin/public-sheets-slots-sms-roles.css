@@ -1881,7 +1881,87 @@
   line-height: 1.7;
 }
 
-/* ---------- The three big cards ---------- */
+/* ---------- Task-first SMS navigation ---------- */
+
+.smx-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 7px;
+  background: var(--smx-surface);
+  border: 1px solid var(--smx-border);
+  border-radius: 15px;
+}
+
+.smx-nav a,
+.smx-subnav a,
+.smx-pagination a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  color: var(--smx-muted);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  transition: background .15s ease, color .15s ease;
+}
+
+.smx-nav a:hover,
+.smx-subnav a:hover,
+.smx-pagination a:hover {
+  background: color-mix(in srgb, var(--smx-primary) 8%, var(--smx-surface));
+  color: var(--smx-primary);
+}
+
+.smx-nav a[aria-current="page"] {
+  background: var(--smx-primary);
+  color: #fff;
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--smx-primary) 22%, transparent);
+}
+
+.smx-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid var(--smx-border);
+  background: var(--smx-surface);
+  border-radius: 12px;
+}
+
+.smx-subnav a[aria-current="page"] {
+  background: color-mix(in srgb, var(--smx-primary) 12%, var(--smx-surface));
+  color: var(--smx-primary);
+}
+
+.smx-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--smx-muted);
+  font-size: .9rem;
+}
+
+.smx-pagination a { border: 1px solid var(--smx-border); background: var(--smx-surface); }
+.smx :is(.smx-nav, .smx-subnav, .smx-pagination) a:focus-visible {
+  outline: 3px solid var(--smx-info);
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .smx-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .smx-nav a { padding-inline: 6px; font-size: .88rem; }
+  .smx-subnav a { flex: 1 1 120px; }
+}
+
+/* ---------- Active card ---------- */
 
 .smx-card {
   --accent: var(--smx-primary);
@@ -2012,6 +2092,18 @@
   border-left-width: 4px;
   border-radius: 10px;
 }
+
+.smx-send-warning {
+  margin: 0;
+  padding: 12px 16px;
+  color: #765415;
+  background: var(--smx-amber-bg);
+  border: 1px solid #e9d08a;
+  border-radius: 11px;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+.smx-send-warning a { color: var(--smx-primary); font-weight: 750; text-underline-offset: 3px; }
 
 /* ---------- Credit balance ---------- */
 
@@ -2693,7 +2785,7 @@
 
 .smp-tpl-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 14px;
 }
 
@@ -2731,6 +2823,32 @@
   display: grid;
   gap: 12px;
 }
+
+.smp-tpl-preview {
+  margin: 0;
+  color: var(--smx-muted);
+  font-size: .9rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.smp-tpl summary {
+  cursor: pointer;
+  color: var(--smx-primary);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.smp-tpl summary:focus-visible { outline: 3px solid var(--smx-info); outline-offset: 3px; }
+.smp-tpl-edit[open] summary, .smp-tpl-create[open] summary { margin-bottom: 12px; }
+.smp-tpl-create { margin-bottom: 0; }
+.smp-tpl-create summary { font-size: 1rem; }
 
 .smp-tpl small {
   color: var(--smx-muted);
@@ -3555,3 +3673,57 @@
 /* A blocked exam result now leads directly to a fresh, editable one-student preview. */
 .smx-retry { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
 .smx-retry .admin-mini-button { text-decoration:none; font-size:.78rem; }
+
+/* A mobile slot row is a full-width card. The desk action column's fixed
+   128px width used to survive the card conversion, squeezing the expanded
+   More panel into a narrow strip with most of the card left blank. */
+@media (max-width: 900px) {
+  .sl-table tbody tr { min-width: 0; }
+  .sl-table tbody td { min-width: 0; }
+  .sl-table tbody td.sl-td-act {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding-block: 12px;
+    text-align: start;
+  }
+  .sl-table .sl-actions,
+  .sl-table .sl-more,
+  .sl-table .sl-more-body { width: 100%; min-width: 0; }
+  .sl-table .sl-more-body {
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+  .sl-table .sl-more-section,
+  .sl-table .sl-more-section > * { min-width: 0; }
+  .sl-table .sl-more-body .sl-ctl-row { flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+  .sl-table .sl-when {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: flex-end;
+    text-align: end;
+    font-size: .84rem;
+  }
+}
+@media (max-width: 560px) {
+  .sl-table .sl-more-body form.sl-ctl-row:has(.sl-num) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .sl-table .sl-more-body form.sl-ctl-row:has(.sl-num) .sl-num {
+    width: 96px;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .sl-table .sl-more-body form.sl-ctl-row:has(.sl-num) .sl-pill {
+    grid-column: 1 / -1;
+    width: 100%;
+    border-radius: 9px;
+  }
+  .sl-table .sl-more-body form.sl-ctl-row:has(.sl-num) .sl-msg { grid-column: 1 / -1; }
+}
