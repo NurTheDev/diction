@@ -18,6 +18,7 @@ import { dhakaCalendar } from "@/lib/center/month-status";
 import { smsDialogData } from "@/lib/center/sms-dialog-data";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { FileDown } from "lucide-react";
 export const dynamic = "force-dynamic";
 type Group = {
   _id: unknown;
@@ -48,6 +49,7 @@ export default async function Students({
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
     t = await getTranslations("center"),
+    tx = await getTranslations("dataExports"),
     te = await getTranslations("exams"),
     ta = await getTranslations("academic"),
     progress = await getTranslations("progress");
@@ -181,6 +183,9 @@ export default async function Students({
           <p>{t("desc")}</p>
         </div>
         <div className="center-student-actions">
+          {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/exports" className="admin-mini-button" data-student-export="">
+            <FileDown size={16} aria-hidden="true"/>{tx('link')}
+          </Link>}
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">

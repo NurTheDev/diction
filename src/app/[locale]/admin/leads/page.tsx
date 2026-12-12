@@ -77,9 +77,10 @@ export default async function Leads({
   const language = locale === "bn" ? "bn" : "en";
 
   // Concurrent loading of translations, digits, and query params
-  const [digits, t, query] = await Promise.all([
+  const [digits, t, tx, query] = await Promise.all([
     dashboardDigits(user.id),
     getTranslations("leads"),
+    getTranslations("dataExports"),
     searchParams,
   ]);
 
@@ -225,6 +226,9 @@ export default async function Leads({
           <p>{t("desc")}</p>
         </div>
         <div className="list-row-actions">
+          {isAdmin&&<Link className="admin-mini-button" href="/admin/exports" data-lead-all-export="">
+            <FileDown size={15} aria-hidden="true"/>{tx('link')}
+          </Link>}
           {/* The report carries numbers, so it is offered only to the roles the route accepts. */}
           {canArchive && (
             <a className="admin-mini-button" href={exportHref} data-lead-report="">

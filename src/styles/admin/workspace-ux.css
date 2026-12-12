@@ -1023,3 +1023,21 @@
 @media(max-width:680px){.ip-layout{grid-template-columns:1fr}.ip-directory{position:static}.ip-people{max-height:230px}.ip-details{min-height:260px}.ip-feature-list{grid-template-columns:1fr}}
 /* The teacher record door is deliberately separate from the unscoped admin workspace. */
 .tr-page{padding-block:2rem 4rem}.tr-layout{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:start;gap:1.25rem;margin-top:1.5rem}.tr-page .portal-card{padding:1.4rem;margin-bottom:1rem}.tr-list{max-height:75vh;overflow:auto}.tr-list h2,.tr-details h2{margin:0 0 1rem}.tr-person{display:flex;flex-direction:column;gap:.2rem;padding:.8rem .9rem;border-radius:.7rem;border:1px solid transparent;text-decoration:none;color:inherit}.tr-person:hover,.tr-person[aria-current=page]{background:#edf4f5;border-color:#c9dfe1}.tr-person small{opacity:.7}.tr-pages{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem}.tr-details .portal-card>p{overflow-wrap:anywhere}.tr-form{display:grid;gap:.8rem;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem}.tr-form label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}.tr-form label:has(textarea),.tr-form p{grid-column:1/-1}.tr-form input,.tr-form select,.tr-form textarea{min-width:0;width:100%;padding:.65rem;border:1px solid #cbd5d6;border-radius:.45rem;background:#fff;font:inherit}.tr-form button{justify-self:start}.tr-payments{display:grid;gap:.4rem;margin-bottom:1rem}.tr-payments>div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #e2e8e8;padding:.65rem 0}.tr-page details{margin-top:1rem}.tr-page summary{cursor:pointer;font-weight:700;color:#174c59}@media(max-width:720px){.tr-layout{grid-template-columns:1fr}.tr-list{max-height:360px}.tr-form{grid-template-columns:1fr}.tr-payments>div{flex-direction:column;gap:.15rem}}
+
+/* Private, full-record CSV downloads: keep each dataset and the per-class picker
+   readable on phones instead of hiding downloads behind an overflowing toolbar. */
+.data-exports { max-width: 1100px; margin-inline: auto; }
+.data-exports-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.data-export-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 10px; padding: 20px; }
+.data-export-card h2 { margin: 0; font-size: 1.1rem; line-height: 1.4; }
+.data-export-card p { margin: 0 0 8px; color: #4a5072; line-height: 1.55; }
+.data-export-card .admin-mini-button, .data-export-card .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: auto; }
+.data-export-card form { display: grid; gap: 10px; width: 100%; margin-top: auto; }
+.data-export-card form label { font-weight: 700; }
+.data-export-card form select { width: 100%; min-width: 0; min-height: 44px; }
+.data-export-card form button { justify-self: start; }
+@media (max-width: 700px) {
+  .data-exports-grid { grid-template-columns: minmax(0,1fr); }
+  .data-export-card { padding: 16px; }
+  .data-export-card .admin-mini-button, .data-export-card form button { width: 100%; }
+}

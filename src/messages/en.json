@@ -6902,5 +6902,29 @@
     "denied": "Access changed. Refresh the page.",
     "invalid": "Check the details and try again.",
     "currency": "BDT"
+  },
+  "dataExports": {
+    "title": "Download data",
+    "desc": "Download complete lists as CSV, not just the rows on this page.",
+    "link": "All data CSV",
+    "download": "Download CSV",
+    "visitors": "All visitors",
+    "visitorsHelp": "Contact details, class, status, note history and follow-ups. Includes closed visitors.",
+    "students": "All students",
+    "studentsHelp": "Current class, guardians, contacts, enrollment, fees and class history.",
+    "classStudents": "Students in one class",
+    "classStudentsHelp": "Only students currently assigned to the selected class.",
+    "chooseClass": "Choose a class",
+    "classes": "All class details",
+    "classesHelp": "Class names, year, shifts, room, fees and teacher account IDs.",
+    "candidates": "All teacher CVs",
+    "candidatesHelp": "Candidate contacts, subjects, qualifications, status, file links and notes.",
+    "faculty": "Teacher profiles",
+    "facultyHelp": "Published and draft teacher profiles from the website.",
+    "teacherAccounts": "Teacher accounts",
+    "teacherAccountsHelp": "Names, email, phone and active status; never passwords or sign-in secrets.",
+    "private": "These CSV files contain personal data. Store them securely and share only when necessary.",
+    "notes": "Notes and histories are kept as JSON in a CSV cell. Deleted records are excluded.",
+    "back": "Back to list"
   }
 }

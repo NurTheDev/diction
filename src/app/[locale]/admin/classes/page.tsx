@@ -27,6 +27,7 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
   const admin=await requireFeaturePage('classes');
   const {locale}=await params;
   const t=await getTranslations('classAdmin');
+  const tx=await getTranslations('dataExports');
   const [digits,read]=await Promise.all([dashboardDigits(admin.id),
     /* A board that cannot be read says so, with the reason beside it, rather than arriving as an empty
        screen — an empty screen and a broken read look the same to the person standing at the desk, and
@@ -42,6 +43,7 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
         <h1 data-class-title>{t('title')}</h1>
         <p data-class-desc>{t('desc')}</p>
       </div>
+      {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/exports" className="admin-mini-button" data-classes-export="">{tx('link')}</Link>}
     </div>
     {read.failure&&<p className="admin-feedback error" role="alert" data-class-error
       title={read.failure}>
