@@ -5,7 +5,7 @@ import {ArrowLeft} from 'lucide-react';
 import {getArchiver} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {leadDetailByKey} from '@/lib/leads/leads';
-import {detailView} from '@/lib/leads/lead-ui';
+import {detailView,statusBadge,statusLabel} from '@/lib/leads/lead-ui';
 import {formatDate} from '@/lib/admin/format';
 import {LeadDetailInline,LeadRowControls} from '@/components/admin/leads-ui';
 import {visitorSmsDialogData} from '@/lib/center/sms-dialog-data';
@@ -37,25 +37,31 @@ export default async function LeadDetailPage({params}:{params:Promise<{locale:st
   const sms=user.role==='admin'||user.role==='superadmin'||user.role==='staff'?await visitorSmsDialogData(user.role):null;
   const detail=detailView(found);
   const row=detail.row;
-  return <>
-    <div className="admin-heading">
-      <div>
+  return <div className="visitor-profile-page" data-visitor-profile="">
+    <header className="admin-heading visitor-profile-heading">
+      <div className="visitor-profile-heading-copy">
+        <span className="visitor-profile-eyebrow">{t('colVisitor')} · {row.leadId}</span>
         <h1>{row.studentName}</h1>
-        <p>{row.leadId} · {formatDate(row.date,digits,language)}</p>
+        <p>{formatDate(row.date,digits,language)} <span className={`admin-badge ${statusBadge(row.status)}`}>{statusLabel(t,row.status)}</span></p>
       </div>
-      <Link className="admin-mini-button" href="/admin/leads"><ArrowLeft size={16} aria-hidden="true"/>{t('openLeads')}</Link>
-    </div>
-    <div className="admin-columns">
-      <section className="admin-panel">
+      <div className="visitor-profile-heading-actions">
+        <Link className="button button-navy" href={`/admin/leads/${row.id}/trial`} data-visitor-trial-main="">{t('multiDayTrial')}</Link>
+        <Link className="admin-mini-button" href="/admin/leads"><ArrowLeft size={16} aria-hidden="true"/>{t('openLeads')}</Link>
+      </div>
+    </header>
+    <div className="visitor-profile-layout">
+      <section className="admin-panel visitor-profile-record">
         <div className="admin-panel-head"><h2>{t('fields')}</h2></div>
         <div className="admin-panel-body">
-          <LeadDetailInline seed={row} initial={detail} language={language} digits={digits} sms={sms}/>
+          <LeadDetailInline seed={row} initial={detail} language={language} digits={digits} sms={sms} page/>
         </div>
       </section>
-      <section className="admin-panel">
-        <div className="admin-panel-head"><h2>{t('colActions')}</h2></div>
-        <div className="admin-panel-body"><LeadRowControls row={row} language={language}/></div>
-      </section>
+      <aside className="visitor-profile-aside">
+        <section className="admin-panel visitor-profile-work">
+          <div className="admin-panel-head"><h2>{t('colActions')}</h2></div>
+          <div className="admin-panel-body"><LeadRowControls row={row} language={language} profile/></div>
+        </section>
+      </aside>
     </div>
-  </>;
+  </div>;
 }

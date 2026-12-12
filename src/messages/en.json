@@ -3486,7 +3486,9 @@
     "interested": "Interested in",
     "readError": "Could not load follow-ups",
     "retry": "Retry",
-    "multiDayTrial": "Trial classes & feedback"
+    "multiDayTrial": "Trial classes & feedback",
+    "profileAbout": "Visitor & class",
+    "profileJourney": "Interest & follow-up"
   },
   "teacherCvs": {
     "title": "Teacher CVs",

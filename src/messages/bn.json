@@ -3486,7 +3486,9 @@
     "interested": "আগ্রহ",
     "readError": "ফলো-আপ পড়া যায়নি",
     "retry": "আবার চেষ্টা করুন",
-    "multiDayTrial": "ট্রায়াল ক্লাস ও মতামত"
+    "multiDayTrial": "ট্রায়াল ক্লাস ও মতামত",
+    "profileAbout": "ভিজিটর ও শ্রেণি",
+    "profileJourney": "আগ্রহ ও ফলো-আপ"
   },
   "teacherCvs": {
     "title": "শিক্ষক সিভি",

@@ -264,3 +264,53 @@
   .student-table tbody td.student-act { justify-content:flex-end; gap:6px; }
   .student-table tbody td.student-act::before { margin-right:auto; }
 }
+
+/* Visitor profile — the page is a record and a small work rail, not two equal-height boxes.
+   Scoped here so the list drawer retains its existing compact field layout. */
+.visitor-profile-page { max-width:1320px; min-width:0; margin-inline:auto; }
+.visitor-profile-page > .visitor-profile-heading { display:flex; align-items:center; justify-content:space-between; gap:18px 28px; padding:22px 26px; margin:0 0 18px; border:1px solid #dce5f2; border-radius:16px; background:linear-gradient(110deg,#f1f5ff,#fff 75%); }
+.visitor-profile-heading-copy { min-width:0; }
+.visitor-profile-eyebrow { display:block; margin-bottom:5px; color:#50628b; font-size:.78rem; font-weight:750; letter-spacing:.025em; }
+.visitor-profile-heading h1 { margin:0 0 5px; overflow-wrap:anywhere; }
+.visitor-profile-heading p { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.visitor-profile-heading .admin-badge { font-size:.78rem; }
+.visitor-profile-heading-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.visitor-profile-heading-actions :is(a.button,a.admin-mini-button) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; text-decoration:none; white-space:normal; text-align:center; }
+.visitor-profile-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(290px,340px); align-items:start; gap:18px; }
+.visitor-profile-layout > *, .visitor-profile-record, .visitor-profile-aside { min-width:0; }
+.visitor-profile-page .visitor-profile-layout .admin-panel { margin:0; border-color:#dce5f2; box-shadow:0 8px 24px #2033550b; }
+.visitor-profile-record > .admin-panel-body { padding:20px 24px 26px; border-top:0; }
+.visitor-profile-work > .admin-panel-body { padding:18px; border-top:0; }
+.visitor-profile-page .overview-drawer-actions { margin:0 0 20px; padding:12px 14px; gap:8px; }
+.visitor-profile-page .overview-drawer-actions .admin-inline { flex-wrap:wrap; }
+.visitor-profile-page .overview-drawer-actions :is(a,button) { min-height:40px; }
+.visitor-profile-data { display:grid; gap:20px; }
+.visitor-profile-data-section { min-width:0; }
+.visitor-profile-page .visitor-profile-data-section h3 { margin:0 0 11px; padding:0; border:0; color:#202f4e; font-size:1rem; }
+.visitor-profile-data-section dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0; }
+.visitor-profile-data-section dl > div { min-width:0; min-height:75px; padding:11px 13px; border:1px solid #e3eaf5; border-radius:10px; background:#f9fbff; }
+.visitor-profile-data-section dt { margin:0 0 4px; color:#63728b; font-size:.78rem; font-weight:700; line-height:1.4; }
+.visitor-profile-data-section dd { margin:0; color:#1f2e4b; font-size:.94rem; font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+.visitor-profile-record .lead-handoff { margin:22px 0 0; padding:18px; border:1px solid #dce5f2; border-radius:12px; background:#f8faff; }
+.visitor-profile-record .lead-handoff h3 { margin:0 0 4px; padding:0; border:0; }
+.visitor-profile-record .lead-handoff .overview-drawer-actions { margin:12px 0 0; padding:0; border:0; background:transparent; }
+.visitor-profile-record > .admin-panel-body > h3 { margin:24px 0 10px; padding-top:18px; border-top:1px solid #e5eaf3; }
+.visitor-profile-record .lead-notes { margin-bottom:12px; }
+.visitor-profile-record form.list-filter { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,230px); gap:12px; margin:0; padding:16px; border:1px solid #e3eaf5; border-radius:12px; background:#f9fbff; }
+.visitor-profile-record form.list-filter label { min-width:0; }
+.visitor-profile-record form.list-filter :is(input,select) { width:100%; min-height:42px; }
+.visitor-profile-record form.list-filter .lead-form-foot { grid-column:1/-1; }
+.visitor-profile-work .lead-row { gap:18px; }
+.visitor-profile-work .lead-row > form { margin:0; padding-bottom:17px; border-bottom:1px solid #e7ecf4; }
+.visitor-profile-work .lead-row > form:last-of-type { padding-bottom:0; border:0; }
+.visitor-profile-work .lead-row > form:first-child .admin-help { width:100%; color:#43536c; font-weight:750; }
+.visitor-profile-work .lead-row > form:first-child select { flex:1 1 160px; width:100%; min-width:0; }
+.visitor-profile-work .lead-row > form:first-child button { min-height:40px; }
+.visitor-profile-work .lead-row > form:nth-of-type(2) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.visitor-profile-work .visitor-profile-follow-label { grid-column:1/-1; color:#43536c; font-weight:750; }
+.visitor-profile-work .lead-row > form:nth-of-type(2) :is(button,input) { width:100%; min-width:0; min-height:42px; margin:0; }
+.visitor-profile-work .lead-row > form:nth-of-type(2) input[type=date] { grid-column:1/-1; }
+.visitor-profile-work .lead-row > form:nth-of-type(2) button { justify-content:center; text-align:center; white-space:normal; }
+@media (max-width:1020px) { .visitor-profile-layout { grid-template-columns:minmax(0,1fr) minmax(260px,310px); } .visitor-profile-data-section dl { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px) { .visitor-profile-page > .visitor-profile-heading { padding:18px; align-items:stretch; flex-direction:column; } .visitor-profile-heading-actions { width:100%; } .visitor-profile-heading-actions > * { flex:1 1 180px; } .visitor-profile-layout { grid-template-columns:minmax(0,1fr); } .visitor-profile-aside { order:-1; } .visitor-profile-record > .admin-panel-body { padding:16px; } }
+@media (max-width:520px) { .visitor-profile-data-section dl { grid-template-columns:minmax(0,1fr); } .visitor-profile-record form.list-filter { grid-template-columns:minmax(0,1fr); } .visitor-profile-record form.list-filter .lead-form-foot { grid-column:auto; } .visitor-profile-heading-actions > * { flex:1 1 100%; } }
