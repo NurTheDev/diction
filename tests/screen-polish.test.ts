@@ -40,6 +40,16 @@ assert.ok(rowControls.includes('if (mode === "inline")'));
 const slotsCss = read("src/styles/admin/public-sheets-slots-sms-roles.css");
 assert.ok(slotsCss.includes(".sl-more-body"));
 assert.ok(slotsCss.includes(".sl-scroll:has(.sl-more[open])"));
+assert.match(slotsCss,/\.sl-table tbody td\.sl-td-act\s*\{[^}]*width:\s*100%/,
+  "the mobile slot action cell fills its card instead of keeping the 128px desktop width");
+assert.match(slotsCss,/\.sl-table \.sl-when\s*\{[^}]*white-space:\s*normal/,
+  "long slot dates may wrap inside a phone card");
+const visitorCss = read("src/styles/admin/visitors-modern.css");
+assert.ok(visitorCss.includes('"who check"'),"the mobile visitor name and checkbox share a row");
+assert.ok(visitorCss.includes(".visitor-wrap .visitor-table tbody td"),
+  "visitor cards override the desktop table cell padding rather than stretching into tall rows");
+assert.ok(clarity.includes(".admin-shell .admin-panel-head h2:has(> svg)"),
+  "admin panel title icons align with their text");
 
 /* 3. Daily routine: single-baseline grid; BanglaDate's duplicate <small> preview hidden in this form. */
 const dailyCss = read("src/styles/admin/routine-daily-dispatch.css");

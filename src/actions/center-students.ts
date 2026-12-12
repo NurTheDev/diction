@@ -10,6 +10,9 @@ import {centerStudentSchema,centerStudentEditSchema,optEmail,
   centerStudentFeeSchema,centerStudentHoldSchema,centerStudentTransferSchema} from '@/schemas/center';
 import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
+import {Lead} from '@/models/Lead';
+import {LeadTrial} from '@/models/LeadTrial';
+import {readyForEnrollment} from '@/lib/leads/trial-program-rules';
 import {checkRateLimit} from '@/lib/rate-limit';
 import {duplicateAccountField,generateTemporaryPassword,preferredIdentifier,studentLoginId,
   type IssuedStudentCredentials} from '@/lib/center/student-account';
@@ -19,6 +22,7 @@ import {monthIndexOf,monthWordOf,planClassTransfer,planFeeChange,planHold,planLi
   settledMonthInRange} from '@/lib/center/student-changes';
 import {shiftsOf as examShiftsOf} from '@/lib/exam-routine/rules';
 import {dhakaCalendar} from '@/lib/center/month-status';
+import {dhakaDay} from '@/lib/admin/today';
 import {monthKey} from '@/lib/center/dues';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
@@ -47,9 +51,16 @@ const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))retu
  * is returned once in this action's reply and is never stored or logged.
  */
 export async function createCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentSchema.safeParse(Object.fromEntries(form));
+  const sourceLead=String(form.get('sourceLead')||'');
+  // Generic enrollment stays admin-only. A staff member explicitly granted Students write access
+  // may admit ONLY from a ready trial; the transaction below rechecks that link before any write.
+  const admin=sourceLead?await getFeaturePermission('students','write'):await requireAdmin();
+  if(!admin||!['admin','superadmin','staff'].includes(admin.role))throw Error('UNAUTHORIZED');
+  const v=centerStudentSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(i=>String(i.path[0]))};
   const p=v.data;
+  const trialNote=sourceLead?(await getTranslations('trialProgram'))('enrolledNote'):'';
+  if(sourceLead&&!mongoose.isValidObjectId(sourceLead))return {status:'invalid',fields:['sourceLead']};
   await CenterStudent.init();
   await User.init();
   const shiftClass=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
@@ -72,6 +83,13 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         await acquireCenterLocks([identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);
         const current=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('name').session(session).lean<{name:{bn:string;en:string}}|null>();
         if(!current)throw new Error('Class unavailable');
+        let trialId:unknown=null;
+        if(sourceLead){
+          const lead=await Lead.findOne({_id:sourceLead,student:null}).select('phones trialProgram').session(session).lean<{phones:{normalized:string}[];trialProgram:unknown}|null>();
+          const trial=await LeadTrial.findOne({lead:sourceLead,status:'ready',student:null}).select('days').session(session).lean<{_id:unknown;days:{date:string;present:boolean|null;staffFeedback?:{liked:boolean}|null;selfFeedback?:{liked:boolean}|null}[]}|null>();
+          if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||lead.phones?.[0]?.normalized!==p.guardianPhone||!readyForEnrollment(trial.days,dhakaDay()))throw new Error('TRIAL_CHANGED');
+          trialId=trial._id;
+        }
         if(form.get('acceptDuplicate')!=='on'){
           const candidates=await CenterStudent.find({classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();
           if(candidates.some(c=>normalizeIdentityName(c.name.bn)===normalizeIdentityName(p.nameBn)))throw new Error('DUPLICATE');
@@ -100,15 +118,22 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         created.portalAccount=account._id as typeof created.portalAccount;
         await created.save({session});
         id=String(created._id);
+        if(sourceLead){
+          const moved=await Lead.updateOne({_id:sourceLead,student:null,trialProgram:trialId},{$set:{student:created._id,status:'admitted',convertedAt:new Date()},$push:{notes:{at:new Date(),by:admin.id,text:`${trialNote} ${code}`,outcome:'interested'}}},{session,runValidators:true});
+          const finished=await LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null},{$set:{student:created._id,status:'enrolled'}},{session});
+          if(moved.matchedCount!==1||finished.matchedCount!==1)throw new Error('TRIAL_CHANGED');
+        }
         await CenterActivityLog.create([{actor:admin.id,action:'student.create',target:created._id,after:created.toObject()}],{session});
         await CenterActivityLog.create([{actor:admin.id,action:'student.account.create',target:account._id,
           after:{student:created._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
       });
       refresh();refreshClass(p.classGroup);
+      if(sourceLead)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/leads`);revalidatePath(`/${lang}/admin/leads/${sourceLead}`);revalidatePath(`/${lang}/admin/leads/${sourceLead}/trial`)}
       return {status:'ok',studentId:id,credentials:{...pref,studentCode:code,temporaryPassword,phoneShared}};
     }catch(e){
       const message=(e as Error).message;
       if(message==='DUPLICATE')return {status:'duplicate'};
+      if(message==='TRIAL_CHANGED')return {status:'conflict',fields:['sourceLead']};
       if(message==='EMAIL_TAKEN')return {status:'conflict',fields:['email']};
       const dupField=duplicateAccountField(e);
       if(dupField&&dupField!=='portalAccount')return {status:'conflict',fields:[dupField]};

@@ -40,7 +40,7 @@ import {dhakaCalendar} from './month-status';
 import {buildSmsPlan,executeSmsPlan,loadSmsSettings,monthSmsTotals,retryFailedSms,sentMessagesToday,smsBatchExists} from './sms-send';
 import {dailyLimitApplies,dailySmsLimitOf,dailyLimitReachedMessage} from './sms-staff';
 import {resolveSmsSource} from './sms-source';
-import {isSmsTemplateKey,numberTemplateFits} from './sms-templates';
+import {enteredNumberTopic,isSmsTemplateKey,numberTemplateFits} from './sms-templates';
 import {resultMessagesForExam} from '@/lib/exams/exam-view';
 import {examGuestSmsCandidates} from './exam-guests';
 import {
@@ -178,9 +178,13 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   const requestId=String(input.requestId||'');
   if(!UUID.test(requestId))return bad('requestId');
   const text=String(input.text||'').slice(0,MAX_TEXT);
-  /** {subject} is the one value no source can know: a notice topic, or the subject a teacher is needed for. */
+  /** Only a {subject} chip requires an explicit topic. Otherwise the first line of the
+   * chosen message names the manual batch (unless the operator supplied a topic). */
   const subject=String(input.subject||'').slice(0,120);
-  if(source==='numbers'&&!subject.trim())return bad('topic');
+  const chosenBody=source==='numbers'&&templateKey!=='custom'
+    ?(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active)?.body||'':text;
+  const topic=source==='numbers'?enteredNumberTopic(chosenBody,subject):undefined;
+  if(source==='numbers'&&!topic)return bad('topic');
   const groupSiblings=input.groupSiblings!==false;
   const force=input.force===true;
   const skipDuplicates=input.skipDuplicates===true;
@@ -256,7 +260,10 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     const rows=await CenterSmsLog.find({phone:{$in:manual},templateKey:plan.templateKey,status:{$in:['sent','queued']},createdAt:{$gte:new Date(now.getTime()-24*60*60*1000)}}).select('phone').limit(3000).lean<{phone:string}[]>();
     plan.duplicates=[...new Set(rows.map(row=>row.phone))];
   }
-  plan.topic=source==='numbers'?subject.trim():undefined;
+  // Use rendered text for the history label when another chip (e.g. institute_phone)
+  // was filled in by the plan; do not store a raw placeholder as the topic.
+  plan.topic=source==='numbers'
+    ?enteredNumberTopic(plan.items[0]?.message||chosenBody,subject):undefined;
   const preview=previewOf(plan,names);
   // R3.11: the per-user daily ceiling, read here and not in the route so EVERY caller of the dialog —
   // the HTTP door, a test — spends the same allowance. Zero means the owner turned it off, and an

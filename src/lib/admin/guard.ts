@@ -31,7 +31,7 @@ export async function requireAdminPage(){
 export type StaffPermission='content'|'exams';
 export async function getStaff(){const user=await getCurrentUser();if(!user||user.mustChangePassword||!['superadmin','admin','staff','content_editor','exam_manager'].includes(user.role))return null;return (await roleDisabled(user.role))?null:user}
 /** Archive/hide is the staff floor (owner decision 2026-11-12): staff, admin and super admin. Delete stays behind requireAdmin. */
-export async function getArchiver(){const user=await getCurrentUser();if(!user||!['superadmin','admin','staff'].includes(user.role))return null;return (await roleDisabled(user.role))?null:user}
+export async function getArchiver(){const user=await getCurrentUser();if(!user||user.mustChangePassword||!['superadmin','admin','staff'].includes(user.role))return null;return (await roleDisabled(user.role))?null:user}
 export async function requireArchiver(){const archiver=await getArchiver();if(!archiver)throw new Error('UNAUTHORIZED');return archiver}
 export async function getStaffPermission(permission:StaffPermission, mode:'read'|'write'='write'){const user=await getStaff();if(!user)return null;return featureAccess(user.role,user.featurePermissions,permission,mode)?user:null}
 /**

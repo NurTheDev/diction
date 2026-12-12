@@ -18,6 +18,11 @@ import { dhakaCalendar } from "@/lib/center/month-status";
 import { smsDialogData } from "@/lib/center/sms-dialog-data";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { FileDown } from "lucide-react";
+import mongoose from 'mongoose';
+import {notFound} from 'next/navigation';
+import {Lead} from '@/models/Lead';
+import {LeadTrial} from '@/models/LeadTrial';
 export const dynamic = "force-dynamic";
 type Group = {
   _id: unknown;
@@ -36,6 +41,7 @@ export default async function Students({
   searchParams: Promise<{
     new?: string;
     enroll?: string;
+    lead?: string;
     name?: string;
     q?: string;
     class?: string;
@@ -48,6 +54,7 @@ export default async function Students({
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
     t = await getTranslations("center"),
+    tx = await getTranslations("dataExports"),
     te = await getTranslations("exams"),
     ta = await getTranslations("academic"),
     progress = await getTranslations("progress");
@@ -115,7 +122,17 @@ export default async function Students({
       </>
     );
   }
-  if (query.new === "1" && ['admin','superadmin'].includes(admin.role))
+  let sourceLead:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;classGroup:string}|undefined;
+  if(query.new==='1'&&query.lead&&canManage&&['admin','superadmin','staff'].includes(admin.role)){
+    if(!mongoose.isValidObjectId(query.lead))notFound();
+    const [lead,trial]=await Promise.all([
+      Lead.findOne({_id:query.lead,student:null}).select('studentName guardianName phones school trialProgram').lean<{studentName:string;guardianName:string;phones:{normalized:string}[];school:string;trialProgram:unknown}|null>(),
+      LeadTrial.findOne({lead:query.lead,status:'ready',student:null}).select('classGroup').lean<{_id:unknown;classGroup:unknown}|null>(),
+    ]);
+    if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
+    sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
+  }
+  if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
     return (
       <>
         <AdminSectionTabs
@@ -154,7 +171,8 @@ export default async function Students({
               today={today}
               digits={digits}
               initialName={(query.name || "").trim().slice(0, 120) || undefined}
-              presetClassId={
+              sourceLead={sourceLead}
+              presetClassId={sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
                 query.class && choices.some((c) => c.id === query.class)
                   ? query.class
                   : undefined
@@ -181,6 +199,9 @@ export default async function Students({
           <p>{t("desc")}</p>
         </div>
         <div className="center-student-actions">
+          {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/exports" className="admin-mini-button" data-student-export="">
+            <FileDown size={16} aria-hidden="true"/>{tx('link')}
+          </Link>}
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">

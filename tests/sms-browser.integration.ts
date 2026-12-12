@@ -77,12 +77,13 @@ async function run(){
     const boss=await signIn('admin');
     const audits=(action:string)=>AdminAudit.countDocuments({action});
 
-    // 1. The page renders every section the spec lists, in the page's own language.
+    // 1. The desk starts with composing, and the other tasks are one link away.
     await boss.page.goto(`${origin}/en/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1',{hasText:'SMS'}).first().waitFor({timeout:60000});
-    for(const heading of ['Connection','This month','Settings','Test message','Templates','Batches','History']){
-      await boss.page.locator(`h2:has-text("${heading}")`).first().waitFor({state:'visible',timeout:30000});
-    }
+    assert.deepEqual(await boss.page.locator('[data-sms-tabs] a').allInnerTexts(),
+      ['Send messages','Delivery history','Templates','Settings & health']);
+    assert.equal(await boss.page.locator('[data-sms-card]').count(),1);
+    await boss.page.locator('[data-sms-tab="settings"]').click();
     await boss.page.locator('dt:has-text("Provider")').waitFor({state:'visible',timeout:30000});
     for(const label of ['Credentials','Sending gate','Balance']){
       await boss.page.locator(`dt:has-text("${label}")`).first().waitFor({state:'visible',timeout:30000});
@@ -97,7 +98,7 @@ async function run(){
     assert.ok(!/(api_?key|apikey|sender_?id)\s*[=:]\s*["']?[A-Za-z0-9_-]{12,}/i.test(html),'no credential value is rendered in the HTML');
     assert.ok(!html.includes('BULKSMSBD_API_KEY='),'the key is named as missing, never shown with a value');
     // Scoped to this page's panels: a layout-level form (sign-out, digit toggle) is not our concern.
-    const fields=await boss.page.locator('section.admin-panel input,section.admin-panel textarea,section.admin-panel select').evaluateAll(nodes=>nodes.map(node=>({name:(node as HTMLInputElement).name||'',value:(node as HTMLInputElement).value||''})));
+    const fields=await boss.page.locator('[data-sms-card] input,[data-sms-card] textarea,[data-sms-card] select').evaluateAll(nodes=>nodes.map(node=>({name:(node as HTMLInputElement).name||'',value:(node as HTMLInputElement).value||''})));
     const names=fields.map(field=>field.name).filter(Boolean);
     const ours=names.filter(name=>!name.startsWith('$')&&name!=='csrfToken');
         // Settings, the test number, the template editor, the batch retry id, the history filter and
@@ -120,7 +121,7 @@ async function run(){
     await boss.page.locator('input[name="autoDueDay"]').fill('12');
     await boss.page.locator('input[name="autoReceipt"]').check();
     await boss.page.locator('form:has(input[name="smsUnitCost"]) button').click();
-    await boss.page.locator('p.admin-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('p.smp-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
     const saved=await CenterSettings.findOne({key:'main'}).lean<any>();
     assert.equal(saved.smsUnitCost,0.75,'the unit cost is stored');
     assert.equal(saved.quietStart,'22:00');
@@ -135,16 +136,16 @@ async function run(){
     // 4. A rejected value is refused with a readable reason and changes nothing.
     await boss.page.locator('input[name="institutePhone"]').fill('12345');
     await boss.page.locator('form:has(input[name="smsUnitCost"]) button').click();
-    await boss.page.locator('p.admin-feedback.error').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('p.smp-feedback[data-state="error"]').first().waitFor({state:'visible',timeout:60000});
     assert.equal((await CenterSettings.findOne({key:'main'}).lean<any>()).institutePhone,'01811222333','a refused save changes nothing');
 
     // 5. The test message goes to the operator's own number and is logged.
     await boss.page.locator('input[name="institutePhone"]').fill('01811222333');
     await boss.page.locator('form:has(input[name="smsUnitCost"]) button').click();
-    await boss.page.locator('p.admin-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('p.smp-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
     await boss.page.locator('input[name="phone"]').fill('01711000000');
     await boss.page.locator('form:has(input[name="phone"]) button').click();
-    await boss.page.locator('p.admin-feedback:has-text("Test message submitted.")').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('p.smp-feedback:has-text("Test message submitted.")').first().waitFor({state:'visible',timeout:60000});
     const testLog=await CenterSmsLog.findOne({templateKey:'test'}).lean<any>();
     assert.ok(testLog,'the test message is logged');
     assert.equal(testLog.phone,'01711000000');
@@ -155,38 +156,41 @@ async function run(){
     // 6. An invalid number is refused and logs nothing.
     await boss.page.locator('input[name="phone"]').fill('12345');
     await boss.page.locator('form:has(input[name="phone"]) button').click();
-    await boss.page.locator('form:has(input[name="phone"]) p.admin-feedback.error').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('form:has(input[name="phone"]) p.smp-feedback[data-state="error"]').first().waitFor({state:'visible',timeout:60000});
     assert.equal(await CenterSmsLog.countDocuments({templateKey:'test'}),1,'a refused test message logs nothing');
 
     // 7. A template edit is stored, marked edited, and the chips are listed for the operator.
-    await boss.page.locator('article.admin-template:has(input[name="key"][value="due_reminder"]) textarea[name="body"]').fill('ডিকশন কোচিং: {student_name} এর {due_amount} টাকা বকেয়া। যোগাযোগ: {institute_phone}');
-    await boss.page.locator('article.admin-template:has(input[name="key"][value="due_reminder"]) button').click();
-    await boss.page.locator('article.admin-template:has(input[name="key"][value="due_reminder"]) p.admin-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('[data-sms-tab="templates"]').click();
+    await boss.page.locator('article.smp-tpl:has(input[name="key"][value="due_reminder"]) summary').click();
+    await boss.page.locator('article.smp-tpl:has(input[name="key"][value="due_reminder"]) textarea[name="body"]').fill('ডিকশন কোচিং: {student_name} এর {due_amount} টাকা বকেয়া। যোগাযোগ: {institute_phone}');
+    await boss.page.locator('article.smp-tpl:has(input[name="key"][value="due_reminder"]) button').click();
+    await boss.page.locator('article.smp-tpl:has(input[name="key"][value="due_reminder"]) p.smp-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
     const template=await CenterSmsTemplate.findOne({key:'due_reminder'}).lean<any>();
     assert.ok(template,'the edited template is stored');
     assert.match(template.body.bn,/বকেয়া/);
     assert.deepEqual([...template.variables].sort(),['due_amount','institute_phone','student_name'],'the chips are derived from the body, never hand-copied');
     await boss.page.reload({waitUntil:'domcontentloaded'});
-    await boss.page.locator('article.admin-template:has(input[name="key"][value="due_reminder"]) .admin-badge:has-text("edited")').waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('article.smp-tpl:has(input[name="key"][value="due_reminder"]) .smx-badge:has-text("edited")').waitFor({state:'visible',timeout:60000});
 
     // 8. The history filter shows only what was asked for.
     await boss.page.goto(`${origin}/en/admin/sms?status=failed`,{waitUntil:'domcontentloaded',timeout:180000});
-    assert.equal(await boss.page.locator('section:has(h2:has-text("History")) table.admin-table tbody tr').count(),1,'one failed row');
+    assert.equal(await boss.page.locator('[data-sms-card="history"] table.smx-table tbody tr').count(),1,'one failed row');
     // Numbers render in the account's digit preference (Bangla by default), so normalize before
     // matching — the assertion is about which row is shown, not about the digit glyphs.
-    const historyText=(await boss.page.locator('section:has(h2:has-text("History")) table.admin-table tbody').innerText()).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
+    const historyText=(await boss.page.locator('[data-sms-card="history"] table.smx-table tbody').innerText()).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
     assert.match(historyText,/01722222222/,'the filtered row is the failed one');
     assert.ok(!historyText.includes('01711111111'),'the sent row is filtered out');
 
     // 9. Retry re-sends only the failed row, and the button then disappears.
-    const retryButton=boss.page.locator('section:has(h2:has-text("Batches")) form button');
+    await boss.page.locator('.smx-subnav a[href*="view=batches"]').click();
+    const retryButton=boss.page.locator('[data-sms-card="history"] form:has(input[name="batchId"]) button');
     await retryButton.waitFor({state:'visible',timeout:60000});
     await retryButton.click();
     // A successful retry removes the button entirely — the batch has no failures left — and the
     // client component unmounts with it, so there is no feedback span to wait for. The button
     // disappearing IS the operator-visible outcome, and it is server-rendered, so anchor on it
     // (the same lesson as R1.4: never anchor an absence assertion to client state).
-    await boss.page.waitForSelector('section:has(h2:has-text("Batches")) form button',{state:'detached',timeout:60000});
+    await retryButton.waitFor({state:'detached',timeout:60000});
     for(let i=0;i<60;i++){
       const row=await CenterSmsLog.findOne({phone:'01722222222'}).lean<any>();
       if(row?.status==='sent')break;
@@ -198,18 +202,18 @@ async function run(){
     assert.equal(await CenterSmsLog.countDocuments({batch:batch._id,status:'sent'}),2,'only the failed row changed; the sent row was not duplicated');
     assert.equal(await audits('sms.retry'),1,'a retry is audited');
     await boss.page.reload({waitUntil:'domcontentloaded'});
-    await boss.page.locator('h2:has-text("Batches")').waitFor({timeout:60000});
-    assert.equal(await boss.page.locator('section:has(h2:has-text("Batches")) form button').count(),0,'a batch with no failures offers no retry');
-    const batchText=(await boss.page.locator('section:has(h2:has-text("Batches")) table.admin-table tbody').innerText()).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
+    await boss.page.locator('[data-sms-card="history"] .smx-sec-head h2:has-text("Batches")').waitFor({timeout:60000});
+    assert.equal(await boss.page.locator('[data-sms-card="history"] form button').count(),0,'a batch with no failures offers no retry');
+    const batchText=(await boss.page.locator('[data-sms-card="history"] table.smx-table tbody').innerText()).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
     assert.match(batchText,/Done/,'the batch is marked done once nothing is left to retry');
     assert.match(batchText,/2 \/ 0/,'and its counts read 2 sent / 0 failed');
     await boss.page.goto(`${origin}/en/admin/sms?status=failed`,{waitUntil:'domcontentloaded',timeout:180000});
-    await boss.page.locator('section:has(h2:has-text("History")) p.admin-empty').first().waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('[data-sms-card="history"] p.smx-empty').first().waitFor({state:'visible',timeout:60000});
 
     // 10. The Bangla page renders the same screen without errors.
     await boss.page.goto(`${origin}/bn/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1:has-text("এসএমএস")').first().waitFor({state:'visible',timeout:60000});
-    await boss.page.locator('h2:has-text("ইতিহাস")').first().waitFor({state:'visible',timeout:30000});
+    await boss.page.locator('[data-sms-tab="history"]').waitFor({state:'visible',timeout:30000});
 
     // 11. No horizontal overflow at 360 or 1440.
     for(const width of [360,1440]){
