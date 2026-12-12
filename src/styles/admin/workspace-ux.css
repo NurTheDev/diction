@@ -906,7 +906,7 @@
 .smp-manual{margin:1.5rem 0 0;padding:1.2rem;border:1px solid #c7d9e5;border-radius:14px;background:#f6fafc;display:grid;gap:.65rem}
 .smp-manual h3{margin:0;color:#173e55}.smp-manual textarea{width:100%;min-height:110px;padding:.75rem;border:1px solid #a6bdca;border-radius:9px;background:#fff}
 .smp-manual .smp-check{display:flex;align-items:start;gap:.65rem;line-height:1.5}.smp-manual .smp-btn{justify-self:start}
-.smp-tpl-create{margin-bottom:1rem;display:grid;gap:.75rem;padding:1rem;border:1px solid #afcfdd;border-radius:12px;background:#f3fafd}.smp-tpl-create h3{margin:0}
+.smp-tpl-create{margin-bottom:0;display:grid;gap:.75rem;padding:1rem;border:1px solid #afcfdd;border-radius:12px;background:#f3fafd}
 
 .smx-day-group th{background:#eaf3f8;color:#234a61;text-align:start;padding:.65rem .9rem;font-weight:750;border-top:1px solid #c8d9e4}
 .smx-table td .smx-link{font-weight:700;line-height:1.5;text-underline-offset:3px}
