@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { FileDown } from "lucide-react";
+import { CsvImportPanel } from "@/components/admin/csv-import-panel";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { Link } from "@/i18n/navigation";
@@ -47,6 +48,8 @@ export default async function DataExports({
       <p className="notice-box" role="note">
         {t("private")} {t("notes")}
       </p>
+      <CsvImportPanel />
+      <h2 className="data-exports-subtitle">{t("downloadsTitle")}</h2>
       <div className="data-exports-grid">
         {links.map((kind) => (
           <section key={kind} className="admin-panel data-export-card">

@@ -6919,10 +6919,11 @@
     "currency": "BDT"
   },
   "dataExports": {
-    "title": "Download data",
-    "desc": "Download complete lists as CSV, not just the rows on this page.",
-    "link": "All data CSV",
+    "title": "Import & download data",
+    "desc": "Preview CSV changes before importing, or download complete lists.",
+    "link": "Import / download CSV",
     "download": "Download CSV",
+    "downloadsTitle": "Download complete records",
     "visitors": "All visitors",
     "visitorsHelp": "Contact details, class, status, note history and follow-ups. Includes closed visitors.",
     "students": "All students",
@@ -6940,6 +6941,46 @@
     "teacherAccountsHelp": "Names, email, phone and active status; never passwords or sign-in secrets.",
     "private": "These CSV files contain personal data. Store them securely and share only when necessary.",
     "notes": "Notes and histories are kept as JSON in a CSV cell. Deleted records are excluded.",
-    "back": "Back to list"
+    "back": "Back to list",
+    "import": {
+      "title": "Import from CSV",
+      "intro": "Download the template for one dataset, replace its example row, then preview your file. Nothing is saved during preview.",
+      "classIds": "Need Class IDs? Download the current class list.",
+      "dataset": "What are you importing?",
+      "template": "Download CSV template",
+      "file": "Completed CSV file",
+      "preview": "Preview changes",
+      "working": "Checking…",
+      "rules": "Use UTF-8 CSV and the exact template headers (up to 500 rows). New IDs must be unique. Blank optional cells leave existing values unchanged. Student class and fee changes use their dedicated screens. Shared visitor/CV phone numbers need the existing import wizards. This import does not create portal logins, edit payments or import CV attachments; teacher login accounts are excluded.",
+      "summary": "Ready to create {created} · update {updated} · needs correction {invalid}",
+      "row": "Row",
+      "identifier": "Identifier",
+      "action": "Action",
+      "problems": "Needs attention",
+      "create": "Create",
+      "update": "Update",
+      "confirm": "I checked the preview and want to apply these changes.",
+      "commit": "Apply import",
+      "done": "Imported: {created} created, {updated} updated.",
+      "issues": {
+        "required": "required",
+        "invalid": "invalid format or value",
+        "duplicate": "repeated in this file",
+        "notFound": "not found or inactive",
+        "conflict": "use the dedicated editor or correct the matching record",
+        "deleted": "this record is in the recycle bin",
+        "example": "replace the sample row with your own data"
+      },
+      "errors": {
+        "size": "The CSV is too large.",
+        "headers": "Use the exact headers and order from the downloaded template.",
+        "rows": "Include 1–500 data rows.",
+        "file": "Choose a CSV file no larger than 1 MB.",
+        "rate": "Too many attempts. Try again later.",
+        "changed": "The file or a record changed since preview. Preview again.",
+        "invalid": "Fix the highlighted rows and preview again.",
+        "unavailable": "Import could not be completed. No changes were saved; please try again."
+      }
+    }
   }
 }
