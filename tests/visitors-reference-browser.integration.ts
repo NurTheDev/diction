@@ -454,6 +454,17 @@ async function run(){
         const card=rowOf(boss.page,LONG_NAME);
         for(const part of ['[data-visitor-open]','[data-visitor-edit]','.pop-more .pop-anchor','[data-visitor-call]','[data-status-badge]','[data-follow-chip]'])
           assert.equal(await card.locator(part).count(),1,`the 360px card keeps ${part}`);
+        const layout=await card.evaluate(row=>{
+          const rect=(selector:string)=>row.querySelector(selector)!.getBoundingClientRect();
+          const who=rect('.visitor-who'),check=rect('.visitor-check'),call=rect('.visitor-call');
+          const status=rect('.visitor-status'),note=rect('.visitor-note'),act=rect('.visitor-act');
+          return {whoTop:who.top,checkTop:check.top,callTop:call.top,statusTop:status.top,
+            noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width};
+        });
+        assert.equal(layout.whoTop,layout.checkTop,'the checkbox sits beside the visitor name');
+        assert.ok(layout.statusTop<layout.callTop && layout.callTop<layout.noteTop && layout.noteTop<layout.actTop,
+          'the card keeps status, contact, note and actions in a readable order');
+        assert.ok(layout.cardWidth>250,'the visitor card uses the phone width instead of a narrow table cell');
         const dial=await card.locator('.visitor-dial').first().boundingBox();
         assert.ok(dial&&dial.height>=44,`Call is a big target on a phone (${Math.round(dial?dial.height:0)}px)`);
         await shot(boss.page,'r8-visitors-card-360');

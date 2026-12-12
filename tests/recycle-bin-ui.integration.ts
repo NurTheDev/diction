@@ -352,6 +352,15 @@ async function run(){
     await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
     await staff.page.locator('.sl-more summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
+    const slotCard=await staff.page.locator('.sl-table tbody tr').first().evaluate(row=>{
+      const action=row.querySelector('.sl-td-act')!.getBoundingClientRect();
+      const menu=row.querySelector('.sl-more-body')!.getBoundingClientRect();
+      return {rowWidth:row.getBoundingClientRect().width,actionWidth:action.width,menuWidth:menu.width,
+        overflow:document.documentElement.scrollWidth>window.innerWidth};
+    });
+    assert.equal(slotCard.overflow,false,'the open slot card never scrolls the page sideways');
+    assert.ok(slotCard.actionWidth>=slotCard.rowWidth-32 && slotCard.menuWidth>=slotCard.actionWidth-2,
+      'the expanded More panel fills the mobile slot card, not the old 128px desktop column');
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots either');
     assert.deepEqual(staff.errors,[],`page errors as staff: ${staff.errors.join(' | ')}`);
     await staff.context.close();

@@ -1821,3 +1821,14 @@
   min-width: 0;
   width: 100%;
 }
+
+/* Panel title icons are peers of the title, not baseline-aligned text glyphs.
+   Shared by the visitor schedule panels and other admin panels with icons. */
+.admin-shell .admin-panel-head h2:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  line-height: 1.35;
+}
+.admin-shell .admin-panel-head h2 > svg { flex: none; }
