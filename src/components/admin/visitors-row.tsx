@@ -49,7 +49,8 @@ import {
 } from "@/lib/leads/lead-ui";
 import { MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState, useRef, type MutableRefObject } from "react";
+import { startTransition, useActionState, useEffect, useRef, type MutableRefObject } from "react";
+import { Link } from "@/i18n/navigation";
 import { ArchiveRow } from "./archive-row";
 import { DeleteRow } from "./delete-row";
 import { LeadSmsCheck, useLeadSmsContext } from "./lead-sms";
@@ -74,7 +75,7 @@ import {
   useRowToast,
 } from "./list-pattern";
 import { DatePopover } from "./popover";
-import { toastOnWrite } from "./recycle-toast-host";
+import { showRecycleToast, toastOnWrite } from "./recycle-toast-host";
 import SmsDialogTrigger from "./sms-dialog-trigger";
 
 type Language = "bn" | "en";
@@ -105,6 +106,12 @@ export function StatusMenu({ row }: { row: LeadRowView }) {
     statusWrite,
     null,
   );
+  // A trial-linked visitor cannot be marked admitted from the status badge; show that refusal
+  // instead of closing the popover and leaving the operator with no explanation.
+  useEffect(() => {
+    if (state?.status === "error" && state.message)
+      showRecycleToast({ state: { status: "error" }, success: "", error: state.message });
+  }, [state]);
   return (
     <StatusChipMenu
       kind={KIND}
@@ -117,7 +124,7 @@ export function StatusMenu({ row }: { row: LeadRowView }) {
         const form = new FormData();
         form.set("id", row.id);
         form.set("status", option);
-        action(form);
+        startTransition(() => action(form));
       }}
       extra={
         row.doNotContact ? (
@@ -204,7 +211,7 @@ export function FollowUpChip({
                 const form = new FormData();
                 form.set("id", row.id);
                 form.set("followUp", key);
-                action(form);
+                startTransition(() => action(form));
                 close();
               }}>
               {followWord(t, key)}
@@ -219,7 +226,7 @@ export function FollowUpChip({
               form.set("id", row.id);
               form.set("followUp", "custom");
               form.set("customDay", iso);
-              action(form);
+              startTransition(() => action(form));
               close();
             }}
           />
@@ -231,7 +238,7 @@ export function FollowUpChip({
               const form = new FormData();
               form.set("id", row.id);
               form.set("followUp", FOLLOW_UP_CLEAR);
-              action(form);
+              startTransition(() => action(form));
               close();
             }}>
             {t("row.clear")}
@@ -290,6 +297,11 @@ export function RowMoreMenu({
               />
             </div>
           )}
+          <div className="pop-item" data-more-multi-day-trial="">
+            <Link className="admin-mini-button" role="menuitem" href={`/admin/leads/${row.id}/trial`}>
+              {t("multiDayTrial")}
+            </Link>
+          </div>
           <button
             type="button"
             role="menuitem"
@@ -343,7 +355,7 @@ export function RowMoreMenu({
                   const form = new FormData();
                   form.set("id", row.id);
                   form.set("allowed", "true");
-                  liftAction(form);
+                  startTransition(() => liftAction(form));
                   close();
                 }}>
                 {t("allowContact")}
@@ -614,7 +626,7 @@ export function LeadBulkBar({
                 role="menuitem"
                 {...attr("data-bulk-status-option", option)}
                 onClick={() => {
-                  statusAction(all(["status", option]));
+                  startTransition(() => statusAction(all(["status", option])));
                   close();
                 }}>
                 {statusLabel(t, option)}
@@ -636,7 +648,7 @@ export function LeadBulkBar({
                 role="menuitem"
                 {...attr("data-bulk-follow-option", key)}
                 onClick={() => {
-                  followAction(all(["followUp", key]));
+                  startTransition(() => followAction(all(["followUp", key])));
                   close();
                 }}>
                 {followWord(t, key)}
@@ -649,7 +661,7 @@ export function LeadBulkBar({
               onPick={(iso) => {
                 const form = all(["followUp", "custom"]);
                 form.set("customDay", iso);
-                followAction(form);
+                startTransition(() => followAction(form));
                 close();
               }}
             />
@@ -658,7 +670,7 @@ export function LeadBulkBar({
               role="menuitem"
               data-bulk-follow-clear=""
               onClick={() => {
-                followAction(all(["followUp", FOLLOW_UP_CLEAR]));
+                startTransition(() => followAction(all(["followUp", FOLLOW_UP_CLEAR])));
                 close();
               }}>
               {t("row.clear")}

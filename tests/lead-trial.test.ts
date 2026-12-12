@@ -36,6 +36,12 @@ assert.ok(trialAction.includes("'days.$.present':presence==='yes'")&&!trialActio
   'correcting attendance never erases guardian feedback');
 const funnel=readFileSync('src/lib/leads/funnel.ts','utf8');
 assert.ok(funnel.includes("hasReference('trialProgram')"),'visitor-to-trial funnel keeps multi-day trials after admission');
+const visitorMenu=readFileSync('src/components/admin/visitors-row.tsx','utf8');
+assert.ok(visitorMenu.includes('data-more-multi-day-trial')&&visitorMenu.includes('href={`/admin/leads/${row.id}/trial`}'),
+  'multi-day trial is reachable directly from each visitor row, not buried in the detail drawer');
+const imperativeCalls=[...visitorMenu.matchAll(/\b(?:action|liftAction|statusAction|followAction)\((?:form|all\()/g)];
+const transitionedCalls=[...visitorMenu.matchAll(/startTransition\(\(\) => (?:action|liftAction|statusAction|followAction)\((?:form|all\()/g)];
+assert.equal(transitionedCalls.length,imperativeCalls.length,'visitor row status, follow-up and bulk actions dispatch within a React transition');
 const enrollment=readFileSync('src/actions/center-students.ts','utf8');
 assert.ok(enrollment.includes("sourceLead?await getFeaturePermission('students','write'):await requireAdmin()")&&enrollment.includes("['admin','superadmin','staff'].includes(admin.role)"),
   'general enrollment stays admin-only; staff needs an explicit Students write grant and a ready visitor trial');
