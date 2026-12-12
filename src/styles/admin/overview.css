@@ -1337,7 +1337,7 @@
 }
 .db-page .dops-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap: 10px;
 }
 .db-page .dops-action {
@@ -1356,11 +1356,7 @@
   gap: 16px;
   align-items: start;
 }
-.db-exams > .oxp,
-.db-exams > .mec {
-  align-self: start;
-  height: auto;
-}
+.db-exams > .oxp,.db-exams > .mec {align-self:start;height:auto}
 .db-exams > * {
   min-width: 0;
 }
@@ -1369,8 +1365,7 @@
 .mec {
   padding: 0;
 }
-.db-focus .ov-panel-head,
-.mec .ov-panel-head {
+.db-focus .ov-panel-head,.mec .ov-panel-head {
   margin: 0;
 }
 .db-focus .db-rows {
@@ -1828,5 +1823,690 @@
   .db-page *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   Dashboard UI/UX refinement · one calm operations surface.
+
+   The Overview grew panel by panel; this layer gives it a single hierarchy instead of a stack of
+   equally loud cards:
+
+     1. the page header carries the greeting, the date and workspace search on one line;
+     2. the four headline numbers form one segmented rail instead of four competing cards;
+     3. the six morning verbs read as a toolbar under them, not six large buttons;
+     4. operational panels sit in pairs (classes beside money, exams beside monthly review);
+     5. today’s work reads as a titled section with a segmented tab switch;
+     6. the public-site work closes the page under a rule, not inside another card.
+
+   Layout and paint only: every number, link, tab, hook and workflow on the page is unchanged.
+   Scoped to `.db-page`, so the shared `.ov` Overview used elsewhere keeps its existing look.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+.db-page {
+  --db-ink: #101828;
+  --db-ink-2: #344054;
+  --db-muted: #667085;
+  --db-faint: #6b7587;
+  --db-line: #e4e7ec;
+  --db-line-soft: #f0f2f5;
+  --db-surface: #ffffff;
+  --db-soft: #f7f8fc;
+  --db-brand: #25287e;
+  --db-brand-soft: #eef0fb;
+  --db-brand-deep: #1c1f63;
+  --db-ring: 0 0 0 3px rgb(79 70 229 / 0.18);
+  --db-red: #b42318;
+  --db-radius: 14px;
+  --db-radius-sm: 10px;
+  --db-shadow:
+    0 1px 2px rgb(16 24 40 / 0.04),
+    0 1px 3px rgb(16 24 40 / 0.03);
+  gap: 18px;
+}
+
+/* ---------- 1 · Page header: greeting, date and search on one baseline ---------- */
+.db-page .db-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  align-items: end;
+  gap: 16px 32px;
+}
+.db-page .db-top > * {
+  min-width: 0;
+}
+.db-page .ov-heading h1 {
+  margin: 0;
+  color: var(--db-ink);
+  font-size: clamp(1.45rem, 1.15rem + 0.8vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.db-page .ov-heading p {
+  gap: 10px;
+  margin-block-start: 8px;
+  color: var(--db-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.db-page .ov-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--db-line);
+  border-radius: 999px;
+  background: var(--db-surface);
+  color: var(--db-ink-2);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-dot {
+  display: none;
+}
+.db-page .db-search {
+  justify-self: end;
+  width: 100%;
+}
+.db-page .db-search .wcb {
+  --wcb-ink: var(--db-ink);
+  --wcb-muted: var(--db-muted);
+  --wcb-line: var(--db-line);
+  --wcb-brand: var(--db-brand);
+}
+.db-page .db-search .wcb-box {
+  min-height: 44px;
+  border-radius: var(--db-radius-sm);
+  background: var(--db-soft);
+  box-shadow: none;
+}
+.db-page .db-search .wcb-box:focus-within {
+  background: var(--db-surface);
+  border-color: var(--db-brand);
+  box-shadow: var(--db-ring);
+}
+.db-page .db-search .wcb-input {
+  font-size: 0.88rem;
+}
+.db-page .db-search .wcb-kbd {
+  border-color: var(--db-line);
+  background: var(--db-surface);
+  color: var(--db-muted);
+}
+.db-page .db-search .wcb-hint {
+  margin-block-start: 6px;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+}
+
+/* ---------- 2 · The morning verbs read as one toolbar ---------- */
+.db-page .dops-actions {
+  max-width: 720px;
+  gap: 8px;
+}
+.db-page .dops-action {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius-sm);
+  background: var(--db-surface);
+  color: var(--db-ink-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: none;
+}
+.db-page .dops-action:hover {
+  background: var(--db-soft);
+  border-color: #cbd2e1;
+  transform: none;
+}
+.db-page .dops-action[data-primary] {
+  background: var(--db-brand);
+  border-color: var(--db-brand);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.14);
+}
+.db-page .dops-action[data-primary]:hover {
+  background: var(--db-brand-deep);
+  border-color: var(--db-brand-deep);
+}
+
+/* ---------- 3 · The four headline numbers: one segmented rail ---------- */
+.db-page .db-kpis {
+  min-width: 0;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius);
+  background: var(--db-line);
+  box-shadow: var(--db-shadow);
+  overflow: hidden;
+}
+.db-page .db-kpis .ov-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--db-line);
+}
+.db-page .db-kpis .ov-kpi {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "icon label"
+    "icon value"
+    "hint hint";
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--db-surface);
+  box-shadow: none;
+  color: var(--db-ink);
+}
+.db-page .db-kpis .ov-kpi::before {
+  display: none;
+}
+.db-page .db-kpis .ov-kpi:hover {
+  transform: none;
+  border-color: transparent;
+  background: #fbfcff;
+  box-shadow: none;
+}
+.db-page .db-kpis .ov-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.db-page .db-kpis .ov-kpi-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.db-page .db-kpis .ov-kpi-label {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+}
+.db-page .db-kpis .ov-kpi-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-kpis .ov-kpi-view {
+  display: none;
+}
+.db-page .db-kpis .ov-kpi:focus-visible {
+  outline-offset: -3px;
+}
+.db-page .db-kpis .ov-kpi-hint {
+  max-width: 100%;
+  margin-block-start: 3px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 4 · Panels: one surface, one header rhythm ---------- */
+.db-page .ov-panel {
+  border-color: var(--db-line);
+  border-radius: var(--db-radius);
+  box-shadow: var(--db-shadow);
+}
+.db-page .ov-panel-head {
+  padding: 14px 18px;
+  border-block-end-color: var(--db-line);
+}
+.db-page .ov-panel-head h2 {
+  color: var(--db-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.db-page .ov-link {
+  border-radius: 6px;
+  color: var(--db-brand);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.db-page .ov-link:hover {
+  color: var(--db-brand-deep);
+}
+.db-page .ov-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--db-line);
+  background: var(--db-soft);
+  color: var(--db-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Today's classes beside today's money: equal height, one row of the page. */
+.db-page .db-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.db-page .db-duo > .ov-block {
+  display: flex;
+  min-width: 0;
+}
+.db-page .db-duo > .ov-block > * {
+  flex: 1;
+  min-width: 0;
+}
+.db-page .db-focus .db-rows {
+  padding: 6px 18px 10px;
+}
+.db-page .db-rows li {
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 0.8rem;
+}
+.db-page .db-rows li:first-child {
+  padding-block-start: 6px;
+}
+.db-page .db-rows strong {
+  color: var(--db-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.db-page .db-rows small {
+  margin-block-start: 1px;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+}
+.db-page .db-rows li > span:not(:first-child) {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-focus .db-rows li > span:nth-child(2) {
+  white-space: nowrap;
+}
+.db-page .db-focus .db-rows li > span:last-child {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--db-soft);
+  color: var(--db-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.db-page .db-focus .db-dues {
+  gap: 4px;
+  padding: 16px 18px 10px;
+}
+.db-page .db-dues strong {
+  color: var(--db-ink);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-dues span {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+}
+.db-page .db-focus .db-mini {
+  margin-inline: 18px;
+  gap: 8px;
+  padding-block: 10px;
+  border-block-start-color: var(--db-line-soft);
+  color: var(--db-muted);
+  font-size: 0.74rem;
+}
+.db-page .db-focus .db-mini strong {
+  color: var(--db-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-focus .db-mini .ov-link {
+  font-size: 0.72rem;
+}
+.db-page .db-focus > .ov-link {
+  align-self: flex-start;
+  margin: 0 18px 14px;
+}
+.db-page .db-state {
+  margin: 0;
+  padding: 16px 18px;
+  color: var(--db-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Monthly evaluation card shares the panel rhythm. */
+.db-page .mec-summary {
+  padding: 14px 18px 0;
+  font-size: 0.82rem;
+}
+.db-page .mec-progress {
+  width: calc(100% - 36px);
+  margin: 10px 18px;
+  accent-color: var(--db-brand);
+}
+.db-page .mec-chips {
+  gap: 6px;
+  padding: 0 18px 10px;
+  font-size: 0.7rem;
+}
+.db-page .mec-chips span {
+  padding: 2px 8px;
+  border: 1px solid var(--db-line);
+  background: var(--db-soft);
+  color: var(--db-muted);
+}
+.db-page .mec-list {
+  margin: 0 18px 8px;
+}
+.db-page .mec-list li {
+  padding-block: 8px;
+  border-block-start-color: var(--db-line-soft);
+  font-size: 0.78rem;
+}
+.db-page .mec-state {
+  padding: 14px 18px;
+  font-size: 0.8rem;
+}
+.db-page .mec > .mec-skeleton {
+  width: calc(100% - 36px);
+  margin: 18px;
+}
+
+/* ---------- 5 · Today's work: title left, segmented tabs right ---------- */
+.db-page .db-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+}
+.db-page .db-work > h2 {
+  margin: 0;
+  color: var(--db-ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+.db-page .db-tabs {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius-sm);
+  background: var(--db-soft);
+}
+.db-page .db-tabs button {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--db-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.db-page .db-tabs button:hover {
+  color: var(--db-ink);
+}
+.db-page .db-tabs button[aria-selected="true"] {
+  border-bottom-color: transparent;
+  background: var(--db-surface);
+  color: var(--db-brand);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+.db-page .db-work > [role="tabpanel"] {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* ---------- 6 · Intake panels: a quieter table and a brand-tinted time chip ---------- */
+.db-page .ov-columns {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.db-page .ov-table th {
+  padding: 9px 16px;
+  border-block-end: 1px solid var(--db-line);
+  background: #fbfcfe;
+  color: var(--db-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+:lang(bn) .db-page .ov-table th {
+  letter-spacing: 0;
+}
+.db-page .ov-table td {
+  padding: 12px 16px;
+  border-block-end-color: var(--db-line-soft);
+  color: var(--db-ink-2);
+  font-size: 0.82rem;
+}
+.db-page .ov-table tbody tr:hover {
+  background: #fafbff;
+}
+.db-page .ov-person strong {
+  color: var(--db-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.db-page .ov-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.db-page .ov-phone {
+  color: var(--db-ink-2);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-time {
+  padding: 4px 8px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-booking {
+  padding: 10px 8px;
+}
+.db-page .ov-booking-main strong {
+  color: var(--db-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.db-page .ov-booking-main span {
+  font-size: 0.74rem;
+}
+.db-page .lf-avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.db-page .ov-empty {
+  padding: 32px 20px;
+}
+.db-page .ov-empty svg {
+  opacity: 0.4;
+}
+
+/* ---------- 7 · Other management closes the page under a rule ---------- */
+.db-page .db-more {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.db-page .db-more > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 0;
+  color: var(--db-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.db-page .db-more > h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--db-line);
+}
+:lang(bn) .db-page .db-more > h2 {
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.db-page .db-more > .ov-block + .ov-block {
+  margin-block-start: 14px;
+}
+
+@media (min-width: 1280px) {
+  .db-page .dops-actions {
+    max-width: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Responsive: pair, then stack, never overflow ---------- */
+@media (max-width: 1050px) {
+  .db-page .db-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .db-page .db-search {
+    justify-self: stretch;
+  }
+  .db-page .db-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .db-page .db-kpis .ov-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .db-page {
+    gap: 14px;
+  }
+  .db-page .ov-heading h1 {
+    font-size: 1.4rem;
+  }
+  .db-page .dops-actions {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-page .db-kpis .ov-kpi {
+    column-gap: 8px;
+    padding: 12px 14px;
+  }
+  .db-page .db-kpis .ov-kpi-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .db-page .db-kpis .ov-kpi-value {
+    font-size: 1.2rem;
+  }
+  .db-page .db-kpis .ov-kpi-hint {
+    font-size: 0.66rem;
+  }
+  .db-page .db-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .db-page .db-tabs {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .db-page .db-tabs button {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+  .db-page .db-work > [role="tabpanel"] {
+    grid-column: 1;
+  }
+  .db-page .ov-panel-head {
+    padding: 12px 14px;
+  }
+  .db-page .ov-table th {
+    padding: 8px 12px;
+  }
+  /* Phones turn each row into a card: keep the card's own padding and remove the desktop cell padding. */
+  .db-page .ov-table tbody {
+    padding: 10px;
+    gap: 10px;
+  }
+  .db-page .ov-table tr {
+    padding: 12px;
+  }
+  .db-page .ov-table td {
+    padding: 0;
+    border: 0;
+  }
+  .db-page .db-focus .db-rows {
+    padding-inline: 14px;
+  }
+  .db-page .db-focus .db-dues {
+    padding-inline: 14px;
+  }
+  .db-page .db-focus .db-mini {
+    margin-inline: 14px;
+  }
+  .db-page .db-focus > .ov-link {
+    margin-inline: 14px;
+  }
+  .db-page .db-dues strong {
+    font-size: 1.35rem;
+  }
+  .db-page .mec-summary,
+  .db-page .mec-chips {
+    padding-inline: 14px;
+  }
+  .db-page .mec-progress {
+    width: calc(100% - 28px);
+    margin-inline: 14px;
+  }
+  .db-page .mec-list {
+    margin-inline: 14px;
+  }
+  .db-page .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .db-page .ov-panel,
+  .db-page .db-kpis {
+    box-shadow: none;
   }
 }
