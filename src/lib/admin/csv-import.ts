@@ -39,6 +39,7 @@ export async function inspectCsv(kind:ImportKind,source:string):Promise<Planned[
         found=await model.findOne({[key]:row.identity}).setOptions({recycleAny:true} as never).lean<Record<string,unknown>>();
     }
     if(found?.deletedAt)row.issues.push(error(importColumns[kind][0],'deleted'));
+    if(kind==='visitors'&&found?.trialProgram&&!found.student&&['admitted','not_interested'].includes(String(row.patch.status||'')))row.issues.push(error('Status','conflict'));
     if(kind==='visitors'||kind==='candidates'){
       const phones=(row.patch.phones||[]) as {normalized:string}[];
       const normalized=phones.map(phone=>phone.normalized);

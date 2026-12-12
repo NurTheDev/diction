@@ -2882,7 +2882,9 @@
     "examShiftHelp": "For a class with multiple shifts, choose the one this student attends.",
     "examShiftMorning": "Morning",
     "examShiftDay": "Day",
-    "examShiftEvening": "Evening"
+    "examShiftEvening": "Evening",
+    "trialPrefill": "Visitor details are prefilled. Confirm the class, monthly fee, start month and contact details before enrolling; a student login is issued once.",
+    "trialChanged": "The trial, visitor contact, or enrollment status changed. Open the visitor trial again before admitting."
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -2920,7 +2922,9 @@
       "modelTestAttempts": "saved attempt(s) belong to this test",
       "leadConverted": "lead has already been converted to an admission, a student or a trial booking — deleting it loses that link",
       "teacherCandidateHired": "Teacher profile(s) were created from this CV — restore it before deleting",
-      "examRoutineInUse": "This exam belongs to a published monthly routine. Remove the routine line first."
+      "examRoutineInUse": "This exam belongs to a published monthly routine. Remove the routine line first.",
+      "classTrials": "{count} trial plans still refer to this class.",
+      "leadTrial": "{count} trial plan is linked to this visitor."
     },
     "kindNames": {
       "editorial": "Blog / notice / video",
@@ -3171,7 +3175,8 @@
       "SOURCE_CONVERTED": "{student} was already converted to an admission or a trial, so it cannot be merged away.",
       "BAD_PHONE": "That number could not be read — check how it is written.",
       "PHONE_FORMAT": "The number must be 11 digits starting with 01.",
-      "BAD_NAME": "Write a name (120 characters at most)"
+      "BAD_NAME": "Write a name (120 characters at most)",
+      "TRIAL_PROGRAM": "This visitor has a multi-day trial. Record the final decision there; use Admit student to create the student record."
     },
     "actionErrors": {
       "NO_WRITE_ACCESS": "You do not have access to the visitor list.",
@@ -3480,7 +3485,8 @@
     "guardian": "Guardian",
     "interested": "Interested in",
     "readError": "Could not load follow-ups",
-    "retry": "Retry"
+    "retry": "Retry",
+    "multiDayTrial": "3/5-day trial & feedback"
   },
   "teacherCvs": {
     "title": "Teacher CVs",
@@ -6982,5 +6988,75 @@
         "unavailable": "Import could not be completed. No changes were saved; please try again."
       }
     }
+  },
+  "trialProgram": {
+    "title": "Trial classes & feedback",
+    "back": "Back to visitor",
+    "planTitle": "Set up a multi-day trial",
+    "chooseDays": "Choose three or five class dates in order. Dates are for tracking; they do not reserve seats in the single-class booking system.",
+    "duration": "Number of days",
+    "dayNumber": "Day {number} date",
+    "start": "Start trial",
+    "attendance": "Attendance",
+    "unmarked": "Not recorded",
+    "present": "Present",
+    "absent": "Absent",
+    "staffFeedback": "Staff-recorded feedback",
+    "selfFeedback": "Student or guardian feedback",
+    "liked": "Liked the class",
+    "notLiked": "Did not like the class",
+    "noFeedback": "No staff feedback yet",
+    "comment": "Comments (required if not liked)",
+    "saveDay": "Save day",
+    "status": "Trial status",
+    "active": "In progress",
+    "ready": "Ready to enroll",
+    "declined": "Not joining",
+    "enrolled": "Enrolled",
+    "trackingNote": "Staff records attendance. Feedback is saved on each day; no fees or student login are created during the trial.",
+    "shareTitle": "Private feedback link",
+    "shareHelp": "Share this link privately with the student or guardian. Creating a new link revokes the previous one. It expires seven days after the final class and never displays contact details.",
+    "issueLink": "Create / replace link",
+    "shareOnce": "Copy this link now; it will not be shown again:",
+    "copyLink": "Copy full link",
+    "decisionTitle": "Final decision",
+    "decisionHelp": "Record attendance and feedback for each of the three or five days before confirming a positive trial. Staff must then check the class, fee and contact details on the student form.",
+    "decision": "Decision",
+    "reason": "Reason / notes (required when declining)",
+    "confirmDecision": "Confirm decision",
+    "enrollHelp": "Feedback is positive. Complete the enrollment form to create the student record and its one-time login.",
+    "enroll": "Admit student",
+    "studentRecord": "Open enrolled student",
+    "alreadyEnrolled": "This visitor is already linked to a student.",
+    "existingAdmission": "This visitor already has an admission application. Use its existing workflow.",
+    "choose": "Select",
+    "saved": "Saved.",
+    "student": "Student",
+    "guardian": "Guardian",
+    "staff": "Staff",
+    "respondent": "I am the…",
+    "enjoyed": "Did you like this class?",
+    "sendFeedback": "Send feedback",
+    "feedbackTitle": "Trial class feedback",
+    "feedbackIntro": "After attending a class, share how it went. Staff handles attendance and enrollment separately. This link is private; do not forward it.",
+    "feedbackThanks": "Thank you. Your feedback was recorded.",
+    "feedbackReceived": "Feedback received for this day.",
+    "futureDay": "Feedback opens after this class.",
+    "waitingAttendance": "Feedback opens after staff marks attendance.",
+    "linkUnavailable": "This link has expired or is no longer active. Ask the centre for a new link.",
+    "errors": {
+      "invalid": "Check dates and fields; add a reason when a class was not liked.",
+      "missing": "This record is unavailable.",
+      "changed": "This trial has changed or that day was already submitted. Refresh the page.",
+      "unavailable": "Could not save. Please try again.",
+      "rate": "Too many attempts. Please try again later.",
+      "incomplete": "Before marking ready, record attendance for all trial days, feedback for every attended day, and a positive response for the last attended day."
+    },
+    "scheduleNote": "Trial scheduled for {count} days.",
+    "readyNote": "Trial feedback was positive; enrollment needs staff confirmation.",
+    "enrolledNote": "Enrolled as student",
+    "classGroup": "Class",
+    "archivedClass": "Class no longer active",
+    "enrollPermission": "Ask an administrator or a staff member with Students write access to confirm enrollment."
   }
 }

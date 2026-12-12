@@ -12,8 +12,8 @@
  *     instead would let a December admission flatter January's visitors and would make a rate that
  *     no owner could act on.
  *   • **Evidence, in two forms.** A lead counts as *trial booked* when it carries a `trialBooking`
- *     reference — the intake row the hand-off wrote — or when its status says `trial_booked`, which
- *     is the operator's own word from the inline dropdown. *Admitted* is an `admission` reference, a
+ *     reference (single booked seat) or `trialProgram` reference (3/5-day tracked trial), or when its
+ *     status says `trial_booked`, which is the operator's own word from the inline dropdown. *Admitted* is an `admission` reference, a
  *     `student` reference (a lead converted straight to a Centre student) or the status `admitted`.
  *     Either form is accepted because the owner uses both paths, and refusing one would undercount
  *     the funnel rather than correct it.
@@ -145,7 +145,7 @@ const hasReference=(field:string)=>({$ne:[{$ifNull:[`$${field}`,null]},null]});
 /** The operator's own word from the status dropdown, which is evidence too. */
 const statusIs=(value:string)=>({$eq:['$status',value]});
 
-const TRIAL_EVIDENCE={$or:[hasReference('trialBooking'),statusIs('trial_booked')]};
+const TRIAL_EVIDENCE={$or:[hasReference('trialBooking'),hasReference('trialProgram'),statusIs('trial_booked')]};
 const ADMITTED_EVIDENCE={$or:[hasReference('admission'),hasReference('student'),statusIs('admitted')]};
 
 function bucketExpression(breakdown:FunnelBreakdown):Record<string,unknown>{

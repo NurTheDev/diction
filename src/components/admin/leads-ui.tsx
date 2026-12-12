@@ -856,6 +856,7 @@ function LeadDetailBody({
           ))}
         </>
       )}
+      <p><Link href={`/admin/leads/${seed.id}/trial`} className="admin-mini-button" data-visitor-trial="">{t('multiDayTrial')}</Link></p>
       {/* R3.13 · the three hand-offs. Loaded with the detail, because whether an admission or a trial is
         already open is a fact about this row, not something the list carries. */}
       {detail && (
