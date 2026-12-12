@@ -430,7 +430,7 @@ export default async function TeacherCvs({
           </div>
           {view.rows.length ? (
             <div className="admin-table-wrap cv-scroll">
-              <table className="admin-table admin-responsive-table cv-table">
+              <table className="admin-table cv-table">
                 <thead>
                   <tr>
                     <th className="cv-col-select">{t("select")}</th>
