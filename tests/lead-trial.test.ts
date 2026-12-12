@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import {validTrialDates,positiveFeedback,readyForEnrollment} from '../src/lib/leads/trial-program-rules';
+import {MAX_TRIAL_DAYS,validTrialDates,positiveFeedback,readyForEnrollment,trialReviewDue,trialGroupGrade,matchingTrialClasses} from '../src/lib/leads/trial-program-rules';
 import {LeadTrial} from '../src/models/LeadTrial';
 import {Lead} from '../src/models/Lead';
 import {handoffBlock} from '../src/lib/leads/lead-handoff';
@@ -8,8 +8,12 @@ import {readFileSync} from 'node:fs';
 
 const dates=['2026-12-07','2026-12-09','2026-12-11'];
 assert.equal(validTrialDates(dates,'2026-12-06'),true);
+assert.equal(validTrialDates([dates[0]],'2026-12-06'),true,'a teacher may choose a one-day trial');
+assert.equal(validTrialDates([...dates,'2026-12-12'],'2026-12-06'),true,'a four-day trial is valid, not only three or five');
 assert.equal(validTrialDates([...dates,'2026-12-12','2026-12-14'],'2026-12-06'),true);
-for(const invalid of [[],dates.slice(0,2),[dates[0],dates[0],dates[1]],dates.toReversed(),['2026-02-30',...dates.slice(1)],['2026-12-05',...dates.slice(1)]])
+const longDates=Array.from({length:MAX_TRIAL_DAYS},(_,i)=>new Date(Date.UTC(2026,11,7+i)).toISOString().slice(0,10));
+assert.equal(validTrialDates(longDates,'2026-12-06'),true);
+for(const invalid of [[],[...longDates,'2027-01-06'],[dates[0],dates[0],dates[1]],dates.toReversed(),['2026-02-30',...dates.slice(1)],['2026-12-05',...dates.slice(1)]])
   assert.equal(validTrialDates(invalid,'2026-12-06'),false,`bad dates: ${invalid}`);
 const pending=dates.map(date=>({date,present:null,staffFeedback:null,selfFeedback:null}));
 assert.equal(readyForEnrollment(pending,'2026-12-12'),false,'unmarked days do not admit');
@@ -26,7 +30,20 @@ assert.equal(readyForEnrollment([accepted[0],accepted[1],{...accepted[2],present
 const trial=new LeadTrial({lead:new mongoose.Types.ObjectId(),classGroup:new mongoose.Types.ObjectId(),createdBy:new mongoose.Types.ObjectId(),days:dates.map(date=>({date,present:null}))});
 assert.equal(trial.validateSync(),undefined,'three-day plan is valid in the stored model');
 trial.days.push({date:'2026-12-13'});
-assert.ok(trial.validateSync(),'four-day plans are rejected at the model boundary too');
+assert.equal(trial.validateSync(),undefined,'a four-day plan is valid at the model boundary too');
+trial.days=[];
+assert.ok(trial.validateSync(),'a trial needs at least one day');
+trial.days=longDates.concat('2027-01-06').map(date=>({date,present:null}));
+assert.ok(trial.validateSync(),'the model also bounds unreasonably long plans');
+assert.equal(trialReviewDue([{date:'2026-12-10'}],'2026-12-09'),false);
+assert.equal(trialReviewDue([{date:'2026-12-10'}],'2026-12-10'),false,'do not prompt before the final day has ended');
+assert.equal(trialReviewDue([{date:'2026-12-10'}],'2026-12-11'),true,'Overview reminder begins the morning after the final class date');
+const groups=[{id:'a',name:{bn:'নবম শ্রেণি',en:'Class 9'},year:2026},{id:'b',name:{bn:'অষ্টম শ্রেণি',en:'Class 8'},year:2026}];
+assert.equal(trialGroupGrade(groups[0].name),9);
+assert.deepEqual(matchingTrialClasses(9,groups).map(group=>group.id),['a'],'the visitor’s grade selects its unique active group');
+assert.deepEqual(matchingTrialClasses(9,[...groups,{id:'c',name:{bn:'নবম ক',en:'Nine A'},year:2026}]).map(group=>group.id),['a','c'],'multiple matching groups require a staff choice');
+assert.deepEqual(matchingTrialClasses(null,groups),[],'a missing visitor grade is never guessed');
+assert.equal(trialGroupGrade({bn:'Class 9',en:'Class 10'}),null,'contradictory group names are never auto-matched');
 assert.equal(LeadTrial.schema.path('deletedAt'),undefined,'trial history cannot be binned separately from its visitor');
 assert.ok(Lead.schema.path('trialProgram'),'visitor keeps a durable trial reference even after status changes');
 for(const kind of ['admission','trial'] as const)assert.equal(handoffBlock({admission:null,trialBooking:null,trialProgram:'active-plan',phones:[{normalized:'01712345678',original:'01712345678'}]},kind)?.code,'TRIAL_PROGRAM',
@@ -34,6 +51,11 @@ for(const kind of ['admission','trial'] as const)assert.equal(handoffBlock({admi
 const trialAction=readFileSync('src/actions/lead-trial.ts','utf8');
 assert.ok(trialAction.includes("'days.$.present':presence==='yes'")&&!trialAction.includes("patch['days.$.selfFeedback']=null"),
   'correcting attendance never erases guardian feedback');
+assert.ok(trialAction.includes('matchingTrialClasses(grade,options)')&&trialAction.includes('matches.length===1?matches[0].id:classGroup'),
+  'server infers the unique visitor-grade teaching group and validates ambiguous group selections');
+const trialForm=readFileSync('src/components/admin/lead-trial-program.tsx','utf8');
+assert.ok(trialForm.includes('classes.length===1&&hasClassMatch?<input type="hidden"')&&trialForm.includes('max={MAX_TRIAL_DAYS}'),
+  'the screen shows the saved class rather than repeating an unambiguous selection; days are teacher-chosen');
 const funnel=readFileSync('src/lib/leads/funnel.ts','utf8');
 assert.ok(funnel.includes("hasReference('trialProgram')"),'visitor-to-trial funnel keeps multi-day trials after admission');
 const visitorMenu=readFileSync('src/components/admin/visitors-row.tsx','utf8');
@@ -47,4 +69,6 @@ assert.ok(enrollment.includes("sourceLead?await getFeaturePermission('students',
   'general enrollment stays admin-only; staff needs an explicit Students write grant and a ready visitor trial');
 assert.ok(enrollment.includes("LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null}")&&enrollment.includes('Lead.updateOne({_id:sourceLead,student:null,trialProgram:trialId}'),
   'student, login, visitor and trial are linked inside the existing enrollment transaction');
-console.log('Trial program: exact 3/5 dated sessions, day-level evidence, positive decision gate and schema validity.');
+const overview=readFileSync('src/app/[locale]/admin/page.tsx','utf8');
+assert.equal(overview.split('<TrialReviewNotice digits=').length-1,2,'staff and admin Overviews both remind the team after the final class day');
+console.log('Trial program: teacher-chosen days, safe visitor-class matching, due reminders, daily feedback and transactional enrollment guards.');

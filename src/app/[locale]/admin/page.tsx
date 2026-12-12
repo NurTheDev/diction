@@ -13,6 +13,7 @@ import { BackupReminder } from "@/components/admin/backup-reminder";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
+import { TrialReviewNotice } from "@/components/admin/trial-review-notice";
 import { permitted } from "@/components/admin/nav-items";
 import { Overview, OverviewHeading } from "@/components/admin/overview";
 import { OverviewExams } from "@/components/admin/overview-exams";
@@ -68,6 +69,7 @@ export default async function AdminHome({
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
         </div>
+        <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={sDigits}/></Suspense></div>
         <div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>
         <div className="ov-block">
           <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
@@ -237,6 +239,7 @@ export default async function AdminHome({
   return (
     <div className="ov-page db-page">
       <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} newToday={newToday} todayBookings={booked} /></div>
+      <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
       <div className="ov-block db-search"><AdminCommandBar
         canAddStudent={permitted("centerStudents",admin.role)}
         canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>

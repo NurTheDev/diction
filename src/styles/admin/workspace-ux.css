@@ -1073,3 +1073,16 @@
 .trial-public { max-width: 720px; padding-block: 36px 64px; }
 .trial-public .admin-panel { margin-block: 16px; }
 @media (max-width: 650px) { .trial-form { grid-template-columns: 1fr; } .trial-form button { width: 100%; } }
+
+/* Due trial decisions appear as a compact work notice on both staff and admin Overviews. */
+.trial-review-notice { padding:18px 20px; border:1px solid #cfdaf3; border-inline-start:4px solid #3544aa; border-radius:12px; background:#f9fbff; box-shadow:0 4px 20px #263e740d; }
+.trial-review-head,.trial-review-notice li { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.trial-review-head h2 { margin:0 0 4px; font-size:1.05rem; }
+.trial-review-head p,.trial-review-notice li span { margin:0; color:#526178; font-size:.86rem; }
+.trial-review-notice ul { list-style:none; padding:0; margin:14px 0 0; }
+.trial-review-notice li { padding:10px 0; border-top:1px solid #e1e8f5; }
+.trial-review-notice li div { display:grid; gap:3px; min-width:0; }
+.trial-review-notice li strong,.trial-review-notice li span { overflow-wrap:anywhere; }
+.trial-review-notice a { flex:none; }
+.trial-class-context { grid-column:1/-1; }
+@media (max-width:650px) { .trial-review-head,.trial-review-notice li { align-items:stretch; flex-direction:column; } .trial-review-notice a { align-self:flex-start; } }

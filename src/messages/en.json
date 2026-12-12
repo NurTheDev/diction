@@ -3486,7 +3486,7 @@
     "interested": "Interested in",
     "readError": "Could not load follow-ups",
     "retry": "Retry",
-    "multiDayTrial": "3/5-day trial & feedback"
+    "multiDayTrial": "Trial classes & feedback"
   },
   "teacherCvs": {
     "title": "Teacher CVs",
@@ -6993,7 +6993,7 @@
     "title": "Trial classes & feedback",
     "back": "Back to visitor",
     "planTitle": "Set up a multi-day trial",
-    "chooseDays": "Choose three or five class dates in order. Dates are for tracking; they do not reserve seats in the single-class booking system.",
+    "chooseDays": "Record the teacher’s chosen number of trial classes and choose each date in order. Dates track attendance; they do not reserve seats.",
     "duration": "Number of days",
     "dayNumber": "Day {number} date",
     "start": "Start trial",
@@ -7015,12 +7015,12 @@
     "enrolled": "Enrolled",
     "trackingNote": "Staff records attendance. Feedback is saved on each day; no fees or student login are created during the trial.",
     "shareTitle": "Private feedback link",
-    "shareHelp": "Share this link privately with the student or guardian. Creating a new link revokes the previous one. It expires seven days after the final class and never displays contact details.",
+    "shareHelp": "Share this link privately with the student or guardian. Creating a new link revokes the previous one. It lasts at least seven days after the final class, or seven days from issue if created later. It never displays contact details.",
     "issueLink": "Create / replace link",
     "shareOnce": "Copy this link now; it will not be shown again:",
     "copyLink": "Copy full link",
     "decisionTitle": "Final decision",
-    "decisionHelp": "Record attendance and feedback for each of the three or five days before confirming a positive trial. Staff must then check the class, fee and contact details on the student form.",
+    "decisionHelp": "After the last scheduled day, record attendance and feedback for every attended class, then decide whether the student will join. Confirm class, fee and contact details separately on the student form.",
     "decision": "Decision",
     "reason": "Reason / notes (required when declining)",
     "confirmDecision": "Confirm decision",
@@ -7057,6 +7057,21 @@
     "enrolledNote": "Enrolled as student",
     "classGroup": "Class",
     "archivedClass": "Class no longer active",
-    "enrollPermission": "Ask an administrator or a staff member with Students write access to confirm enrollment."
+    "enrollPermission": "Ask an administrator or a staff member with Students write access to confirm enrollment.",
+    "durationHelp": "Enter the number agreed with the teacher (1–{max} days).",
+    "visitorClass": "Visitor class",
+    "gradeLabel": "Class {grade}",
+    "unknownClass": "Not recorded",
+    "usingClass": "Using {name} from this visitor’s class.",
+    "severalClasses": "Several active groups match this class. Choose the right teaching group below.",
+    "noClassMatch": "No active teaching group could be identified from the visitor’s class. Choose the right group below.",
+    "reviewTitle": "Trial students need a decision",
+    "reviewIntro": "After the final class, {count} trial(s) need a decision or enrollment.",
+    "reviewVisitors": "All visitors",
+    "reviewNeedsDecision": "Will this student join? Review trial",
+    "reviewAwaitingAdmission": "Ready — admit student",
+    "reviewOpen": "Review trial",
+    "reviewRemaining": "And {count} more to review.",
+    "reviewUnavailable": "Trial reminders could not be loaded. Try refreshing the Overview."
   }
 }

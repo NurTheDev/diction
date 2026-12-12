@@ -4,6 +4,8 @@ import {useLocale,useTranslations} from 'next-intl';
 import {useRouter} from '@/i18n/navigation';
 import {startLeadTrial,recordTrialDay,issueTrialFeedbackLink,decideLeadTrial,type TrialState} from '@/actions/lead-trial';
 import {Link} from '@/i18n/navigation';
+import {MAX_TRIAL_DAYS} from '@/lib/leads/trial-program-rules';
+import {formatNumber} from '@/lib/admin/format';
 
 const initial:TrialState={status:'idle'};
 type Feedback={liked:boolean;comment:string;respondent:string;at:string};
@@ -27,19 +29,21 @@ function DayForm({lead,day,writable}:{lead:string;day:Trial['days'][number];writ
     </div>
   </section>
 }
-export function LeadTrialProgram({lead,trial,classes,canEnroll}:{lead:string;trial:Trial|null;canEnroll:boolean;classes:{id:string;name:string;year:number}[]}){
-  const t=useTranslations('trialProgram');const locale=useLocale();const [count,setCount]=useState(3);
+export function LeadTrialProgram({lead,trial,classes,canEnroll,classLabel,hasClassMatch}:{lead:string;trial:Trial|null;canEnroll:boolean;classLabel:string;hasClassMatch:boolean;classes:{id:string;name:string;year:number}[]}){
+  const t=useTranslations('trialProgram');const locale=useLocale();const [count,setCount]=useState(0);
   const [startState,start,pendingStart]=useActionState(startLeadTrial,initial);
   const [linkState,issue,pendingLink]=useActionState(issueTrialFeedbackLink,initial);
   const [decisionState,decide,pendingDecision]=useActionState(decideLeadTrial,initial);
   if(!trial)return <section className="admin-panel"><div className="admin-panel-body">
     <h2>{t('planTitle')}</h2><p className="admin-help">{t('chooseDays')}</p>
+    <p className="notice-box trial-class-context">{t('visitorClass')}: <strong>{classLabel}</strong> · {classes.length===1&&hasClassMatch?t('usingClass',{name:classes[0].name}):hasClassMatch?t('severalClasses'):t('noClassMatch')}</p>
     <form action={start} className="trial-form">
       <input type="hidden" name="lead" value={lead}/>
-      <label>{t('classGroup')}<select name="classGroup" className="admin-select" required defaultValue=""><option value="" disabled>{t('choose')}</option>{classes.map(group=><option key={group.id} value={group.id}>{group.name} · {group.year}</option>)}</select></label>
-      <label>{t('duration')}<select className="admin-select" value={count} onChange={e=>setCount(Number(e.target.value))}><option value={3}>3</option><option value={5}>5</option></select></label>
-      {Array.from({length:count},(_,i)=><label key={i}>{t('dayNumber',{number:i+1})}<input type="date" className="admin-input" name="day" required/></label>)}
-      <button className="button button-navy" disabled={pendingStart||!classes.length}>{t('start')}</button>
+      {classes.length===1&&hasClassMatch?<input type="hidden" name="classGroup" value={classes[0].id}/>:
+        <label>{t('classGroup')}<select name="classGroup" className="admin-select" required defaultValue=""><option value="" disabled>{t('choose')}</option>{classes.map(group=><option key={group.id} value={group.id}>{group.name} · {group.year}</option>)}</select></label>}
+      <label>{t('duration')}<input type="number" className="admin-input" min={1} max={MAX_TRIAL_DAYS} step={1} required value={count||''} onChange={e=>setCount(Number(e.target.value)||0)}/><small className="admin-help">{t('durationHelp',{max:formatNumber(MAX_TRIAL_DAYS,locale==='en'?'en':'bn')})}</small></label>
+      {Array.from({length:Math.min(MAX_TRIAL_DAYS,Math.max(0,count))},(_,i)=><label key={i}>{t('dayNumber',{number:formatNumber(i+1,locale==='en'?'en':'bn')})}<input type="date" className="admin-input" name="day" required/></label>)}
+      <button className="button button-navy" disabled={pendingStart||!classes.length||count<1||count>MAX_TRIAL_DAYS}>{t('start')}</button>
     </form><Result state={startState}/><Reload state={startState}/>
   </div></section>;
   return <div className="trial-program" data-trial-status={trial.status}>

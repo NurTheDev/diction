@@ -10,7 +10,7 @@ import {audit} from '@/lib/admin/helpers';
 import {Lead} from '@/models/Lead';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {LeadTrial} from '@/models/LeadTrial';
-import {feedbackText,readyForEnrollment,validTrialDates,dayWord} from '@/lib/leads/trial-program-rules';
+import {feedbackText,readyForEnrollment,validTrialDates,dayWord,matchingTrialClasses,trialGroupGrade} from '@/lib/leads/trial-program-rules';
 
 export type TrialState={status:'idle'|'ok'|'error';code?:'invalid'|'missing'|'changed'|'incomplete'|'unavailable'|'rate';link?:string};
 const bad=(code:NonNullable<TrialState['code']>):TrialState=>({status:'error',code});
@@ -23,15 +23,23 @@ const refresh=(lead:string)=>{for(const locale of ['bn','en']){revalidatePath(`/
 export async function startLeadTrial(_:TrialState,form:FormData):Promise<TrialState>{
   const user=await getArchiver();if(!user)return bad('missing');
   const lead=text(form,'lead'),classGroup=text(form,'classGroup');const days=form.getAll('day').map(String);
-  if(!id(lead)||!id(classGroup)||!validTrialDates(days,dhakaDay()))return bad('invalid');
+  if(!id(lead)||classGroup&&!id(classGroup)||!validTrialDates(days,dhakaDay()))return bad('invalid');
   await LeadTrial.init();
   const t=await getTranslations('trialProgram');
   const session=await mongoose.startSession();
   try{
     await session.withTransaction(async()=>{
-      const row=await Lead.findOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null}).session(session).select('studentName leadId');
-      if(!row||await LeadTrial.exists({lead}).session(session)||!await CenterClassGroup.exists({_id:classGroup,active:true}).session(session))throw Error('changed');
-      const [program]=await LeadTrial.create([{lead,classGroup,days:days.map(date=>({date,present:null})),createdBy:user.id}],{session});
+      const row=await Lead.findOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null}).session(session).select('studentName leadId classGroup classLabel').lean<{classGroup:number|null;classLabel:string}|null>();
+      if(!row||await LeadTrial.exists({lead}).session(session))throw Error('changed');
+      const groups=await CenterClassGroup.find({active:true}).select('name academicYear').limit(200).session(session).lean<{_id:unknown;name:{bn:string;en:string};academicYear:number}[]>();
+      const options=groups.map(group=>({id:String(group._id),name:group.name,year:group.academicYear}));
+      const grade=row.classGroup??trialGroupGrade({bn:row.classLabel||'',en:''});
+      const matches=matchingTrialClasses(grade,options);
+      // One matching teaching group is implied by the visitor's grade. If there are several,
+      // only those groups are offered; if none match, staff must explicitly map an active group.
+      const selected=matches.length===1?matches[0].id:classGroup;
+      if(!selected||!(matches.length?matches:options).some(group=>group.id===selected))throw Error('changed');
+      const [program]=await LeadTrial.create([{lead,classGroup:selected,days:days.map(date=>({date,present:null})),createdBy:user.id}],{session});
       const changed=await Lead.updateOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null},{$set:{status:'trial_booked',trialProgram:program._id},$push:{notes:{at:new Date(),by:user.id,text:t('scheduleNote',{count:days.length}),outcome:'interested'}}},{session,runValidators:true});
       if(changed.matchedCount!==1)throw Error('changed');
     });
@@ -63,7 +71,7 @@ export async function issueTrialFeedbackLink(_:TrialState,form:FormData):Promise
   try{
     const trial=await LeadTrial.findOne({lead,status:'active'}).select('days.date').lean<{_id:unknown;days:{date:string}[]}|null>();
     if(!trial||!await Lead.exists({_id:lead,trialProgram:trial._id}))return bad('changed');
-    const expiresAt=new Date(Date.parse(`${trial.days.at(-1)!.date}T23:59:59Z`)+7*86400000);
+    const expiresAt=new Date(Math.max(Date.parse(`${trial.days.at(-1)!.date}T23:59:59Z`),Date.now())+7*86400000);
     const changed=await LeadTrial.updateOne({_id:trial._id,lead,status:'active'},{$set:{feedbackTokenHash:hash(token),feedbackExpiresAt:expiresAt}});
     if(!changed.matchedCount)return bad('changed');
     await audit(user.id,'lead.trial.feedback-link',lead);return {status:'ok',link:`/${locale}/trial-feedback/${token}`};
