@@ -13,6 +13,7 @@ import { BackupReminder } from "@/components/admin/backup-reminder";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
+import { TrialReviewNotice } from "@/components/admin/trial-review-notice";
 import { permitted } from "@/components/admin/nav-items";
 import { Overview, OverviewHeading } from "@/components/admin/overview";
 import { OverviewExams } from "@/components/admin/overview-exams";
@@ -68,6 +69,7 @@ export default async function AdminHome({
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
         </div>
+        <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={sDigits}/></Suspense></div>
         <div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>
         <div className="ov-block">
           <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
@@ -236,22 +238,27 @@ export default async function AdminHome({
 
   return (
     <div className="ov-page db-page">
-      <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} newToday={newToday} todayBookings={booked} /></div>
-      <div className="ov-block db-search"><AdminCommandBar
-        canAddStudent={permitted("centerStudents",admin.role)}
-        canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>
-      <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
-      </Suspense></div>
+      <div className="db-top">
+        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} newToday={newToday} todayBookings={booked} /></div>
+        <div className="ov-block db-search"><AdminCommandBar
+          canAddStudent={permitted("centerStudents",admin.role)}
+          canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>
+      </div>
+      <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
       </Suspense></div>
-      <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <ClassesRead read={routineRead} digits={digits} language={language}/>
+      <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
       </Suspense></div>
-      <div className="ov-block db-money"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <DuesRead read={operationsRead} digits={digits} currency={c("currency")}/>
-      </Suspense></div>
+      <div className="db-duo">
+        <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+          <ClassesRead read={routineRead} digits={digits} language={language}/>
+        </Suspense></div>
+        <div className="ov-block db-money"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+          <DuesRead read={operationsRead} digits={digits} currency={c("currency")}/>
+        </Suspense></div>
+      </div>
       <div className="ov-block db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/>
       </Suspense><MonthlyEvaluationCard digits={digits}/></div>

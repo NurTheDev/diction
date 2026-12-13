@@ -164,7 +164,8 @@ assert.ok(has(action,"return words.includes(word)?'':word;"),
 assert.ok(/shiftKeyOfWord\(String\(current\.shift\|\|''\),words\)/.test(action),
   'and the first save of a class written before the boxes gives it the canonical key its word means');
 const shiftWords=read('src/lib/classes/shift-words.ts');
-assert.ok(shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmin'})")
+assert.ok((shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmin'})")
+    ||(shiftWords.includes("from '@/messages/bn.json'")&&shiftWords.includes('bn.classAdmin')))
   &&action.includes('classShiftWords()'),
   'the labels are read from the catalog: no Bangla literal lives in the action');
 const model=read('src/models/CenterRecords.ts');

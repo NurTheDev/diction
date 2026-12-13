@@ -64,7 +64,7 @@ export default async function Dashboard({
   const view = profile ? await learnerView(profile, locale) : null;
 
   return (
-    <>
+    <div className="portal-home portal-home--student">
       <PortalHero
         title={t("studentPortal")}
         name={user.name}
@@ -194,6 +194,6 @@ export default async function Dashboard({
           </div><ComingFeatures />
         </div>
       </section>
-    </>
+    </div>
   );
 }

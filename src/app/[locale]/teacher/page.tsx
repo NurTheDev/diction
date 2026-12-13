@@ -89,7 +89,7 @@ export default async function Teacher({
   const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
   const canWriteExams = featureAccess(user.role,user.featurePermissions,'exams','write');
   return (
-    <>
+    <div className="portal-home portal-home--teacher">
       <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
       <section className="portal-area">
         <div className="wrap portal-container">
@@ -177,6 +177,6 @@ export default async function Teacher({
           </div><ComingFeatures />
         </div>
       </section>
-    </>
+    </div>
   );
 }

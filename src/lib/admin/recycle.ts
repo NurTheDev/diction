@@ -16,6 +16,7 @@ import bnMessages from '@/messages/bn.json';
 import enMessages from '@/messages/en.json';
 import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
+import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
 import {LearningMaterial} from '@/models/LearningMaterial';
 import {MediaFile} from '@/models/MediaFile';
@@ -100,13 +101,15 @@ export const recycleRegistry:RecycleKindDef[]=[
   {kind:'classGroup',labelKey:'kindNames.classGroup',model:()=>CenterClassGroup,nameOf:d=>`${localized(d,'name')||'class'} ${d.academicYear||''}`.trim(),
    archiveSet:{active:false},
    references:async id=>{
-     const [students,exams]=await Promise.all([
+     const [students,exams,trials]=await Promise.all([
        CenterStudent.countDocuments({classGroup:id,status:{$ne:'removed'}}),
        CenterExam.countDocuments({classGroups:id,...liveFilter}),
+       LeadTrial.countDocuments({classGroup:id}),
      ]);
      const refs:ReferenceCount[]=[];
      if(students)refs.push({count:students,messageKey:'recycleBin.kinds.classStudents'});
      if(exams)refs.push({count:exams,messageKey:'recycleBin.kinds.classExams'});
+     if(trials)refs.push({count:trials,messageKey:'recycleBin.kinds.classTrials'});
      return refs;
    }},
   {kind:'centerExam',labelKey:'kindNames.centerExam',model:()=>CenterExam,nameOf:d=>localized(d,'name'),
@@ -163,9 +166,8 @@ export const recycleRegistry:RecycleKindDef[]=[
    references:async id=>{
      const doc=await Lead.findById(id).select('admission trialBooking student').lean<AnyDoc>();
      if(!doc)return [];
-     return doc.admission||doc.student||doc.trialBooking
-       ? [{count:1,messageKey:'recycleBin.kinds.leadConverted'}]
-       : [];
+     if(doc.admission||doc.student||doc.trialBooking)return [{count:1,messageKey:'recycleBin.kinds.leadConverted'}];
+     return await LeadTrial.exists({lead:id})?[{count:1,messageKey:'recycleBin.kinds.leadTrial'}]:[];
    }},
   /* R4 · A CV is a private record with no public route to revalidate and no archive state, so this
      entry carries only a name, the reference block (a CV that already made a Teacher profile is a
