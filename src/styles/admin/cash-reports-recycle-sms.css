@@ -80,7 +80,7 @@
   padding: 5px 8px;
   border: 1px solid #cad5e2;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--background);
 }
 .daily-entry form label {
   display: block;
@@ -298,7 +298,7 @@
   margin: 0 0 12px;
   padding: 10px 14px;
   background: #f7f8fd;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 8px;
 }
 .admin-bulk-bar .admin-help {
@@ -329,7 +329,7 @@
   display: grid;
   gap: 6px;
   font-size: 15px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .admin-confirm .admin-help {
   overflow-wrap: anywhere;
@@ -408,7 +408,7 @@
 .admin-defs dd {
   margin: 0;
   font-size: 18px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -417,7 +417,7 @@
 .admin-template code {
   font-size: 12px;
   background: #eef0f9;
-  color: #2e3192;
+  color: var(--palette-indigo);
   padding: 2px 6px;
   border-radius: 6px;
 }
@@ -440,7 +440,7 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .admin-check input {
   width: auto;
@@ -484,9 +484,9 @@
 .admin-template textarea {
   font: inherit;
   padding: 8px 10px;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 8px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .admin-cell-message {
   max-width: min(46ch, 42vw);
@@ -494,7 +494,7 @@
   font-size: 13px;
 }
 .admin-feedback.ok {
-  color: #007a3d;
+  color: var(--palette-green);
 }
 @media (max-width: 760px) {
   .admin-defs {
@@ -574,13 +574,13 @@
   border: 1px solid #e2e6f4;
 }
 .sms-steps li[data-active="true"] {
-  background: var(--brand-primary, #2e3192);
+  background: var(--brand-primary, var(--palette-indigo));
   color: #fff;
   border-color: transparent;
 }
 .sms-steps li[data-done="true"] {
   background: #e5f8ed;
-  color: var(--scholar-green-700, #007a3d);
+  color: var(--scholar-green-700, var(--palette-green));
   border-color: #cfebdb;
 }
 .sms-step {
@@ -658,7 +658,7 @@
   display: grid;
   gap: 8px;
   font-size: 13px;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .sms-progress > span {
   display: flex;
@@ -680,7 +680,7 @@
   background: linear-gradient(
     90deg,
     var(--scholar-green, #00a651),
-    var(--brand-primary, #2e3192)
+    var(--brand-primary, var(--palette-indigo))
   );
   animation: sms-bar-slide 1.2s ease-in-out infinite;
 }
@@ -719,7 +719,7 @@
   align-self: center;
 }
 .sms-ok {
-  color: var(--scholar-green-700, #007a3d);
+  color: var(--scholar-green-700, var(--palette-green));
   flex: none;
 }
 .sms-bad {
@@ -739,7 +739,7 @@
   background: linear-gradient(
     125deg,
     var(--scholar-green, #00a651),
-    var(--scholar-green-700, #007a3d)
+    var(--scholar-green-700, var(--palette-green))
   );
   color: #fff;
   box-shadow: 0 10px 24px rgba(0, 122, 61, 0.2);
@@ -780,4 +780,3 @@
     animation: none;
   }
 }
-

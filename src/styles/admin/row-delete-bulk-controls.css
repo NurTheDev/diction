@@ -9,10 +9,10 @@
    ========================================================================== */
 
 .rc {
-  --rc-primary: var(--primary, #2e3192);
-  --rc-action: var(--action, #d91a21);
-  --rc-ink: var(--ink, #1a1d3a);
-  --rc-border: var(--border, #e3e6f2);
+  --rc-primary: var(--primary, var(--palette-indigo));
+  --rc-action: var(--action, var(--palette-red));
+  --rc-ink: var(--ink, var(--palette-ink-navy));
+  --rc-border: var(--border, var(--palette-line-soft));
   --rc-surface: var(--surface, #fff);
 
   display: inline-flex;
@@ -215,11 +215,11 @@
    ========================================================== */
 
 :is(.dr-trigger, .dr-dialog) {
-  --dr-primary: var(--primary, #2e3192);
-  --dr-action: var(--action, #d91a21);
-  --dr-ink: var(--ink, #1a1d3a);
-  --dr-muted: var(--muted, #5b6180);
-  --dr-border: var(--border, #e3e6f2);
+  --dr-primary: var(--primary, var(--palette-indigo));
+  --dr-action: var(--action, var(--palette-red));
+  --dr-ink: var(--ink, var(--palette-ink-navy));
+  --dr-muted: var(--muted, var(--palette-slate-600));
+  --dr-border: var(--border, var(--palette-line-soft));
   --dr-surface: var(--surface, #fff);
 }
 
@@ -410,11 +410,11 @@
    ========================================================== */
 
 .bdb {
-  --bdb-danger: var(--action, #d91a21);
-  --bdb-ink: var(--ink, #1a1d3a);
-  --bdb-muted: var(--muted, #5b6180);
-  --bdb-border: var(--border, #e3e6f2);
-  --bdb-primary: var(--primary, #2e3192);
+  --bdb-danger: var(--action, var(--palette-red));
+  --bdb-ink: var(--ink, var(--palette-ink-navy));
+  --bdb-muted: var(--muted, var(--palette-slate-600));
+  --bdb-border: var(--border, var(--palette-line-soft));
+  --bdb-primary: var(--primary, var(--palette-indigo));
 
   display: flex;
   flex-wrap: wrap;
@@ -509,7 +509,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--primary, #2e3192);
+  accent-color: var(--primary, var(--palette-indigo));
   cursor: pointer;
 }
 
@@ -558,7 +558,11 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00aeef, #2e3192);
+  background: linear-gradient(
+    135deg,
+    var(--palette-cyan),
+    var(--palette-indigo)
+  );
   color: #fff;
   font-size: 12px;
   font-weight: 800;
@@ -604,4 +608,3 @@
     transition: none;
   }
 }
-

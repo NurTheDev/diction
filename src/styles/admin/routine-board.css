@@ -11,14 +11,14 @@
 .rm-form,
 .rm-confirm,
 .ra-panel {
-  --rm-primary: var(--primary, #2e3192);
-  --rm-action: var(--action, #d91a21);
-  --rm-success: var(--success, #007a3d);
-  --rm-info: var(--info, #0090c8);
-  --rm-ink: var(--ink, #1a1d3a);
-  --rm-muted: var(--muted, #5b6180);
-  --rm-border: var(--border, #e3e6f2);
-  --rm-bg: var(--background, #f7f8fc);
+  --rm-primary: var(--primary, var(--palette-indigo));
+  --rm-action: var(--action, var(--palette-red));
+  --rm-success: var(--success, var(--palette-green));
+  --rm-info: var(--info, var(--palette-sky));
+  --rm-ink: var(--ink, var(--palette-ink-navy));
+  --rm-muted: var(--muted, var(--palette-slate-600));
+  --rm-border: var(--border, var(--palette-line-soft));
+  --rm-bg: var(--background, var(--palette-mist));
   --rm-surface: var(--surface, #fff);
   --rm-warn: #b45309;
 
@@ -265,7 +265,7 @@
 .rm-day::before {
   content: "";
   position: absolute;
-  inset: -1px -1px auto -1px;
+  inset: -1px -1px auto;
   height: 4px;
   border-radius: var(--rm-radius) var(--rm-radius) 0 0;
   background: linear-gradient(90deg, var(--rm-primary), var(--rm-info));
@@ -709,7 +709,7 @@
 .rm-form input:not([type="checkbox"]):focus,
 .rm-form select:focus,
 .rm-form textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
   background-color: var(--rm-surface);
   border-color: var(--rm-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--rm-primary) 12%, transparent);
@@ -1260,7 +1260,6 @@
   }
 }
 
-
 /* The exam preview is read-only. The action below is a real navigation control, not a text link. */
 .rm-linked-exams {
   display: grid;
@@ -1291,7 +1290,7 @@
 }
 .rm-linked-exams-head h3 {
   margin: 0;
-  font-size: .88rem;
+  font-size: 0.88rem;
   line-height: 1.35;
   color: var(--rm-ink);
 }
@@ -1299,7 +1298,7 @@
   display: block;
   margin-top: 2px;
   color: var(--rm-muted);
-  font-size: .78rem;
+  font-size: 0.78rem;
 }
 .rm-linked-exams-list {
   display: grid;
@@ -1321,12 +1320,17 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--rm-primary);
-  font-size: .84rem;
+  font-size: 0.84rem;
   font-weight: 700;
   text-decoration: none;
 }
-.rm-linked-exam-date svg { flex: none; }
-.rm-linked-exam-date:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.rm-linked-exam-date svg {
+  flex: none;
+}
+.rm-linked-exam-date:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .rm-linked-exam-date:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--rm-info) 45%, transparent);
   outline-offset: 3px;
@@ -1334,20 +1338,20 @@
 .rm-linked-exam-syllabus {
   margin: 6px 0;
   color: var(--rm-ink);
-  font-size: .8rem;
+  font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre-line;
 }
 .rm-linked-exam-marks {
   display: inline-flex;
   color: var(--rm-muted);
-  font-size: .76rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 .rm-linked-exams-empty {
   margin: 0;
   color: var(--rm-muted);
-  font-size: .81rem;
+  font-size: 0.81rem;
   line-height: 1.5;
 }
 .rm-linked-exams .rm-linked-exams-action {
@@ -1361,7 +1365,9 @@
   border: 1px solid color-mix(in srgb, var(--rm-primary) 28%, var(--rm-border));
   box-shadow: var(--rm-shadow-sm);
 }
-.rm-linked-exams-action svg { flex: none; }
+.rm-linked-exams-action svg {
+  flex: none;
+}
 .rm-linked-exams .rm-linked-exams-action:hover {
   color: #fff;
   background: var(--rm-primary);
@@ -1375,4 +1381,7 @@
   padding: 12px;
   background: var(--rm-surface);
 }
-.rm-day-empty-exam svg { width: 18px; height: 18px; }
+.rm-day-empty-exam svg {
+  width: 18px;
+  height: 18px;
+}

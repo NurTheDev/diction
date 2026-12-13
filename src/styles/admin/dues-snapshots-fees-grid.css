@@ -7,14 +7,14 @@
    ========================================================================== */
 
 .dq-page {
-  --dq-primary: var(--primary, #2e3192);
-  --dq-action: var(--action, #d91a21);
-  --dq-success: var(--success, #007a3d);
-  --dq-info: var(--info, #0090c8);
-  --dq-ink: var(--ink, #1a1d3a);
-  --dq-muted: var(--muted, #5b6180);
-  --dq-border: var(--border, #e3e6f2);
-  --dq-bg: var(--background, #f7f8fc);
+  --dq-primary: var(--primary, var(--palette-indigo));
+  --dq-action: var(--action, var(--palette-red));
+  --dq-success: var(--success, var(--palette-green));
+  --dq-info: var(--info, var(--palette-sky));
+  --dq-ink: var(--ink, var(--palette-ink-navy));
+  --dq-muted: var(--muted, var(--palette-slate-600));
+  --dq-border: var(--border, var(--palette-line-soft));
+  --dq-bg: var(--background, var(--palette-mist));
   --dq-surface: var(--surface, #fff);
 
   display: grid;
@@ -265,7 +265,7 @@
 }
 
 .dq-filter select:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--dq-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--dq-primary) 18%, transparent);
 }
@@ -569,13 +569,13 @@
    ========================================================== */
 
 .dsf {
-  --dsf-primary: var(--primary, #2e3192);
-  --dsf-danger: var(--action, #d91a21);
-  --dsf-success: var(--success, #007a3d);
-  --dsf-ink: var(--ink, #1a1d3a);
-  --dsf-muted: var(--muted, #5b6180);
-  --dsf-border: var(--border, #e3e6f2);
-  --dsf-bg: var(--background, #f7f8fc);
+  --dsf-primary: var(--primary, var(--palette-indigo));
+  --dsf-danger: var(--action, var(--palette-red));
+  --dsf-success: var(--success, var(--palette-green));
+  --dsf-ink: var(--ink, var(--palette-ink-navy));
+  --dsf-muted: var(--muted, var(--palette-slate-600));
+  --dsf-border: var(--border, var(--palette-line-soft));
+  --dsf-bg: var(--background, var(--palette-mist));
   --dsf-surface: var(--surface, #fff);
 
   display: block;
@@ -937,18 +937,18 @@
    ========================================================== */
 
 .fg {
-  --fg-primary: var(--primary, #2e3192);
-  --fg-danger: var(--action, #d91a21);
-  --fg-success: var(--success, #007a3d);
-  --fg-info: var(--info, #0090c8);
+  --fg-primary: var(--primary, var(--palette-indigo));
+  --fg-danger: var(--action, var(--palette-red));
+  --fg-success: var(--success, var(--palette-green));
+  --fg-info: var(--info, var(--palette-sky));
   --fg-amber: #b45309;
   --fg-violet: #6d4fc2;
   --fg-teal: #0f766e;
   --fg-slate: #64708f;
-  --fg-ink: var(--ink, #1a1d3a);
-  --fg-muted: var(--muted, #5b6180);
-  --fg-border: var(--border, #e3e6f2);
-  --fg-bg: var(--background, #f7f8fc);
+  --fg-ink: var(--ink, var(--palette-ink-navy));
+  --fg-muted: var(--muted, var(--palette-slate-600));
+  --fg-border: var(--border, var(--palette-line-soft));
+  --fg-bg: var(--background, var(--palette-mist));
   --fg-surface: var(--surface, #fff);
 
   --fg-no-w: 48px;
@@ -1049,7 +1049,7 @@
 
 .fg .fg-select:focus,
 .fg .fg-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--fg-primary);
   background-color: var(--fg-surface);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg-primary) 14%, transparent);
@@ -1659,4 +1659,3 @@
     font-size: 8px;
   }
 }
-

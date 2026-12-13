@@ -30,7 +30,7 @@
   flex: none;
   border-radius: 9px;
   background: #e9edff;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 
 .mtb-section-head h3 {
@@ -140,7 +140,7 @@
 
 .mtb-q-toggle:focus-visible,
 .mtb-q-remove:focus-visible {
-  outline: 2px solid #2e3192;
+  outline: 2px solid var(--palette-indigo);
   outline-offset: -2px;
 }
 
@@ -152,7 +152,7 @@
   flex: none;
   border-radius: 8px;
   background: #e9edff;
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-size: 13px;
   font-weight: 800;
 }
@@ -203,7 +203,7 @@
 
 .mtb-q-status.is-ready {
   background: #e6f7ef;
-  color: #006b34;
+  color: var(--palette-green-deep);
 }
 
 .mtb-q-status.is-todo {
@@ -314,7 +314,7 @@
   width: 17px;
   height: 17px;
   margin: 0;
-  accent-color: #007a3d;
+  accent-color: var(--palette-green);
   cursor: pointer;
 }
 
@@ -325,13 +325,13 @@
   height: 26px;
   border-radius: 7px;
   background: #eceff8;
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-size: 12px;
   font-weight: 800;
 }
 
 .mtb-opt:has(:checked) .mtb-opt-letter {
-  background: #007a3d;
+  background: var(--palette-green);
   color: #fff;
 }
 

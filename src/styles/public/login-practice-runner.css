@@ -8,14 +8,14 @@
    ========================================================== */
 
 .lgn {
-  --lgn-primary: var(--primary, #2e3192);
-  --lgn-action: var(--action, #d91a21);
-  --lgn-success: var(--success, #007a3d);
-  --lgn-info: var(--info, #0090c8);
-  --lgn-ink: var(--ink, #1a1d3a);
-  --lgn-muted: var(--muted, #5b6180);
-  --lgn-border: var(--border, #e3e6f2);
-  --lgn-bg: var(--background, #f7f8fc);
+  --lgn-primary: var(--primary, var(--palette-indigo));
+  --lgn-action: var(--action, var(--palette-red));
+  --lgn-success: var(--success, var(--palette-green));
+  --lgn-info: var(--info, var(--palette-sky));
+  --lgn-ink: var(--ink, var(--palette-ink-navy));
+  --lgn-muted: var(--muted, var(--palette-slate-600));
+  --lgn-border: var(--border, var(--palette-line-soft));
+  --lgn-bg: var(--background, var(--palette-mist));
   --lgn-surface: var(--surface, #fff);
 
   position: relative;
@@ -92,7 +92,7 @@
 .lgn-card::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0 0 auto;
   height: 6px;
   background: linear-gradient(
     90deg,
@@ -251,7 +251,7 @@
 }
 
 .lgn-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   background: #fff;
   border-color: var(--lgn-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--lgn-primary) 14%, transparent);
@@ -416,14 +416,14 @@
    ========================================================== */
 
 .pex {
-  --pex-primary: var(--primary, #2e3192);
-  --pex-action: var(--action, #d91a21);
-  --pex-success: var(--success, #007a3d);
-  --pex-info: var(--info, #0090c8);
-  --pex-ink: var(--ink, #1a1d3a);
-  --pex-muted: var(--muted, #5b6180);
-  --pex-border: var(--border, #e3e6f2);
-  --pex-bg: var(--background, #f7f8fc);
+  --pex-primary: var(--primary, var(--palette-indigo));
+  --pex-action: var(--action, var(--palette-red));
+  --pex-success: var(--success, var(--palette-green));
+  --pex-info: var(--info, var(--palette-sky));
+  --pex-ink: var(--ink, var(--palette-ink-navy));
+  --pex-muted: var(--muted, var(--palette-slate-600));
+  --pex-border: var(--border, var(--palette-line-soft));
+  --pex-bg: var(--background, var(--palette-mist));
   --pex-surface: var(--surface, #fff);
   --pex-sticky-top: 12px;
 
@@ -527,7 +527,7 @@
       color-mix(in srgb, var(--pex-primary) 13%, transparent),
       transparent 55%
     ),
-    linear-gradient(#ffffff, #ffffff);
+    linear-gradient(#fff, #fff);
   border: 1px solid var(--pex-border);
   border-radius: 22px;
   box-shadow: 0 10px 28px rgba(26, 29, 58, 0.06);
@@ -903,7 +903,7 @@
       color-mix(in srgb, var(--c) 14%, transparent),
       transparent 60%
     ),
-    linear-gradient(#ffffff, #ffffff);
+    linear-gradient(#fff, #fff);
   border: 1px solid color-mix(in srgb, var(--c) 28%, var(--pex-border));
   border-radius: 22px;
   box-shadow: 0 10px 28px rgba(26, 29, 58, 0.07);
@@ -1199,4 +1199,3 @@
     animation: none !important;
   }
 }
-

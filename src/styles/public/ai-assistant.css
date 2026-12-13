@@ -9,14 +9,14 @@
    ========================================================== */
 
 .pas {
-  --pas-primary: var(--primary, #2e3192);
-  --pas-action: var(--action, #d91a21);
-  --pas-success: var(--success, #007a3d);
-  --pas-info: var(--info, #0090c8);
-  --pas-ink: var(--ink, #1a1d3a);
-  --pas-muted: var(--muted, #5b6180);
-  --pas-border: var(--border, #e3e6f2);
-  --pas-bg: var(--background, #f7f8fc);
+  --pas-primary: var(--primary, var(--palette-indigo));
+  --pas-action: var(--action, var(--palette-red));
+  --pas-success: var(--success, var(--palette-green));
+  --pas-info: var(--info, var(--palette-sky));
+  --pas-ink: var(--ink, var(--palette-ink-navy));
+  --pas-muted: var(--muted, var(--palette-slate-600));
+  --pas-border: var(--border, var(--palette-line-soft));
+  --pas-bg: var(--background, var(--palette-mist));
   --pas-surface: var(--surface, #fff);
 
   position: relative;
@@ -42,7 +42,7 @@
 .pas::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0 0 auto;
   height: 6px;
   background: linear-gradient(
     90deg,
@@ -293,7 +293,7 @@
     var(--pas-primary),
     color-mix(in srgb, var(--pas-primary) 72%, #000)
   );
-  border-radius: 18px 18px 6px 18px;
+  border-radius: 18px 18px 6px;
   box-shadow: 0 6px 16px color-mix(in srgb, var(--pas-primary) 26%, transparent);
 }
 
@@ -421,7 +421,7 @@
 }
 
 .pas-textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
   background: #fff;
   border-color: var(--pas-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--pas-primary) 14%, transparent);
@@ -637,4 +637,3 @@
     scroll-behavior: auto;
   }
 }
-

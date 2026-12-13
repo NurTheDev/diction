@@ -1,7 +1,7 @@
 /* ── Fees · the desk, its detail sheet, forms, receipts and list. ────────────────────────────────────────────────── */
 .fee-page {
-  --f-ink: #0f172a;
-  --f-muted: #64748b;
+  --f-ink: var(--ink);
+  --f-muted: var(--muted);
   --f-line: #e5e9f2;
   --f-soft: #f6f8fc;
   --f-brand: #4f46e5;
@@ -74,7 +74,7 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 .fee-stat {
-  --tone: #64748b;
+  --tone: var(--muted);
   --tone-bg: #eef1f6;
   position: relative;
   display: grid;
@@ -99,7 +99,7 @@
   --tone: #2563eb;
 }
 .fee-stat[data-tone="green"] {
-  --tone: #059669;
+  --tone: var(--success);
 }
 .fee-stat[data-tone="red"] {
   --tone: #e11d48;
@@ -137,11 +137,11 @@
   border-radius: 999px;
 }
 .fee-progress::-webkit-progress-value {
-  background: #059669;
+  background: var(--success);
   border-radius: 999px;
 }
 .fee-progress::-moz-progress-bar {
-  background: #059669;
+  background: var(--success);
   border-radius: 999px;
 }
 
@@ -303,7 +303,7 @@
 .fee-meter > span {
   display: block;
   height: 100%;
-  background: #059669;
+  background: var(--success);
   border-radius: 999px;
 }
 .fee-void-note {
@@ -497,4 +497,3 @@
     transform: none;
   }
 }
-

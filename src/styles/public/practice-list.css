@@ -4,13 +4,13 @@
    ========================================================== */
 
 .prl {
-  --prl-primary: var(--primary, #2e3192);
-  --prl-action: var(--action, #d91a21);
-  --prl-success: var(--success, #007a3d);
-  --prl-info: var(--info, #0090c8);
-  --prl-ink: var(--ink, #1a1d3a);
-  --prl-muted: var(--muted, #5b6180);
-  --prl-border: var(--border, #e3e6f2);
+  --prl-primary: var(--primary, var(--palette-indigo));
+  --prl-action: var(--action, var(--palette-red));
+  --prl-success: var(--success, var(--palette-green));
+  --prl-info: var(--info, var(--palette-sky));
+  --prl-ink: var(--ink, var(--palette-ink-navy));
+  --prl-muted: var(--muted, var(--palette-slate-600));
+  --prl-border: var(--border, var(--palette-line-soft));
   --prl-surface: var(--surface, #fff);
   display: flex;
   flex-direction: column;
@@ -105,7 +105,7 @@
 .prl-card::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0 0 auto;
   height: 4px;
   background: linear-gradient(
     90deg,
@@ -281,4 +281,3 @@
     transform: none;
   }
 }
-

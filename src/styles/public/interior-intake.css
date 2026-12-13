@@ -24,7 +24,7 @@
   margin-bottom: 22px;
 }
 .breadcrumbs a:hover {
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .page-hero h1 {
   max-width: 800px;
@@ -38,7 +38,7 @@
   padding: 75px 0 85px;
 }
 .content-section.alt {
-  background: #f7f8fc;
+  background: var(--palette-mist);
 }
 .content-heading {
   color: #20245f;
@@ -114,13 +114,13 @@
   display: grid;
   place-items: center;
   background: #eef0fb;
-  color: #2e3192;
+  color: var(--palette-indigo);
   border-radius: 12px;
 }
 .card-kicker {
   font-size: 11px;
   letter-spacing: 0.05em;
-  color: #007a3d;
+  color: var(--palette-green);
   font-weight: 700;
 }
 .public-card .card-kicker {
@@ -269,7 +269,7 @@
   position: absolute;
   right: 18px;
   top: 24px;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .teacher-dialog {
   color: #22265f;
@@ -301,7 +301,7 @@
   background: #eef0fb;
   border-radius: 15px;
   margin-bottom: 20px;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .activity-grid {
   display: grid;
@@ -320,7 +320,7 @@
   font-size: 15px;
 }
 .activity svg {
-  color: #007a3d;
+  color: var(--palette-green);
   flex-shrink: 0;
   margin-top: 4px;
 }
@@ -338,7 +338,7 @@
   display: grid;
   place-items: center;
   background: #eef0fb;
-  color: #2e3192;
+  color: var(--palette-indigo);
   margin: 0 auto 18px;
 }
 .empty-state h2 {
@@ -411,7 +411,7 @@
   border: 1px solid #e0e4ef;
   border-radius: 8px;
   padding: 9px 13px;
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-size: 13px;
   font-weight: 700;
 }
@@ -437,7 +437,7 @@
 }
 .faq-item summary:after {
   content: "+";
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-size: 21px;
   line-height: 1;
 }
@@ -451,7 +451,7 @@
   font-size: 14px;
 }
 .home-demo {
-  background: #f7f8fc;
+  background: var(--palette-mist);
 }
 .demo-split {
   display: grid;
@@ -666,9 +666,9 @@
   border-color: white;
 }
 .step-item.done .step-circle {
-  background: #007a3d;
+  background: var(--palette-green);
   color: white;
-  border-color: #007a3d;
+  border-color: var(--palette-green);
 }
 .form-card {
   background: #fff;
@@ -698,7 +698,7 @@
 .progress-line span {
   display: block;
   height: 100%;
-  background: #007a3d;
+  background: var(--palette-green);
   transition: width 0.25s;
 }
 .form-grid {
@@ -729,7 +729,7 @@
   border-radius: 8px;
   background: #fff;
   padding: 11px 12px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   outline: none;
 }
 .field input:focus,
@@ -781,7 +781,7 @@
 .check-row input {
   width: 17px;
   height: 17px;
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
   flex-shrink: 0;
   margin-top: 3px;
 }
@@ -801,7 +801,7 @@
   font-size: 13px;
 }
 .subject-choice input {
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
 }
 .draft-note {
   background: #eff6ff;
@@ -816,7 +816,7 @@
   background: none;
   padding: 0;
   text-decoration: underline;
-  color: #2e3192;
+  color: var(--palette-indigo);
   margin-left: 8px;
   font-weight: 700;
 }
@@ -827,7 +827,7 @@
   margin-bottom: 13px;
 }
 .review-group h3 {
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-size: 14px;
   margin: 0 0 8px;
 }
@@ -868,7 +868,7 @@
   display: grid;
   place-items: center;
   background: #e3f6ea;
-  color: #007a3d;
+  color: var(--palette-green);
 }
 .success-card p {
   color: #6b738e;
@@ -914,16 +914,16 @@
   cursor: pointer;
 }
 .slot-option.selected {
-  border-color: #2e3192;
+  border-color: var(--palette-indigo);
   background: #f4f5fe;
 }
 .slot-option input {
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
   margin-top: 4px;
 }
 .slot-option small {
   display: block;
-  color: #007a3d;
+  color: var(--palette-green);
 }
 .contact-form-section {
   padding-top: 0;
@@ -949,7 +949,7 @@
 /* Backup all-clear: green instead of the default blue-grey. */
 .notice-box-ok {
   font-size: 13px;
-  color: #059669;
+  color: var(--success);
   background: #f0fdf7;
   border: 1px solid #86efac;
   border-radius: 9px;

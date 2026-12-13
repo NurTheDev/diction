@@ -8,7 +8,7 @@
   visibility: hidden;
   background: #fff;
   color: #22265f;
-  border: 2px solid #2e3192;
+  border: 2px solid var(--palette-indigo);
   border-radius: 8px;
   padding: 10px 14px;
   font-weight: 700;
@@ -71,7 +71,7 @@ main:focus {
   border-radius: 4px;
 }
 .mobile-nav a[aria-current="page"] {
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-weight: 700;
 }
 @media (max-width: 1100px) {
@@ -464,11 +464,11 @@ button:disabled {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #2e3192;
+  background: var(--palette-indigo);
   animation: loading-wave 1s ease-in-out infinite;
 }
 .loading-mark span:nth-child(2) {
-  background: #007a3d;
+  background: var(--palette-green);
   animation-delay: 0.15s;
 }
 .loading-mark span:nth-child(3) {
@@ -698,4 +698,3 @@ button:disabled {
 html:has(.private-motion-disabled) {
   scroll-behavior: auto !important;
 }
-

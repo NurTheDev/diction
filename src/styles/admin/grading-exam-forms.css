@@ -14,14 +14,14 @@
 .gs,
 .gsf,
 .exf {
-  --gs-primary: var(--primary, #2e3192);
-  --gs-danger: var(--action, #d91a21);
-  --gs-success: var(--success, #007a3d);
-  --gs-info: var(--info, #0090c8);
-  --gs-ink: var(--ink, #1a1d3a);
-  --gs-muted: var(--muted, #5b6180);
-  --gs-border: var(--border, #e3e6f2);
-  --gs-bg: var(--background, #f7f8fc);
+  --gs-primary: var(--primary, var(--palette-indigo));
+  --gs-danger: var(--action, var(--palette-red));
+  --gs-success: var(--success, var(--palette-green));
+  --gs-info: var(--info, var(--palette-sky));
+  --gs-ink: var(--ink, var(--palette-ink-navy));
+  --gs-muted: var(--muted, var(--palette-slate-600));
+  --gs-border: var(--border, var(--palette-line-soft));
+  --gs-bg: var(--background, var(--palette-mist));
   --gs-surface: var(--surface, #fff);
   --gs-shadow: 0 1px 2px rgba(26, 29, 58, 0.04);
   color: var(--gs-ink);
@@ -358,7 +358,7 @@
 
 .gsf-input:focus,
 .gsf-cell:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--gs-primary);
   background-color: var(--gs-surface);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gs-primary) 14%, transparent);
@@ -626,7 +626,7 @@
   padding: 0 28px;
   border: 0;
   border-radius: 999px;
-  background: var(--gs-primary, #2e3192);
+  background: var(--gs-primary, var(--palette-indigo));
   color: #fff;
   font: inherit;
   font-size: 0.95rem;
@@ -634,7 +634,11 @@
   line-height: 1.2;
   cursor: pointer;
   box-shadow: 0 6px 16px
-    color-mix(in srgb, var(--gs-primary, #2e3192) 28%, transparent);
+    color-mix(
+      in srgb,
+      var(--gs-primary, var(--palette-indigo)) 28%,
+      transparent
+    );
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease,
@@ -647,7 +651,11 @@
 .exf-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 10px 22px
-    color-mix(in srgb, var(--gs-primary, #2e3192) 34%, transparent);
+    color-mix(
+      in srgb,
+      var(--gs-primary, var(--palette-indigo)) 34%,
+      transparent
+    );
 }
 
 .gsf-actions button:not([type="button"]):focus-visible,
@@ -655,7 +663,11 @@
 .exf-dialog-actions button:not([type="button"]):focus-visible,
 .exf-btn:focus-visible {
   outline: 3px solid
-    color-mix(in srgb, var(--gs-primary, #2e3192) 35%, transparent);
+    color-mix(
+      in srgb,
+      var(--gs-primary, var(--palette-indigo)) 35%,
+      transparent
+    );
   outline-offset: 2px;
 }
 
@@ -695,23 +707,27 @@
 }
 
 .exf-msg-ok {
-  background: color-mix(in srgb, var(--success, #007a3d) 10%, #fff);
-  color: var(--success, #007a3d);
+  background: color-mix(
+    in srgb,
+    var(--success, var(--palette-green)) 10%,
+    #fff
+  );
+  color: var(--success, var(--palette-green));
 }
 
 .exf-msg-ok::before {
   content: "✓";
-  background: var(--success, #007a3d);
+  background: var(--success, var(--palette-green));
 }
 
 .exf-msg-err {
-  background: color-mix(in srgb, var(--action, #d91a21) 8%, #fff);
-  color: var(--action, #d91a21);
+  background: color-mix(in srgb, var(--action, var(--palette-red)) 8%, #fff);
+  color: var(--action, var(--palette-red));
 }
 
 .exf-msg-err::before {
   content: "!";
-  background: var(--action, #d91a21);
+  background: var(--action, var(--palette-red));
 }
 
 /* ==========================================================
@@ -832,7 +848,7 @@
 .exf-field input:focus,
 .exf-field select:focus,
 .exf-field textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--gs-primary);
   background-color: var(--gs-surface);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gs-primary) 14%, transparent);
@@ -1125,7 +1141,7 @@
   border: 0;
   border-radius: 18px;
   background: #fff;
-  color: var(--ink, #1a1d3a);
+  color: var(--ink, var(--palette-ink-navy));
   box-shadow: 0 24px 60px rgba(26, 29, 58, 0.3);
   overflow: auto;
 }
@@ -1264,10 +1280,20 @@
   }
 }
 
-
 /* The total is the anchor for the live mark-band preview, not another editable scale. */
-.exf-scale-summary { margin: 16px 0 5px; padding: 12px 16px; border-radius: 10px; background: #edf5f2; color: #155944; font-weight: 800; }
-.exf-card [data-scale-preview] td[data-exam-mark-band] { white-space: nowrap; font-weight: 800; color: #155944; }
+.exf-scale-summary {
+  margin: 16px 0 5px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #edf5f2;
+  color: #155944;
+  font-weight: 800;
+}
+.exf-card [data-scale-preview] td[data-exam-mark-band] {
+  white-space: nowrap;
+  font-weight: 800;
+  color: #155944;
+}
 
 /* The message itself is part of the send decision, not buried in the SMS history. */
 .exam-sms-sample {
@@ -1279,7 +1305,10 @@
   border-radius: 12px;
   background: #f4f8fd;
 }
-.exam-sms-sample > * { margin: 0; min-width: 0; }
+.exam-sms-sample > * {
+  margin: 0;
+  min-width: 0;
+}
 .exam-sms-sample-body {
   padding: 12px;
   border: 1px solid #d9e3f1;
@@ -1289,4 +1318,7 @@
   overflow-wrap: anywhere;
   line-height: 1.65;
 }
-.center-exam-send { display: grid; gap: 12px; }
+.center-exam-send {
+  display: grid;
+  gap: 12px;
+}

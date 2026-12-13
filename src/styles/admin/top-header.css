@@ -10,14 +10,14 @@
    ========================================================== */
 
 .admin-top.tph {
-  --tph-primary: var(--primary, #2e3192);
-  --tph-action: var(--action, #d91a21);
-  --tph-success: var(--success, #007a3d);
-  --tph-info: var(--info, #0090c8);
-  --tph-ink: var(--ink, #1a1d3a);
-  --tph-muted: var(--muted, #5b6180);
-  --tph-border: var(--border, #e3e6f2);
-  --tph-bg: var(--background, #f7f8fc);
+  --tph-primary: var(--primary, var(--palette-indigo));
+  --tph-action: var(--action, var(--palette-red));
+  --tph-success: var(--success, var(--palette-green));
+  --tph-info: var(--info, var(--palette-sky));
+  --tph-ink: var(--ink, var(--palette-ink-navy));
+  --tph-muted: var(--muted, var(--palette-slate-600));
+  --tph-border: var(--border, var(--palette-line-soft));
+  --tph-bg: var(--background, var(--palette-mist));
 
   /* Above the page below it: the header's dropdowns live in this stacking context, and the page's
      own positioned controls (`.button` is `position: relative`) would otherwise paint over them.
@@ -42,7 +42,7 @@
 .admin-top.tph::after {
   content: "";
   position: absolute;
-  inset: auto 0 -1px 0;
+  inset: auto 0 -1px;
   height: 2px;
   background: linear-gradient(
     90deg,
@@ -569,4 +569,3 @@
     animation: none !important;
   }
 }
-

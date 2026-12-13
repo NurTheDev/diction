@@ -117,7 +117,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #007a3d;
+  color: var(--palette-green);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -130,7 +130,7 @@
   font-weight: 700;
 }
 .hero h1 span {
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .hero-desc {
   margin: 0 0 26px;
@@ -155,7 +155,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #007a3d;
+  color: var(--palette-green);
   box-shadow: 0 4px 16px #1b2b4c10;
 }
 .since strong,
@@ -211,7 +211,7 @@
   position: absolute;
   top: 32px;
   right: -5px;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .stats {
   border-bottom: 1px solid #edf0f6;
@@ -247,7 +247,7 @@
   margin: 12px 0;
 }
 .section h2 span {
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .section-head p,
 .section-copy p {
@@ -282,7 +282,7 @@
   display: grid;
   place-items: center;
   background: #eef0fc;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .feature:nth-child(2) .feature-icon {
   background: #fff0ec;
@@ -320,7 +320,7 @@
   gap: 7px;
 }
 .classes-section {
-  background: #f7f8fc;
+  background: var(--palette-mist);
 }
 .class-grid {
   display: grid;
@@ -342,7 +342,7 @@
   top: -30px;
 }
 .class-number {
-  color: #2e3192;
+  color: var(--palette-indigo);
   background: #f0f1fb;
   border-radius: 8px;
   display: inline-block;

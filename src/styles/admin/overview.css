@@ -2,10 +2,10 @@
 .ov,
 .ov-heading,
 .db-page {
-  --ov-ink: #0f172a;
-  --ov-muted: #64748b;
+  --ov-ink: var(--ink);
+  --ov-muted: var(--muted);
   --ov-line: #e5e9f2;
-  --ov-surface: #ffffff;
+  --ov-surface: #fff;
   --ov-soft: #f6f8fc;
   --ov-brand: #4f46e5;
   --ov-radius: 16px;
@@ -100,7 +100,7 @@
   --tone-bg: #ffe4e6;
 }
 .ov-kpi[data-tone="green"] {
-  --tone: #059669;
+  --tone: var(--success);
   --tone-bg: #d1fae5;
 }
 .ov-kpi:hover {
@@ -142,7 +142,7 @@
 }
 /* A zero is a calm state, not a headline: quieter so cards with real work stand out. */
 .ov-kpi-value[data-zero] {
-  color: #64748b;
+  color: var(--muted);
 }
 .ov-kpi-view {
   grid-area: arrow;
@@ -521,10 +521,10 @@
 
 /* ── Dashboard Overview · today's follow-ups widget and its responsive rows. ── */
 .lf {
-  --lf-ink: #0f172a;
-  --lf-muted: #64748b;
+  --lf-ink: var(--ink);
+  --lf-muted: var(--muted);
   --lf-line: #e5e9f2;
-  --lf-surface: #ffffff;
+  --lf-surface: #fff;
   --lf-soft: #f6f8fc;
   --lf-brand: #4f46e5;
   container-type: inline-size;
@@ -692,7 +692,7 @@
   gap: 8px;
   padding: 36px 20px;
   text-align: center;
-  color: #059669;
+  color: var(--success);
 }
 .lf-empty p {
   margin: 0;
@@ -708,8 +708,8 @@
 
 /* ── Dashboard Overview · today's work: the four operations cards and the four quick actions. ── */
 .dops {
-  --d-ink: #0f172a;
-  --d-muted: #64748b;
+  --d-ink: var(--ink);
+  --d-muted: var(--muted);
   --d-line: #e5e9f2;
   --d-navy: #1e1b4b;
   display: grid;
@@ -734,7 +734,7 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 .dops-card {
-  --tone: #64748b;
+  --tone: var(--muted);
   --tone-bg: #eef1f6;
   --tint: #fff;
   position: relative;
@@ -766,7 +766,7 @@
   background: var(--tone);
 }
 .dops-card[data-tone="good"] {
-  --tone: #059669;
+  --tone: var(--success);
   --tone-bg: #d1fae5;
   --tint: #f0fdf7;
 }
@@ -781,9 +781,9 @@
   --tint: #fff1f3;
 }
 .dops-card[data-tone="idle"] {
-  --tone: #64748b;
+  --tone: var(--muted);
   --tone-bg: #eef1f6;
-  --tint: #f8fafc;
+  --tint: var(--background);
 }
 
 .dops-card:hover {
@@ -883,7 +883,7 @@
     transform 0.15s ease;
 }
 .dops-action:hover {
-  background: #eef0ff;
+  background: var(--palette-indigo-tint);
   border-color: var(--d-navy);
   transform: translateY(-1px);
 }
@@ -937,11 +937,11 @@
 
 /* ── Dashboard Overview · the center database usage card, its level tones and its meter. ── */
 .cdu {
-  --cdu-ink: #0f172a;
-  --cdu-muted: #64748b;
+  --cdu-ink: var(--ink);
+  --cdu-muted: var(--muted);
   --cdu-line: #e5e9f2;
   --cdu-soft: #f6f8fc;
-  --lvl: #059669;
+  --lvl: var(--success);
   --lvl-bg: #d1fae5;
   background: #fff;
   border: 1px solid var(--cdu-line);
@@ -1111,8 +1111,8 @@
 
 /* ── Dashboard Overview · the site management fold: summary row, its doors and its checklist. ── */
 .sm {
-  --sm-ink: #0f172a;
-  --sm-muted: #64748b;
+  --sm-ink: var(--ink);
+  --sm-muted: var(--muted);
   --sm-line: #e5e9f2;
   --sm-soft: #f6f8fc;
   --sm-brand: #4f46e5;
@@ -1233,7 +1233,7 @@
   --tone-bg: #fef3c7;
 }
 .sm-link:nth-child(4n + 3) {
-  --tone: #059669;
+  --tone: var(--success);
   --tone-bg: #d1fae5;
 }
 .sm-link:nth-child(4n + 4) {
@@ -1414,12 +1414,12 @@
 }
 .db-rows small,
 .db-rows li > span:not(:first-child) {
-  color: #64748b;
+  color: var(--muted);
 }
 .db-state,
 .mec-state {
   margin: 6px 0;
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.88rem;
   display: flex;
   align-items: center;
@@ -1453,7 +1453,7 @@
 }
 .db-mini strong {
   margin-inline-start: auto;
-  color: #0f172a;
+  color: var(--ink);
 }
 .db-mini[data-tone="warn"] strong {
   color: #92400e;
@@ -1464,7 +1464,7 @@
 .db-work > h2 {
   font-size: 1.15rem;
   margin: 0 0 10px;
-  color: #0f172a;
+  color: var(--ink);
 }
 .db-tabs {
   display: flex;
@@ -1605,7 +1605,12 @@
 .mec-skeleton {
   height: 120px;
   border-radius: 12px;
-  background: linear-gradient(100deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+  background: linear-gradient(
+    100deg,
+    #eef2f7 25%,
+    var(--background) 50%,
+    #eef2f7 75%
+  );
   background-size: 200% 100%;
   animation: mec-shimmer 1.5s linear infinite;
 }

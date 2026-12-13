@@ -8,15 +8,15 @@
 
 .bvd,
 .shr {
-  --bx-primary: var(--primary, #2e3192);
-  --bx-action: var(--action, #d91a21);
-  --bx-success: var(--success, #007a3d);
-  --bx-info: var(--info, #0090c8);
-  --bx-ink: var(--ink, #1a1d3a);
-  --bx-muted: var(--muted, #5b6180);
-  --bx-border: var(--border, #e3e6f2);
-  --bx-bg: var(--background, #f7f8fc);
-  --bx-surface: var(--surface, #ffffff);
+  --bx-primary: var(--primary, var(--palette-indigo));
+  --bx-action: var(--action, var(--palette-red));
+  --bx-success: var(--success, var(--palette-green));
+  --bx-info: var(--info, var(--palette-sky));
+  --bx-ink: var(--ink, var(--palette-ink-navy));
+  --bx-muted: var(--muted, var(--palette-slate-600));
+  --bx-border: var(--border, var(--palette-line-soft));
+  --bx-bg: var(--background, var(--palette-mist));
+  --bx-surface: var(--surface, #fff);
 }
 .bvd *,
 .bvd *::before,
@@ -54,7 +54,7 @@
   height: 46px;
   border-radius: 14px;
   background: linear-gradient(135deg, #ff4b52, var(--bx-action));
-  color: #ffffff;
+  color: #fff;
   box-shadow: 0 8px 18px rgba(217, 26, 33, 0.3);
 }
 .bvd-icon svg {
@@ -103,7 +103,7 @@
   cursor: pointer;
   font: inherit;
   font-weight: 700;
-  color: #ffffff;
+  color: #fff;
   background:
     radial-gradient(
       circle at 50% 42%,
@@ -146,7 +146,7 @@
   height: 78px;
   border-radius: 50%;
   background: linear-gradient(135deg, #ff4b52, var(--bx-action));
-  color: #ffffff;
+  color: #fff;
   box-shadow:
     0 14px 34px rgba(217, 26, 33, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -220,7 +220,7 @@
   padding: 7px 16px;
   border-radius: 999px;
   border: 1px solid #c9cfe6;
-  background: #ffffff;
+  background: #fff;
   color: var(--bx-primary);
   font-size: 0.9rem;
   font-weight: 700;
@@ -240,7 +240,7 @@
   transform: translateY(-1px);
 }
 .bvd-link:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 4px rgba(46, 49, 146, 0.2);
 }
 
@@ -254,7 +254,7 @@
   padding: 8px 20px;
   border-radius: 999px;
   border: 1.5px solid #c9cfe6;
-  background: #ffffff;
+  background: #fff;
   color: var(--bx-primary);
   font: inherit;
   font-weight: 700;
@@ -282,17 +282,17 @@
   transform: translateY(0);
 }
 .shr:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 4px rgba(46, 49, 146, 0.22);
 }
 .shr[data-state="copied"] {
-  color: #ffffff;
+  color: #fff;
   background: var(--bx-success);
   border-color: var(--bx-success);
   box-shadow: 0 8px 18px rgba(0, 122, 61, 0.28);
 }
 .shr[data-state="error"] {
-  color: #ffffff;
+  color: #fff;
   background: var(--bx-action);
   border-color: var(--bx-action);
   box-shadow: 0 8px 18px rgba(217, 26, 33, 0.28);
@@ -334,4 +334,3 @@
     opacity: 0;
   }
 }
-

@@ -8,12 +8,12 @@
 .sbx-mobilebar,
 .sbx-bottom,
 .sbx-backdrop {
-  --sbx-primary: var(--primary, #2e3192);
-  --sbx-action: var(--action, #d91a21);
-  --sbx-info: var(--info, #0090c8);
-  --sbx-ink: var(--ink, #1a1d3a);
-  --sbx-muted: var(--muted, #5b6180);
-  --sbx-border: var(--border, #e3e6f2);
+  --sbx-primary: var(--primary, var(--palette-indigo));
+  --sbx-action: var(--action, var(--palette-red));
+  --sbx-info: var(--info, var(--palette-sky));
+  --sbx-ink: var(--ink, var(--palette-ink-navy));
+  --sbx-muted: var(--muted, var(--palette-slate-600));
+  --sbx-border: var(--border, var(--palette-line-soft));
   --sbx-amber: #d98a00;
 }
 
@@ -164,7 +164,7 @@
   flex-direction: column;
   gap: 2px;
   margin-bottom: 6px;
-  padding: 8px 6px 8px;
+  padding: 8px 6px;
   border: 1px solid color-mix(in srgb, var(--sbx-amber) 28%, #fff);
   border-radius: 16px;
   background: linear-gradient(
@@ -968,8 +968,7 @@
   }
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav {
     width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
     padding: 2px 0 8px;
   }
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group {
@@ -1113,6 +1112,16 @@
   }
 }
 /* Visitor and intake are subfolds inside Daily: keep the chevron at the edge. */
-.sbx.sbx .admin-subfold[data-fold="visitors"] > summary .sbx-chev {margin-inline-start:auto;flex:none}
-.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-summary-text {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-count {white-space:nowrap;flex:none}
+.sbx.sbx .admin-subfold[data-fold="visitors"] > summary .sbx-chev {
+  margin-inline-start: auto;
+  flex: none;
+}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-summary-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-count {
+  white-space: nowrap;
+  flex: none;
+}
