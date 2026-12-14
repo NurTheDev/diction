@@ -308,7 +308,12 @@ async function run(){
     assert.equal(await legacyDraft.inputValue(),'Legacy Back draft');
     await legacy.evaluate(() => history.back());
     await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
-    await legacy.waitForURL(url=>!url.searchParams.has('new'));
+    try {
+      await legacy.waitForFunction(() => !new URL(location.href).searchParams.has('new'),undefined,{timeout:15000});
+    } catch (error) {
+      console.error('DIAG legacy leave',await legacy.evaluate(() => ({href:location.href,historyState:history.state,dialogOpen:!!document.querySelector('dialog.admin-unsaved-dialog[open]'),formValue:(document.querySelector('input[name="studentName"]') as HTMLInputElement|null)?.value})));
+      throw error;
+    }
     await legacy.locator('div.lead-tools button',{hasText:t.add}).click();
     await panel(legacy,t.addTitle).locator('input[name="studentName"]').fill('Legacy Forward draft');
     await legacy.evaluate(() => history.forward());
