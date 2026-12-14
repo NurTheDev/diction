@@ -1659,3 +1659,56 @@
     font-size: 8px;
   }
 }
+
+/* The contact editor lives in a modal instead of expanding a fixed-layout table cell.
+   Only the last outcome stays on the row, so the worklist remains scannable. */
+.dq-page .student-table .list-act {
+  width: 250px;
+  white-space: normal;
+  overflow: visible;
+}
+.dq-page .due-contact {
+  display: inline-grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: middle;
+  text-align: start;
+}
+.dq-page .due-contact small {
+  display: block;
+  max-width: 220px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--palette-slate-700);
+}
+.dq-page .due-contact-dialog {
+  max-height: min(680px, calc(100dvh - 32px));
+  overflow-y: auto;
+  text-align: start;
+  white-space: normal;
+}
+.dq-page .due-contact-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.dq-page .due-contact-last {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--dq-bg);
+  overflow-wrap: anywhere;
+}
+.dq-page .due-contact-last p { margin: 0; white-space: pre-wrap; }
+.dq-page .due-contact-form { display: grid; gap: 8px; min-width: 0; }
+.dq-page .due-contact-form :is(textarea,select) { min-width: 0; width: 100%; }
+.due-followup-notice .due-followup-list { list-style: none; margin: 10px 0; padding: 0; }
+.due-followup-notice .due-followup-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid var(--palette-line); }
+.due-followup-notice .due-followup-list a { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  .dq-page .student-table .list-act { width: auto; min-width: 0; }
+  .dq-page .due-contact { width: 100%; }
+}

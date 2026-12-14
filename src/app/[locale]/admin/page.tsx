@@ -13,6 +13,7 @@ import { BackupReminder } from "@/components/admin/backup-reminder";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
+import { DueFollowUpNotice } from "@/components/admin/due-follow-up-notice";
 import { TrialReviewNotice } from "@/components/admin/trial-review-notice";
 import { StudentCountStrip } from "@/components/admin/student-count-strip";
 import { readStudentCounts, type StudentCounts } from "@/lib/center/student-counts";
@@ -29,7 +30,7 @@ import {
   formatTime,
   type Digits,
 } from "@/lib/admin/format";
-import { getStaff, requireAdmin } from "@/lib/admin/guard";
+import { getStaff, requireAdmin, getFeaturePermission } from "@/lib/admin/guard";
 import { overviewScope } from "@/lib/admin/overview-access";
 import { dhakaToday } from "@/lib/admin/today";
 import { Editorial } from "@/models/Editorial";
@@ -77,6 +78,7 @@ export default async function AdminHome({
           <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
           <LeadFollowUps digits={sDigits} language={language} />
         </div>
+        {!!await getFeaturePermission('payments','read')&&<div className="ov-block"><Suspense fallback={null}><DueFollowUpNotice digits={sDigits} language={language}/></Suspense></div>}
       </div>
     );
   }
@@ -263,6 +265,7 @@ export default async function AdminHome({
           <DuesRead read={operationsRead} digits={digits} currency={c("currency")}/>
         </Suspense></div>
       </div>
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><DueFollowUpNotice digits={digits} language={language}/></Suspense></div>
       <div className="ov-block db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/>
       </Suspense><MonthlyEvaluationCard digits={digits}/></div>

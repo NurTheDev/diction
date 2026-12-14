@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {chromium} from 'playwright';
+import {preflight,testDbName} from './helpers/env-preflight';
+import {User} from '../src/models/User';
+import {CenterClassGroup,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
+import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
+import {dhakaDay} from '../src/lib/admin/today';
+import {liveClassDues} from '../src/lib/center/dues-query';
+import {dueFollowUpBoard,saveDueContact} from '../src/lib/center/due-follow-ups';
+import bn from '../src/messages/bn.json';
+
+async function run(){
+  const origin=process.env.TEST_ORIGIN||'http://127.0.0.1:3100';
+  await preflight({mongo:true,browser:true,origin,originTimeoutMs:process.env.TEST_ORIGIN?60000:8000,
+    test:'due-follow-ups browser — start test-mode first and set TEST_ORIGIN and TEST_MONGO_URI'});
+  const shared=process.env.TEST_MONGO_URI;
+  const mongo=shared?null:await MongoMemoryReplSet.create({replSet:{count:1}});
+  await mongoose.connect(shared||mongo!.getUri(),{dbName:testDbName()});
+  const browser=await chromium.launch();
+  try{
+    await CenterDueFollowUp.deleteMany({});
+    await CenterPayment.deleteMany({});
+    await CenterStudent.deleteMany({});
+    await CenterClassGroup.deleteMany({});
+    await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
+    const now=new Date(),today=dhakaDay(now);
+    const past=new Date(Date.parse(`${today}T00:00:00Z`)-35*86400000);
+    const start={year:past.getUTCFullYear(),month:past.getUTCMonth()+1};
+    const dayAfter=new Date(Date.parse(`${today}T00:00:00Z`)+86400000).toISOString().slice(0,10);
+    await CenterSettings.updateOne({key:'main'},{$set:{dueDay:1}},{upsert:true});
+    const group=await CenterClassGroup.create({name:{bn:'ফলো-আপ ক্লাস',en:'Follow-up class'},academicYear:start.year,active:true});
+    const password=randomBytes(20).toString('base64url'),hash=await bcrypt.hash(password,12);
+    const actor=await User.create({name:'বকেয়া অ্যাডমিন',email:'due-work-admin@example.test',passwordHash:hash,role:'admin',active:true});
+    const readOnly=await User.create({name:'পড়ার স্টাফ',email:'due-work-read@example.test',passwordHash:hash,role:'staff',active:true,
+      featurePermissions:{payments:'read'}});
+    const staff=await User.create({name:'বকেয়া স্টাফ',email:'due-work-staff@example.test',passwordHash:hash,role:'staff',active:true,
+      featurePermissions:{payments:'write'}});
+    const denied=await User.create({name:'কনটেন্ট লেখক',email:'due-work-editor@example.test',passwordHash:hash,role:'content_editor',active:true});
+    const pauseFrom=new Date(Date.UTC(start.year,start.month,1));
+    const make=async(code:string,name:string,status:'active'|'on_hold'|'removed'='active')=>CenterStudent.create({
+      studentId:`DUE-${code}`,name:{bn:name,en:name},classGroup:group._id,startMonth:start,
+      feeHistory:[{effectiveFrom:start,amount:1000}],status,
+      holds:status==='on_hold'?[{start:{year:pauseFrom.getUTCFullYear(),month:pauseFrom.getUTCMonth()+1},
+        reason:'paused',recordedBy:actor._id}]:[],
+      guardianPhone:`017${String(10000000+Number(code)*1111111).slice(0,8)}`,
+    });
+    const owing=await make('1','বকেয়া শিক্ষার্থী');
+    const held=await make('2','হোল্ড শিক্ষার্থী','on_hold');
+    const cleared=await make('3','পরিশোধিত শিক্ষার্থী');
+    await make('4','সরানো শিক্ষার্থী','removed');
+    const pay=async(student:typeof owing)=>{
+      const due=await liveClassDues(String(group._id));
+      for(const month of due.rows.find(row=>String(row.student._id)===String(student._id))?.months||[])
+        await CenterPayment.create({student:student._id,classGroupAtPayment:group._id,type:'monthly',
+          academicYear:month.year,month:month.month,amount:month.due,receiptNo:`TEST-${student.studentId}-${month.year}-${month.month}`,
+          paidOn:today,receivedBy:actor._id,groupId:`test-${student.studentId}-${month.year}-${month.month}`});
+    };
+    await pay(cleared);
+    assert.ok((await liveClassDues(String(group._id))).rows.some(row=>String(row.student._id)===String(held._id)),
+      'pre-hold arrears remain in the staff worklist');
+    assert.equal((await dueFollowUpBoard()).rows.length,0);
+
+    async function signIn(user:typeof actor,width=1440){
+      const context=await browser.newContext({viewport:{width,height:900}});
+      const csrf=await (await context.request.get(`${origin}/api/auth/csrf`)).json();
+      await context.request.post(`${origin}/api/auth/callback/credentials`,{timeout:180000,maxRedirects:0,
+        headers:{origin,'content-type':'application/x-www-form-urlencoded'},
+        form:{csrfToken:csrf.csrfToken,identifier:user.email||'',password,callbackUrl:`${origin}/bn/admin`}});
+      assert.ok((await (await context.request.get(`${origin}/api/auth/session`)).json()).user,`sign-in for ${user.role}`);
+      const page=await context.newPage();
+      page.setDefaultTimeout(60000);
+      return {context,page};
+    }
+    const boss=await signIn(actor,360);
+    const list=`${origin}/bn/admin/students/dues`;
+    await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
+    const row=boss.page.locator(`[data-dues-row="${owing._id}"]`);
+    await row.waitFor({timeout:90000});
+    assert.equal(await boss.page.locator(`[data-dues-row="${held._id}"]`).count(),1,'held arrears remain visible to staff');
+    assert.equal(await boss.page.locator(`[data-dues-row="${cleared._id}"]`).count(),0,'paid student is not owed');
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'the list contains only the two who owe');
+    await row.locator('[data-due-contact] button').first().click();
+    const dialog=boss.page.locator('.due-contact-dialog[open]');
+    await dialog.waitFor({state:'visible'});
+    await dialog.locator('select[name="outcome"]').selectOption('promised');
+    await dialog.locator('textarea[name="note"]').fill('আগামীকাল বেতন দেবেন');
+    assert.equal(await dialog.locator('input[name="nextDay"]').inputValue(),dayAfter,'tomorrow is offered in Dhaka time');
+    await dialog.locator('button[type="submit"]').click();
+    await dialog.locator('p[role="status"]',{hasText:bn.dues.followUp.saved}).waitFor({timeout:90000});
+    const saved=await CenterDueFollowUp.findOne({student:owing._id}).lean();
+    assert.equal(saved?.history.length,1,'one contact is logged once');
+    assert.equal(saved?.latest.outcome,'promised');
+    assert.equal(saved?.latest.note,'আগামীকাল বেতন দেবেন');
+    assert.equal(await CenterPayment.countDocuments({student:owing._id}),0,'a promise never creates a receipt');
+    await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
+    await row.locator('[data-due-contact-last]').waitFor({timeout:90000});
+    assert.ok((await row.locator('[data-due-contact-last]').innerText()).includes(bn.dues.followUp.outcomes.promised));
+    assert.equal((await dueFollowUpBoard()).rows.length,0,'a future promise does not alert today');
+    // Advance the saved follow-up into today's work without changing the system clock.
+    await CenterDueFollowUp.updateOne({student:owing._id},{$set:{nextDay:today,'latest.nextDay':today}});
+    await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const board=boss.page.locator('[data-due-followup-board]');
+    await board.waitFor({timeout:90000});
+    assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
+    await board.locator('a[href*="followUp=due"]').last().click();
+    await boss.page.locator(`[data-dues-row="${owing._id}"]`).waitFor({timeout:90000});
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'today\'s count and filtered list match');
+    assert.equal(await boss.page.locator('button[data-sms-open], [data-sms-dialog]').count(),0,
+      'filtering contacts must not turn into a class-wide SMS send');
+    await pay(owing);
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.locator('h1').first().waitFor({timeout:90000});
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),0,'a recorded payment clears the visible reminder');
+    assert.equal((await dueFollowUpBoard()).rows.length,0,'and clears the Overview count without deleting contact history');
+    assert.equal((await CenterDueFollowUp.findOne({student:owing._id}).lean())?.history.length,1);
+    assert.equal(await saveDueContact({studentId:String(owing._id),actorId:String(actor._id),outcome:'later',nextDay:dayAfter,note:''}),
+      'not_due','the server refuses to schedule a paid student');
+    // A read-only permission may review contacts but never write them; a write grant may work the queue.
+    const reader=await signIn(readOnly);
+    await reader.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
+    await reader.page.locator(`[data-dues-row="${held._id}"] [data-due-contact] button`).first().click();
+    assert.equal(await reader.page.locator('.due-contact-dialog[open] form').count(),0);
+    assert.ok((await reader.page.locator('.due-contact-dialog[open]').innerText()).includes(bn.dues.followUp.readOnly));
+    const worker=await signIn(staff);
+    await worker.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
+    await worker.page.locator(`[data-dues-row="${held._id}"] [data-due-contact] button`).first().click();
+    assert.equal(await worker.page.locator('.due-contact-dialog[open] form').count(),1);
+    const outsider=await signIn(denied);
+    await outsider.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
+    await outsider.page.waitForURL(url=>!url.pathname.includes('/students/dues'),{timeout:90000});
+    assert.equal(await outsider.page.locator('[data-due-contact]').count(),0);
+    console.log('Due follow-ups: real browser saved a promise without a receipt, Overview and filtered list agree, paid debt disappears, held arrears remain, and read/write role boundaries hold.');
+    await Promise.all([boss.context.close(),reader.context.close(),worker.context.close(),outsider.context.close()]);
+  }finally{await browser.close();await mongoose.disconnect();await mongo?.stop()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

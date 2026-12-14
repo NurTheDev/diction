@@ -4442,6 +4442,35 @@
     }
   },
   "dues": {
+    "followUp": {
+      "boardTitle": "Due collection follow-ups",
+      "boardHelp": "Staff reminders for recorded contacts only. The balance is recalculated from payments; this does not send SMS or mark anything paid.",
+      "boardCount": "Today {today} · Past due {overdue}",
+      "noneScheduled": "No recorded follow-ups need attention today. Open all dues to start working through the list.",
+      "notContacted": "No contact recorded",
+      "states": { "scheduled": "Scheduled", "today": "Follow up today", "overdue": "Follow-up overdue" },
+      "outcomes": { "promised": "Promised to pay", "no_answer": "Could not reach", "disputed": "Amount disputed", "later": "Follow up later" },
+      "outcome": "Call outcome",
+      "nextDay": "Next follow-up day",
+      "pickDay": "Choose day",
+      "clearDay": "Clear",
+      "note": "Contact note",
+      "noteHelp": "Short note, without sensitive details",
+      "notPayment": "Recording a call does not record a payment. Save a receipt separately when money is received.",
+      "save": "Record contact",
+      "close": "Close",
+      "saving": "Saving…",
+      "saved": "Contact recorded. The next follow-up will appear on its day.",
+      "invalid": "Choose a future day within a year. A disputed amount needs a short explanation.",
+      "notDue": "No live overdue balance remains for this student. Reload the dues list.",
+      "failed": "Could not read or save the due follow-up. Please try again.",
+      "retry": "Retry",
+      "readOnly": "Only staff with payment write access may record a contact.",
+      "lastContact": "Last contact: {date}",
+      "viewDue": "Follow-ups due",
+      "allDues": "All dues",
+      "noneDue": "No recorded follow-ups are due today."
+    },
     "list": {
       "crumb": {
         "students": "Students"

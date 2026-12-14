@@ -1,0 +1,62 @@
+# Staff-only collection worklist. No production credentials, SMS sends or payment writes.
+name: due-follow-ups
+on:
+  push:
+    branches: [arena/850663b4-diction]
+    paths:
+      - '.github/workflows/due-follow-ups.yml'
+      - 'src/**'
+      - 'tests/due-follow-up-rules.test.ts'
+      - 'tests/due-follow-ups-browser.integration.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: due-followups-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: due-followups-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/due-follow-up-rules.test.ts
+      - name: Exercise dues contact and reminders in Chromium with disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -e
+          npm run test-mode > /tmp/due-followup-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q '^TEST_MONGO_URI=' /tmp/due-followup-server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then tail -n 100 /tmp/due-followup-server.log; exit 1; fi
+            sleep 2
+          done
+          if ! grep -q '^TEST_MONGO_URI=' /tmp/due-followup-server.log; then tail -n 100 /tmp/due-followup-server.log; exit 1; fi
+          export TEST_ORIGIN=http://localhost:3000
+          export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' /tmp/due-followup-server.log | tail -1)"
+          export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' /tmp/due-followup-server.log | tail -1)"
+          if ! npx tsx tests/due-follow-ups-browser.integration.ts > /tmp/due-followup-browser.log 2>&1; then
+            cat /tmp/due-followup-browser.log
+            tail -n 100 /tmp/due-followup-server.log
+            detail=$(tail -n 45 /tmp/due-followup-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Dues follow-up browser failure::$detail"
+            exit 1
+          fi
+          tail -n 40 /tmp/due-followup-browser.log
