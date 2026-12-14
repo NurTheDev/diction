@@ -748,6 +748,9 @@ async function run(){
     // The picker offers the shipped catalogue: an earlier suite may have left edited templates behind in
     // this disposable database, and the assertion below is about what ships.
     await CenterSmsTemplate.deleteMany({});
+    // The shipped thank-you contains {institute_phone}. A blank disposable center
+    // cannot preview recipients; configure its real prerequisite before opening the dialog.
+    await CenterSettings.updateOne({key:'main'},{$set:{institutePhone:'01712345678',quietStart:'00:00',quietEnd:'00:00'}},{upsert:true});
     const thanks=defaultTemplate('visitor_thanks')!;
 
     /** What the dialog must look like for a visitor send, at whatever width it is being photographed. */
