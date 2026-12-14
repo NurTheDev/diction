@@ -628,9 +628,10 @@ async function run(){
 
     // ---- 6. The Overview widget: today's follow-ups, with overdue as its own number.
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    const widget=panel(boss.page,t.followUpsTitle);
+    const followupWidget=(page:Page)=>page.locator('section.lf[aria-labelledby="lf-title"]');
+    const widget=followupWidget(boss.page);
     await widget.locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
-    await widget.locator('table.admin-table tbody tr').first().waitFor({timeout:60000});
+    await widget.locator('.lf-row').first().waitFor({timeout:60000});
     const widgetText=await widget.innerText();
     assert.ok(widgetText.includes(t.todayBadge.replace('{n}',formatNumber(2,'bn'))),
       `today's count is its own number — SISTER and NO_PHONE are due, RAHUL was just cleared: ${widgetText.slice(0,90)}`);
@@ -644,14 +645,14 @@ async function run(){
     await shot(boss.page,'b2-overview-follow-ups-1440');
 
     // Working the queue from the widget: one tap moves a lead to tomorrow and it leaves today's list.
-    const widgetRow=widget.locator('table.admin-table tbody tr',{hasText:SISTER}).first();
+    const widgetRow=widget.locator('.lf-row',{hasText:SISTER}).first();
     await widgetRow.locator('button',{hasText:followUpLabel(lt,'tomorrow')}).first().click();
     // The row leaves the widget as soon as the page revalidates, so its own feedback may never be
     // painted — what has to be true is the day it wrote.
     await until(async()=>(await Lead.findOne({studentName:SISTER}).lean<{nextFollowUp:string|null}>())!.nextFollowUp===day(1),'the widget’s Tomorrow button to write');
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
-    await panel(boss.page,t.followUpsTitle).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
-    const afterMove=await panel(boss.page,t.followUpsTitle).innerText();
+    await followupWidget(boss.page).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    const afterMove=await followupWidget(boss.page).innerText();
     assert.ok(!afterMove.includes(SISTER),'and the lead promised for tomorrow is no longer in today’s queue');
     assert.ok(afterMove.includes(t.todayBadge.replace('{n}',formatNumber(1,'bn'))),'so the count moved with it');
 
@@ -660,7 +661,7 @@ async function run(){
     const mobile=await signIn('admin',360);
     await mobile.page.setViewportSize({width:360,height:780});
     await mobile.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    await panel(mobile.page,t.followUpsTitle).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    await followupWidget(mobile.page).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
     await noOverflow(mobile.page,'the Overview at 360');
     await shot(mobile.page,'b2-overview-follow-ups-360');
     assert.deepEqual(mobile.errors,[],`page errors on the mobile Overview: ${mobile.errors.join(' | ')}`);
@@ -1106,7 +1107,7 @@ async function run(){
 
     // (f) The staff Overview: today's follow-ups and the overdue count, and none of the owner's panels.
     await desk.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    const queue=panel(desk.page,t.followUpsTitle);
+    const queue=followupWidget(desk.page);
     await queue.waitFor({timeout:90000});
     const queueText=(await queue.innerText()).replace(/\s+/g,' ');
     const board=await followUpBoard(new Date(),6);
@@ -1115,9 +1116,9 @@ async function run(){
     assert.ok(queueText.includes(t.overdueBadge.replace('{n}',formatNumber(board.overdue,'bn'))),'and so is the count of promises already late');
     assert.ok(board.today>0&&board.overdue>0,'the fixtures left something due today and something overdue, so both counts are real');
     assert.equal(await desk.page.locator('.admin-kpis').count(),0,'the intake counters are not a staff screen');
-    assert.equal(await desk.page.locator('.overview-heading').count(),0,'nor is the owner’s welcome heading');
+    assert.equal(await desk.page.locator('.ov-heading').count(),1,'staff see their own welcome heading without owner intake counts');
     assert.equal(await desk.page.locator('section.admin-panel h2',{hasText:'স্বয়ংক্রিয় এসএমএস সমস্যা'}).count(),0,'nor the automatic-SMS problems');
-    assert.ok(await queue.locator('table.admin-table tbody tr').count()>0,'and the queue lists the names the desk works from, not just two numbers');
+    assert.ok(await queue.locator('.lf-row').count()>0,'and the queue lists the names the desk works from, not just two numbers');
     await noOverflow(desk.page,'the staff Overview at 360');
     await shot(desk.page,'b2-staff-overview-360');
     await desk.page.setViewportSize({width:1440,height:900});
