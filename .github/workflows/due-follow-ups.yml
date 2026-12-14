@@ -60,3 +60,11 @@ jobs:
             exit 1
           fi
           tail -n 40 /tmp/due-followup-browser.log
+      - name: Keep synthetic Overview layout captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: due-followup-layout
+          path: .integration-test-due-ui/*.png
+          if-no-files-found: ignore
+          retention-days: 3

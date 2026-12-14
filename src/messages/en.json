@@ -4444,7 +4444,12 @@
   "dues": {
     "followUp": {
       "boardTitle": "Due collection follow-ups",
-      "boardHelp": "Uncontacted students and recorded contacts due today. Balances are recalculated from payments; this does not send SMS or mark anything paid.",
+      "boardHelp": "Live dues only. Recording contact does not send SMS or mark fees paid.",
+      "queueTotal": "Needs attention · {count}",
+      "metricNew": "Not contacted",
+      "metricToday": "Due today",
+      "metricOverdue": "Past due",
+      "moreCount": "+{count} more in the worklist",
       "boardCount": "Not contacted {newCount} · Today {today} · Past due {overdue}",
       "noneScheduled": "No outstanding dues need attention today.",
       "notContacted": "No contact recorded",

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
+import {mkdir} from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
@@ -118,6 +119,24 @@ async function run(){
     const board=boss.page.locator('[data-due-followup-board]');
     await board.waitFor({timeout:90000});
     assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
+    const screenshots='.integration-test-due-ui';
+    await mkdir(screenshots,{recursive:true});
+    const mobileBoard=await boss.page.evaluate(()=>({width:window.innerWidth,scroll:document.documentElement.scrollWidth,
+      card:document.querySelector('[data-due-followup-board]')!.getBoundingClientRect().toJSON()}));
+    assert.ok(mobileBoard.scroll<=mobileBoard.width+1,'Overview fits the mobile viewport');
+    assert.ok(mobileBoard.card.left>=0&&mobileBoard.card.right<=mobileBoard.width+1,'queue card fits the mobile viewport');
+    await board.screenshot({path:`${screenshots}/mobile.png`});
+    await boss.page.setViewportSize({width:1440,height:900});
+    const desktopBoard=await boss.page.evaluate(()=>{
+      const [a,b]=[...document.querySelectorAll('.due-followup-item')].map(node=>node.getBoundingClientRect());
+      const summary=document.querySelector('.due-followup-summary')!.getBoundingClientRect();
+      return {a:a?.toJSON(),b:b?.toJSON(),summary:summary.toJSON(),width:window.innerWidth,
+        scroll:document.documentElement.scrollWidth};
+    });
+    assert.ok(desktopBoard.scroll<=desktopBoard.width+1,'Overview fits the desktop viewport');
+    assert.ok(desktopBoard.a.left>desktopBoard.summary.right-1,'action cards sit beside, not below, the summary');
+    assert.ok(desktopBoard.b.left>desktopBoard.a.right-1,'worklist cards form two columns on desktop');
+    await board.screenshot({path:`${screenshots}/desktop.png`});
     await board.locator('a[href*="followUp=due"]').last().click();
     await boss.page.locator(`[data-dues-row="${owing._id}"]`).waitFor({timeout:90000});
     assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'today\'s count and filtered list include both a promise and an uncontacted student');
