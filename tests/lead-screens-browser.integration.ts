@@ -367,7 +367,7 @@ async function run(){
     await saved.waitFor({state:'visible',timeout:90000});
     const savedText=await saved.innerText();
     assert.match(savedText,/V-\d{4}-\d{4}/,`saving with Enter reports the id it wrote: ${savedText}`);
-    assert.ok(savedText.includes('সংরক্ষিত'),'and says so in Bangla');
+    assert.ok(savedText.startsWith(t.success.SAVED.split('{leadId}')[0]),'and uses the catalogued Bangla save confirmation');
     await desk.page.locator('table.admin-table tbody tr',{hasText:TYPED}).first().waitFor({timeout:90000});
     assert.equal(await addPanel.locator('input[name="studentName"]').inputValue(),'','the panel cleared itself for the next visitor');
     assert.equal(await addPanel.locator('input[name="phone"]').inputValue(),'','including the number');
