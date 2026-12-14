@@ -754,6 +754,14 @@ function LeadDetailBody({
   page?: boolean;
 }) {
   const t = useTranslations("leads");
+  const noteForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (noteState.status !== 'ok') return;
+    // The drawer stays mounted when closed. A saved note must not remain an
+    // unsaved draft in its hidden form on the next list/search navigation.
+    noteForm.current?.reset();
+    noteForm.current?.dispatchEvent(new Event('admin:form-saved', {bubbles:true}));
+  }, [noteState]);
   const [mergeState, mergeAction, mergePending] = useActionState(
     mergeTwoLeads,
     idleLeadForm,
@@ -921,7 +929,7 @@ function LeadDetailBody({
           )}
         </ul>
       )}
-      <form action={noteAction} className="list-filter">
+      <form ref={noteForm} action={noteAction} className="list-filter">
         <input type="hidden" name="id" value={seed.id} />
         <label>
           {t("noteText")}

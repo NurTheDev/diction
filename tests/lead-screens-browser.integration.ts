@@ -421,6 +421,8 @@ async function run(){
     await drawer.locator('button',{hasText:t.addNote}).click();
     await until(async()=>{const row=await Lead.findOne({studentName:RAHUL}).lean<{notes:unknown[]}>();return ((row&&row.notes)||[]).length===2},'the note to be written');
     await drawer.locator('ul.lead-notes li',{hasText:SECOND_NOTE}).first().waitFor({timeout:90000});
+    await until(async()=>await drawer.locator('input[name="text"]').inputValue()==='' &&
+      await drawer.locator('select[name="outcome"]').inputValue()==='', 'saved note fields clear before the next edit');
     const afterNote=await drawer.locator('ul.lead-notes:not(.lead-family)').innerText();
     assert.ok(afterNote.includes('আগ্রহী'),'the outcome is named beside the note');
     assert.ok(afterNote.includes(names.admin),'and so is whoever wrote it');
