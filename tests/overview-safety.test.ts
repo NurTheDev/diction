@@ -16,6 +16,7 @@ async function main() {
   assert.match(numeric,/beforeinput/);
   assert.match(numeric,/paste/);
   assert.match(numeric,/compositionend/);
+  assert.match(numeric,/input\.value === previous/,'a native number editor reporting false success must not drop Bangla digits');
   assert.match(readFileSync('src/app/[locale]/layout.tsx','utf8'),/<NumericDigitInputs \/>/);
 
   const calls:string[]=[];
@@ -56,6 +57,7 @@ async function main() {
   } finally { CenterStudent.countDocuments=original; }
   const guard=readFileSync('src/components/admin/unsaved-form-guard.tsx','utf8');
   assert.match(guard,/beforeunload/);
+  assert.match(guard,/popstate.*legacyPop/,'older browsers must intercept history before the app router');
   assert.match(guard,/admin:form-saved/);
   assert.match(guard,/dialog\.current\?\.showModal\(\)/);
   assert.match(guard,/if \(!hasChanges\(\)\) return;/);

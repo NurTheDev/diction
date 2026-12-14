@@ -25,8 +25,8 @@ function initialValue(field: Field): string {
 /** No warning is painted while someone edits. Ask only on a leave attempt:
  * links, cooperating code-driven moves, and cancellable Navigation API history
  * traversals. Reload/closing a tab uses the browser's native beforeunload prompt;
- * its appearance cannot be customized. Older browsers without Navigation API
- * cannot reliably cancel client-side Back/Forward before a framework unmounts. */
+ * its appearance cannot be customized. Without the Navigation API, marked
+ * same-document history entries are restored before asking to leave. */
 export function UnsavedFormGuard() {
   const t = useTranslations('adminWork');
   const pathname = usePathname();
@@ -138,6 +138,46 @@ export function UnsavedFormGuard() {
       const key = move.destination.key;
       askToLeave(() => { void navigation?.traverseTo(key).catch(() => {}); }, editedField.current);
     };
+    // Browsers without the Navigation API fire popstate after the URL changes.
+    // Mark entries created while this admin layout is mounted so a capture-phase
+    // listener can stop Next's popstate handler, step back to the current entry,
+    // and only then offer the choice. Never guess a direction for old unmarked
+    // entries: a wrong reversal could discard a draft or corrupt the history.
+    const legacyKey = '__dictionAdminHistoryIndex';
+    const legacy = !navigation?.traverseTo;
+    const originalPush = history.pushState;
+    const originalReplace = history.replaceState;
+    let currentIndex = typeof history.state?.[legacyKey] === 'number' ? history.state[legacyKey] as number : 0;
+    let restoring = false;
+    let restoreTarget: number | null = null;
+    if (legacy) {
+      originalReplace.call(history, {...(history.state ?? {}), [legacyKey]: currentIndex}, '');
+      history.pushState = function (data: unknown, unused: string, url?: string | URL | null) {
+        originalPush.call(history, {...(data ?? {}), [legacyKey]: ++currentIndex}, unused, url);
+      };
+      history.replaceState = function (data: unknown, unused: string, url?: string | URL | null) {
+        originalReplace.call(history, {...(data ?? {}), [legacyKey]: currentIndex}, unused, url);
+      };
+    }
+    const legacyPop = (event: PopStateEvent) => {
+      const target = event.state?.[legacyKey];
+      if (typeof target !== 'number') return;
+      if (restoring) {
+        event.stopImmediatePropagation();
+        restoring = false;
+        const pendingTarget = restoreTarget;
+        restoreTarget = null;
+        if (pendingTarget !== null)
+          askToLeave(() => history.go(pendingTarget - currentIndex), editedField.current);
+        return;
+      }
+      if (allowNavigation.current || !hasChanges()) { currentIndex = target; return; }
+      if (target === currentIndex) return;
+      event.stopImmediatePropagation();
+      restoreTarget = target;
+      restoring = true;
+      history.go(currentIndex - target);
+    };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (bypassUnload.current || !hasChanges()) return;
       event.preventDefault();
@@ -158,6 +198,7 @@ export function UnsavedFormGuard() {
     document.addEventListener('click', click, true);
     window.addEventListener('admin:request-navigation', requestNavigation);
     navigation?.addEventListener('navigate', traverse);
+    if (legacy) window.addEventListener('popstate', legacyPop, true);
     document.addEventListener('submit', submit);
     document.addEventListener('reset', formReset);
     document.addEventListener('admin:form-saved', saved);
@@ -170,6 +211,11 @@ export function UnsavedFormGuard() {
       document.removeEventListener('click', click, true);
       window.removeEventListener('admin:request-navigation', requestNavigation);
       navigation?.removeEventListener('navigate', traverse);
+      if (legacy) {
+        window.removeEventListener('popstate', legacyPop, true);
+        history.pushState = originalPush;
+        history.replaceState = originalReplace;
+      }
       document.removeEventListener('submit', submit);
       document.removeEventListener('reset', formReset);
       document.removeEventListener('admin:form-saved', saved);

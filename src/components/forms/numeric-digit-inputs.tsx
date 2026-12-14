@@ -25,8 +25,12 @@ export function NumericDigitInputs() {
         // caret. In browsers without this edit command, preserve the digits
         // (native number inputs do not expose selectionStart).
         input.focus();
-        if (!document.execCommand('insertText', false, ascii)) {
-          setter?.call(input, `${input.value}${ascii}`);
+        const previous = input.value;
+        // Some mobile number editors report success for insertText but silently
+        // reject the edit. Detect that case rather than losing the typed digit.
+        const inserted = document.execCommand?.('insertText', false, ascii) === true;
+        if (!inserted || input.value === previous) {
+          setter?.call(input, `${previous}${ascii}`);
           notify(input);
         }
       } else {

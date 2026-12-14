@@ -271,7 +271,47 @@ async function run(){
     await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
     await boss.page.waitForURL(/status=interested/);
     await draftPanel.waitFor({state:'hidden'});
+    // Mobile emulation exercises an actual native number control, not just the tel
+    // field above. Physical Bengali keyboards still require on-device validation.
+    await boss.page.setViewportSize({width:360,height:900});
+    await boss.page.goto(`${origin}/bn/admin/reports/year`,{waitUntil:'domcontentloaded',timeout:180000});
+    const yearInput=boss.page.locator('[data-year-filters] input[name="year"]');
+    await yearInput.fill('');
+    await yearInput.focus();
+    await boss.page.keyboard.insertText('২০২৬');
+    assert.equal(await yearInput.inputValue(),'2026','mobile-width native number entry converts Bangla digits before the browser drops them');
+    await boss.page.setViewportSize({width:1440,height:900});
     await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+
+    // Force the legacy popstate path in a separate signed-in page. Both directions
+    // must preserve the draft until the operator chooses; no Navigation API is used.
+    const legacy=await boss.context.newPage();
+    await legacy.addInitScript(() => Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await legacy.setViewportSize({width:360,height:900});
+    await legacy.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await legacy.locator('.admin-bottom-nav .sbx-bn-add').click();
+    await legacy.waitForURL(/new=1/);
+    const legacyDraft=panel(legacy,t.addTitle).locator('input[name="studentName"]');
+    await legacyDraft.fill('Legacy Back draft');
+    await legacy.evaluate(() => history.back());
+    const legacyDialog=legacy.locator('dialog.admin-unsaved-dialog');
+    await legacyDialog.waitFor({state:'visible'});
+    assert.ok(legacy.url().includes('new=1'),'legacy Back restored the draft URL before asking');
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await legacyDialog.waitFor({state:'hidden'});
+    assert.equal(await legacyDraft.inputValue(),'Legacy Back draft');
+    await legacy.evaluate(() => history.back());
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
+    await legacy.waitForURL(url=>!url.searchParams.has('new'));
+    await legacy.locator('div.lead-tools button',{hasText:t.add}).click();
+    await panel(legacy,t.addTitle).locator('input[name="studentName"]').fill('Legacy Forward draft');
+    await legacy.evaluate(() => history.forward());
+    await legacyDialog.waitFor({state:'visible'});
+    assert.ok(!legacy.url().includes('new=1'),'legacy Forward also pauses on the original entry');
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await legacyDialog.waitFor({state:'hidden'});
+    assert.equal(await panel(legacy,t.addTitle).locator('input[name="studentName"]').inputValue(),'Legacy Forward draft');
+    await legacy.close();
 
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     try{
