@@ -2412,7 +2412,11 @@
     "selectedNone": "কিছু বেছে নিন",
     "undoDelete": "ফিরিয়ে আনুন",
     "deleteFailed": "কাজটি করা যায়নি।",
-    "selectAll": "সব বেছে নিন"
+    "selectAll": "সব বেছে নিন",
+    "unsavedTitle": "সেভ না করে চলে যাবেন?",
+    "unsavedBody": "এই ফর্মে কিছু পরিবর্তন সেভ করা হয়নি। এখন চলে গেলে সেগুলো হারিয়ে যাবে।",
+    "unsavedStay": "এখানেই থাকুন",
+    "unsavedLeave": "পেজ ছেড়ে যান"
   },
   "adminModules": {
     "teachersDesc": "শিক্ষকদের ছবি, যোগ্যতা ও পরিচিতি যোগ করুন।",

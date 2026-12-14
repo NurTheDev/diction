@@ -2,7 +2,7 @@
 
 import {usePathname} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef} from 'react';
 import {isGuardedEditForm} from '@/lib/admin/unsaved-form';
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -22,18 +22,21 @@ function initialValue(field: Field): string {
   return field.defaultValue;
 }
 
-/** Guard actual edit forms (not searches/filters). Anchors are intercepted before
- * Next's click handler; refresh/close uses the browser's native beforeunload prompt.
- * A failed save does not clear the baseline. Successful action forms can dispatch
- * `admin:form-saved` on the form after the server confirms the write. */
+/** No warning is painted while someone edits. A decision is needed only when
+ * they try to leave via a link; refresh/closing a tab uses the browser's native
+ * beforeunload prompt, whose appearance and text cannot be customized. */
 export function UnsavedFormGuard() {
-  const message = useTranslations('adminWork')('unsaved');
+  const t = useTranslations('adminWork');
   const pathname = usePathname();
-  const [dirty, setDirty] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pending = useRef<{anchor: HTMLAnchorElement; href: string} | null>(null);
+  const allowNavigation = useRef(false);
+  const bypassUnload = useRef(false);
+  const leaving = useRef(false);
+  const editedField = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    setDirty(false);
     const baselines = new Map<HTMLFormElement, Map<Field, string>>();
-    let bypassUnload = false;
     const snapshot = (form: HTMLFormElement) => {
       if (!isGuardedEditForm(form)) return;
       const baseline = baselines.get(form) ?? new Map<Field, string>();
@@ -41,14 +44,15 @@ export function UnsavedFormGuard() {
       baselines.set(form, baseline);
     };
     const hasChanges = () => {
-      let changed = false;
+      // The editorial rich-text editor holds its draft in component state,
+      // outside ordinary form controls; it marks the form until save succeeds.
+      let changed = !!document.querySelector('form.editorial-form[data-unsaved-dirty="true"]');
       for (const [form, baseline] of baselines) {
         if (!form.isConnected) { baselines.delete(form); continue; }
         if (fields(form).some(field => baseline.has(field) && baseline.get(field) !== value(field))) changed = true;
       }
       return changed;
     };
-    const update = () => setDirty(hasChanges());
     const start = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -60,6 +64,7 @@ export function UnsavedFormGuard() {
       if (!(target instanceof Element)) return;
       const form = target.closest('form');
       if (!(form instanceof HTMLFormElement) || !isGuardedEditForm(form)) return;
+      editedField.current = target as HTMLElement;
       if (!baselines.has(form)) {
         // Keyboard input normally has a focusin snapshot. This also handles a
         // programmatic field change that fires input without focusing first.
@@ -68,38 +73,38 @@ export function UnsavedFormGuard() {
         if (baseline && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement))
           baseline.set(target, initialValue(target));
       }
-      update();
     };
     const saved = (event: Event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
       baselines.delete(form);
       snapshot(form);
-      update();
     };
-    // A native reset (including React's reset after a successful server action)
-    // establishes a new clean baseline after the browser resets the controls.
+    // React resets many server-action forms on success. Capture their new
+    // values only after the reset has finished.
     const formReset = (event: Event) => {
       const form = event.target;
       if (form instanceof HTMLFormElement) window.setTimeout(() => {
         baselines.delete(form);
         snapshot(form);
-        update();
       }, 0);
     };
     const click = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (allowNavigation.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
       if (!(anchor instanceof HTMLAnchorElement) || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.href === window.location.href || (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search)) return;
       if (!hasChanges()) return;
-      if (!window.confirm(message)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-      bypassUnload = true;
-      window.setTimeout(() => { bypassUnload = false; }, 1200);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (dialog.current?.open) return;
+      pending.current = {anchor, href: anchor.href};
+      leaving.current = false;
+      dialog.current?.showModal();
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (bypassUnload || !hasChanges()) return;
+      if (bypassUnload.current || !hasChanges()) return;
       event.preventDefault();
       event.returnValue = '';
     };
@@ -107,8 +112,8 @@ export function UnsavedFormGuard() {
       // A native POST is navigation initiated by Save, not an abandonment.
       // React server actions preventDefault before this document bubble handler.
       if (!event.defaultPrevented && event.target instanceof HTMLFormElement && isGuardedEditForm(event.target)) {
-        bypassUnload = true;
-        window.setTimeout(() => { bypassUnload = false; }, 1200);
+        bypassUnload.current = true;
+        window.setTimeout(() => { bypassUnload.current = false; }, 1200);
       }
     };
     document.addEventListener('focusin', start, true);
@@ -131,6 +136,34 @@ export function UnsavedFormGuard() {
       document.removeEventListener('admin:form-saved', saved);
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, [pathname, message]);
-  return dirty ? <p className="admin-unsaved-warning" role="status">{message}</p> : null;
+  }, [pathname]);
+
+  const leave = () => {
+    const next = pending.current;
+    if (!next) return;
+    leaving.current = true;
+    pending.current = null;
+    dialog.current?.close();
+    allowNavigation.current = true;
+    bypassUnload.current = true;
+    if (next.anchor.isConnected) next.anchor.click();
+    else window.location.assign(next.href);
+    window.setTimeout(() => { allowNavigation.current = false; bypassUnload.current = false; leaving.current = false; }, 1200);
+  };
+
+  return <dialog ref={dialog} className="admin-confirm admin-unsaved-dialog" aria-labelledby="admin-unsaved-title" aria-describedby="admin-unsaved-body"
+    onClose={() => {
+      if (!leaving.current) {
+        if (editedField.current?.isConnected) editedField.current.focus();
+        else pending.current?.anchor.focus();
+      }
+      pending.current = null;
+    }}>
+    <h2 id="admin-unsaved-title">{t('unsavedTitle')}</h2>
+    <p id="admin-unsaved-body">{t('unsavedBody')}</p>
+    <div className="admin-confirm-actions">
+      <button type="button" className="admin-mini-button" onClick={() => dialog.current?.close()}>{t('unsavedStay')}</button>
+      <button type="button" className="button button-navy" onClick={leave}>{t('unsavedLeave')}</button>
+    </div>
+  </dialog>;
 }

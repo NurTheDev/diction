@@ -1286,5 +1286,10 @@
 .student-count-removed strong { color:#8d4053; }
 @media (max-width:650px) { .student-count-strip-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
-.admin-unsaved-warning { position:fixed; z-index:65; inset:auto 18px 18px auto; max-width:min(420px,calc(100vw - 36px)); margin:0; padding:12px 16px; border:1px solid #edca79; border-radius:12px; background:#fff8e7; color:#553c11; box-shadow:0 8px 28px #1e293b24; font-size:.88rem; font-weight:650; }
-@media (max-width:760px) { .admin-unsaved-warning { inset:auto 12px 82px 12px; max-width:none; } }
+.admin-unsaved-dialog { width:min(440px,calc(100vw - 32px)); max-width:440px; margin:auto; padding:24px; border-radius:16px; border:1px solid #dce5f2; box-shadow:0 24px 70px #18264e40; }
+.admin-unsaved-dialog::backdrop { background:#10193599; }
+.admin-unsaved-dialog h2 { margin:0 0 8px; color:#1f2d51; font-size:1.2rem; }
+.admin-unsaved-dialog p { margin:0 0 22px; color:#4c5971; line-height:1.55; }
+.admin-unsaved-dialog .admin-confirm-actions { gap:10px; }
+.admin-unsaved-dialog .admin-confirm-actions button { min-height:44px; }
+@media (max-width:520px) { .admin-unsaved-dialog { padding:20px; } .admin-unsaved-dialog .admin-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-unsaved-dialog .admin-confirm-actions button { min-width:0; white-space:normal; } }

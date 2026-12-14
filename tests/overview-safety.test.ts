@@ -50,7 +50,16 @@ async function main() {
   const guard=readFileSync('src/components/admin/unsaved-form-guard.tsx','utf8');
   assert.match(guard,/beforeunload/);
   assert.match(guard,/admin:form-saved/);
-  assert.match(guard,/window\.confirm/);
-  console.log('Overview safety: student counts, localized numeric entry, unsaved edit guard and independent daily steps.');
+  assert.match(guard,/dialog\.current\?\.showModal\(\)/);
+  assert.match(guard,/if \(!hasChanges\(\)\) return;/);
+  assert.doesNotMatch(guard,/admin-unsaved-warning|window\.confirm/,'typing must not display a banner or a browser alert');
+  assert.match(guard,/editorial-form\[data-unsaved-dirty/);
+  const editorial=readFileSync('src/components/admin/editorial-form.tsx','utf8');
+  assert.match(editorial,/data-unsaved-dirty=\{dirty\|\|undefined\}/);
+  assert.doesNotMatch(editorial,/window\.confirm\(w\('unsaved'\)\)/);
+  const styles=readFileSync('src/styles/admin/ux-focused-pages.css','utf8');
+  assert.match(styles,/\.admin-unsaved-dialog/);
+  assert.doesNotMatch(styles,/\.admin-unsaved-warning/);
+  console.log('Overview safety: student counts, localized numeric entry, leave-only unsaved dialog and independent daily steps.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

@@ -2436,7 +2436,11 @@
     "selectedNone": "Select at least one row",
     "undoDelete": "Undo",
     "deleteFailed": "That could not be done.",
-    "selectAll": "Select all"
+    "selectAll": "Select all",
+    "unsavedTitle": "Leave without saving?",
+    "unsavedBody": "This form has unsaved changes. If you leave now, those changes will be lost.",
+    "unsavedStay": "Keep editing",
+    "unsavedLeave": "Leave page"
   },
   "adminModules": {
     "teachersDesc": "Add teachers’ photos, qualifications and introductions.",
