@@ -1,13 +1,14 @@
-import {ArrowRight, ClipboardList} from 'lucide-react';
+import {ArrowRight, ClipboardList, Phone} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
-import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
+import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
+import {phoneContactLinks} from '@/lib/center/phone';
 import {dueFollowUpBoard} from '@/lib/center/due-follow-ups';
 import {CardRetry} from './card-retry';
 
 /** Internal reminder only; no automatic family contact or balance is written here. */
 export async function DueFollowUpNotice({digits,language}:{digits:Digits;language:'bn'|'en'}){
-  const [t,c]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common')]);
+  const [t,c,listT]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),getTranslations('dues.list')]);
   const board=await dueFollowUpBoard().catch(()=>null);
   if(!board)return <section className="ov-panel" role="alert">{t('failed')} <CardRetry label={t('retry')}/></section>;
   const metrics=[
@@ -34,14 +35,24 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
       </div>
       <div className="due-followup-work">
         {board.rows.length?<>
-          <ul className="due-followup-list">{board.rows.slice(0,4).map(row=><li key={row.id}>
-            <Link href={`/admin/students/dues?followUp=due#due-student-${row.id}`} className="due-followup-item">
-              <span className="due-followup-item-top"><strong>{row.name}</strong><span className="due-followup-amount">{c('currency')}{formatNumber(row.total,digits)}</span></span>
-              <span className="due-followup-item-bottom"><span className="due-followup-id">{row.studentId}</span>
-                <span className="due-followup-state" data-tone={row.state}>{t(row.state==='new'?'notContacted':`states.${row.state}`)}{row.nextDay&&<> · {formatDate(row.nextDay,digits,language)}</>}</span>
-              </span>
-            </Link>
-          </li>)}</ul>
+          <ul className="due-followup-list">{board.rows.slice(0,4).map(row=>{
+            const links=phoneContactLinks(row.guardianPhone);
+            return <li key={row.id} data-due-followup-card={row.id}>
+              <Link href={`/admin/students/dues?followUp=due#due-student-${row.id}`} className="due-followup-item">
+                <span className="due-followup-item-top"><strong>{row.name}</strong><span className="due-followup-amount">{c('currency')}{formatNumber(row.total,digits)}</span></span>
+                <span className="due-followup-item-bottom"><span className="due-followup-id">{formatDigits(row.studentId,digits)}</span>
+                  <span className="due-followup-state" data-tone={row.state}>{t(row.state==='new'?'notContacted':`states.${row.state}`)}{row.nextDay&&<> · {formatDate(row.nextDay,digits,language)}</>}</span>
+                </span>
+              </Link>
+              <div className="due-followup-contact">
+                <span className="due-followup-phone" data-due-followup-phone><Phone size={13} aria-hidden="true"/>{row.guardianPhone?formatDigits(row.guardianPhone,digits):listT('noPhone')}</span>
+                {links&&<span className="due-followup-contact-actions">
+                  <a href={links.tel} data-due-followup-call>{listT('call')}</a>
+                  <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" data-due-followup-wa>{listT('whatsapp')}</a>
+                </span>}
+              </div>
+            </li>;
+          })}</ul>
           <div className="due-followup-footer">
             {board.rows.length>4&&<span>{t('moreCount',{count:formatNumber(board.rows.length-4,digits)})}</span>}
             <Link href="/admin/students/dues?followUp=due" className="due-followup-view">{t('viewDue')} <ArrowRight size={15} aria-hidden="true"/></Link>

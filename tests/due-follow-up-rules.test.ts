@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {calculateStudentDues} from '../src/lib/center/dues';
 import {applicableContact,dueContactState,validContactInput,validFollowUpDay} from '../src/lib/center/due-follow-up-rules';
+import {phoneContactLinks} from '../src/lib/center/phone';
 
 const today='2026-05-11',now=new Date('2026-05-11T03:00:00Z');
 const due=calculateStudentDues({status:'active',startMonth:{year:2026,month:3},
@@ -29,4 +30,8 @@ for(const invalid of [today,'2026-05-10','2026-02-30','2027-12-01','not-a-day'])
 assert.equal(validContactInput('disputed','2026-05-12','',today),false,'a dispute needs a reason');
 assert.equal(validContactInput('disputed','2026-05-12','wrong amount',today),true);
 assert.equal(validContactInput('paid','2026-05-12','',today),false,'a contact note cannot claim a payment');
-console.log('Due follow-ups: partial balances, holds, waivers, cleared months, Dhaka-day scheduling and invalid outcomes passed.');
+assert.deepEqual(phoneContactLinks('০১৭ ১২৩৪৫৬৭৮'),{tel:'tel:01712345678',whatsapp:'https://wa.me/8801712345678'},
+  'manual links normalize Bangla digits, and WhatsApp uses the international number without sending text');
+assert.equal(phoneContactLinks(''),null);
+assert.equal(phoneContactLinks('01712345678?text=fee'),null,'invalid stored text cannot become a contact link');
+console.log('Due follow-ups: balances, holds, waivers, schedules, input validation and safe manual contact destinations passed.');

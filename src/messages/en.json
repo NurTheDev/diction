@@ -4452,7 +4452,7 @@
       "moreCount": "+{count} more in the worklist",
       "boardCount": "Not contacted {newCount} · Today {today} · Past due {overdue}",
       "noneScheduled": "No outstanding dues need attention today.",
-      "notContacted": "No contact recorded",
+      "notContacted": "No contact logged",
       "states": { "new": "New balance · previous contact", "scheduled": "Scheduled", "today": "Follow up today", "overdue": "Follow-up overdue" },
       "outcomes": { "promised": "Promised to pay", "no_answer": "Could not reach", "disputed": "Amount disputed", "later": "Follow up later" },
       "outcome": "Call outcome",

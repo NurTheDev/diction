@@ -10,6 +10,7 @@ import {User} from '../src/models/User';
 import {CenterClassGroup,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {dhakaDay} from '../src/lib/admin/today';
+import {formatDigits} from '../src/lib/admin/format';
 import {liveClassDues} from '../src/lib/center/dues-query';
 import {dueFollowUpBoard,saveDueContact} from '../src/lib/center/due-follow-ups';
 import {purgeRemovedStudents} from '../src/lib/center/student-purge';
@@ -119,6 +120,16 @@ async function run(){
     const board=boss.page.locator('[data-due-followup-board]');
     await board.waitFor({timeout:90000});
     assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
+    const boardCard=board.locator(`[data-due-followup-card="${owing._id}"]`);
+    const phone=String(owing.guardianPhone);
+    assert.ok((await boardCard.locator('[data-due-followup-phone]').innerText()).includes(formatDigits(phone,'bn')),
+      'Overview displays the current guardian number, not just a call history status');
+    assert.equal(await boardCard.locator('[data-due-followup-call]').getAttribute('href'),`tel:${phone}`);
+    assert.equal(await boardCard.locator('[data-due-followup-wa]').getAttribute('href'),`https://wa.me/880${phone.slice(1)}`);
+    assert.ok(!(await boardCard.locator('.due-followup-item').getAttribute('href'))?.includes(phone),
+      'phone stays out of internal worklist URLs');
+    assert.ok(!(await boardCard.locator('[data-due-followup-wa]').getAttribute('href'))?.includes('?text='),
+      'manual WhatsApp does not prefill a fee demand');
     const screenshots='.integration-test-due-ui';
     await mkdir(screenshots,{recursive:true});
     const mobileBoard=await boss.page.evaluate(()=>({width:window.innerWidth,scroll:document.documentElement.scrollWidth,
@@ -126,6 +137,13 @@ async function run(){
     assert.ok(mobileBoard.scroll<=mobileBoard.width+1,'Overview fits the mobile viewport');
     assert.ok(mobileBoard.card.left>=0&&mobileBoard.card.right<=mobileBoard.width+1,'queue card fits the mobile viewport');
     await board.screenshot({path:`${screenshots}/mobile.png`});
+    for(const width of [768,1024]){
+      await boss.page.setViewportSize({width,height:900});
+      const layout=await boss.page.evaluate(()=>({viewport:window.innerWidth,scroll:document.documentElement.scrollWidth,
+        contact:document.querySelector('[data-due-followup-card] .due-followup-contact')!.getBoundingClientRect().toJSON()}));
+      assert.ok(layout.scroll<=layout.viewport+1,`Overview does not overflow at ${width}px`);
+      assert.ok(layout.contact.left>=0&&layout.contact.right<=layout.viewport+1,`contact controls stay on screen at ${width}px`);
+    }
     await boss.page.setViewportSize({width:1440,height:900});
     const desktopBoard=await boss.page.evaluate(()=>{
       const [a,b]=[...document.querySelectorAll('.due-followup-item')].map(node=>node.getBoundingClientRect());
@@ -172,6 +190,14 @@ async function run(){
     const stale=boss.page.locator(`[data-dues-row="${held._id}"] [data-due-contact]`);
     await stale.locator('[data-due-contact-last]').waitFor({timeout:90000});
     assert.ok((await stale.innerText()).includes(bn.dues.followUp.states.new));
+    const noNumber=await make('5','ফোন নেই');
+    await CenterStudent.updateOne({_id:noNumber._id},{$set:{guardianPhone:''}});
+    await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const noNumberCard=boss.page.locator(`[data-due-followup-card="${noNumber._id}"]`);
+    await noNumberCard.waitFor({timeout:90000});
+    assert.ok((await noNumberCard.locator('[data-due-followup-phone]').innerText()).includes(bn.dues.list.noPhone));
+    assert.equal(await noNumberCard.locator('[data-due-followup-call], [data-due-followup-wa]').count(),0,
+      'no missing or unusable number is made into a call or chat link');
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,

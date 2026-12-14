@@ -9,6 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { monthWord } from "@/components/admin/list-dates";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDigits, formatNumber } from "@/lib/admin/format";
+import { phoneContactLinks } from "@/lib/center/phone";
 import { requireFeaturePage } from "@/lib/admin/guard";
 import {
   liveClassDues,
@@ -374,16 +375,7 @@ export default async function Dues({
                   <tbody>
                     {rows.map((r) => {
                       const guardian = r.student.guardianPhone || "";
-                      const destination =
-                        guardian
-                          ? {
-                              tel: `tel:${formatDigits(guardian, "en")}`,
-                              whatsapp: `https://wa.me/${formatDigits(
-                                guardian,
-                                "en"
-                              )}`,
-                            }
-                          : null;
+                      const destination = phoneContactLinks(guardian);
                       const name = bn
                         ? r.student.name.bn
                         : r.student.name.en || r.student.name.bn;
@@ -439,6 +431,8 @@ export default async function Dues({
                                   {t("list.whatsapp")}
                                 </a>
                               </span>
+                            ) : guardian ? (
+                              <span className="list-number" {...attr("data-dues-phone")}>{formatDigits(guardian,digits)}</span>
                             ) : (
                               <span className="admin-help">
                                 {t("list.noPhone")}
