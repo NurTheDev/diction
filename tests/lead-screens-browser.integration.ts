@@ -764,11 +764,14 @@ async function run(){
       // The preview the dialog loads on its own is the server resolving THIS selection of leads.
       await until(async()=>{
         const summary=await overlay.locator('[data-sms-summary]').innerText().catch(()=>'');
-        return summary.includes('মোট')&&!summary.includes('প্রাপক গণনা হচ্ছে');
-      },`${label}: the dialog counted the picked visitors`,60000);
+        // A stale response for the previous selection can briefly show ০. Wait for the
+        // actual count, not merely for the word “total” to replace the loading text.
+        return /^মোট\s+2\s+নম্বর/.test(ascii(summary));
+      },`${label}: the dialog counted two picked visitors`,60000).catch(async error=>{
+        throw Error(`${error.message} · summary=${JSON.stringify(await overlay.locator('[data-sms-summary]').innerText().catch(()=>'missing'))} · errors=${JSON.stringify(await overlay.locator('.admin-feedback.error').allInnerTexts().catch(()=>[]))} · checked=${await boss.page.locator('section.list-panel input[name="smsLead"]:checked').count()}`);
+      });
       const summary=await overlay.locator('[data-sms-summary]').innerText();
-      // The page is Bangla, so the count is written ২; fold the digits before counting them.
-      assert.ok(ascii(summary).includes('2'),`${label}: two picked visitors are two numbers, and the dialog says so (${summary.replace(/\s+/g,' ')})`);
+      assert.ok(/^মোট\s+2\s+নম্বর/.test(ascii(summary)),`${label}: two picked visitors are two numbers, and the dialog says so (${summary.replace(/\s+/g,' ')})`);
     };
 
     for(const width of [360,1440]){
