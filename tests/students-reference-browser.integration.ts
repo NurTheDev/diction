@@ -643,7 +643,10 @@ async function run(){
     await profileLift.locator('[data-hold-submit]').click();
     await until(async()=>(await stored(FIXTURES.paid))?.status==='active','and lifts the hold the same way');
     await shot(boss.page,'g1-student-profile-1440');
-    // The profile's own Remove door asks for a picked month too.
+    // The profile's own Remove door asks for a picked month too. Run its
+    // confirmation at phone width so the toast is checked against the actual
+    // fixed bottom navigation, not just an expected CSS spelling.
+    await boss.page.setViewportSize({width:360,height:900});
     await boss.page.locator('[data-student-remove]').click();
     const dialog=boss.page.locator('dialog:has([data-student-remove-submit])');
     await dialog.waitFor({state:'visible',timeout:60000});
@@ -675,6 +678,25 @@ async function run(){
         `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))}`);
       throw error;
     }
+    const mobileToast=await toast(boss.page,row.removeOk).evaluate(node=>{
+      const box=node.getBoundingClientRect();
+      const nav=document.querySelector('.admin-bottom-nav');
+      const navBox=nav?.getBoundingClientRect();
+      return {
+        position:getComputedStyle(node).position,
+        zIndex:Number(getComputedStyle(node).zIndex),
+        left:box.left,right:box.right,top:box.top,bottom:box.bottom,
+        width:innerWidth,height:innerHeight,
+        navTop:navBox?.top??-1,navVisible:nav?getComputedStyle(nav).display!=='none':false,
+        navZIndex:nav?Number(getComputedStyle(nav).zIndex):-1,
+      };
+    });
+    assert.equal(mobileToast.position,'fixed','the 360px confirmation stays fixed while the student page scrolls');
+    assert.ok(mobileToast.top>=0&&mobileToast.top<=32&&mobileToast.left>=0&&mobileToast.right<=mobileToast.width,
+      `the 360px confirmation is fully inside the top of the screen: ${JSON.stringify(mobileToast)}`);
+    assert.ok(mobileToast.navVisible&&mobileToast.bottom+8<=mobileToast.navTop&&mobileToast.zIndex>mobileToast.navZIndex,
+      `the 360px confirmation stays visible and clear of the bottom navigation: ${JSON.stringify(mobileToast)}`);
+    await boss.page.setViewportSize({width:1440,height:900});
     await until(async()=>(await stored(FIXTURES.paid))?.status==='removed','the profile can remove a student');
     // …and the removed list restores one, with the same picker.
     await boss.page.goto(`${origin}/bn/admin/students/removed`,{waitUntil:'domcontentloaded',timeout:180000});
