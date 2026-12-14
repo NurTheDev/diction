@@ -9,7 +9,7 @@
    ========================================================================== */
 
 .academics-page {
-  --ac-navy: #27317f;
+  --ac-navy: var(--palette-indigo-deep);
   --ac-navy-soft: #eef0fa;
   --ac-border: #e1e5ef;
   --ac-text: #1e293b;
@@ -27,7 +27,7 @@
   padding: 22px 26px;
   border: 1px solid var(--ac-border);
   border-radius: var(--ac-radius);
-  background: linear-gradient(135deg, #f3f5ff 0%, #ffffff 70%);
+  background: linear-gradient(135deg, #f3f5ff 0%, #fff 70%);
   box-shadow: var(--ac-shadow);
 }
 
@@ -389,7 +389,7 @@
 
 .academic-form,
 .academic-inline-form {
-  --af-navy: #27317f;
+  --af-navy: var(--palette-indigo-deep);
   --af-navy-hover: #1e255e;
   --af-border: #dde1ec;
   --af-border-hover: #b9c0d4;
@@ -459,7 +459,7 @@
 
 .academic-form .admin-input:focus,
 .academic-form .admin-select:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--af-navy);
   box-shadow: 0 0 0 3px var(--af-ring);
 }
@@ -534,7 +534,7 @@
 }
 
 .academic-form .button-navy:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--af-ring);
 }
 
@@ -652,7 +652,7 @@
 }
 
 .academic-inline-form .admin-mini-button:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--af-ring);
 }
 
@@ -686,4 +686,3 @@
     animation: none;
   }
 }
-

@@ -8,14 +8,14 @@
    ========================================================================== */
 
 :root {
-  --lead-primary: #27317f;
+  --lead-primary: var(--palette-indigo-deep);
   --lead-primary-hover: #1e255e;
   --lead-primary-light: #eef2ff;
-  --lead-border: #e2e8f0;
-  --lead-border-focus: #27317f;
-  --lead-bg-soft: #f8fafc;
+  --lead-border: var(--border);
+  --lead-border-focus: var(--palette-indigo-deep);
+  --lead-bg-soft: var(--background);
   --lead-text-main: #1e293b;
-  --lead-text-muted: #64748b;
+  --lead-text-muted: var(--muted);
   --lead-radius-sm: 8px;
   --lead-radius-md: 12px;
   --lead-radius-full: 9999px;
@@ -34,7 +34,7 @@
   font-weight: 700;
   color: var(--lead-text-main);
   letter-spacing: -0.02em;
-  margin: 0 0 4px 0;
+  margin: 0 0 4px;
 }
 
 .admin-heading p {
@@ -67,7 +67,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid var(--lead-border);
   border-radius: var(--lead-radius-full);
   color: #334155;
@@ -88,7 +88,7 @@
 .lead-chips a.selected {
   background: var(--lead-primary);
   border-color: var(--lead-primary);
-  color: #ffffff;
+  color: #fff;
   box-shadow: 0 2px 6px rgba(39, 49, 127, 0.25);
 }
 
@@ -110,7 +110,7 @@
 
 .lead-chips a.selected span {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: #fff;
 }
 
 /* ───────── Filters Form Card ───────── */
@@ -118,7 +118,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
-  background: #ffffff;
+  background: #fff;
   padding: 20px;
   border: 1px solid var(--lead-border);
   border-radius: var(--lead-radius-md);
@@ -142,7 +142,7 @@
   width: 100%;
   height: 42px;
   padding: 0 12px;
-  background-color: #ffffff;
+  background-color: #fff;
   border: 1px solid var(--lead-border);
   border-radius: var(--lead-radius-sm);
   color: var(--lead-text-main);
@@ -217,7 +217,7 @@
   height: 40px;
   padding: 0 22px;
   background: var(--lead-primary);
-  color: #ffffff;
+  color: #fff;
   border: none;
   border-radius: var(--lead-radius-sm);
   font-size: 0.88rem;
@@ -240,7 +240,7 @@
   justify-content: center;
   height: 40px;
   padding: 0 18px;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid var(--lead-border);
   border-radius: var(--lead-radius-sm);
   color: var(--lead-text-muted);
@@ -258,7 +258,7 @@
 
 /* ───────── Main List Panel & Table ───────── */
 .admin-panel.list-panel {
-  background: #ffffff;
+  background: #fff;
   border: 1px solid var(--lead-border);
   border-radius: var(--lead-radius-md);
   box-shadow: var(--lead-shadow-sm);
@@ -272,7 +272,7 @@
   justify-content: space-between;
   padding: 18px 22px;
   border-bottom: 1px solid var(--lead-border);
-  background: #ffffff;
+  background: #fff;
 }
 
 .admin-panel-head h2 {
@@ -342,7 +342,7 @@
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--lead-text-main);
-  margin: 0 0 6px 0;
+  margin: 0 0 6px;
 }
 
 .admin-empty .admin-help {
@@ -354,7 +354,7 @@
 .admin-panel-body {
   padding: 16px 22px;
   border-top: 1px solid var(--lead-border);
-  background: #ffffff;
+  background: #fff;
 }
 
 /* ───────── Responsive Breakpoints ───────── */
@@ -471,7 +471,7 @@ form.list-filter .admin-input:hover {
 }
 
 form.list-filter .admin-input:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--lp-navy);
   box-shadow: 0 0 0 3px var(--lp-ring);
 }
@@ -486,8 +486,7 @@ form.list-filter label > small.admin-help {
 
 /* The "more fields" toggle sits on the grid like a field and stays compact */
 form.list-filter > button.admin-mini-button[aria-expanded] {
-  align-self: end;
-  justify-self: start;
+  place-self: end start;
   min-height: var(--lp-field-h);
   padding-inline: 16px;
   border-radius: var(--lp-radius);
@@ -805,7 +804,6 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
   }
 }
 
-
 /* The visitor list is a seven-cell desktop table. On phones keep its cells,
    but compose a card instead of inheriting the generic label/value flex rows
    (and the desktop table's 14px/16px cell padding). */
@@ -854,32 +852,53 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
     white-space: normal;
     overflow: visible;
   }
-  .visitor-wrap .visitor-table tbody td::before { display: none; }
+  .visitor-wrap .visitor-table tbody td::before {
+    display: none;
+  }
   .visitor-wrap .visitor-table tbody td.visitor-check {
     grid-area: check;
-    justify-self: end;
-    align-self: start;
+    place-self: start end;
     padding-inline-start: 8px;
   }
-  .visitor-wrap .visitor-table tbody td.visitor-who { grid-area: who; }
-  .visitor-wrap .visitor-table tbody td.visitor-status { grid-area: status; margin-top: 12px; }
-  .visitor-wrap .visitor-table tbody td.visitor-follow { grid-area: follow; margin-top: 4px; }
-  .visitor-wrap .visitor-table tbody td.visitor-call { grid-area: call; }
-  .visitor-wrap .visitor-table tbody td.visitor-note { grid-area: note; }
-  .visitor-wrap .visitor-table tbody td.visitor-act { grid-area: act; }
-  .visitor-wrap .visitor-table tbody td:is(.visitor-status,.visitor-follow,.visitor-note) {
+  .visitor-wrap .visitor-table tbody td.visitor-who {
+    grid-area: who;
+  }
+  .visitor-wrap .visitor-table tbody td.visitor-status {
+    grid-area: status;
+    margin-top: 12px;
+  }
+  .visitor-wrap .visitor-table tbody td.visitor-follow {
+    grid-area: follow;
+    margin-top: 4px;
+  }
+  .visitor-wrap .visitor-table tbody td.visitor-call {
+    grid-area: call;
+  }
+  .visitor-wrap .visitor-table tbody td.visitor-note {
+    grid-area: note;
+  }
+  .visitor-wrap .visitor-table tbody td.visitor-act {
+    grid-area: act;
+  }
+  .visitor-wrap
+    .visitor-table
+    tbody
+    td:is(.visitor-status, .visitor-follow, .visitor-note) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
   }
-  .visitor-wrap .visitor-table tbody td:is(.visitor-status,.visitor-follow,.visitor-note)::before {
+  .visitor-wrap
+    .visitor-table
+    tbody
+    td:is(.visitor-status, .visitor-follow, .visitor-note)::before {
     display: block;
     content: attr(data-label);
     flex: none;
     max-width: 40%;
     color: #5b6784;
-    font-size: .78rem;
+    font-size: 0.78rem;
     font-weight: 700;
   }
   .visitor-wrap .visitor-table tbody td.visitor-call,
@@ -894,7 +913,7 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
     content: attr(data-label);
     margin-bottom: 7px;
     color: #5b6784;
-    font-size: .78rem;
+    font-size: 0.78rem;
     font-weight: 700;
   }
   .visitor-wrap .visitor-table .visitor-name strong {
@@ -914,7 +933,9 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
     width: 100%;
     gap: 8px;
   }
-  .visitor-wrap .visitor-table .visitor-number { grid-column: 1 / -1; }
+  .visitor-wrap .visitor-table .visitor-number {
+    grid-column: 1 / -1;
+  }
   .visitor-wrap .visitor-table .visitor-dial {
     width: 100%;
     min-height: 44px;
@@ -933,6 +954,10 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
     align-items: center;
     gap: 8px;
   }
-  .visitor-wrap .visitor-table .visitor-act > .admin-mini-button { flex: 1 1 auto; }
-  .visitor-wrap .visitor-table .visitor-act .pop-more { margin-inline-start: auto; }
+  .visitor-wrap .visitor-table .visitor-act > .admin-mini-button {
+    flex: 1 1 auto;
+  }
+  .visitor-wrap .visitor-table .visitor-act .pop-more {
+    margin-inline-start: auto;
+  }
 }

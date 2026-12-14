@@ -9,7 +9,7 @@
    ========================================================================== */
 
 .lead-import {
-  --li-navy: #27317f;
+  --li-navy: var(--palette-indigo-deep);
   --li-navy-hover: #1e255e;
   --li-navy-soft: #eef0fa;
   --li-border: #e1e5ef;
@@ -168,7 +168,7 @@
 }
 
 .lead-import .admin-btn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--li-ring);
 }
 
@@ -228,7 +228,7 @@
 
 .lead-import .admin-field select:focus,
 .lead-import .admin-field input:not([type="file"]):focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--li-navy);
   box-shadow: 0 0 0 3px var(--li-ring);
 }
@@ -591,4 +591,3 @@
     animation: none;
   }
 }
-

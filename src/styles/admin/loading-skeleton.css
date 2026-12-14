@@ -4,11 +4,11 @@
    ========================================================== */
 
 .ldg {
-  --ldg-primary: var(--primary, #2e3192);
-  --ldg-info: var(--info, #0090c8);
-  --ldg-ink: var(--ink, #1a1d3a);
-  --ldg-muted: var(--muted, #5b6180);
-  --ldg-border: var(--border, #e3e6f2);
+  --ldg-primary: var(--primary, var(--palette-indigo));
+  --ldg-info: var(--info, var(--palette-sky));
+  --ldg-ink: var(--ink, var(--palette-ink-navy));
+  --ldg-muted: var(--muted, var(--palette-slate-600));
+  --ldg-border: var(--border, var(--palette-line-soft));
   --ldg-surface: var(--surface, #fff);
   --ldg-base: color-mix(in srgb, var(--ldg-primary) 7%, #eceef7);
   --ldg-shine: color-mix(in srgb, var(--ldg-primary) 2%, #fafbff);
@@ -323,4 +323,3 @@
     opacity: 0.5;
   }
 }
-

@@ -10,7 +10,7 @@ body:has(.admin-shell) > .footer {
 }
 .admin-sidebar {
   flex-shrink: 0;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   border-right: 1px solid #e5e8f4;
   min-height: 100vh;
   display: flex;
@@ -52,8 +52,8 @@ body:has(.admin-shell) > .footer {
 }
 .admin-nav a:hover,
 .admin-nav a.selected {
-  background: #eef0ff;
-  color: #2e3192;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo);
 }
 .admin-future {
   display: grid;
@@ -112,7 +112,7 @@ body:has(.admin-shell) > .footer {
   display: grid;
   place-items: center;
   background: #eef0fb;
-  color: #2e3192;
+  color: var(--palette-indigo);
   border-radius: 50%;
   font-weight: 700;
 }
@@ -166,7 +166,7 @@ body:has(.admin-shell) > .footer {
   place-items: center;
   border-radius: 10px;
   background: #edf0fc;
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .admin-kpi:nth-child(2) .admin-kpi-icon {
   background: #fff3e6;
@@ -174,7 +174,7 @@ body:has(.admin-shell) > .footer {
 }
 .admin-kpi:nth-child(3) .admin-kpi-icon {
   background: #e7f8ee;
-  color: #007a3d;
+  color: var(--palette-green);
 }
 .admin-kpi:nth-child(4) .admin-kpi-icon {
   background: #e6f6fc;
@@ -223,7 +223,7 @@ body:has(.admin-shell) > .footer {
   color: #25295f;
 }
 .admin-table a {
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-weight: 700;
 }
 .admin-table a:hover {
@@ -248,7 +248,7 @@ body:has(.admin-shell) > .footer {
 .admin-badge.booked,
 .admin-badge.enabled {
   background: #e5f6eb;
-  color: #006b34;
+  color: var(--palette-green-deep);
 }
 .admin-badge.rejected,
 .admin-badge.cancelled,
@@ -285,7 +285,7 @@ body:has(.admin-shell) > .footer {
   border: 1px solid #dfe3ee;
   border-radius: 8px;
   background: white;
-  color: #2e3192;
+  color: var(--palette-indigo);
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 700;
@@ -353,7 +353,7 @@ body:has(.admin-shell) > .footer {
   justify-self: start;
 }
 .admin-feedback {
-  color: #007a3d;
+  color: var(--palette-green);
 }
 .admin-slot-grid {
   display: grid;
@@ -450,13 +450,13 @@ body:has(.admin-shell) > .footer {
     align-items: center;
     justify-content: space-between;
     background: #fff;
-    color: #1a1d3a;
+    color: var(--palette-ink-navy);
     border-bottom: 1px solid #e5e8f4;
   }
   .admin-mobilebar button {
     border: 0;
     background: none;
-    color: #2e3192;
+    color: var(--palette-indigo);
   }
   .admin-mobilebrand {
     font-size: 15px;
@@ -527,8 +527,8 @@ body:has(.admin-shell) > .footer {
 }
 .admin-language {
   border: 1px solid #cbd2e8;
-  color: #2e3192;
-  background: #f7f8fc;
+  color: var(--palette-indigo);
+  background: var(--palette-mist);
   padding: 7px 10px;
   border-radius: 7px;
 }

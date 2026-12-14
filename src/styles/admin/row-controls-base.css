@@ -14,7 +14,7 @@
 .row-controls {
   --rc-border: #dde1ec;
   --rc-border-hover: #b9c0d4;
-  --rc-navy: #27317f;
+  --rc-navy: var(--palette-indigo-deep);
   --rc-text: #1e293b;
   --rc-muted: #5b6784;
   --rc-soft: #f5f7fb;
@@ -101,7 +101,7 @@
 }
 
 .row-controls .admin-more-row > summary:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--rc-ring);
 }
 
@@ -155,4 +155,3 @@
     animation: none;
   }
 }
-

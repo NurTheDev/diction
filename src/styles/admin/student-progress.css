@@ -665,7 +665,7 @@
 }
 .progress-rating-choice:has(input:checked) {
   border: 2px solid #343b9c;
-  background: #eef0ff;
+  background: var(--palette-indigo-tint);
   padding: calc(0.5rem - 1px) calc(0.2rem - 1px);
 }
 .progress-rating-choice:has(input:checked) .progress-rating-number {

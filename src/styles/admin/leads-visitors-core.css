@@ -7,7 +7,7 @@
 .overview-drawer h3 {
   font-size: 17px;
   margin: 20px 0 8px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 /* R3.13 · the hand-off strip and its three dialogs. Their own block because a hand-off form is the one
    place in the drawer with many fields, and at 360px it has to stay one column with 44px targets. */
@@ -23,11 +23,11 @@
   max-height: calc(100dvh - 32px);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 14px;
   padding: 20px;
   background: #fff;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   box-shadow: 0 24px 70px #14194340;
 }
 .lead-handoff-dialog::backdrop {
@@ -42,7 +42,7 @@
 .lead-handoff {
   margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid #d9deee;
+  border-top: 1px solid var(--palette-line);
 }
 .lead-handoff h3 {
   margin: 0 0 4px;
@@ -63,14 +63,14 @@
 .lead-handoff-head h2 {
   margin: 0;
   font-size: 18px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .lead-handoff-form label {
   display: grid;
   gap: 5px;
   font-size: 14px;
   font-weight: 600;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .lead-handoff-form label.admin-check {
   display: flex;
@@ -86,10 +86,10 @@
 }
 .lead-handoff-form input[readonly] {
   background: #f4f5fb;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .lead-handoff-form fieldset {
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 8px;
   padding: 10px 12px;
   display: grid;
@@ -98,7 +98,7 @@
 .lead-handoff-form legend {
   font-size: 14px;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   padding: 0 4px;
 }
 .lead-handoff-slots label {
@@ -109,7 +109,7 @@
 }
 .lead-handoff-slots small {
   display: block;
-  color: #4a5072;
+  color: var(--palette-slate-700);
   font-weight: 400;
 }
 .lead-handoff-chips {
@@ -120,7 +120,7 @@
 .lead-handoff-chips .admin-badge {
   border: 1px solid #dfe3ee;
   background: #fff;
-  color: #2e3192;
+  color: var(--palette-indigo);
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -141,13 +141,13 @@
   }
 }
 .lead-notes li {
-  border-top: 1px solid #d9deee;
+  border-top: 1px solid var(--palette-line);
   padding-top: 8px;
   overflow-wrap: anywhere;
 }
 .lead-notes small {
   display: block;
-  color: #4a5072;
+  color: var(--palette-slate-700);
   font-size: 14px;
 }
 .lead-family {
@@ -187,7 +187,7 @@
   width: 22px;
   height: 22px;
   min-width: 22px;
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
 }
 .lead-sms-excluded {
   color: #865000;
@@ -277,7 +277,7 @@
   display: grid;
   gap: 6px;
   flex: 1 1 100%;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   font-size: 15px;
   font-weight: 600;
 }
@@ -360,7 +360,7 @@
 .cv-photo {
   max-width: 160px;
   border-radius: 12px;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
 }
 .cv-hired {
   display: grid;
@@ -385,7 +385,7 @@
   width: 22px;
   height: 22px;
   min-width: 22px;
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
 }
 .cv-sms-excluded {
   color: #865000;
@@ -397,10 +397,17 @@
   flex-wrap: wrap;
   margin-inline-start: auto;
 }
-.cv-sms-host [data-sms-open] { min-height: 44px; }
+.cv-sms-host [data-sms-open] {
+  min-height: 44px;
+}
 @media (max-width: 560px) {
-  .cv-sms-bar .cv-sms-host { width: 100%; margin-inline-start: 0; }
-  .cv-sms-bar .cv-sms-host [data-sms-open] { width: 100%; }
+  .cv-sms-bar .cv-sms-host {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+  .cv-sms-bar .cv-sms-host [data-sms-open] {
+    width: 100%;
+  }
 }
 .cv-needs {
   display: grid;
@@ -429,7 +436,7 @@
 .cv-field {
   display: grid;
   gap: 6px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   font-size: 15px;
   font-weight: 600;
 }
@@ -478,4 +485,3 @@
     max-width: 120px;
   }
 }
-

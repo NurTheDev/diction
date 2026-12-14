@@ -28,7 +28,7 @@
 .year-sheet,
 .audit-toolbar,
 .audit-sheet {
-  --rpt-navy: #27317f;
+  --rpt-navy: var(--palette-indigo-deep);
   --rpt-navy-soft: #eef0fa;
   --rpt-border: #e1e5ef;
   --rpt-text: #1e293b;
@@ -124,7 +124,7 @@
 .daily-filters .admin-input:focus,
 .monthly-filters .admin-input:focus,
 .year-filters .admin-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--rpt-navy);
   box-shadow: 0 0 0 3px var(--rpt-ring);
 }
@@ -155,7 +155,7 @@
 .daily-filters .daily-apply:focus-visible,
 .monthly-filters .monthly-apply:focus-visible,
 .year-filters .year-apply:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--rpt-ring);
 }
 
@@ -219,7 +219,7 @@
 .year-toolbar button:focus-visible,
 .audit-toolbar .admin-mini-button:focus-visible,
 .audit-toolbar button:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--rpt-ring);
 }
 
@@ -1017,7 +1017,7 @@
 }
 
 .audit-review:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--rpt-ring);
 }
 
@@ -1241,7 +1241,7 @@
    ========================================================================== */
 
 .reports-hub {
-  --rh-navy: #27317f;
+  --rh-navy: var(--palette-indigo-deep);
   --rh-border: #e1e5ef;
   --rh-text: #1e293b;
   --rh-muted: #5b6784;
@@ -1256,7 +1256,7 @@
 /* ───────── Card ───────── */
 .reports-hub .reports-card {
   /* Per-card accent: icon background, icon colour, hover border */
-  --rh-accent: #27317f;
+  --rh-accent: var(--palette-indigo-deep);
   --rh-accent-soft: #eef0fa;
 
   position: relative; /* anchors the stretched title link */
@@ -1290,7 +1290,7 @@
 .reports-hub .reports-card::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0 0 auto;
   height: 4px;
   background: var(--rh-accent);
 }
@@ -1400,7 +1400,7 @@
 }
 
 .reports-hub .reports-card-open:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--rh-ring);
 }
 
@@ -1435,4 +1435,3 @@
     transform: none;
   }
 }
-

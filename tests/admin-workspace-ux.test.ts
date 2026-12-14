@@ -160,9 +160,9 @@ const dashboardCss = read("src/styles/admin/overview.css");
 const panelTokens = dashboardCss.match(/\.ov,\s*\.ov-heading,\s*\.db-page\s*\{([^}]+)\}/)?.[1] || "";
 for (const token of ["--ov-ink", "--ov-muted", "--ov-line", "--ov-surface", "--ov-brand", "--ov-radius", "--ov-shadow"])
   assert.ok(panelTokens.includes(token + ":"), `dashboard shares ${token} with the old cards`);
-assert.ok(dashboardCss.includes(".db-focus .ov-panel-head,.mec .ov-panel-head"), "new cards reuse the prior panel header without double padding");
-assert.ok(dashboardCss.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "actions have readable desktop widths");
-assert.ok(dashboardCss.includes(".db-exams > .oxp,.db-exams > .mec {align-self:start;height:auto}"), "exam and monthly cards never stretch each other");
+assert.ok(/\.db-focus \.ov-panel-head,\s*\.mec \.ov-panel-head\s*\{\s*margin:\s*0/.test(dashboardCss), "new cards reuse the prior panel header without double padding");
+assert.ok(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/.test(dashboardCss), "actions have readable desktop widths");
+assert.ok(/\.db-exams > \.oxp,\s*\.db-exams > \.mec\s*\{\s*align-self:\s*start;\s*height:\s*auto/.test(dashboardCss), "exam and monthly cards never stretch each other");
 for (const catalog of [bn, en])
   assert.ok(catalog.adminRedesign.workspace.viewAll && !catalog.adminRedesign.workspace.viewAll.includes("adminRedesign"), "exam link has a translated View all label");
 

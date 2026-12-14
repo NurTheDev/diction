@@ -1,268 +1,1227 @@
 /* Focused academic workspaces: strong hierarchy without changing the shared shell. */
-.marksheet-page { display:grid; gap:16px; min-width:0; }
-.marksheet-page > .admin-heading { padding:18px 22px; border:1px solid #dce5f2; border-radius:16px; background:linear-gradient(110deg,#f0f4ff,#fff); }
-.marksheet-page > .admin-panel { margin:0; border:1px solid #dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550b; }
-.marksheet-page .admin-panel-head { flex-wrap:wrap; gap:8px 18px; }
-.marksheet-page [data-marksheet-count] { display:inline-flex; padding:6px 11px; border-radius:99px; background:#eef2ff; color:#34468f; font-size:.85rem; font-weight:750; }
-.marksheet-page [data-marksheet-form] { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; }
-.marksheet-page [data-marksheet-form] label { flex:1 1 200px; min-width:0; font-weight:700; color:#41516e; }
-.marksheet-page [data-marksheet-form] select { width:100%; min-height:44px; border:1px solid #cfdbea; border-radius:10px; background:#fff; }
-.marksheet-page [data-marksheet-form] button { min-height:44px; border-radius:10px; }
-.marksheet-page .report-toolbar { display:flex; justify-content:flex-end; margin:0 0 14px; }
-.marksheet-page .report-toolbar > * { min-height:42px; }
-.marksheet-page .marksheet-sheet { border:1px solid #dce5f2; border-radius:12px; background:#fff; padding:17px; }
-.marksheet-page .report-brand { color:#34468f; font-size:.79rem; letter-spacing:.025em; }
-.marksheet-page .report-sheet-title { margin:0 0 12px; color:#1e2d4c; font-size:1.18rem; }
-.marksheet-page .marksheet-print-count { display:none; }
-.marksheet-page .matrix-table { min-width:680px; border-collapse:separate; border-spacing:0; }
-.marksheet-page .matrix-table :is(th,td) { white-space:normal; vertical-align:middle; border-bottom:1px solid #e9edf5; font-variant-numeric:tabular-nums; }
-.marksheet-page .matrix-table thead th { position:static; background:#eef2f9; color:#304166; font-weight:800; }
-.marksheet-page .matrix-table thead th:first-child { min-width:170px; }
-.marksheet-page .matrix-table tbody th { text-align:start; min-width:170px; color:#1d2f54; background:#f8faff; font-weight:750; }
-.marksheet-page .matrix-table tbody tr:hover :is(th,td) { background:#f0f4ff; }
-.marksheet-page .matrix-table small { display:block; color:#65748d; font-size:.75rem; line-height:1.4; font-weight:500; }
-.marksheet-page .matrix-table tfoot :is(th,td) { background:#eef2fa; font-weight:800; }
-.routine-master-overview { display:grid; gap:0; margin:0 0 18px; border:1px solid #dce5f2; border-radius:16px; background:#fff; box-shadow:0 9px 25px #2033550b; overflow:hidden; }
-.routine-master-overview > .admin-heading { padding:22px 24px 16px; align-items:center; background:linear-gradient(110deg,#f0f4ff,#fff); }
-.routine-master-overview .admin-heading h1 { margin:4px 0; }
-.routine-master-overview .admin-heading p { margin:3px 0; }
-.routine-master-overview .admin-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; padding:16px 24px 20px; margin:0; border-top:1px solid #e8edf5; }
-.routine-master-overview .admin-kpis > div { min-width:0; margin:0; padding:14px; border:1px solid #e1e8f3; border-radius:12px; background:#fbfcff; box-shadow:none; }
-.routine-master-overview .admin-kpis dt { color:#5a6982; font-size:.78rem; font-weight:700; }
-.routine-master-overview .admin-kpis dd { color:#253c83; font-size:1.12rem; font-weight:800; overflow-wrap:anywhere; }
-/* Keep the popover inside the viewport even when a payment form expands after the menu opens. */
-.student-table .pop-body { max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; }
-@media(max-width:900px) { .routine-master-overview .admin-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(max-width:600px) {
-  .routine-master-overview > .admin-heading { padding:18px; flex-wrap:wrap; }
-  .routine-master-overview .admin-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px 18px 18px; }
-  .routine-master-overview .admin-kpis > div:first-child { grid-column:1 / -1; }
-  .marksheet-page .admin-panel-body { padding:16px; }
-  .marksheet-page [data-marksheet-form] button { width:100%; }
+.marksheet-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
-@page marksheet-landscape { size:A4 landscape; margin:11mm; }
+.marksheet-page > .admin-heading {
+  padding: 18px 22px;
+  border: 1px solid #dce5f2;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #f0f4ff, #fff);
+}
+.marksheet-page > .admin-panel {
+  margin: 0;
+  border: 1px solid #dce5f2;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #2033550b;
+}
+.marksheet-page .admin-panel-head {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.marksheet-page [data-marksheet-count] {
+  display: inline-flex;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: #eef2ff;
+  color: #34468f;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+.marksheet-page [data-marksheet-form] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 0;
+}
+.marksheet-page [data-marksheet-form] label {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 700;
+  color: #41516e;
+}
+.marksheet-page [data-marksheet-form] select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cfdbea;
+  border-radius: 10px;
+  background: #fff;
+}
+.marksheet-page [data-marksheet-form] button {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.marksheet-page .report-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 14px;
+}
+.marksheet-page .report-toolbar > * {
+  min-height: 42px;
+}
+.marksheet-page .marksheet-sheet {
+  border: 1px solid #dce5f2;
+  border-radius: 12px;
+  background: #fff;
+  padding: 17px;
+}
+.marksheet-page .report-brand {
+  color: #34468f;
+  font-size: 0.79rem;
+  letter-spacing: 0.025em;
+}
+.marksheet-page .report-sheet-title {
+  margin: 0 0 12px;
+  color: #1e2d4c;
+  font-size: 1.18rem;
+}
+.marksheet-page .marksheet-print-count {
+  display: none;
+}
+.marksheet-page .matrix-table {
+  min-width: 680px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.marksheet-page .matrix-table :is(th, td) {
+  white-space: normal;
+  vertical-align: middle;
+  border-bottom: 1px solid #e9edf5;
+  font-variant-numeric: tabular-nums;
+}
+.marksheet-page .matrix-table thead th {
+  position: static;
+  background: #eef2f9;
+  color: #304166;
+  font-weight: 800;
+}
+.marksheet-page .matrix-table thead th:first-child {
+  min-width: 170px;
+}
+.marksheet-page .matrix-table tbody th {
+  text-align: start;
+  min-width: 170px;
+  color: #1d2f54;
+  background: #f8faff;
+  font-weight: 750;
+}
+.marksheet-page .matrix-table tbody tr:hover :is(th, td) {
+  background: #f0f4ff;
+}
+.marksheet-page .matrix-table small {
+  display: block;
+  color: #65748d;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.marksheet-page .matrix-table tfoot :is(th, td) {
+  background: #eef2fa;
+  font-weight: 800;
+}
+.routine-master-overview {
+  display: grid;
+  gap: 0;
+  margin: 0 0 18px;
+  border: 1px solid #dce5f2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 9px 25px #2033550b;
+  overflow: hidden;
+}
+.routine-master-overview > .admin-heading {
+  padding: 22px 24px 16px;
+  align-items: center;
+  background: linear-gradient(110deg, #f0f4ff, #fff);
+}
+.routine-master-overview .admin-heading h1 {
+  margin: 4px 0;
+}
+.routine-master-overview .admin-heading p {
+  margin: 3px 0;
+}
+.routine-master-overview .admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px 24px 20px;
+  margin: 0;
+  border-top: 1px solid #e8edf5;
+}
+.routine-master-overview .admin-kpis > div {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e1e8f3;
+  border-radius: 12px;
+  background: #fbfcff;
+  box-shadow: none;
+}
+.routine-master-overview .admin-kpis dt {
+  color: #5a6982;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.routine-master-overview .admin-kpis dd {
+  color: #253c83;
+  font-size: 1.12rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+/* Keep the popover inside the viewport even when a payment form expands after the menu opens. */
+.student-table .pop-body {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 900px) {
+  .routine-master-overview .admin-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .routine-master-overview > .admin-heading {
+    padding: 18px;
+    flex-wrap: wrap;
+  }
+  .routine-master-overview .admin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 18px 18px;
+  }
+  .routine-master-overview .admin-kpis > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .marksheet-page .admin-panel-body {
+    padding: 16px;
+  }
+  .marksheet-page [data-marksheet-form] button {
+    width: 100%;
+  }
+}
+@page marksheet-landscape {
+  size: A4 landscape;
+  margin: 11mm;
+}
 @media print {
-  body:has(.marksheet-sheet) { page:marksheet-landscape; margin:0!important; }
-  body:has(.marksheet-sheet) .marksheet-page { page:marksheet-landscape; display:block!important; margin:0!important; padding:0!important; }
-  body:has(.marksheet-sheet) :is(.admin-sidebar,.admin-top,.admin-mobilebar,.admin-test-banner,.admin-preview-banner,.admin-nav,.sec-tabs,footer) { display:none!important; }
-  body:has(.marksheet-sheet) :is(.admin-shell,.admin-main,.admin-content) { display:block!important; width:100%!important; min-width:0!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; overflow:visible!important; background:#fff!important; }
+  body:has(.marksheet-sheet) {
+    page: marksheet-landscape;
+    margin: 0 !important;
+  }
+  body:has(.marksheet-sheet) .marksheet-page {
+    page: marksheet-landscape;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(.marksheet-sheet)
+    :is(
+      .admin-sidebar,
+      .admin-top,
+      .admin-mobilebar,
+      .admin-test-banner,
+      .admin-preview-banner,
+      .admin-nav,
+      .sec-tabs,
+      footer
+    ) {
+    display: none !important;
+  }
+  body:has(.marksheet-sheet) :is(.admin-shell, .admin-main, .admin-content) {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
   body:has(.marksheet-sheet) .admin-content > :not(.marksheet-page),
   body:has(.marksheet-sheet) .marksheet-page > :not(.marksheet-result),
   body:has(.marksheet-sheet) .marksheet-result > .admin-panel-head,
-  body:has(.marksheet-sheet) .marksheet-result > .admin-panel-body > :not(.marksheet-sheet) { display:none!important; }
-  body:has(.marksheet-sheet) :is(.marksheet-result,.marksheet-result > .admin-panel-body,.marksheet-sheet) { display:block!important; width:100%!important; min-width:0!important; max-width:none!important; height:auto!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; box-shadow:none!important; overflow:visible!important; background:#fff!important; }
-  body:has(.marksheet-sheet) .marksheet-sheet,body:has(.marksheet-sheet) .marksheet-sheet * { visibility:visible!important; }
-  body:has(.marksheet-sheet) .marksheet-print-count { display:block!important; margin:0 0 12px; color:#334766; font-size:9pt; }
-  body:has(.marksheet-sheet) .report-brand { margin:0 0 3px; color:#1e2d4c; font-size:11pt; }
-  body:has(.marksheet-sheet) .report-sheet-title { margin:0 0 3px; font-size:15pt; }
-  body:has(.marksheet-sheet) .matrix-table { display:table!important; table-layout:fixed; border-collapse:collapse; width:100%!important; min-width:0!important; font-size:8pt; }
-  body:has(.marksheet-sheet) .matrix-table thead { display:table-header-group!important; }
-  body:has(.marksheet-sheet) .matrix-table tbody { display:table-row-group!important; }
-  body:has(.marksheet-sheet) .matrix-table tfoot { display:table-footer-group!important; }
-  body:has(.marksheet-sheet) .matrix-table tr { display:table-row!important; break-inside:avoid; page-break-inside:avoid; padding:0!important; margin:0!important; border:0!important; }
-  body:has(.marksheet-sheet) .matrix-table :is(th,td),
-  body:has(.marksheet-sheet) .matrix-table tbody td:nth-child(n+4):not(:last-child),
-  body:has(.marksheet-sheet) .matrix-table tbody td:last-child { display:table-cell!important; position:static!important; min-width:0!important; width:auto!important; padding:5px 6px!important; border:1px solid #cfd8e7!important; background:#fff!important; color:#16253d!important; text-align:end!important; white-space:normal!important; overflow-wrap:anywhere; font-size:8pt; }
-  body:has(.marksheet-sheet) .matrix-table :is(th:first-child,td:first-child) { width:19%!important; text-align:start!important; }
-  body:has(.marksheet-sheet) .matrix-table :is(thead th,tfoot td,tfoot th) { background:#edf1f7!important; }
-  body:has(.marksheet-sheet) .matrix-table small { font-size:7pt; line-height:1.25; }
+  body:has(.marksheet-sheet)
+    .marksheet-result
+    > .admin-panel-body
+    > :not(.marksheet-sheet) {
+    display: none !important;
+  }
+  body:has(.marksheet-sheet)
+    :is(
+      .marksheet-result,
+      .marksheet-result > .admin-panel-body,
+      .marksheet-sheet
+    ) {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body:has(.marksheet-sheet) .marksheet-sheet,
+  body:has(.marksheet-sheet) .marksheet-sheet * {
+    visibility: visible !important;
+  }
+  body:has(.marksheet-sheet) .marksheet-print-count {
+    display: block !important;
+    margin: 0 0 12px;
+    color: #334766;
+    font-size: 9pt;
+  }
+  body:has(.marksheet-sheet) .report-brand {
+    margin: 0 0 3px;
+    color: #1e2d4c;
+    font-size: 11pt;
+  }
+  body:has(.marksheet-sheet) .report-sheet-title {
+    margin: 0 0 3px;
+    font-size: 15pt;
+  }
+  body:has(.marksheet-sheet) .matrix-table {
+    display: table !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 8pt;
+  }
+  body:has(.marksheet-sheet) .matrix-table thead {
+    display: table-header-group !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table tbody {
+    display: table-row-group !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table tfoot {
+    display: table-footer-group !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table tr {
+    display: table-row !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table :is(th, td),
+  body:has(.marksheet-sheet)
+    .matrix-table
+    tbody
+    td:nth-child(n + 4):not(:last-child),
+  body:has(.marksheet-sheet) .matrix-table tbody td:last-child {
+    display: table-cell !important;
+    position: static !important;
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 5px 6px !important;
+    border: 1px solid #cfd8e7 !important;
+    background: #fff !important;
+    color: #16253d !important;
+    text-align: end !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    font-size: 8pt;
+  }
+  body:has(.marksheet-sheet) .matrix-table :is(th:first-child, td:first-child) {
+    width: 19% !important;
+    text-align: start !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table :is(thead th, tfoot td, tfoot th) {
+    background: #edf1f7 !important;
+  }
+  body:has(.marksheet-sheet) .matrix-table small {
+    font-size: 7pt;
+    line-height: 1.25;
+  }
 }
 /* Grade boundaries are data-entry cells, not a wall of identical text fields. */
-.gs-head { background:linear-gradient(110deg,#f0f4ff,#fff 70%); border-color:#dce5f2; }
-.gs-panel { border-color:#dce5f2; box-shadow:0 8px 24px #2033550a; }
-.gs .gsf { display:grid; gap:16px; }
-.gs .gsf-field { max-width:440px; }
-.gs .gsf-box { border-color:#dce5f2; overflow:auto; }
-.gs .gsf-table { table-layout:fixed; min-width:580px; }
-.gs .gsf-table caption { padding:16px 18px 12px; font-size:1rem; }
-.gs .gsf-table th { padding:12px; color:#34468f; text-align:start; }
-.gs .gsf-table :is(th,td):first-child { width:23%; }
-.gs .gsf-table :is(th,td):last-child { width:112px; }
-.gs .gsf-table td { padding:9px 10px; text-align:start; }
-.gs .gsf-table tbody tr:nth-child(even) { background:#f9faff; }
-.gs .gsf-table tbody tr:hover { background:#f1f4ff; }
-.gs .gsf-cell { min-height:42px; width:100%; border-color:#d4deed; background:#fff; text-align:start; font-variant-numeric:tabular-nums; }
-.gs .gsf-table td:first-child .gsf-cell { font-weight:800; color:#24376b; }
-.gs .gsf-remove { min-height:42px; padding:0 10px; }
-.gs .gsf-add { width:auto; min-width:180px; justify-self:start; }
-.gs .gsf-toggle { border-radius:12px; }
-.gs .gsf-actions { padding-top:4px; }
+.gs-head {
+  background: linear-gradient(110deg, #f0f4ff, #fff 70%);
+  border-color: #dce5f2;
+}
+.gs-panel {
+  border-color: #dce5f2;
+  box-shadow: 0 8px 24px #2033550a;
+}
+.gs .gsf {
+  display: grid;
+  gap: 16px;
+}
+.gs .gsf-field {
+  max-width: 440px;
+}
+.gs .gsf-box {
+  border-color: #dce5f2;
+  overflow: auto;
+}
+.gs .gsf-table {
+  table-layout: fixed;
+  min-width: 580px;
+}
+.gs .gsf-table caption {
+  padding: 16px 18px 12px;
+  font-size: 1rem;
+}
+.gs .gsf-table th {
+  padding: 12px;
+  color: #34468f;
+  text-align: start;
+}
+.gs .gsf-table :is(th, td):first-child {
+  width: 23%;
+}
+.gs .gsf-table :is(th, td):last-child {
+  width: 112px;
+}
+.gs .gsf-table td {
+  padding: 9px 10px;
+  text-align: start;
+}
+.gs .gsf-table tbody tr:nth-child(even) {
+  background: #f9faff;
+}
+.gs .gsf-table tbody tr:hover {
+  background: #f1f4ff;
+}
+.gs .gsf-cell {
+  min-height: 42px;
+  width: 100%;
+  border-color: #d4deed;
+  background: #fff;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.gs .gsf-table td:first-child .gsf-cell {
+  font-weight: 800;
+  color: #24376b;
+}
+.gs .gsf-remove {
+  min-height: 42px;
+  padding: 0 10px;
+}
+.gs .gsf-add {
+  width: auto;
+  min-width: 180px;
+  justify-self: start;
+}
+.gs .gsf-toggle {
+  border-radius: 12px;
+}
+.gs .gsf-actions {
+  padding-top: 4px;
+}
 /* Treat the timetable's context as one summary, then let the week own the rest of the page. */
-[data-master-filters], [data-master-week-panel] { border-color:#dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550a; }
-[data-master-filters] .admin-panel-body { padding:18px 22px; }
-[data-master-filters] [data-master-form] { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:0; }
-[data-master-filters] [data-master-form] label { min-width:0; flex:1 1 180px; }
-[data-master-filters] [data-master-form] select { width:100%; min-height:44px; border-radius:10px; }
-[data-master-filters] [data-master-form] button { min-height:44px; border-radius:10px; }
-[data-master-week-panel] > .admin-panel-body > [data-master-shift-line] { display:inline-flex; margin:0 0 8px; padding:5px 10px; border-radius:99px; background:#eef2ff; color:#33468b; font-weight:700; }
+[data-master-filters],
+[data-master-week-panel] {
+  border-color: #dce5f2;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #2033550a;
+}
+[data-master-filters] .admin-panel-body {
+  padding: 18px 22px;
+}
+[data-master-filters] [data-master-form] {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+[data-master-filters] [data-master-form] label {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+[data-master-filters] [data-master-form] select {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+}
+[data-master-filters] [data-master-form] button {
+  min-height: 44px;
+  border-radius: 10px;
+}
+[data-master-week-panel] > .admin-panel-body > [data-master-shift-line] {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #eef2ff;
+  color: #33468b;
+  font-weight: 700;
+}
 /* Scannable rows; the menu stays above the table and becomes independently scrollable if tall. */
-.list-panel:has(.student-table) { border:1px solid #dce5f2; border-radius:16px; box-shadow:0 8px 24px #2033550a; }
-.student-table thead th { background:#edf2fa; color:#344366; font-size:.8rem; letter-spacing:.01em; }
-.student-table tbody tr:nth-child(even) { background:#fafbfe; }
-.student-table tbody tr:hover { background:#f0f4ff; }
-.student-table tbody :is(td,th) { border-color:#e6ecf4; }
-.student-table .student-name strong { color:#20345f; }
-.student-table .pop-more > .pop-anchor { border:1px solid #dce5f2; background:#fff; }
-.student-table .pop-more > .pop-anchor:hover, .student-table .pop-more > .pop-anchor[aria-expanded=true] { background:#eef2ff; }
-.student-table .pop-more > .pop-body { width:min(310px,calc(100vw - 20px)); max-height:calc(100dvh - 16px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:9px; }
-.student-table .pop-more .pop-menu { gap:3px; }
-.student-table .pop-more .pop-item > :is(a,button),.student-table .pop-more .pop-menu > button { border-radius:9px; }
-.student-table .pop-more .pop-inline { border-top:1px solid #e6ecf4; margin-top:5px; padding:12px 6px; white-space:normal; }
-.student-table .pop-more .pop-inline > label { display:grid; gap:5px; line-height:1.45; white-space:normal; }
-.student-table .pop-more .pop-hint { white-space:normal; overflow-wrap:anywhere; }
-.student-table .pop-more .pop-inline > button { border-radius:9px; font-weight:750; }
-@media(max-width:760px) {
-  .student-table tbody tr:nth-child(even),.student-table tbody tr:hover { background:#fff; }
-  .student-table .pop-more > .pop-body { width:auto; max-height:min(70dvh,calc(100dvh - 90px)); }
-  .gs .gsf-table { table-layout:auto; }
-  .gs .gsf-table :is(th,td):first-child { width:auto; }
-  [data-master-filters] [data-master-form] button { width:100%; }
+.list-panel:has(.student-table) {
+  border: 1px solid #dce5f2;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #2033550a;
+}
+.student-table thead th {
+  background: #edf2fa;
+  color: #344366;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+}
+.student-table tbody tr:nth-child(even) {
+  background: #fafbfe;
+}
+.student-table tbody tr:hover {
+  background: #f0f4ff;
+}
+.student-table tbody :is(td, th) {
+  border-color: #e6ecf4;
+}
+.student-table .student-name strong {
+  color: #20345f;
+}
+.student-table .pop-more > .pop-anchor {
+  border: 1px solid #dce5f2;
+  background: #fff;
+}
+.student-table .pop-more > .pop-anchor:hover,
+.student-table .pop-more > .pop-anchor[aria-expanded="true"] {
+  background: #eef2ff;
+}
+.student-table .pop-more > .pop-body {
+  width: min(310px, calc(100vw - 20px));
+  max-height: calc(100dvh - 16px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 9px;
+}
+.student-table .pop-more .pop-menu {
+  gap: 3px;
+}
+.student-table .pop-more .pop-item > :is(a, button),
+.student-table .pop-more .pop-menu > button {
+  border-radius: 9px;
+}
+.student-table .pop-more .pop-inline {
+  border-top: 1px solid #e6ecf4;
+  margin-top: 5px;
+  padding: 12px 6px;
+  white-space: normal;
+}
+.student-table .pop-more .pop-inline > label {
+  display: grid;
+  gap: 5px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.student-table .pop-more .pop-hint {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.student-table .pop-more .pop-inline > button {
+  border-radius: 9px;
+  font-weight: 750;
+}
+@media (max-width: 760px) {
+  .student-table tbody tr:nth-child(even),
+  .student-table tbody tr:hover {
+    background: #fff;
+  }
+  .student-table .pop-more > .pop-body {
+    width: auto;
+    max-height: min(70dvh, calc(100dvh - 90px));
+  }
+  .gs .gsf-table {
+    table-layout: auto;
+  }
+  .gs .gsf-table :is(th, td):first-child {
+    width: auto;
+  }
+  [data-master-filters] [data-master-form] button {
+    width: 100%;
+  }
 }
 
 /* Admissions: a compact desktop ledger that becomes an actual information card on phones.
    Keep the single semantic table (and one set of dialogs) rather than cloning rows for mobile. */
-.admissions-workspace { min-width:0; }
-.admissions-workspace > .admin-heading { align-items:center; gap:16px; margin:0 0 14px; }
-.admissions-workspace > .admin-heading h1 { margin:0 0 4px; font-size:clamp(1.4rem,2.3vw,1.9rem); }
-.admissions-workspace > .admin-heading p { max-width:62ch; line-height:1.55; }
-.admissions-export { flex:0 1 280px; text-align:end; }
-.admissions-export > a { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; border-color:#cbd5e8; border-radius:10px; }
-.admissions-export p { margin:5px 0 0!important; font-size:.78rem!important; line-height:1.4; }
-.admissions-filters { display:grid; grid-template-columns:minmax(180px,2fr) minmax(150px,1fr) auto auto; align-items:end; gap:12px; margin:0 0 18px; padding:16px 18px; border:1px solid #dce4f1; border-radius:14px; background:#fff; }
-.admissions-filters label,.admissions-filters label:first-of-type { display:grid; min-width:0; gap:6px; font-size:.82rem; flex:none; }
-.admissions-filters :is(.admin-input,.admin-select) { width:100%; min-height:44px; border-color:#cdd8e9; font-size:.93rem; }
-.admissions-filters > :is(button,a) { display:inline-flex; justify-content:center; align-items:center; min-height:44px; border-radius:9px; white-space:nowrap; }
-.admissions-panel { overflow:hidden; border:1px solid #dce4f1; border-radius:16px; box-shadow:0 8px 24px #1523480a; }
-.admissions-panel > .admin-panel-head { padding:17px 20px; border-bottom:1px solid #e7ecf4; background:#fff; }
-.admissions-panel > .admin-panel-head h2 { margin:0; font-size:1.07rem; color:#202c4b; }
-.admissions-panel > .admin-panel-head .admin-help { padding:5px 10px; border-radius:100px; background:#eef2fb; color:#344a7b; font-size:.8rem; white-space:nowrap; }
-.admissions-table { min-width:790px; table-layout:fixed; }
-.admissions-table th { color:#52617a; background:#f7f9fd; font-size:.78rem; border-bottom:1px solid #e7ecf4; }
-.admissions-table :is(th,td) { padding:13px 14px; }
-.admissions-table th:nth-child(1) { width:19%; }
-.admissions-table th:nth-child(2) { width:22%; }
-.admissions-table th:nth-child(3) { width:14%; }
-.admissions-table th:nth-child(4) { width:12%; }
-.admissions-table th:nth-child(5) { width:15%; }
-.admissions-table th:nth-child(6) { width:18%; }
-.admissions-table tbody tr:hover { background:#f9fbff; }
-.admissions-table tbody td { color:#2e3c56; line-height:1.45; overflow-wrap:anywhere; }
-.admissions-person-content,.admissions-guardian > div { display:grid; justify-items:start; gap:5px; min-width:0; }
-.admissions-person-content > strong,.admissions-guardian strong { color:#1e2b4e; font-weight:750; }
-.admissions-person-content .overview-reference { max-width:100%; }
-.admissions-guardian a { display:inline-flex; min-height:28px; align-items:center; text-decoration:none; overflow-wrap:anywhere; }
-.admissions-action-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
-.admissions-action-buttons > :is(button,.dr-trigger) { min-height:40px; display:inline-flex; justify-content:center; align-items:center; border-radius:9px; }
-.admissions-mobile-label { display:none; }
-.admissions-panel .admin-pagination { border-top:1px solid #e7ecf4; font-size:.84rem; }
-@media (max-width:900px) and (min-width:761px) {
-  .admissions-filters { grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; }
-  .admissions-filters > a { grid-column:3; }
+.admissions-workspace {
+  min-width: 0;
 }
-@media (max-width:760px) {
-  .admissions-workspace .sec-tabs { margin-bottom:18px; }
-  .admissions-workspace .sec-tabs-track { scroll-snap-type:x proximity; padding-bottom:2px; }
-  .admissions-workspace .sec-tab { scroll-snap-align:start; }
-  .admissions-workspace > .admin-heading { align-items:flex-start; flex-direction:column; gap:12px; }
-  .admissions-workspace > .admin-heading h1 { font-size:1.55rem; line-height:1.25; }
-  .admissions-export { width:100%; flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; text-align:start; }
-  .admissions-export > a { min-height:44px; padding-inline:14px; }
-  .admissions-export p { flex:1 1 160px; }
-  .admissions-filters { grid-template-columns:minmax(0,1fr) auto; padding:14px; gap:12px; }
-  .admissions-filters label:first-of-type { grid-column:1/-1; }
-  .admissions-filters > a { grid-column:1/-1; }
-  .admissions-filters > button { min-width:100px; }
-  .admissions-panel > .admin-panel-head { padding:15px 16px; }
-  .admissions-table-wrap { overflow:visible; }
-  .admissions-table { min-width:0; table-layout:auto; }
-  .admissions-table tbody { gap:12px; padding:12px; }
-  .admissions-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%); grid-template-areas:"person status" "guardian guardian" "class date" "actions actions"; align-items:start; column-gap:8px; row-gap:0; margin:0; padding:0; border:1px solid #dce4f0; border-radius:13px; background:#fff; overflow:hidden; box-shadow:0 3px 12px #17264a09; }
-  .admissions-table tbody td { display:block; min-width:0; border:0!important; text-align:start; padding:0; font-size:.9rem; }
+.admissions-workspace > .admin-heading {
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+.admissions-workspace > .admin-heading h1 {
+  margin: 0 0 4px;
+  font-size: clamp(1.4rem, 2.3vw, 1.9rem);
+}
+.admissions-workspace > .admin-heading p {
+  max-width: 62ch;
+  line-height: 1.55;
+}
+.admissions-export {
+  flex: 0 1 280px;
+  text-align: end;
+}
+.admissions-export > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  border-color: #cbd5e8;
+  border-radius: 10px;
+}
+.admissions-export p {
+  margin: 5px 0 0 !important;
+  font-size: 0.78rem !important;
+  line-height: 1.4;
+}
+.admissions-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(150px, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border: 1px solid #dce4f1;
+  border-radius: 14px;
+  background: #fff;
+}
+.admissions-filters label,
+.admissions-filters label:first-of-type {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 0.82rem;
+  flex: none;
+}
+.admissions-filters :is(.admin-input, .admin-select) {
+  width: 100%;
+  min-height: 44px;
+  border-color: #cdd8e9;
+  font-size: 0.93rem;
+}
+.admissions-filters > :is(button, a) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.admissions-panel {
+  overflow: hidden;
+  border: 1px solid #dce4f1;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #1523480a;
+}
+.admissions-panel > .admin-panel-head {
+  padding: 17px 20px;
+  border-bottom: 1px solid #e7ecf4;
+  background: #fff;
+}
+.admissions-panel > .admin-panel-head h2 {
+  margin: 0;
+  font-size: 1.07rem;
+  color: #202c4b;
+}
+.admissions-panel > .admin-panel-head .admin-help {
+  padding: 5px 10px;
+  border-radius: 100px;
+  background: #eef2fb;
+  color: #344a7b;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.admissions-table {
+  min-width: 790px;
+  table-layout: fixed;
+}
+.admissions-table th {
+  color: #52617a;
+  background: #f7f9fd;
+  font-size: 0.78rem;
+  border-bottom: 1px solid #e7ecf4;
+}
+.admissions-table :is(th, td) {
+  padding: 13px 14px;
+}
+.admissions-table th:nth-child(1) {
+  width: 19%;
+}
+.admissions-table th:nth-child(2) {
+  width: 22%;
+}
+.admissions-table th:nth-child(3) {
+  width: 14%;
+}
+.admissions-table th:nth-child(4) {
+  width: 12%;
+}
+.admissions-table th:nth-child(5) {
+  width: 15%;
+}
+.admissions-table th:nth-child(6) {
+  width: 18%;
+}
+.admissions-table tbody tr:hover {
+  background: #f9fbff;
+}
+.admissions-table tbody td {
+  color: #2e3c56;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.admissions-person-content,
+.admissions-guardian > div {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+.admissions-person-content > strong,
+.admissions-guardian strong {
+  color: #1e2b4e;
+  font-weight: 750;
+}
+.admissions-person-content .overview-reference {
+  max-width: 100%;
+}
+.admissions-guardian a {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.admissions-action-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.admissions-action-buttons > :is(button, .dr-trigger) {
+  min-height: 40px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 9px;
+}
+.admissions-mobile-label {
+  display: none;
+}
+.admissions-panel .admin-pagination {
+  border-top: 1px solid #e7ecf4;
+  font-size: 0.84rem;
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .admissions-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  }
+  .admissions-filters > a {
+    grid-column: 3;
+  }
+}
+@media (max-width: 760px) {
+  .admissions-workspace .sec-tabs {
+    margin-bottom: 18px;
+  }
+  .admissions-workspace .sec-tabs-track {
+    scroll-snap-type: x proximity;
+    padding-bottom: 2px;
+  }
+  .admissions-workspace .sec-tab {
+    scroll-snap-align: start;
+  }
+  .admissions-workspace > .admin-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admissions-workspace > .admin-heading h1 {
+    font-size: 1.55rem;
+    line-height: 1.25;
+  }
+  .admissions-export {
+    width: 100%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    text-align: start;
+  }
+  .admissions-export > a {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+  .admissions-export p {
+    flex: 1 1 160px;
+  }
+  .admissions-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .admissions-filters label:first-of-type {
+    grid-column: 1/-1;
+  }
+  .admissions-filters > a {
+    grid-column: 1/-1;
+  }
+  .admissions-filters > button {
+    min-width: 100px;
+  }
+  .admissions-panel > .admin-panel-head {
+    padding: 15px 16px;
+  }
+  .admissions-table-wrap {
+    overflow: visible;
+  }
+  .admissions-table {
+    min-width: 0;
+    table-layout: auto;
+  }
+  .admissions-table tbody {
+    gap: 12px;
+    padding: 12px;
+  }
+  .admissions-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    grid-template-areas: "person status" "guardian guardian" "class date" "actions actions";
+    align-items: start;
+    gap: 0 8px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #dce4f0;
+    border-radius: 13px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 3px 12px #17264a09;
+  }
+  .admissions-table tbody td {
+    display: block;
+    min-width: 0;
+    border: 0 !important;
+    text-align: start;
+    padding: 0;
+    font-size: 0.9rem;
+  }
   /* The shared admin-table phone rule otherwise hides columns four and five entirely and
      right-justifies the last cell. This list deliberately keeps status and date. */
-  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-status,
-  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-actions { display:block; }
-  .admissions-panel .admin-table.admissions-table:not(.list-table) tbody td.admissions-date { display:grid; }
-  .admissions-table tbody td::before { display:none; }
-  .admissions-table tbody .admissions-person { grid-area:person; padding:12px 0 4px 15px; }
-  .admissions-table tbody .admissions-status { grid-area:status; justify-self:end; padding:12px 15px 0 0; }
-  .admissions-table tbody .admissions-guardian { grid-area:guardian; padding:4px 15px 9px; }
-  .admissions-table tbody .admissions-guardian > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; }
-  .admissions-table tbody .admissions-guardian .admissions-mobile-label { grid-column:1/-1; }
-  .admissions-table tbody .admissions-guardian a { justify-self:end; min-height:44px; }
-  .admissions-table tbody .admissions-class { grid-area:class; }
-  .admissions-table tbody .admissions-date { grid-area:date; }
-  .admissions-table tbody :is(.admissions-class,.admissions-date) { display:grid; align-content:start; gap:3px; padding:9px 15px; border-top:1px solid #edf0f6!important; background:#fafbfe; }
-  .admissions-table tbody .admissions-date { text-align:end; }
-  .admissions-table tbody .admissions-actions { grid-area:actions; padding:9px 15px; border-top:1px solid #edf0f6!important; }
-  .admissions-action-buttons { display:flex; justify-content:flex-start; gap:8px; }
-  .admissions-action-buttons > :is(button,.dr-trigger) { min-height:44px; padding-inline:15px; }
-  .admissions-person-content { gap:3px; }
-  .admissions-person-content > strong { font-size:1.04rem; line-height:1.35; }
-  .admissions-person-content .overview-reference { font-size:.85rem; }
-  .admissions-mobile-label { display:block; font-size:.74rem; color:#61718d; font-weight:650; }
-  .admissions-panel .admin-pagination { padding:14px 16px; }
+  .admissions-panel
+    .admin-table.admissions-table:not(.list-table)
+    tbody
+    td.admissions-status,
+  .admissions-panel
+    .admin-table.admissions-table:not(.list-table)
+    tbody
+    td.admissions-actions {
+    display: block;
+  }
+  .admissions-panel
+    .admin-table.admissions-table:not(.list-table)
+    tbody
+    td.admissions-date {
+    display: grid;
+  }
+  .admissions-table tbody td::before {
+    display: none;
+  }
+  .admissions-table tbody .admissions-person {
+    grid-area: person;
+    padding: 12px 0 4px 15px;
+  }
+  .admissions-table tbody .admissions-status {
+    grid-area: status;
+    justify-self: end;
+    padding: 12px 15px 0 0;
+  }
+  .admissions-table tbody .admissions-guardian {
+    grid-area: guardian;
+    padding: 4px 15px 9px;
+  }
+  .admissions-table tbody .admissions-guardian > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+  }
+  .admissions-table tbody .admissions-guardian .admissions-mobile-label {
+    grid-column: 1/-1;
+  }
+  .admissions-table tbody .admissions-guardian a {
+    justify-self: end;
+    min-height: 44px;
+  }
+  .admissions-table tbody .admissions-class {
+    grid-area: class;
+  }
+  .admissions-table tbody .admissions-date {
+    grid-area: date;
+    text-align: end;
+  }
+  .admissions-table tbody :is(.admissions-class, .admissions-date) {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    padding: 9px 15px;
+    border-top: 1px solid #edf0f6 !important;
+    background: #fafbfe;
+  }
+  .admissions-table tbody .admissions-actions {
+    grid-area: actions;
+    padding: 9px 15px;
+    border-top: 1px solid #edf0f6 !important;
+  }
+  .admissions-action-buttons {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .admissions-action-buttons > :is(button, .dr-trigger) {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+  .admissions-person-content {
+    gap: 3px;
+  }
+  .admissions-person-content > strong {
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .admissions-person-content .overview-reference {
+    font-size: 0.85rem;
+  }
+  .admissions-mobile-label {
+    display: block;
+    font-size: 0.74rem;
+    color: #61718d;
+    font-weight: 650;
+  }
+  .admissions-panel .admin-pagination {
+    padding: 14px 16px;
+  }
 }
-@media (max-width:390px) {
-  .admissions-table tbody :is(.admissions-class,.admissions-date) { padding-inline:12px; }
-  .admissions-table tbody .admissions-person { padding-left:12px; }
-  .admissions-table tbody .admissions-status { padding-right:12px; }
-  .admissions-table tbody .admissions-guardian,.admissions-table tbody .admissions-actions { padding-inline:12px; }
+@media (max-width: 390px) {
+  .admissions-table tbody :is(.admissions-class, .admissions-date) {
+    padding-inline: 12px;
+  }
+  .admissions-table tbody .admissions-person {
+    padding-left: 12px;
+  }
+  .admissions-table tbody .admissions-status {
+    padding-right: 12px;
+  }
+  .admissions-table tbody .admissions-guardian,
+  .admissions-table tbody .admissions-actions {
+    padding-inline: 12px;
+  }
 }
 
 /* Student row actions: name the trigger and keep rare, consequential forms tucked away.
    This is only the student menu; visitor status menus keep their shared popover contract. */
-@media(min-width:761px) {
-  .student-table .list-act { width:150px; text-align:end; }
-  .student-table .list-act .pop { vertical-align:middle; }
+@media (min-width: 761px) {
+  .student-table .list-act {
+    width: 150px;
+    text-align: end;
+  }
+  .student-table .list-act .pop {
+    vertical-align: middle;
+  }
 }
-.student-table .pop-more > .pop-anchor { display:inline-flex; align-items:center; justify-content:center; width:44px; min-width:44px; height:44px; padding:0; color:#273d78; border-radius:10px; }
-.student-table .pop-more > .pop-anchor[aria-expanded="true"] { border-color:#879bd1; color:#263e8d; box-shadow:0 0 0 2px #dfe7fa; }
-.student-table .pop-more > .pop-body { width:min(344px,calc(100vw - 20px)); max-width:calc(100vw - 20px); padding:0; border-color:#ccd7e9; border-radius:14px; background:#fff; box-shadow:0 20px 50px #172b5030,0 3px 10px #172b5014; }
-.student-table .pop-more .pop-menu { gap:0; }
-.student-menu-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; justify-content:space-between; min-width:0; padding:14px 16px 12px; border-bottom:1px solid #e5eaf3; background:#f6f8fe; border-radius:14px 14px 0 0; }
-.student-menu-head > div { display:grid; gap:2px; min-width:0; }
-.student-menu-head span { color:#596b88; font-size:.75rem; font-weight:700; }
-.student-menu-head strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1d2d52; font-size:.94rem; }
-.student-table .pop-more .pop-menu .student-menu-close { flex:none; justify-content:center; width:36px; min-height:36px; padding:0; border:1px solid #dce4f1; border-radius:9px; color:#4a5974; background:#fff; }
-.student-menu-group { padding:10px 12px; }
-.student-menu-group + .student-menu-group { border-top:1px solid #edf0f5; }
-.student-menu-heading { margin:0 0 5px; padding:0 9px; color:#64738b; font-size:.73rem; font-weight:800; line-height:1.5; }
-.student-table .pop-more .student-menu-group .pop-item { padding:0; }
-.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]) { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:8px 10px; border:0; border-radius:9px; background:transparent; color:#293952; font-size:.86rem; font-weight:650; line-height:1.35; white-space:normal; text-decoration:none; text-align:start; }
-.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]):hover,
-.student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]):focus-visible { background:#edf2ff; color:#253e8e; }
-.student-menu-icon { display:inline-flex; align-items:center; justify-content:center; width:29px; height:29px; flex:none; border-radius:8px; background:#edf2fb; color:#405b9d; }
-.student-menu-disclosure { border-top:1px solid #e5eaf3; padding:9px 12px 11px; }
-.student-menu-disclosure summary { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border-radius:9px; cursor:pointer; list-style:none; font-size:.86rem; font-weight:750; color:#a03a46; }
-.student-menu-disclosure summary::-webkit-details-marker { display:none; }
-.student-menu-disclosure summary:hover,.student-menu-disclosure[open] summary { background:#fff1f2; }
-.student-menu-disclosure summary:focus-visible { outline:2px solid #a53e4a; outline-offset:2px; }
-.student-menu-disclosure summary svg:first-child { flex:none; }
-.student-menu-disclosure summary span { flex:1; }
-.student-menu-disclosure summary svg:last-child { flex:none; transition:transform .18s ease; }
-.student-menu-disclosure[open] summary svg:last-child { transform:rotate(180deg); }
-.student-menu-restore summary { color:#176b50; }
-.student-menu-restore summary:hover,.student-menu-restore[open] summary { background:#e9f8f1; }
-.student-menu-restore summary:focus-visible { outline-color:#176b50; }
-.student-table .pop-more .student-menu-disclosure .pop-inline { display:grid; gap:11px; margin:8px 0 0; padding:13px; border:1px solid #f0d9dd; border-radius:10px; background:#fffafa; }
-.student-table .pop-more .student-menu-restore .pop-inline { border-color:#cce9da; background:#f7fcf9; }
-.student-table .pop-more .student-menu-disclosure .pop-inline > label { color:#33445e; font-size:.81rem; font-weight:700; }
-.student-table .pop-more .student-menu-disclosure .pop-inline :is(.admin-input,.admin-select) { min-height:44px; border-color:#cad6e7; border-radius:9px; background:#fff; font-size:.86rem; }
-.student-table .pop-more .student-menu-disclosure .pop-inline textarea { min-height:74px; resize:vertical; }
-.student-table .pop-more .student-menu-disclosure .pop-inline > button[type="submit"] { justify-content:center; width:100%; min-height:44px; padding:10px 14px; color:#fff; border:0; border-radius:9px; background:#a23f4c; font-weight:800; }
-.student-table .pop-more .student-menu-disclosure .pop-inline > button[type="submit"]:disabled { opacity:.55; cursor:not-allowed; }
-.student-table .pop-more .student-menu-restore .pop-inline > button[type="submit"] { background:#196b50; }
-.student-menu-permission { padding:12px 14px; border-top:1px solid #e5eaf3; background:#f9fafc; }
-.student-menu-permission .pop-hint { padding:0; line-height:1.5; white-space:normal; }
-.student-table .pop-more .pop-menu > .pop-hint { margin:0; padding:9px 16px; border-top:1px solid #e5eaf3; font-size:.78rem; line-height:1.5; white-space:normal; }
-@media(max-width:760px) {
-  .student-table .pop-more > .pop-body { width:auto; max-width:none; padding:0; border-radius:16px; }
-  .student-menu-head { padding-top:16px; }
-  .student-table .pop-more .student-menu-group :is(.pop-item > a,button[role="menuitem"]),
-  .student-menu-disclosure summary { min-height:46px; }
-  .student-table tbody td.student-act { justify-content:flex-end; gap:6px; }
-  .student-table tbody td.student-act::before { margin-right:auto; }
+.student-table .pop-more > .pop-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #273d78;
+  border-radius: 10px;
+}
+.student-table .pop-more > .pop-anchor[aria-expanded="true"] {
+  border-color: #879bd1;
+  color: #263e8d;
+  box-shadow: 0 0 0 2px #dfe7fa;
+}
+.student-table .pop-more > .pop-body {
+  width: min(344px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  padding: 0;
+  border-color: #ccd7e9;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 20px 50px #172b5030,
+    0 3px 10px #172b5014;
+}
+.student-table .pop-more .pop-menu {
+  gap: 0;
+}
+.student-menu-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid #e5eaf3;
+  background: #f6f8fe;
+  border-radius: 14px 14px 0 0;
+}
+.student-menu-head > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.student-menu-head span {
+  color: #596b88;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.student-menu-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1d2d52;
+  font-size: 0.94rem;
+}
+.student-table .pop-more .pop-menu .student-menu-close {
+  flex: none;
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid #dce4f1;
+  border-radius: 9px;
+  color: #4a5974;
+  background: #fff;
+}
+.student-menu-group {
+  padding: 10px 12px;
+}
+.student-menu-group + .student-menu-group {
+  border-top: 1px solid #edf0f5;
+}
+.student-menu-heading {
+  margin: 0 0 5px;
+  padding: 0 9px;
+  color: #64738b;
+  font-size: 0.73rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.student-table .pop-more .student-menu-group .pop-item {
+  padding: 0;
+}
+.student-table
+  .pop-more
+  .student-menu-group
+  :is(.pop-item > a, button[role="menuitem"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #293952;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: normal;
+  text-decoration: none;
+  text-align: start;
+}
+.student-table
+  .pop-more
+  .student-menu-group
+  :is(.pop-item > a, button[role="menuitem"]):hover,
+.student-table
+  .pop-more
+  .student-menu-group
+  :is(.pop-item > a, button[role="menuitem"]):focus-visible {
+  background: #edf2ff;
+  color: #253e8e;
+}
+.student-menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: 8px;
+  background: #edf2fb;
+  color: #405b9d;
+}
+.student-menu-disclosure {
+  border-top: 1px solid #e5eaf3;
+  padding: 9px 12px 11px;
+}
+.student-menu-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.86rem;
+  font-weight: 750;
+  color: #a03a46;
+}
+.student-menu-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.student-menu-disclosure summary:hover,
+.student-menu-disclosure[open] summary {
+  background: #fff1f2;
+}
+.student-menu-disclosure summary:focus-visible {
+  outline: 2px solid #a53e4a;
+  outline-offset: 2px;
+}
+.student-menu-disclosure summary svg:first-child {
+  flex: none;
+}
+.student-menu-disclosure summary span {
+  flex: 1;
+}
+.student-menu-disclosure summary svg:last-child {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+.student-menu-disclosure[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.student-menu-restore summary {
+  color: #176b50;
+}
+.student-menu-restore summary:hover,
+.student-menu-restore[open] summary {
+  background: #e9f8f1;
+}
+.student-menu-restore summary:focus-visible {
+  outline-color: #176b50;
+}
+.student-table .pop-more .student-menu-disclosure .pop-inline {
+  display: grid;
+  gap: 11px;
+  margin: 8px 0 0;
+  padding: 13px;
+  border: 1px solid #f0d9dd;
+  border-radius: 10px;
+  background: #fffafa;
+}
+.student-table .pop-more .student-menu-restore .pop-inline {
+  border-color: #cce9da;
+  background: #f7fcf9;
+}
+.student-table .pop-more .student-menu-disclosure .pop-inline > label {
+  color: #33445e;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+.student-table
+  .pop-more
+  .student-menu-disclosure
+  .pop-inline
+  :is(.admin-input, .admin-select) {
+  min-height: 44px;
+  border-color: #cad6e7;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 0.86rem;
+}
+.student-table .pop-more .student-menu-disclosure .pop-inline textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+.student-table
+  .pop-more
+  .student-menu-disclosure
+  .pop-inline
+  > button[type="submit"] {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: #fff;
+  border: 0;
+  border-radius: 9px;
+  background: #a23f4c;
+  font-weight: 800;
+}
+.student-table
+  .pop-more
+  .student-menu-disclosure
+  .pop-inline
+  > button[type="submit"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.student-table
+  .pop-more
+  .student-menu-restore
+  .pop-inline
+  > button[type="submit"] {
+  background: #196b50;
+}
+.student-menu-permission {
+  padding: 12px 14px;
+  border-top: 1px solid #e5eaf3;
+  background: #f9fafc;
+}
+.student-menu-permission .pop-hint {
+  padding: 0;
+  line-height: 1.5;
+  white-space: normal;
+}
+.student-table .pop-more .pop-menu > .pop-hint {
+  margin: 0;
+  padding: 9px 16px;
+  border-top: 1px solid #e5eaf3;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .student-table .pop-more > .pop-body {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border-radius: 16px;
+  }
+  .student-menu-head {
+    padding-top: 16px;
+  }
+  .student-table
+    .pop-more
+    .student-menu-group
+    :is(.pop-item > a, button[role="menuitem"]),
+  .student-menu-disclosure summary {
+    min-height: 46px;
+  }
+  .student-table tbody td.student-act {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .student-table tbody td.student-act::before {
+    margin-right: auto;
+  }
 }
 
 /* Visitor profile — the page is a record and a small work rail, not two equal-height boxes.

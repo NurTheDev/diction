@@ -3,9 +3,14 @@
   grid-column: 1 / -1;
   margin-top: 16px;
   padding: 18px 20px;
-  border: 1.5px solid color-mix(in srgb, var(--primary, #2e3192) 28%, #e2e8f0);
+  border: 1.5px solid
+    color-mix(in srgb, var(--primary, var(--palette-indigo)) 28%, var(--border));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--primary, #2e3192) 4%, #ffffff);
+  background: color-mix(
+    in srgb,
+    var(--primary, var(--palette-indigo)) 4%,
+    #fff
+  );
 }
 .cred-head {
   display: flex;
@@ -19,18 +24,18 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: var(--primary, #2e3192);
+  background: var(--primary, var(--palette-indigo));
   color: #fff;
 }
 .cred-head h3 {
   margin: 0;
-  color: var(--ink, #1a1d3a);
+  color: var(--ink, var(--palette-ink-navy));
   font-size: 1rem;
   font-weight: 700;
 }
 .cred-head p {
   margin: 4px 0 0;
-  color: var(--muted, #4a5072);
+  color: var(--muted, var(--palette-slate-700));
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -46,12 +51,12 @@
   justify-content: space-between;
   gap: 8px 14px;
   padding: 10px 12px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--border, var(--border));
   border-radius: 10px;
   background: #fff;
 }
 .cred-row dt {
-  color: var(--muted, #4a5072);
+  color: var(--muted, var(--palette-slate-700));
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -66,8 +71,13 @@
   padding: 4px 10px;
   border-radius: 7px;
   background: #f1f5f9;
-  color: var(--ink, #0f172a);
-  font: 700 0.98rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink, var(--ink));
+  font:
+    700 0.98rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   overflow-wrap: anywhere;
 }
 .cred-copy {
@@ -90,7 +100,7 @@
   color: #865000;
 }
 .cred-rule {
-  color: var(--primary, #2e3192);
+  color: var(--primary, var(--palette-indigo));
   font-weight: 600;
 }
 .cred-rule svg {

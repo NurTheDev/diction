@@ -18,7 +18,7 @@
   align-items: start;
 }
 .routine-day {
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 10px;
   background: #fff;
   min-width: 0;
@@ -36,7 +36,7 @@
 .routine-day-title {
   margin: 0;
   font-size: 18px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .routine-day-actions {
   display: flex;
@@ -46,7 +46,7 @@
 }
 .routine-day-off {
   background: #f1f3fb;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-periods {
   list-style: none;
@@ -61,14 +61,14 @@
   gap: 4px 10px;
   padding: 10px 12px;
   border: 1px solid #e6e9f4;
-  border-left: 4px solid #2e3192;
+  border-left: 4px solid var(--palette-indigo);
   border-radius: 9px;
   background: #fafbfe;
   min-width: 0;
 }
 .routine-period-when {
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   white-space: nowrap;
   font-size: 15px;
 }
@@ -78,13 +78,13 @@
   min-width: 0;
 }
 .routine-period-what strong {
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   font-size: 16px;
   overflow-wrap: anywhere;
 }
 .routine-period-what span {
   font-size: 14px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
   overflow-wrap: anywhere;
 }
 .routine-period-actions {
@@ -107,7 +107,7 @@
 }
 .routine-badge-past {
   background: #eef0f9;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-badge-sent {
   background: #fff3dd;
@@ -115,7 +115,7 @@
 }
 .routine-badge-holiday {
   background: #e5f6eb;
-  color: #006b34;
+  color: var(--palette-green-deep);
   display: block;
   padding: 10px 14px;
 }
@@ -133,14 +133,14 @@
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 9px;
   padding: 10px 12px;
 }
 .routine-status legend {
   font-size: 15px;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   padding: 0 6px;
 }
 .routine-status .admin-check {
@@ -148,13 +148,13 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   min-height: 44px;
 }
 .routine-status input {
   width: 22px;
   height: 22px;
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
 }
 .routine-sheet-periods {
   border-top: 1px solid #eef0f7;
@@ -192,7 +192,7 @@
 }
 .routine-save-anyway {
   background: #dfa100;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   border: 2px solid #b57e00;
   min-height: 44px;
 }
@@ -221,7 +221,7 @@
 }
 .routine-time-parts span {
   font-size: 14px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-warn {
   border: 1px solid #f0d488;
@@ -267,10 +267,10 @@
   height: 100dvh;
   max-height: none;
   border: 0;
-  border-left: 1px solid #d9deee;
+  border-left: 1px solid var(--palette-line);
   padding: 0;
   background: #fff;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   overflow: auto;
 }
 .routine-drawer::backdrop {
@@ -291,7 +291,7 @@
 .routine-drawer-head h2 {
   margin: 0;
   font-size: 19px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .routine-drawer-body {
   padding: 20px;
@@ -403,8 +403,8 @@
    message blocks are `<pre>` so the text somebody copies is byte-for-byte the text that goes into
    WhatsApp, with the line breaks it was written with. */
 .routine-tools {
-  border: 1px solid #d9deee;
-  border-left: 5px solid #2e3192;
+  border: 1px solid var(--palette-line);
+  border-left: 5px solid var(--palette-indigo);
   border-radius: 10px;
   background: #fbfcff;
   padding: 14px 16px;
@@ -416,7 +416,7 @@
 .routine-tools h2 {
   margin: 0;
   font-size: 18px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .routine-pick {
   display: flex;
@@ -428,7 +428,7 @@
 .routine-pick input {
   width: 22px;
   height: 22px;
-  accent-color: #2e3192;
+  accent-color: var(--palette-indigo);
 }
 /* The tick's own word is for a screen reader: on the card there is room for the box and nothing else. */
 .routine-pick-word {
@@ -456,7 +456,7 @@
 .routine-fold summary {
   cursor: pointer;
   font-weight: 700;
-  color: #2e3192;
+  color: var(--palette-indigo);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -489,7 +489,7 @@
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 4px 10px;
   font-size: 14px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
   border-bottom: 1px dashed #eef0f7;
   padding-bottom: 6px;
   min-width: 0;
@@ -508,7 +508,7 @@
 .routine-dayops h3 {
   margin: 0;
   font-size: 16px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .routine-history {
   list-style: none;
@@ -519,7 +519,7 @@
 }
 .routine-history-entry {
   border: 1px solid #e6e9f4;
-  border-left: 4px solid #2e3192;
+  border-left: 4px solid var(--palette-indigo);
   border-radius: 9px;
   background: #fafbfe;
   padding: 10px 12px;
@@ -529,11 +529,11 @@
 }
 .routine-history-when {
   font-size: 13px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-history-line {
   font-size: 15px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   overflow-wrap: anywhere;
 }
 .routine-history-restore {
@@ -548,7 +548,7 @@
   flex-wrap: wrap;
 }
 .dispatch-message {
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 10px;
   background: #fff;
   padding: 12px 14px;
@@ -559,7 +559,7 @@
 .dispatch-message h3 {
   margin: 0;
   font-size: 16px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   overflow-wrap: anywhere;
 }
 .dispatch-text {
@@ -569,9 +569,9 @@
   font-family: inherit;
   font-size: 15px;
   line-height: 1.6;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   background: #fbfcff;
-  border: 1px dashed #d9deee;
+  border: 1px dashed var(--palette-line);
   border-radius: 8px;
   padding: 10px 12px;
 }
@@ -680,7 +680,7 @@
 .teacher-day h3 {
   margin: 0;
   font-size: 16px;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .teacher-rows {
   list-style: none;
@@ -694,8 +694,8 @@
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 4px 10px;
   font-size: 14px;
-  color: #4a5072;
-  border-left: 3px solid #2e3192;
+  color: var(--palette-slate-700);
+  border-left: 3px solid var(--palette-indigo);
   padding-left: 8px;
   min-width: 0;
 }
@@ -704,7 +704,7 @@
 }
 .teacher-rows li span:first-child {
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   white-space: nowrap;
 }
 @media (max-width: 760px) {
@@ -737,7 +737,7 @@
 }
 .routine-duration-word {
   font-size: 13px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-duration-chips {
   display: flex;
@@ -755,12 +755,12 @@
   cursor: pointer;
 }
 .routine-chip:hover {
-  border-color: #2e3192;
+  border-color: var(--palette-indigo);
 }
 .routine-chip-on {
-  border-color: #2e3192;
+  border-color: var(--palette-indigo);
   background: #e9ecff;
-  color: #2e3192;
+  color: var(--palette-indigo);
   font-weight: 600;
 }
 .routine-time-typed input {
@@ -772,7 +772,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 13px;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .routine-day-add {
   display: grid;
@@ -820,7 +820,7 @@
   height: 34px;
   width: min(360px, 70%);
   border-radius: 8px;
-  background: #d9deee;
+  background: var(--palette-line);
 }
 .admin-skeleton-kpis {
   display: grid;
@@ -865,7 +865,7 @@
   display: grid;
   gap: 8px;
   padding: 16px;
-  border: 1px solid #d9deee;
+  border: 1px solid var(--palette-line);
   border-radius: 12px;
   background: #fff;
 }
@@ -881,7 +881,7 @@
 }
 .class-card-head small {
   display: block;
-  color: #4a5072;
+  color: var(--palette-slate-700);
   font-size: 13px;
 }
 .class-card-facts {
@@ -891,7 +891,7 @@
   color: #232a52;
 }
 .class-card-facts b {
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .class-card-actions {
   display: flex;
@@ -986,7 +986,7 @@
   line-height: 1.6;
 }
 .admin-shell :is(a, button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid #0090c8;
+  outline: 3px solid var(--palette-sky);
   outline-offset: 2px;
 }
 .admin-mini-button {
@@ -1014,7 +1014,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  border-bottom: 1px solid #e3e6f2;
+  border-bottom: 1px solid var(--palette-line-soft);
   margin: 18px 0 6px;
 }
 .admin-tabs a {
@@ -1022,14 +1022,14 @@
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
   font-weight: 600;
-  color: #5b6180;
+  color: var(--palette-slate-600);
 }
 .admin-tabs a:hover {
-  color: #2e3192;
+  color: var(--palette-indigo);
 }
 .admin-tabs a[aria-current="page"] {
-  color: #2e3192;
-  border-bottom-color: #2e3192;
+  color: var(--palette-indigo);
+  border-bottom-color: var(--palette-indigo);
 }
 .center-student-actions :is(a, button) {
   display: inline-flex;
@@ -1091,7 +1091,7 @@
   border-radius: 6px;
   font-size: 16px;
   font-weight: 500;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 .admin-exams summary::-webkit-details-marker {
   display: none;
@@ -1143,6 +1143,12 @@
   background-color: #00a651;
 }
 
-
-.notice-linked-exams { font-size: 14px; padding-left: 20px; margin: 4px 0 10px; overflow-wrap: anywhere; }
-.notice-linked-exams li + li { margin-top: 5px; }
+.notice-linked-exams {
+  font-size: 14px;
+  padding-left: 20px;
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+}
+.notice-linked-exams li + li {
+  margin-top: 5px;
+}

@@ -12,7 +12,7 @@
   margin: 0 0 16px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   line-height: 1.3;
 }
 
@@ -32,8 +32,8 @@
 }
 
 .daily-month.chosen {
-  outline: 3px solid #2e3192;
-  background: color-mix(in srgb, #2e3192 12%, #fff) !important;
+  outline: 3px solid var(--palette-indigo);
+  background: color-mix(in srgb, var(--palette-indigo) 12%, #fff) !important;
 }
 
 .daily-month.daily-paid {
@@ -62,7 +62,7 @@
 }
 .daily-month.daily-not_applicable {
   background: #f1f3f9;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .daily-month.daily-upcoming {
   background: #f3f4fb;
@@ -70,8 +70,8 @@
 }
 
 .daily-chips .chip-selected {
-  background: #eef0ff;
-  color: #2e3192;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo);
   border-color: #c9cdf2;
   font-weight: 700;
 }
@@ -85,7 +85,7 @@
   margin: 0 0 12px;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 
 .daily-today-line {
@@ -94,7 +94,7 @@
 
 .daily-results button:hover {
   background: #f4f5fb;
-  border-color: #2e3192;
+  border-color: var(--palette-indigo);
 }
 
 .daily-success {
@@ -105,8 +105,8 @@
   padding: 40px 20px;
   border: 1.5px dashed #d7dbe8;
   border-radius: 12px;
-  background: #f7f8fc;
-  color: #5b6180;
+  background: var(--palette-mist);
+  color: var(--palette-slate-600);
   text-align: center;
 }
 
@@ -131,7 +131,7 @@
   margin: 0 0 16px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   line-height: 1.3;
 }
 
@@ -153,8 +153,8 @@
 }
 
 .daily-month.chosen {
-  outline: 3px solid #2e3192;
-  background: color-mix(in srgb, #2e3192 12%, #fff) !important;
+  outline: 3px solid var(--palette-indigo);
+  background: color-mix(in srgb, var(--palette-indigo) 12%, #fff) !important;
 }
 
 /* Status colors for all month states */
@@ -184,7 +184,7 @@
 }
 .daily-month.daily-not_applicable {
   background: #f1f3f9;
-  color: #4a5072;
+  color: var(--palette-slate-700);
 }
 .daily-month.daily-upcoming {
   background: #f3f4fb;
@@ -204,8 +204,8 @@
 
 /* Selected-month chips */
 .daily-chips .chip-selected {
-  background: #eef0ff;
-  color: #2e3192;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo);
   border-color: #c9cdf2;
   font-weight: 700;
 }
@@ -213,7 +213,7 @@
 /* Search results hover */
 .daily-results button:hover {
   background: #f4f5fb;
-  border-color: #2e3192;
+  border-color: var(--palette-indigo);
 }
 
 /* Today's collection section */
@@ -225,14 +225,14 @@
 .daily-today .admin-panel-head {
   padding: 14px 20px;
   border-bottom: 1px solid #e7eaf2;
-  background: #f7f8fc;
+  background: var(--palette-mist);
 }
 
 .daily-today h2 {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 
 /* Void button — prominent red danger button */
@@ -257,7 +257,7 @@
   padding: 0 16px;
   border-radius: 8px;
   border: none;
-  background: #d91a21;
+  background: var(--palette-red);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -279,7 +279,7 @@
 
 .daily-today-line span {
   font-size: 0.92rem;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
 }
 
 /* Entry total row */
@@ -287,10 +287,10 @@ p[data-daily-total] {
   margin: 14px 0;
   font-size: 0.95rem;
   font-weight: 700;
-  color: #1a1d3a;
+  color: var(--palette-ink-navy);
   padding: 8px 12px;
   border-radius: 8px;
-  background: #f7f8fc;
+  background: var(--palette-mist);
   border: 1px solid #e7eaf2;
 }
 
@@ -298,7 +298,7 @@ p[data-daily-total] {
 p[data-daily-discount] {
   margin: 8px 0;
   font-size: 0.92rem;
-  color: #5b6180;
+  color: var(--palette-slate-600);
 }
 
 /* Success banner */
@@ -314,8 +314,8 @@ p[data-daily-discount] {
   padding: 40px 20px;
   border: 1.5px dashed #d7dbe8;
   border-radius: 12px;
-  background: #f7f8fc;
-  color: #5b6180;
+  background: var(--palette-mist);
+  color: var(--palette-slate-600);
   text-align: center;
 }
 
@@ -324,7 +324,6 @@ p[data-daily-discount] {
     transition: none;
   }
 }
-
 
 /* Cash entry: labels belong above their inputs, with receipt and date side by side
    where there is room. Scoped so the other fee and search forms keep their layouts. */
@@ -351,13 +350,13 @@ p[data-daily-discount] {
 }
 .daily-payment-details {
   display: grid;
-  grid-template-columns: minmax(180px, .8fr) minmax(0, 2fr);
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2fr);
   align-items: start;
   gap: 16px;
   padding: 18px;
   border: 1px solid #e0e8f1;
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--background);
 }
 .daily-payment-form .daily-chips {
   margin: 0;

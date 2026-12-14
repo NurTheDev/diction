@@ -9,14 +9,14 @@
 
 .cm-board,
 .cm-modal {
-  --cm-primary: var(--primary, #2e3192);
-  --cm-action: var(--action, #d91a21);
-  --cm-success: var(--success, #007a3d);
-  --cm-info: var(--info, #0090c8);
-  --cm-ink: var(--ink, #1a1d3a);
-  --cm-muted: var(--muted, #5b6180);
-  --cm-border: var(--border, #e3e6f2);
-  --cm-bg: var(--background, #f7f8fc);
+  --cm-primary: var(--primary, var(--palette-indigo));
+  --cm-action: var(--action, var(--palette-red));
+  --cm-success: var(--success, var(--palette-green));
+  --cm-info: var(--info, var(--palette-sky));
+  --cm-ink: var(--ink, var(--palette-ink-navy));
+  --cm-muted: var(--muted, var(--palette-slate-600));
+  --cm-border: var(--border, var(--palette-line-soft));
+  --cm-bg: var(--background, var(--palette-mist));
   --cm-surface: var(--surface, #fff);
 
   --cm-primary-soft: color-mix(in srgb, var(--cm-primary) 8%, #fff);
@@ -238,7 +238,7 @@
 .cm-card::before {
   content: "";
   position: absolute;
-  inset: -1px -1px auto -1px;
+  inset: -1px -1px auto;
   height: 4px;
   border-radius: var(--cm-radius) var(--cm-radius) 0 0;
   background: linear-gradient(90deg, var(--cm-primary), var(--cm-info));
@@ -769,7 +769,7 @@ body:has(dialog.cm-modal[open]) {
   border-color: color-mix(in srgb, var(--cm-primary) 35%, var(--cm-border));
 }
 .cm-modal .cm-field input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   background: var(--cm-surface);
   border-color: var(--cm-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--cm-primary) 12%, transparent);
@@ -1075,4 +1075,3 @@ body:has(dialog.cm-modal[open]) {
     transition: none !important;
   }
 }
-
