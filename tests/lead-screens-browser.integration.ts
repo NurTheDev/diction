@@ -307,6 +307,7 @@ async function run(){
     await legacyDialog.waitFor({state:'hidden'});
     assert.equal(await legacyDraft.inputValue(),'Legacy Back draft');
     await legacy.evaluate(() => history.back());
+    await legacyDialog.waitFor({state:'visible'});
     await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
     try {
       await legacy.waitForFunction(() => !new URL(location.href).searchParams.has('new'),undefined,{timeout:15000});

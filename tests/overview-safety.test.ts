@@ -60,6 +60,7 @@ async function main() {
   assert.match(guard,/popstate.*legacyPop/,'older browsers must intercept history before the app router');
   assert.match(guard,/admin:form-saved/);
   assert.match(guard,/dialog\.current\?\.showModal\(\)/);
+  assert.match(guard,/onClose=\{\(\) => \{[\s\S]*?if \(dialog\.current\?\.open\) return;/,'a late close event must not clear a newer leave decision');
   assert.match(guard,/if \(!hasChanges\(\)\) return;/);
   assert.doesNotMatch(guard,/admin-unsaved-warning|window\.confirm/,'typing must not display a banner or a browser alert');
   assert.match(guard,/editorial-form\[data-unsaved-dirty/);

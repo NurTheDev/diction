@@ -258,6 +258,10 @@ export function UnsavedFormGuard() {
 
   return <dialog ref={dialog} className="admin-confirm admin-unsaved-dialog" aria-labelledby="admin-unsaved-title" aria-describedby="admin-unsaved-body"
     onClose={() => {
+      // The close event is asynchronous. If another leave attempt already
+      // opened the dialog, this belongs to the *previous* close and must not
+      // clear the new pending destination.
+      if (dialog.current?.open) return;
       if (!leaving.current) {
         if (editedField.current?.isConnected) editedField.current.focus();
         else pending.current?.focus?.focus();
