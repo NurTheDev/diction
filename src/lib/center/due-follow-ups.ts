@@ -5,6 +5,7 @@ import {dhakaDay} from '@/lib/admin/today';
 import {liveClassDues,type DueRow} from './dues-query';
 import {monthKey} from './dues';
 import {dueContactState,validContactInput} from './due-follow-up-rules';
+import {normalizePhone} from './phone';
 
 export type DueFollowUpView={outcome:DueContactOutcome;nextDay:string;at:string;note:string;by:string;state:'new'|'scheduled'|'today'|'overdue'};
 function view(row:DueRow,latest:DueContact|null|undefined,today:string):DueFollowUpView|null{
@@ -44,10 +45,73 @@ export async function saveDueContact(input:{studentId:string;actorId:string;outc
   return 'ok';
 }
 
-export type DueFollowUpBoardRow={id:string;name:string;studentId:string;guardianPhone:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue';contact:DueFollowUpView|null};
+/** One manually recorded conversation can cover explicitly selected students at the
+ * same validated guardian number. Recheck every selection and every live balance in
+ * one transaction; a changed phone or paid student cannot produce a partial log. */
+export async function saveDueFamilyContact(input:{studentIds:string[];actorId:string;outcome:string;nextDay:string;note:string},now=new Date()):Promise<'ok'|'invalid'|'not_due'>{
+  const ids=input.studentIds,note=input.note.trim(),outcome=input.outcome;
+  if(!ids.length||ids.length>25||new Set(ids).size!==ids.length||
+    !ids.every(id=>mongoose.isValidObjectId(id))||!mongoose.isValidObjectId(input.actorId)||
+    !validContactInput(outcome,input.nextDay,note,dhakaDay(now)))return 'invalid';
+  await CenterDueFollowUp.init();
+  const session=await mongoose.startSession();
+  try{
+    return await session.withTransaction(async()=>{
+      type Candidate={_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;guardianPhone:string};
+      const students=await CenterStudent.find({_id:{$in:ids},status:{$in:['active','on_hold']}})
+        .select('classGroup guardianPhone').session(session).lean<Candidate[]>();
+      if(students.length!==ids.length)return 'not_due' as const;
+      const phone=normalizePhone(students[0].guardianPhone||'');
+      if(!phone||students.some(student=>normalizePhone(student.guardianPhone||'')!==phone))return 'invalid' as const;
+      const groups=[...new Set(students.map(student=>String(student.classGroup)))];
+      if(await CenterClassGroup.countDocuments({_id:{$in:groups},active:true}).session(session)!==groups.length)return 'not_due' as const;
+      const byId=new Map<string,DueRow>();
+      for(const group of groups){
+        const dues=await liveClassDues(group,now,session);
+        for(const row of dues.rows)byId.set(String(row.student._id),row);
+      }
+      if(ids.some(id=>!byId.has(id)))return 'not_due' as const;
+      for(const id of ids){
+        const row=byId.get(id)!;
+        const latest:DueContact={at:now,by:new mongoose.Types.ObjectId(input.actorId),outcome,
+          nextDay:input.nextDay,note,months:row.months.map(month=>monthKey(month.year,month.month))};
+        await CenterDueFollowUp.updateOne({student:row.student._id},{
+          $set:{latest,nextDay:input.nextDay},$setOnInsert:{student:row.student._id},
+          $push:{history:{$each:[latest],$slice:-30}},
+        },{upsert:true,runValidators:true,session});
+      }
+      return 'ok' as const;
+    }) as 'ok'|'invalid'|'not_due';
+  }finally{await session.endSession()}
+}
+
+export type DueFollowUpBoardPerson={id:string;name:string;studentId:string;guardianPhone:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue'|'scheduled';contact:DueFollowUpView|null};
+export type DueFollowUpBoardRow=DueFollowUpBoardPerson&{state:'new'|'today'|'overdue'};
+export type DueFollowUpFamily={key:string;guardianPhone:string;members:DueFollowUpBoardPerson[];dueCount:number;total:number};
+const rank={overdue:0,today:1,new:2,scheduled:3};
+/** Share a card only for a valid, identical guardian number. No number or an invalid
+ * number never groups unrelated students; a scheduled sibling is shown for context
+ * only when someone else at that number actually needs a call today. */
+export function groupDueFollowUps(people:readonly DueFollowUpBoardPerson[]):DueFollowUpFamily[]{
+  const byNumber=new Map<string,DueFollowUpFamily>();
+  for(const person of people){
+    const phone=normalizePhone(person.guardianPhone||'');
+    const key=phone?`phone:${phone}`:`student:${person.id}`;
+    let group=byNumber.get(key);
+    if(!group){group={key,guardianPhone:phone||person.guardianPhone,members:[],dueCount:0,total:0};byNumber.set(key,group)}
+    group.members.push(person);
+    group.total+=person.total;
+    if(person.state!=='scheduled')group.dueCount++;
+  }
+  const families=[...byNumber.values()].filter(group=>group.dueCount>0);
+  for(const group of families)group.members.sort((a,b)=>rank[a.state]-rank[b.state]||a.name.localeCompare(b.name));
+  families.sort((a,b)=>rank[a.members[0].state]-rank[b.members[0].state]||
+    a.members[0].nextDay.localeCompare(b.members[0].nextDay)||a.members[0].name.localeCompare(b.members[0].name));
+  return families;
+}
 /** Overview and the dues-list filter show the same live, owed work: never-contacted
  * students and reminders due now. A future contact defers only its own unpaid months. */
-export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;today:number;overdue:number;rows:DueFollowUpBoardRow[]}>{
+export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;today:number;overdue:number;rows:DueFollowUpBoardRow[];families:DueFollowUpFamily[]}>{
   const day=dhakaDay(now);
   const groups=await CenterClassGroup.find({active:true}).select('_id').sort({_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId}[]>();
   if(groups.length>200)throw Error('FOLLOW_UP_GROUP_LIMIT');
@@ -58,19 +122,19 @@ export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;
     if(dueRows.length>5000)throw Error('FOLLOW_UP_LIMIT');
   }
   const contacts=await followUpsForDueRows(dueRows,day);
-  const rows:DueFollowUpBoardRow[]=[];
+  const people:DueFollowUpBoardPerson[]=[],rows:DueFollowUpBoardRow[]=[];
   for(const row of dueRows){
-    const contact=contacts.get(String(row.student._id));
-    if(contact?.state==='scheduled')continue;
-    rows.push({id:String(row.student._id),name:row.student.name.bn,studentId:row.student.studentId,
-      guardianPhone:row.student.guardianPhone||'',total:row.total,
-      nextDay:contact?.state==='today'||contact?.state==='overdue'?contact.nextDay:'',
-      outcome:contact?.state==='today'||contact?.state==='overdue'?contact.outcome:null,
-      state:contact?.state==='today'||contact?.state==='overdue'?contact.state:'new',contact:contact||null});
+    const contact=contacts.get(String(row.student._id))||null;
+    const state=contact?.state||'new';
+    const person:DueFollowUpBoardPerson={id:String(row.student._id),name:row.student.name.bn,
+      studentId:row.student.studentId,guardianPhone:row.student.guardianPhone||'',total:row.total,
+      nextDay:state==='new'?'':contact!.nextDay,outcome:state==='new'?null:contact!.outcome,
+      state,contact};
+    people.push(person);
+    if(state!=='scheduled')rows.push(person as DueFollowUpBoardRow);
   }
-  const rank={overdue:0,today:1,new:2};
   rows.sort((a,b)=>rank[a.state]-rank[b.state]||a.nextDay.localeCompare(b.nextDay)||a.name.localeCompare(b.name));
   return {newCount:rows.filter(row=>row.state==='new').length,
     today:rows.filter(row=>row.state==='today').length,
-    overdue:rows.filter(row=>row.state==='overdue').length,rows};
+    overdue:rows.filter(row=>row.state==='overdue').length,rows,families:groupDueFollowUps(people)};
 }

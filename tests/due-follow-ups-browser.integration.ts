@@ -12,7 +12,7 @@ import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {dhakaDay} from '../src/lib/admin/today';
 import {formatDigits} from '../src/lib/admin/format';
 import {liveClassDues} from '../src/lib/center/dues-query';
-import {dueFollowUpBoard,saveDueContact} from '../src/lib/center/due-follow-ups';
+import {dueFollowUpBoard,saveDueContact,saveDueFamilyContact} from '../src/lib/center/due-follow-ups';
 import {purgeRemovedStudents} from '../src/lib/center/student-purge';
 import bn from '../src/messages/bn.json';
 
@@ -235,6 +235,76 @@ async function run(){
     assert.ok((await noNumberCard.locator('[data-due-followup-phone]').innerText()).includes(bn.dues.list.noPhone));
     assert.equal(await noNumberCard.locator('[data-due-followup-call], [data-due-followup-wa]').count(),0,
       'no missing or unusable number is made into a call or chat link');
+    // Two students sharing a real guardian number must be ONE call card, with separate amounts.
+    const sibling=await make('6','একই নম্বরের শিক্ষার্থী');
+    await CenterStudent.updateOne({_id:sibling._id},{$set:{guardianPhone:held.guardianPhone}});
+    const together=(await dueFollowUpBoard()).families.find(family=>family.members.some(member=>member.id===String(held._id)));
+    assert.equal(together?.members.length,2);
+    assert.equal(together?.dueCount,2);
+    assert.equal(together?.total,together!.members.reduce((sum,member)=>sum+member.total,0));
+    const historyBefore=(await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length;
+    assert.equal(await saveDueFamilyContact({studentIds:[String(held._id),String(noNumber._id)],actorId:String(actor._id),
+      outcome:'later',nextDay:dayAfter,note:'not the same phone'}),'invalid',
+      'an invented cross-family selection cannot be saved');
+    assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,historyBefore,
+      'a failed group write changes no contact history');
+    await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const familyCard=boss.page.locator('.due-followup-family').filter({has:boss.page.locator(`[data-due-followup-person="${held._id}"]`)});
+    await familyCard.waitFor({timeout:90000});
+    await boss.page.setViewportSize({width:360,height:900});
+    const groupedMobile=await boss.page.evaluate(()=>({width:window.innerWidth,scroll:document.documentElement.scrollWidth,
+      card:document.querySelector('.due-followup-family')!.getBoundingClientRect().toJSON()}));
+    assert.ok(groupedMobile.scroll<=groupedMobile.width+1&&groupedMobile.card.right<=groupedMobile.width+1,
+      'a shared-number card fits a 360px Overview');
+    assert.equal(await familyCard.locator('[data-due-followup-person]').count(),2,'one card holds both owed students');
+    assert.equal(await familyCard.locator('[data-due-followup-call]').count(),1,'one manual call link for the shared phone');
+    assert.equal(await familyCard.locator('[data-due-followup-wa]').count(),1,'one manual WhatsApp link with no message sent');
+    assert.equal(await familyCard.locator('[data-due-followup-person] .due-followup-amount').count(),2,
+      'each student keeps a separate balance');
+    await reader.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await reader.page.locator('.due-followup-family [data-due-family-open]').count(),0,
+      'payment-read staff cannot bulk-log a shared call');
+    await familyCard.locator('[data-due-family-open]').click();
+    const familyDialog=boss.page.locator('.due-family-dialog[open]');
+    await familyDialog.waitFor({state:'visible'});
+    const groupedDialog=await familyDialog.evaluate(dialog=>dialog.getBoundingClientRect().toJSON());
+    assert.ok(groupedDialog.left>=0&&groupedDialog.right<=360+1,'shared outcome dialog fits a 360px screen');
+    assert.equal(await familyDialog.locator('input[name="students"]:checked').count(),0,
+      'a shared outcome never silently applies to everyone at this number');
+    await familyDialog.locator('button[type="submit"]').click();
+    await familyDialog.locator('[role="alert"]',{hasText:bn.dues.followUp.familyInvalid}).waitFor({timeout:90000});
+    assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,historyBefore);
+    await familyDialog.locator(`input[value="${held._id}"]`).check();
+    await familyDialog.locator('textarea[name="note"]').fill('only first student discussed');
+    await familyDialog.locator('button[type="submit"]').click();
+    await boss.page.locator('.admin-toast[role="status"]',{hasText:bn.dues.followUp.saved}).waitFor({timeout:90000});
+    await familyCard.locator(`[data-due-followup-person="${sibling._id}"]`).waitFor({timeout:90000});
+    assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,(historyBefore||0)+1);
+    assert.equal(await CenterDueFollowUp.countDocuments({student:sibling._id}),0,
+      'the unselected sibling is not given a contact outcome');
+    assert.equal((await dueFollowUpBoard()).families.find(family=>family.members.some(member=>member.id===String(sibling._id)))?.dueCount,1,
+      'unselected sibling remains in the queue, with the scheduled sibling shown for context');
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    const groupAgain=boss.page.locator('.due-followup-family').filter({has:boss.page.locator(`[data-due-followup-person="${sibling._id}"]`)});
+    await groupAgain.locator('[data-due-family-open]').click();
+    const again=boss.page.locator('.due-family-dialog[open]');
+    await again.locator(`input[value="${held._id}"]`).check();
+    await again.locator(`input[value="${sibling._id}"]`).check();
+    await again.locator('textarea[name="note"]').fill('both students discussed');
+    await again.locator('button[type="submit"]').click();
+    await groupAgain.waitFor({state:'detached',timeout:90000});
+    assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,(historyBefore||0)+2);
+    assert.equal((await CenterDueFollowUp.findOne({student:sibling._id}).lean())?.history.length,1,
+      'both explicitly checked students received this outcome');
+    assert.equal(await CenterPayment.countDocuments({student:{$in:[held._id,sibling._id]}}),0,
+      'a group contact never writes a payment');
+    await pay(sibling);
+    assert.equal(await saveDueFamilyContact({studentIds:[String(held._id),String(sibling._id)],actorId:String(actor._id),
+      outcome:'later',nextDay:dayAfter,note:'one is now paid'}),'not_due',
+      'a newly paid sibling prevents the entire group write');
+    assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,(historyBefore||0)+2,
+      'a failed group write never partially logs the still-owing sibling');
+    assert.equal((await dueFollowUpBoard()).rows.length,1,'only the unrelated no-number student remains due');
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,
@@ -243,7 +313,7 @@ async function run(){
     assert.equal(purged.failed,0);
     assert.equal(await CenterDueFollowUp.countDocuments({student:owing._id}),0);
     assert.ok(await CenterPayment.countDocuments({student:owing._id})>0,'receipts still exist after contact-note purge');
-    console.log('Due follow-ups: real browser includes uncontacted dues, saves a promise without a receipt, Overview and filtered list agree, paid debt disappears, held arrears remain, role boundaries hold, and purge drops private contact notes but retains receipts.');
+    console.log('Due follow-ups: real browser includes uncontacted dues, permits explicit shared-number outcomes without duplicate calls or receipts, preserves unselected siblings, enforces role boundaries, and purges private notes while retaining receipts.');
     await Promise.all([boss.context.close(),reader.context.close(),worker.context.close(),outsider.context.close()]);
   }finally{await browser.close();await mongoose.disconnect();await mongo?.stop()}
 }

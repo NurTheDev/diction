@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {calculateStudentDues} from '../src/lib/center/dues';
 import {applicableContact,dueContactState,validContactInput,validFollowUpDay} from '../src/lib/center/due-follow-up-rules';
 import {phoneContactLinks} from '../src/lib/center/phone';
+import {groupDueFollowUps,type DueFollowUpBoardPerson} from '../src/lib/center/due-follow-ups';
 
 const today='2026-05-11',now=new Date('2026-05-11T03:00:00Z');
 const due=calculateStudentDues({status:'active',startMonth:{year:2026,month:3},
@@ -34,4 +35,17 @@ assert.deepEqual(phoneContactLinks('০১৭ ১২৩৪৫৬৭৮'),{tel:'t
   'manual links normalize Bangla digits, and WhatsApp uses the international number without sending text');
 assert.equal(phoneContactLinks(''),null);
 assert.equal(phoneContactLinks('01712345678?text=fee'),null,'invalid stored text cannot become a contact link');
-console.log('Due follow-ups: balances, holds, waivers, schedules, input validation and safe manual contact destinations passed.');
+const person=(id:string,guardianPhone:string,state:DueFollowUpBoardPerson['state']):DueFollowUpBoardPerson=>({
+  id,name:id,studentId:id,guardianPhone,total:500,nextDay:state==='scheduled'?'2026-05-12':'',
+  outcome:null,state,contact:null,
+});
+const families=groupDueFollowUps([person('a','01712345678','new'),person('b','+8801712345678','scheduled'),
+  person('c','০১৭১২৩৪৫৬৭৮','today'),person('d','','new'),person('e','','new'),
+  person('f','invalid','new'),person('g','invalid','new'),person('h','01811223344','scheduled')]);
+assert.equal(families.length,5,'same valid number is one card; blank and invalid numbers never merge strangers');
+assert.deepEqual(families[0].members.map(member=>member.id),['c','a','b'],'due students precede the scheduled sibling for context');
+assert.equal(families[0].total,1500,'individual live dues add up without changing their ledgers');
+assert.equal(families[0].dueCount,2,'the scheduled sibling does not inflate today\'s queue');
+assert.ok(!families.some(family=>family.members.some(member=>member.id==='h')),
+  'a number with only scheduled contacts stays off today\'s queue');
+console.log('Due follow-ups: balances, holds, waivers, schedules, validation, safe manual links and shared-number grouping passed.');
