@@ -339,7 +339,8 @@ async function run(){
 
     // ── 3 (continued). The autosave is a debounce, so wait for the database rather than click ───
     await until('four results in the database',async()=>(await CenterExamResult.countDocuments({exam:examId}))===4);
-    await until('the grid to say it saved',async()=>/সংরক্ষিত/.test(await page.locator('[data-grid-status]').innerText()));
+    const savedStatus=fill(String(key(bn,'exams.grid.status.saved')),{saved:bnDigits(4)});
+    await until('the grid to say it saved',async()=>(await page.locator('[data-grid-status]').innerText()).includes(savedStatus));
     const stored=await CenterExamResult.find({exam:examId}).lean();
     const storedOf=studentId=>stored.find(row=>String(row.student)===String(studentId));
     assert.equal(storedOf(s1._id).total,135,'the stored total is the total the screen showed');

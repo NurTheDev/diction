@@ -131,7 +131,8 @@ async function run(){
     const html=await page.content();
     assert.ok(html.includes(`tel:+88${number.slice(1)}`),`${label}: the call destination is there`);
     assert.ok(html.includes(`https://wa.me/88${number.slice(1)}`),`${label}: and so is WhatsApp`);
-    assert.ok(await page.locator('[data-visitor-phone]',{hasText:number}).count()>0,`${label}: ${number} is printed in the row's number cell, for the role that dials it`);
+    const printed=await page.locator('[data-visitor-phone]').allInnerTexts();
+    assert.ok(printed.some(text=>ascii(text).includes(number)),`${label}: ${number} is printed in the row's number cell in the operator's preferred digits`);
     const hrefs=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs){
       const carries=href.includes(number)||href.includes(number.slice(1));
@@ -221,7 +222,7 @@ async function run(){
     // everything this suite still wants to prove about it is proved where it can be seen: behind a
     // closed status chip, or behind the show-closed tick.
     assert.ok(!body.includes(BLOCKED),`a closed visitor is filed away off the default list (${BLOCKED})`);
-    assert.ok(body.includes(P1),`the list prints the number itself for a signed-in admin, who calls from it (${P1})`);
+    assert.ok(ascii(body).includes(P1),`the list prints the number itself, localized to the admin's digit preference (${P1})`);
     assert.ok(body.includes(statusLabel(lt,'new')),'with its status');
     assert.ok(body.includes(t.noPhone),'a lead with no number says so instead of leaving an empty cell');
     assert.ok(body.includes('প্রথম কল'),'the last note is on the row, so the queue can be read without opening anything');
