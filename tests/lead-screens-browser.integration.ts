@@ -511,8 +511,9 @@ async function run(){
       await searchSettled('ready')
         .catch(async error=>{throw Error(`the search box never came back before ${JSON.stringify(value)} — ${error.message.split('\n')[0]} · ${await searchState(`the box should have been ready for ${value}`)}`)});
       await searchInput().fill(value);
-      if(await searchInput().inputValue()!==value){refills.push(value);await searchInput().fill(value);}
-      assert.equal(await searchInput().inputValue(),value,`the box holds ${JSON.stringify(value)} at the moment it is submitted`);
+      const expected=ascii(value); // numeric controls normalize Bangla digits as the operator types
+      if(await searchInput().inputValue()!==expected){refills.push(value);await searchInput().fill(value);}
+      assert.equal(await searchInput().inputValue(),expected,`the box holds normalized ${JSON.stringify(value)} at submission`);
       await submitSearch().click();
       await searchSettled(want)
         .catch(async error=>{throw Error(`a search for ${JSON.stringify(value)} never answered — ${error.message.split('\n')[0]} · ${await searchState(`a search for ${value} should have been answered`)}`)});
