@@ -31,8 +31,10 @@ export function UnsavedFormGuard() {
   const t = useTranslations('adminWork');
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
-  const pending = useRef<{proceed: () => void; focus: HTMLElement | null} | null>(null);
+  const pending = useRef<{proceed: () => void; focus: HTMLElement | null; navigationKey?: string; legacyTarget?: number} | null>(null);
   const allowNavigation = useRef(false);
+  const skipNavigationKey = useRef<string | null>(null);
+  const skipLegacyTarget = useRef<number | null>(null);
   const bypassUnload = useRef(false);
   const leaving = useRef(false);
   const editedField = useRef<HTMLElement | null>(null);
@@ -91,9 +93,9 @@ export function UnsavedFormGuard() {
         snapshot(form);
       }, 0);
     };
-    const askToLeave = (proceed: () => void, focus: HTMLElement | null) => {
+    const askToLeave = (proceed: () => void, focus: HTMLElement | null, traversal?: {navigationKey?: string; legacyTarget?: number}) => {
       if (dialog.current?.open) return;
-      pending.current = {proceed, focus};
+      pending.current = {proceed, focus, ...traversal};
       leaving.current = false;
       dialog.current?.showModal();
     };
@@ -130,13 +132,17 @@ export function UnsavedFormGuard() {
     const navigation = (window as Window & {navigation?: NavigationHistory}).navigation;
     const traverse = (event: Event) => {
       const move = event as TraversalEvent;
+      if (skipNavigationKey.current && skipNavigationKey.current === move.destination?.key) {
+        skipNavigationKey.current = null;
+        return;
+      }
       if (allowNavigation.current || move.navigationType !== 'traverse' || !event.cancelable ||
           !move.destination?.url || !move.destination.key || !hasChanges()) return;
       const destination = new URL(move.destination.url);
       if (destination.href === location.href || destination.origin !== location.origin) return;
       event.preventDefault();
       const key = move.destination.key;
-      askToLeave(() => { void navigation?.traverseTo(key).catch(() => {}); }, editedField.current);
+      askToLeave(() => { void navigation?.traverseTo(key).catch(() => {}); }, editedField.current, {navigationKey:key});
     };
     // Browsers without the Navigation API fire popstate after the URL changes.
     // Mark entries created while this admin layout is mounted so a capture-phase
@@ -168,7 +174,12 @@ export function UnsavedFormGuard() {
         const pendingTarget = restoreTarget;
         restoreTarget = null;
         if (pendingTarget !== null)
-          askToLeave(() => history.go(pendingTarget - currentIndex), editedField.current);
+          askToLeave(() => history.go(pendingTarget - currentIndex), editedField.current, {legacyTarget:pendingTarget});
+        return;
+      }
+      if (skipLegacyTarget.current === target) {
+        skipLegacyTarget.current = null;
+        currentIndex = target;
         return;
       }
       if (allowNavigation.current || !hasChanges()) { currentIndex = target; return; }
@@ -229,10 +240,20 @@ export function UnsavedFormGuard() {
     leaving.current = true;
     pending.current = null;
     dialog.current?.close();
+    // Only the confirmed traversal may bypass the guard. The previous 1.2s
+    // blanket bypass let a newly edited form lose work on a rapid Forward.
     allowNavigation.current = true;
+    skipNavigationKey.current = next.navigationKey ?? null;
+    skipLegacyTarget.current = next.legacyTarget ?? null;
     bypassUnload.current = true;
-    next.proceed();
-    window.setTimeout(() => { allowNavigation.current = false; bypassUnload.current = false; leaving.current = false; }, 1200);
+    try { next.proceed(); }
+    finally { queueMicrotask(() => { allowNavigation.current = false; }); }
+    window.setTimeout(() => {
+      skipNavigationKey.current = null;
+      skipLegacyTarget.current = null;
+      bypassUnload.current = false;
+      leaving.current = false;
+    }, 1200);
   };
 
   return <dialog ref={dialog} className="admin-confirm admin-unsaved-dialog" aria-labelledby="admin-unsaved-title" aria-describedby="admin-unsaved-body"
