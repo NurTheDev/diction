@@ -1018,7 +1018,7 @@ async function run(){
 
     // (a) The ceiling is a setting, so it is written the way the owner writes it: through the form.
     await boss.page.setViewportSize({width:1440,height:900});
-    await boss.page.goto(`${origin}/bn/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.goto(`${origin}/bn/admin/sms?tab=settings`,{waitUntil:'domcontentloaded',timeout:180000});
     const limitInput=boss.page.locator('input[name="dailySmsLimitPerUser"]');
     await limitInput.waitFor({timeout:90000});
     assert.equal(await limitInput.inputValue(),'30','the ceiling ships at thirty a day');
