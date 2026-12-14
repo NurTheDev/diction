@@ -5,6 +5,8 @@ import {
   CenterStudentForm,
 } from "@/components/admin/center-forms";
 import { CenterStudentList } from "@/components/admin/center-student-list";
+import { StudentCountStrip } from "@/components/admin/student-count-strip";
+import { readStudentCounts } from "@/lib/center/student-counts";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link } from "@/i18n/navigation";
 import {
@@ -182,9 +184,10 @@ export default async function Students({
         </section>
       </>
     );
-  const [initial, sms] = await Promise.all([
+  const [initial, sms, counts] = await Promise.all([
     searchCenterStudents({ q: "", classId: "", status: "", page: 1 }),
     smsDialogData(),
+    readStudentCounts(),
   ]);
   return (
     <>
@@ -228,6 +231,7 @@ export default async function Students({
           </Link>}
         </div>
       </div>
+      <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
       <p className="notice-box">{t("newDataNotice")}</p>
       <CenterStudentList
         initial={initial}

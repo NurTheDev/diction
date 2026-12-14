@@ -2884,7 +2884,12 @@
     "examShiftDay": "Day",
     "examShiftEvening": "Evening",
     "trialPrefill": "Visitor details are prefilled. Confirm the class, monthly fee, start month and contact details before enrolling; a student login is issued once.",
-    "trialChanged": "The trial, visitor contact, or enrollment status changed. Open the visitor trial again before admitting."
+    "trialChanged": "The trial, visitor contact, or enrollment status changed. Open the visitor trial again before admitting.",
+    "countStrip": {
+      "title": "Student count",
+      "total": "Total",
+      "unavailable": "Student counts could not be loaded."
+    }
   },
   "recycleBin": {
     "title": "Recycle Bin",

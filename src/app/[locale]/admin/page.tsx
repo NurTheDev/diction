@@ -14,6 +14,8 @@ import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
 import { TrialReviewNotice } from "@/components/admin/trial-review-notice";
+import { StudentCountStrip } from "@/components/admin/student-count-strip";
+import { readStudentCounts, type StudentCounts } from "@/lib/center/student-counts";
 import { permitted } from "@/components/admin/nav-items";
 import { Overview, OverviewHeading } from "@/components/admin/overview";
 import { OverviewExams } from "@/components/admin/overview-exams";
@@ -89,9 +91,10 @@ export default async function AdminHome({
     getTranslations("common"),
   ]);
   // Start independent existing reads before the requests block; each card streams with its own skeleton.
-  const operationsRead = loadDailyOperations(language).catch(():OperationsData=>({
+  const studentCountsRead = readStudentCounts();
+  const operationsRead = loadDailyOperations(language,new Date(),studentCountsRead).catch(():OperationsData=>({
     cash:{total:0,receipts:0,today:'',error:true},
-    students:{active:0,held:0,error:true},
+    students:{total:0,active:0,held:0,removed:0,error:true},
     dues:{outstanding:0,students:0,year:0,error:true},
     leads:{newToday:0,dueToday:0,overdue:0,error:true},
     sms:{balance:{ok:false},problems:0,error:true},
@@ -249,6 +252,7 @@ export default async function AdminHome({
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
       </Suspense></div>
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><StudentCountsRead read={studentCountsRead} digits={digits}/></Suspense></div>
       <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ClassesRead read={routineRead} digits={digits} language={language}/>
       </Suspense></div>
@@ -296,6 +300,9 @@ function CardSkeleton({label}:{label:string}){
 async function ActionsRead({read,digits,role,currency}:{read:Promise<OperationsData>;digits:Digits;role:string;currency:string}){
   return <DailyOperations data={await read} digits={digits} role={role} currency={currency} part="actions"
     canAddStudent={permitted("centerStudents",role)} canCreateExam={permitted("centerExams",role)}/>;
+}
+async function StudentCountsRead({read,digits}:{read:Promise<StudentCounts>;digits:Digits}){
+  return <StudentCountStrip counts={await read} digits={digits} canOpenRemoved/>;
 }
 async function KpisRead({read,counts,digits,name,newToday}:{read:Promise<DayNotice|null|undefined>;counts:[number,number,number];digits:Digits;name:string;newToday:number}){
   const notice=await read;
