@@ -4420,7 +4420,7 @@
       "metricNew": "যোগাযোগ হয়নি",
       "metricToday": "আজ ফলো-আপ",
       "metricOverdue": "দিন পেরিয়েছে",
-      "moreCount": "আরও {count} জন তালিকায়",
+      "moreCount": "আরও {count}টি কলের কার্ড",
       "boardCount": "যোগাযোগ হয়নি {newCount} · আজ {today} · তারিখ পেরিয়েছে {overdue}",
       "noneScheduled": "আজ কোনো বকেয়ার খোঁজ নেওয়া বাকি নেই।",
       "notContacted": "যোগাযোগ নথিভুক্ত নেই",

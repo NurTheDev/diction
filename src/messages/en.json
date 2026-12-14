@@ -4449,7 +4449,7 @@
       "metricNew": "Not contacted",
       "metricToday": "Due today",
       "metricOverdue": "Past due",
-      "moreCount": "+{count} more in the worklist",
+      "moreCount": "+{count} more calling cards",
       "boardCount": "Not contacted {newCount} · Today {today} · Past due {overdue}",
       "noneScheduled": "No outstanding dues need attention today.",
       "notContacted": "No contact logged",
