@@ -12,12 +12,12 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
   return <section className="ov-panel due-followup-notice" data-due-followup-board>
     <div className="ov-panel-head"><h2>{t('boardTitle')}</h2><Link className="ov-link" href="/admin/students/dues">{t('allDues')}</Link></div>
     <p className="admin-help">{t('boardHelp')}</p>
-    <p data-due-followup-count>{t('boardCount',{today:formatNumber(board.today,digits),overdue:formatNumber(board.overdue,digits)})}</p>
+    <p data-due-followup-count>{t('boardCount',{newCount:formatNumber(board.newCount,digits),today:formatNumber(board.today,digits),overdue:formatNumber(board.overdue,digits)})}</p>
     {board.rows.length?<><ul className="due-followup-list">{board.rows.slice(0,5).map(row=><li key={row.id}>
       <Link href={`/admin/students/dues?followUp=due#due-student-${row.id}`}>
-        <strong>{row.name}</strong> <span>{formatDate(row.nextDay,digits,language)}</span>
+        <strong>{row.name}</strong> {row.nextDay&&<span>{formatDate(row.nextDay,digits,language)}</span>}
       </Link>
-      <span>{t(`states.${row.state}`)}</span>
+      <span>{t(row.state==='new'?'notContacted':`states.${row.state}`)}</span>
     </li>)}</ul><Link href="/admin/students/dues?followUp=due" className="admin-mini-button">{t('viewDue')}</Link></>
       :<p className="admin-help">{t('noneScheduled')}</p>}
   </section>;

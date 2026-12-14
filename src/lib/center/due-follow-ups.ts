@@ -4,13 +4,13 @@ import {CenterDueFollowUp,type DueContact,type DueContactOutcome,type DueFollowU
 import {dhakaDay} from '@/lib/admin/today';
 import {liveClassDues,type DueRow} from './dues-query';
 import {monthKey} from './dues';
-import {applicableContact,dueContactState,validContactInput} from './due-follow-up-rules';
+import {dueContactState,validContactInput} from './due-follow-up-rules';
 
-export type DueFollowUpView={outcome:DueContactOutcome;nextDay:string;at:string;note:string;by:string;state:'scheduled'|'today'|'overdue'};
+export type DueFollowUpView={outcome:DueContactOutcome;nextDay:string;at:string;note:string;by:string;state:'new'|'scheduled'|'today'|'overdue'};
 function view(row:DueRow,latest:DueContact|null|undefined,today:string):DueFollowUpView|null{
-  if(!latest||!applicableContact(row.months,latest))return null;
+  if(!latest)return null;
+  // A previous month's settled contact still matters as context, even when this is new debt.
   const state=dueContactState(row.months,latest,today);
-  if(state==='new')return null;
   return {outcome:latest.outcome,nextDay:latest.nextDay,at:latest.at.toISOString(),note:latest.note,by:String(latest.by),state};
 }
 
@@ -44,28 +44,32 @@ export async function saveDueContact(input:{studentId:string;actorId:string;outc
   return 'ok';
 }
 
-export type DueFollowUpBoardRow={id:string;name:string;studentId:string;total:number;nextDay:string;outcome:DueContactOutcome;state:'today'|'overdue'};
-/** Overview and the due-list filter read the same promises, rechecked against live unpaid months. */
-export async function dueFollowUpBoard(now=new Date()):Promise<{today:number;overdue:number;rows:DueFollowUpBoardRow[]}>{
+export type DueFollowUpBoardRow={id:string;name:string;studentId:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue'};
+/** Overview and the dues-list filter show the same live, owed work: never-contacted
+ * students and reminders due now. A future contact defers only its own unpaid months. */
+export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;today:number;overdue:number;rows:DueFollowUpBoardRow[]}>{
   const day=dhakaDay(now);
-  const saved=await CenterDueFollowUp.find({nextDay:{$lte:day}}).select('student latest nextDay').sort({nextDay:1,student:1}).limit(5001).lean<DueFollowUpRecord[]>();
-  if(saved.length>5000)throw Error('FOLLOW_UP_LIMIT');
-  if(!saved.length)return {today:0,overdue:0,rows:[]};
-  const students=await CenterStudent.find({_id:{$in:saved.map(item=>item.student)},status:{$in:['active','on_hold']}}).select('classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
-  const groups=await CenterClassGroup.find({_id:{$in:students.map(row=>row.classGroup)},active:true}).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
-  const validGroups=new Set(groups.map(group=>String(group._id)));
-  const byGroup=new Map<string,DueRow>();
-  for(const group of validGroups){
-    const dues=await liveClassDues(group,now);
-    for(const row of dues.rows)byGroup.set(String(row.student._id),row);
+  const groups=await CenterClassGroup.find({active:true}).select('_id').sort({_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId}[]>();
+  if(groups.length>200)throw Error('FOLLOW_UP_GROUP_LIMIT');
+  const dueRows:DueRow[]=[];
+  for(const group of groups){
+    const dues=await liveClassDues(String(group._id),now);
+    dueRows.push(...dues.rows);
+    if(dueRows.length>5000)throw Error('FOLLOW_UP_LIMIT');
   }
+  const contacts=await followUpsForDueRows(dueRows,day);
   const rows:DueFollowUpBoardRow[]=[];
-  for(const item of saved){
-    const row=byGroup.get(String(item.student));
-    const contact=row&&view(row,item.latest,day);
-    if(!row||!contact||contact.state==='scheduled')continue;
-    rows.push({id:String(item.student),name:row.student.name.bn,studentId:row.student.studentId,
-      total:row.total,nextDay:contact.nextDay,outcome:contact.outcome,state:contact.state});
+  for(const row of dueRows){
+    const contact=contacts.get(String(row.student._id));
+    if(contact?.state==='scheduled')continue;
+    rows.push({id:String(row.student._id),name:row.student.name.bn,studentId:row.student.studentId,
+      total:row.total,nextDay:contact?.state==='today'||contact?.state==='overdue'?contact.nextDay:'',
+      outcome:contact?.state==='today'||contact?.state==='overdue'?contact.outcome:null,
+      state:contact?.state==='today'||contact?.state==='overdue'?contact.state:'new'});
   }
-  return {today:rows.filter(row=>row.state==='today').length,overdue:rows.filter(row=>row.state==='overdue').length,rows};
+  const rank={overdue:0,today:1,new:2};
+  rows.sort((a,b)=>rank[a.state]-rank[b.state]||a.nextDay.localeCompare(b.nextDay)||a.name.localeCompare(b.name));
+  return {newCount:rows.filter(row=>row.state==='new').length,
+    today:rows.filter(row=>row.state==='today').length,
+    overdue:rows.filter(row=>row.state==='overdue').length,rows};
 }

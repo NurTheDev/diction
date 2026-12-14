@@ -62,8 +62,9 @@ export default async function Dues({
   const groups = await CenterClassGroup.find({ active: true })
     .select("name academicYear shift monthlyFee order")
     .sort({ academicYear: -1, order: 1, "name.bn": 1, _id: 1 })
-    .limit(200)
+    .limit(201)
     .lean<Group[]>();
+  const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
 
   let snapshots: {
@@ -72,7 +73,7 @@ export default async function Dues({
     rows: { amountDue: number }[];
   }[] = [];
   let data: Awaited<ReturnType<typeof liveClassDues>> | undefined,
-    error = false;
+    error = tooManyGroups;
   if (selected)
     try {
       data = await liveClassDues(String(selected._id),now);
@@ -116,7 +117,7 @@ export default async function Dues({
       error = true;
     }
   } else {
-    for (const g of groups) {
+    for (const g of tooManyGroups?[]:groups) {
       try {
         const d = await liveClassDues(String(g._id),now);
         rows.push(
@@ -145,8 +146,8 @@ export default async function Dues({
     contacts=await followUpsForDueRows(rows,today);
     if(onlyFollowUps)rows=rows.filter(row=>{
       const state=contacts.get(String(row.student._id))?.state;
-      return state==='today'||state==='overdue';
-    }).sort((a,b)=>contacts.get(String(a.student._id))!.nextDay.localeCompare(contacts.get(String(b.student._id))!.nextDay));
+      return !state||state==='new'||state==='today'||state==='overdue';
+    }).sort((a,b)=>(contacts.get(String(a.student._id))?.nextDay||today).localeCompare(contacts.get(String(b.student._id))?.nextDay||today));
   }catch{error=true;rows=[]}
 
   return (
@@ -332,7 +333,7 @@ export default async function Dues({
                 href={`/api/admin/center/dues-export?class=${selected._id}`}>
                 {t("list.downloadCsv")}
               </a>
-              {!onlyFollowUps && data.rows.length > 0 && (
+              {!error && !onlyFollowUps && data.rows.length > 0 && (
                 <SmsDialogHost
                   request={{
                     source: "dues",

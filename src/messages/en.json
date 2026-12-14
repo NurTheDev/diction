@@ -4444,14 +4444,14 @@
   "dues": {
     "followUp": {
       "boardTitle": "Due collection follow-ups",
-      "boardHelp": "Staff reminders for recorded contacts only. The balance is recalculated from payments; this does not send SMS or mark anything paid.",
-      "boardCount": "Today {today} · Past due {overdue}",
-      "noneScheduled": "No recorded follow-ups need attention today. Open all dues to start working through the list.",
+      "boardHelp": "Uncontacted students and recorded contacts due today. Balances are recalculated from payments; this does not send SMS or mark anything paid.",
+      "boardCount": "Not contacted {newCount} · Today {today} · Past due {overdue}",
+      "noneScheduled": "No outstanding dues need attention today.",
       "notContacted": "No contact recorded",
-      "states": { "scheduled": "Scheduled", "today": "Follow up today", "overdue": "Follow-up overdue" },
+      "states": { "new": "New balance · previous contact", "scheduled": "Scheduled", "today": "Follow up today", "overdue": "Follow-up overdue" },
       "outcomes": { "promised": "Promised to pay", "no_answer": "Could not reach", "disputed": "Amount disputed", "later": "Follow up later" },
       "outcome": "Call outcome",
-      "nextDay": "Next follow-up day",
+      "nextDay": "Promised payment / next follow-up day",
       "pickDay": "Choose day",
       "clearDay": "Clear",
       "note": "Contact note",
@@ -4467,9 +4467,9 @@
       "retry": "Retry",
       "readOnly": "Only staff with payment write access may record a contact.",
       "lastContact": "Last contact: {date}",
-      "viewDue": "Follow-ups due",
+      "viewDue": "Today's dues worklist",
       "allDues": "All dues",
-      "noneDue": "No recorded follow-ups are due today."
+      "noneDue": "No outstanding dues need attention today."
     },
     "list": {
       "crumb": {

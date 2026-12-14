@@ -11,6 +11,7 @@ import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {dhakaDay} from '../src/lib/admin/today';
 import {liveClassDues} from '../src/lib/center/dues-query';
 import {dueFollowUpBoard,saveDueContact} from '../src/lib/center/due-follow-ups';
+import {purgeRemovedStudents} from '../src/lib/center/student-purge';
 import bn from '../src/messages/bn.json';
 
 async function run(){
@@ -62,7 +63,7 @@ async function run(){
     await pay(cleared);
     assert.ok((await liveClassDues(String(group._id))).rows.some(row=>String(row.student._id)===String(held._id)),
       'pre-hold arrears remain in the staff worklist');
-    assert.equal((await dueFollowUpBoard()).rows.length,0);
+    assert.equal((await dueFollowUpBoard()).newCount,2,'uncontacted students enter today\'s queue');
 
     async function signIn(user:typeof actor,width=1440){
       const context=await browser.newContext({viewport:{width,height:900}});
@@ -83,6 +84,9 @@ async function run(){
     assert.equal(await boss.page.locator(`[data-dues-row="${held._id}"]`).count(),1,'held arrears remain visible to staff');
     assert.equal(await boss.page.locator(`[data-dues-row="${cleared._id}"]`).count(),0,'paid student is not owed');
     assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'the list contains only the two who owe');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'uncontacted debt is actionable on the filtered worklist');
+    await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await row.locator('[data-due-contact] button').first().click();
     const dialog=boss.page.locator('.due-contact-dialog[open]');
     await dialog.waitFor({state:'visible'});
@@ -99,7 +103,9 @@ async function run(){
     await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await row.locator('[data-due-contact-last]').waitFor({timeout:90000});
     assert.ok((await row.locator('[data-due-contact-last]').innerText()).includes(bn.dues.followUp.outcomes.promised));
-    assert.equal((await dueFollowUpBoard()).rows.length,0,'a future promise does not alert today');
+    assert.deepEqual((await dueFollowUpBoard()).rows.map(row=>row.id),[String(held._id)],'a future promise leaves only the uncontacted held student');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'scheduled promises are removed from the daily worklist');
     // Advance the saved follow-up into today's work without changing the system clock.
     await CenterDueFollowUp.updateOne({student:owing._id},{$set:{nextDay:today,'latest.nextDay':today}});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -108,14 +114,14 @@ async function run(){
     assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
     await board.locator('a[href*="followUp=due"]').last().click();
     await boss.page.locator(`[data-dues-row="${owing._id}"]`).waitFor({timeout:90000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'today\'s count and filtered list match');
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'today\'s count and filtered list include both a promise and an uncontacted student');
     assert.equal(await boss.page.locator('button[data-sms-open], [data-sms-dialog]').count(),0,
       'filtering contacts must not turn into a class-wide SMS send');
     await pay(owing);
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1').first().waitFor({timeout:90000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),0,'a recorded payment clears the visible reminder');
-    assert.equal((await dueFollowUpBoard()).rows.length,0,'and clears the Overview count without deleting contact history');
+    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'a recorded payment clears its reminder but not the unrelated held arrears');
+    assert.equal((await dueFollowUpBoard()).rows.length,1,'and clears its Overview reminder without deleting contact history');
     assert.equal((await CenterDueFollowUp.findOne({student:owing._id}).lean())?.history.length,1);
     assert.equal(await saveDueContact({studentId:String(owing._id),actorId:String(actor._id),outcome:'later',nextDay:dayAfter,note:''}),
       'not_due','the server refuses to schedule a paid student');
@@ -133,7 +139,15 @@ async function run(){
     await outsider.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await outsider.page.waitForURL(url=>!url.pathname.includes('/students/dues'),{timeout:90000});
     assert.equal(await outsider.page.locator('[data-due-contact]').count(),0);
-    console.log('Due follow-ups: real browser saved a promise without a receipt, Overview and filtered list agree, paid debt disappears, held arrears remain, and read/write role boundaries hold.');
+    // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
+    await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
+      removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,
+      purgeAt:new Date(Date.now()-1000)}}});
+    const purged=await purgeRemovedStudents();
+    assert.equal(purged.failed,0);
+    assert.equal(await CenterDueFollowUp.countDocuments({student:owing._id}),0);
+    assert.ok(await CenterPayment.countDocuments({student:owing._id})>0,'receipts still exist after contact-note purge');
+    console.log('Due follow-ups: real browser includes uncontacted dues, saves a promise without a receipt, Overview and filtered list agree, paid debt disappears, held arrears remain, role boundaries hold, and purge drops private contact notes but retains receipts.');
     await Promise.all([boss.context.close(),reader.context.close(),worker.context.close(),outsider.context.close()]);
   }finally{await browser.close();await mongoose.disconnect();await mongo?.stop()}
 }
