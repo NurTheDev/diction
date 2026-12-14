@@ -650,6 +650,16 @@ async function run(){
     assert.ok(await dialog.locator('[data-student-remove-submit]').isDisabled(),'the dialog\'s verb waits for a month as well');
     await pickMonth(dialog,'leave',ym(lastMonth.year,lastMonth.month));
     await dialog.locator('[name="reason"]').fill('প্রোফাইল থেকে সরানো');
+    // Record whether the client action raised its answer. If the confirmation
+    // vanishes during layout revalidation, separate a lost bus event from a
+    // host that missed or discarded an event it did receive.
+    await boss.page.evaluate(()=>{
+      (window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts=[];
+      document.addEventListener('recycle:toast',event=>{
+        const message=(event as CustomEvent<{success?:string}>).detail?.success;
+        if(message)(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts?.push(message);
+      });
+    });
     await dialog.locator('[data-student-remove-submit]').click();
     try{
       await toast(boss.page,row.removeOk).waitFor({state:'visible',timeout:TOAST_MS});
@@ -661,7 +671,8 @@ async function run(){
       const now=await stored(FIXTURES.paid);
       console.error(`DIAG the profile's Remove answered with no toast: dialog said ${JSON.stringify(said)} `+
         `toasts on the page ${JSON.stringify(painted)} `+
-        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision}`);
+        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision} `+
+        `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))}`);
       throw error;
     }
     await until(async()=>(await stored(FIXTURES.paid))?.status==='removed','the profile can remove a student');

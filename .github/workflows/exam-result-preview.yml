@@ -35,7 +35,7 @@ jobs:
           key: exam-preview-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:i18n && npx tsx tests/admin-workspace-ux.test.ts && npx tsx tests/exam-result-message.test.ts
+      - run: npm run test:i18n && npx tsx tests/admin-workspace-ux.test.ts && npx tsx tests/exam-result-message.test.ts && npx tsx tests/recycle-toast-bus.test.ts
       - name: Real browser, disposable exam results and student-list actions
         env:
           CENTER_DATA_MODE: test
