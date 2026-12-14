@@ -64,6 +64,8 @@ async function main() {
   assert.match(guard,/if \(!hasChanges\(\)\) return;/);
   assert.doesNotMatch(guard,/admin-unsaved-warning|window\.confirm/,'typing must not display a banner or a browser alert');
   assert.match(guard,/editorial-form\[data-unsaved-dirty/);
+  const leadsUi=readFileSync('src/components/admin/leads-ui.tsx','utf8');
+  assert.match(leadsUi,/onSubmit=\{onSubmit\}\s*role="search"/,'visitor search is a navigation tool, not an unsaved edit');
   const editorial=readFileSync('src/components/admin/editorial-form.tsx','utf8');
   assert.match(editorial,/data-unsaved-dirty=\{dirty\|\|undefined\}/);
   assert.doesNotMatch(editorial,/window\.confirm\(w\('unsaved'\)\)/);

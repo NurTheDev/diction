@@ -499,6 +499,7 @@ export function LeadSearch({
       <form
         action={action}
         onSubmit={onSubmit}
+        role="search"
         className="admin-panel-body list-filter">
         <label>
           {t("filterText")}
