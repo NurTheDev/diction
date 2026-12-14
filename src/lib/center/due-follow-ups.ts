@@ -44,7 +44,7 @@ export async function saveDueContact(input:{studentId:string;actorId:string;outc
   return 'ok';
 }
 
-export type DueFollowUpBoardRow={id:string;name:string;studentId:string;guardianPhone:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue'};
+export type DueFollowUpBoardRow={id:string;name:string;studentId:string;guardianPhone:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue';contact:DueFollowUpView|null};
 /** Overview and the dues-list filter show the same live, owed work: never-contacted
  * students and reminders due now. A future contact defers only its own unpaid months. */
 export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;today:number;overdue:number;rows:DueFollowUpBoardRow[]}>{
@@ -66,7 +66,7 @@ export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;
       guardianPhone:row.student.guardianPhone||'',total:row.total,
       nextDay:contact?.state==='today'||contact?.state==='overdue'?contact.nextDay:'',
       outcome:contact?.state==='today'||contact?.state==='overdue'?contact.outcome:null,
-      state:contact?.state==='today'||contact?.state==='overdue'?contact.state:'new'});
+      state:contact?.state==='today'||contact?.state==='overdue'?contact.state:'new',contact:contact||null});
   }
   const rank={overdue:0,today:1,new:2};
   rows.sort((a,b)=>rank[a.state]-rank[b.state]||a.nextDay.localeCompare(b.nextDay)||a.name.localeCompare(b.name));

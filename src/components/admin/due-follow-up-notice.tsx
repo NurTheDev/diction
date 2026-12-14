@@ -2,14 +2,18 @@ import {ArrowRight, ClipboardList, Phone} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
 import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
+import {dhakaDay} from '@/lib/admin/today';
+import {getFeaturePermission} from '@/lib/admin/guard';
 import {phoneContactLinks} from '@/lib/center/phone';
 import {dueFollowUpBoard} from '@/lib/center/due-follow-ups';
 import {CardRetry} from './card-retry';
+import {DueFollowUpControl} from './due-follow-up-control';
 
 /** Internal reminder only; no automatic family contact or balance is written here. */
 export async function DueFollowUpNotice({digits,language}:{digits:Digits;language:'bn'|'en'}){
   const [t,c,listT]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),getTranslations('dues.list')]);
-  const board=await dueFollowUpBoard().catch(()=>null);
+  const now=new Date(),today=dhakaDay(now);
+  const [board,writer]=await Promise.all([dueFollowUpBoard(now).catch(()=>null),getFeaturePermission('payments','write')]);
   if(!board)return <section className="ov-panel" role="alert">{t('failed')} <CardRetry label={t('retry')}/></section>;
   const metrics=[
     {key:'new' as const,value:board.newCount,label:t('metricNew')},
@@ -43,6 +47,9 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
                 <span className="due-followup-item-bottom"><span className="due-followup-id">{formatDigits(row.studentId,digits)}</span>
                   <span className="due-followup-state" data-tone={row.state}>{t(row.state==='new'?'notContacted':`states.${row.state}`)}{row.nextDay&&<> · {formatDate(row.nextDay,digits,language)}</>}</span>
                 </span>
+                {row.contact&&<span className="due-followup-last" data-due-followup-last>
+                  {t('lastContact',{date:formatDate(row.contact.at,digits,language)})} · {t(`outcomes.${row.contact.outcome}`)}
+                </span>}
               </Link>
               <div className="due-followup-contact">
                 <span className="due-followup-phone" data-due-followup-phone><Phone size={13} aria-hidden="true"/>{row.guardianPhone?formatDigits(row.guardianPhone,digits):listT('noPhone')}</span>
@@ -51,6 +58,9 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
                   <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" data-due-followup-wa>{listT('whatsapp')}</a>
                 </span>}
               </div>
+              {writer&&<div className="due-followup-record"><DueFollowUpControl
+                studentId={row.id} contact={row.contact} canWrite digits={digits} language={language}
+                today={today} variant="overview"/></div>}
             </li>;
           })}</ul>
           <div className="due-followup-footer">

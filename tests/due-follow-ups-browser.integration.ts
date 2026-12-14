@@ -121,6 +121,10 @@ async function run(){
     await board.waitFor({timeout:90000});
     assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
     const boardCard=board.locator(`[data-due-followup-card="${owing._id}"]`);
+    assert.ok((await boardCard.locator('[data-due-followup-last]').innerText()).includes(bn.dues.followUp.outcomes.promised),
+      'the Overview card shows the last recorded outcome to prevent duplicate calls');
+    assert.ok((await boardCard.locator('[data-due-followup-last]').innerText()).includes(bn.dues.followUp.lastContact.split(':')[0]),
+      'the Overview card identifies when the last contact happened');
     const phone=String(owing.guardianPhone);
     assert.ok((await boardCard.locator('[data-due-followup-phone]').innerText()).includes(formatDigits(phone,'bn')),
       'Overview displays the current guardian number, not just a call history status');
@@ -168,23 +172,56 @@ async function run(){
     assert.equal((await CenterDueFollowUp.findOne({student:owing._id}).lean())?.history.length,1);
     assert.equal(await saveDueContact({studentId:String(owing._id),actorId:String(actor._id),outcome:'later',nextDay:dayAfter,note:''}),
       'not_due','the server refuses to schedule a paid student');
+    // Work the remaining student directly from Overview, without opening the dues list.
+    await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const heldCard=boss.page.locator(`[data-due-followup-card="${held._id}"]`);
+    await heldCard.waitFor({timeout:90000});
+    assert.equal(await heldCard.locator('[data-due-followup-last]').count(),0,'an uncontacted student has no invented history');
+    await heldCard.locator('[data-due-contact-open]').click();
+    const overviewDialog=boss.page.locator('.due-contact-dialog[open]');
+    await overviewDialog.waitFor({state:'visible'});
+    assert.equal(await overviewDialog.locator('form').count(),1);
+    assert.equal(await overviewDialog.locator('input[name="nextDay"]').inputValue(),dayAfter);
+    await overviewDialog.locator('select[name="outcome"]').selectOption('later');
+    await overviewDialog.locator('textarea[name="note"]').fill('ফোনে কথা হয়েছে');
+    await overviewDialog.locator('button[type="submit"]').click();
+    await boss.page.locator('.admin-toast[role="status"]',{hasText:bn.dues.followUp.saved}).waitFor({timeout:90000});
+    await heldCard.waitFor({state:'detached',timeout:90000});
+    const direct=await CenterDueFollowUp.findOne({student:held._id}).lean();
+    assert.equal(direct?.latest.outcome,'later');
+    assert.equal(direct?.latest.note,'ফোনে কথা হয়েছে');
+    assert.equal(direct?.history.length,1,'the direct action logs exactly one contact');
+    assert.equal(await CenterPayment.countDocuments({student:held._id}),0,'direct follow-up never records money');
+    assert.equal((await dueFollowUpBoard()).rows.length,0,'the next-day follow-up leaves today\'s Overview queue');
+    await CenterDueFollowUp.updateOne({student:held._id},{$set:{nextDay:today,'latest.nextDay':today}});
     // A read-only permission may review contacts but never write them; a write grant may work the queue.
     const reader=await signIn(readOnly);
     await reader.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await reader.page.locator(`[data-dues-row="${held._id}"] [data-due-contact] button`).first().click();
     assert.equal(await reader.page.locator('.due-contact-dialog[open] form').count(),0);
     assert.ok((await reader.page.locator('.due-contact-dialog[open]').innerText()).includes(bn.dues.followUp.readOnly));
+    await reader.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const readCard=reader.page.locator(`[data-due-followup-card="${held._id}"]`);
+    await readCard.waitFor({timeout:90000});
+    assert.ok((await readCard.locator('[data-due-followup-last]').innerText()).includes(bn.dues.followUp.outcomes.later));
+    assert.equal(await readCard.locator('[data-due-contact-open], .due-followup-record-button').count(),0,
+      'payment-read staff can see prior contact but cannot write from Overview');
     const worker=await signIn(staff);
     await worker.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await worker.page.locator(`[data-dues-row="${held._id}"] [data-due-contact] button`).first().click();
     assert.equal(await worker.page.locator('.due-contact-dialog[open] form').count(),1);
+    await worker.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const workCard=worker.page.locator(`[data-due-followup-card="${held._id}"]`);
+    await workCard.locator('[data-due-contact-open]').click();
+    assert.equal(await worker.page.locator('.due-contact-dialog[open] form').count(),1,
+      'payment-write staff can record an outcome from Overview');
     const outsider=await signIn(denied);
     await outsider.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await outsider.page.waitForURL(url=>!url.pathname.includes('/students/dues'),{timeout:90000});
     assert.equal(await outsider.page.locator('[data-due-contact]').count(),0);
     // An older, cleared month must not defer a different live debt, yet its last call remains visible.
-    await CenterDueFollowUp.create({student:held._id,nextDay:dayAfter,
-      latest:{at:now,by:actor._id,outcome:'later',nextDay:dayAfter,note:'older debt',months:['1900-01']}});
+    await CenterDueFollowUp.updateOne({student:held._id},{$set:{nextDay:dayAfter,'latest.nextDay':dayAfter,
+      'latest.months':['1900-01']}});
     assert.equal((await dueFollowUpBoard()).rows.find(entry=>entry.id===String(held._id))?.state,'new');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
     const stale=boss.page.locator(`[data-dues-row="${held._id}"] [data-due-contact]`);

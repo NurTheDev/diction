@@ -4463,6 +4463,7 @@
       "noteHelp": "Short note, without sensitive details",
       "notPayment": "Recording a call does not record a payment. Save a receipt separately when money is received.",
       "save": "Record contact",
+      "recordOutcome": "Record outcome",
       "close": "Close",
       "saving": "Saving…",
       "saved": "Contact recorded. The next follow-up will appear on its day.",

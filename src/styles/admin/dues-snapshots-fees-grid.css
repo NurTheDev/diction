@@ -1682,29 +1682,29 @@
   overflow-wrap: anywhere;
   color: var(--palette-slate-700);
 }
-.dq-page .due-contact-dialog {
+.due-contact-dialog {
   max-height: min(680px, calc(100dvh - 32px));
   overflow-y: auto;
   text-align: start;
   white-space: normal;
 }
-.dq-page .due-contact-head {
+.due-contact-head {
   display: flex;
   justify-content: space-between;
   align-items: start;
   gap: 12px;
 }
-.dq-page .due-contact-last {
+.due-contact-last {
   display: grid;
   gap: 5px;
   padding: 10px;
   border-radius: 8px;
-  background: var(--dq-bg);
+  background: var(--dq-bg, #f6f8fc);
   overflow-wrap: anywhere;
 }
-.dq-page .due-contact-last p { margin: 0; white-space: pre-wrap; }
-.dq-page .due-contact-form { display: grid; gap: 8px; min-width: 0; }
-.dq-page .due-contact-form :is(textarea,select) { min-width: 0; width: 100%; }
+.due-contact-last p { margin: 0; white-space: pre-wrap; }
+.due-contact-form { display: grid; gap: 8px; min-width: 0; }
+.due-contact-form :is(textarea,select) { min-width: 0; width: 100%; }
 /* Overview collection queue: a compact summary beside actionable, scannable cards. */
 .due-followup-notice { container-type: inline-size; }
 .due-followup-notice .due-followup-head h2 { gap: 10px; }
@@ -1865,6 +1865,41 @@
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.35;
+}
+.due-followup-notice .due-followup-last {
+  color: var(--db-muted, #64748b);
+  font-size: 0.71rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.due-followup-notice .due-followup-record { border-top: 1px solid #eef0f6; }
+.due-followup-notice .due-contact-overview { display: block; width: 100%; }
+.due-followup-notice .due-followup-record-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  background: #f7f7ff;
+  color: #3730a3;
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.due-followup-notice .due-followup-record-button::after {
+  content: '›';
+  margin-inline-start: auto;
+  font-size: 1.15rem;
+  line-height: 0.75;
+}
+.due-followup-notice .due-followup-record-button:hover { background: #eef0ff; }
+.due-followup-notice .due-followup-record-button:focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: -3px;
 }
 .due-followup-notice .due-followup-amount {
   flex-shrink: 0;

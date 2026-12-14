@@ -1,18 +1,26 @@
 'use client';
-import {useActionState,useEffect,useRef,useState} from 'react';
+import {useActionState,useCallback,useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {recordDueContact,type DueContactActionState} from '@/actions/center-due-follow-ups';
 import {formatDate,type Digits} from '@/lib/admin/format';
 import type {DueFollowUpView} from '@/lib/center/due-follow-ups';
 import {DayField} from './popover';
+import {showRecycleToast} from './toast-bus';
 
 const idle:DueContactActionState={status:'idle'};
-export function DueFollowUpControl({studentId,contact,canWrite,digits,language,today}:{
+export function DueFollowUpControl({studentId,contact,canWrite,digits,language,today,variant='list'}:{
   studentId:string;contact:DueFollowUpView|null;canWrite:boolean;digits:Digits;language:'bn'|'en';today:string;
+  variant?:'list'|'overview';
 }){
   const t=useTranslations('dues.followUp'),router=useRouter();
-  const [state,action,pending]=useActionState(recordDueContact,idle);
+  // The Overview card leaves today's queue after saving. Announce success before that card unmounts.
+  const submit=useCallback(async(previous:DueContactActionState,formData:FormData)=>{
+    const result=await recordDueContact(previous,formData);
+    if(result.status==='ok')showRecycleToast({state:{status:'ok'},success:t('saved'),error:''});
+    return result;
+  },[t]);
+  const [state,action,pending]=useActionState(submit,idle);
   const form=useRef<HTMLFormElement>(null),dialog=useRef<HTMLDialogElement>(null),[version,setVersion]=useState(0);
   const tomorrow=new Date(Date.parse(`${today}T00:00:00Z`)+86400000).toISOString().slice(0,10);
   useEffect(()=>{
@@ -22,11 +30,12 @@ export function DueFollowUpControl({studentId,contact,canWrite,digits,language,t
     setVersion(value=>value+1);
     router.refresh();
   },[state,router]);
-  return <span className="due-contact" data-due-contact={studentId}>
-    <button type="button" className="admin-mini-button" onClick={()=>dialog.current?.showModal()}>
-      {contact?t(`states.${contact.state}`):t('notContacted')}
+  return <span className={`due-contact${variant==='overview'?' due-contact-overview':''}`} data-due-contact={studentId}>
+    <button type="button" className={variant==='overview'?'due-followup-record-button':'admin-mini-button'}
+      data-due-contact-open onClick={()=>dialog.current?.showModal()}>
+      {variant==='overview'?t('recordOutcome'):contact?t(`states.${contact.state}`):t('notContacted')}
     </button>
-    {contact&&<small data-due-contact-last>{t('lastContact',{date:formatDate(contact.at,digits,language)})} · {t(`outcomes.${contact.outcome}`)} · {formatDate(contact.nextDay,digits,language)}</small>}
+    {variant==='list'&&contact&&<small data-due-contact-last>{t('lastContact',{date:formatDate(contact.at,digits,language)})} · {t(`outcomes.${contact.outcome}`)} · {formatDate(contact.nextDay,digits,language)}</small>}
     <dialog ref={dialog} className="admin-dialog due-contact-dialog" aria-label={t('boardTitle')}>
       <div className="due-contact-head"><h2>{t('boardTitle')}</h2><button type="button" className="admin-mini-button" onClick={()=>dialog.current?.close()}>{t('close')}</button></div>
       {contact&&<div className="due-contact-last">
