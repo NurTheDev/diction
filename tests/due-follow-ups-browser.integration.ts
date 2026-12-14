@@ -90,6 +90,12 @@ async function run(){
     await row.locator('[data-due-contact] button').first().click();
     const dialog=boss.page.locator('.due-contact-dialog[open]');
     await dialog.waitFor({state:'visible'});
+    const mobile=await boss.page.evaluate(()=>{
+      const box=document.querySelector('.due-contact-dialog[open]')!.getBoundingClientRect();
+      return {left:box.left,right:box.right,viewport:window.innerWidth,scroll:document.documentElement.scrollWidth};
+    });
+    assert.ok(mobile.left>=0&&mobile.right<=mobile.viewport+1,'contact dialog fits a 360px screen');
+    assert.ok(mobile.scroll<=mobile.viewport+1,'the page does not overflow horizontally on a 360px screen');
     await dialog.locator('select[name="outcome"]').selectOption('promised');
     await dialog.locator('textarea[name="note"]').fill('আগামীকাল বেতন দেবেন');
     assert.equal(await dialog.locator('input[name="nextDay"]').inputValue(),dayAfter,'tomorrow is offered in Dhaka time');
@@ -139,6 +145,14 @@ async function run(){
     await outsider.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await outsider.page.waitForURL(url=>!url.pathname.includes('/students/dues'),{timeout:90000});
     assert.equal(await outsider.page.locator('[data-due-contact]').count(),0);
+    // An older, cleared month must not defer a different live debt, yet its last call remains visible.
+    await CenterDueFollowUp.create({student:held._id,nextDay:dayAfter,
+      latest:{at:now,by:actor._id,outcome:'later',nextDay:dayAfter,note:'older debt',months:['1900-01']}});
+    assert.equal((await dueFollowUpBoard()).rows.find(entry=>entry.id===String(held._id))?.state,'new');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    const stale=boss.page.locator(`[data-dues-row="${held._id}"] [data-due-contact]`);
+    await stale.locator('[data-due-contact-last]').waitFor({timeout:90000});
+    assert.ok((await stale.innerText()).includes(bn.dues.followUp.states.new));
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,
