@@ -56,6 +56,8 @@ jobs:
           if ! npm run test:lead:screens > /tmp/visitor-browser.log 2>&1; then
             tail -n 100 /tmp/visitor-browser.log
             tail -n 100 /tmp/visitor-test-server.log
+            detail=$(tail -n 40 /tmp/visitor-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Visitor browser acceptance failed::$detail"
             exit 1
           fi
           tail -n 40 /tmp/visitor-browser.log

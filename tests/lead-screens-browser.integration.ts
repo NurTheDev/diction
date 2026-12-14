@@ -280,6 +280,11 @@ async function run(){
     await yearInput.focus();
     await boss.page.keyboard.insertText('২০২৬');
     assert.equal(await yearInput.inputValue(),'2026','mobile-width native number entry converts Bangla digits before the browser drops them');
+    await yearInput.evaluate(input => {
+      input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:''}));
+      input.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'৭'}));
+    });
+    assert.equal(await yearInput.inputValue(),'20267','a rejected Bangla IME composition still inserts its digits');
     await boss.page.setViewportSize({width:1440,height:900});
     await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
 

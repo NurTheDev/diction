@@ -1,6 +1,6 @@
 # Mobile numeric input and unsaved navigation check
 
-Automated coverage: `npm run test:lead:screens` runs with a disposable database and Playwright Chromium in `.github/workflows/visitor-navigation.yml`. It checks Bangla digits in the visitor phone field and a native `type="number"` year field at a 360 px viewport, plus the visitor leave dialog on links, code-driven search, Navigation API Back and legacy Back/Forward. A narrow viewport is **not** a physical mobile keyboard; passing CI does not prove Android/iOS keyboard behavior.
+Automated coverage: `npm run test:lead:screens` runs with a disposable database and Playwright Chromium in `.github/workflows/visitor-navigation.yml`. It checks Bangla digits in the visitor phone field and a native `type="number"` year field at a 360 px viewport (including a simulated rejected IME composition), plus the visitor leave dialog on links, code-driven search, Navigation API Back and legacy Back/Forward. A narrow viewport is **not** a physical mobile keyboard; passing CI does not prove Android/iOS keyboard behavior.
 
 Before release, on a real Android device with a Bangla keyboard and an iPhone/iPad with a Bangla keyboard, use a **disposable account/test database**, not live visitor or payment data:
 

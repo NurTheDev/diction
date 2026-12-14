@@ -16,6 +16,7 @@ export function NumericDigitInputs() {
     // The prototype setter bypasses React's value tracker, so controlled fields
     // receive a real bubbled input event and update their own state normally.
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    const composing = new WeakMap<HTMLInputElement, string>();
     const notify = (input: HTMLInputElement) => input.dispatchEvent(new Event('input', {bubbles: true}));
     const insert = (input: HTMLInputElement, text: string) => {
       const ascii = normalizeNumericDigits(text);
@@ -28,7 +29,9 @@ export function NumericDigitInputs() {
         const previous = input.value;
         // Some mobile number editors report success for insertText but silently
         // reject the edit. Detect that case rather than losing the typed digit.
-        const inserted = document.execCommand?.('insertText', false, ascii) === true;
+        let inserted = false;
+        try { inserted = document.execCommand?.('insertText', false, ascii) === true; }
+        catch { /* Unsupported or refused by this browser's native number editor. */ }
         if (!inserted || input.value === previous) {
           setter?.call(input, `${previous}${ascii}`);
           notify(input);
@@ -69,6 +72,21 @@ export function NumericDigitInputs() {
         notify(input);
       }
     };
+    const compositionStart = (event: CompositionEvent) => {
+      const input = candidate(event.target);
+      if (input?.type === 'number') composing.set(input, input.value);
+    };
+    const compositionEnd = (event: CompositionEvent) => {
+      const input = candidate(event.target);
+      const previous = input && composing.get(input);
+      if (input) composing.delete(input);
+      // A native number editor can discard an entire Bangla IME composition
+      // before any input event fires. Reinsert only if its value never changed.
+      if (input?.type === 'number' && previous !== undefined && input.value === previous &&
+          event.data && normalizeNumericDigits(event.data) !== event.data) {
+        insert(input, event.data);
+      } else inputChanged(event);
+    };
     const keydown = (event: KeyboardEvent) => {
       const input = candidate(event.target);
       if (input?.type === 'number' && /^[\u09e6-\u09ef]$/.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -77,16 +95,18 @@ export function NumericDigitInputs() {
       }
     };
     document.addEventListener('keydown', keydown, true);
+    document.addEventListener('compositionstart', compositionStart, true);
     document.addEventListener('beforeinput', beforeInput, true);
     document.addEventListener('paste', paste, true);
     document.addEventListener('input', inputChanged, true);
-    document.addEventListener('compositionend', inputChanged, true);
+    document.addEventListener('compositionend', compositionEnd, true);
     return () => {
       document.removeEventListener('keydown', keydown, true);
+      document.removeEventListener('compositionstart', compositionStart, true);
       document.removeEventListener('beforeinput', beforeInput, true);
       document.removeEventListener('paste', paste, true);
       document.removeEventListener('input', inputChanged, true);
-      document.removeEventListener('compositionend', inputChanged, true);
+      document.removeEventListener('compositionend', compositionEnd, true);
     };
   }, []);
   return null;
