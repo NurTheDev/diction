@@ -232,6 +232,47 @@ async function run(){
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'b2-visitors-list-1440');
 
+    // Unsaved edits stay quiet while typing, then ask only on an attempted move.
+    await boss.page.setViewportSize({width:360,height:900});
+    await boss.page.locator('.admin-bottom-nav .sbx-bn-add').click();
+    await boss.page.waitForURL(/new=1/);
+    await boss.page.setViewportSize({width:1440,height:900});
+    const draftPanel=panel(boss.page,t.addTitle);
+    await draftPanel.locator('input[name="studentName"]').fill('Temporary visitor draft');
+    const draftPhone=draftPanel.locator('input[name="phone"]');
+    await draftPhone.fill('০১৭১২৩৪৫৬৭৮');
+    assert.equal(await draftPhone.inputValue(),'01712345678','Bangla phone digits become ASCII in the field');
+    const leaveDialog=boss.page.locator('dialog.admin-unsaved-dialog');
+    assert.equal(await leaveDialog.isVisible(),false,'there is no warning while typing');
+    // A client-side Back should be paused before Next unmounts the draft (Chromium Navigation API).
+    await boss.page.evaluate(() => history.back());
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'Back has not discarded the unsaved visitor');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
+    const statusLink=boss.page.locator('.lead-chips a[href*="status=interested"]').first();
+    await statusLink.click();
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'the unfinished entry has not been left yet');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft','staying keeps the draft');
+    await boss.page.locator('div.lead-tools button.admin-mini-button',{hasText:t.search}).click();
+    const draftSearch=boss.page.locator(`section.admin-panel[aria-label="${t.search}"]`);
+    await draftSearch.locator('input[name="phone"]').fill(RAHUL);
+    await draftSearch.locator('button[type="submit"]').click();
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'code-driven search navigation also waits for a leave decision');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
+    await statusLink.click();
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
+    await boss.page.waitForURL(/status=interested/);
+    await draftPanel.waitFor({state:'hidden'});
+    await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     try{
       await desk.page.locator('h1',{hasText:t.title}).first().waitFor({timeout:60000});
@@ -284,8 +325,12 @@ async function run(){
     await desk.page.locator('table.admin-table tbody tr',{hasText:TYPED}).first().waitFor({timeout:90000});
     assert.equal(await addPanel.locator('input[name="studentName"]').inputValue(),'','the panel cleared itself for the next visitor');
     assert.equal(await addPanel.locator('input[name="phone"]').inputValue(),'','including the number');
-    assert.ok(!/\d{4,}/.test(new URL(desk.page.url()).search),`quick-add put no digits in the address bar: ${desk.page.url()}`);
     await shot(desk.page,'b2-quick-add-saved-360');
+    await desk.page.locator('.lead-chips a[href*="status=interested"]').first().click();
+    await desk.page.waitForURL(/status=interested/);
+    assert.equal(await desk.page.locator('dialog.admin-unsaved-dialog').isVisible(),false,'a successfully saved quick-add does not warn on navigation');
+    await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok(!/\d{4,}/.test(new URL(desk.page.url()).search),`quick-add put no digits in the address bar: ${desk.page.url()}`);
     const typedRow=await Lead.findOne({studentName:TYPED}).lean<{leadId:string;phones:{normalized:string}[];classGroup:number|null;status:string;group:string;medium:string}>();
     assert.ok(typedRow,'Enter really wrote the lead to the database');
     assert.equal(typedRow!.classGroup,12,'XII was read as class 12 on the way in');

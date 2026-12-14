@@ -22,14 +22,16 @@ function initialValue(field: Field): string {
   return field.defaultValue;
 }
 
-/** No warning is painted while someone edits. A decision is needed only when
- * they try to leave via a link; refresh/closing a tab uses the browser's native
- * beforeunload prompt, whose appearance and text cannot be customized. */
+/** No warning is painted while someone edits. Ask only on a leave attempt:
+ * links, cooperating code-driven moves, and cancellable Navigation API history
+ * traversals. Reload/closing a tab uses the browser's native beforeunload prompt;
+ * its appearance cannot be customized. Older browsers without Navigation API
+ * cannot reliably cancel client-side Back/Forward before a framework unmounts. */
 export function UnsavedFormGuard() {
   const t = useTranslations('adminWork');
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
-  const pending = useRef<{anchor: HTMLAnchorElement; href: string} | null>(null);
+  const pending = useRef<{proceed: () => void; focus: HTMLElement | null} | null>(null);
   const allowNavigation = useRef(false);
   const bypassUnload = useRef(false);
   const leaving = useRef(false);
@@ -89,6 +91,12 @@ export function UnsavedFormGuard() {
         snapshot(form);
       }, 0);
     };
+    const askToLeave = (proceed: () => void, focus: HTMLElement | null) => {
+      if (dialog.current?.open) return;
+      pending.current = {proceed, focus};
+      leaving.current = false;
+      dialog.current?.showModal();
+    };
     const click = (event: MouseEvent) => {
       if (allowNavigation.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -98,10 +106,37 @@ export function UnsavedFormGuard() {
       if (!hasChanges()) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (dialog.current?.open) return;
-      pending.current = {anchor, href: anchor.href};
-      leaving.current = false;
-      dialog.current?.showModal();
+      const href = anchor.href;
+      askToLeave(() => {
+        if (anchor.isConnected) anchor.click();
+        else window.location.assign(href);
+      }, anchor);
+    };
+    const requestNavigation = (event: Event) => {
+      const request = event as CustomEvent<{proceed: () => void}>;
+      if (!hasChanges() || typeof request.detail?.proceed !== 'function') return;
+      event.preventDefault();
+      askToLeave(request.detail.proceed, editedField.current);
+    };
+    // The Navigation API can cancel same-document Back/Forward *before* Next
+    // changes routes. Older browsers still get the native warning for document
+    // unloads; do not try to undo an already-fired popstate (which loses edits).
+    type TraversalEvent = Event & {navigationType?: string; destination?: {url?: string; key?: string}};
+    type NavigationHistory = {
+      addEventListener: (type: string, listener: (event: Event) => void) => void;
+      removeEventListener: (type: string, listener: (event: Event) => void) => void;
+      traverseTo: (key: string) => Promise<unknown>;
+    };
+    const navigation = (window as Window & {navigation?: NavigationHistory}).navigation;
+    const traverse = (event: Event) => {
+      const move = event as TraversalEvent;
+      if (allowNavigation.current || move.navigationType !== 'traverse' || !event.cancelable ||
+          !move.destination?.url || !move.destination.key || !hasChanges()) return;
+      const destination = new URL(move.destination.url);
+      if (destination.href === location.href || destination.origin !== location.origin) return;
+      event.preventDefault();
+      const key = move.destination.key;
+      askToLeave(() => { void navigation?.traverseTo(key).catch(() => {}); }, editedField.current);
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (bypassUnload.current || !hasChanges()) return;
@@ -121,6 +156,8 @@ export function UnsavedFormGuard() {
     document.addEventListener('input', changed);
     document.addEventListener('change', changed);
     document.addEventListener('click', click, true);
+    window.addEventListener('admin:request-navigation', requestNavigation);
+    navigation?.addEventListener('navigate', traverse);
     document.addEventListener('submit', submit);
     document.addEventListener('reset', formReset);
     document.addEventListener('admin:form-saved', saved);
@@ -131,6 +168,8 @@ export function UnsavedFormGuard() {
       document.removeEventListener('input', changed);
       document.removeEventListener('change', changed);
       document.removeEventListener('click', click, true);
+      window.removeEventListener('admin:request-navigation', requestNavigation);
+      navigation?.removeEventListener('navigate', traverse);
       document.removeEventListener('submit', submit);
       document.removeEventListener('reset', formReset);
       document.removeEventListener('admin:form-saved', saved);
@@ -146,8 +185,7 @@ export function UnsavedFormGuard() {
     dialog.current?.close();
     allowNavigation.current = true;
     bypassUnload.current = true;
-    if (next.anchor.isConnected) next.anchor.click();
-    else window.location.assign(next.href);
+    next.proceed();
     window.setTimeout(() => { allowNavigation.current = false; bypassUnload.current = false; leaving.current = false; }, 1200);
   };
 
@@ -155,7 +193,7 @@ export function UnsavedFormGuard() {
     onClose={() => {
       if (!leaving.current) {
         if (editedField.current?.isConnected) editedField.current.focus();
-        else pending.current?.anchor.focus();
+        else pending.current?.focus?.focus();
       }
       pending.current = null;
     }}>

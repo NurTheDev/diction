@@ -28,6 +28,7 @@ import {
   writeLeadNote,
 } from "@/actions/leads";
 import { Link, useRouter } from "@/i18n/navigation";
+import { requestAdminNavigation } from '@/lib/admin/guarded-navigation';
 import {
   formatClass,
   formatDate,
@@ -463,8 +464,10 @@ export function LeadSearch({
     const there = new URL(target.href, here.origin);
     if (here.pathname === there.pathname && here.search === there.search)
       return;
-    setOpen(false);
-    router.push(target.href.replace(/^\/bn/, ""));
+    requestAdminNavigation(() => {
+      setOpen(false);
+      router.push(target.href.replace(/^\/bn/, ""));
+    });
   }
   if (!open) {
     return (

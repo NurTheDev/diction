@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runDailySteps} from '../src/lib/admin/daily-job-steps';
 import {isNumericField, normalizeNumericDigits} from '../src/lib/forms/numeric-digits';
-import {readStudentCounts, visibleRemovedFilter} from '../src/lib/center/student-counts';
+import {readStudentCounts, visibleRemovedFilter, studentDirectoryStatusFilter} from '../src/lib/center/student-counts';
 import {CenterStudent} from '../src/models/CenterRecords';
 
 async function main() {
@@ -44,6 +44,13 @@ async function main() {
     }) as typeof original;
     assert.deepEqual(await readStudentCounts(),{total:10,active:7,held:2,removed:1,error:false});
     assert.deepEqual(filters[2],visibleRemovedFilter);
+    assert.deepEqual(studentDirectoryStatusFilter('removed',false),visibleRemovedFilter);
+    assert.deepEqual(studentDirectoryStatusFilter('',true),{
+      $or:[{status:{$in:['active','on_hold']}},visibleRemovedFilter],
+    });
+    assert.deepEqual(studentDirectoryStatusFilter('',false),{status:{$ne:'removed'}});
+    assert.match(readFileSync('src/components/admin/student-count-strip.tsx','utf8'),/\/admin\/students\?includeRemoved=1/);
+    assert.match(readFileSync('src/app/[locale]/admin/students/page.tsx','utf8'),/removed: showAll/);
     (CenterStudent as typeof CenterStudent & {countDocuments: typeof original}).countDocuments = (()=>Promise.reject(Error('db unavailable'))) as typeof original;
     assert.deepEqual(await readStudentCounts(),{total:0,active:0,held:0,removed:0,error:true});
   } finally { CenterStudent.countDocuments=original; }

@@ -277,6 +277,15 @@ async function run(){
 
     // ── 1. the reference row: eight seeded, seven on the list the centre works from ───────────────
     assert.equal(await rowCount(boss.page),7,'the removed student is filed away, not deleted: seven rows by default');
+    const studentCounts=boss.page.locator('[data-student-counts]');
+    await studentCounts.waitFor({state:'visible'});
+    assert.equal(ascii(await studentCounts.locator('.student-count-total strong').innerText()),'8','the total includes the retained removed student');
+    await studentCounts.locator('.student-count-total').click();
+    await boss.page.waitForURL(/includeRemoved=1/);
+    await until(async()=>await rowCount(boss.page)===8,'Total opens the list containing all eight counted students');
+    const allFilters=await filters(boss.page);
+    assert.equal(await allFilters.locator('input[name="removed"]').isChecked(),true,'the show-removed filter reflects the Total link');
+    await gotoList(boss);
     const heights=await boss.page.locator('section.list-panel tr[data-student-row]').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
     assert.ok(heights.every(height=>height<=72),`every row is inside the 72px budget (${Math.max(...heights)}px tallest)`);
     for(const name of Object.values(FIXTURES)){
@@ -709,6 +718,16 @@ async function run(){
       const desk=await signIn('admin',width);
       await gotoList(desk);
       await noOverflow(desk.page,`the students list at ${width}`);
+      if(width===360){
+        const cards=await desk.page.locator('[data-student-counts] .student-count-item').evaluateAll(nodes=>nodes.map(node=>{
+          const box=node.getBoundingClientRect();
+          return {left:box.left,right:box.right,width:box.width};
+        }));
+        assert.equal(cards.length,4,'all four count cards appear on a phone');
+        assert.ok(cards.every(card=>card.width>0&&card.left>=0&&card.right<=360),'count cards stay inside the phone viewport');
+        assert.ok(cards[0].right<=cards[1].left&&cards[2].right<=cards[3].left&&cards[0].left===cards[2].left,
+          'the count strip forms two readable columns instead of four narrow cards');
+      }
       await shot(desk.page,`g1-students-list-${width}`);
       /* The controls an operator reaches for, measured the way the reference suite measures them. The
          status badge is deliberately not in this list on a desk width: two badges stacked owe the row

@@ -48,6 +48,7 @@ export default async function Students({
     q?: string;
     class?: string;
     status?: string;
+    includeRemoved?: string;
     page?: string;
   }>;
 }) {
@@ -184,8 +185,9 @@ export default async function Students({
         </section>
       </>
     );
+  const showAll = query.includeRemoved === '1';
   const [initial, sms, counts] = await Promise.all([
-    searchCenterStudents({ q: "", classId: "", status: "", page: 1 }),
+    searchCenterStudents({ q: "", classId: "", status: "", page: 1, removed: showAll }),
     smsDialogData(),
     readStudentCounts(),
   ]);
@@ -234,6 +236,7 @@ export default async function Students({
       <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
       <p className="notice-box">{t("newDataNotice")}</p>
       <CenterStudentList
+        key={showAll ? 'all-records' : 'current-records'}
         initial={initial}
         classes={choices}
         digits={digits}

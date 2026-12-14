@@ -25,7 +25,7 @@ export async function StudentCountStrip({counts, digits, canOpenRemoved = false}
     <div className="student-count-strip-grid">
       {items.map(({key,label,value}) => {
         const content = <><span>{label}</span><strong>{counts.error ? '—' : formatNumber(value, digits)}</strong></>;
-        const href = key === 'total' ? '/admin/students' : key === 'removed' && canOpenRemoved ? '/admin/students/removed' : null;
+        const href = key === 'total' ? '/admin/students?includeRemoved=1' : key === 'removed' && canOpenRemoved ? '/admin/students/removed' : null;
         return href ? <Link key={key} href={href} className={`student-count-item student-count-${key}`}>{content}</Link>
           : <div key={key} className={`student-count-item student-count-${key}`}>{content}</div>;
       })}
