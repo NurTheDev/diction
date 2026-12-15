@@ -687,9 +687,11 @@ async function run(){
        that the message does not have. */
     const classText=await page.locator('[data-dispatch-class-text]').textContent()||'';
     const sheetNow=await sheetOf(today);
-    assert.equal((await page.locator('[data-dispatch-title]').innerText()).trim(),R.dispatch.title);
+    assert.equal((await page.locator('[data-dispatch-title]').innerText()).trim(),
+      R.dispatch.title.replace('{day}',R.dispatch.dayWord.today),
+      'the dispatch title interpolates the Dhaka day word rather than showing a template token');
     assert.equal((await page.locator('[data-dispatch-help]').innerText()).trim(),R.dispatch.help);
-    assert.ok(classText.startsWith(R.dispatch.classTitle),
+    assert.ok(classText.startsWith(R.dispatch.classTitle.replace('{day}',R.dispatch.dayWord.today)),
       'the class message opens with the catalog\u2019s own title');
     assert.ok(classText.includes(CLASS_A),'and names the class');
     assert.ok(classText.includes(formatDate(new Date(`${today}T00:00:00+06:00`),'bn','bn')),
@@ -719,7 +721,8 @@ async function run(){
       .map(entry=>entry.room||'');
     assert.equal((await teacherBlock.locator('[data-dispatch-teacher-name]').innerText()).trim(),
       TEACHER_ONE,'the block is named for the teacher it is written to');
-    assert.ok(teacherText.startsWith(R.dispatch.teacherTitle),'their message opens with its own title');
+    assert.ok(teacherText.startsWith(R.dispatch.teacherTitle.replace('{day}',R.dispatch.dayWord.today)),
+      'their message opens with the interpolated day word');
     assert.ok(teacherText.includes(TEACHER_ONE),'and names them');
     assert.ok(teacherText.includes(CLASS_A),'with the class each period belongs to');
     for(const room of ownRooms){
@@ -805,7 +808,8 @@ async function run(){
     /* The paper sheet: today's routine for every class, hidden on screen and alone on the page in print. */
     assert.equal((await page.locator('[data-print="notice"]').innerText()).trim(),R.dispatch.print,
       'the panel carries a print button with the catalog\u2019s own words');
-    assert.equal((await page.locator('[data-dispatch-print-help]').innerText()).trim(),R.dispatch.printHelp);
+    assert.equal((await page.locator('[data-dispatch-print-help]').innerText()).trim(),
+      R.dispatch.printHelp.replace('{day}',R.dispatch.dayWord.today));
     assert.equal(await page.locator('[data-print-notice] [data-notice-class]').count(),2,
       'the notice holds both classes\u2019 day');
     assert.equal(await page.locator(`[data-notice-class="${classA}"] [data-notice-period]`).count(),3,
@@ -1073,7 +1077,7 @@ async function run(){
 
     await goto(english.page,dailyUrl('en'),'[data-routine-dispatch]');
     const englishText=await english.page.locator('[data-dispatch-class-text]').textContent()||'';
-    assert.ok(englishText.startsWith(RE.dispatch.classTitle),
+    assert.ok(englishText.startsWith(RE.dispatch.classTitle.replace('{day}',RE.dispatch.dayWord.today)),
       'the message an English screen writes is an English message');
     assert.ok(englishText.includes(formatDate(new Date(`${today}T00:00:00+06:00`),'en','en')),
       'with the date as an English screen reads it');

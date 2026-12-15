@@ -151,7 +151,7 @@ async function run(){
 
     // 1. The due list offers "Send reminder", and step one counts exactly the numbers it will use.
     const duesUrl=`/bn/admin/students/dues?class=${group._id}`;
-    await openDialog(duesUrl,'স্মারক পাঠান');
+    await openDialog(duesUrl,'রিমাইন্ডার পাঠান');
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the due list counts two numbers: the payer and the two siblings sharing one phone');
     const skippedText=await page.locator('[data-sms-skipped]').innerText();
     assert.match(skippedText,/৩টি নম্বর বাদ পড়েছে/,'three numbers are skipped and the operator is told');
