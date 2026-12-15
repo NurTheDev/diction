@@ -1,7 +1,7 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useSyncExternalStore} from 'react';
 import {ActionFeedback} from './action-feedback';
-import {RECYCLE_TOAST_EVENT,showRecycleToast,type RecycleToast} from './toast-bus';
+import {currentRecycleToast,dismissRecycleToast,subscribeRecycleToast,RECYCLE_TOAST_EVENT,showRecycleToast,type RecycleToast} from './toast-bus';
 
 /* Raised from `./toast-bus`, which holds no vocabulary of its own: a screen that ships one catalog group
    may import the bus without dragging this host's words into its payload, and a portal page that carries
@@ -39,11 +39,8 @@ export function toastOnWrite<
 }
 
 export function RecycleToastHost(){
-  const [toast,setToast]=useState<RecycleToast|null>(null);
-  useEffect(()=>{
-    const handler=(event:Event)=>setToast((event as CustomEvent<RecycleToast>).detail);
-    document.addEventListener(RECYCLE_TOAST_EVENT,handler);
-    return ()=>document.removeEventListener(RECYCLE_TOAST_EVENT,handler);
-  },[]);
-  return toast?<ActionFeedback key={toast.id} state={toast.state} success={toast.success} error={toast.error} conflict={toast.conflict} actions={toast.actions}/>:null;
+  // useSyncExternalStore reads again after subscribing. A write that resolves
+  // between layout unmount and remount is still announced instead of disappearing.
+  const toast=useSyncExternalStore(subscribeRecycleToast,currentRecycleToast,()=>null);
+  return toast?<ActionFeedback key={toast.id} state={toast.state} success={toast.success} error={toast.error} conflict={toast.conflict} actions={toast.actions} onDismiss={()=>dismissRecycleToast(toast.id)}/>:null;
 }

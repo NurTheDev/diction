@@ -57,12 +57,7 @@ export async function trimOldLogs(now:Date=new Date()):Promise<TrimReport>{
  * existing database without an operator having to run a migration by hand.
  */
 export async function syncClassIndexes():Promise<{dropped:string[]}>{
-  try{
-    return {dropped:await CenterClassGroup.syncIndexes()};
-  }catch(error){
-    /* A night without the sync is a night the old rule stays in force, which is what it was yesterday;
-       the housekeeping that did run is not worth losing over it. */
-    console.error('Daily job: the class indexes could not be brought in line with the schema.',error);
-    return {dropped:[]};
-  }
+  // The route settles each step separately, so a failed sync is visible in its
+  // partial-failure response without stopping the other housekeeping tasks.
+  return {dropped:await CenterClassGroup.syncIndexes()};
 }

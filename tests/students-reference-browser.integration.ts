@@ -277,6 +277,15 @@ async function run(){
 
     // ── 1. the reference row: eight seeded, seven on the list the centre works from ───────────────
     assert.equal(await rowCount(boss.page),7,'the removed student is filed away, not deleted: seven rows by default');
+    const studentCounts=boss.page.locator('[data-student-counts]');
+    await studentCounts.waitFor({state:'visible'});
+    assert.equal(ascii(await studentCounts.locator('.student-count-total strong').innerText()),'8','the total includes the retained removed student');
+    await studentCounts.locator('.student-count-total').click();
+    await boss.page.waitForURL(/includeRemoved=1/);
+    await until(async()=>await rowCount(boss.page)===8,'Total opens the list containing all eight counted students');
+    const allFilters=await filters(boss.page);
+    assert.equal(await allFilters.locator('input[name="removed"]').isChecked(),true,'the show-removed filter reflects the Total link');
+    await gotoList(boss);
     const heights=await boss.page.locator('section.list-panel tr[data-student-row]').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
     assert.ok(heights.every(height=>height<=72),`every row is inside the 72px budget (${Math.max(...heights)}px tallest)`);
     for(const name of Object.values(FIXTURES)){
@@ -634,16 +643,55 @@ async function run(){
     await profileLift.locator('[data-hold-submit]').click();
     await until(async()=>(await stored(FIXTURES.paid))?.status==='active','and lifts the hold the same way');
     await shot(boss.page,'g1-student-profile-1440');
-    // The profile's own Remove door asks for a picked month too.
+    // The profile's own Remove door asks for a picked month too. Run its
+    // confirmation at phone width so the toast is checked against the actual
+    // fixed bottom navigation, not just an expected CSS spelling.
+    await boss.page.setViewportSize({width:360,height:900});
     await boss.page.locator('[data-student-remove]').click();
     const dialog=boss.page.locator('dialog:has([data-student-remove-submit])');
     await dialog.waitFor({state:'visible',timeout:60000});
     assert.ok(await dialog.locator('[data-student-remove-submit]').isDisabled(),'the dialog\'s verb waits for a month as well');
     await pickMonth(dialog,'leave',ym(lastMonth.year,lastMonth.month));
     await dialog.locator('[name="reason"]').fill('প্রোফাইল থেকে সরানো');
-    await dialog.locator('[data-student-remove-submit]').click();
+    // Record whether the client action raised its answer. If the confirmation
+    // vanishes during layout revalidation, separate a lost bus event from a
+    // host that missed or discarded an event it did receive.
+    await boss.page.evaluate(()=>{
+      const probe=window as Window & {studentRemovalToasts?:string[];studentRemovalPaints?:string[]};
+      probe.studentRemovalToasts=[];
+      probe.studentRemovalPaints=[];
+      document.addEventListener('recycle:toast',event=>{
+        const message=(event as CustomEvent<{success?:string}>).detail?.success;
+        if(message)probe.studentRemovalToasts?.push(`${Date.now()}: ${message}`);
+      });
+      new MutationObserver(()=>{
+        const text=[...document.querySelectorAll('.admin-toast')].map(node=>node.textContent||'').join(' | ');
+        if(text&&probe.studentRemovalPaints?.at(-1)!==text)probe.studentRemovalPaints?.push(`${Date.now()}: ${text}`);
+      }).observe(document.documentElement,{subtree:true,childList:true});
+    });
+    // The action refreshes the profile's server layout. Playwright's locator.click can wait for that
+    // navigation to finish after the 6.5-second toast has already appeared and dismissed; initiate
+    // the real button click without waiting for navigation, then observe the live confirmation.
+    await dialog.locator('[data-student-remove-submit]').evaluate(button=>(button as HTMLButtonElement).click());
+    let mobileToast;
     try{
-      await toast(boss.page,row.removeOk).waitFor({state:'visible',timeout:TOAST_MS});
+      // Measure in the SAME browser task that sees the live toast. A server refresh may detach
+      // the transient node between Playwright's visible wait and a second evaluate call.
+      mobileToast=await boss.page.waitForFunction((message)=>{
+        const node=[...document.querySelectorAll('.admin-toast[role="status"]')].find(el=>el.textContent?.includes(message));
+        if(!node||!node.getBoundingClientRect().width)return false;
+        const box=node.getBoundingClientRect();
+        const nav=document.querySelector('.admin-bottom-nav');
+        const navBox=nav?.getBoundingClientRect();
+        return {
+          position:getComputedStyle(node).position,
+          zIndex:Number(getComputedStyle(node).zIndex),
+          left:box.left,right:box.right,top:box.top,bottom:box.bottom,
+          width:innerWidth,height:innerHeight,
+          navTop:navBox?.top??-1,navVisible:nav?getComputedStyle(nav).display!=='none':false,
+          navZIndex:nav?Number(getComputedStyle(nav).zIndex):-1,
+        };
+      },row.removeOk,{timeout:TOAST_MS,polling:50}).then(handle=>handle.jsonValue());
     }catch(error){
       /* A missing toast has two meanings — the write was refused, or it landed and the answer was lost —
          and the dialog is what tells them apart. Name both halves rather than leaving a bare timeout. */
@@ -652,9 +700,18 @@ async function run(){
       const now=await stored(FIXTURES.paid);
       console.error(`DIAG the profile's Remove answered with no toast: dialog said ${JSON.stringify(said)} `+
         `toasts on the page ${JSON.stringify(painted)} `+
-        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision}`);
+        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision} `+
+        `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))} `+
+        `painted=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalPaints?:string[]}).studentRemovalPaints).catch(()=>[]))} url=${boss.page.url()}`);
       throw error;
     }
+    assert.ok(mobileToast && typeof mobileToast==='object','the removal confirmation was measured while it was visible');
+    assert.equal(mobileToast.position,'fixed','the 360px confirmation stays fixed while the student page scrolls');
+    assert.ok(mobileToast.top>=0&&mobileToast.top<=32&&mobileToast.left>=0&&mobileToast.right<=mobileToast.width,
+      `the 360px confirmation is fully inside the top of the screen: ${JSON.stringify(mobileToast)}`);
+    assert.ok(mobileToast.navVisible&&mobileToast.bottom+8<=mobileToast.navTop&&mobileToast.zIndex>mobileToast.navZIndex,
+      `the 360px confirmation stays visible and clear of the bottom navigation: ${JSON.stringify(mobileToast)}`);
+    await boss.page.setViewportSize({width:1440,height:900});
     await until(async()=>(await stored(FIXTURES.paid))?.status==='removed','the profile can remove a student');
     // …and the removed list restores one, with the same picker.
     await boss.page.goto(`${origin}/bn/admin/students/removed`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -709,6 +766,16 @@ async function run(){
       const desk=await signIn('admin',width);
       await gotoList(desk);
       await noOverflow(desk.page,`the students list at ${width}`);
+      if(width===360){
+        const cards=await desk.page.locator('[data-student-counts] .student-count-item').evaluateAll(nodes=>nodes.map(node=>{
+          const box=node.getBoundingClientRect();
+          return {left:box.left,right:box.right,width:box.width};
+        }));
+        assert.equal(cards.length,4,'all four count cards appear on a phone');
+        assert.ok(cards.every(card=>card.width>0&&card.left>=0&&card.right<=360),'count cards stay inside the phone viewport');
+        assert.ok(cards[0].right<=cards[1].left&&cards[2].right<=cards[3].left&&cards[0].left===cards[2].left,
+          'the count strip forms two readable columns instead of four narrow cards');
+      }
       await shot(desk.page,`g1-students-list-${width}`);
       /* The controls an operator reaches for, measured the way the reference suite measures them. The
          status badge is deliberately not in this list on a desk width: two badges stacked owe the row

@@ -48,7 +48,7 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
   const t=useTranslations('center'),a=useTranslations('admin'),ts=useTranslations('sms'),common=useTranslations('common'),locale=useLocale();
   const language=locale==='en'?'en':'bn';
   const [result,setResult]=useState(initial);
-  const [q,setQ]=useState(''),[classId,setClass]=useState(lockClassId||''),[status,setStatus]=useState(''),[removed,setRemoved]=useState(false);
+  const [q,setQ]=useState(''),[classId,setClass]=useState(lockClassId||''),[status,setStatus]=useState(''),[removed,setRemoved]=useState(initial.removed);
   const [busy,start]=useTransition();
   /** Whether the operator has driven this list themselves, which is what decides whether a re-read from
       the server replaces the rows or is answered with the list the operator is actually looking at. */

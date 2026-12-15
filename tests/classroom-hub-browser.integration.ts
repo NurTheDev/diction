@@ -472,7 +472,7 @@ async function run(){
     assert.equal(rowB.active,1,'and class B the roll it is left with');
     await goto(page,'/bn/admin/students/dues','[data-dues-summary]');
     const summaryBox=await page.locator('[data-dues-summary]').boundingBox();
-    const pickerBox=await page.locator('form.admin-filter select[name=class]').first().boundingBox();
+    const pickerBox=await page.locator('form.dq-filter select[name=class]').first().boundingBox();
     assert.ok(summaryBox&&pickerBox&&summaryBox.y<pickerBox.y,
       'the all-class due summary is above the picker that opens one class');
     assert.equal(await page.locator('[data-dues-summary-row]').count(),summary.rows.length,
@@ -497,17 +497,18 @@ async function run(){
       page.waitForURL(address=>address.searchParams.get('class')===classB,{timeout:90000,waitUntil:'commit'}),
       page.locator(`[data-dues-summary-view="${classB}"]`).click(),
     ]);
-    const picker=page.locator('form.admin-filter select[name=class]').first();
+    const picker=page.locator('form.dq-filter select[name=class]').first();
     await until('the picker to arrive on that class',async()=>(await picker.inputValue())===classB);
     assert.equal(await picker.inputValue(),classB,'and the picker arrives on that class');
     /* The screen has two tables — the centre's summary and one class's list — so the wait names the
        panel it means rather than the first table on the page. The match is exact because the summary's
        own heading is a sentence that ends in the same word: a substring would pick up both panels and
        count the summary's rows as this class's. */
-    const classPanel=page.locator('section.admin-panel')
-      .filter({has:page.getByRole('heading',{name:bn.dues.list.overdueHeading,exact:true})});
-    await classPanel.locator('table.admin-table tbody tr').first().waitFor({state:'visible',timeout:90000});
-    assert.equal(await classPanel.locator('table.admin-table tbody tr').count(),1,
+    const classPanel=page.locator('section.dq-card').filter({has:page.locator('[data-dues-table]')});
+    assert.ok((await classPanel.locator('.dq-card-title').innerText()).includes(CLASS_B),
+      'the selected class heads its own dues panel');
+    await classPanel.locator('[data-dues-row]').first().waitFor({state:'visible',timeout:90000});
+    assert.equal(await classPanel.locator('[data-dues-row]').count(),1,
       'class B\'s own list is the one student it is left with');
     assert.ok((await classPanel.innerText()).includes(PAYER),'and names them');
     await noOverflow(page,'the due summary');
@@ -755,7 +756,7 @@ async function run(){
     /* The history of one send is the whole record of that send, so the note counts every row the list
        shows and the list holds the two left out beside the four told — a record that hides the children
        nobody was told about is a record with a hole in it. */
-    const historyRows=page.locator('[data-sms-card="history"] table.admin-table tbody tr');
+    const historyRows=page.locator('[data-sms-card="history"] table.smx-table tbody tr');
     const listed=await historyRows.count();
     assert.equal(listed,6,'six rows: the four told and the two left out');
     assert.ok(filterNote.includes(fill(bn.sms.page.batchFilter,{count:bnDigits(listed)})),
@@ -763,12 +764,12 @@ async function run(){
     assert.ok(filterNote.includes(bn.sms.page.batchFilterClear),'and offers the way back to all of them');
     /* Read badge by badge: a row's message is a sentence of its own, and a word inside it must not be
        mistaken for the word the row wears. */
-    const badges=await historyRows.locator('.admin-badge').allInnerTexts();
+    const badges=await historyRows.locator('.smx-badge').allInnerTexts();
     assert.equal(badges.filter(text=>text.trim()===bn.sms.statuses.sent).length,4,
       'four rows wear the sent word');
     const absentHistoryRow=historyRows.filter({hasText:ABSENT});
     assert.equal(await absentHistoryRow.count(),1,'and the absent child is in the record of the send');
-    assert.equal((await absentHistoryRow.locator('.admin-badge').first().innerText()).trim(),
+    assert.equal((await absentHistoryRow.locator('.smx-badge').first().innerText()).trim(),
       bn.sms.statuses.skipped,'as a row that was left out rather than one that was told');
     await shot(page,'g3-result-sms-proof-bn-1440');
 

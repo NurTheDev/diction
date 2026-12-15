@@ -28,6 +28,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 /* S2 · F-10: a removal is filed with the date it stops being kept, and the nightly job is what drops it. */
 import {removalWindow,studentPurgeAt} from '@/lib/center/student-purge';
+import {studentDirectoryStatusFilter} from '@/lib/center/student-counts';
 
 export type CenterActionState={
   status:'idle'|'ok'|'invalid'|'duplicate'|'conflict'|'error';
@@ -358,9 +359,18 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
      only job was to list children. It now answers with every class, which is the list they were reaching
      for, and says nothing was wrong with the question. */
   const scoped=await classScopeOf(classId);
-  const filter:Record<string,unknown>={status:status||(removed?{$in:['active','on_hold','removed']}:{$ne:'removed'})};
+  const filter:Record<string,unknown>=studentDirectoryStatusFilter(status,removed);
   if(scoped)filter.classGroup=scoped;
-  if(q){const re=literalSearch(q),digits=literalSearch(formatDigits(q,'en'));filter.$or=[{'name.bn':re},{'name.en':re},{guardianPhone:digits},{studentId:digits}]}
+  if(q){
+    const re=literalSearch(q),digits=literalSearch(formatDigits(q,'en'));
+    const matches=[{'name.bn':re},{'name.en':re},{guardianPhone:digits},{studentId:digits}];
+    // The all-records view already has a status $or. Keep that condition when
+    // searching instead of replacing it with the name/number $or.
+    if(filter.$or){
+      filter.$and=[{$or:filter.$or},{$or:matches}];
+      delete filter.$or;
+    }else filter.$or=matches;
+  }
   try{
     type Row={_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en:string};classGroup:mongoose.Types.ObjectId;
       guardianPhone:string;guardianName:string;studentPhone:string;altPhone:string;roll:string;school:string;notes:string;address:string;

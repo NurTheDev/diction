@@ -184,7 +184,9 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   const chosenBody=source==='numbers'&&templateKey!=='custom'
     ?(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active)?.body||'':text;
   const topic=source==='numbers'?enteredNumberTopic(chosenBody,subject):undefined;
-  if(source==='numbers'&&!topic)return bad('topic');
+  // A missing {subject} has to be previewable as zero sendable recipients with an incomplete
+  // reason, so step one can still lead to the editor. Sending still requires a real topic.
+  if(source==='numbers'&&!topic&&mode==='send')return bad('topic');
   const groupSiblings=input.groupSiblings!==false;
   const force=input.force===true;
   const skipDuplicates=input.skipDuplicates===true;

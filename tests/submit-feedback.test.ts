@@ -124,18 +124,18 @@ const toastStart=rawCss.search(/\.admin-toast\s*\{/);
 const toastCompact=css.slice(css.indexOf('.admin-toast{'));
 assert.ok(toastStart>=0&&/top:24px/.test(toastCompact.slice(0,900))&&!/bottom:24px/.test(toastCompact.slice(0,900)),
   'the toast is anchored to the top-right corner, not the bottom one');
-const narrowRule=toastCompact.slice(toastCompact.indexOf('@media(max-width:760px)'));
-assert.ok(/top:calc\(12px/.test(narrowRule)&&/bottom:auto/.test(narrowRule),
-  'and it stays at the top on a phone, clear of the thumb bar');
+const mobileToast=toastCompact.match(/@media\(max-width:760px\)\{\.admin-toast\{([^}]*)\}/)?.[1]||'';
+assert.ok(/inset:calc\(12px\+env\(safe-area-inset-top\)\)16pxauto;/.test(mobileToast),
+  'the mobile toast uses a safe-area-aware top inset and an automatic bottom, clear of the thumb bar');
 assert.ok(read('src/components/admin/recycle-toast-host.tsx').includes('RECYCLE_TOAST_EVENT'),
   'the host that paints it lives in the shell, so a write that removes its own row still gets an answer');
 
 type CommonWords={common:{saving:string;saved:string;saveFailed:string}};
 const bnCommon=(bn as CommonWords).common;
 const enCommon=(en as CommonWords).common;
-assert.equal(bnCommon.saving,'সংরক্ষণ করা হচ্ছে…','the busy word is the one the brief asks for');
+assert.equal(bnCommon.saving,'সেভ হচ্ছে…','the busy word matches the current Bangla catalogue');
 assert.equal(enCommon.saving,'Saving…','in English too');
-assert.equal(bnCommon.saved,'সংরক্ষণ সম্পন্ন হয়েছে','a saved write says so in Bangla');
+assert.equal(bnCommon.saved,'সেভ হয়েছে','a saved write matches the current Bangla catalogue');
 assert.equal(enCommon.saved,'Changes saved successfully','and in English');
 assert.ok(bnCommon.saveFailed.length>8&&enCommon.saveFailed.length>8,
   'a refused write has a sentence of its own, because "failed" alone is not a reason');

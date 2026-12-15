@@ -286,7 +286,7 @@ async function run(){
       await goto(page,href);
       assert.equal(BN.test((await page.locator('.admin-heading, .report-filters').allInnerTexts()).join('\n')),false,`English chrome at ${href}`);
       assert.equal(ROOT_KEY.test(await page.evaluate(()=>document.body.innerText)),false,`no unresolved catalog path paints at ${href}`);
-      assert.ok((await page.locator('.admin-group-toggle').allInnerTexts()).join('\n').includes(en.adminRedesign.groups.reports),`and the sidebar names the reports group in English at ${href}`);
+      assert.ok((await page.locator('.admin-group-toggle[data-group="finance"]').innerText()).includes(en.adminRedesign.groups.finance),`and the sidebar places reports under Fees & accounts in English at ${href}`);
     }
     for(const href of ['/bn/admin/reports/daily?date=2026-02-10','/bn/admin/reports/monthly?year=2026&month=2','/bn/admin/reports/receipt-audit','/bn/admin/reports/year?year=2026',`/bn/admin/reports/statement/${String(sa._id)}`]){
       await goto(adminBn.page,href);
@@ -294,7 +294,7 @@ async function run(){
       assert.equal(KEY_PATH.test(body),false,`no catalog key path paints at ${href}`);
       assert.equal(ROOT_KEY.test(body),false,`no unresolved catalog path paints at ${href}`);
       const groupTitles=(await adminBn.page.locator('.admin-group-toggle').allInnerTexts()).join('\n');
-      assert.ok(groupTitles.includes(bn.adminRedesign.groups.reports),`and the sidebar names the reports group in Bangla at ${href}`);
+      assert.ok(groupTitles.includes(bn.adminRedesign.groups.finance),`and the sidebar places reports under Fees & accounts in Bangla at ${href}`);
       await adminBn.page.setViewportSize({width:360,height:900});
       const overflow=await adminBn.page.evaluate(()=>{
         const bad=[];

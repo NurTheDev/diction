@@ -247,6 +247,7 @@ async function run(){
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
     await until(async()=>await rowCount()===5,'unticking show-closed to file the closed three away again');
     const longRow=rowOf(boss.page,LONG_NAME);
+    await longRow.locator('.visitor-who').waitFor({state:'visible',timeout:90000});
     const longBox=await longRow.locator('.visitor-who').boundingBox();
     assert.ok(longBox&&longBox.width<420,`the long Bangla name truncates inside its cell instead of widening the row (${Math.round(longBox?longBox.width:0)}px)`);
     assert.ok((await rowOf(boss.page,OVERDUE).locator('[data-follow-chip="overdue"]').count())===1,'an overdue follow-up says so on the row');
@@ -257,8 +258,8 @@ async function run(){
     assert.equal(await boss.page.locator('input[type="date"]').count(),0,'no native date input anywhere on the page');
     assert.equal(await boss.page.locator('th.visitor-check').innerText().then(text=>text.trim()),'','the tick column has no heading');
     // The number is printed for the signed-in role that calls, and travels nowhere else.
-    assert.ok((await boss.page.locator('body').innerText()).includes(P1),`the list prints the number for a signed-in admin (${P1})`);
-    assert.ok(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]',{hasText:P1}).count()>0,'inside the row\'s number cell');
+    assert.ok(ascii(await boss.page.locator('body').innerText()).includes(P1),`the list prints the number in the signed-in admin’s digit preference (${P1})`);
+    assert.ok(ascii(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]').innerText()).includes(P1),'inside the row\'s number cell');
     const hrefs=await boss.page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs)assert.ok(!href.includes(P1)||href.startsWith('tel:')||href.startsWith('https://wa.me/'),`no link carries the number except the two destinations (${href})`);
     assert.ok(!boss.page.url().includes(P1),'the number is not in the address bar');
@@ -331,9 +332,8 @@ async function run(){
     /* The menu item keeps its own confirmation inside itself, so it holds three buttons: the verb, and
        the dialog's no and yes. The verb is the one on screen, and it is named. */
     await more.locator('[data-row-delete] button',{hasText:w.deleteAction}).first().click();
-    /* The confirmation belongs to the menu item that opened it, so it is read from there: a page-wide
-       `dialog.admin-confirm` would also match the dialogs of any other row's menu that is in the document. */
-    const confirm=more.locator('dialog.admin-confirm');
+    /* The confirmation belongs to this row's Delete control, not another row's dialog. */
+    const confirm=more.locator('[data-row-delete] dialog.dr-dialog');
     await confirm.waitFor({state:'visible',timeout:60000});
     const confirmText=(await confirm.innerText()).replace(/\s+/g,' ');
     assert.ok(confirmText.includes(FIRST),`the dialog names the visitor it is about to move (${confirmText})`);
@@ -455,9 +455,14 @@ async function run(){
         for(const part of ['[data-visitor-open]','[data-visitor-edit]','.pop-more .pop-anchor','[data-visitor-call]','[data-status-badge]','[data-follow-chip]'])
           assert.equal(await card.locator(part).count(),1,`the 360px card keeps ${part}`);
         const layout=await card.evaluate(row=>{
-          const rect=(selector:string)=>row.querySelector(selector)!.getBoundingClientRect();
-          const who=rect('.visitor-who'),check=rect('.visitor-check'),call=rect('.visitor-call');
-          const status=rect('.visitor-status'),note=rect('.visitor-note'),act=rect('.visitor-act');
+          // Keep the browser callback self-contained: tsx's named nested functions rely on a
+          // Node-only __name helper that page.evaluate cannot see.
+          const who=row.querySelector('.visitor-who')!.getBoundingClientRect();
+          const check=row.querySelector('.visitor-check')!.getBoundingClientRect();
+          const call=row.querySelector('.visitor-call')!.getBoundingClientRect();
+          const status=row.querySelector('.visitor-status')!.getBoundingClientRect();
+          const note=row.querySelector('.visitor-note')!.getBoundingClientRect();
+          const act=row.querySelector('.visitor-act')!.getBoundingClientRect();
           return {whoTop:who.top,checkTop:check.top,callTop:call.top,statusTop:status.top,
             noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width};
         });
@@ -478,7 +483,7 @@ async function run(){
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     await desk.page.locator('tr[data-visitor-row]').first().waitFor({timeout:90000});
     assert.equal(await desk.page.locator('section.list-panel tr[data-visitor-row]').count(),5,'a staff account sees the same five open visitors — this is their screen');
-    assert.ok((await desk.page.locator('body').innerText()).includes(P2),'and the same printed number, because staff are the ones who call');
+    assert.ok(ascii(await desk.page.locator('body').innerText()).includes(P2),'and the same printed number in the staff digit preference, because staff are the ones who call');
     for(const name of [FIRST,LONG_NAME]){
       const row=rowOf(desk.page,name);
       assert.equal(await row.locator('[data-visitor-edit]').count(),1,`${name}: a staff row has a visible Edit too`);

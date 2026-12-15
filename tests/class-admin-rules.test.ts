@@ -107,8 +107,8 @@ const ACTION='src/actions/class-admin.ts';
 const SHIFT_WORDS='src/lib/classes/shift-words.ts';
 assert.ok(existsSync(ACTION),'the class screen has its own write side');
 const action=read(ACTION);
-assert.ok(action.includes("requireAdmin()")&&action.includes("admin.role!=='admin'"),
-  'a class is written by an administrator, and the action refuses anybody else rather than trusting the menu');
+assert.ok((action.match(/requireFeaturePermission\('classes'\)/g)||[]).length>=2,
+  'both class and batch writes check the server-side classes permission, not just the menu');
 assert.ok(/current\.updatedAt\.toISOString\(\)!==revision/.test(action),
   'an edit is refused when the class moved while the form was open — a stale write is a conflict, not an overwrite');
 assert.ok(/Number\(value\.academicYear\)!==Number\(current\.academicYear\)/.test(action),
@@ -116,9 +116,9 @@ assert.ok(/Number\(value\.academicYear\)!==Number\(current\.academicYear\)/.test
 assert.ok(action.includes('code===11000')&&action.includes("'duplicate'"),
   'a second class with a name the centre already has is answered as a duplicate, which is a sentence the operator can act on');
 const shiftWords=read(SHIFT_WORDS);
-assert.ok(shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmin'})")
-  &&action.includes('classShiftWords()'),
-  'the shift a routine will read is fetched from the catalog rather than written as a literal in the action');
+assert.ok(shiftWords.includes("import bn from '@/messages/bn.json'")
+  &&shiftWords.includes('CLASS_SHIFT_KEYS.map')&&action.includes('classShiftWords()'),
+  'the shift a routine will read is fetched from the shared Bangla catalog rather than written as a literal in the action');
 assert.ok(action.includes('class.batches')&&action.includes('class.create')&&action.includes('class.update'),
   'every write leaves an activity row naming what happened');
 assert.ok(/Batch\.updateMany\(\{_id:\{\$in:picked\}\}/.test(action)

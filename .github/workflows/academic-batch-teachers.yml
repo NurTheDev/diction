@@ -1,0 +1,58 @@
+# Isolated browser acceptance for academic batch assignments and teacher-scoped access.
+name: academic-batch-teachers
+on:
+  push:
+    branches: [arena/850663b4-diction]
+    paths:
+      - '.github/workflows/academic-batch-teachers.yml'
+      - 'src/actions/academic.ts'
+      - 'src/models/Academic.ts'
+      - 'src/schemas/academic.ts'
+      - 'src/lib/academic/batch-teachers.ts'
+      - 'src/components/admin/batch-teacher-picker.tsx'
+      - 'tests/batch-teachers.integration.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: academic-batch-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: academic-batch-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build the browser test application
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Batch create/edit, legacy access and teacher authorization in a disposable replica set
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx tests/batch-teachers.integration.ts > /tmp/academic-batch-integration.txt 2>&1
+          result=$?
+          cat /tmp/academic-batch-integration.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -m1 'Batch integration failure:' /tmp/academic-batch-integration.txt | sed 's/%/%25/g')
+            if [ -z "$detail" ]; then detail=$(tail -c 600 /tmp/academic-batch-integration.txt | tr '\n' ' ' | sed 's/%/%25/g'); fi
+            echo "::error title=Academic batch integration failed::$detail"
+          fi
+          exit "$result"

@@ -240,7 +240,9 @@ export default async function Leads({
       </div>
 
       <div className="lead-tools">
-        <LeadQuickAdd open={openQuickAdd} language={language} digits={digits} />
+        {/* A confirmed move to a different list view discards the old quick-add draft,
+            even when Next preserves the surrounding page during a query-only move. */}
+        <LeadQuickAdd key={JSON.stringify({openQuickAdd, current})} open={openQuickAdd} language={language} digits={digits} />
         <LeadSearch language={language} digits={digits} current={current} />
       </div>
 

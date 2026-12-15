@@ -336,8 +336,8 @@ async function run(){
     await boss.page.goto(`${origin}/bn/admin/students/dues?class=${String(classA._id)}`,{waitUntil:'domcontentloaded',timeout:180000});
     /* The screen has two tables — the centre's summary and one class's list — so the wait names the
        panel it means. The match is exact because the summary's own heading ends in the same word. */
-    const classPanel=boss.page.locator('section.admin-panel')
-      .filter({has:boss.page.getByRole('heading',{name:bn.dues.list.overdueHeading,exact:true})});
+    const classPanel=boss.page.locator('section.dq-card')
+      .filter({has:boss.page.locator('table[data-dues-table]')});
     await classPanel.locator('table.admin-table tbody tr').first().waitFor({state:'visible',timeout:90000});
     assert.ok((await classPanel.innerText()).includes(PAUSE_STUDENT),
       'the class\'s own due list still names the student the centre paused');

@@ -23,6 +23,15 @@ on:
         description: Also commit the 360/1440 screenshots to the branch (they are several MB)
         type: boolean
         default: false
+      focused:
+        description: Run only one failing browser group on disposable test mode; not an owner verification report
+        type: boolean
+        default: false
+      focus_group:
+        description: Browser group to exercise when focused is true
+        type: choice
+        options: [sms, visitors, admin, dashboard, students, teacher, routine, money, leads, workbook, remaining, all]
+        default: sms
 
 permissions:
   # read to check out; write only so the last step can commit the text evidence back to this branch
@@ -36,6 +45,7 @@ concurrency:
 
 jobs:
   verify:
+    if: ${{ !inputs.focused }}
     name: npm run verify
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -158,3 +168,113 @@ jobs:
           path: review-pack/
           if-no-files-found: warn
           retention-days: 90
+
+  focused:
+    if: ${{ inputs.focused }}
+    name: Focused browser triage (not full verification)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: mongod-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: mongod-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: playwright-${{ runner.os }}-
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run selected suites on disposable MongoDB and Chromium
+        env:
+          FOCUS_GROUP: ${{ inputs.focus_group }}
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+          DUE_CLAIM_SECRET: integration-only-due-claims-not-for-production-use
+        run: |
+          set -euo pipefail
+          mkdir -p focused-results
+          # The selector below is a fixed allowlist, never a command built from workflow input.
+          case "$FOCUS_GROUP" in
+            sms) tests=(tests/sms-dialog-browser.integration.ts) ;;
+            visitors) tests=(tests/visitors-reference-browser.integration.ts) ;;
+            admin) tests=(tests/recycle-bin-ui.integration.ts tests/admin-controls-browser.integration.ts) ;;
+            dashboard) tests=(tests/dashboard-ops-browser.integration.ts) ;;
+            students) tests=(tests/students-reference-browser.integration.ts) ;;
+            teacher) tests=(tests/teacher-cv-screens-browser.integration.ts) ;;
+            routine) tests=(tests/routine-edit-anything-browser.integration.ts) ;;
+            money) tests=(tests/student-money-browser.integration.ts) ;;
+            leads) tests=(tests/lead-screens-browser.integration.ts) ;;
+            workbook) tests=(tests/workbook-preview-browser.integration.ts) ;;
+            remaining) tests=(tests/teacher-cv-screens-browser.integration.ts tests/routine-edit-anything-browser.integration.ts tests/student-money-browser.integration.ts tests/lead-screens-browser.integration.ts tests/workbook-preview-browser.integration.ts) ;;
+            all) tests=(tests/sms-dialog-browser.integration.ts tests/visitors-reference-browser.integration.ts tests/recycle-bin-ui.integration.ts tests/admin-controls-browser.integration.ts tests/dashboard-ops-browser.integration.ts tests/students-reference-browser.integration.ts tests/teacher-cv-screens-browser.integration.ts tests/routine-edit-anything-browser.integration.ts tests/student-money-browser.integration.ts tests/lead-screens-browser.integration.ts tests/workbook-preview-browser.integration.ts) ;;
+            *) echo "Unknown focused group"; exit 2 ;;
+          esac
+          npm run test-mode > focused-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q '^TEST_MONGO_URI=' focused-results/server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then tail -n 100 focused-results/server.log; exit 1; fi
+            sleep 2
+          done
+          if ! grep -q '^TEST_MONGO_URI=' focused-results/server.log; then tail -n 100 focused-results/server.log; exit 1; fi
+          export TEST_ORIGIN=http://localhost:3000
+          export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' focused-results/server.log | tail -1)"
+          export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' focused-results/server.log | tail -1)"
+          failures=0
+          printf '# Focused browser triage — %s\n\nNot the owner verification report. Suites use one disposable test-mode app and database.\n\n' "$FOCUS_GROUP" > focused-results/summary.md
+          for test in "${tests[@]}"; do
+            name="${test##*/}"
+            # Match each package script's runtime for server-only SMS/report/routine helpers.
+            condition=()
+            if [ "$test" = tests/dashboard-ops-browser.integration.ts ] || [ "$test" = tests/routine-edit-anything-browser.integration.ts ]; then condition=(--conditions=react-server); fi
+            if npx tsx "${condition[@]}" "$test" > "focused-results/${name%.ts}.txt" 2>&1; then
+              printf '%s: PASS\n' "$test" | tee -a focused-results/summary.md
+              tail -n 3 "focused-results/${name%.ts}.txt"
+            else
+              printf '%s: FAIL\n' "$test" | tee -a focused-results/summary.md
+              tail -n 100 "focused-results/${name%.ts}.txt"
+              failures=$((failures+1))
+            fi
+          done
+          cat focused-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [ "$failures" -eq 0 ]
+      - name: Keep bounded synthetic focused-suite evidence on this branch
+        if: always()
+        run: |
+          set -e
+          mkdir -p test-results/focused-latest
+          cp focused-results/summary.md test-results/focused-latest/summary.md 2>/dev/null || printf 'Focused test mode did not start; see the workflow log.\n' > test-results/focused-latest/summary.md
+          for file in focused-results/*.txt; do
+            [ -e "$file" ] || continue
+            tail -n 160 "$file" > "test-results/focused-latest/$(basename "$file")"
+          done
+          git checkout -- next-env.d.ts 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test-results/focused-latest
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "ci: focused browser evidence for ${GITHUB_SHA:0:7} [skip ci]"
+          git checkout -- screenshots next-env.d.ts 2>/dev/null || true
+          # If a prior focused job published its summary after checkout, keep THIS run's
+          # summary while rebasing over that earlier evidence (rebase's 'theirs' is our commit).
+          git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Upload focused synthetic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-browser-triage
+          path: |
+            focused-results/summary.md
+            focused-results/*.txt
+          if-no-files-found: warn
+          retention-days: 7

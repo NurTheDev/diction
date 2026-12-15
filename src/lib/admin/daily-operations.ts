@@ -13,7 +13,7 @@
  * `error:true` beside the numbers that did arrive, and the card names it.
  */
 import 'server-only';
-import {CenterStudent} from '@/models/CenterRecords';
+import {readStudentCounts, type StudentCounts} from '@/lib/center/student-counts';
 import {Lead} from '@/models/Lead';
 import {todayCenterCash} from '@/actions/center-daily';
 import {liveClassDueSummary} from '@/lib/center/dues-query';
@@ -24,7 +24,7 @@ import {dhakaToday} from '@/lib/admin/today';
 import {dhakaCalendar} from '@/lib/center/month-status';
 
 export type OperationsCash={total:number;receipts:number;today:string;error:boolean};
-export type OperationsStudents={active:number;held:number;error:boolean};
+export type OperationsStudents=StudentCounts;
 export type OperationsDues={outstanding:number;students:number;year:number;error:boolean};
 export type OperationsLeads={newToday:number;dueToday:number;overdue:number;error:boolean};
 export type OperationsSms={balance:SmsBalance;problems:number;error:boolean};
@@ -40,17 +40,16 @@ async function readBalance():Promise<{balance:SmsBalance;error:boolean}>{
   catch{return {balance:{ok:false},error:true}}
 }
 
-export async function loadDailyOperations(locale:string,now=new Date()):Promise<DailyOperations>{
+export async function loadDailyOperations(locale:string,now=new Date(),studentsRead:Promise<StudentCounts>=readStudentCounts()):Promise<DailyOperations>{
   const {start,end}=dhakaToday(now);
   const year=dhakaCalendar(now).year;
-  const [cash,active,held,dues,newLeads,board,sms]=await Promise.all([
+  const [cash,students,dues,newLeads,board,sms]=await Promise.all([
     /* The cash desk's own total for today, receipts and all — `todayCenterCash` is the screen's read,
        and it refuses a day too big to sum, which is an `error` here rather than a wrong number. */
     todayCenterCash()
       .then(value=>({total:value.total,receipts:value.count,today:value.today,error:false}))
       .catch(()=>({total:0,receipts:0,today:'',error:true})),
-    CenterStudent.countDocuments({status:'active'}).catch(()=>null),
-    CenterStudent.countDocuments({status:'on_hold'}).catch(()=>null),
+    studentsRead,
     // Use the same live class dues read as the dues screen, for both amount and owing roll.
     liveClassDueSummary(now)
       .then(summary=>({outstanding:summary.total,students:summary.rows.reduce((sum,row)=>sum+row.owing,0),year,
@@ -64,7 +63,7 @@ export async function loadDailyOperations(locale:string,now=new Date()):Promise<
   ]);
   return {
     cash,
-    students:{active:active??0,held:held??0,error:active===null||held===null},
+    students,
     dues,
     leads:{
       newToday:newLeads??0,dueToday:board?.today??0,overdue:board?.overdue??0,

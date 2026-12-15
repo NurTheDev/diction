@@ -283,14 +283,15 @@ export default function SendSmsDialog({
     if (!requestId) return;
     const key = previewKey;
     setLoadingPreview(true);
-    // The topic is typed on step 2, so an empty one is previewed as "…": otherwise step 1 counts every
-    // recipient as skipped for missing data before the operator has had a chance to write it.
+    // Preview the real message, including missing values. A made-up topic makes the recipient count
+    // and cost look sendable even though the operator cannot send that message; step 1 should instead
+    // explain which numbers are incomplete, while still allowing a move to step 2 to supply the topic.
     const { status, data } = await call({
       mode: "preview",
       requestId,
       templateKey,
       text,
-      subject: subject.trim() || "…",
+      subject: subject.trim(),
       target: sendTarget,
       groupSiblings,
     });
