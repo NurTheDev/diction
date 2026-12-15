@@ -663,7 +663,10 @@ async function run(){
         if(message)(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts?.push(message);
       });
     });
-    await dialog.locator('[data-student-remove-submit]').click();
+    // The action refreshes the profile's server layout. Playwright's locator.click can wait for that
+    // navigation to finish after the 6.5-second toast has already appeared and dismissed; initiate
+    // the real button click without waiting for navigation, then observe the live confirmation.
+    await dialog.locator('[data-student-remove-submit]').evaluate(button=>(button as HTMLButtonElement).click());
     try{
       await toast(boss.page,row.removeOk).waitFor({state:'visible',timeout:TOAST_MS});
     }catch(error){
