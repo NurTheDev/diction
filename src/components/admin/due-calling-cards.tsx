@@ -1,8 +1,9 @@
-import {Phone} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
 import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
-import {phoneContactLinks} from '@/lib/center/phone';
+import {getFeaturePermission} from '@/lib/admin/guard';
+import {claimsForFamilies} from '@/lib/center/due-call-claims';
+import {DueCallClaimControl} from './due-call-claim-control';
 import type {DueFollowUpFamily} from '@/lib/center/due-follow-ups';
 import {DueFollowUpControl} from './due-follow-up-control';
 import {DueFamilyFollowUpControl} from './due-family-follow-up-control';
@@ -11,17 +12,8 @@ import {DueFamilyFollowUpControl} from './due-family-follow-up-control';
 export async function DueCallingCards({families,digits,language,today,canWrite,limit}:{
   families:DueFollowUpFamily[];digits:Digits;language:'bn'|'en';today:string;canWrite:boolean;limit?:number;
 }){
-  const [t,c,listT]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),getTranslations('dues.list')]);
-  const phoneLine=(phone:string)=>{
-    const links=phoneContactLinks(phone);
-    return <div className="due-followup-contact">
-      <span className="due-followup-phone" data-due-followup-phone><Phone size={13} aria-hidden="true"/>{phone?formatDigits(phone,digits):listT('noPhone')}</span>
-      {links&&<span className="due-followup-contact-actions">
-        <a href={links.tel} data-due-followup-call>{listT('call')}</a>
-        <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" data-due-followup-wa>{listT('whatsapp')}</a>
-      </span>}
-    </div>;
-  };
+  const [t,c,actor,claims]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),
+    canWrite?getFeaturePermission('payments','write'):Promise.resolve(null),claimsForFamilies(limit?families.slice(0,limit):families)]);
   return <>
           <ul className="due-followup-list">{(limit?families.slice(0,limit):families).map(family=>{
             if(family.members.length>1)return <li key={family.key} className="due-followup-family" data-due-family-card={family.members[0].id}>
@@ -40,10 +32,12 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
                   {t('lastContact',{date:formatDate(member.contact.at,digits,language)})} · {t(`outcomes.${member.contact.outcome}`)}
                 </span>}
               </Link>)}</div>
-              {phoneLine(family.guardianPhone)}
-              {canWrite&&<div className="due-followup-record"><DueFamilyFollowUpControl
-                members={family.members} phone={formatDigits(family.guardianPhone,digits)} digits={digits}
-                language={language} today={today}/></div>}
+              <DueCallClaimControl studentId={family.members[0].id} phone={family.guardianPhone} digits={digits}
+                actorId={actor?.id||null} actorName={actor?.name||''} claim={claims.get(family.key)||null}>
+                {canWrite&&<div className="due-followup-record"><DueFamilyFollowUpControl
+                  members={family.members} phone={formatDigits(family.guardianPhone,digits)} digits={digits}
+                  language={language} today={today}/></div>}
+              </DueCallClaimControl>
             </li>;
             const row=family.members[0];
             return <li key={row.id} data-due-followup-card={row.id}>
@@ -56,10 +50,12 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
                   {t('lastContact',{date:formatDate(row.contact.at,digits,language)})} · {t(`outcomes.${row.contact.outcome}`)}
                 </span>}
               </Link>
-              {phoneLine(row.guardianPhone)}
-              {canWrite&&<div className="due-followup-record"><DueFollowUpControl
-                studentId={row.id} contact={row.contact} canWrite digits={digits} language={language}
-                today={today} variant="overview"/></div>}
+              <DueCallClaimControl studentId={row.id} phone={row.guardianPhone} digits={digits}
+                actorId={actor?.id||null} actorName={actor?.name||''} claim={claims.get(family.key)||null}>
+                {canWrite&&<div className="due-followup-record"><DueFollowUpControl
+                  studentId={row.id} contact={row.contact} canWrite digits={digits} language={language}
+                  today={today} variant="overview"/></div>}
+              </DueCallClaimControl>
             </li>;
           })}</ul>
   </>;

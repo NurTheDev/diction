@@ -61,6 +61,7 @@ export function DueFollowUpControl({studentId,contact,canWrite,digits,language,t
         {state.status==='ok'&&<p role="status" className="admin-feedback">{t('saved')}</p>}
         {state.status==='invalid'&&<p role="alert" className="admin-feedback error">{t('invalid')}</p>}
         {state.status==='not_due'&&<p role="alert" className="admin-feedback error">{t('notDue')}</p>}
+        {state.status==='busy'&&<p role="alert" className="admin-feedback error">{t('claimBusy')}</p>}
         {state.status==='error'&&<p role="alert" className="admin-feedback error">{t('failed')}</p>}
         <button type="submit" className="admin-mini-button" disabled={pending}>{pending?t('saving'):t('save')}</button>
       </form>:<p className="admin-help">{t('readOnly')}</p>}

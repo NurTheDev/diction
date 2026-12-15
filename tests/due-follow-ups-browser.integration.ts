@@ -9,6 +9,8 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterClassGroup,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
+import {CenterDueCallClaim} from '../src/models/CenterDueCallClaim';
+import {takeDueCallClaim,releaseDueCallClaim,claimsForFamilies} from '../src/lib/center/due-call-claims';
 import {dhakaDay} from '../src/lib/admin/today';
 import {formatDigits} from '../src/lib/admin/format';
 import {liveClassDues} from '../src/lib/center/dues-query';
@@ -26,6 +28,7 @@ async function run(){
   const browser=await chromium.launch();
   try{
     await CenterDueFollowUp.deleteMany({});
+    await CenterDueCallClaim.deleteMany({});
     await CenterPayment.deleteMany({});
     await CenterStudent.deleteMany({});
     await CenterClassGroup.deleteMany({});
@@ -78,7 +81,17 @@ async function run(){
       page.setDefaultTimeout(60000);
       return {context,page};
     }
+    const simultaneous=await Promise.all([takeDueCallClaim(String(held._id),String(actor._id)),
+      takeDueCallClaim(String(held._id),String(staff._id))]);
+    assert.deepEqual([...simultaneous].sort(),['busy','ok'],'concurrent attempts have exactly one owner');
+    const winner=simultaneous[0]==='ok'?String(actor._id):String(staff._id);
+    assert.equal(await releaseDueCallClaim(String(held._id),winner),'ok');
+    assert.equal(await CenterDueCallClaim.countDocuments(),0);
     const boss=await signIn(actor,360);
+    const claimCard=async(card:import('playwright').Locator)=>{
+      await card.locator('[data-due-claim-take]').click();
+      await card.locator('[data-due-claim="mine"]').waitFor({timeout:90000});
+    };
     const list=`${origin}/bn/admin/students/dues`;
     await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     const row=boss.page.locator(`[data-dues-row="${owing._id}"]`);
@@ -131,6 +144,8 @@ async function run(){
     const phone=String(owing.guardianPhone);
     assert.ok((await boardCard.locator('[data-due-followup-phone]').innerText()).includes(formatDigits(phone,'bn')),
       'Overview displays the current guardian number, not just a call history status');
+    assert.equal(await boardCard.locator('[data-due-followup-call]').count(),0,'manual call links require a claim');
+    await claimCard(boardCard);
     assert.equal(await boardCard.locator('[data-due-followup-call]').getAttribute('href'),`tel:${phone}`);
     assert.equal(await boardCard.locator('[data-due-followup-wa]').getAttribute('href'),`https://wa.me/880${phone.slice(1)}`);
     assert.ok(!(await boardCard.locator('.due-followup-item').getAttribute('href'))?.includes(phone),
@@ -182,6 +197,24 @@ async function run(){
     const heldCard=boss.page.locator(`[data-due-followup-card="${held._id}"]`);
     await heldCard.waitFor({timeout:90000});
     assert.equal(await heldCard.locator('[data-due-followup-last]').count(),0,'an uncontacted student has no invented history');
+    // A second staff member cannot claim this phone while the first is calling.
+    const contender=await signIn(staff);
+    await contender.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    const contenderCard=contender.page.locator(`[data-due-followup-card="${held._id}"]`);
+    await claimCard(heldCard);
+    await contenderCard.locator('[data-due-claim-take]').click();
+    await contender.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok((await contenderCard.locator('[data-due-claim-owner]').innerText()).includes(actor.name));
+    assert.equal(await contenderCard.locator('[data-due-followup-call], [data-due-contact-open]').count(),0);
+    assert.equal(await takeDueCallClaim(String(held._id),String(staff._id)),'busy');
+    assert.equal(await CenterDueCallClaim.countDocuments(),2,'one lease per distinct guardian phone');
+    // Expiry is checked at acquisition; no TTL monitor needs to run.
+    await CenterDueCallClaim.updateMany({owner:actor._id},{$set:{expiresAt:new Date(Date.now()-1000)}});
+    assert.equal(await takeDueCallClaim(String(held._id),String(staff._id)),'ok','expired claim can be reclaimed');
+    assert.equal(await releaseDueCallClaim(String(held._id),String(actor._id)),'not_owned');
+    assert.equal(await releaseDueCallClaim(String(held._id),String(staff._id)),'ok');
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    await claimCard(heldCard);
     await heldCard.locator('[data-due-contact-open]').click();
     const overviewDialog=boss.page.locator('.due-contact-dialog[open]');
     await overviewDialog.waitFor({state:'visible'});
@@ -209,6 +242,7 @@ async function run(){
     const readCard=reader.page.locator(`[data-due-followup-card="${held._id}"]`);
     await readCard.waitFor({timeout:90000});
     assert.ok((await readCard.locator('[data-due-followup-last]').innerText()).includes(bn.dues.followUp.outcomes.later));
+    assert.equal(await readCard.locator('[data-due-claim-take], [data-due-followup-call]').count(),0);
     assert.equal(await readCard.locator('[data-due-contact-open], .due-followup-record-button').count(),0,
       'payment-read staff can see prior contact but cannot write from Overview');
     const worker=await signIn(staff);
@@ -217,9 +251,13 @@ async function run(){
     assert.equal(await worker.page.locator('.due-contact-dialog[open] form').count(),1);
     await worker.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     const workCard=worker.page.locator(`[data-due-followup-card="${held._id}"]`);
+    await claimCard(workCard);
     await workCard.locator('[data-due-contact-open]').click();
     assert.equal(await worker.page.locator('.due-contact-dialog[open] form').count(),1,
       'payment-write staff can record an outcome from Overview');
+    await worker.page.locator('.due-contact-dialog[open] .due-contact-head button').click();
+    await workCard.locator('[data-due-claim-release]').click();
+    await workCard.locator('[data-due-claim-take]').waitFor({timeout:90000});
     const outsider=await signIn(denied);
     await outsider.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await outsider.page.waitForURL(url=>!url.pathname.includes('/students/dues'),{timeout:90000});
@@ -261,6 +299,7 @@ async function run(){
     const groupedList=fullList.locator('.due-followup-family');
     assert.equal(await groupedList.locator('[data-due-followup-person]').count(),2,
       'the complete calling worklist shows separate balances for both students');
+    await claimCard(groupedList);
     assert.equal(await groupedList.locator('[data-due-followup-call]').count(),1,
       'the full worklist offers just one call for the shared guardian number');
     await boss.page.setViewportSize({width:360,height:900});
@@ -300,6 +339,7 @@ async function run(){
     await boss.page.locator('.admin-toast[role="status"]',{hasText:bn.dues.followUp.saved}).waitFor({timeout:90000});
     await familyCard.locator(`[data-due-followup-person="${sibling._id}"]`).waitFor({timeout:90000});
     assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,(historyBefore||0)+1);
+    assert.equal((await claimsForFamilies((await dueFollowUpBoard()).families)).size,0,'saved outcome releases the claimant lease');
     assert.equal(await CenterDueFollowUp.countDocuments({student:sibling._id}),0,
       'the unselected sibling is not given a contact outcome');
     assert.equal((await dueFollowUpBoard()).families.find(family=>family.members.some(member=>member.id===String(sibling._id)))?.dueCount,1,
@@ -307,6 +347,7 @@ async function run(){
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
     const groupAgain=boss.page.locator('[data-dues-followup-worklist] .due-followup-family')
       .filter({has:boss.page.locator(`[data-due-followup-person="${sibling._id}"]`)});
+    await claimCard(groupAgain);
     await groupAgain.locator('[data-due-family-open]').click();
     const again=boss.page.locator('.due-family-dialog[open]');
     await again.locator(`input[value="${held._id}"]`).check();

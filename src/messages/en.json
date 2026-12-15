@@ -4482,7 +4482,13 @@
       "viewDue": "Today's dues worklist",
       "worklistCount": "{cards} calling cards · {students} students needing attention. Shared numbers appear once; each balance remains separate.",
       "allDues": "All dues",
-      "noneDue": "No outstanding dues need attention today."
+      "noneDue": "No outstanding dues need attention today.",
+      "callingNow": "Calling now: {name}",
+      "staffMember": "Staff member",
+      "claimCall": "Start calling",
+      "releaseCall": "Release call",
+      "claimFailed": "Could not update the call claim. Refresh and try again.",
+      "claimBusy": "Another staff member is calling this number. Refresh and try again."
     },
     "list": {
       "crumb": {
