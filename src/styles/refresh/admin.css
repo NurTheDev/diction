@@ -335,279 +335,651 @@
 }
 
 /* ==========================================================================
-   Bold pass · deep navy sidebar
-   The sidebar becomes the brand's anchor: a deep navy rail with light text,
-   so the white workspace reads as the page and navigation recedes. Colours
-   only; no geometry, no transitions on .admin-sidebar (tests/ux 0s contract).
-   The rail flyout stays a light popover (restored at the end of this block).
+   Metro Line · the admin world
+   Airy white planes on a soft cool canvas. Crest navy is the one line colour:
+   the active marker, primary actions, progress lines and key figures. Red is
+   only money owed, green only paid. Progress reads as a line with stations.
+   Colours and surfaces only on .admin-sidebar (tests/private-motion: 0s).
    ========================================================================== */
-.admin-shell .sbx.sbx {
-  --nv-bg-1: #1f2272;
-  --nv-bg-2: #141650;
-  --nv-text: rgb(255 255 255 / 0.84);
-  --nv-muted: rgb(255 255 255 / 0.62);
-  --nv-faint: rgb(255 255 255 / 0.5);
-  --nv-line: rgb(255 255 255 / 0.09);
-  --nv-hover: rgb(255 255 255 / 0.07);
-  --nv-fill: rgb(255 255 255 / 0.08);
-  --nv-fill-2: rgb(255 255 255 / 0.14);
-  --nv-accent: #8f9bff;
-  background:
-    radial-gradient(120% 40% at 0% 0%, rgb(126 138 255 / 0.22), transparent 60%),
-    radial-gradient(90% 30% at 100% 100%, rgb(217 26 33 / 0.16), transparent 70%),
-    linear-gradient(180deg, var(--nv-bg-1) 0%, var(--nv-bg-2) 100%);
-  color: var(--nv-text);
-  border-inline-end-color: rgb(0 0 0 / 0.2);
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
-}
-.admin-shell .sbx.sbx ::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.18) padding-box;
-}
-.admin-shell .sbx.sbx .admin-brand {
-  border-bottom-color: var(--nv-line);
-}
-.admin-shell .sbx.sbx .sbx-brand-link img {
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-}
-.admin-shell .sbx.sbx .sbx-brand-text strong {
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-brand-text small {
-  color: var(--nv-muted);
-}
-.admin-shell .sbx.sbx .admin-drawer-close {
-  border-color: var(--nv-line);
-  background: var(--nv-fill);
-  color: #fff;
+
+/* ---------- Canvas ---------- */
+.admin-shell .admin-main {
+  background: var(--rf-canvas);
 }
 
-/* search */
+/* ---------- Sidebar: a white rail; the page you are on carries the navy marker ---------- */
+.admin-shell .sbx.sbx {
+  --sbx-primary: var(--rf-brand);
+  --sbx-ink: var(--rf-ink);
+  --sbx-muted: var(--rf-muted);
+  --sbx-border: var(--rf-line);
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  border-inline-end: 1px solid var(--rf-line);
+  box-shadow: none;
+}
+.admin-shell .sbx.sbx .admin-brand {
+  border-bottom: 1px solid var(--rf-line-soft);
+}
+.admin-shell .sbx.sbx .sbx-brand-link img {
+  background: #fff;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+}
+.admin-shell .sbx.sbx .sbx-brand-text strong {
+  color: var(--rf-ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.admin-shell .sbx.sbx .sbx-brand-text small {
+  color: var(--rf-muted);
+}
 .admin-shell .sbx.sbx .admin-menu-search {
-  border-color: rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.07);
-  color: var(--nv-muted);
+  background: var(--rf-canvas);
+  border: 1px solid var(--rf-line);
+  color: var(--rf-muted);
   box-shadow: none;
 }
 .admin-shell .sbx.sbx .admin-menu-search:focus-within {
-  border-color: rgb(255 255 255 / 0.45);
-  background: rgb(255 255 255 / 0.11);
-  box-shadow: 0 0 0 3px rgb(143 155 255 / 0.3);
-  color: #fff;
+  background: #fff;
+  border-color: var(--rf-brand);
+  box-shadow: var(--rf-ring);
 }
 .admin-shell .sbx.sbx .admin-menu-search input {
-  color: #fff;
+  color: var(--rf-ink);
+  background: transparent;
+  outline: none;
 }
 .admin-shell .sbx.sbx .admin-menu-search input::placeholder {
-  color: var(--nv-faint);
+  color: var(--rf-faint);
 }
-.admin-shell .sbx.sbx .sbx-kbd {
-  border-color: rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.06);
-  color: var(--nv-muted);
+.admin-shell .sbx.sbx .admin-menu-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
-.admin-shell .sbx.sbx .sbx-search-clear {
-  background: var(--nv-fill);
-  color: #fff;
+.admin-shell .sbx.sbx :is(.sbx-kbd, kbd) {
+  background: #fff;
+  border: 1px solid var(--rf-line-strong);
+  color: var(--rf-muted);
+  box-shadow: none;
 }
 
-/* group headers */
+/* group headers: quiet labels with a plain icon */
 .admin-shell .sbx.sbx .admin-group-toggle {
-  color: var(--nv-muted);
-}
-.admin-shell .sbx.sbx .admin-group-toggle:hover,
-.admin-shell .sbx.sbx .admin-group-toggle[aria-expanded="true"] {
-  background: var(--nv-hover);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-gicon {
-  background: var(--nv-fill);
-  color: #c7ccff;
-}
-.admin-shell .sbx.sbx .admin-nav-group[data-active] .sbx-gicon {
-  background: var(--nv-fill-2);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-gdot {
-  background: var(--nv-accent);
-  box-shadow: 0 0 0 3px rgb(143 155 255 / 0.25);
-}
-.admin-shell .sbx.sbx .sbx-group-body {
-  border-bottom-color: var(--nv-line);
-}
-
-/* links */
-.admin-shell .sbx.sbx .sbx-link,
-.admin-shell .sbx.sbx .admin-exams > summary {
-  color: var(--nv-text);
-}
-.admin-shell .sbx.sbx .sbx-link:hover,
-.admin-shell .sbx.sbx .admin-exams > summary:hover {
-  background: var(--nv-hover);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-ico,
-.admin-shell .sbx.sbx .admin-exams > summary .sbx-ico {
-  background: var(--nv-fill);
-  color: #c7ccff;
-}
-.admin-shell .sbx.sbx .sbx-link:hover .sbx-ico {
-  background: var(--nv-fill-2);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-text small {
-  color: var(--nv-faint);
-}
-.admin-shell .sbx.sbx .sbx-link.selected {
-  background: linear-gradient(100deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-.admin-shell .sbx.sbx .sbx-link.selected::before {
-  background: linear-gradient(180deg, #fff, var(--nv-accent));
-}
-.admin-shell .sbx.sbx .sbx-link.selected .sbx-ico {
-  background: #fff;
-  color: var(--rf-brand);
-  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.5);
-}
-.admin-shell .sbx.sbx .admin-exams .sbx-row {
-  border-inline-start-color: var(--nv-line);
-}
-.admin-shell .sbx.sbx .sbx-mark {
-  background: #ffe28a;
-  color: #1a1d3a;
-}
-.admin-shell .sbx.sbx .sbx-pin {
-  color: var(--nv-faint);
-}
-.admin-shell .sbx.sbx .sbx-pin:hover {
-  background: rgb(232 163 23 / 0.18);
-  color: #f6c453;
-}
-.admin-shell .sbx.sbx .sbx-pin[aria-pressed="true"] {
-  color: #f6c453;
-}
-
-/* pinned dock */
-.admin-shell .sbx.sbx .sbx-pinned {
-  border-color: rgb(246 196 83 / 0.28);
-  background: rgb(246 196 83 / 0.07);
-}
-.admin-shell .sbx.sbx .sbx-pin-head {
-  color: #f6c453;
-}
-.admin-shell .sbx.sbx .sbx-pin-hint {
-  border-color: rgb(246 196 83 / 0.3);
-  color: var(--nv-muted);
-}
-.admin-shell .sbx.sbx .sbx-dock-link {
-  background: var(--nv-fill);
-  color: var(--nv-text);
-}
-.admin-shell .sbx.sbx .sbx-dock-link:hover {
-  border-color: rgb(255 255 255 / 0.2);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-dock-link.selected {
-  background: #fff;
-  color: var(--rf-brand);
-}
-
-/* empty search */
-.admin-shell .sbx.sbx .admin-menu-empty {
-  border-color: rgb(255 255 255 / 0.18);
-  color: var(--nv-muted);
-}
-.admin-shell .sbx.sbx .sbx-clear-btn {
-  border-color: rgb(255 255 255 / 0.3);
   background: transparent;
-  color: #fff;
+  color: var(--rf-muted);
+  font-weight: 600;
 }
-.admin-shell .sbx.sbx .sbx-clear-btn:hover {
-  background: #fff;
-  color: var(--rf-brand);
-}
-
-/* footer + collapsed rail controls */
-.admin-shell .sbx.sbx .sbx-rail-footer {
-  border-top-color: var(--nv-line);
-}
-.admin-shell .sbx.sbx .sbx-rail-toggle {
-  color: var(--nv-muted);
-}
-.admin-shell .sbx.sbx .sbx-rail-toggle:hover {
-  background: var(--nv-hover);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-rail-search-btn {
-  border-color: rgb(255 255 255 / 0.14);
-  background: var(--nv-fill);
-  color: #fff;
-}
-.admin-shell .sbx.sbx .sbx-rail-search-btn:hover {
-  background: var(--nv-fill-2);
-}
-.admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group[data-active] .sbx-gicon,
-.admin-shell[data-rail="collapsed"] .sbx.sbx .admin-group-toggle:hover .sbx-gicon {
-  background: #fff;
-  color: var(--rf-brand);
-}
-
-/* keyboard focus reads on navy */
-.admin-shell .sbx.sbx :is(.sbx-link, .admin-group-toggle, .admin-exams > summary, .sbx-pin, .sbx-search-clear, .sbx-clear-btn, .admin-drawer-close, .sbx-rail-toggle, .sbx-rail-search-btn, .sbx-dock-link):focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-/* The rail flyout is a floating light popover: restore light colours inside it. */
-.admin-shell .sbx.sbx .sbx-flyout {
-  color: var(--rf-ink);
-  box-shadow: var(--rf-shadow-3);
-}
-.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .admin-exams > summary) {
+.admin-shell .sbx.sbx .admin-group-toggle:hover {
+  background: var(--rf-canvas);
   color: var(--rf-ink);
 }
-.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .admin-exams > summary):hover {
-  background: var(--rf-brand-tint);
-  color: var(--rf-brand);
+.admin-shell .sbx.sbx .admin-group-toggle[aria-expanded="true"] {
+  background: transparent;
+  color: var(--rf-ink);
 }
-.admin-shell .sbx.sbx .sbx-flyout .sbx-ico,
-.admin-shell .sbx.sbx .sbx-flyout .admin-exams > summary .sbx-ico {
-  background: var(--rf-brand-tint);
-  color: var(--rf-brand);
-}
-.admin-shell .sbx.sbx .sbx-flyout .sbx-text small {
+.admin-shell .sbx.sbx .sbx-gicon,
+.admin-shell .sbx.sbx .admin-nav-group[data-active] .sbx-gicon {
+  background: transparent;
   color: var(--rf-muted);
 }
-.admin-shell .sbx.sbx .sbx-flyout .sbx-link.selected {
+.admin-shell .sbx.sbx .admin-nav-group[data-active] .admin-group-toggle,
+.admin-shell .sbx.sbx .admin-nav-group[data-active] .sbx-gicon {
+  color: var(--rf-brand);
+}
+.admin-shell .sbx.sbx .sbx-chev {
+  color: var(--rf-faint);
+}
+.admin-shell .sbx.sbx .sbx-group-body {
+  border-bottom: 1px solid var(--rf-line-soft);
+}
+
+/* links: one line, plain stroke icons, no tiles */
+.admin-shell .sbx.sbx :is(.sbx-link, .admin-exams > summary) {
+  background: transparent;
+  color: #3b3f5c;
+  font-weight: 500;
+}
+.admin-shell .sbx.sbx :is(.sbx-link, .admin-exams > summary):hover {
+  background: var(--rf-canvas);
+  color: var(--rf-ink);
+}
+.admin-shell .sbx.sbx .sbx-ico,
+.admin-shell .sbx.sbx .sbx-link:hover .sbx-ico,
+.admin-shell .sbx.sbx .admin-exams > summary .sbx-ico {
+  background: transparent;
+  color: var(--rf-faint);
+  box-shadow: none;
+}
+.admin-shell .sbx.sbx .sbx-link:hover .sbx-ico {
+  color: var(--rf-ink);
+}
+.admin-shell .sbx.sbx .sbx-text small {
+  color: var(--rf-faint);
+}
+.admin-shell .sbx.sbx .sbx-link.selected {
   background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-weight: 600;
+}
+.admin-shell .sbx.sbx .sbx-link.selected .sbx-ico {
+  background: transparent;
   color: var(--rf-brand);
   box-shadow: none;
 }
-.admin-shell .sbx.sbx .sbx-flyout .sbx-link.selected .sbx-ico {
+.admin-shell .sbx.sbx .sbx-link.selected .sbx-text small {
+  color: color-mix(in srgb, var(--rf-brand) 70%, #fff);
+}
+.admin-shell .sbx.sbx .sbx-link.selected::before {
+  width: 3px;
+  background: var(--rf-brand);
+}
+.admin-shell .sbx.sbx .sbx-count {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  border: 0;
+}
+.admin-shell .sbx.sbx .sbx-link.selected .sbx-count {
   background: var(--rf-brand);
   color: #fff;
 }
-.admin-shell .sbx.sbx .sbx-flyout .sbx-pin {
+.admin-shell .sbx.sbx .sbx-pin {
   color: var(--rf-faint);
 }
-.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .sbx-pin):focus-visible {
-  outline-color: var(--rf-brand);
+.admin-shell .sbx.sbx .sbx-pin[aria-pressed="true"] {
+  color: #b8741a;
 }
 
-/* ==========================================================================
-   Bold pass · workspace depth, dashboard banner, segmented tabs, motion
-   ========================================================================== */
-
-/* A soft brand glow at the top of the canvas so the page is not flat grey. */
-.admin-shell .admin-main {
-  background:
-    radial-gradient(900px 340px at 85% -120px, rgb(126 138 255 / 0.14), transparent 70%),
-    radial-gradient(700px 260px at 0% -80px, rgb(217 26 33 / 0.05), transparent 70%),
-    var(--rf-canvas);
+/* pinned dock, empty search, footer */
+.admin-shell .sbx.sbx .sbx-pinned {
+  background: var(--rf-canvas);
+  border: 1px solid var(--rf-line-soft);
+}
+.admin-shell .sbx.sbx :is(.sbx-pin-head, .sbx-pin-hint) {
+  color: var(--rf-muted);
+}
+.admin-shell .sbx.sbx .sbx-dock-link {
+  background: #fff;
+  border: 1px solid var(--rf-line);
+  color: var(--rf-ink);
+}
+.admin-shell .sbx.sbx .sbx-dock-link:hover {
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
+  color: var(--rf-brand);
+}
+.admin-shell .sbx.sbx .sbx-mark {
+  background: color-mix(in srgb, var(--rf-brand) 14%, #fff);
+  color: var(--rf-brand);
+}
+.admin-shell .sbx.sbx :is(.sbx-bottom, .sbx-rail-footer) {
+  border-top: 1px solid var(--rf-line-soft);
+  background: transparent;
+  color: var(--rf-muted);
+}
+.admin-shell .sbx.sbx :is(.sbx-rail-toggle, .sbx-rail-search-btn, .sbx-menu-btn, .sbx-clear-btn) {
+  background: transparent;
+  color: var(--rf-muted);
+  border-color: var(--rf-line);
+}
+.admin-shell .sbx.sbx :is(.sbx-rail-toggle, .sbx-rail-search-btn, .sbx-menu-btn, .sbx-clear-btn):hover {
+  background: var(--rf-canvas);
+  color: var(--rf-ink);
+}
+.admin-shell .sbx.sbx :is(.sbx-link, .admin-group-toggle, .admin-exams > summary, .sbx-rail-toggle):focus-visible {
+  outline: 2px solid var(--rf-brand);
+  outline-offset: -2px;
 }
 
-/* One gentle fade as a page opens (opacity only: no slide, no layout motion). */
+/* ---------- Top bar ---------- */
+.admin-shell .admin-top.tph {
+  background: rgb(255 255 255 / 0.92);
+  border-bottom: 1px solid var(--rf-line);
+  box-shadow: none;
+}
+.admin-shell .admin-top.tph::after {
+  display: none;
+}
+.admin-shell .tph-avatar {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-weight: 700;
+}
+.admin-shell .tph-btn {
+  border-color: var(--rf-line);
+  border-radius: var(--rf-radius);
+  color: var(--rf-text);
+}
+.admin-shell .tph-btn:hover {
+  background: var(--rf-canvas);
+}
+
+/* ---------- Page title ---------- */
+.admin-shell .admin-content :is(.admin-heading h1, .ov-heading h1) {
+  color: var(--rf-ink);
+  font-size: clamp(1.5rem, 1.2rem + 0.7vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Panels: white planes, hairline, a whisper of shadow ---------- */
+.admin-shell .admin-content :is(.admin-panel, .ov-panel) {
+  background: var(--rf-surface);
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  box-shadow: var(--rf-shadow-1);
+}
+.admin-shell .admin-content :is(.admin-panel-head, .ov-panel-head) {
+  background: transparent;
+  border-bottom-color: var(--rf-line-soft);
+}
+.admin-shell .admin-content :is(.admin-panel-head, .ov-panel-head) :is(h2, h3) {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--rf-ink);
+}
+
+/* ---------- Actions: one flat navy, one white secondary ---------- */
+.admin-shell .admin-content .button-navy {
+  background: var(--rf-brand);
+  min-height: 40px;
+  border-radius: var(--rf-radius);
+  box-shadow: 0 1px 2px rgb(46 49 146 / 0.25);
+}
+.admin-shell .admin-content .button-navy:hover {
+  background: var(--rf-brand-hover);
+}
+.admin-shell .admin-mini-button {
+  border-color: var(--rf-line-strong);
+  color: var(--rf-ink);
+}
+.admin-shell .admin-mini-button:hover {
+  background: var(--rf-canvas);
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line-strong));
+  color: var(--rf-brand);
+}
+
+/* The money and message actions are the page's primary action: same navy as every other. */
+.admin-shell .admin-content :is(.daily-save, .sms-send) {
+  background: var(--rf-brand);
+  color: #fff;
+  border-radius: var(--rf-radius);
+  box-shadow: 0 1px 2px rgb(46 49 146 / 0.25);
+}
+.admin-shell .admin-content :is(.daily-save, .sms-send):hover {
+  background: var(--rf-brand-hover);
+}
+
+/* ---------- Status pills: soft tint, clear text, a dot so state reads without colour alone ---------- */
+.admin-shell .admin-badge {
+  border: 0;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ---------- Section tabs: a line under the current one ---------- */
+.admin-shell .sec-tabs {
+  border-bottom: 1px solid var(--rf-line);
+}
+.admin-shell .sec-tabs-track {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.admin-shell .sec-tab {
+  min-height: 44px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rf-muted);
+  font-weight: 550;
+  box-shadow: none;
+}
+.admin-shell .sec-tab:hover {
+  background: transparent;
+  color: var(--rf-ink);
+}
+.admin-shell .sec-tab.is-active,
+.admin-shell .sec-tab[aria-current="page"] {
+  background: transparent;
+  color: var(--rf-brand);
+  font-weight: 650;
+  border-bottom: 2px solid var(--rf-brand);
+  box-shadow: none;
+}
+
+/* ---------- Dashboard ---------- */
+.admin-shell .db-page .db-top {
+  padding: 4px 0 2px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--rf-ink);
+  overflow: visible;
+}
+.admin-shell .db-page .db-top::before,
+.admin-shell .db-page .db-top::after {
+  display: none;
+}
+.admin-shell .db-page .db-top .ov-heading h1 {
+  color: var(--rf-ink);
+}
+.admin-shell .db-page .ov-heading p {
+  color: var(--rf-muted);
+}
+.admin-shell .db-page .ov-date {
+  background: #fff;
+  border: 1px solid var(--rf-line);
+  color: var(--rf-text);
+  font-weight: 600;
+}
+.admin-shell .db-page .db-search :is(input, .acb-input, [role="combobox"]) {
+  background: #fff;
+  border-color: var(--rf-line-strong);
+  color: var(--rf-ink);
+}
+.admin-shell .db-page .db-search :is(p, small, .acb-hint) {
+  color: var(--rf-muted);
+}
+
+/* Today's operations: white cards, tone kept to the icon and the figure's hint */
+.admin-shell .db-page .dops-card {
+  background: var(--rf-surface);
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  box-shadow: var(--rf-shadow-1);
+  padding: 18px 20px 16px;
+}
+.admin-shell .db-page .dops-card::before {
+  display: none;
+}
+.admin-shell .db-page .dops-card:hover {
+  transform: none;
+  border-color: color-mix(in srgb, var(--rf-brand) 30%, var(--rf-line));
+  box-shadow: var(--rf-shadow-2);
+}
+.admin-shell .db-page .dops-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--tone);
+  box-shadow: none;
+}
+.admin-shell .db-page .dops-label {
+  color: var(--rf-muted);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.admin-shell .db-page .dops-value {
+  color: var(--rf-ink);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.admin-shell .db-page .dops-sub {
+  color: var(--rf-muted);
+}
+.admin-shell .db-page .dops-view {
+  color: var(--rf-brand);
+}
+.admin-shell .db-page .dops-action {
+  background: #fff;
+  border: 1px solid var(--rf-line);
+  box-shadow: var(--rf-shadow-1);
+  color: var(--rf-ink);
+  font-weight: 600;
+}
+.admin-shell .db-page .dops-action:hover {
+  background: #fff;
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
+  color: var(--rf-brand);
+}
+.admin-shell .db-page .dops-action[data-primary] {
+  background: var(--rf-brand);
+  border-color: var(--rf-brand);
+  color: #fff;
+}
+.admin-shell .db-page .dops-action[data-primary]:hover {
+  background: var(--rf-brand-hover);
+  color: #fff;
+}
+.admin-shell .student-count-item {
+  background: var(--rf-surface-sunk);
+  border-color: var(--rf-line-soft);
+  box-shadow: none;
+}
+.admin-shell .student-count-item:hover {
+  box-shadow: none;
+}
+.admin-shell .student-count-item strong {
+  color: var(--rf-ink);
+}
+
+/* ---------- Signature: fee months as stations on a line ----------
+   Each month tile carries one segment of the line and its own station.
+   Paid stations are filled crest green, the line runs green through them; dues ring
+   red, part-paid ring amber, held/waived/not-applicable stay grey. */
+.admin-shell .daily-months {
+  gap: 18px 0;
+  margin: 18px 0;
+}
+.admin-shell .daily-month,
+.admin-shell .daily-month[class] {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 30px 6px 8px;
+  border: 0;
+  border-radius: var(--rf-radius);
+  background: transparent;
+  color: var(--rf-muted);
+  text-align: center;
+  box-shadow: none;
+  transform: none;
+  --st: #c9cde0;
+  --st-fill: #fff;
+  --ln: #e3e5ee;
+}
+.admin-shell .daily-month::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 11px;
+  height: 3px;
+  background: var(--ln);
+}
+.admin-shell .daily-month::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 17px;
+  height: 17px;
+  margin-left: -8.5px;
+  border-radius: 50%;
+  border: 4px solid var(--st);
+  background: var(--st-fill);
+  box-sizing: border-box;
+}
+.admin-shell .daily-month strong {
+  color: var(--rf-ink);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.admin-shell .daily-month small {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+.admin-shell .daily-month.daily-paid {
+  --st: var(--rf-paid-line);
+  --st-fill: var(--rf-paid-line);
+  --ln: color-mix(in srgb, var(--rf-paid-line) 55%, #fff);
+  color: var(--rf-paid);
+}
+.admin-shell .daily-month.daily-partial {
+  --st: var(--rf-part-line);
+  --ln: color-mix(in srgb, var(--rf-part-line) 45%, #fff);
+  color: var(--rf-part);
+}
+.admin-shell .daily-month.daily-due {
+  --st: var(--rf-due-line);
+  --ln: color-mix(in srgb, var(--rf-due-line) 35%, #fff);
+  color: var(--rf-due);
+}
+.admin-shell .daily-month.daily-pending {
+  --st: var(--rf-brand);
+  --ln: color-mix(in srgb, var(--rf-brand) 30%, #fff);
+  color: var(--rf-brand);
+}
+.admin-shell .daily-month:is(.daily-held, .daily-waived, .daily-not_applicable) {
+  --st: #c9cde0;
+  --st-fill: #eef0f5;
+  color: var(--rf-faint);
+}
+.admin-shell .daily-month:not(:disabled):hover {
+  background: var(--rf-surface-sunk);
+}
+.admin-shell .daily-month.chosen,
+.admin-shell .daily-month.chosen[class] {
+  outline: 0;
+  background: var(--rf-brand-tint) !important;
+  box-shadow: inset 0 0 0 2px var(--rf-brand);
+}
+.admin-shell .daily-month.chosen::after {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--rf-brand) 18%, transparent);
+}
+.admin-shell .daily-month:focus-visible {
+  outline: 2px solid var(--rf-brand);
+  outline-offset: 2px;
+}
+
+/* Dashboard fee year: the same station grammar, one station per fee month. */
+.admin-shell .fyl .ov-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-shell .fyl-sum {
+  margin-inline-start: auto;
+  color: var(--rf-muted);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.admin-shell .fyl-line {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 0;
+  padding: 20px 16px 18px;
+  list-style: none;
+}
+.admin-shell .fyl-st {
+  --st: #c9cde0;
+  --st-fill: #fff;
+  --ln: #e3e5ee;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 30px 2px 0;
+  text-align: center;
+}
+.admin-shell .fyl-st::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 11px;
+  height: 3px;
+  background: var(--ln);
+}
+.admin-shell .fyl-st:first-child::before {
+  inset-inline-start: 50%;
+}
+.admin-shell .fyl-st:last-child::before {
+  inset-inline-end: 50%;
+}
+.admin-shell .fyl-st::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 17px;
+  height: 17px;
+  margin-left: -8.5px;
+  box-sizing: border-box;
+  border: 4px solid var(--st);
+  border-radius: 50%;
+  background: var(--st-fill);
+}
+.admin-shell .fyl-st strong {
+  color: var(--rf-ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.admin-shell .fyl-st small {
+  color: var(--rf-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-shell .fyl-st[data-st="paid"] {
+  --st: var(--rf-paid-line);
+  --st-fill: var(--rf-paid-line);
+  --ln: color-mix(in srgb, var(--rf-paid-line) 55%, #fff);
+}
+.admin-shell .fyl-st[data-st="paid"] small {
+  color: var(--rf-paid);
+  font-weight: 600;
+}
+.admin-shell .fyl-st[data-st="due"] {
+  --st: var(--rf-due-line);
+  --ln: color-mix(in srgb, var(--rf-due-line) 35%, #fff);
+}
+.admin-shell .fyl-st[data-st="due"] small {
+  color: var(--rf-due);
+  font-weight: 600;
+}
+.admin-shell .fyl-st[data-st="pending"] {
+  --st: var(--rf-brand);
+  --ln: color-mix(in srgb, var(--rf-brand) 30%, #fff);
+}
+.admin-shell .fyl-st[data-st="pending"] small {
+  color: var(--rf-brand);
+}
+.admin-shell .fyl-st[data-st="pending"]::after {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--rf-brand) 16%, transparent);
+}
+.admin-shell .fyl-st[data-st="none"] {
+  --st-fill: #eef0f5;
+}
+@media (max-width: 760px) {
+  .admin-shell .fyl .ov-panel-head {
+    flex-wrap: wrap;
+  }
+  .admin-shell .fyl-sum {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .admin-shell .fyl-line {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 18px;
+    padding-inline: 8px;
+  }
+  .admin-shell .fyl-st:nth-child(6n + 1)::before {
+    inset-inline-start: 50%;
+  }
+  .admin-shell .fyl-st:nth-child(6n)::before {
+    inset-inline-end: 50%;
+  }
+}
+
+/* ---------- One authored moment: the page settles in ---------- */
 @keyframes rf-page-in {
   from {
     opacity: 0;
@@ -616,173 +988,6 @@
     opacity: 1;
   }
 }
-.admin-shell .admin-content {
-  animation: rf-page-in 220ms var(--motion-ease-out) both;
-}
-
-/* Header avatar picks up the brand. */
-.admin-shell .admin-top.tph .tph-avatar {
-  background: linear-gradient(145deg, #3a3fb8, var(--rf-brand));
-  color: #fff;
-  box-shadow: 0 4px 10px -4px rgb(37 40 126 / 0.6);
-}
-
-/* Panels: real depth and a quiet head band. */
-.admin-shell :is(.admin-panel, .ov-panel, .student-count-strip, .list-panel) {
-  box-shadow: var(--rf-shadow-2);
-}
-.admin-shell :is(.admin-panel-head, .ov-panel-head) {
-  background: linear-gradient(180deg, #fbfbff, #fff);
-}
-
-/* Primary buttons: a little light inside the navy. */
-.admin-shell .admin-content .button-navy {
-  background: linear-gradient(180deg, #3035a0 0%, var(--rf-brand) 100%);
-  box-shadow:
-    0 6px 14px -8px rgb(37 40 126 / 0.7),
-    inset 0 1px 0 rgb(255 255 255 / 0.14);
-}
-.admin-shell .admin-content .button-navy:hover {
-  background: linear-gradient(180deg, #2a2e92 0%, var(--rf-brand-hover) 100%);
-}
-
-/* Local section tabs become one segmented control. */
-.admin-shell .sec-tabs {
-  border-bottom: 0;
-  margin-bottom: 20px;
-}
-.admin-shell .sec-tabs-track {
-  width: fit-content;
-  max-width: 100%;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--rf-line);
-  border-radius: 12px;
-  background: var(--rf-surface);
-  box-shadow: var(--rf-shadow-1);
-}
-.admin-shell .sec-tab {
-  min-height: 38px;
-  margin: 0;
-  border-bottom: 0;
-  border-radius: 9px;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-out),
-    color var(--motion-fast) var(--motion-ease-out);
-}
-.admin-shell .sec-tab:hover {
-  background: var(--rf-brand-tint);
-}
-.admin-shell .sec-tab.is-active,
-.admin-shell .sec-tab[aria-current="page"] {
-  background: var(--rf-brand);
-  color: #fff;
-  box-shadow: 0 4px 10px -5px rgb(37 40 126 / 0.7);
-}
-@media (max-width: 760px) {
-  .admin-shell .sec-tab {
-    min-height: 40px;
-  }
-}
-
-/* ---------- Dashboard: the greeting becomes a brand banner ---------- */
-.admin-shell .db-page .db-top {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  align-items: center;
-  padding: 26px 28px;
-  border-radius: 20px;
-  background:
-    radial-gradient(55% 130% at 100% 0%, rgb(126 138 255 / 0.38), transparent 62%),
-    radial-gradient(45% 110% at 0% 100%, rgb(217 26 33 / 0.22), transparent 70%),
-    linear-gradient(120deg, #2a2d8f 0%, #1b1e63 100%);
-  box-shadow: 0 22px 40px -26px rgb(37 40 126 / 0.75);
-}
-.admin-shell .db-page .db-top::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: auto -70px -150px auto;
-  width: 320px;
-  height: 320px;
-  border: 46px solid rgb(255 255 255 / 0.05);
-  border-radius: 50%;
-}
-.admin-shell .db-page .db-top .ov-heading h1 {
-  color: #fff;
-  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
-}
-.admin-shell .db-page .db-top .ov-heading p {
-  color: rgb(255 255 255 / 0.78);
-}
-.admin-shell .db-page .db-top .ov-date {
-  border-color: rgb(255 255 255 / 0.2);
-  background: rgb(255 255 255 / 0.12);
-  color: #fff;
-}
-.admin-shell .db-page .db-top .wcb-box {
-  border-color: transparent;
-  background: #fff;
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45);
-}
-.admin-shell .db-page .db-top .wcb-hint {
-  color: rgb(255 255 255 / 0.7);
-}
-@media (max-width: 760px) {
-  .admin-shell .db-page .db-top {
-    padding: 20px 18px;
-    border-radius: 16px;
-  }
-}
-
-/* Operations cards: solid tone icon tiles, a whisper of tone at the top, lift on hover. */
-.admin-shell .db-page .dops-card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 7%, #fff) 0%, #fff 60%);
-  box-shadow: var(--rf-shadow-2);
-}
-.admin-shell .db-page .dops-card:hover {
-  box-shadow: var(--rf-shadow-3);
-}
-.admin-shell .db-page .dops-icon {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 80%, #fff), var(--tone));
-  color: #fff;
-  box-shadow: 0 8px 16px -8px var(--tone);
-}
-.admin-shell .db-page .dops-value {
-  font-size: clamp(1.7rem, 1.3rem + 1vw, 2.2rem);
-}
-.admin-shell .db-page .dops-action svg {
-  color: var(--rf-brand);
-}
-.admin-shell .db-page .dops-action[data-primary] svg {
-  color: #fff;
-}
-.admin-shell .db-page .dops-action:hover {
-  box-shadow: var(--rf-shadow-2);
-}
-
-/* Count tiles and KPI strip: tone the numbers, not just the icons. */
-.admin-shell .student-count-item {
-  transition:
-    border-color var(--motion-fast) var(--motion-ease-out),
-    box-shadow var(--motion-fast) var(--motion-ease-out);
-}
-.admin-shell a.student-count-item:hover {
-  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
-  box-shadow: var(--rf-shadow-2);
-}
-.admin-shell .student-count-item strong {
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
-}
-
-/* The search field shows focus on its container; hide the browser's own cancel glyph and ring. */
-.admin-shell .sbx.sbx .admin-menu-search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-.admin-shell .sbx.sbx .admin-menu-search input:focus,
-.admin-shell .sbx.sbx .admin-menu-search input:focus-visible {
-  outline: none;
+.admin-shell .admin-content > * {
+  animation: rf-page-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

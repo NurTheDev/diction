@@ -5,27 +5,37 @@
    instead of browser defaults. Visual only: no layout, no motion.
    ========================================================================== */
 :root {
-  --rf-brand: var(--brand-primary, #25287e);
-  --rf-brand-hover: #1c1f68;
+  /* Metro Line: crest navy is the single "line colour"; red = money owed, green = paid. */
+  --rf-brand: #2e3192;
+  --rf-brand-hover: #23267a;
   --rf-brand-tint: #eef0fb;
   --rf-brand-tint-2: #e2e5f7;
-  --rf-ink: #151937; /* headings */
-  --rf-text: #2b3052; /* body */
-  --rf-muted: #5a6082; /* secondary text, 6.1:1 on white */
-  --rf-faint: #6b7192; /* hints, 4.9:1 on white */
-  --rf-line: #e3e6f0;
-  --rf-line-soft: #edeff6;
-  --rf-line-strong: #cdd2e3;
-  --rf-canvas: #f5f6fa;
+  --rf-ink: #171a33; /* headings */
+  --rf-text: #2f3352; /* body */
+  --rf-muted: #5b6082; /* secondary text, 6.2:1 on white */
+  --rf-faint: #6b7092; /* hints, 4.9:1 on white */
+  --rf-line: #e8eaf2;
+  --rf-line-soft: #f0f1f6;
+  --rf-line-strong: #dcdfea;
+  --rf-canvas: #f6f7fb;
   --rf-surface: #fff;
-  --rf-surface-sunk: #f8f9fc;
+  --rf-surface-sunk: #f9fafc;
+  --rf-paid: #087a43;
+  --rf-paid-line: #07a957;
+  --rf-paid-tint: #e6f5ec;
+  --rf-due: #b0141c;
+  --rf-due-line: #d7262e;
+  --rf-due-tint: #fce9ea;
+  --rf-part: #92400e;
+  --rf-part-line: #e59a1a;
+  --rf-part-tint: #fdf3e1;
   --rf-radius-lg: 14px;
   --rf-radius: 10px;
   --rf-radius-sm: 8px;
   --rf-ring: 0 0 0 3px color-mix(in srgb, var(--rf-brand) 22%, transparent);
-  --rf-shadow-1: 0 1px 2px rgb(21 25 55 / 0.05);
-  --rf-shadow-2: 0 1px 2px rgb(21 25 55 / 0.04), 0 4px 14px -6px rgb(21 25 55 / 0.1);
-  --rf-shadow-3: 0 2px 6px rgb(21 25 55 / 0.06), 0 16px 36px -14px rgb(21 25 55 / 0.24);
+  --rf-shadow-1: 0 1px 2px rgb(23 26 51 / 0.05);
+  --rf-shadow-2: 0 1px 2px rgb(23 26 51 / 0.04), 0 4px 12px -4px rgb(23 26 51 / 0.08);
+  --rf-shadow-3: 0 2px 6px rgb(23 26 51 / 0.06), 0 14px 32px -12px rgb(23 26 51 / 0.2);
 }
 
 ::selection {
