@@ -38,6 +38,8 @@ jobs:
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
+          # The browser test and its child server must digest phone keys identically.
+          DUE_CLAIM_SECRET: integration-only-due-claims-not-for-production-use
         run: |
           set -e
           npm run test-mode > /tmp/due-followup-server.log 2>&1 &
