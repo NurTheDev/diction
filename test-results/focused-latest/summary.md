@@ -6,4 +6,4 @@ tests/teacher-cv-screens-browser.integration.ts: PASS
 tests/routine-edit-anything-browser.integration.ts: FAIL
 tests/student-money-browser.integration.ts: PASS
 tests/lead-screens-browser.integration.ts: PASS
-tests/workbook-preview-browser.integration.ts: FAIL
+tests/workbook-preview-browser.integration.ts: PASS

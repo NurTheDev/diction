@@ -1,4 +1,4 @@
-AssertionError [ERR_ASSERTION]: and every input in it is at least 48px tall (44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 73)
+AssertionError [ERR_ASSERTION]: and every input in it is at least 48px tall (44, 44, 44, 48, 44, 44, 48, 48, 48, 44, 48, 44, 48, 73)
     at run (/home/runner/work/diction/diction/tests/routine-edit-anything-browser.integration.ts:798:12) {
   generatedMessage: false,
   code: 'ERR_ASSERTION',

@@ -1,10 +1,1 @@
-locator.click: Timeout 30000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: 'সিদ্ধান্তের খসড়া সংরক্ষণ' })
-
-    at run (/home/runner/work/diction/diction/tests/workbook-preview-browser.integration.ts:3:4205) {
-  log: [
-    "  - waiting for getByRole('button', { name: 'সিদ্ধান্তের খসড়া সংরক্ষণ' })"
-  ],
-  name: 'TimeoutError'
-}
+One-command isolated test-mode admin sign-in; real XLSX auto preview 2 tabs/17 rows; raw 226400; class suggestions; bulk/per-row choices; draft save/load; CSV; screenshots 360/1440 passed. This flow is READ-ONLY: no full 17-student UI import or undo test.
