@@ -333,3 +333,456 @@
 .admin-shell .admin-empty {
   color: var(--rf-muted);
 }
+
+/* ==========================================================================
+   Bold pass · deep navy sidebar
+   The sidebar becomes the brand's anchor: a deep navy rail with light text,
+   so the white workspace reads as the page and navigation recedes. Colours
+   only; no geometry, no transitions on .admin-sidebar (tests/ux 0s contract).
+   The rail flyout stays a light popover (restored at the end of this block).
+   ========================================================================== */
+.admin-shell .sbx.sbx {
+  --nv-bg-1: #1f2272;
+  --nv-bg-2: #141650;
+  --nv-text: rgb(255 255 255 / 0.84);
+  --nv-muted: rgb(255 255 255 / 0.62);
+  --nv-faint: rgb(255 255 255 / 0.5);
+  --nv-line: rgb(255 255 255 / 0.09);
+  --nv-hover: rgb(255 255 255 / 0.07);
+  --nv-fill: rgb(255 255 255 / 0.08);
+  --nv-fill-2: rgb(255 255 255 / 0.14);
+  --nv-accent: #8f9bff;
+  background:
+    radial-gradient(120% 40% at 0% 0%, rgb(126 138 255 / 0.22), transparent 60%),
+    radial-gradient(90% 30% at 100% 100%, rgb(217 26 33 / 0.16), transparent 70%),
+    linear-gradient(180deg, var(--nv-bg-1) 0%, var(--nv-bg-2) 100%);
+  color: var(--nv-text);
+  border-inline-end-color: rgb(0 0 0 / 0.2);
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.admin-shell .sbx.sbx ::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18) padding-box;
+}
+.admin-shell .sbx.sbx .admin-brand {
+  border-bottom-color: var(--nv-line);
+}
+.admin-shell .sbx.sbx .sbx-brand-link img {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+}
+.admin-shell .sbx.sbx .sbx-brand-text strong {
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-brand-text small {
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .admin-drawer-close {
+  border-color: var(--nv-line);
+  background: var(--nv-fill);
+  color: #fff;
+}
+
+/* search */
+.admin-shell .sbx.sbx .admin-menu-search {
+  border-color: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.07);
+  color: var(--nv-muted);
+  box-shadow: none;
+}
+.admin-shell .sbx.sbx .admin-menu-search:focus-within {
+  border-color: rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.11);
+  box-shadow: 0 0 0 3px rgb(143 155 255 / 0.3);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .admin-menu-search input {
+  color: #fff;
+}
+.admin-shell .sbx.sbx .admin-menu-search input::placeholder {
+  color: var(--nv-faint);
+}
+.admin-shell .sbx.sbx .sbx-kbd {
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .sbx-search-clear {
+  background: var(--nv-fill);
+  color: #fff;
+}
+
+/* group headers */
+.admin-shell .sbx.sbx .admin-group-toggle {
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .admin-group-toggle:hover,
+.admin-shell .sbx.sbx .admin-group-toggle[aria-expanded="true"] {
+  background: var(--nv-hover);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-gicon {
+  background: var(--nv-fill);
+  color: #c7ccff;
+}
+.admin-shell .sbx.sbx .admin-nav-group[data-active] .sbx-gicon {
+  background: var(--nv-fill-2);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-gdot {
+  background: var(--nv-accent);
+  box-shadow: 0 0 0 3px rgb(143 155 255 / 0.25);
+}
+.admin-shell .sbx.sbx .sbx-group-body {
+  border-bottom-color: var(--nv-line);
+}
+
+/* links */
+.admin-shell .sbx.sbx .sbx-link,
+.admin-shell .sbx.sbx .admin-exams > summary {
+  color: var(--nv-text);
+}
+.admin-shell .sbx.sbx .sbx-link:hover,
+.admin-shell .sbx.sbx .admin-exams > summary:hover {
+  background: var(--nv-hover);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-ico,
+.admin-shell .sbx.sbx .admin-exams > summary .sbx-ico {
+  background: var(--nv-fill);
+  color: #c7ccff;
+}
+.admin-shell .sbx.sbx .sbx-link:hover .sbx-ico {
+  background: var(--nv-fill-2);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-text small {
+  color: var(--nv-faint);
+}
+.admin-shell .sbx.sbx .sbx-link.selected {
+  background: linear-gradient(100deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.admin-shell .sbx.sbx .sbx-link.selected::before {
+  background: linear-gradient(180deg, #fff, var(--nv-accent));
+}
+.admin-shell .sbx.sbx .sbx-link.selected .sbx-ico {
+  background: #fff;
+  color: var(--rf-brand);
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.5);
+}
+.admin-shell .sbx.sbx .admin-exams .sbx-row {
+  border-inline-start-color: var(--nv-line);
+}
+.admin-shell .sbx.sbx .sbx-mark {
+  background: #ffe28a;
+  color: #1a1d3a;
+}
+.admin-shell .sbx.sbx .sbx-pin {
+  color: var(--nv-faint);
+}
+.admin-shell .sbx.sbx .sbx-pin:hover {
+  background: rgb(232 163 23 / 0.18);
+  color: #f6c453;
+}
+.admin-shell .sbx.sbx .sbx-pin[aria-pressed="true"] {
+  color: #f6c453;
+}
+
+/* pinned dock */
+.admin-shell .sbx.sbx .sbx-pinned {
+  border-color: rgb(246 196 83 / 0.28);
+  background: rgb(246 196 83 / 0.07);
+}
+.admin-shell .sbx.sbx .sbx-pin-head {
+  color: #f6c453;
+}
+.admin-shell .sbx.sbx .sbx-pin-hint {
+  border-color: rgb(246 196 83 / 0.3);
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .sbx-dock-link {
+  background: var(--nv-fill);
+  color: var(--nv-text);
+}
+.admin-shell .sbx.sbx .sbx-dock-link:hover {
+  border-color: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-dock-link.selected {
+  background: #fff;
+  color: var(--rf-brand);
+}
+
+/* empty search */
+.admin-shell .sbx.sbx .admin-menu-empty {
+  border-color: rgb(255 255 255 / 0.18);
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .sbx-clear-btn {
+  border-color: rgb(255 255 255 / 0.3);
+  background: transparent;
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-clear-btn:hover {
+  background: #fff;
+  color: var(--rf-brand);
+}
+
+/* footer + collapsed rail controls */
+.admin-shell .sbx.sbx .sbx-rail-footer {
+  border-top-color: var(--nv-line);
+}
+.admin-shell .sbx.sbx .sbx-rail-toggle {
+  color: var(--nv-muted);
+}
+.admin-shell .sbx.sbx .sbx-rail-toggle:hover {
+  background: var(--nv-hover);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-rail-search-btn {
+  border-color: rgb(255 255 255 / 0.14);
+  background: var(--nv-fill);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-rail-search-btn:hover {
+  background: var(--nv-fill-2);
+}
+.admin-shell[data-rail="collapsed"] .sbx.sbx .admin-nav-group[data-active] .sbx-gicon,
+.admin-shell[data-rail="collapsed"] .sbx.sbx .admin-group-toggle:hover .sbx-gicon {
+  background: #fff;
+  color: var(--rf-brand);
+}
+
+/* keyboard focus reads on navy */
+.admin-shell .sbx.sbx :is(.sbx-link, .admin-group-toggle, .admin-exams > summary, .sbx-pin, .sbx-search-clear, .sbx-clear-btn, .admin-drawer-close, .sbx-rail-toggle, .sbx-rail-search-btn, .sbx-dock-link):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The rail flyout is a floating light popover: restore light colours inside it. */
+.admin-shell .sbx.sbx .sbx-flyout {
+  color: var(--rf-ink);
+  box-shadow: var(--rf-shadow-3);
+}
+.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .admin-exams > summary) {
+  color: var(--rf-ink);
+}
+.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .admin-exams > summary):hover {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.admin-shell .sbx.sbx .sbx-flyout .sbx-ico,
+.admin-shell .sbx.sbx .sbx-flyout .admin-exams > summary .sbx-ico {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.admin-shell .sbx.sbx .sbx-flyout .sbx-text small {
+  color: var(--rf-muted);
+}
+.admin-shell .sbx.sbx .sbx-flyout .sbx-link.selected {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  box-shadow: none;
+}
+.admin-shell .sbx.sbx .sbx-flyout .sbx-link.selected .sbx-ico {
+  background: var(--rf-brand);
+  color: #fff;
+}
+.admin-shell .sbx.sbx .sbx-flyout .sbx-pin {
+  color: var(--rf-faint);
+}
+.admin-shell .sbx.sbx .sbx-flyout :is(.sbx-link, .sbx-pin):focus-visible {
+  outline-color: var(--rf-brand);
+}
+
+/* ==========================================================================
+   Bold pass · workspace depth, dashboard banner, segmented tabs, motion
+   ========================================================================== */
+
+/* A soft brand glow at the top of the canvas so the page is not flat grey. */
+.admin-shell .admin-main {
+  background:
+    radial-gradient(900px 340px at 85% -120px, rgb(126 138 255 / 0.14), transparent 70%),
+    radial-gradient(700px 260px at 0% -80px, rgb(217 26 33 / 0.05), transparent 70%),
+    var(--rf-canvas);
+}
+
+/* One gentle fade as a page opens (opacity only: no slide, no layout motion). */
+@keyframes rf-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.admin-shell .admin-content {
+  animation: rf-page-in 220ms var(--motion-ease-out) both;
+}
+
+/* Header avatar picks up the brand. */
+.admin-shell .admin-top.tph .tph-avatar {
+  background: linear-gradient(145deg, #3a3fb8, var(--rf-brand));
+  color: #fff;
+  box-shadow: 0 4px 10px -4px rgb(37 40 126 / 0.6);
+}
+
+/* Panels: real depth and a quiet head band. */
+.admin-shell :is(.admin-panel, .ov-panel, .student-count-strip, .list-panel) {
+  box-shadow: var(--rf-shadow-2);
+}
+.admin-shell :is(.admin-panel-head, .ov-panel-head) {
+  background: linear-gradient(180deg, #fbfbff, #fff);
+}
+
+/* Primary buttons: a little light inside the navy. */
+.admin-shell .admin-content .button-navy {
+  background: linear-gradient(180deg, #3035a0 0%, var(--rf-brand) 100%);
+  box-shadow:
+    0 6px 14px -8px rgb(37 40 126 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.admin-shell .admin-content .button-navy:hover {
+  background: linear-gradient(180deg, #2a2e92 0%, var(--rf-brand-hover) 100%);
+}
+
+/* Local section tabs become one segmented control. */
+.admin-shell .sec-tabs {
+  border-bottom: 0;
+  margin-bottom: 20px;
+}
+.admin-shell .sec-tabs-track {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  background: var(--rf-surface);
+  box-shadow: var(--rf-shadow-1);
+}
+.admin-shell .sec-tab {
+  min-height: 38px;
+  margin: 0;
+  border-bottom: 0;
+  border-radius: 9px;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell .sec-tab:hover {
+  background: var(--rf-brand-tint);
+}
+.admin-shell .sec-tab.is-active,
+.admin-shell .sec-tab[aria-current="page"] {
+  background: var(--rf-brand);
+  color: #fff;
+  box-shadow: 0 4px 10px -5px rgb(37 40 126 / 0.7);
+}
+@media (max-width: 760px) {
+  .admin-shell .sec-tab {
+    min-height: 40px;
+  }
+}
+
+/* ---------- Dashboard: the greeting becomes a brand banner ---------- */
+.admin-shell .db-page .db-top {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  padding: 26px 28px;
+  border-radius: 20px;
+  background:
+    radial-gradient(55% 130% at 100% 0%, rgb(126 138 255 / 0.38), transparent 62%),
+    radial-gradient(45% 110% at 0% 100%, rgb(217 26 33 / 0.22), transparent 70%),
+    linear-gradient(120deg, #2a2d8f 0%, #1b1e63 100%);
+  box-shadow: 0 22px 40px -26px rgb(37 40 126 / 0.75);
+}
+.admin-shell .db-page .db-top::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -70px -150px auto;
+  width: 320px;
+  height: 320px;
+  border: 46px solid rgb(255 255 255 / 0.05);
+  border-radius: 50%;
+}
+.admin-shell .db-page .db-top .ov-heading h1 {
+  color: #fff;
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
+}
+.admin-shell .db-page .db-top .ov-heading p {
+  color: rgb(255 255 255 / 0.78);
+}
+.admin-shell .db-page .db-top .ov-date {
+  border-color: rgb(255 255 255 / 0.2);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.admin-shell .db-page .db-top .wcb-box {
+  border-color: transparent;
+  background: #fff;
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45);
+}
+.admin-shell .db-page .db-top .wcb-hint {
+  color: rgb(255 255 255 / 0.7);
+}
+@media (max-width: 760px) {
+  .admin-shell .db-page .db-top {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+}
+
+/* Operations cards: solid tone icon tiles, a whisper of tone at the top, lift on hover. */
+.admin-shell .db-page .dops-card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 7%, #fff) 0%, #fff 60%);
+  box-shadow: var(--rf-shadow-2);
+}
+.admin-shell .db-page .dops-card:hover {
+  box-shadow: var(--rf-shadow-3);
+}
+.admin-shell .db-page .dops-icon {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 80%, #fff), var(--tone));
+  color: #fff;
+  box-shadow: 0 8px 16px -8px var(--tone);
+}
+.admin-shell .db-page .dops-value {
+  font-size: clamp(1.7rem, 1.3rem + 1vw, 2.2rem);
+}
+.admin-shell .db-page .dops-action svg {
+  color: var(--rf-brand);
+}
+.admin-shell .db-page .dops-action[data-primary] svg {
+  color: #fff;
+}
+.admin-shell .db-page .dops-action:hover {
+  box-shadow: var(--rf-shadow-2);
+}
+
+/* Count tiles and KPI strip: tone the numbers, not just the icons. */
+.admin-shell .student-count-item {
+  transition:
+    border-color var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell a.student-count-item:hover {
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
+  box-shadow: var(--rf-shadow-2);
+}
+.admin-shell .student-count-item strong {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+/* The search field shows focus on its container; hide the browser's own cancel glyph and ring. */
+.admin-shell .sbx.sbx .admin-menu-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.admin-shell .sbx.sbx .admin-menu-search input:focus,
+.admin-shell .sbx.sbx .admin-menu-search input:focus-visible {
+  outline: none;
+}

@@ -9,18 +9,18 @@
    ========================================================================== */
 
 /* ---------- Page header (every private page that is not a portal home) ---------- */
-.private-motion-disabled > .portal-hero {
+.private-motion-disabled .portal-hero {
   padding: 28px 0 24px;
   background: var(--rf-surface);
   border-bottom: 1px solid var(--rf-line);
   color: var(--rf-ink);
   overflow: visible;
 }
-.private-motion-disabled > .portal-hero::before,
-.private-motion-disabled > .portal-hero::after {
+.private-motion-disabled .portal-hero::before,
+.private-motion-disabled .portal-hero::after {
   display: none;
 }
-.private-motion-disabled > .portal-hero .wrap {
+.private-motion-disabled .portal-hero .wrap {
   max-width: 1100px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -32,7 +32,7 @@
   column-gap: 28px;
   row-gap: 2px;
 }
-.private-motion-disabled > .portal-hero .portal-eyebrow {
+.private-motion-disabled .portal-hero .portal-eyebrow {
   grid-area: eyebrow;
   gap: 6px;
   color: var(--rf-brand);
@@ -41,7 +41,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.private-motion-disabled > .portal-hero h1 {
+.private-motion-disabled .portal-hero h1 {
   grid-area: title;
   margin: 4px 0 3px;
   color: var(--rf-ink);
@@ -51,14 +51,14 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.private-motion-disabled > .portal-hero p {
+.private-motion-disabled .portal-hero p {
   grid-area: desc;
   margin: 0;
   color: var(--rf-muted);
   font-size: 0.86rem;
   line-height: 1.5;
 }
-.private-motion-disabled > .portal-hero .portal-anchor {
+.private-motion-disabled .portal-hero .portal-anchor {
   grid-area: actions;
   justify-self: end;
   justify-content: flex-end;
@@ -67,10 +67,10 @@
   gap: 8px;
   margin-top: 0;
 }
-.private-motion-disabled > .portal-hero .portal-anchor form {
+.private-motion-disabled .portal-hero .portal-anchor form {
   margin: 0;
 }
-.private-motion-disabled > .portal-hero :is(.portal-anchor a, .portal-signout) {
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
@@ -86,22 +86,22 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.private-motion-disabled > .portal-hero .portal-signout {
+.private-motion-disabled .portal-hero .portal-signout {
   background: var(--rf-surface-sunk);
 }
-.private-motion-disabled > .portal-hero :is(.portal-anchor a, .portal-signout):hover {
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout):hover {
   background: var(--rf-brand-tint);
   border-color: var(--rf-line-strong);
 }
-:lang(bn) .private-motion-disabled > .portal-hero :is(.portal-eyebrow, h1) {
+:lang(bn) .private-motion-disabled .portal-hero :is(.portal-eyebrow, h1) {
   letter-spacing: 0;
   text-transform: none;
 }
 @media (max-width: 820px) {
-  .private-motion-disabled > .portal-hero {
+  .private-motion-disabled .portal-hero {
     padding: 22px 0 18px;
   }
-  .private-motion-disabled > .portal-hero .wrap {
+  .private-motion-disabled .portal-hero .wrap {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "eyebrow"
@@ -109,12 +109,12 @@
       "desc"
       "actions";
   }
-  .private-motion-disabled > .portal-hero .portal-anchor {
+  .private-motion-disabled .portal-hero .portal-anchor {
     justify-self: start;
     justify-content: flex-start;
     margin-top: 10px;
   }
-  .private-motion-disabled > .portal-hero :is(.portal-anchor a, .portal-signout) {
+  .private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
     min-height: 40px;
   }
 }
@@ -229,4 +229,171 @@
 }
 .portal-area .admin-panel > .portal-empty {
   margin: 12px 22px 22px;
+}
+
+/* ==========================================================================
+   Bold pass · branded portal banner, coloured doors, depth and a soft fade
+   ========================================================================== */
+.private-motion-disabled .portal-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 34px 0 30px;
+  border-bottom: 0;
+  background:
+    radial-gradient(45% 140% at 100% 0%, rgb(126 138 255 / 0.4), transparent 62%),
+    radial-gradient(35% 120% at 0% 100%, rgb(217 26 33 / 0.22), transparent 70%),
+    linear-gradient(120deg, #2a2d8f 0%, #1b1e63 100%);
+  color: #fff;
+}
+.private-motion-disabled .portal-hero::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: -140px -80px auto auto;
+  width: 360px;
+  height: 360px;
+  border: 52px solid rgb(255 255 255 / 0.05);
+  border-radius: 50%;
+}
+.private-motion-disabled .portal-hero .portal-eyebrow {
+  color: #c7ccff;
+}
+.private-motion-disabled .portal-hero h1 {
+  color: #fff;
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.15rem);
+}
+.private-motion-disabled .portal-hero p {
+  color: rgb(255 255 255 / 0.78);
+}
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.private-motion-disabled .portal-hero .portal-signout {
+  background: #fff;
+  color: var(--rf-brand);
+}
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout):hover {
+  border-color: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+.private-motion-disabled .portal-hero .portal-signout:hover {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+@media (max-width: 820px) {
+  .private-motion-disabled .portal-hero {
+    padding: 26px 0 24px;
+  }
+}
+
+/* The page under the banner fades in once. */
+@keyframes rf-portal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.private-motion-disabled .portal-area {
+  animation: rf-portal-in 220ms var(--motion-ease-out) both;
+}
+
+/* Shortcut doors: solid coloured icon tiles, depth, and a small lift. */
+.private-motion-disabled .portal-home .portal-shortcut {
+  box-shadow: var(--rf-shadow-1);
+  transition:
+    transform var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out),
+    border-color var(--motion-fast) var(--motion-ease-out);
+}
+.private-motion-disabled .portal-home .portal-shortcut:hover {
+  transform: translateY(-2px);
+  background: var(--rf-surface);
+  border-color: color-mix(in srgb, var(--rf-brand) 30%, var(--rf-line));
+  box-shadow: var(--rf-shadow-3);
+}
+.private-motion-disabled .portal-home .portal-shortcut .portal-shortcut-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #4b50c8, var(--rf-brand));
+  color: #fff;
+  box-shadow: 0 8px 16px -8px rgb(37 40 126 / 0.7);
+}
+.private-motion-disabled .portal-home .portal-shortcut--2 .portal-shortcut-icon {
+  background: linear-gradient(145deg, #2bb38a, #0f7a5c);
+  box-shadow: 0 8px 16px -8px rgb(15 122 92 / 0.7);
+}
+.private-motion-disabled .portal-home .portal-shortcut--3 .portal-shortcut-icon {
+  background: linear-gradient(145deg, #f2a93b, #c46a0c);
+  box-shadow: 0 8px 16px -8px rgb(196 106 12 / 0.7);
+}
+.private-motion-disabled .portal-home .portal-shortcut--4 .portal-shortcut-icon {
+  background: linear-gradient(145deg, #a76ad0, #7339a0);
+  box-shadow: 0 8px 16px -8px rgb(115 57 160 / 0.7);
+}
+.private-motion-disabled .portal-home .portal-shortcut-copy strong {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+/* KPI strip and panels on the portal homes. */
+.private-motion-disabled .ph-kpi-icon {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.private-motion-disabled :is(.portal-shortcuts, .ph-kpis, .ph-panel, .portal-card, .admin-panel) {
+  box-shadow: var(--rf-shadow-2);
+}
+
+/* Portal fee pages (list + detail) open with the same navy banner as the other portal pages.
+   They borrow the public `.plain` message-page class, whose 100px top padding left a blank band. */
+.fee-page.plain {
+  padding-block: 28px 72px;
+}
+.fee-page.plain > .fee-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px clamp(20px, 4vw, 36px);
+  border-radius: var(--rf-radius-lg, 14px);
+  background:
+    radial-gradient(45% 140% at 100% 0%, rgb(126 138 255 / 0.4), transparent 62%),
+    radial-gradient(35% 120% at 0% 100%, rgb(217 26 33 / 0.22), transparent 70%),
+    linear-gradient(120deg, #2a2d8f 0%, #1b1e63 100%);
+  box-shadow: var(--rf-shadow-2);
+  color: #fff;
+  text-align: start;
+}
+.fee-page.plain > .fee-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -120px -70px auto auto;
+  width: 300px;
+  height: 300px;
+  border: 44px solid rgb(255 255 255 / 0.05);
+  border-radius: 50%;
+}
+.fee-page.plain > .fee-heading h1 {
+  color: #fff;
+}
+.fee-page.plain > .fee-heading p {
+  color: rgb(255 255 255 / 0.78);
+}
+.fee-page.plain > .fee-heading :is(.fee-tag, .fee-back) {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.fee-page.plain > .fee-heading .fee-back {
+  padding: 4px 10px;
+}
+.fee-page.plain > .fee-heading .fee-back:hover {
+  background: rgb(255 255 255 / 0.22);
 }
