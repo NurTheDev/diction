@@ -1172,7 +1172,7 @@ async function run() {
     assert.ok(
       (
         await deskSession.page
-          .locator(".admin-panel-head h2")
+          .locator(".lf-head h2")
           .first()
           .innerText()
       ).includes(bn.leads.followUpsTitle),
