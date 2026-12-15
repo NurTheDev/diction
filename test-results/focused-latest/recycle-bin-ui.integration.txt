@@ -1,10 +1,10 @@
 locator.waitFor: Timeout 60000ms exceeded.
 Call log:
-  - waiting for locator('article.sheet-admin-item').filter({ hasText: 'রিসাইকেল নমুনা শিট' }) to be visible
+  - waiting for locator('table.admin-table tbody tr').first() to be visible
 
-    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:254:21) {
+    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:275:19) {
   log: [
-    "  - waiting for locator('article.sheet-admin-item').filter({ hasText: 'রিসাইকেল নমুনা শিট' }) to be visible"
+    "  - waiting for locator('table.admin-table tbody tr').first() to be visible"
   ],
   name: 'TimeoutError'
 }
