@@ -455,9 +455,14 @@ async function run(){
         for(const part of ['[data-visitor-open]','[data-visitor-edit]','.pop-more .pop-anchor','[data-visitor-call]','[data-status-badge]','[data-follow-chip]'])
           assert.equal(await card.locator(part).count(),1,`the 360px card keeps ${part}`);
         const layout=await card.evaluate(row=>{
-          const rect=(selector:string)=>row.querySelector(selector)!.getBoundingClientRect();
-          const who=rect('.visitor-who'),check=rect('.visitor-check'),call=rect('.visitor-call');
-          const status=rect('.visitor-status'),note=rect('.visitor-note'),act=rect('.visitor-act');
+          // Keep the browser callback self-contained: tsx's named nested functions rely on a
+          // Node-only __name helper that page.evaluate cannot see.
+          const who=row.querySelector('.visitor-who')!.getBoundingClientRect();
+          const check=row.querySelector('.visitor-check')!.getBoundingClientRect();
+          const call=row.querySelector('.visitor-call')!.getBoundingClientRect();
+          const status=row.querySelector('.visitor-status')!.getBoundingClientRect();
+          const note=row.querySelector('.visitor-note')!.getBoundingClientRect();
+          const act=row.querySelector('.visitor-act')!.getBoundingClientRect();
           return {whoTop:who.top,checkTop:check.top,callTop:call.top,statusTop:status.top,
             noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width};
         });

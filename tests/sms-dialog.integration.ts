@@ -166,6 +166,10 @@ async function run(){
     assert.ok(incomplete.length>=4,'and the operator is told why: every number that would have been used is reported incomplete, one row per student');
     assert.ok(incomplete.some((item:{phone:string})=>item.phone==='01711000007'),'even the held student, whom a notice does reach, is incomplete without a subject');
     assert.ok(noSubject.body.preview.skipped.every((item:{labelKey:string})=>bothLabels(item.labelKey)),'each reason stated in both languages');
+    const noSubjectPreview=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',target:'guardian',requestId:randomUUID()}));
+    assert.equal(noSubjectPreview.phones,0,'step one previews no sendable numbers until the topic is supplied');
+    assert.ok(noSubjectPreview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the first step explains why rather than estimating the cost of a made-up topic');
     const withSubject=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',subject:'বার্ষিক পরীক্ষার রুটিন',target:'guardian',requestId:randomUUID()}));
     assert.equal(withSubject.blocked,null,'the same notice with its subject is not blocked at all');
     assert.equal(withSubject.skipped.filter(item=>item.reason==='missing_value').length,0,'and nobody is incomplete any more');
