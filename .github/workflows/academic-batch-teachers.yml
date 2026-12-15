@@ -40,4 +40,13 @@ jobs:
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
-        run: npm run test:integration
+        run: |
+          set +e
+          npm run test:integration > /tmp/academic-batch-integration.txt 2>&1
+          result=$?
+          cat /tmp/academic-batch-integration.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(tail -c 2200 /tmp/academic-batch-integration.txt | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Academic batch integration failed::$detail"
+          fi
+          exit "$result"
