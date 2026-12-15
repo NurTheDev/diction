@@ -1,39 +1,9 @@
-locator.click: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('[data-sms-next]')
-    - locator resolved to <button type="button" data-sms-next="" class="button button-navy">পরের</button>
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-    - waiting 20ms
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-      - waiting 100ms
-    58 × waiting for element to be visible, enabled and stable
-       - element is not enabled
-     - retrying click action
-       - waiting 500ms
-
-    at toStep (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:146:47)
-    at async run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:354:5) {
-  log: [
-    "  - waiting for locator('[data-sms-next]')",
-    '    - locator resolved to <button type="button" data-sms-next="" class="button button-navy">পরের</button>',
-    '  - attempting click action',
-    '    2 × waiting for element to be visible, enabled and stable',
-    '      - element is not enabled',
-    '    - retrying click action',
-    '    - waiting 20ms',
-    '    2 × waiting for element to be visible, enabled and stable',
-    '      - element is not enabled',
-    '    - retrying click action',
-    '      - waiting 100ms',
-    '    58 × waiting for element to be visible, enabled and stable',
-    '       - element is not enabled',
-    '     - retrying click action',
-    '       - waiting 500ms'
-  ],
-  name: 'TimeoutError'
+AssertionError [ERR_ASSERTION]: the separate topic is clearly optional for a complete custom message
+    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:359:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'বিষয় (চাইলে দিন — খালি থাকলে বার্তার প্রথম লাইন ব্যবহার হবে)',
+  expected: /ঐচ্ছিক/,
+  operator: 'match',
+  diff: 'simple'
 }
