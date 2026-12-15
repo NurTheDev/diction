@@ -1,6 +1,9 @@
-AssertionError [ERR_ASSERTION]: failed batches and their retry remain in the audit view
-    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1332:12) {
-  generatedMessage: false,
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(await smsSession.page.locator('.smp-tpl-list .smp-tpl').count())
+
+    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1338:12) {
+  generatedMessage: true,
   code: 'ERR_ASSERTION',
   actual: 0,
   expected: true,
