@@ -250,7 +250,7 @@ async function run(){
     assert.equal(created.status(),201,await created.text());
     const sheetId=(await created.json()).id;
     await su.page.goto(`${origin}/en/admin/public-sheets`,{waitUntil:'domcontentloaded',timeout:180000});
-    const sheetCard=su.page.locator('article.sheet-admin-item').filter({hasText:sheetTitle});
+    const sheetCard=su.page.locator('article.psm-item').filter({hasText:sheetTitle});
     await sheetCard.waitFor({timeout:60000});
     await sheetCard.getByRole('button',{name:'Delete',exact:true}).click();
     const sheetDialog=su.page.getByRole('dialog');
