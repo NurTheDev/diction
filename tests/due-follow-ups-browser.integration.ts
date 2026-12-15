@@ -308,6 +308,8 @@ async function run(){
     assert.ok((await stale.innerText()).includes(bn.dues.followUp.states.new));
     const noNumber=await make('5','ফোন নেই');
     await CenterStudent.updateOne({_id:noNumber._id},{$set:{guardianPhone:''}});
+    assert.equal(await takeDueCallClaim(String(noNumber._id),String(actor._id)),'not_due',
+      'a missing-number correction task cannot be claimed through a direct action');
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     const correctionLink=boss.page.locator('[data-due-followup-board] [data-due-phone-correction-link]');
     assert.ok((await correctionLink.innerText()).includes('১'),'Overview points to the uncallable debtor');
@@ -343,6 +345,8 @@ async function run(){
     const invalidNumber=await make('11','ভুল নম্বর');
     const correctedNumber=invalidNumber.guardianPhone;
     await CenterStudent.updateOne({_id:invalidNumber._id},{$set:{guardianPhone:'not-a-number'}});
+    assert.equal(await takeDueCallClaim(String(invalidNumber._id),String(actor._id)),'not_due',
+      'an unusable saved number cannot be claimed through a direct action');
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
     assert.equal(await correction.locator('[data-due-phone-fix]').count(),2,
       'two unusable numbers remain separate student correction tasks');
@@ -475,6 +479,13 @@ async function run(){
     await boss.page.waitForTimeout(500);
     assert.equal(await boss.page.evaluate(()=>(window as Window&{__dueQueueTimerCount?:number}).__dueQueueTimerCount),1,
       'the full worklist keeps exactly one live 30-second refresh timer');
+    const correctionClass=await CenterClassGroup.create({name:{bn:'সংশোধন ক্লাস',en:'Correction class'},academicYear:start.year,active:true});
+    await CenterStudent.updateOne({_id:noNumber._id},{$set:{classGroup:correctionClass._id}});
+    await boss.page.goto(`${list}?followUp=due&class=${correctionClass._id}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-phone-fix]').count(),1,
+      'a class with only an uncallable debtor still shows its correction task');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] .due-followup-list, [data-dues-followup-worklist] [data-due-claim-take]').count(),0,
+      'an uncallable-only class has neither empty calling cards nor claim actions');
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,

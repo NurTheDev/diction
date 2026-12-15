@@ -31,7 +31,9 @@ async function liveKey(studentId:string,now:Date):Promise<string|null>{
   if(!row)return null;
   const contacts=await followUpsForDueRows([row],dhakaDay(now));
   if(contacts.get(studentId)?.state==='scheduled')return null;
-  return callFamilyKey(studentId,student.guardianPhone);
+  // The correction worklist has no calling actions; a forged action cannot claim an uncallable number.
+  const phone=normalizePhone(student.guardianPhone||'');
+  return phone?`phone:${phone}`:null;
 }
 /** Only one active owner can claim a number; the unique index resolves concurrent first claims. */
 export async function takeDueCallClaim(studentId:string,actorId:string,now=new Date()):Promise<'ok'|'busy'|'not_due'|'invalid'>{
