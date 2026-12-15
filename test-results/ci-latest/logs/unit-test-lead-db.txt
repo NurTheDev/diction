@@ -1,0 +1,11 @@
+--- tests/lead-model.integration.ts (exit 1) ---
+AssertionError [ERR_ASSERTION]: in words the owner can act on
+    at run (/home/runner/work/diction/diction/tests/lead-model.integration.ts:205:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '১ টি লিড আগেই ভর্তি, শিক্ষার্থী বা ট্রায়াল বুকিংয়ে কনভার্ট হয়েছে — মুছে ফেললে সেই সংযোগ হারাবে — মুছে ফেলা যাবে না। আর্কাইভ করুন।',
+  expected: /রূপান্তরিত/,
+  operator: 'match',
+  diff: 'simple'
+}

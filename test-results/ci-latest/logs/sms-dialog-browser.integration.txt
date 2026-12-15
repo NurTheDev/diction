@@ -1,0 +1,10 @@
+AssertionError [ERR_ASSERTION]: the entry point is labelled for the operator
+    at openDialog (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:130:14)
+    at async run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:154:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'রিমাইন্ডার পাঠান',
+  expected: /স্মারক পাঠান/,
+  operator: 'match',
+  diff: 'simple'
+}

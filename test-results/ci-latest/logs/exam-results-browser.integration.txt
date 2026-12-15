@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: the student dashboard offers the Results tab by name
+
+2 !== 1
+
+    at run (/home/runner/work/diction/diction/tests/exam-results-browser.integration.ts:420:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

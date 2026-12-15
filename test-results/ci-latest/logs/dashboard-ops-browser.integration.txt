@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: the dashboard paints its heading, both tiers and the intake panels
+    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:661:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
