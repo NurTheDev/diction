@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Refresh · public website
+   The public site already has a committed look (public/vibrant-scholar.css);
+   this layer only fills the gaps it left. Tailwind's preflight resets h3/h4 to
+   the inherited 400 weight and no public rule set them back, so every card
+   title, teacher name and course name read as body text beside 800-weight
+   section titles.
+   ========================================================================== */
+main :is(h3, h4) {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.footer h4 {
+  font-weight: 650;
+}
+:lang(bn) :is(main, .footer) :is(h3, h4) {
+  letter-spacing: 0;
+}
