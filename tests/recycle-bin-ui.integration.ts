@@ -271,7 +271,7 @@ async function run(){
     const slot=await Slot.create({grade:'6',subject:'math',startAt:slotStart,endAt:new Date(slotStart.getTime()+3600*1000),capacity:2});
     const slotName=`6 · math · ${slotStart.toISOString().slice(0,10)}`;
     await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    const slotRow=su.page.locator('table.admin-table tbody tr').first();
+    const slotRow=su.page.locator('table.sl-table tbody tr').first();
     await slotRow.waitFor({timeout:60000});
     await slotRow.locator('.sl-more summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
