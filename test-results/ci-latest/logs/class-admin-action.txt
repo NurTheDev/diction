@@ -1,24 +1,24 @@
-2026-12-15T13:33:05.315Z enter save nameBn="নমুনা নবম ক" id="6b214164b727e262cf8dfbae"
-2026-12-15T13:33:05.330Z updated classId=6b214164b727e262cf8dfbae
-2026-12-15T13:33:05.590Z enter save nameBn="নমুনা নবম খ" id="6b214164b727e262cf8dfbaf"
-2026-12-15T13:33:05.601Z updated classId=6b214164b727e262cf8dfbaf
-2026-12-15T13:44:00.121Z enter save nameBn="নমুনা অষ্টম শ্রেণি" id=""
-2026-12-15T13:44:00.133Z created classId=6b2144204a39180e45a50fe7
-2026-12-15T13:44:01.018Z enter batches id="6b214414d7958890f23d7b03"
-2026-12-15T13:44:01.028Z batches assigned classId=6b214414d7958890f23d7b03
-2026-12-15T13:44:30.064Z enter save nameBn="S2 সন্ধ্যা ব্যাচ" id=""
-2026-12-15T13:44:30.076Z created classId=6b21443e4a39180e45a514a7
-2026-12-15T13:44:30.943Z enter save nameBn="S2 নবম শ্রেণি" id=""
-2026-12-15T13:44:30.952Z save threw: MongoServerError: E11000 duplicate key error collection: dictioncoaching_test.centerclassgroups index: class_name_year_shift_active_unique dup key: { name.bn: "S2 নবম শ্রেণি", academicYear: 2026, shift: "সকাল" } |     at InsertOneOperation.handleOk (/home/runner/work/diction/diction/node_modules/mongodb/lib/operations/insert.js:51:19) |     at tryOperation (/home/runner/work/diction/diction/node_modules/mongodb/lib/operations/execute_operation.js:214:34) |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-2026-12-15T13:44:31.650Z enter save nameBn="S2 নবম শ্রেণি" id="6b21443c6c185bd70392eeaa"
-2026-12-15T13:44:31.658Z save threw: Error: ARCHIVE_REFUSED:2 |     at /home/runner/work/diction/diction/.next/server/chunks/681.js:2:3168 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async ClientSession.withTransaction (/home/runner/work/diction/diction/node_modules/mongodb/lib/sessions.js:503:30)
-2026-12-15T13:44:31.658Z archive refused classId=6b21443c6c185bd70392eeaa running=2
-2026-12-15T13:44:32.582Z enter save nameBn="S2 সন্ধ্যা ব্যাচ" id="6b21443e4a39180e45a514a7"
-2026-12-15T13:44:32.602Z updated classId=6b21443e4a39180e45a514a7
-2026-12-15T13:44:33.497Z enter save nameBn="S2 নবম শ্রেণি" id="6b21443c6c185bd70392eeaa"
-2026-12-15T13:44:33.511Z updated classId=6b21443c6c185bd70392eeaa
-2026-12-15T13:44:34.278Z enter save nameBn="S2 পুরোনো শ্রেণি" id="6b21443c6c185bd70392eeb2"
-2026-12-15T13:44:34.295Z updated classId=6b21443c6c185bd70392eeb2
-2026-12-15T13:44:41.665Z enter save nameBn="S2 নবম শ্রেণি" id="6b21443c6c185bd70392eeaa"
-2026-12-15T13:44:41.673Z save threw: Error: ARCHIVE_REFUSED:3 |     at /home/runner/work/diction/diction/.next/server/chunks/681.js:2:3168 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async ClientSession.withTransaction (/home/runner/work/diction/diction/node_modules/mongodb/lib/sessions.js:503:30)
-2026-12-15T13:44:41.673Z archive refused classId=6b21443c6c185bd70392eeaa running=3
+2026-12-15T14:03:29.853Z enter save nameBn="নমুনা নবম ক" id="6b2148815f6b21553495769a"
+2026-12-15T14:03:29.872Z updated classId=6b2148815f6b21553495769a
+2026-12-15T14:03:30.172Z enter save nameBn="নমুনা নবম খ" id="6b2148815f6b21553495769b"
+2026-12-15T14:03:30.192Z updated classId=6b2148815f6b21553495769b
+2026-12-15T14:15:42.278Z enter save nameBn="নমুনা অষ্টম শ্রেণি" id=""
+2026-12-15T14:15:42.292Z created classId=6b214b8e3c25b4f7c2139840
+2026-12-15T14:15:43.381Z enter batches id="6b214b80cbf4d5a9d75a493f"
+2026-12-15T14:15:43.397Z batches assigned classId=6b214b80cbf4d5a9d75a493f
+2026-12-15T14:16:14.539Z enter save nameBn="S2 সন্ধ্যা ব্যাচ" id=""
+2026-12-15T14:16:14.556Z created classId=6b214bae3c25b4f7c2139d06
+2026-12-15T14:16:15.517Z enter save nameBn="S2 নবম শ্রেণি" id=""
+2026-12-15T14:16:15.527Z save threw: MongoServerError: E11000 duplicate key error collection: dictioncoaching_test.centerclassgroups index: class_name_year_shift_active_unique dup key: { name.bn: "S2 নবম শ্রেণি", academicYear: 2026, shift: "সকাল" } |     at InsertOneOperation.handleOk (/home/runner/work/diction/diction/node_modules/mongodb/lib/operations/insert.js:51:19) |     at tryOperation (/home/runner/work/diction/diction/node_modules/mongodb/lib/operations/execute_operation.js:214:34) |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-12-15T14:16:16.327Z enter save nameBn="S2 নবম শ্রেণি" id="6b214bac7eb2f9c082f597a5"
+2026-12-15T14:16:16.337Z save threw: Error: ARCHIVE_REFUSED:2 |     at /home/runner/work/diction/diction/.next/server/chunks/3987.js:2:3168 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async ClientSession.withTransaction (/home/runner/work/diction/diction/node_modules/mongodb/lib/sessions.js:503:30)
+2026-12-15T14:16:16.337Z archive refused classId=6b214bac7eb2f9c082f597a5 running=2
+2026-12-15T14:16:17.236Z enter save nameBn="S2 সন্ধ্যা ব্যাচ" id="6b214bae3c25b4f7c2139d06"
+2026-12-15T14:16:17.251Z updated classId=6b214bae3c25b4f7c2139d06
+2026-12-15T14:16:18.391Z enter save nameBn="S2 নবম শ্রেণি" id="6b214bac7eb2f9c082f597a5"
+2026-12-15T14:16:18.409Z updated classId=6b214bac7eb2f9c082f597a5
+2026-12-15T14:16:19.429Z enter save nameBn="S2 পুরোনো শ্রেণি" id="6b214bac7eb2f9c082f597ad"
+2026-12-15T14:16:19.453Z updated classId=6b214bac7eb2f9c082f597ad
+2026-12-15T14:16:27.912Z enter save nameBn="S2 নবম শ্রেণি" id="6b214bac7eb2f9c082f597a5"
+2026-12-15T14:16:27.921Z save threw: Error: ARCHIVE_REFUSED:3 |     at /home/runner/work/diction/diction/.next/server/chunks/3987.js:2:3168 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async ClientSession.withTransaction (/home/runner/work/diction/diction/node_modules/mongodb/lib/sessions.js:503:30)
+2026-12-15T14:16:27.921Z archive refused classId=6b214bac7eb2f9c082f597a5 running=3

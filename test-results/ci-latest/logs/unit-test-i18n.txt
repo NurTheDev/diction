@@ -1,9 +1,9 @@
 --- tests/i18n-catalog.test.ts (exit 0) ---
 No mis-nested keys, no empty values, no leftover template literals.
-Used keys: 2453 distinct across 3272 call sites, all present in both catalogs.
+Used keys: 2454 distinct across 3273 call sites, all present in both catalogs.
   (51 computed keys are not checked statically: r(`fieldNames.${key}`), c(`dayPeriod.${k}`), t(`fieldNames.${k}`), t(`override.${key}`), t(`codes.${e.code}`), t(`issueNames.${issue}`), h(`status.${m.status}`), t(`options.${type}.${value}`), t(`labels.${type}`), t(`labels.${type}`), t(`errors.${['size','headers','rows','file','rate','changed','invalid'].includes(result.error)?result.error:'unavailable'}`), t(`issues.${issue.code}`), t(`outcomes.${member.contact.outcome}`), t(`outcomes.${key}`), t(`states.${contact.state}`), t(`outcomes.${contact.outcome}`), t(`outcomes.${contact.outcome}`), t(`outcomes.${key}`), t(`guest.errors.${state.reason||'failed'}`), t(`guest.${row.plan==='monthly'?'monthly':'oneTime'}`), t(`guest.errors.${state.reason||'invalid'}`), t(`guest.errors.${state.reason||'failed'}`), t(`guest.errors.${state.reason||'failed'}`), t(`guest.errors.${payment.reason||'failed'}`), t(`guest.errors.${closing.reason||'failed'}`), t(`individual.errors.${state.reason||'invalid'}`), t(`individual.delivery.${state.delivery==='queued'?'queued':state.delivery==='failed'?'failed':'done'}`), t(`features.${feature}`), t(`descriptions.${feature}`), t(`features.${feature}`), t(`features.${feature}`), t(`modes.${baseFeatureAccess(role,feature)}`), common(`dayPeriod.${dayPeriodKey(clock.hour)}`), t(`day.type.${kind}`), t(`history.code.${code}`), t(`shift.${shiftKey(shift)}`), t(`shift.${shiftKey(shift)}`), t(`shift.${shiftKey(value)}`), t(`errors.${state.code||'unavailable'}`), t(`errors.${state.message || 'save'}`), t(`priorities.${task.priority}`), t(`statuses.${task.status}`), t(`recordActions.${task.kind}`), t(`recordHints.${task.kind}`), t(`recordLabels.${task.kind}`), t(`recordPlaceholders.${task.kind}`), t(`kinds.${task.kind}`), t(`priorities.${priority}`), t(`kinds.${task.kind}`), t(`priorities.${priority}`), t(`kinds.${kind}`))
 Browser exposure: 51 groups are read by client components, 12 stay on the server, and no shipped value names a variable — 0 allowances, 5 secret names watched for.
-Plain language: 3 of the builder's own words watched for in both catalogs — 6396 Bangla values and 6396 English ones, and not one of them says snapshot, write enabled or reconciliation.
+Plain language: 3 of the builder's own words watched for in both catalogs — 6399 Bangla values and 6399 English ones, and not one of them says snapshot, write enabled or reconciliation.
 Provider chain: 135 pages walked against the layouts above them; every group a client component reads is shipped by the route that renders it, apart from 0 named as debt.
 A.7 · the catalogs are whole: parity both ways, no mis-nested keys, no leftover templates, every key src/ asks for resolves in both languages, and Bangla inside an English value only where a language names itself, and the browser receives no secret and no group only a server reads.
 
@@ -18,6 +18,6 @@ A.6 · the route sweep holds: no page reached for a new hardcoded pair, and ever
 
 
 --- tests/i18n-bangla-scan.test.ts (exit 0) ---
-Bangla scan: 0 lines in 0 files (707 walked).
+Bangla scan: 0 lines in 0 files (709 walked).
   most: 
-Bangla scan: 707 files walked, nothing left outside the allow blocks.
+Bangla scan: 709 files walked, nothing left outside the allow blocks.
