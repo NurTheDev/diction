@@ -1,10 +1,2 @@
-AssertionError [ERR_ASSERTION]: a notice with no subject counts no numbers yet — last answer from /api/admin/sms/send: 200 {"ok":true,"mode":"preview","preview":{"phones":3,"messages":3,"segments":3,"cost":1.5,"unitCost":0.5,"balance":9999,"balanceOk":true,"lowBalance":false,"quiet":false,"quietUntil":"00:00","blocked":null,"month":"2026-12"
-    at expectSummary (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:124:14)
-    at async run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:324:5) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: 'মোট 3 নম্বর · 3 বার্তা · 3 সেগমেন্ট',
-  expected: /মোট 0 নম্বর/,
-  operator: 'match',
-  diff: 'simple'
-}
+DIAG the navigation to /bn/admin/sms was aborted in flight; retrying (attempt 2)
+SendSmsDialog: one reusable four-step dialog opened from the due list, a student profile, the student list’s bulk action, the payment success screen and the SMS page — step one counts the real numbers and lists every skipped one with its reason (opted out, no number, held for a fee message; a removed student is never counted), guardian/student/both and one-message-per-phone change exactly who is included, step two offers the templates with all nine variable chips, step three previews the first messages verbatim with characters, segments and cost against the balance, step four has one green send button that made a single request for two clicks and reported sent 2 / failed 0 / skipped 3, with one stored row per (recipient, student) so the merged sibling message is traceable to both children, a receipt send carries its own number and student, a class notice counts nothing until the operator types the one subject the centre cannot know, nothing overflows at 360px, the labels follow the page language, staff get no control, and no credential reaches the browser.
