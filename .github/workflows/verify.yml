@@ -227,7 +227,10 @@ jobs:
           printf '# Focused browser triage — %s\n\nNot the owner verification report. Suites use one disposable test-mode app and database.\n\n' "$FOCUS_GROUP" > focused-results/summary.md
           for test in "${tests[@]}"; do
             name="${test##*/}"
-            if npx tsx "$test" > "focused-results/${name%.ts}.txt" 2>&1; then
+            # This suite imports server-only SMS/report helpers; match the repo's test:g2:dashboard script.
+            condition=()
+            if [ "$test" = tests/dashboard-ops-browser.integration.ts ]; then condition=(--conditions=react-server); fi
+            if npx tsx "${condition[@]}" "$test" > "focused-results/${name%.ts}.txt" 2>&1; then
               printf '%s: PASS\n' "$test" | tee -a focused-results/summary.md
               tail -n 3 "focused-results/${name%.ts}.txt"
             else
