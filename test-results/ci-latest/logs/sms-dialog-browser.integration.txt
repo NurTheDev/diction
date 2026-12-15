@@ -1,10 +1,10 @@
-locator.fill: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]')
-
-    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:296:69) {
-  log: [
-    `  - waiting for locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]')`
-  ],
-  name: 'TimeoutError'
+AssertionError [ERR_ASSERTION]: a notice with no subject counts no numbers yet — last answer from /api/admin/sms/send: 200 {"ok":true,"mode":"preview","preview":{"phones":3,"messages":3,"segments":3,"cost":1.5,"unitCost":0.5,"balance":9999,"balanceOk":true,"lowBalance":false,"quiet":false,"quietUntil":"00:00","blocked":null,"month":"2026-12"
+    at expectSummary (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:124:14)
+    at async run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:324:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'মোট 3 নম্বর · 3 বার্তা · 3 সেগমেন্ট',
+  expected: /মোট 0 নম্বর/,
+  operator: 'match',
+  diff: 'simple'
 }

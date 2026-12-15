@@ -1,10 +1,15 @@
-locator.evaluate: Timeout 60000ms exceeded.
-Call log:
-  - waiting for locator('.admin-toast[role="status"]').filter({ hasText: 'শিক্ষার্থী সরানো হয়েছে।' }).first()
+AssertionError [ERR_ASSERTION]: the 360px confirmation stays fixed while the student page scrolls
 
-    at run (/home/runner/work/diction/diction/tests/students-reference-browser.integration.ts:681:59) {
-  log: [
-    `  - waiting for locator('.admin-toast[role="status"]').filter({ hasText: 'শিক্ষার্থী সরানো হয়েছে।' }).first()`
-  ],
-  name: 'TimeoutError'
+'' !== 'fixed'
+
+    at run (/home/runner/work/diction/diction/tests/students-reference-browser.integration.ts:694:12)
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:452:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '',
+  expected: 'fixed',
+  operator: 'strictEqual',
+  diff: 'simple'
 }
