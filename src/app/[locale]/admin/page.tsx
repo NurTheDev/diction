@@ -6,6 +6,8 @@ import { CardRetry } from "@/components/admin/card-retry";
 import { MonthlyEvaluationCard } from "@/components/admin/monthly-evaluation-card";
 import { DashboardDues, TodayClasses, runningClasses } from "@/components/admin/dashboard-focus";
 import { DashboardWorkTabs } from "@/components/admin/dashboard-work-tabs";
+import { FeeYearLine } from "@/components/admin/fee-year-line";
+import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { printNotice, type DayNotice } from "@/lib/routine/read";
 import { Suspense } from "react";
 import { dhakaDay } from "@/lib/admin/today";
@@ -30,7 +32,7 @@ import {
   formatTime,
   type Digits,
 } from "@/lib/admin/format";
-import { getStaff, requireAdmin, getFeaturePermission } from "@/lib/admin/guard";
+import { getStaff, requireAdmin, getFeaturePermission, getArchiver } from "@/lib/admin/guard";
 import { overviewScope } from "@/lib/admin/overview-access";
 import { dhakaToday } from "@/lib/admin/today";
 import { Editorial } from "@/models/Editorial";
@@ -255,6 +257,10 @@ export default async function AdminHome({
       <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
       </Suspense></div>
+      {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
+      {!!await getArchiver()&&<div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
+      </Suspense></div>}
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
       </Suspense></div>
@@ -324,6 +330,16 @@ async function KpisRead({read,counts,digits,name,newToday}:{read:Promise<DayNoti
 }
 async function ClassesRead({read,digits,language}:{read:Promise<DayNotice|null|undefined>;digits:Digits;language:'bn'|'en'}){
   return <TodayClasses notice={await read} digits={digits} language={language}/>;
+}
+async function FeeYearRead({locale,digits,currency}:{locale:string;digits:Digits;currency:string}){
+  const year=Number(dhakaDay().slice(0,4));
+  try{return <FeeYearLine year={year} months={(await loadYearSummary(year,locale)).months} digits={digits} currency={currency}/>}
+  catch(error){
+    // The fee engine refuses a malformed record (e.g. no fee for a month); say which, so it can be fixed.
+    console.error('[dashboard] fee year summary failed:',error);
+    const t=await getTranslations('adminRedesign.dashboard');
+    return <section className="ov-panel db-state" role="alert">{t('readError')} <CardRetry label={t('retry')}/></section>;
+  }
 }
 async function DuesRead({read,digits,currency}:{read:Promise<OperationsData>;digits:Digits;currency:string}){
   return <DashboardDues data={await read} digits={digits} currency={currency}/>;

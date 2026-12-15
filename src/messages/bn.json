@@ -2249,7 +2249,15 @@
       "todayWork": "আজকের কাজ",
       "leadTab": "ফলো-আপ",
       "taskTab": "টিমের কাজ",
-      "more": "অন্যান্য ব্যবস্থাপনা"
+      "more": "অন্যান্য ব্যবস্থাপনা",
+      "feeYear": "ফি বছর {year}",
+      "feeYearCleared": "{count} মাস পরিশোধিত",
+      "feeYearReport": "বছরের রিপোর্ট",
+      "feeYearOwed": "বকেয়া {amount}",
+      "feeYearPending": "নির্ধারিত দিনের আগে {amount}",
+      "feeYearAdvance": "অগ্রিম {amount}",
+      "feeYearUpcoming": "আসছে",
+      "feeYearNone": "ফি নেই"
     }
   },
   "adminWork": {

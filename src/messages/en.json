@@ -2273,7 +2273,15 @@
       "todayWork": "Today's work",
       "leadTab": "Follow-ups",
       "taskTab": "Team tasks",
-      "more": "Other management"
+      "more": "Other management",
+      "feeYear": "Fee year {year}",
+      "feeYearCleared": "{count} months cleared",
+      "feeYearReport": "Year report",
+      "feeYearOwed": "Owed {amount}",
+      "feeYearPending": "{amount} before due day",
+      "feeYearAdvance": "Advance {amount}",
+      "feeYearUpcoming": "Upcoming",
+      "feeYearNone": "No fees"
     }
   },
   "adminWork": {

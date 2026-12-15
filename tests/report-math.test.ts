@@ -207,6 +207,17 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   assert.equal(row.extras,500);
   assert.equal(summary.totals.expected,3000);
   assert.equal(summary.totals.collected,2500);
+  // The per-month split (dashboard fee-year line) is the same sums, month by month.
+  const m=summary.months;
+  assert.equal(m.length,12);
+  assert.deepEqual(m.map(x=>x.reached),[true,true,true,false,false,false,false,false,false,false,false,false]);
+  assert.deepEqual([m[0].expected,m[0].collected,m[0].outstanding],[1000,1000,0],'January: assessed and paid');
+  assert.deepEqual([m[1].expected,m[1].waived,m[1].outstanding],[1000,1000,0],'February: waived');
+  assert.deepEqual([m[2].outstanding,m[2].pending],[1000,1000],'March: waiting for its due day');
+  assert.deepEqual([m[3].expected,m[3].collected],[0,1000],'April: not reached, the advance still counts as collected');
+  for(const key of ['expected','outstanding','pending','waived'] as const)
+    assert.equal(m.reduce((s,x)=>s+x[key],0),summary.totals[key],`months add up to the year total: ${key}`);
+  assert.equal(m.reduce((s,x)=>s+x.collected,0)+row.extras,summary.totals.collected,'months plus extras are the year collected');
 }
 
 // ── the export engine: nothing a spreadsheet could execute, and a zip that verifies ────────────────

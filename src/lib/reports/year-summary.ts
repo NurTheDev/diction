@@ -21,7 +21,13 @@ export type YearClassRow={
   classLabel:string;students:number;
   expected:number;collected:number;outstanding:number;pending:number;waived:number;extras:number;
 };
-export type YearSummary={classes:YearClassRow[];totals:Omit<YearClassRow,'classLabel'>};
+/** One fee month of the whole centre: the same monthStatus sums as the class rows, split by month.
+ *  `reached` is false for months after today; they expect nothing yet (advances still count as collected). */
+export type YearMonthRow={
+  month:number;reached:boolean;
+  expected:number;collected:number;outstanding:number;pending:number;waived:number;
+};
+export type YearSummary={classes:YearClassRow[];totals:Omit<YearClassRow,'classLabel'>;months:YearMonthRow[]};
 
 const monthKeyOf=(year:number,month:number)=>`${year}-${String(month).padStart(2,'0')}`;
 
@@ -29,6 +35,9 @@ export function yearSummary(students:YearStudentInput[],year:number,now=new Date
   const today=dhakaCalendar(now);
   const rows=new Map<string,YearClassRow>();
   const totals={students:0,expected:0,collected:0,outstanding:0,pending:0,waived:0,extras:0};
+  const months:YearMonthRow[]=Array.from({length:12},(_,i)=>({month:i+1,
+    reached:year<today.year||(year===today.year&&i+1<=today.month),
+    expected:0,collected:0,outstanding:0,pending:0,waived:0}));
   for(const student of students){
     const row=rows.get(student.classLabel)||{classLabel:student.classLabel,students:0,expected:0,collected:0,outstanding:0,pending:0,waived:0,extras:0};
     row.students+=1;
@@ -42,14 +51,18 @@ export function yearSummary(students:YearStudentInput[],year:number,now=new Date
         holds:student.holds,paid:student.paymentsByMonth[monthKey]||0,waived:waived.has(monthKey),
         leaveDate:student.leaveDate||null,now,dueDay});
       if(result.status==='NOT_APPLICABLE'||result.status==='HELD')continue;
-      row.expected+=result.fee;
-      if(result.status==='WAIVED')row.waived+=result.fee;
-      row.outstanding+=result.due;
-      if(result.status==='PENDING')row.pending+=result.due;
+      const m=months[month-1];
+      row.expected+=result.fee;m.expected+=result.fee;
+      if(result.status==='WAIVED'){row.waived+=result.fee;m.waived+=result.fee;}
+      row.outstanding+=result.due;m.outstanding+=result.due;
+      if(result.status==='PENDING'){row.pending+=result.due;m.pending+=result.due;}
     }
     /* Collected is every monthly taka the year's buckets hold — including advances for months not yet
        reached — plus the non-fee collections taken inside the year. */
-    for(let month=1;month<=12;month++)row.collected+=student.paymentsByMonth[monthKeyOf(year,month)]||0;
+    for(let month=1;month<=12;month++){
+      const paid=student.paymentsByMonth[monthKeyOf(year,month)]||0;
+      row.collected+=paid;months[month-1].collected+=paid;
+    }
     row.extras+=student.extraPaid;
     row.collected+=student.extraPaid;
     rows.set(student.classLabel,row);
@@ -59,5 +72,5 @@ export function yearSummary(students:YearStudentInput[],year:number,now=new Date
     totals.students+=row.students;totals.expected+=row.expected;totals.collected+=row.collected;
     totals.outstanding+=row.outstanding;totals.pending+=row.pending;totals.waived+=row.waived;totals.extras+=row.extras;
   }
-  return {classes,totals};
+  return {classes,totals,months};
 }
