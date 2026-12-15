@@ -51,7 +51,8 @@ jobs:
           result=$?
           cat /tmp/academic-batch-integration.txt
           if [ "$result" -ne 0 ]; then
-            detail=$(tail -c 2200 /tmp/academic-batch-integration.txt | tr '\n' ' ' | sed 's/%/%25/g')
+            detail=$(grep -m1 'Batch integration failure:' /tmp/academic-batch-integration.txt | sed 's/%/%25/g')
+            if [ -z "$detail" ]; then detail=$(tail -c 600 /tmp/academic-batch-integration.txt | tr '\n' ' ' | sed 's/%/%25/g'); fi
             echo "::error title=Academic batch integration failed::$detail"
           fi
           exit "$result"

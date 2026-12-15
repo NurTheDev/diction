@@ -21,7 +21,7 @@ class Session{
 }
 async function main(){let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined;let logs='';const browser=await chromium.launch({headless:true});try{
   mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
-  const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching'});
+  const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
   const password=randomBytes(24).toString('base64url'),hash=await bcrypt.hash(password,12),suffix=randomBytes(5).toString('hex');
   const admin=await User.create({name:'Batch admin',email:`batch-admin-${suffix}@example.test`,passwordHash:hash,role:'superadmin',active:true});
   const teachers=await Promise.all(['First teacher','Second teacher','Unassigned teacher'].map(async(name,i)=>User.create({name,email:`batch-teacher-${i}-${suffix}@example.test`,passwordHash:hash,role:'teacher',active:true})));
