@@ -10,6 +10,7 @@ import { isPortalRole } from "@/lib/academic/portal-account";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 import { StudentSearchPicker } from "./student-search-picker";
+import { BatchTeacherPicker } from "./batch-teacher-picker";
 
 type Option = { id: string; name: string };
 type BatchOption = Option & { grade: string };
@@ -344,12 +345,7 @@ export function BatchForm({ teachers }: { teachers: Option[] }) {
           {t("class")}
           <Grade />
         </label>
-        <label>
-          {t("teacher")}
-          <select className="admin-select" name="teacher" required>
-            <Options items={teachers} />
-          </select>
-        </label>
+        <BatchTeacherPicker teachers={teachers} />
         <label>
           {t("scheduleBn")}
           <input className="admin-input" name="scheduleBn" maxLength={200} />

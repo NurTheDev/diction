@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict';
 import {createBatchSchema,editBatchSchema,removeEnrollmentSchema,enrollSchema,attendanceEntrySchema,portalAccountSchema} from '../src/schemas/academic';
 import {accountHolder,duplicateKeyField,isPortalRole} from '../src/lib/academic/portal-account';
+import {assignedBatchFilter,batchTeacherIds} from '../src/lib/academic/batch-teachers';
+import {Batch} from '../src/models/Academic';
+import {Types} from 'mongoose';
 const id='507f1f77bcf86cd799439011';
-assert.equal(createBatchSchema.safeParse({titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',grade:'8',teacher:id,scheduleBn:'',scheduleEn:''}).success,true);
+assert.equal(createBatchSchema.safeParse({titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',grade:'8',teachers:[id],scheduleBn:'',scheduleEn:''}).success,true);
+const other='507f1f77bcf86cd799439012';
+const batchFields={titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',scheduleBn:'',scheduleEn:''};
+assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other]}).success,true);
+for(const teachers of [[],[id,id],[id,'invalid'],Array(1001).fill(id)])
+  assert.equal(createBatchSchema.safeParse({...batchFields,teachers}).success,false);
+assert.equal(createBatchSchema.safeParse({...batchFields,teacher:id}).success,false,'new submissions must supply the selected teachers');
+assert.equal(editBatchSchema.safeParse({id,...batchFields,teachers:[]}).success,false);
+const primary=new Types.ObjectId(id),secondary=new Types.ObjectId(other);
+assert.deepEqual(batchTeacherIds({teacher:primary}),[primary],'old single-teacher batches remain readable');
+assert.deepEqual(batchTeacherIds({teacher:primary,teachers:[secondary]}),[secondary],'removed legacy primary must not regain access');
+assert.deepEqual(batchTeacherIds({teacher:primary,teachers:[]}),[],'explicit empty list must fail closed');
+assert.equal(Batch.schema.path('teachers').options.default,undefined,'legacy documents must not acquire a default empty array');
+assert.deepEqual(assignedBatchFilter(id),{$or:[{teachers:id},{teachers:{$exists:false},teacher:id}]});
 assert.equal(enrollSchema.safeParse({user:id,parent:'',grade:'4',school:'School',batch:id}).success,true);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2024-02-30',status:'present'}).success,false);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2099-01-01',status:'present'}).success,false);
@@ -17,7 +33,7 @@ assert.equal(portalAccountSchema.safeParse({name:'A',email:'test@example.com',pa
 assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'bad-email',password:'longstrongpassword',role:'teacher'}).success,false);
 assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'test@example.com',password:'অ'.repeat(25),role:'teacher'}).success,false);
 assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'test@example.com',password:'longstrongpassword',role:'teacher'}).success,true);
-const edited=editBatchSchema.parse({id,titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',teacher:id,scheduleBn:'',scheduleEn:'',grade:'12'});assert.equal('grade' in edited,false);
+const edited=editBatchSchema.parse({id,titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',teachers:[id],scheduleBn:'',scheduleEn:'',grade:'12'});assert.equal('grade' in edited,false);
 assert.equal(removeEnrollmentSchema.safeParse({student:id,batch:'invalid'}).success,false);
 
 /* A duplicate-key code only names a field when the write we asked for caused it. The same code is

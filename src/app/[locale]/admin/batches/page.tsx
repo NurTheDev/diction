@@ -3,6 +3,7 @@ import { BatchToggle } from "@/components/admin/batch-management";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link, redirect } from "@/i18n/navigation";
+import { batchTeacherIds } from "@/lib/academic/batch-teachers";
 import { teacherAccountOptions } from "@/lib/academic/setup-options";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
@@ -44,7 +45,7 @@ export default async function Batches({
       .lean(),
     canEdit && showNew ? teacherAccountOptions() : Promise.resolve([]),
   ]);
-  const users = await User.find({ _id: { $in: batches.map((b) => b.teacher) } })
+  const users = await User.find({ _id: { $in: batches.flatMap(batchTeacherIds) } })
     .select("name")
     .lean();
   const names = new Map(users.map((u) => [String(u._id), u.name]));
@@ -116,7 +117,7 @@ export default async function Batches({
                     </td>
                     <td data-label={t("grade")}>{b.grade}</td>
                     <td data-label={t("teacher")}>
-                      {names.get(String(b.teacher)) || "—"}
+                      {batchTeacherIds(b).map(id=>names.get(String(id)) || "—").join(", ") || "—"}
                     </td>
                     <td data-label={t("status")}>
                       <span

@@ -3,7 +3,7 @@ import {idSchema} from './admin';
 import {securePassword} from './recovery';
 const grade=z.enum(['4','5','6','7','8','9','10','11','12']);
 const title=z.string().trim().min(2).max(120);
-export const createBatchSchema=z.object({titleBn:title,titleEn:title,grade,teacher:idSchema,scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200)});
+export const createBatchSchema=z.object({titleBn:title,titleEn:title,grade,teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200)});
 export const enrollSchema=z.object({user:idSchema,parent:z.union([z.literal(''),idSchema]),grade,school:z.string().trim().max(160),batch:idSchema});
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`${v}T00:00:00Z`);const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v&&v<=today;});
 export const attendanceEntrySchema=z.object({student:idSchema,batch:idSchema,day,status:z.enum(['present','absent','late'])});

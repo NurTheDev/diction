@@ -1,3 +1,4 @@
+import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
 import { BookOpen } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -56,7 +57,7 @@ export default async function Teacher({
     () => emptyTeacherPulse([], true),
   );
 
-  const batches = await Batch.find({ teacher: user.id, active: true })
+  const batches = await Batch.find({ ...assignedBatchFilter(user.id), active: true })
     .sort({ createdAt: -1 })
     .limit(200)
     .lean()

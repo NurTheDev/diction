@@ -686,3 +686,12 @@
     animation: none;
   }
 }
+
+/* A batch may span subjects taught by several portal teachers. */
+.batch-teacher-picker {min-width:0;margin:0;padding:12px;border:1px solid var(--border, #d6dce3);border-radius:8px}
+.batch-teacher-picker legend {padding:0 5px;font-weight:650}
+.batch-teacher-picker .admin-help {margin:0 0 8px}
+.batch-teacher-picker small {display:block;margin-top:6px}
+.batch-teacher-options {display:grid;gap:4px;max-height:180px;overflow-y:auto}
+.batch-teacher-option {display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:5px;cursor:pointer}
+.batch-teacher-option input {width:16px;height:16px;flex:none}

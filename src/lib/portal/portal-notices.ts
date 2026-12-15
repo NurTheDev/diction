@@ -1,3 +1,4 @@
+import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
 import "server-only";
 /**
  * UX-E · Latest notices for a teacher or student home: centre-wide published `Editorial` notices
@@ -36,7 +37,7 @@ export async function latestPortalNotices(
   try {
     if (user.role === "teacher") {
       batchIds = (
-        await Batch.find({ teacher: user.id, active: true })
+        await Batch.find({ ...assignedBatchFilter(user.id), active: true })
           .select("_id")
           .limit(200)
           .lean<{ _id: unknown }[]>()
