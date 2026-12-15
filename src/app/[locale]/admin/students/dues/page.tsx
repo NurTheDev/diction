@@ -1,6 +1,7 @@
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
 import { DueFollowUpControl } from "@/components/admin/due-follow-up-control";
-import { followUpsForDueRows,type DueFollowUpView } from "@/lib/center/due-follow-ups";
+import { DueCallingCards } from "@/components/admin/due-calling-cards";
+import { dueFollowUpPerson, groupDueFollowUps, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
 import { dhakaDay } from "@/lib/admin/today";
 import { getFeaturePermission } from "@/lib/admin/guard";
 import SmsDialogHost from "@/components/admin/sms-dialog-host";
@@ -143,13 +144,17 @@ export default async function Dues({
     );
   }
   let contacts = new Map<string,DueFollowUpView>();
+  let families:DueFollowUpFamily[]=[];
   if(!error)try {
     contacts=await followUpsForDueRows(rows,today);
-    if(onlyFollowUps)rows=rows.filter(row=>{
+    if(onlyFollowUps){
+      families=groupDueFollowUps(rows.map(row=>dueFollowUpPerson(row,contacts.get(String(row.student._id))||null)));
+      rows=rows.filter(row=>{
       const state=contacts.get(String(row.student._id))?.state;
       return !state||state==='new'||state==='today'||state==='overdue';
-    }).sort((a,b)=>(contacts.get(String(a.student._id))?.nextDay||today).localeCompare(contacts.get(String(b.student._id))?.nextDay||today));
-  }catch{error=true;rows=[]}
+      }).sort((a,b)=>(contacts.get(String(a.student._id))?.nextDay||today).localeCompare(contacts.get(String(b.student._id))?.nextDay||today));
+    }
+  }catch{error=true;rows=[];families=[]}
 
   return (
     <>
@@ -356,7 +361,15 @@ export default async function Dues({
           </div>
         ) : (
           <>
-            {rows.length > 0 ? (
+            {onlyFollowUps ? (families.length ? (
+              <div className="due-followup-notice dq-followup-worklist" data-dues-followup-worklist>
+                <p className="dq-help dq-followup-intro">{followWord('worklistCount',{
+                  cards:formatNumber(families.length,digits),students:formatNumber(rows.length,digits)})}</p>
+                <div className="due-followup-work"><DueCallingCards families={families}
+                  digits={digits} language={language} today={today} canWrite={canRecord}/></div>
+              </div>
+            ) : <div className="dq-card-body"><p className="dq-empty">{followWord('noneDue')}</p></div>)
+            : rows.length > 0 ? (
               <div className="dq-table-wrap">
                 <table
                   className="admin-table list-table student-table"
@@ -482,7 +495,7 @@ export default async function Dues({
               </div>
             ) : (
               <div className="dq-card-body">
-                <p className="dq-empty">{onlyFollowUps?followWord('noneDue'):t("list.none")}</p>
+                <p className="dq-empty">{t("list.none")}</p>
               </div>
             )}
           </>

@@ -87,7 +87,9 @@ async function run(){
     assert.equal(await boss.page.locator(`[data-dues-row="${cleared._id}"]`).count(),0,'paid student is not owed');
     assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'the list contains only the two who owe');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'uncontacted debt is actionable on the filtered worklist');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),2,
+      'all uncontacted debts are actionable on the filtered calling worklist');
+    assert.equal(await boss.page.locator('[data-dues-table]').count(),0,'the financial table stays in the unfiltered view');
     await boss.page.goto(list,{waitUntil:'domcontentloaded',timeout:180000});
     await row.locator('[data-due-contact] button').first().click();
     const dialog=boss.page.locator('.due-contact-dialog[open]');
@@ -113,7 +115,8 @@ async function run(){
     assert.ok((await row.locator('[data-due-contact-last]').innerText()).includes(bn.dues.followUp.outcomes.promised));
     assert.deepEqual((await dueFollowUpBoard()).rows.map(row=>row.id),[String(held._id)],'a future promise leaves only the uncontacted held student');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'scheduled promises are removed from the daily worklist');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),1,
+      'scheduled promises are removed from the daily worklist');
     // Advance the saved follow-up into today's work without changing the system clock.
     await CenterDueFollowUp.updateOne({student:owing._id},{$set:{nextDay:today,'latest.nextDay':today}});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -160,14 +163,16 @@ async function run(){
     assert.ok(desktopBoard.b.left>desktopBoard.a.right-1,'worklist cards form two columns on desktop');
     await board.screenshot({path:`${screenshots}/desktop.png`});
     await board.locator('a[href*="followUp=due"]').last().click();
-    await boss.page.locator(`[data-dues-row="${owing._id}"]`).waitFor({timeout:90000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),2,'today\'s count and filtered list include both a promise and an uncontacted student');
+    await boss.page.locator(`[data-dues-followup-worklist] [data-due-followup-person="${owing._id}"]`).waitFor({timeout:90000});
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),2,
+      'today\'s count and complete calling worklist include a promise and an uncontacted student');
     assert.equal(await boss.page.locator('button[data-sms-open], [data-sms-dialog]').count(),0,
       'filtering contacts must not turn into a class-wide SMS send');
     await pay(owing);
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('h1').first().waitFor({timeout:90000});
-    assert.equal(await boss.page.locator('[data-dues-row]').count(),1,'a recorded payment clears its reminder but not the unrelated held arrears');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),1,
+      'a recorded payment clears its reminder but not the unrelated held arrears');
     assert.equal((await dueFollowUpBoard()).rows.length,1,'and clears its Overview reminder without deleting contact history');
     assert.equal((await CenterDueFollowUp.findOne({student:owing._id}).lean())?.history.length,1);
     assert.equal(await saveDueContact({studentId:String(owing._id),actorId:String(actor._id),outcome:'later',nextDay:dayAfter,note:''}),
@@ -224,8 +229,8 @@ async function run(){
       'latest.months':['1900-01']}});
     assert.equal((await dueFollowUpBoard()).rows.find(entry=>entry.id===String(held._id))?.state,'new');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
-    const stale=boss.page.locator(`[data-dues-row="${held._id}"] [data-due-contact]`);
-    await stale.locator('[data-due-contact-last]').waitFor({timeout:90000});
+    const stale=boss.page.locator(`[data-dues-followup-worklist] [data-due-followup-person="${held._id}"]`);
+    await stale.locator('[data-due-followup-last]').waitFor({timeout:90000});
     assert.ok((await stale.innerText()).includes(bn.dues.followUp.states.new));
     const noNumber=await make('5','ফোন নেই');
     await CenterStudent.updateOne({_id:noNumber._id},{$set:{guardianPhone:''}});
@@ -248,6 +253,21 @@ async function run(){
       'an invented cross-family selection cannot be saved');
     assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,historyBefore,
       'a failed group write changes no contact history');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    const fullList=boss.page.locator('[data-dues-followup-worklist]');
+    await fullList.waitFor({timeout:90000});
+    assert.equal(await fullList.locator('.due-followup-list > li').count(),2,
+      'the complete calling worklist has one shared-number card and one no-number card');
+    const groupedList=fullList.locator('.due-followup-family');
+    assert.equal(await groupedList.locator('[data-due-followup-person]').count(),2,
+      'the complete calling worklist shows separate balances for both students');
+    assert.equal(await groupedList.locator('[data-due-followup-call]').count(),1,
+      'the full worklist offers just one call for the shared guardian number');
+    await boss.page.setViewportSize({width:360,height:900});
+    const fullMobile=await boss.page.evaluate(()=>({width:window.innerWidth,scroll:document.documentElement.scrollWidth,
+      box:document.querySelector('[data-dues-followup-worklist]')!.getBoundingClientRect().toJSON()}));
+    assert.ok(fullMobile.scroll<=fullMobile.width+1&&fullMobile.box.right<=fullMobile.width+1,
+      'the complete shared-number worklist fits a 360px screen');
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     const familyCard=boss.page.locator('.due-followup-family').filter({has:boss.page.locator(`[data-due-followup-person="${held._id}"]`)});
     await familyCard.waitFor({timeout:90000});
@@ -284,8 +304,9 @@ async function run(){
       'the unselected sibling is not given a contact outcome');
     assert.equal((await dueFollowUpBoard()).families.find(family=>family.members.some(member=>member.id===String(sibling._id)))?.dueCount,1,
       'unselected sibling remains in the queue, with the scheduled sibling shown for context');
-    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
-    const groupAgain=boss.page.locator('.due-followup-family').filter({has:boss.page.locator(`[data-due-followup-person="${sibling._id}"]`)});
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    const groupAgain=boss.page.locator('[data-dues-followup-worklist] .due-followup-family')
+      .filter({has:boss.page.locator(`[data-due-followup-person="${sibling._id}"]`)});
     await groupAgain.locator('[data-due-family-open]').click();
     const again=boss.page.locator('.due-family-dialog[open]');
     await again.locator(`input[value="${held._id}"]`).check();
@@ -305,6 +326,14 @@ async function run(){
     assert.equal((await CenterDueFollowUp.findOne({student:held._id}).lean())?.history.length,(historyBefore||0)+2,
       'a failed group write never partially logs the still-owing sibling');
     assert.equal((await dueFollowUpBoard()).rows.length,1,'only the unrelated no-number student remains due');
+    for(const code of ['7','8','9','10'])await make(code,`আরও শিক্ষার্থী ${code}`);
+    await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await boss.page.locator('[data-due-followup-board] .due-followup-list > li').count(),4,
+      'Overview intentionally previews only four calling cards');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] .due-followup-list > li').count(),5,
+      'the view-all worklist shows every calling card, not just the Overview preview');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),5);
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,

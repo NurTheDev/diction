@@ -4480,6 +4480,7 @@
       "readOnly": "Only staff with payment write access may record a contact.",
       "lastContact": "Last contact: {date}",
       "viewDue": "Today's dues worklist",
+      "worklistCount": "{cards} calling cards · {students} students needing attention. Shared numbers appear once; each balance remains separate.",
       "allDues": "All dues",
       "noneDue": "No outstanding dues need attention today."
     },

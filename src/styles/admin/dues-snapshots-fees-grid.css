@@ -1705,8 +1705,10 @@
 .due-contact-last p { margin: 0; white-space: pre-wrap; }
 .due-contact-form { display: grid; gap: 8px; min-width: 0; }
 .due-contact-form :is(textarea,select) { min-width: 0; width: 100%; }
-/* Overview collection queue: a compact summary beside actionable, scannable cards. */
+/* Overview preview and full filtered worklist share the same calling cards. */
 .due-followup-notice { container-type: inline-size; }
+.dq-page .dq-followup-intro { margin: 0; padding: 14px 18px 0; }
+.dq-page .dq-followup-worklist .due-followup-work { padding-top: 12px; }
 .due-followup-notice .due-followup-head h2 { gap: 10px; }
 .due-followup-notice .due-followup-icon {
   display: inline-grid;

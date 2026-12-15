@@ -87,6 +87,14 @@ export async function saveDueFamilyContact(input:{studentIds:string[];actorId:st
 
 export type DueFollowUpBoardPerson={id:string;name:string;studentId:string;guardianPhone:string;total:number;nextDay:string;outcome:DueContactOutcome|null;state:'new'|'today'|'overdue'|'scheduled';contact:DueFollowUpView|null};
 export type DueFollowUpBoardRow=DueFollowUpBoardPerson&{state:'new'|'today'|'overdue'};
+/** Same per-student live state on the Overview and the full calling worklist. */
+export function dueFollowUpPerson(row:DueRow,contact:DueFollowUpView|null):DueFollowUpBoardPerson{
+  const state=contact?.state||'new';
+  return {id:String(row.student._id),name:row.student.name.bn,studentId:row.student.studentId,
+    guardianPhone:row.student.guardianPhone||'',total:row.total,
+    nextDay:state==='new'?'':contact!.nextDay,outcome:state==='new'?null:contact!.outcome,
+    state,contact};
+}
 export type DueFollowUpFamily={key:string;guardianPhone:string;members:DueFollowUpBoardPerson[];dueCount:number;total:number};
 const rank={overdue:0,today:1,new:2,scheduled:3};
 /** Share a card only for a valid, identical guardian number. No number or an invalid
@@ -124,14 +132,9 @@ export async function dueFollowUpBoard(now=new Date()):Promise<{newCount:number;
   const contacts=await followUpsForDueRows(dueRows,day);
   const people:DueFollowUpBoardPerson[]=[],rows:DueFollowUpBoardRow[]=[];
   for(const row of dueRows){
-    const contact=contacts.get(String(row.student._id))||null;
-    const state=contact?.state||'new';
-    const person:DueFollowUpBoardPerson={id:String(row.student._id),name:row.student.name.bn,
-      studentId:row.student.studentId,guardianPhone:row.student.guardianPhone||'',total:row.total,
-      nextDay:state==='new'?'':contact!.nextDay,outcome:state==='new'?null:contact!.outcome,
-      state,contact};
+    const person=dueFollowUpPerson(row,contacts.get(String(row.student._id))||null);
     people.push(person);
-    if(state!=='scheduled')rows.push(person as DueFollowUpBoardRow);
+    if(person.state!=='scheduled')rows.push(person as DueFollowUpBoardRow);
   }
   rows.sort((a,b)=>rank[a.state]-rank[b.state]||a.nextDay.localeCompare(b.nextDay)||a.name.localeCompare(b.name));
   return {newCount:rows.filter(row=>row.state==='new').length,
