@@ -1,8 +1,11 @@
-locator.innerText: Timeout 60000ms exceeded.
+locator.waitFor: Timeout 60000ms exceeded.
 Call log:
-  - waiting for locator('.admin-panel-head h2').first()
+  - waiting for locator('form.admin-filter').first() to be visible
 
-    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1177:12) {
-  log: [ "  - waiting for locator('.admin-panel-head h2').first()" ],
+    at goto (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:633:10)
+    at async run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1258:5) {
+  log: [
+    "  - waiting for locator('form.admin-filter').first() to be visible"
+  ],
   name: 'TimeoutError'
 }
