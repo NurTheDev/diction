@@ -644,9 +644,9 @@ async function run() {
        `__name(...)` helper that does not exist in the browser, so the three comparisons are written
        out — the house shape for `page.evaluate` here is one expression per fact. */
     const order = await page.evaluate(() => {
-      const heading = document.querySelector(".overview-heading");
+      const heading = document.querySelector(".ov-heading");
       const ops = document.querySelector("[data-daily-operations]");
-      const intake = document.querySelector(".admin-kpis:not(.ops-kpis)");
+      const intake = document.querySelector(".db-kpis .ov-kpis");
       const site = document.querySelector("[data-site-management]");
       if (!heading || !ops || !intake || !site) return null;
       const following = Node.DOCUMENT_POSITION_FOLLOWING;
@@ -673,12 +673,13 @@ async function run() {
       nodes.map((node) => ({
         marker: node.getAttribute("data-ops-card") || "",
         tone:
-          [...node.classList].find((name) => name.startsWith("tone-")) || "",
+          `tone-${node.getAttribute("data-tone") || ""}`,
         href: node.getAttribute("href") || "",
-        number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-        sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+        number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+        sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+        overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         label: (
-          node.querySelector(".admin-kpi-top span")?.textContent || ""
+          node.querySelector(".dops-label")?.textContent || ""
         ).trim(),
       })),
     );
@@ -769,9 +770,11 @@ async function run() {
     );
     assert.equal(
       card("visitors").sub,
-      `${O.visitorsSub.replace("{fresh}", formatNumber(3, "bn"))} · ${O.overdue.replace("{late}", formatNumber(1, "bn"))}`,
+      O.visitorsSub.replace("{fresh}", formatNumber(3, "bn")),
       "with the new visitors and the late promise named, not folded into one total",
     );
+    assert.equal(card("visitors").overdue,O.overdue.replace("{late}", formatNumber(1, "bn")),
+      "the late promise is a separate, visible red warning");
 
     /* Credit: the balance the provider answers with, red because a send is stuck. */
     assert.equal(card("sms").label, O.sms);
@@ -1061,10 +1064,11 @@ async function run() {
         nodes.map((node) => ({
           marker: node.getAttribute("data-ops-card") || "",
           label: (
-            node.querySelector(".admin-kpi-top span")?.textContent || ""
+            node.querySelector(".dops-label")?.textContent || ""
           ).trim(),
-          number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-          sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+          number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+          sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+          overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         })),
       );
     assert.deepEqual(
@@ -1079,9 +1083,11 @@ async function run() {
     );
     assert.equal(
       enCards[2].sub,
-      `${OE.visitorsSub.replace("{fresh}", formatNumber(3, "en"))} · ${OE.overdue.replace("{late}", formatNumber(1, "en"))}`,
-      "the same promise, in English",
+      OE.visitorsSub.replace("{fresh}", formatNumber(3, "en")),
+      "the new visitors read in English",
     );
+    assert.equal(enCards[2].overdue,OE.overdue.replace("{late}", formatNumber(1, "en")),
+      "the late promise also reads in English");
     const enTierText = await enSession.page
       .locator("[data-daily-operations]")
       .innerText();
@@ -1152,14 +1158,14 @@ async function run() {
       "no site tier",
     );
     assert.equal(
-      await deskSession.page.locator(".admin-kpis").count(),
+      await deskSession.page.locator(".db-kpis .ov-kpis").count(),
       0,
       "and none of the intake counters",
     );
     assert.equal(
-      await deskSession.page.locator(".overview-heading").count(),
-      0,
-      "nor the owner's welcome heading",
+      await deskSession.page.locator(".ov-heading").count(),
+      1,
+      "the front desk still gets its own welcome heading, not the admin metrics",
     );
     assert.ok(
       (

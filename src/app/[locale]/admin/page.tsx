@@ -250,11 +250,13 @@ export default async function AdminHome({
           canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>
       </div>
       <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
-      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
-      </Suspense></div>
+      {/* The four live morning numbers and their doors lead the intake summary. Keep the one
+          toolbar here rather than duplicating it in the command bar or farther down the page. */}
       <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
+      </Suspense></div>
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
       </Suspense></div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><StudentCountsRead read={studentCountsRead} digits={digits}/></Suspense></div>
       <div className="db-duo">
@@ -305,7 +307,7 @@ function CardSkeleton({label}:{label:string}){
   return <div className="ov-panel db-skeleton" aria-busy="true" aria-label={label}><div className="mec-skeleton"/></div>;
 }
 async function ActionsRead({read,digits,role,currency}:{read:Promise<OperationsData>;digits:Digits;role:string;currency:string}){
-  return <DailyOperations data={await read} digits={digits} role={role} currency={currency} part="actions"
+  return <DailyOperations data={await read} digits={digits} role={role} currency={currency} part="all"
     canAddStudent={permitted("centerStudents",role)} canCreateExam={permitted("centerExams",role)}/>;
 }
 async function StudentCountsRead({read,digits}:{read:Promise<StudentCounts>;digits:Digits}){
