@@ -1,5 +1,5 @@
-# Focused browser triage — students
+# Focused browser triage — dashboard
 
 Not the owner verification report. Suites use one disposable test-mode app and database.
 
-tests/students-reference-browser.integration.ts: PASS
+tests/dashboard-ops-browser.integration.ts: FAIL

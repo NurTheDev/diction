@@ -1,9 +1,20 @@
-AssertionError [ERR_ASSERTION]: the dashboard paints its heading, both tiers and the intake panels
-    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:661:12) {
+AssertionError [ERR_ASSERTION]: the toolbar is the four verbs the owner named
++ actual - expected
+
+  [
+    'centerDailyCash',
+    'leads',
+    'batches',
+    'sms',
++   'centerStudents',
++   'centerExams'
+  ]
+
+    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:813:12) {
   generatedMessage: false,
   code: 'ERR_ASSERTION',
-  actual: null,
-  expected: true,
-  operator: '==',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
   diff: 'simple'
 }
