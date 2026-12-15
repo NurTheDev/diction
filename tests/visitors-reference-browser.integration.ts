@@ -258,8 +258,8 @@ async function run(){
     assert.equal(await boss.page.locator('input[type="date"]').count(),0,'no native date input anywhere on the page');
     assert.equal(await boss.page.locator('th.visitor-check').innerText().then(text=>text.trim()),'','the tick column has no heading');
     // The number is printed for the signed-in role that calls, and travels nowhere else.
-    assert.ok((await boss.page.locator('body').innerText()).includes(P1),`the list prints the number for a signed-in admin (${P1})`);
-    assert.ok(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]',{hasText:P1}).count()>0,'inside the row\'s number cell');
+    assert.ok(ascii(await boss.page.locator('body').innerText()).includes(P1),`the list prints the number in the signed-in admin’s digit preference (${P1})`);
+    assert.ok(ascii(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]').innerText()).includes(P1),'inside the row\'s number cell');
     const hrefs=await boss.page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs)assert.ok(!href.includes(P1)||href.startsWith('tel:')||href.startsWith('https://wa.me/'),`no link carries the number except the two destinations (${href})`);
     assert.ok(!boss.page.url().includes(P1),'the number is not in the address bar');
@@ -479,7 +479,7 @@ async function run(){
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     await desk.page.locator('tr[data-visitor-row]').first().waitFor({timeout:90000});
     assert.equal(await desk.page.locator('section.list-panel tr[data-visitor-row]').count(),5,'a staff account sees the same five open visitors — this is their screen');
-    assert.ok((await desk.page.locator('body').innerText()).includes(P2),'and the same printed number, because staff are the ones who call');
+    assert.ok(ascii(await desk.page.locator('body').innerText()).includes(P2),'and the same printed number in the staff digit preference, because staff are the ones who call');
     for(const name of [FIRST,LONG_NAME]){
       const row=rowOf(desk.page,name);
       assert.equal(await row.locator('[data-visitor-edit]').count(),1,`${name}: a staff row has a visible Edit too`);

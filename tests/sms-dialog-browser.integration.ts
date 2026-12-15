@@ -277,7 +277,7 @@ async function run(){
     await tick('বোন শিক্ষার্থী');
     const bulk=page.locator('[data-sms-open]').first();
     await bulk.waitFor({state:'visible',timeout:30000});
-    assert.match(ascii(await bulk.innerText()),/নির্বাচিত 2 জনকে এসএমএস/,'the button says how many were chosen');
+    assert.match(ascii(await bulk.innerText()),/বেছে নেওয়া 2 জনকে এসএমএস/,'the button says how many were chosen');
     await bulk.click();
     await dialog.waitFor({state:'visible',timeout:60000});
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the selection, and only the selection, is counted');

@@ -756,7 +756,7 @@ async function run(){
     /* The history of one send is the whole record of that send, so the note counts every row the list
        shows and the list holds the two left out beside the four told — a record that hides the children
        nobody was told about is a record with a hole in it. */
-    const historyRows=page.locator('[data-sms-card="history"] table.admin-table tbody tr');
+    const historyRows=page.locator('[data-sms-card="history"] table.smx-table tbody tr');
     const listed=await historyRows.count();
     assert.equal(listed,6,'six rows: the four told and the two left out');
     assert.ok(filterNote.includes(fill(bn.sms.page.batchFilter,{count:bnDigits(listed)})),
@@ -764,12 +764,12 @@ async function run(){
     assert.ok(filterNote.includes(bn.sms.page.batchFilterClear),'and offers the way back to all of them');
     /* Read badge by badge: a row's message is a sentence of its own, and a word inside it must not be
        mistaken for the word the row wears. */
-    const badges=await historyRows.locator('.admin-badge').allInnerTexts();
+    const badges=await historyRows.locator('.smx-badge').allInnerTexts();
     assert.equal(badges.filter(text=>text.trim()===bn.sms.statuses.sent).length,4,
       'four rows wear the sent word');
     const absentHistoryRow=historyRows.filter({hasText:ABSENT});
     assert.equal(await absentHistoryRow.count(),1,'and the absent child is in the record of the send');
-    assert.equal((await absentHistoryRow.locator('.admin-badge').first().innerText()).trim(),
+    assert.equal((await absentHistoryRow.locator('.smx-badge').first().innerText()).trim(),
       bn.sms.statuses.skipped,'as a row that was left out rather than one that was told');
     await shot(page,'g3-result-sms-proof-bn-1440');
 
