@@ -25,10 +25,6 @@ export function DueCallClaimControl({studentId,phone,digits,claim,actorId,actorN
     const timer=setInterval(()=>setClock(Date.now()),1000);
     return ()=>clearInterval(timer);
   },[current?.expiresAt]);
-  useEffect(()=>{
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')router.refresh()},30000);
-    return ()=>clearInterval(timer);
-  },[router]);
   const remaining=current?Math.max(0,Math.ceil((Date.parse(current.expiresAt)-clock)/1000)):0;
   const active=current&&remaining>0?current:null;
   const mine=!!actorId&&active?.owner===actorId;

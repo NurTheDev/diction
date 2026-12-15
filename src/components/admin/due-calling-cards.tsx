@@ -4,6 +4,7 @@ import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/form
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {claimsForFamilies} from '@/lib/center/due-call-claims';
 import {DueCallClaimControl} from './due-call-claim-control';
+import {DueCallQueueRefresh} from './due-call-queue-refresh';
 import type {DueFollowUpFamily} from '@/lib/center/due-follow-ups';
 import {DueFollowUpControl} from './due-follow-up-control';
 import {DueFamilyFollowUpControl} from './due-family-follow-up-control';
@@ -15,6 +16,7 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
   const [t,c,actor,claims]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),
     canWrite?getFeaturePermission('payments','write'):Promise.resolve(null),claimsForFamilies(limit?families.slice(0,limit):families)]);
   return <>
+          <DueCallQueueRefresh/>
           <ul className="due-followup-list">{(limit?families.slice(0,limit):families).map(family=>{
             if(family.members.length>1)return <li key={family.key} className="due-followup-family" data-due-family-card={family.members[0].id}>
               <div className="due-followup-family-head">

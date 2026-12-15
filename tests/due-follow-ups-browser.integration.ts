@@ -234,6 +234,14 @@ async function run(){
     assert.equal((await renewDueCallClaim(String(held._id),String(actor._id))).status,'not_owned',
       'renewal cannot revive an expired lease');
     assert.equal(await takeDueCallClaim(String(held._id),String(staff._id)),'ok','expired claim can be reclaimed');
+    // Both tabs were open before this takeover. Returning to each tab picks up the new holder
+    // without waiting for 30 seconds or manually reloading every calling card.
+    await contender.page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))});
+    await contenderCard.locator('[data-due-claim="mine"]').waitFor({timeout:90000});
+    await boss.page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))});
+    await heldCard.locator('[data-due-claim="busy"]').waitFor({timeout:90000});
+    assert.equal(await heldCard.locator('[data-due-followup-call], [data-due-contact-open]').count(),0,
+      'a returned tab hides call controls when another staff member owns the number');
     assert.equal((await renewDueCallClaim(String(held._id),String(actor._id))).status,'not_owned',
       'the previous owner cannot extend a reclaimed lease');
     assert.equal(await releaseDueCallClaim(String(held._id),String(actor._id)),'not_owned');
@@ -396,6 +404,19 @@ async function run(){
       'a failed group write never partially logs the still-owing sibling');
     assert.equal((await dueFollowUpBoard()).rows.length,1,'only the unrelated no-number student remains due');
     for(const code of ['7','8','9','10'])await make(code,`আরও শিক্ষার্থী ${code}`);
+    // Instrument only the 30-second queue timer in fresh documents. Countdown timers
+    // (one second, only on held cards) are deliberately not included.
+    await boss.context.addInitScript({content:`(() => {
+      const set = window.setInterval.bind(window), clear = window.clearInterval.bind(window);
+      const active = new Set();
+      window.setInterval = (handler, delay, ...args) => {
+        const id = set(handler, delay, ...args);
+        if (delay === 30000) active.add(id);
+        return id;
+      };
+      window.clearInterval = id => { active.delete(id); clear(id); };
+      Object.defineProperty(window, '__dueQueueTimerCount', {get: () => active.size});
+    })();`});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.equal(await boss.page.locator('[data-due-followup-board] .due-followup-list > li').count(),4,
       'Overview intentionally previews only four calling cards');
@@ -403,6 +424,11 @@ async function run(){
     assert.equal(await boss.page.locator('[data-dues-followup-worklist] .due-followup-list > li').count(),5,
       'the view-all worklist shows every calling card, not just the Overview preview');
     assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),5);
+    await boss.page.waitForFunction(()=>document.readyState==='complete'&&
+      typeof (window as Window&{__dueQueueTimerCount?:number}).__dueQueueTimerCount==='number');
+    await boss.page.waitForTimeout(500);
+    assert.equal(await boss.page.evaluate(()=>(window as Window&{__dueQueueTimerCount?:number}).__dueQueueTimerCount),1,
+      'the five-card worklist keeps exactly one live 30-second refresh timer');
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,
