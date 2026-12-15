@@ -7,6 +7,7 @@ import 'server-only';
 import {CenterClassGroup,CenterFeeWaiver,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {yearSummary,type YearSummary} from './year-summary';
 import {classLabelOf} from './report-rows';
+import {engineLeaveDate} from '@/lib/center/month-status';
 
 export async function loadYearSummary(year:number,locale:string,now=new Date()):Promise<YearSummary>{
   const [students,groups,payments,waivers]=await Promise.all([
@@ -50,7 +51,7 @@ export async function loadYearSummary(year:number,locale:string,now=new Date()):
       waivers:waiversByStudent.get(String(student._id))||[],
       paymentsByMonth:paymentsByStudent.get(String(student._id))?.months||{},
       extraPaid:paymentsByStudent.get(String(student._id))?.extras||0,
-      leaveDate:student.removal?.leaveDate||null,
+      leaveDate:engineLeaveDate(student.removal?.leaveDate),
     };
   }),year,now);
 }

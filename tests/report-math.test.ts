@@ -16,6 +16,7 @@ import {auditReceipts,type ReceiptRow} from '../src/lib/reports/receipt-audit';
 import {ledgerStatement} from '../src/lib/reports/ledger';
 import {calculateStudentDues} from '../src/lib/center/dues';
 import {yearSummary} from '../src/lib/reports/year-summary';
+import {engineLeaveDate} from '../src/lib/center/month-status';
 import {csvOf,xlsxOf,crc32} from '../src/lib/reports/export';
 
 const NOW=new Date('2026-03-05T06:00:00Z'); // 5 March 2026 in Dhaka, before the tenth: this month is pending, not due
@@ -185,6 +186,25 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   ],'a hold across December and January never creates an extra assessment');
   assert.equal(paused.entries.at(-1)?.runningDue,paused.summary.outstanding);
   assert.equal(paused.summary.outstanding,2000,'pre-hold arrears and post-hold dues survive; held months do not');
+}
+
+// ── a removal's leave date: the remove door files a month, an import files a day ─────────────────────
+{
+  assert.equal(engineLeaveDate('2026-02'),'2026-02-01','a month from the remove door reads as that month');
+  assert.equal(engineLeaveDate('2026-02-20'),'2026-02-20','a day from an import is kept');
+  assert.equal(engineLeaveDate('২০২৬-০২'),'2026-02-01','Bangla digits read the same');
+  assert.equal(engineLeaveDate(''),null);
+  assert.equal(engineLeaveDate(undefined),null);
+  assert.equal(engineLeaveDate('Feb 2026'),'Feb 2026','an unknown shape is passed on, so the engine still refuses it');
+  const left=(leaveDate:string)=>yearSummary([{classLabel:'নমুনা খ',startMonth:{year:2026,month:1},
+    feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],holds:[],waivers:[],paymentsByMonth:{},extraPaid:0,
+    leaveDate:engineLeaveDate(leaveDate)}],2026,NOW,10);
+  for(const shape of ['2026-02','2026-02-20']){
+    const year=left(shape);
+    assert.equal(year.totals.expected,2000,`left in February (${shape}): January and February only`);
+    assert.equal(year.months[2].expected,0,'nothing is assessed after the leave month');
+  }
+  assert.throws(()=>left('Feb 2026'),/Invalid leave date/);
 }
 
 // ── the year: five columns that reconcile per class ────────────────────────────────────────────────
