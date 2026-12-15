@@ -201,14 +201,16 @@
 }
 .fee-stat > span:first-child {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
+  text-align: start;
 }
 .fee-stat > span:first-child::before {
   content: "";
   flex: none;
   width: 8px;
   height: 8px;
+  margin-top: 0.45em;
   border-radius: 50%;
   background: var(--tone);
 }
