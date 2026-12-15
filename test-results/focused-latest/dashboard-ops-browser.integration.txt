@@ -1,20 +1,8 @@
-AssertionError [ERR_ASSERTION]: the toolbar is the four verbs the owner named
-+ actual - expected
+locator.innerText: Timeout 60000ms exceeded.
+Call log:
+  - waiting for locator('.admin-panel-head h2').first()
 
-  [
-    'centerDailyCash',
-    'leads',
-    'batches',
-    'sms',
-+   'centerStudents',
-+   'centerExams'
-  ]
-
-    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:813:12) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: [Array],
-  expected: [Array],
-  operator: 'deepStrictEqual',
-  diff: 'simple'
+    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1177:12) {
+  log: [ "  - waiting for locator('.admin-panel-head h2').first()" ],
+  name: 'TimeoutError'
 }
