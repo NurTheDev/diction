@@ -273,7 +273,7 @@ async function run(){
     await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
     const slotRow=su.page.locator('table.sl-table tbody tr').first();
     await slotRow.waitFor({timeout:60000});
-    await slotRow.locator('.sl-more summary').click();
+    await slotRow.locator('.sl-more > summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     const slotDialog=su.page.getByRole('dialog');
     await slotDialog.waitFor();
@@ -285,7 +285,7 @@ async function run(){
     assert.equal((await Slot.findById(slot._id).lean())?.deletedAt,null,'Undo restored the trial slot');
 
     await TrialBooking.create({reference:'RCB-SECOND-WAVE',slot:slot._id,studentName:'Booked Blocker',phone:'01712345678',consent:true});
-    if(!(await slotRow.locator('.sl-more').evaluate(el=>(el as HTMLDetailsElement).open)))await slotRow.locator('.sl-more summary').click();
+    if(!(await slotRow.locator('details.sl-more').evaluate(el=>(el as HTMLDetailsElement).open)))await slotRow.locator('.sl-more > summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     await slotDialog.getByRole('button',{name:'Yes, delete'}).click();
     await toast(su.page).getByText('1 booking(s) are scheduled in this slot',{exact:false}).waitFor({timeout:60000});
@@ -350,7 +350,7 @@ async function run(){
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on class management either');
     await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.sl-more summary').first().click();
+    await staff.page.locator('.sl-more > summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     const slotCard=await staff.page.locator('.sl-table tbody tr').first().evaluate(row=>{
       const action=row.querySelector('.sl-td-act')!.getBoundingClientRect();
