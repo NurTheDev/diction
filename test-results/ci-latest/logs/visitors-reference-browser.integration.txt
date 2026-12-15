@@ -1,3 +1,6 @@
 visitors-reference-browser: FAIL
-AssertionError [ERR_ASSERTION]: the long Bangla name truncates inside its cell instead of widening the row (0px)
-    at run (/home/runner/work/diction/diction/tests/visitors-reference-browser.integration.ts:251:12)
+AssertionError [ERR_ASSERTION]: the list prints the number for a signed-in admin (01712817090)
+    at run (/home/runner/work/diction/diction/tests/visitors-reference-browser.integration.ts:261:12)
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:452:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17)

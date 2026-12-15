@@ -1,19 +1,9 @@
-AssertionError [ERR_ASSERTION]: and the shared number is previewed once, for both siblings
-    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:207:12) {
+AssertionError [ERR_ASSERTION]: the button says how many were chosen
+    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:280:12) {
   generatedMessage: false,
   code: 'ERR_ASSERTION',
-  actual: 'প্রদানকারী শিক্ষার্থী\n' +
-    '০১৭৩৩৩৩৩৩৩১\n' +
-    '\n' +
-    'ডিকশন কোচিং: প্রিয় অভিভাবক, প্রদানকারী শিক্ষার্থী এর সেপ্টেম্বর–ডিসেম্বর মাসের ৪০০০ টাকা বকেয়া আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন। যোগাযোগ: 01733330000\n' +
-    '\n' +
-    '৩ সেগমেন্ট · ৳১.৫০\n' +
-    'বোন শিক্ষার্থী ও ভাই শিক্ষার্থী\n' +
-    '০১৭৩৩৩৩৩৩৩২\n' +
-    '\n' +
-    'ডিকশন কোচিং: প্রিয় অভিভাবক, বোন শিক্ষার্থী ও ভাই শিক্ষার্থী এর সেপ্টেম্বর–ডিসেম্বর মাসের ৬০০০ টাকা বকেয়া আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন। যোগাযোগ: 01733330000\n' +
-    '...',
-  expected: /01733333332/,
+  actual: 'বেছে নেওয়া 2 জনকে এসএমএস',
+  expected: /নির্বাচিত 2 জনকে এসএমএস/,
   operator: 'match',
   diff: 'simple'
 }

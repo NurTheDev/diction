@@ -1,10 +1,12 @@
-locator.boundingBox: Timeout 60000ms exceeded.
-Call log:
-  - waiting for locator('form.admin-filter select[name=class]').first()
+AssertionError [ERR_ASSERTION]: six rows: the four told and the two left out
 
-    at run (/home/runner/work/diction/diction/tests/classroom-hub-browser.integration.ts:475:88) {
-  log: [
-    "  - waiting for locator('form.admin-filter select[name=class]').first()"
-  ],
-  name: 'TimeoutError'
+0 !== 6
+
+    at run (/home/runner/work/diction/diction/tests/classroom-hub-browser.integration.ts:761:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 6,
+  operator: 'strictEqual',
+  diff: 'simple'
 }
