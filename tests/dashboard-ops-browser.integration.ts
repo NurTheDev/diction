@@ -1329,6 +1329,8 @@ async function run() {
     assert.ok(await smsSession.page.locator('select[name="status"]').count());
     assert.ok(await smsSession.page.locator('.smx-table tbody tr').count());
     await smsSession.page.getByRole('link', { name: bn.sms.page.batches, exact: true }).click();
+    await smsSession.page.waitForURL(/view=batches/,{timeout:60000});
+    await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').first().waitFor({state:'attached',timeout:60000});
     assert.ok(await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').count(),
       "failed batches and their retry remain in the audit view");
 
