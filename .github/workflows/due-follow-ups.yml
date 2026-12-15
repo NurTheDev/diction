@@ -8,6 +8,8 @@ on:
       - 'src/**'
       - 'tests/due-follow-up-rules.test.ts'
       - 'tests/due-follow-ups-browser.integration.ts'
+      - 'tests/report-math.test.ts'
+      - 'tests/ledger-statement-browser.integration.ts'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -33,7 +35,7 @@ jobs:
           key: due-followups-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run typecheck && npm run test:i18n && npx tsx tests/due-follow-up-rules.test.ts
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/due-follow-up-rules.test.ts && npx tsx tests/report-math.test.ts
       - name: Exercise dues contact and reminders in Chromium with disposable MongoDB
         env:
           CENTER_DATA_MODE: test
@@ -62,6 +64,13 @@ jobs:
             exit 1
           fi
           tail -n 40 /tmp/due-followup-browser.log
+          # The same disposable app also exercises the rendered money statement at New Year.
+          if ! npx tsx tests/ledger-statement-browser.integration.ts > /tmp/ledger-statement-browser.log 2>&1; then
+            cat /tmp/ledger-statement-browser.log
+            tail -n 80 /tmp/due-followup-server.log
+            exit 1
+          fi
+          tail -n 20 /tmp/ledger-statement-browser.log
           ls -lh .integration-test-due-ui/*.png
       - name: Keep synthetic Overview layout captures
         if: always()

@@ -34,6 +34,9 @@ export type LedgerStatement={entries:LedgerEntry[];summary:LedgerSummary};
 
 const monthKeyOf=(year:number,month:number)=>`${year}-${String(month).padStart(2,'0')}`;
 const key=(ym:YearMonth)=>ym.year*12+ym.month;
+// key() numbers months 1–12, so December is divisible by 12 but still belongs
+// to the *previous* quotient year. Decode every walk with the same inverse.
+const fromKey=(n:number):YearMonth=>({year:Math.floor((n-1)/12),month:(n-1)%12+1});
 
 export function ledgerStatement(input:{
   startMonth:YearMonth;feeHistory:FeeChange[];holds:HoldPeriod[];
@@ -62,7 +65,7 @@ export function ledgerStatement(input:{
     return applicable?applicable.amount:0;
   };
   for(let n=start;n<=Math.min(endOfNow,leave);n++){
-    const month=n%12===0?12:n%12,year=Math.floor(n/12),monthKey=monthKeyOf(year,month),first=`${monthKey}-01`;
+    const {year,month}=fromKey(n),monthKey=monthKeyOf(year,month),first=`${monthKey}-01`;
     if(heldMonths.has(n)){dated.push({date:first,order:2,entry:{date:first,kind:'hold',monthKey,receiptNo:'',typeCode:'',otherLabel:'',reason:'',amount:0}});continue}
     const fee=feeOf(n);
     if(fee>0)dated.push({date:first,order:0,entry:{date:first,kind:'assessment',monthKey,receiptNo:'',typeCode:'',otherLabel:'',reason:'',amount:fee}});
@@ -89,7 +92,7 @@ export function ledgerStatement(input:{
     let due=0;
     for(let n=start;n<=Math.min(throughMonth,leave);n++){
       if(heldMonths.has(n))continue;
-      const month=n%12===0?12:n%12,year=Math.floor(n/12),monthKey=monthKeyOf(year,month),fee=feeOf(n);
+      const {year,month}=fromKey(n),monthKey=monthKeyOf(year,month),fee=feeOf(n);
       if(waivedSoFar.has(monthKey))continue;
       due+=Math.max(0,fee-(paidByMonth.get(monthKey)||0));
     }
@@ -109,7 +112,7 @@ export function ledgerStatement(input:{
   let assessed=0,waivedTotal=0;
   for(let n=start;n<=Math.min(endOfNow,leave);n++){
     if(heldMonths.has(n))continue;
-    const month=n%12===0?12:n%12,year=Math.floor(n/12),monthKey=monthKeyOf(year,month),fee=feeOf(n);
+    const {year,month}=fromKey(n),monthKey=monthKeyOf(year,month),fee=feeOf(n);
     if(waived.has(monthKey)){waivedTotal+=fee;continue}
     assessed+=fee;
   }
@@ -118,7 +121,7 @@ export function ledgerStatement(input:{
   const dueMonths:{monthKey:string;due:number}[]=[];
   let outstanding=0,advance=0;
   for(let n=start;n<=Math.min(endOfNow,leave);n++){
-    const month=n%12===0?12:n%12,year=Math.floor(n/12),monthKey=monthKeyOf(year,month);
+    const {year,month}=fromKey(n),monthKey=monthKeyOf(year,month);
     const result=monthStatus({month:{year,month},startMonth:input.startMonth,feeHistory:input.feeHistory,
       holds:input.holds,paid:paidByMonth.get(monthKey)||0,waived:waived.has(monthKey),
       leaveDate:input.leaveDate||null,now,dueDay:input.dueDay});

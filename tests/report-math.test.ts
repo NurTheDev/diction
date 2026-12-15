@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import {dailyBreakdown,monthlyMatrix,operatorOptions,type PaymentRow} from '../src/lib/reports/collections';
 import {auditReceipts,type ReceiptRow} from '../src/lib/reports/receipt-audit';
 import {ledgerStatement} from '../src/lib/reports/ledger';
+import {calculateStudentDues} from '../src/lib/center/dues';
 import {yearSummary} from '../src/lib/reports/year-summary';
 import {csvOf,xlsxOf,crc32} from '../src/lib/reports/export';
 
@@ -139,6 +140,41 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   assert.deepEqual(held.entries.map(entry=>entry.kind),['hold','hold','hold'],
     'a held month is named, not assessed — and an open hold names every month it covers');
   assert.equal(held.summary.outstanding,0,'and it owes nothing while held');
+}
+
+// ── December and the year boundary: the month index must round-trip exactly ───────────────────────
+{
+  const now=new Date('2026-12-15T00:00:00Z');
+  const startMonth={year:2026,month:1},feeHistory=[{effectiveFrom:startMonth,amount:1000}];
+  const statement=ledgerStatement({startMonth,feeHistory,holds:[],waivers:[],dueDay:10,now,payments:[
+    {id:'feb',paidOn:'2026-02-10',createdAt:'2026-02-10T00:00:00Z',amount:1000,
+      receiptNo:'101',type:'monthly',otherLabel:'',monthKey:'2026-02',note:''},
+    {id:'extra',paidOn:'2026-02-10',createdAt:'2026-02-10T00:00:00Z',amount:300,
+      receiptNo:'103',type:'admission',otherLabel:'',monthKey:null,note:''},
+  ]});
+  assert.equal(statement.entries.filter(row=>row.kind==='assessment').length,12,
+    'January through December have exactly twelve assessments');
+  assert.equal(statement.entries.at(-1)?.monthKey,'2026-12',
+    'December remains in its own year rather than becoming next year’s December');
+  assert.equal(statement.entries.at(-1)?.date,'2026-12-01');
+  assert.equal(statement.entries.at(-1)?.runningDue,11000,
+    'the last running balance reflects twelve fees less the valid February receipt');
+  assert.equal(statement.summary.assessed,12000);
+  assert.equal(statement.summary.outstanding,statement.entries.at(-1)?.runningDue);
+  assert.deepEqual(statement.summary.dueMonths.at(-1),{monthKey:'2026-12',due:1000});
+  const live=calculateStudentDues({status:'active',startMonth,feeHistory,holds:[],
+    payments:{'2026-02':1000},waivers:new Set()},now,10);
+  assert.equal(statement.summary.outstanding,live.total,'statement and live dues agree after the due day');
+  assert.deepEqual(live.months.at(-1),{year:2026,month:12,due:1000,status:'DUE'});
+
+  const boundary=ledgerStatement({startMonth:{year:2025,month:12},
+    feeHistory:[{effectiveFrom:{year:2025,month:12},amount:1000}],holds:[],
+    waivers:['2025-12'],payments:[],now:new Date('2026-01-15T00:00:00Z'),dueDay:10});
+  assert.deepEqual(boundary.entries.map(row=>`${row.date}:${row.kind}`),[
+    '2025-12-01:assessment','2025-12-01:waiver','2026-01-01:assessment',
+  ],'waived December and January remain in chronological order across New Year');
+  assert.equal(boundary.entries.at(-1)?.runningDue,boundary.summary.outstanding);
+  assert.equal(boundary.summary.outstanding,1000);
 }
 
 // ── the year: five columns that reconcile per class ────────────────────────────────────────────────
