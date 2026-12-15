@@ -1,0 +1,335 @@
+/* ==========================================================================
+   Refresh · admin workspace
+   Refines the incumbent admin look (same brand, same layout) into one
+   consistent system: Inter for Latin beside Hind Siliguri for Bangla, one
+   control height, one radius scale, one heading voice, calmer surfaces.
+   Visual only. Never sets transitions on .admin-sidebar (tests/private-motion).
+   ========================================================================== */
+
+/* ---------- Type: Inter carries Latin; Hind Siliguri still carries Bangla ---------- */
+.admin-shell,
+.admin-shell :is(button, input, select, textarea) {
+  font-family: AdminDigits, var(--font-inter), AdminHindBn, AdminHind, sans-serif;
+}
+.admin-shell {
+  color: var(--rf-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+.admin-shell .admin-main {
+  background: var(--rf-canvas);
+}
+
+/* Page titles: one size and weight on every screen. */
+.admin-shell .admin-content h1 {
+  color: var(--rf-ink);
+  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.admin-shell .admin-heading p,
+.admin-shell .ov-heading p {
+  color: var(--rf-muted);
+}
+/* Section and panel titles: one confident voice instead of a mix of 400 and 800. */
+.admin-shell .admin-content h2 {
+  color: var(--rf-ink);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.admin-shell .admin-content h3 {
+  color: var(--rf-ink);
+  font-weight: 650;
+}
+:lang(bn) .admin-shell .admin-content :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+
+/* ---------- Surfaces ---------- */
+.admin-shell :is(.admin-panel, .ov-panel, .student-count-strip, .list-panel) {
+  border-color: var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  box-shadow: var(--rf-shadow-1);
+}
+.admin-shell :is(.admin-panel-head, .ov-panel-head) {
+  border-bottom-color: var(--rf-line-soft);
+}
+.admin-shell :is(.admin-panel-head, .ov-panel-head) :is(h2, h3) {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* ---------- Sidebar: lighter labels so Inter's wider Latin still fits one line ---------- */
+.admin-shell .sbx.sbx .sbx-link {
+  font-weight: 500;
+}
+.admin-shell .sbx.sbx .sbx-link.selected {
+  font-weight: 650;
+}
+.admin-shell .sbx.sbx .admin-group-toggle {
+  font-weight: 650;
+  color: var(--rf-text);
+}
+
+/* ---------- Page heading: title block and actions share one row while they fit ---------- */
+@media (min-width: 761px) {
+  .admin-shell .admin-heading {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  .admin-shell .admin-heading > div:first-child:not(:only-child) {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+  .admin-shell .admin-heading > div:first-child:not(:only-child) + * {
+    flex: 0 1 auto;
+  }
+}
+.admin-shell .admin-heading p {
+  max-width: 68ch;
+}
+.admin-shell .admin-more > summary {
+  min-height: 40px;
+  padding: 7px 12px 7px 14px;
+  gap: 6px;
+  border-color: var(--rf-line-strong);
+  border-radius: var(--rf-radius-sm);
+  font-size: 0.875rem;
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell .admin-more > summary:hover {
+  background: var(--rf-brand-tint);
+}
+/* A drawn chevron instead of the ▾ / ▴ text glyphs. */
+.admin-shell .admin-more > summary::after,
+.admin-shell .admin-more[open] > summary::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.admin-shell .admin-more[open] > summary::after {
+  transform: rotate(180deg);
+}
+.admin-shell .center-student-actions > .button-navy {
+  min-height: 40px;
+  box-shadow: 0 1px 2px rgb(21 25 55 / 0.14);
+}
+
+/* ---------- Header ---------- */
+/* "You are here" is for screen readers; sighted users already read the breadcrumb. */
+.admin-shell .admin-top.tph .tph-here {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.admin-shell .admin-top.tph {
+  background: color-mix(in srgb, #fff 96%, transparent);
+  box-shadow: 0 1px 0 var(--rf-line-soft);
+}
+.admin-shell .admin-top.tph::after {
+  height: 1px;
+  opacity: 0.55;
+}
+
+/* ---------- Buttons: one height, one radius, one weight ---------- */
+.admin-shell .admin-content .button-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 18px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-brand);
+  color: #fff;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow:
+    0 1px 2px rgb(21 25 55 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell .admin-content .button-navy:hover {
+  background: var(--rf-brand-hover);
+}
+.admin-shell .admin-content .button-navy:disabled,
+.admin-shell .admin-content .button-navy[aria-disabled="true"] {
+  background: #9a9dc4;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.admin-shell .admin-mini-button {
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--rf-line-strong);
+  border-radius: var(--rf-radius-sm);
+  background: var(--rf-surface);
+  color: var(--rf-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    border-color var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell .admin-mini-button:hover {
+  border-color: color-mix(in srgb, var(--rf-brand) 45%, var(--rf-line-strong));
+  background: var(--rf-brand-tint);
+}
+.admin-shell .admin-mini-button:disabled {
+  color: var(--rf-faint);
+  background: var(--rf-surface-sunk);
+  border-color: var(--rf-line);
+  cursor: not-allowed;
+}
+
+/* ---------- Form controls ---------- */
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea) {
+  border: 1px solid var(--rf-line-strong);
+  border-radius: var(--rf-radius);
+  background-color: var(--rf-surface);
+  color: var(--rf-ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  box-shadow: inset 0 1px 1px rgb(21 25 55 / 0.03);
+  transition:
+    border-color var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out);
+}
+.admin-shell :is(.admin-input, .admin-select) {
+  min-height: 44px;
+}
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea):hover {
+  border-color: #b4bbd3;
+}
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea):focus,
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea):focus-visible {
+  border-color: var(--rf-brand);
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.admin-shell :is(.admin-input, .admin-textarea)::placeholder {
+  color: var(--rf-faint);
+  font-weight: 400;
+  opacity: 1;
+}
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea):disabled {
+  background-color: var(--rf-surface-sunk);
+  color: var(--rf-muted);
+  cursor: not-allowed;
+}
+.admin-shell :is(.admin-input, .admin-select, .admin-textarea)[aria-invalid="true"] {
+  border-color: #c81e3a;
+}
+.admin-shell .admin-content label > span:first-child {
+  color: var(--rf-text);
+  font-weight: 600;
+}
+
+/* ---------- Tables ---------- */
+.admin-shell .admin-table th {
+  background: var(--rf-surface-sunk);
+  color: var(--rf-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+@media (min-width: 761px) {
+  .admin-shell .admin-table th {
+    border-bottom: 1px solid var(--rf-line);
+  }
+  .admin-shell .admin-table tbody td {
+    border-bottom: 1px solid var(--rf-line-soft);
+  }
+  .admin-shell .admin-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .admin-shell .admin-table tbody tr:hover > td {
+    background-color: #fafbfe;
+  }
+}
+
+/* ---------- Local section tabs ---------- */
+.admin-shell .sec-tab {
+  font-weight: 550;
+  color: var(--rf-muted);
+}
+.admin-shell .sec-tab:hover {
+  color: var(--rf-ink);
+}
+.admin-shell .sec-tab.is-active {
+  color: var(--rf-brand);
+  font-weight: 650;
+}
+
+/* ---------- Filters disclosure reads as a toggle, not a stray bar ---------- */
+.admin-shell .list-filters > summary.admin-mini-button {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+}
+
+/* ---------- Dashboard ---------- */
+/* The operations cards and the quick-action toolbar were flush (gap: 0); give them air. */
+.admin-shell .db-page .dops {
+  gap: 14px;
+}
+.admin-shell .db-page .dops-head h2 {
+  font-size: 1.1rem;
+}
+.admin-shell .db-page .dops-card {
+  background: var(--rf-surface);
+  border-color: var(--rf-line);
+  box-shadow: var(--rf-shadow-1);
+}
+.admin-shell .db-page .dops-card:hover {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--rf-line));
+  box-shadow: var(--rf-shadow-2);
+}
+.admin-shell .db-page .dops-value {
+  color: var(--rf-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.admin-shell .db-page .dops-action {
+  border-color: var(--rf-line-strong);
+  border-radius: var(--rf-radius);
+  color: var(--rf-ink);
+}
+.admin-shell .db-page .dops-action:hover {
+  background: var(--rf-brand-tint);
+  border-color: color-mix(in srgb, var(--rf-brand) 40%, var(--rf-line-strong));
+}
+.admin-shell .db-page .dops-action[data-primary] {
+  background: var(--rf-brand);
+  border-color: var(--rf-brand);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(21 25 55 / 0.14);
+}
+.admin-shell .db-page .dops-action[data-primary]:hover {
+  background: var(--rf-brand-hover);
+}
+.admin-shell .student-count-item strong,
+.admin-shell .ov-kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Empty states: calmer, centred, readable ---------- */
+.admin-shell .admin-empty {
+  color: var(--rf-muted);
+}
