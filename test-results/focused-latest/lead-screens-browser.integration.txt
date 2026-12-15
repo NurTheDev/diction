@@ -1,0 +1,4 @@
+Error: timed out after 90000ms waiting for the first of the pair was written
+    at until (/home/runner/work/diction/diction/tests/lead-screens-browser.integration.ts:165:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async run (/home/runner/work/diction/diction/tests/lead-screens-browser.integration.ts:991:5)
