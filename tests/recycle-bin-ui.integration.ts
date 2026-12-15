@@ -295,7 +295,7 @@ async function run(){
 
     await ContactMessage.create({reference:'RCM-SECOND-WAVE',name:'Message Sender',message:'A second-wave contact message.',consent:true});
     await su.page.goto(`${origin}/en/admin/messages`,{waitUntil:'domcontentloaded',timeout:180000});
-    const messageCard=su.page.locator('article.admin-message').first();
+    const messageCard=su.page.locator('article.msg-item').first();
     await messageCard.waitFor({timeout:60000});
     await messageCard.getByRole('button',{name:'Delete',exact:true}).click();
     const messageDialog=su.page.getByRole('dialog');
