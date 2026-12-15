@@ -1,13 +1,10 @@
-node:internal/process/promises:394
-    triggerUncaughtException(err, true /* fromPromise */);
-    ^
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'সিদ্ধান্তের খসড়া সংরক্ষণ' })
 
-page.waitForEvent: Target page, context or browser has been closed
-=========================== logs ===========================
-waiting for event "download"
-============================================================
-    at run (/home/runner/work/diction/diction/tests/workbook-preview-browser.integration.ts:3:4093) {
-  log: []
+    at run (/home/runner/work/diction/diction/tests/workbook-preview-browser.integration.ts:3:4205) {
+  log: [
+    "  - waiting for getByRole('button', { name: 'সিদ্ধান্তের খসড়া সংরক্ষণ' })"
+  ],
+  name: 'TimeoutError'
 }
-
-Node.js v22.23.5
