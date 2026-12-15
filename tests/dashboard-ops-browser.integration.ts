@@ -505,7 +505,9 @@ async function run() {
         if (!control || !holder) return null;
         const b = control.getBoundingClientRect();
         let wordBottom = 0;
-        for (const node of Array.from(holder.childNodes)) {
+        const printed = holder.querySelector('.dq-filter-label');
+        if (printed) wordBottom = printed.getBoundingClientRect().bottom;
+        else for (const node of Array.from(holder.childNodes)) {
           if (node.nodeType !== Node.TEXT_NODE) continue;
           if (!(node.textContent || "").trim()) continue;
           const range = document.createRange();
@@ -1258,11 +1260,11 @@ async function run() {
     await goto(
       phone.page,
       `/bn/admin/students/dues?class=${groupA._id}`,
-      "form.admin-filter",
+      "form.dq-filter",
     );
     await stacked(
       phone.page,
-      'select.admin-select[name="class"]',
+      'form.dq-filter select[name="class"]',
       "the dues list's class filter",
     );
     await noOverflow(phone.page, "the dues list at 360px");
