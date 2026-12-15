@@ -812,8 +812,8 @@ async function run() {
       );
     assert.deepEqual(
       verbs.map((verb) => verb.key),
-      ["centerDailyCash", "leads", "batches", "sms"],
-      "the toolbar is the four verbs the owner named",
+      ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
+      "the owner's four morning verbs lead, followed by the two permitted creation doors",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.href),
@@ -822,13 +822,15 @@ async function run() {
         "/bn/admin/leads?new=1",
         "/bn/admin/batches",
         "/bn/admin/sms",
+        "/bn/admin/students?new=1",
+        "/bn/admin/center-exams?new=1",
       ],
       "each verb goes to the screen that does it",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.text),
-      [O.collect, O.newVisitor, O.routine, O.sendSms],
-      "each verb reads as the catalogue says, in Bangla",
+      [O.collect, O.newVisitor, O.routine, O.sendSms, bn.adminRedesign.workspace.addStudent, bn.adminRedesign.workspace.newExam],
+      "all six permitted doors read as the catalogue says, in Bangla",
     );
     assert.ok(
       verbs.every((verb) => verb.tall >= 44),
@@ -1106,8 +1108,8 @@ async function run() {
       .allInnerTexts();
     assert.deepEqual(
       enVerbs.map((text) => text.replace(/\s+/g, " ").trim()),
-      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms],
-      "the four verbs read English",
+      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms, en.adminRedesign.workspace.addStudent, en.adminRedesign.workspace.newExam],
+      "the four morning verbs and two creation doors read English",
     );
     const enGroups = await enSession.page
       .locator(".admin-nav .admin-group-toggle")
