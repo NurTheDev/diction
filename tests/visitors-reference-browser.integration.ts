@@ -332,9 +332,8 @@ async function run(){
     /* The menu item keeps its own confirmation inside itself, so it holds three buttons: the verb, and
        the dialog's no and yes. The verb is the one on screen, and it is named. */
     await more.locator('[data-row-delete] button',{hasText:w.deleteAction}).first().click();
-    /* The confirmation belongs to the menu item that opened it, so it is read from there: a page-wide
-       `dialog.admin-confirm` would also match the dialogs of any other row's menu that is in the document. */
-    const confirm=more.locator('dialog.admin-confirm');
+    /* The confirmation belongs to this row's Delete control, not another row's dialog. */
+    const confirm=more.locator('[data-row-delete] dialog.dr-dialog');
     await confirm.waitFor({state:'visible',timeout:60000});
     const confirmText=(await confirm.innerText()).replace(/\s+/g,' ');
     assert.ok(confirmText.includes(FIRST),`the dialog names the visitor it is about to move (${confirmText})`);

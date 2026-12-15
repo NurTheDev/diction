@@ -293,7 +293,7 @@ async function run(){
     const dueMonth=page.locator('.daily-months button.daily-due').first();
     await dueMonth.waitFor({state:'visible',timeout:60000});
     await dueMonth.click();
-    await page.locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]').fill('9001');
+    await page.locator('input[aria-label="রসিদ নম্বর (ক্যাশবুক পৃষ্ঠা)"]').fill('9001');
     await page.locator('.daily-save').click();
     await page.locator('.daily-success').waitFor({state:'visible',timeout:120000});
     const receiptTrigger=page.locator('.daily-success [data-sms-open]');
