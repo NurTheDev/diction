@@ -1,11 +1,9 @@
-locator.waitFor: Timeout 60000ms exceeded.
-Call log:
-  - waiting for locator('form.admin-filter').first() to be visible
-
-    at goto (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:633:10)
-    at async run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1258:5) {
-  log: [
-    "  - waiting for locator('form.admin-filter').first() to be visible"
-  ],
-  name: 'TimeoutError'
+AssertionError [ERR_ASSERTION]: failed batches and their retry remain in the audit view
+    at run (/home/runner/work/diction/diction/tests/dashboard-ops-browser.integration.ts:1332:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
 }
