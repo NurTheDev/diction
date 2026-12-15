@@ -258,7 +258,9 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "ci: focused browser evidence for ${GITHUB_SHA:0:7} [skip ci]"
           git checkout -- screenshots next-env.d.ts 2>/dev/null || true
-          git pull --rebase origin "$GITHUB_REF_NAME"
+          # If a prior focused job published its summary after checkout, keep THIS run's
+          # summary while rebasing over that earlier evidence (rebase's 'theirs' is our commit).
+          git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
       - name: Upload focused synthetic logs
         if: always()
