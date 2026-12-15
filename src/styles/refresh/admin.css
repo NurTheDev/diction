@@ -6,10 +6,10 @@
    Visual only. Never sets transitions on .admin-sidebar (tests/private-motion).
    ========================================================================== */
 
-/* ---------- Type: Inter carries Latin; Hind Siliguri still carries Bangla ---------- */
+/* ---------- Type: Inter carries Latin; Anek Bangla carries Bangla text and figures ---------- */
 .admin-shell,
 .admin-shell :is(button, input, select, textarea) {
-  font-family: AdminDigits, var(--font-inter), AdminHindBn, AdminHind, sans-serif;
+  font-family: var(--font-inter), var(--font-bengali), AdminDigits, sans-serif;
 }
 .admin-shell {
   color: var(--rf-text);
@@ -990,4 +990,205 @@
 }
 .admin-shell .admin-content > * {
   animation: rf-page-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ==========================================================================
+   Lists with character · every admin table
+   A faint crest wash behind the page, a quiet header row, a tinted hover,
+   a coloured initial beside each name and coloured chips for role and class.
+   ========================================================================== */
+@media (min-width: 761px) {
+  /* The sidebar column stays white to the bottom of a long page */
+  .admin-shell {
+    background:
+      linear-gradient(90deg, #fff 0 var(--admin-rail-w, 264px), transparent 0) no-repeat,
+      var(--rf-canvas);
+  }
+}
+.admin-shell .admin-content {
+  background:
+    radial-gradient(640px 260px at 100% 0, rgb(46 49 146 / 0.07), transparent 70%),
+    radial-gradient(520px 220px at 72% 0, rgb(7 169 87 / 0.05), transparent 70%),
+    radial-gradient(420px 200px at 46% 0, rgb(215 38 46 / 0.035), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.admin-shell .admin-table thead th {
+  background: #f7f8fc;
+  color: var(--rf-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--rf-line);
+}
+.admin-shell .admin-table tbody tr {
+  transition: background-color var(--motion-fast, 120ms) ease-out;
+}
+.admin-shell .admin-table tbody tr:hover {
+  background: #f8f9fe;
+}
+.admin-shell .admin-table tbody tr[data-archived] :is(.row-name, .grade-chip, td:nth-child(3)) {
+  opacity: 0.55;
+}
+
+.admin-shell .row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.admin-shell .row-name :is(a, strong) {
+  color: var(--rf-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.admin-shell .row-name a:hover {
+  color: var(--rf-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-shell .name-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.admin-shell .name-mark[data-tone="1"] { background: #e6f6ee; color: #087a43; }
+.admin-shell .name-mark[data-tone="2"] { background: #fdecec; color: #b0141c; }
+.admin-shell .name-mark[data-tone="3"] { background: #fdf3e2; color: #92400e; }
+.admin-shell .name-mark[data-tone="4"] { background: #e3f4f7; color: #0e6f7f; }
+
+.admin-shell :is(.role-chip, .grade-chip) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-shell .grade-chip {
+  min-width: 34px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .role-chip[data-role="student"] { background: #e6f6ee; color: #087a43; }
+.admin-shell .role-chip[data-role="parent"] { background: #fdf3e2; color: #92400e; }
+
+/* Status pills carry a dot so the state reads without colour alone */
+.admin-shell .admin-badge.enabled::before,
+.admin-shell .admin-badge.disabled::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Brand focus ring everywhere in the admin (instant, no animation) */
+.admin-shell :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rf-brand);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- Row "More" menu: a floating card, one aligned list ---------- */
+.admin-shell .account-more {
+  position: relative;
+  width: auto;
+}
+.admin-shell .account-more > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 10px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.admin-shell .account-more[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.admin-shell .account-more[open] > summary {
+  border-color: var(--rf-brand);
+  color: var(--rf-brand);
+}
+.admin-shell .account-more-items {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  width: 248px;
+  margin: 0;
+  padding: 6px;
+  gap: 2px;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 40px -12px rgb(23 26 51 / 0.28), 0 2px 6px rgb(23 26 51 / 0.06);
+}
+.admin-shell .account-more-items :is(form, .rc-inline, .rc-inline > *, .admin-edit > summary) {
+  width: 100%;
+  margin: 0;
+}
+.admin-shell .account-more-items .rc-inline {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rf-line-soft);
+}
+.admin-shell .account-more-items :is(a, button, summary):not(dialog *) {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rf-text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: start;
+  box-shadow: none;
+}
+.admin-shell .account-more-items :is(a, button, summary):not(dialog *):hover {
+  background: var(--rf-canvas);
+  color: var(--rf-ink);
+}
+.admin-shell .account-more-items :is(button[class*="danger"], .dr-trigger):not(dialog *) {
+  color: var(--rf-due);
+}
+.admin-shell .account-more-items :is(button[class*="danger"], .dr-trigger):not(dialog *):hover {
+  background: var(--rf-due-tint);
+}
+@media (max-width: 760px) {
+  .admin-shell .account-more-items {
+    width: min(280px, 86vw);
+  }
+}
+/* An open menu floats past the table's scroll box instead of being clipped by it */
+.admin-shell :is(.admin-table-wrap, .admin-panel):has(.account-more[open]) {
+  overflow: visible;
+}
+
+/* Phone cards: the field label keeps its distance from the value beside it */
+@media (max-width: 760px) {
+  .admin-shell .admin-responsive-table td::before {
+    flex: none;
+    margin-inline-end: auto;
+    padding-inline-end: 12px;
+  }
 }

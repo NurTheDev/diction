@@ -4,6 +4,7 @@ import { Pagination } from "@/components/admin/pagination";
 import { RowControls } from "@/components/admin/row-controls";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { TeacherDirectoryNote } from "@/components/admin/teacher-directory-note";
+import { NameMark } from "@/components/admin/name-mark";
 import { Link } from "@/i18n/navigation";
 import { activeBatchOptions } from "@/lib/academic/setup-options";
 import { requireArchiverPage } from "@/lib/admin/guard";
@@ -146,10 +147,10 @@ export default async function Accounts({
                 {users.map((u) => (
                   <tr key={String(u._id)}>
                     <td data-label={t("name")}>
-                      <strong>{u.name}</strong>
+                      <span className="row-name"><NameMark name={u.name} /><strong>{u.name}</strong></span>
                     </td>
                     <td data-label={t("email")}>{u.email || u.phone || "—"}</td>
-                    <td data-label={t("role")}>{t(u.role)}</td>
+                    <td data-label={t("role")}><span className="role-chip" data-role={u.role}>{t(u.role)}</span></td>
                     <td data-label={t("status")}>
                       <span
                         className={`admin-badge ${u.active ? "enabled" : "disabled"}`}

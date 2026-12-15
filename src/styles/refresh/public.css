@@ -87,3 +87,9 @@ main :is(h3, h4) {
   margin-inline-end: 5px;
   vertical-align: -2px;
 }
+
+/* Bangla kickers: tracking breaks conjuncts, so Bangla keeps natural spacing at a readable size */
+:lang(bn) .section-tag {
+  letter-spacing: 0;
+  font-size: 13px;
+}
