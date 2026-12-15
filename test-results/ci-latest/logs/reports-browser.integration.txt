@@ -1,9 +1,1 @@
-AssertionError [ERR_ASSERTION]: and the sidebar names the reports group in English at /en/admin/reports/monthly?year=2026&month=2
-    at run (/home/runner/work/diction/diction/tests/reports-browser.integration.ts:289:14) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
-}
+ReportsBrowser: day, month, year, cashbook check, statement, print, exports, the role wall and both languages all hold
