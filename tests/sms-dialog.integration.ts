@@ -403,6 +403,13 @@ async function run(){
     assert.equal((await invoke({numbers:new Array(1001).fill('01711000001')})).status,400,'large sends are bounded before any lookup');
     assert.equal((await invoke({},'staff')).status,403,'staff cannot use the entered-number source');
     assert.equal(f.itemCount(),0,'validation and preview never spend credit');
+    const emptyTopic=await invoke({mode:'preview',subject:''});
+    assert.equal(emptyTopic.status,200,'the manual-number preview can explain a missing topic before step two');
+    assert.equal(emptyTopic.body.preview.phones,0,'a missing {subject} is not counted as a sendable message');
+    assert.ok(emptyTopic.body.preview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the preview identifies incomplete messages rather than borrowing a placeholder subject');
+    assert.equal((await invoke({mode:'send',subject:'',requestId:randomUUID()})).status,400,
+      'an entered-number send still refuses a missing topic');
     const checked=await invoke({mode:'preview'});
     assert.equal(checked.body.preview.phones,2,'repeated numbers merge, and opted-out/removed numbers are excluded');
     assert.equal(checked.body.preview.skippedCount,2,'excluded numbers are visible in the plan');
