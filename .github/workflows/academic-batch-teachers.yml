@@ -10,7 +10,7 @@ on:
       - 'src/schemas/academic.ts'
       - 'src/lib/academic/batch-teachers.ts'
       - 'src/components/admin/batch-teacher-picker.tsx'
-      - 'tests/integration.test.ts'
+      - 'tests/batch-teachers.integration.ts'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -36,13 +36,18 @@ jobs:
           key: academic-batch-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Build the browser test application
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
       - name: Batch create/edit, legacy access and teacher authorization in a disposable replica set
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set +e
-          npm run test:integration > /tmp/academic-batch-integration.txt 2>&1
+          npx tsx tests/batch-teachers.integration.ts > /tmp/academic-batch-integration.txt 2>&1
           result=$?
           cat /tmp/academic-batch-integration.txt
           if [ "$result" -ne 0 ]; then
