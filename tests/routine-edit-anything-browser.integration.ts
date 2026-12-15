@@ -338,10 +338,10 @@ async function run(){
     };
     /** The row's own destructive pair: outright on a desk, behind the ⋯ on a phone. */
     const rowButton=async(row:Locator,name:string)=>{
-      const direct=row.locator('.admin-row-direct').getByRole('button',{name,exact:true});
+      const direct=row.locator('.rc-direct').getByRole('button',{name,exact:true});
       if(await direct.count()>0&&await direct.first().isVisible()){await direct.first().click();return}
-      await row.locator('details.admin-more-row>summary').click();
-      await row.locator('.admin-more-body').getByRole('button',{name,exact:true}).first().click();
+      await row.locator('details.rc-menu > summary').first().click();
+      await row.locator('.rc-menu-body').getByRole('button',{name,exact:true}).first().click();
     };
 
     const boss=await signIn(BOSS);
@@ -735,7 +735,7 @@ async function run(){
     const dayId=String((await masterDay(classA,secondDay))?._id);
     const dayCard=page.locator(`[data-routine-day="${secondDay}"]`);
     await rowButton(dayCard,W.deleteAction);
-    const dayConfirm=dayCard.locator('.admin-row-direct dialog.admin-confirm');
+    const dayConfirm=dayCard.locator('.rc-direct dialog.dr-dialog');
     await dayConfirm.waitFor({state:'visible'});
     await dayConfirm.locator(`button:has-text("${W.deleteYes}")`).click();
     await until('the day is in the bin',async()=>

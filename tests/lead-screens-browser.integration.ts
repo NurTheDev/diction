@@ -987,8 +987,11 @@ async function run(){
     // (f) Tying two leads that stay two: the mate block empties and the family list takes over.
     // One submission at a time: a commit resets the form, so typing the next entry while the
     // previous save is still in flight would type into a form React is about to empty.
-    await typeAdd(T1,P7);
-    await until(async()=>(await Lead.countDocuments({studentName:T1}))===1,'the first of the pair was written',90000);
+    const tiePanel=await typeAdd(T1,P7);
+    await until(async()=>(await Lead.countDocuments({studentName:T1}))===1,'the first of the pair was written',90000)
+      .catch(async error=>{throw Error(`${error.message} · page=${boss.page.url()} · phoneHolders=${await Lead.countDocuments({'phones.normalized':P7})}`+
+        ` · form=${JSON.stringify((await tiePanel.innerText().catch(()=>'missing')).replace(/\s+/g,' ').slice(0,550))}`+
+        ` · errors=${JSON.stringify(boss.errors)}`)});
     await typeAdd(T2,P7);
     const ask4=panel(boss.page,t.addTitle).locator('[data-dup-ask]');
     await ask4.waitFor({state:'visible',timeout:90000});
