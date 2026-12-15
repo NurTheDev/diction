@@ -6,10 +6,10 @@
    Visual only. Never sets transitions on .admin-sidebar (tests/private-motion).
    ========================================================================== */
 
-/* ---------- Type: Inter carries Latin; Anek Bangla carries Bangla text and figures ---------- */
+/* ---------- Type: Inter carries Latin; Hind Siliguri carries Bangla (Noto Sans Bengali digits) ---------- */
 .admin-shell,
 .admin-shell :is(button, input, select, textarea) {
-  font-family: var(--font-inter), var(--font-bengali), AdminDigits, sans-serif;
+  font-family: AdminDigits, var(--font-inter), AdminHindBn, AdminHind, sans-serif;
 }
 .admin-shell {
   color: var(--rf-text);

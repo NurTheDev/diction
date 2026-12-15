@@ -5,6 +5,10 @@
    instead of browser defaults. Visual only: no layout, no motion.
    ========================================================================== */
 :root {
+  /* Bangla type: Hind Siliguri letters with Noto Sans Bengali digits (AdminDigits is a digits-only
+     face, unicode-range U+09E6-09EF, declared in admin/clarity-typography.css). */
+  --font-bengali: AdminDigits, var(--font-hind);
+  --font-bengali-display: AdminDigits, var(--font-hind-display);
   /* Metro Line: crest navy is the single "line colour"; red = money owed, green = paid. */
   --rf-brand: #2e3192;
   --rf-brand-hover: #23267a;
