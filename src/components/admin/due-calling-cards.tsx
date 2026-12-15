@@ -13,11 +13,12 @@ import {DueFamilyFollowUpControl} from './due-family-follow-up-control';
 export async function DueCallingCards({families,digits,language,today,canWrite,limit}:{
   families:DueFollowUpFamily[];digits:Digits;language:'bn'|'en';today:string;canWrite:boolean;limit?:number;
 }){
+  const visible=limit?families.slice(0,limit):families;
   const [t,c,actor,claims]=await Promise.all([getTranslations('dues.followUp'),getTranslations('common'),
-    canWrite?getFeaturePermission('payments','write'):Promise.resolve(null),claimsForFamilies(limit?families.slice(0,limit):families)]);
+    canWrite?getFeaturePermission('payments','write'):Promise.resolve(null),claimsForFamilies(visible)]);
   return <>
           <DueCallQueueRefresh/>
-          <ul className="due-followup-list">{(limit?families.slice(0,limit):families).map(family=>{
+          {visible.length>0&&<ul className="due-followup-list">{visible.map(family=>{
             if(family.members.length>1)return <li key={family.key} className="due-followup-family" data-due-family-card={family.members[0].id}>
               <div className="due-followup-family-head">
                 <strong>{t('sharedNumber',{count:formatNumber(family.members.length,digits)})}</strong>
@@ -59,6 +60,6 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
                   today={today} variant="overview"/></div>}
               </DueCallClaimControl>
             </li>;
-          })}</ul>
+          })}</ul>}
   </>;
 }

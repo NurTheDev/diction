@@ -43,6 +43,8 @@ async function run(){
     const actor=await User.create({name:'বকেয়া অ্যাডমিন',email:'due-work-admin@example.test',passwordHash:hash,role:'admin',active:true});
     const readOnly=await User.create({name:'পড়ার স্টাফ',email:'due-work-read@example.test',passwordHash:hash,role:'staff',active:true,
       featurePermissions:{payments:'read'}});
+    const studentViewer=await User.create({name:'শিক্ষার্থী পাঠক',email:'due-work-students-read@example.test',passwordHash:hash,role:'staff',active:true,
+      featurePermissions:{payments:'read',students:'read'}});
     const staff=await User.create({name:'বকেয়া স্টাফ',email:'due-work-staff@example.test',passwordHash:hash,role:'staff',active:true,
       featurePermissions:{payments:'write'}});
     const denied=await User.create({name:'কনটেন্ট লেখক',email:'due-work-editor@example.test',passwordHash:hash,role:'content_editor',active:true});
@@ -307,11 +309,51 @@ async function run(){
     const noNumber=await make('5','ফোন নেই');
     await CenterStudent.updateOne({_id:noNumber._id},{$set:{guardianPhone:''}});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    const noNumberCard=boss.page.locator(`[data-due-followup-card="${noNumber._id}"]`);
-    await noNumberCard.waitFor({timeout:90000});
-    assert.ok((await noNumberCard.locator('[data-due-followup-phone]').innerText()).includes(bn.dues.list.noPhone));
-    assert.equal(await noNumberCard.locator('[data-due-followup-call], [data-due-followup-wa]').count(),0,
-      'no missing or unusable number is made into a call or chat link');
+    const correctionLink=boss.page.locator('[data-due-followup-board] [data-due-phone-correction-link]');
+    assert.ok((await correctionLink.innerText()).includes('১'),'Overview points to the uncallable debtor');
+    assert.equal(await boss.page.locator(`[data-due-followup-card="${noNumber._id}"]`).count(),0,
+      'an uncallable student cannot displace a callable Overview preview card');
+    await correctionLink.click();
+    const correction=boss.page.locator('[data-due-phone-correction]');
+    await correction.locator(`[data-due-phone-fix="${noNumber._id}"]`).waitFor({timeout:90000});
+    assert.equal(await boss.page.locator(`[data-due-followup-card="${noNumber._id}"]`).count(),0);
+    assert.equal(await correction.locator('[data-due-followup-call], [data-due-followup-wa], [data-due-claim-take]').count(),0,
+      'an unusable number has no call, chat or claim actions');
+    const correctionEdit=correction.locator(`[data-due-phone-fix="${noNumber._id}"] [data-due-phone-edit]`);
+    assert.equal(await correctionEdit.getAttribute('href'),`/bn/admin/students/${noNumber._id}?edit=1`,
+      'the edit link contains only a student id, never a guardian number');
+    await correctionEdit.click();
+    await boss.page.waitForURL(url=>url.pathname.endsWith(`/students/${noNumber._id}`)&&url.searchParams.get('edit')==='1');
+    assert.equal(await boss.page.locator('input[name="guardianPhone"]').count(),1,
+      'the correction link opens the guarded student edit form');
+    await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    await worker.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await worker.page.locator('[data-due-phone-correction] [data-due-phone-edit], [data-due-phone-correction] [data-due-phone-view]').count(),0,
+      'Payments: write alone does not grant Students: read/write');
+    assert.ok((await worker.page.locator('[data-due-phone-correction]').innerText()).includes(bn.dues.followUp.askStudentEditor));
+    const viewer=await signIn(studentViewer);
+    await viewer.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    const viewerCorrection=viewer.page.locator(`[data-due-phone-fix="${noNumber._id}"]`);
+    assert.equal(await viewerCorrection.locator('[data-due-phone-view]').count(),1,
+      'Students: read can open the record but cannot edit it');
+    assert.equal(await viewerCorrection.locator('[data-due-phone-edit], [data-due-claim-take]').count(),0);
+    await reader.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await reader.page.locator('[data-due-phone-correction] [data-due-phone-edit], [data-due-phone-correction] [data-due-phone-view]').count(),0,
+      'Payments: read alone does not expose a student profile link');
+    const invalidNumber=await make('11','ভুল নম্বর');
+    const correctedNumber=invalidNumber.guardianPhone;
+    await CenterStudent.updateOne({_id:invalidNumber._id},{$set:{guardianPhone:'not-a-number'}});
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await correction.locator('[data-due-phone-fix]').count(),2,
+      'two unusable numbers remain separate student correction tasks');
+    assert.ok((await correction.locator(`[data-due-phone-fix="${invalidNumber._id}"]`).innerText()).includes(bn.dues.followUp.invalidPhone));
+    await CenterStudent.updateOne({_id:invalidNumber._id},{$set:{guardianPhone:correctedNumber}});
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    assert.equal(await correction.locator('[data-due-phone-fix]').count(),1,'a corrected number leaves the correction section');
+    await boss.page.locator(`[data-due-followup-card="${invalidNumber._id}"]`).waitFor({timeout:90000});
+    assert.equal(await CenterDueFollowUp.countDocuments({student:invalidNumber._id}),0,'editing a number records no contact');
+    assert.equal(await CenterPayment.countDocuments({student:invalidNumber._id}),0,'editing a number changes no balance');
+    await pay(invalidNumber);
     // Two students sharing a real guardian number must be ONE call card, with separate amounts.
     const sibling=await make('6','একই নম্বরের শিক্ষার্থী');
     await CenterStudent.updateOne({_id:sibling._id},{$set:{guardianPhone:held.guardianPhone}});
@@ -328,8 +370,10 @@ async function run(){
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
     const fullList=boss.page.locator('[data-dues-followup-worklist]');
     await fullList.waitFor({timeout:90000});
-    assert.equal(await fullList.locator('.due-followup-list > li').count(),2,
-      'the complete calling worklist has one shared-number card and one no-number card');
+    assert.equal(await fullList.locator('.due-followup-list > li').count(),1,
+      'the calling list includes the shared number but not the uncallable debtor');
+    assert.equal(await fullList.locator('[data-due-phone-correction] [data-due-phone-fix]').count(),1,
+      'the same worklist keeps the uncallable debtor visible for correction');
     const groupedList=fullList.locator('.due-followup-family');
     assert.equal(await groupedList.locator('[data-due-followup-person]').count(),2,
       'the complete calling worklist shows separate balances for both students');
@@ -421,14 +465,16 @@ async function run(){
     assert.equal(await boss.page.locator('[data-due-followup-board] .due-followup-list > li').count(),4,
       'Overview intentionally previews only four calling cards');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});
-    assert.equal(await boss.page.locator('[data-dues-followup-worklist] .due-followup-list > li').count(),5,
-      'the view-all worklist shows every calling card, not just the Overview preview');
-    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),5);
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] .due-followup-list > li').count(),4,
+      'the view-all worklist shows all callable cards, not just the Overview preview');
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-followup-person]').count(),4);
+    assert.equal(await boss.page.locator('[data-dues-followup-worklist] [data-due-phone-fix]').count(),1,
+      'the fifth debtor stays in the phone-correction section rather than disappearing');
     await boss.page.waitForFunction(()=>document.readyState==='complete'&&
       typeof (window as Window&{__dueQueueTimerCount?:number}).__dueQueueTimerCount==='number');
     await boss.page.waitForTimeout(500);
     assert.equal(await boss.page.evaluate(()=>(window as Window&{__dueQueueTimerCount?:number}).__dueQueueTimerCount),1,
-      'the five-card worklist keeps exactly one live 30-second refresh timer');
+      'the full worklist keeps exactly one live 30-second refresh timer');
     // Contact notes are personal; unlike cashbook receipts, they leave with a purged student.
     await CenterStudent.updateOne({_id:owing._id},{$set:{status:'removed',removal:{removedAt:new Date(Date.now()-86400000),
       removedBy:actor._id,reason:'test purge',leaveDate:`${start.year}-${String(start.month).padStart(2,'0')}`,

@@ -13,7 +13,7 @@
 
 | Check | What staff should observe | Result / non-personal note |
 | --- | --- | --- |
-| Queue | Overview previews four cards; Today's dues worklist contains all due cards. Scheduled follow-ups are absent until due. Shared valid numbers appear once, with separate student amounts and last contact details. Missing numbers remain separate with no Call/WhatsApp link. | ☐ Pass ☐ Issue |
+| Queue | Overview previews four cards; Today's dues worklist contains all due cards. Scheduled follow-ups are absent until due. Shared valid numbers appear once, with separate student amounts and last contact details. Missing or invalid numbers appear individually in **Needs phone correction** with no call, chat, claim, or outcome action; only Students: write staff get a direct edit link. | ☐ Pass ☐ Issue |
 | First claim | Staff A presses **Start calling** on a chosen card. A sees Call/WhatsApp, Record outcome, their name, and a countdown. | ☐ Pass ☐ Issue |
 | Concurrent view | Staff B opens or returns to the tab. B sees A's name/countdown but no call links, renewal, or outcome form for that card. A different number remains claimable by B. | ☐ Pass ☐ Issue |
 | Renewal | A presses **Renew 15 min** before expiry. Countdown increases toward 15 minutes; B is still blocked. | ☐ Pass ☐ Issue |

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {calculateStudentDues} from '../src/lib/center/dues';
 import {applicableContact,dueContactState,validContactInput,validFollowUpDay} from '../src/lib/center/due-follow-up-rules';
 import {phoneContactLinks} from '../src/lib/center/phone';
-import {groupDueFollowUps,type DueFollowUpBoardPerson} from '../src/lib/center/due-follow-ups';
+import {groupDueFollowUps,partitionDueCallingFamilies,type DueFollowUpBoardPerson} from '../src/lib/center/due-follow-ups';
 
 const today='2026-05-11',now=new Date('2026-05-11T03:00:00Z');
 const due=calculateStudentDues({status:'active',startMonth:{year:2026,month:3},
@@ -43,6 +43,11 @@ const families=groupDueFollowUps([person('a','01712345678','new'),person('b','+8
   person('c','০১৭১২৩৪৫৬৭৮','today'),person('d','','new'),person('e','','new'),
   person('f','invalid','new'),person('g','invalid','new'),person('h','01811223344','scheduled')]);
 assert.equal(families.length,5,'same valid number is one card; blank and invalid numbers never merge strangers');
+const partition=partitionDueCallingFamilies(families);
+assert.deepEqual(partition.callable.map(family=>family.members.map(member=>member.id)),[['c','a','b']],
+  'only validated guardian numbers enter the calling queue');
+assert.deepEqual(partition.needsPhone.map(family=>family.members[0].id).sort(),['d','e','f','g'],
+  'each missing or unusable number stays a separate correction task');
 assert.deepEqual(families[0].members.map(member=>member.id),['c','a','b'],'due students precede the scheduled sibling for context');
 assert.equal(families[0].total,1500,'individual live dues add up without changing their ledgers');
 assert.equal(families[0].dueCount,2,'the scheduled sibling does not inflate today\'s queue');

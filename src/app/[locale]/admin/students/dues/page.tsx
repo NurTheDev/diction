@@ -1,7 +1,8 @@
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
 import { DueFollowUpControl } from "@/components/admin/due-follow-up-control";
 import { DueCallingCards } from "@/components/admin/due-calling-cards";
-import { dueFollowUpPerson, groupDueFollowUps, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
+import { DuePhoneCorrections } from "@/components/admin/due-phone-corrections";
+import { dueFollowUpPerson, groupDueFollowUps, partitionDueCallingFamilies, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
 import { dhakaDay } from "@/lib/admin/today";
 import { getFeaturePermission } from "@/lib/admin/guard";
 import SmsDialogHost from "@/components/admin/sms-dialog-host";
@@ -60,6 +61,8 @@ export default async function Dues({
   const now=new Date(),today=dhakaDay(now);
   const canRecord=!!await getFeaturePermission('payments','write');
   const onlyFollowUps=q.followUp==='due';
+  const canEditStudents=onlyFollowUps&&!!await getFeaturePermission('students','write');
+  const canViewStudents=canEditStudents||(onlyFollowUps&&!!await getFeaturePermission('students','read'));
 
   const groups = await CenterClassGroup.find({ active: true })
     .select("name academicYear shift monthlyFee order")
@@ -155,6 +158,7 @@ export default async function Dues({
       }).sort((a,b)=>(contacts.get(String(a.student._id))?.nextDay||today).localeCompare(contacts.get(String(b.student._id))?.nextDay||today));
     }
   }catch{error=true;rows=[];families=[]}
+  const {callable,needsPhone}=partitionDueCallingFamilies(families);
 
   return (
     <>
@@ -364,9 +368,16 @@ export default async function Dues({
             {onlyFollowUps ? (families.length ? (
               <div className="due-followup-notice dq-followup-worklist" data-dues-followup-worklist>
                 <p className="dq-help dq-followup-intro">{followWord('worklistCount',{
-                  cards:formatNumber(families.length,digits),students:formatNumber(rows.length,digits)})}</p>
-                <div className="due-followup-work"><DueCallingCards families={families}
-                  digits={digits} language={language} today={today} canWrite={canRecord}/></div>
+                  cards:formatNumber(callable.length,digits),students:formatNumber(rows.length,digits),
+                  needsPhone:formatNumber(needsPhone.length,digits)})}</p>
+                <DuePhoneCorrections families={needsPhone} digits={digits} language={language}
+                  canViewStudents={canViewStudents} canEditStudents={canEditStudents}/>
+                <div className="due-followup-work">
+                  {callable.length?<h3 className="due-followup-callable-title">{followWord('callableHeading')}</h3>
+                    :<p className="dq-help">{followWord('noCallable')}</p>}
+                  <DueCallingCards families={callable} digits={digits} language={language}
+                    today={today} canWrite={canRecord}/>
+                </div>
               </div>
             ) : <div className="dq-card-body"><p className="dq-empty">{followWord('noneDue')}</p></div>)
             : rows.length > 0 ? (

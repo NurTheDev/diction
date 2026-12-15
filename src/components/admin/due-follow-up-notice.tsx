@@ -4,7 +4,7 @@ import {getTranslations} from 'next-intl/server';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {dhakaDay} from '@/lib/admin/today';
 import {getFeaturePermission} from '@/lib/admin/guard';
-import {dueFollowUpBoard} from '@/lib/center/due-follow-ups';
+import {dueFollowUpBoard,partitionDueCallingFamilies} from '@/lib/center/due-follow-ups';
 import {CardRetry} from './card-retry';
 import {DueCallingCards} from './due-calling-cards';
 
@@ -14,6 +14,7 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
   const now=new Date(),today=dhakaDay(now);
   const [board,writer]=await Promise.all([dueFollowUpBoard(now).catch(()=>null),getFeaturePermission('payments','write')]);
   if(!board)return <section className="ov-panel" role="alert">{t('failed')} <CardRetry label={t('retry')}/></section>;
+  const {callable,needsPhone}=partitionDueCallingFamilies(board.families);
   const metrics=[
     {key:'new' as const,value:board.newCount,label:t('metricNew')},
     {key:'today' as const,value:board.today,label:t('metricToday')},
@@ -38,10 +39,14 @@ export async function DueFollowUpNotice({digits,language}:{digits:Digits;languag
       </div>
       <div className="due-followup-work">
         {board.rows.length?<>
-          <DueCallingCards families={board.families} limit={4} digits={digits}
+          <DueCallingCards families={callable} limit={4} digits={digits}
             language={language} today={today} canWrite={!!writer}/>
+          {!callable.length&&<p className="due-followup-help">{t('noCallable')}</p>}
           <div className="due-followup-footer">
-            {board.families.length>4&&<span>{t('moreCount',{count:formatNumber(board.families.length-4,digits)})}</span>}
+            {callable.length>4&&<span>{t('moreCount',{count:formatNumber(callable.length-4,digits)})}</span>}
+            {needsPhone.length>0&&<Link href="/admin/students/dues?followUp=due#due-phone-correction" className="due-followup-view" data-due-phone-correction-link>
+              {t('phoneCorrectionLink',{count:formatNumber(needsPhone.length,digits)})}
+            </Link>}
             <Link href="/admin/students/dues?followUp=due" className="due-followup-view">{t('viewDue')} <ArrowRight size={15} aria-hidden="true"/></Link>
           </div>
         </>:<div className="due-followup-empty"><p>{t('noneScheduled')}</p><Link href="/admin/students/dues" className="due-followup-view">{t('allDues')} <ArrowRight size={15} aria-hidden="true"/></Link></div>}

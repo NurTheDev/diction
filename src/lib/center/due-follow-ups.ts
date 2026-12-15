@@ -96,6 +96,13 @@ export function dueFollowUpPerson(row:DueRow,contact:DueFollowUpView|null):DueFo
     state,contact};
 }
 export type DueFollowUpFamily={key:string;guardianPhone:string;members:DueFollowUpBoardPerson[];dueCount:number;total:number};
+/** Keep uncallable debts visible for correction, but never treat them as phone calls. */
+export function partitionDueCallingFamilies(families:readonly DueFollowUpFamily[]):{
+  callable:DueFollowUpFamily[];needsPhone:DueFollowUpFamily[]}{
+  const callable:DueFollowUpFamily[]=[],needsPhone:DueFollowUpFamily[]=[];
+  for(const family of families)(normalizePhone(family.guardianPhone)?callable:needsPhone).push(family);
+  return {callable,needsPhone};
+}
 const rank={overdue:0,today:1,new:2,scheduled:3};
 /** Share a card only for a valid, identical guardian number. No number or an invalid
  * number never groups unrelated students; a scheduled sibling is shown for context

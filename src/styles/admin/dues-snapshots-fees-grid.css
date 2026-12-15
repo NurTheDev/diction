@@ -1709,6 +1709,17 @@
 .due-followup-notice { container-type: inline-size; }
 .dq-page .dq-followup-intro { margin: 0; padding: 14px 18px 0; }
 .dq-page .dq-followup-worklist .due-followup-work { padding-top: 12px; }
+.dq-page .due-followup-callable-title { margin: 0 0 9px; font-size: .9rem; color: #333775; }
+.dq-page .due-phone-correction { margin: 14px 18px 2px; padding: 14px; border: 1px solid #e7d9ba; border-radius: 10px; background: #fffbf2; scroll-margin-top: 24px; }
+.dq-page .due-phone-correction-head h3 { margin: 0 0 4px; font-size: .96rem; color: #75491d; }
+.dq-page .due-phone-correction-head p { margin: 0 0 12px; font-size: .78rem; line-height: 1.5; color: #685c46; }
+.dq-page .due-phone-correction ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.dq-page .due-phone-correction li { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; padding: 11px; border: 1px solid #efe3cd; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
+.dq-page .due-phone-correction-person { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; width: 100%; font-size: .82rem; }
+.dq-page .due-phone-correction-person span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dq-page .due-phone-correction-meta, .dq-page .due-phone-correction small { font-size: .74rem; color: #695c4c; }
+.dq-page .due-phone-correction .admin-mini-button { margin-top: 4px; }
+@media (max-width: 720px) { .dq-page .due-phone-correction ul { grid-template-columns: minmax(0,1fr); } .dq-page .due-phone-correction { margin: 12px; } }
 .due-followup-notice .due-followup-head h2 { gap: 10px; }
 .due-followup-notice .due-followup-icon {
   display: inline-grid;
@@ -1980,6 +1991,7 @@
 .due-followup-notice .due-followup-state[data-tone="overdue"] { color: #af3747; }
 .due-followup-notice .due-followup-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 14px;
