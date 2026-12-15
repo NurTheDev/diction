@@ -498,9 +498,11 @@ async function run(){
       return found?found[1]:null;
     };
     await until(async()=>(await counted())!==null,'the dialog to finish counting who it is about to text');
-    // The first preview uses a provisional subject to count recipients; the template step must
-    // still refuse to advance until the operator types the real one. No SMS is sent in this suite.
-    assert.equal(await counted(),'১','the selected candidate with a number is counted in the preview');
+    // The preview must never invent a teaching subject: an incomplete {subject} leaves zero
+    // sendable numbers until the operator supplies it on the next step. No SMS is sent here.
+    assert.equal(await counted(),'০','the selected candidate is incomplete without a real teaching subject');
+    assert.match(await dialog.locator('[data-sms-skipped]').innerText(),/১/,
+      'step one explains why the one selected candidate cannot yet receive the message');
     await dialog.locator('[data-sms-next]').click();
     const subjectField=dialog.locator('input[name="smsSubject"]');
     await subjectField.waitFor({state:'visible',timeout:30000});

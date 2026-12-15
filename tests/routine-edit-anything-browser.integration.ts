@@ -710,7 +710,7 @@ async function run(){
     await page.locator(`[data-period-delete="${victim}"]`).click();
     /* Scoped to the menu that opened it: every period card and every day card carries a dialog of its
        own, and an unscoped one resolves to all of them at once. */
-    const confirm=page.locator(`[data-period-more="${victim}"] dialog.admin-confirm`);
+    const confirm=page.locator(`[data-period-more="${victim}"] dialog.rm-confirm`);
     await confirm.waitFor({state:'visible'});
     assert.ok((await confirm.innerText()).includes(R.period.deleteBody),
       'the question says where the period goes and for how long');

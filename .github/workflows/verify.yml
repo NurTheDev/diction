@@ -30,7 +30,7 @@ on:
       focus_group:
         description: Browser group to exercise when focused is true
         type: choice
-        options: [sms, visitors, admin, dashboard, students, all]
+        options: [sms, visitors, admin, dashboard, students, teacher, routine, money, leads, workbook, remaining, all]
         default: sms
 
 permissions:
@@ -208,7 +208,13 @@ jobs:
             admin) tests=(tests/recycle-bin-ui.integration.ts tests/admin-controls-browser.integration.ts) ;;
             dashboard) tests=(tests/dashboard-ops-browser.integration.ts) ;;
             students) tests=(tests/students-reference-browser.integration.ts) ;;
-            all) tests=(tests/sms-dialog-browser.integration.ts tests/visitors-reference-browser.integration.ts tests/recycle-bin-ui.integration.ts tests/admin-controls-browser.integration.ts tests/dashboard-ops-browser.integration.ts tests/students-reference-browser.integration.ts) ;;
+            teacher) tests=(tests/teacher-cv-screens-browser.integration.ts) ;;
+            routine) tests=(tests/routine-edit-anything-browser.integration.ts) ;;
+            money) tests=(tests/student-money-browser.integration.ts) ;;
+            leads) tests=(tests/lead-screens-browser.integration.ts) ;;
+            workbook) tests=(tests/workbook-preview-browser.integration.ts) ;;
+            remaining) tests=(tests/teacher-cv-screens-browser.integration.ts tests/routine-edit-anything-browser.integration.ts tests/student-money-browser.integration.ts tests/lead-screens-browser.integration.ts tests/workbook-preview-browser.integration.ts) ;;
+            all) tests=(tests/sms-dialog-browser.integration.ts tests/visitors-reference-browser.integration.ts tests/recycle-bin-ui.integration.ts tests/admin-controls-browser.integration.ts tests/dashboard-ops-browser.integration.ts tests/students-reference-browser.integration.ts tests/teacher-cv-screens-browser.integration.ts tests/routine-edit-anything-browser.integration.ts tests/student-money-browser.integration.ts tests/lead-screens-browser.integration.ts tests/workbook-preview-browser.integration.ts) ;;
             *) echo "Unknown focused group"; exit 2 ;;
           esac
           npm run test-mode > focused-results/server.log 2>&1 &
@@ -227,9 +233,9 @@ jobs:
           printf '# Focused browser triage — %s\n\nNot the owner verification report. Suites use one disposable test-mode app and database.\n\n' "$FOCUS_GROUP" > focused-results/summary.md
           for test in "${tests[@]}"; do
             name="${test##*/}"
-            # This suite imports server-only SMS/report helpers; match the repo's test:g2:dashboard script.
+            # Match each package script's runtime for server-only SMS/report/routine helpers.
             condition=()
-            if [ "$test" = tests/dashboard-ops-browser.integration.ts ]; then condition=(--conditions=react-server); fi
+            if [ "$test" = tests/dashboard-ops-browser.integration.ts ] || [ "$test" = tests/routine-edit-anything-browser.integration.ts ]; then condition=(--conditions=react-server); fi
             if npx tsx "${condition[@]}" "$test" > "focused-results/${name%.ts}.txt" 2>&1; then
               printf '%s: PASS\n' "$test" | tee -a focused-results/summary.md
               tail -n 3 "focused-results/${name%.ts}.txt"
