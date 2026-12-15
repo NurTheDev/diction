@@ -175,6 +175,16 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   ],'waived December and January remain in chronological order across New Year');
   assert.equal(boundary.entries.at(-1)?.runningDue,boundary.summary.outstanding);
   assert.equal(boundary.summary.outstanding,1000);
+
+  const paused=ledgerStatement({startMonth:{year:2025,month:11},
+    feeHistory:[{effectiveFrom:{year:2025,month:11},amount:1000}],
+    holds:[{start:{year:2025,month:12},end:{year:2026,month:1}}],
+    waivers:[],payments:[],now:new Date('2026-02-15T00:00:00Z'),dueDay:10});
+  assert.deepEqual(paused.entries.map(row=>`${row.date}:${row.kind}`),[
+    '2025-11-01:assessment','2025-12-01:hold','2026-01-01:hold','2026-02-01:assessment',
+  ],'a hold across December and January never creates an extra assessment');
+  assert.equal(paused.entries.at(-1)?.runningDue,paused.summary.outstanding);
+  assert.equal(paused.summary.outstanding,2000,'pre-hold arrears and post-hold dues survive; held months do not');
 }
 
 // ── the year: five columns that reconcile per class ────────────────────────────────────────────────
