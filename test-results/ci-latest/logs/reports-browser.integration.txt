@@ -1,12 +1,9 @@
-AssertionError [ERR_ASSERTION]: the walk’s last line and the summary’s outstanding are the same number
-
-'23000' !== '11000'
-
-    at run (/home/runner/work/diction/diction/tests/reports-browser.integration.ts:212:12) {
+AssertionError [ERR_ASSERTION]: and the sidebar names the reports group in English at /en/admin/reports/monthly?year=2026&month=2
+    at run (/home/runner/work/diction/diction/tests/reports-browser.integration.ts:289:14) {
   generatedMessage: false,
   code: 'ERR_ASSERTION',
-  actual: '23000',
-  expected: '11000',
-  operator: 'strictEqual',
+  actual: false,
+  expected: true,
+  operator: '==',
   diff: 'simple'
 }
