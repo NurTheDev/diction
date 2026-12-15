@@ -356,7 +356,7 @@ async function run(){
       'a Notice with {subject} still requires a topic for entered numbers');
     await page.locator('input[name="smsTemplate"][value="custom"]').check();
     await page.locator('#sms-custom-text').fill('ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০');
-    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/ঐচ্ছিক/,
+    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/চাইলে দিন/,
       'the separate topic is clearly optional for a complete custom message');
     assert.equal(await page.locator('#sms-subject').inputValue(),'');
     assert.equal(await page.locator('[data-sms-next]').isDisabled(),false,
