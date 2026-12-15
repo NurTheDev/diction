@@ -113,7 +113,7 @@ async function run(){
     // ── R1.7 a disabled managed role loses every admin page, and comes back ──────────────────
     const boss=await signIn('superadmin');
     await boss.page.goto(`${origin}/en/admin/roles`,{waitUntil:'domcontentloaded',timeout:180000});
-    const examRow=boss.page.locator('form.admin-inline').filter({hasText:'Exam manager'});
+    const examRow=boss.page.locator('form.stf-toggle[data-role="exam_manager"]');
     await examRow.getByRole('button',{name:'Disable',exact:true}).click();
     await examRow.getByRole('button',{name:'Enable',exact:true}).waitFor({timeout:60000});
 
@@ -125,7 +125,7 @@ async function run(){
     await examRow.getByRole('button',{name:'Disable',exact:true}).waitFor({timeout:60000});
     await em.page.goto(`${origin}/en/admin/model-tests`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(em.page.url().includes('/admin/model-tests'),`re-enabled role reaches its pages again; landed on ${em.page.url()}`);
-    assert.equal(await boss.page.locator('form.admin-inline').count(),4,'the four managed roles are the only disable-able rows; superadmin is not one of them');
+    assert.equal(await boss.page.locator('form.stf-toggle').count(),4,'the four managed roles are the only disable-able rows; superadmin is not one of them');
     assert.deepEqual(em.errors,[],`page errors as exam manager: ${em.errors.join(' | ')}`);
     await em.context.close();
     await boss.context.close();
