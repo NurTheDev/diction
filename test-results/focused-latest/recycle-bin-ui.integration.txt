@@ -1,12 +1,10 @@
-locator.click: Error: strict mode violation: locator('table.sl-table tbody tr').first().locator('.sl-more summary') resolved to 2 elements:
-    1) <summary class="sl-more-sum">…</summary> aka locator('summary').filter({ hasText: /^More$/ })
-    2) <summary class="sl-edit-sum">Edit schedule</summary> aka getByText('Edit schedule')
-
+locator.waitFor: Timeout 60000ms exceeded.
 Call log:
-  - waiting for locator('table.sl-table tbody tr').first().locator('.sl-more summary')
+  - waiting for locator('article.admin-message').first() to be visible
 
-    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:276:47) {
+    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:299:23) {
   log: [
-    "  - waiting for locator('table.sl-table tbody tr').first().locator('.sl-more summary')"
-  ]
+    "  - waiting for locator('article.admin-message').first() to be visible"
+  ],
+  name: 'TimeoutError'
 }
