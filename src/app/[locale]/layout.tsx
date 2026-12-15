@@ -17,17 +17,28 @@ import {
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import "../globals.css";
-/* Bangla: Anek Bangla (EkType, OFL), one variable file for text, headings and figures — a modern face
-   whose numerals read clearly at every size. Self-hosted in src/fonts. */
 const bengali = localFont({
-  src: "../../fonts/anek-bangla-bengali-wght.woff2",
-  weight: "100 800",
+  src: [
+    {
+      path: "../../fonts/hind-siliguri-bengali-400-normal.woff2",
+      weight: "400",
+    },
+    {
+      path: "../../fonts/hind-siliguri-bengali-500-normal.woff2",
+      weight: "500",
+    },
+    {
+      path: "../../fonts/hind-siliguri-bengali-600-normal.woff2",
+      weight: "600",
+    },
+  ],
   variable: "--font-bengali",
   display: "swap",
+  preload: false,
 });
 const bengaliDisplay = localFont({
-  src: "../../fonts/anek-bangla-bengali-wght.woff2",
-  weight: "100 800",
+  src: "../../fonts/hind-siliguri-bengali-700-normal.woff2",
+  weight: "700",
   variable: "--font-bengali-display",
   display: "swap",
 });
