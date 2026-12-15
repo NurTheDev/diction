@@ -1,10 +1,12 @@
-locator.waitFor: Timeout 60000ms exceeded.
-Call log:
-  - waiting for locator('table.admin-table tbody tr').first() to be visible
+locator.click: Error: strict mode violation: locator('table.sl-table tbody tr').first().locator('.sl-more summary') resolved to 2 elements:
+    1) <summary class="sl-more-sum">…</summary> aka locator('summary').filter({ hasText: /^More$/ })
+    2) <summary class="sl-edit-sum">Edit schedule</summary> aka getByText('Edit schedule')
 
-    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:275:19) {
+Call log:
+  - waiting for locator('table.sl-table tbody tr').first().locator('.sl-more summary')
+
+    at run (/home/runner/work/diction/diction/tests/recycle-bin-ui.integration.ts:276:47) {
   log: [
-    "  - waiting for locator('table.admin-table tbody tr').first() to be visible"
-  ],
-  name: 'TimeoutError'
+    "  - waiting for locator('table.sl-table tbody tr').first().locator('.sl-more summary')"
+  ]
 }
