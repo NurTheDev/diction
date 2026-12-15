@@ -657,11 +657,17 @@ async function run(){
     // vanishes during layout revalidation, separate a lost bus event from a
     // host that missed or discarded an event it did receive.
     await boss.page.evaluate(()=>{
-      (window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts=[];
+      const probe=window as Window & {studentRemovalToasts?:string[];studentRemovalPaints?:string[]};
+      probe.studentRemovalToasts=[];
+      probe.studentRemovalPaints=[];
       document.addEventListener('recycle:toast',event=>{
         const message=(event as CustomEvent<{success?:string}>).detail?.success;
-        if(message)(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts?.push(message);
+        if(message)probe.studentRemovalToasts?.push(`${Date.now()}: ${message}`);
       });
+      new MutationObserver(()=>{
+        const text=[...document.querySelectorAll('.admin-toast')].map(node=>node.textContent||'').join(' | ');
+        if(text&&probe.studentRemovalPaints?.at(-1)!==text)probe.studentRemovalPaints?.push(`${Date.now()}: ${text}`);
+      }).observe(document.documentElement,{subtree:true,childList:true});
     });
     // The action refreshes the profile's server layout. Playwright's locator.click can wait for that
     // navigation to finish after the 6.5-second toast has already appeared and dismissed; initiate
@@ -678,7 +684,8 @@ async function run(){
       console.error(`DIAG the profile's Remove answered with no toast: dialog said ${JSON.stringify(said)} `+
         `toasts on the page ${JSON.stringify(painted)} `+
         `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision} `+
-        `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))}`);
+        `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))} `+
+        `painted=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalPaints?:string[]}).studentRemovalPaints).catch(()=>[]))} url=${boss.page.url()}`);
       throw error;
     }
     const mobileToast=await toast(boss.page,row.removeOk).evaluate(node=>{
