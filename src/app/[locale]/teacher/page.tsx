@@ -117,6 +117,7 @@ export default async function Teacher({
                       {local(b.titleBn, b.titleEn)} · {t("class")} {b.grade}
                     </strong>
                     <span>{local(b.scheduleBn, b.scheduleEn) || t("noRoutine")}</span>
+                    {!!b.subjectAssignments?.length&&<span className="batch-subject-portal" data-batch-subjects>{t('mySubjects')}: {b.subjectAssignments.filter(subject=>subject.teachers.some(id=>String(id)===user.id)).map(subject=>local(subject.subjectBn,subject.subjectEn)).join(', ')||'—'}</span>}
                   </div>
                 ))}
               </div>

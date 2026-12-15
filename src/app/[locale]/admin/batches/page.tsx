@@ -97,6 +97,7 @@ export default async function Batches({
                   <th>{t("batch")}</th>
                   <th>{t("grade")}</th>
                   <th>{t("teacher")}</th>
+                  <th>{t("subjectAssignments")}</th>
                   <th>{t("status")}</th>
                   {canEdit && <th>{t("actions")}</th>}
                 </tr>
@@ -119,6 +120,7 @@ export default async function Batches({
                     <td data-label={t("teacher")}>
                       {batchTeacherIds(b).map(id=>names.get(String(id)) || "—").join(", ") || "—"}
                     </td>
+                    <td data-label={t("subjectAssignments")}>{b.subjectAssignments?.length ? b.subjectAssignments.map(subject=>locale==='bn'?subject.subjectBn:subject.subjectEn).join(', ') : '—'}</td>
                     <td data-label={t("status")}>
                       <span
                         className={`admin-badge ${b.active ? "enabled" : "disabled"}`}

@@ -14,7 +14,12 @@ import {createBatchSchema,editBatchSchema,removeEnrollmentSchema,enrollSchema,at
 import {toggleSchema} from '@/schemas/admin';
 import type {ActionState} from './admin';
 const data=(f:FormData)=>Object.fromEntries(f.entries());
-const batchData=(f:FormData)=>({...data(f),teachers:f.getAll('teachers')});
+const batchData=(f:FormData)=>{
+  const raw=f.get('subjectAssignments');
+  let subjectAssignments:unknown;
+  try{subjectAssignments=typeof raw==='string'&&raw.length<=600000?JSON.parse(raw):null}catch{subjectAssignments=null}
+  return {...data(f),teachers:f.getAll('teachers'),subjectAssignments};
+};
 async function activeTeachers(ids:string[]){return await User.countDocuments({_id:{$in:ids},role:'teacher',active:true})===ids.length;}
 function refresh(batchId?:string){for(const l of ['bn','en']){for(const p of ['/admin/academics','/admin/batches','/admin/accounts','/admin/classes','/dashboard','/teacher','/parent'])revalidatePath(`/${l}${p}`);if(batchId)revalidatePath(`/${l}/admin/batches/${batchId}`)}}
 export async function createBatch(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const v=createBatchSchema.safeParse(batchData(form));if(!v.success)return {status:'error'};if(!await activeTeachers(v.data.teachers))return {status:'error'};const batch=await Batch.create({...v.data,teacher:v.data.teachers[0]});await audit(admin.id,'batch.create',String(batch._id));refresh();return {status:'ok'};}catch{return {status:'error'};}}

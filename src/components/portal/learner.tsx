@@ -52,6 +52,7 @@ export async function Learner({
                 <div className="batch-row" key={b.id}>
                   <strong>{b.name}</strong>
                   <span>{b.schedule || t("noRoutine")}</span>
+                  {!!b.subjects?.length&&<span className="batch-subject-portal" data-batch-subjects>{t("batchSubjects")}: {b.subjects.map(subject=>`${subject.name} — ${subject.teachers.join(', ')}`).join(' · ')}</span>}
                 </div>
               ))}
             </div>

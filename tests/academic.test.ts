@@ -9,6 +9,23 @@ assert.equal(createBatchSchema.safeParse({titleBn:'অষ্টম শ্রে�
 const other='507f1f77bcf86cd799439012';
 const batchFields={titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',scheduleBn:'',scheduleEn:''};
 assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other]}).success,true);
+const math={subjectBn:'গণিত',subjectEn:'Mathematics',teachers:[id,other]};
+const english={subjectBn:'ইংরেজি',subjectEn:'English',teachers:[other]};
+assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other],subjectAssignments:[math,english]}).success,true);
+assert.equal(createBatchSchema.parse({...batchFields,teachers:[id]}).subjectAssignments.length,0,'unmapped single-teacher batches still work');
+for(const assignments of [
+  [math,{...math,subjectEn:'Math'}], // same Bangla name
+  [math,{...math,subjectBn:'পাটিগণিত'}], // same English name
+  [{...math,teachers:[other]}], // cannot assign a teacher outside the batch
+  [{...math,teachers:[]}],
+  [{...math,teachers:[id,id]}],
+  [{...math,subjectBn:' ',subjectEn:'A'}],
+  Array(21).fill(math),
+])assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id],subjectAssignments:assignments}).success,false);
+assert.equal(editBatchSchema.safeParse({id,...batchFields,teachers:[id],subjectAssignments:[{...math,teachers:[other]}]}).success,false);
+assert.equal(Batch.schema.path('subjectAssignments').options.default,undefined,'old batches must remain unmapped');
+assert.equal(new Batch({...batchFields,teacher:id,teachers:[id],subjectAssignments:[{subjectBn:'গণিত',subjectEn:'Math',teachers:[]}]}).validateSync()?.name,'ValidationError');
+
 for(const teachers of [[],[id,id],[id,'invalid'],Array(1001).fill(id)])
   assert.equal(createBatchSchema.safeParse({...batchFields,teachers}).success,false);
 assert.equal(createBatchSchema.safeParse({...batchFields,teacher:id}).success,false,'new submissions must supply the selected teachers');

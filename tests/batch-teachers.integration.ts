@@ -40,15 +40,22 @@ async function main(){let mongo:MongoMemoryReplSet|undefined,server:ChildProcess
   const form=page.locator('[data-create-panel=batch] form.admin-edit');
   await form.locator('[name=titleBn]').fill('সব বিষয়');await form.locator('[name=titleEn]').fill('All subjects');await form.locator('[name=grade]').selectOption('8');
   await form.locator(`[name=teachers][value="${first._id}"]`).check();await form.locator(`[name=teachers][value="${second._id}"]`).check();
+  await form.getByRole('button',{name:'+ Add subject'}).click();
+  const math=form.locator('[data-batch-subject-row]').nth(0);await math.locator('[data-subject-bn]').fill('গণিত');await math.locator('[data-subject-en]').fill('Mathematics');
+  await math.locator(`[data-subject-teacher="${first._id}"]`).check();await math.locator(`[data-subject-teacher="${second._id}"]`).check();
+  await form.getByRole('button',{name:'+ Add subject'}).click();
+  const english=form.locator('[data-batch-subject-row]').nth(1);await english.locator('[data-subject-bn]').fill('ইংরেজি');await english.locator('[data-subject-en]').fill('English');await english.locator(`[data-subject-teacher="${second._id}"]`).check();
   await form.getByRole('button',{name:'Save',exact:true}).click();await form.getByText('Saved successfully.').waitFor({state:'visible'});
-  const batch=await Batch.findOne({titleEn:'All subjects'});assert(batch);assert.deepEqual(batch.teachers?.map(String),[String(first._id),String(second._id)]);
+  const batch=await Batch.findOne({titleEn:'All subjects'});assert(batch);assert.deepEqual(batch.teachers?.map(String),[String(first._id),String(second._id)]);assert.deepEqual(batch.subjectAssignments?.map(subject=>[subject.subjectEn,...subject.teachers.map(String)]),[['Mathematics',String(first._id),String(second._id)],['English',String(second._id)]]);
   await page.goto(origin+'/en/admin/batches',{waitUntil:'networkidle'});
-  const row=page.locator('tr').filter({hasText:'All subjects'});assert((await row.innerText()).includes('First teacher')&&(await row.innerText()).includes('Second teacher'));
+  const row=page.locator('tr').filter({hasText:'All subjects'});assert((await row.innerText()).includes('First teacher')&&(await row.innerText()).includes('Second teacher'));assert((await row.innerText()).includes('Mathematics')&&(await row.innerText()).includes('English'));
   for(const [session,name,allowed] of [[firstSession,'first',true],[secondSession,'second',true],[outsiderSession,'outsider',false]] as const){
     assert.equal((await (await session.get('/en/teacher')).text()).includes('All subjects'),allowed,`${name} teacher home membership`);
     assert.equal((await (await session.get('/en/teacher/materials')).text()).includes('All subjects'),allowed,`${name} material upload scope`);
   }
   const student=await Student.create({user:studentUser._id,grade:'8',school:'',batches:[batch._id]});
+  const studentSession=new Session(origin);await studentSession.login(studentUser.email!,password);
+  const studentHome=await (await studentSession.get('/en/dashboard')).text();assert(studentHome.includes('Mathematics')&&studentHome.includes('First teacher')&&studentHome.includes('Second teacher'),'Enrolled learner cannot see subject-teacher mapping');
   const pdf=Buffer.from('%PDF-1.4\nTEST\n%%EOF');
   const material=await LearningMaterial.create({batch:batch._id,title:{bn:'পাঠ',en:'Private lesson'},description:{bn:'',en:''},data:pdf,bytes:pdf.length,createdBy:admin._id,published:false});
   await PortalNotice.create({batch:batch._id,title:{bn:'গোপন নোটিশ',en:'Private batch notice'},body:{bn:'শুধু শিক্ষক',en:'For assigned teachers'},published:true,createdBy:admin._id,idempotencyKey:randomBytes(16).toString('hex')});
@@ -58,12 +65,22 @@ async function main(){let mongo:MongoMemoryReplSet|undefined,server:ChildProcess
   assert(!(await (await outsiderSession.get('/en/teacher/notices')).text()).includes('Private batch notice'));
   await page.goto(origin+`/en/admin/batches/${batch._id}`,{waitUntil:'networkidle'});
   const edit=page.locator('form.admin-edit');assert(await edit.locator(`[name=teachers][value="${first._id}"]`).isChecked());assert(await edit.locator(`[name=teachers][value="${second._id}"]`).isChecked());
-  await edit.locator(`[name=teachers][value="${first._id}"]`).uncheck();await edit.getByRole('button',{name:'Save changes'}).click();await edit.getByText('Saved.').waitFor({state:'visible'});
+  assert((await page.locator('[data-batch-subjects]').innerText()).includes('Mathematics'));assert(await edit.locator('[data-batch-subject-row]').count()===2);
+  // Forging a subject teacher outside this batch must fail without changing assignments.
+  await edit.locator('[name=subjectAssignments]').evaluate((input,id)=>{(input as HTMLInputElement).value=JSON.stringify([{subjectBn:'গণিত',subjectEn:'Mathematics',teachers:[id]}])},String(outsider._id));
+  await edit.getByRole('button',{name:'Save changes'}).click();await edit.getByText('Could not save.',{exact:false}).waitFor({state:'visible'});
+  assert.deepEqual((await Batch.findById(batch._id).lean())?.subjectAssignments?.[0].teachers.map(String),[String(first._id),String(second._id)]);
+  await page.reload({waitUntil:'networkidle'});
+  const validEdit=page.locator('form.admin-edit');
+  await validEdit.locator(`[name=teachers][value="${first._id}"]`).uncheck();await validEdit.getByRole('button',{name:'Save changes'}).click();await validEdit.getByText('Saved.').waitFor({state:'visible'});
   assert(await Batch.exists({_id:batch._id,teacher:second._id,teachers:[second._id]}));
+  const updated=await Batch.findById(batch._id).lean();assert.deepEqual(updated?.subjectAssignments?.map(subject=>subject.teachers.map(String)),[[String(second._id)],[String(second._id)]],'Removing a batch teacher must prune each subject assignment');
+  assert(!(await (await studentSession.get('/en/dashboard')).text()).includes('First teacher'),'Removed subject teacher still shown to enrolled learner');
   assert.equal((await firstSession.get(path)).status,404,'Former primary teacher retained private material access');assert.equal((await secondSession.get(path)).status,200);
   assert(!(await (await firstSession.get('/en/teacher/notices')).text()).includes('Private batch notice'));
   assert((await (await secondSession.get('/en/teacher/notices')).text()).includes('Private batch notice'));
   assert(!(await (await firstSession.get('/en/teacher')).text()).includes('All subjects'));
+  assert((await (await secondSession.get('/en/teacher')).text()).includes('My subjects'));
   // A real teacher form write, not only list visibility: the second teacher records attendance.
   const teacherContext=await browser.newContext();await teacherContext.addCookies([...secondSession.cookies].map(([name,value])=>({name,value,url:origin})));const teacherPage=await teacherContext.newPage();teacherPage.setDefaultTimeout(30000);
   await teacherPage.goto(origin+'/en/teacher',{waitUntil:'networkidle'});const attendance=teacherPage.locator('#attendance form');
