@@ -38,7 +38,7 @@ export function DueFamilyFollowUpControl({members,phone,digits,language,today}:{
         <fieldset className="due-family-select"><legend>{t('chooseStudents')}</legend>
           {members.map(member=><label key={member.id} className="due-family-choice">
             <input type="checkbox" name="students" value={member.id}/>
-            <span><strong>{member.name}</strong><small>{c('currency')}{formatNumber(member.total,digits)} · {t(member.state==='new'?'notContacted':`states.${member.state}`)}
+            <span><strong>{member.name}</strong><small>{c('currency')}{formatNumber(member.total,digits)} · {t(member.state==='new'&&!member.contact?'notContacted':`states.${member.state}`)}
               {member.contact&&<> · {t('lastContact',{date:formatDate(member.contact.at,digits,language)})} · {t(`outcomes.${member.contact.outcome}`)}</>}
             </small></span>
           </label>)}

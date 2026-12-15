@@ -34,7 +34,7 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
                 className="due-followup-family-person" id={`due-student-${member.id}`} data-due-followup-person={member.id}>
                 <span className="due-followup-item-top"><strong>{member.name}</strong><span className="due-followup-amount">{c('currency')}{formatNumber(member.total,digits)}</span></span>
                 <span className="due-followup-item-bottom"><span className="due-followup-id">{formatDigits(member.studentId,digits)}</span>
-                  <span className="due-followup-state" data-tone={member.state}>{t(member.state==='new'?'notContacted':`states.${member.state}`)}</span>
+                  <span className="due-followup-state" data-tone={member.state}>{t(member.state==='new'&&!member.contact?'notContacted':`states.${member.state}`)}</span>
                 </span>
                 {member.contact&&<span className="due-followup-last" data-due-followup-last>
                   {t('lastContact',{date:formatDate(member.contact.at,digits,language)})} · {t(`outcomes.${member.contact.outcome}`)}
@@ -50,7 +50,7 @@ export async function DueCallingCards({families,digits,language,today,canWrite,l
               <Link href={`/admin/students/dues?followUp=due#due-student-${row.id}`} className="due-followup-item" id={`due-student-${row.id}`} data-due-followup-person={row.id}>
                 <span className="due-followup-item-top"><strong>{row.name}</strong><span className="due-followup-amount">{c('currency')}{formatNumber(row.total,digits)}</span></span>
                 <span className="due-followup-item-bottom"><span className="due-followup-id">{formatDigits(row.studentId,digits)}</span>
-                  <span className="due-followup-state" data-tone={row.state}>{t(row.state==='new'?'notContacted':`states.${row.state}`)}{row.nextDay&&<> · {formatDate(row.nextDay,digits,language)}</>}</span>
+                  <span className="due-followup-state" data-tone={row.state}>{t(row.state==='new'&&!row.contact?'notContacted':`states.${row.state}`)}{row.nextDay&&<> · {formatDate(row.nextDay,digits,language)}</>}</span>
                 </span>
                 {row.contact&&<span className="due-followup-last" data-due-followup-last>
                   {t('lastContact',{date:formatDate(row.contact.at,digits,language)})} · {t(`outcomes.${row.contact.outcome}`)}
