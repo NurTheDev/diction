@@ -5,6 +5,8 @@ import {
   CenterStudentForm,
 } from "@/components/admin/center-forms";
 import { CenterStudentList } from "@/components/admin/center-student-list";
+import { StudentCountStrip } from "@/components/admin/student-count-strip";
+import { readStudentCounts } from "@/lib/center/student-counts";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link } from "@/i18n/navigation";
 import {
@@ -46,6 +48,7 @@ export default async function Students({
     q?: string;
     class?: string;
     status?: string;
+    includeRemoved?: string;
     page?: string;
   }>;
 }) {
@@ -182,9 +185,11 @@ export default async function Students({
         </section>
       </>
     );
-  const [initial, sms] = await Promise.all([
-    searchCenterStudents({ q: "", classId: "", status: "", page: 1 }),
+  const showAll = query.includeRemoved === '1';
+  const [initial, sms, counts] = await Promise.all([
+    searchCenterStudents({ q: "", classId: "", status: "", page: 1, removed: showAll }),
     smsDialogData(),
+    readStudentCounts(),
   ]);
   return (
     <>
@@ -228,8 +233,10 @@ export default async function Students({
           </Link>}
         </div>
       </div>
+      <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
       <p className="notice-box">{t("newDataNotice")}</p>
       <CenterStudentList
+        key={showAll ? 'all-records' : 'current-records'}
         initial={initial}
         classes={choices}
         digits={digits}

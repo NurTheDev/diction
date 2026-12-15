@@ -320,6 +320,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The generic visitor-table padding above otherwise outranks the shared 7px list-row rule,
+   making every desk row 80px tall (48px control + 28px padding + borders). Keep the
+   compact row budget on desks; phones use their own card spacing below. */
+@media (min-width: 761px) {
+  .visitor-wrap table.visitor-table tbody td {
+    padding: 7px 8px;
+  }
+}
+
 .visitor-wrap table tbody tr {
   transition: background-color 0.12s ease;
 }

@@ -505,7 +505,9 @@ async function run() {
         if (!control || !holder) return null;
         const b = control.getBoundingClientRect();
         let wordBottom = 0;
-        for (const node of Array.from(holder.childNodes)) {
+        const printed = holder.querySelector('.dq-filter-label');
+        if (printed) wordBottom = printed.getBoundingClientRect().bottom;
+        else for (const node of Array.from(holder.childNodes)) {
           if (node.nodeType !== Node.TEXT_NODE) continue;
           if (!(node.textContent || "").trim()) continue;
           const range = document.createRange();
@@ -644,9 +646,9 @@ async function run() {
        `__name(...)` helper that does not exist in the browser, so the three comparisons are written
        out — the house shape for `page.evaluate` here is one expression per fact. */
     const order = await page.evaluate(() => {
-      const heading = document.querySelector(".overview-heading");
+      const heading = document.querySelector(".ov-heading");
       const ops = document.querySelector("[data-daily-operations]");
-      const intake = document.querySelector(".admin-kpis:not(.ops-kpis)");
+      const intake = document.querySelector(".db-kpis .ov-kpis");
       const site = document.querySelector("[data-site-management]");
       if (!heading || !ops || !intake || !site) return null;
       const following = Node.DOCUMENT_POSITION_FOLLOWING;
@@ -673,12 +675,13 @@ async function run() {
       nodes.map((node) => ({
         marker: node.getAttribute("data-ops-card") || "",
         tone:
-          [...node.classList].find((name) => name.startsWith("tone-")) || "",
+          `tone-${node.getAttribute("data-tone") || ""}`,
         href: node.getAttribute("href") || "",
-        number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-        sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+        number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+        sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+        overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         label: (
-          node.querySelector(".admin-kpi-top span")?.textContent || ""
+          node.querySelector(".dops-label")?.textContent || ""
         ).trim(),
       })),
     );
@@ -769,9 +772,11 @@ async function run() {
     );
     assert.equal(
       card("visitors").sub,
-      `${O.visitorsSub.replace("{fresh}", formatNumber(3, "bn"))} · ${O.overdue.replace("{late}", formatNumber(1, "bn"))}`,
+      O.visitorsSub.replace("{fresh}", formatNumber(3, "bn")),
       "with the new visitors and the late promise named, not folded into one total",
     );
+    assert.equal(card("visitors").overdue,O.overdue.replace("{late}", formatNumber(1, "bn")),
+      "the late promise is a separate, visible red warning");
 
     /* Credit: the balance the provider answers with, red because a send is stuck. */
     assert.equal(card("sms").label, O.sms);
@@ -809,8 +814,8 @@ async function run() {
       );
     assert.deepEqual(
       verbs.map((verb) => verb.key),
-      ["centerDailyCash", "leads", "batches", "sms"],
-      "the toolbar is the four verbs the owner named",
+      ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
+      "the owner's four morning verbs lead, followed by the two permitted creation doors",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.href),
@@ -819,13 +824,15 @@ async function run() {
         "/bn/admin/leads?new=1",
         "/bn/admin/batches",
         "/bn/admin/sms",
+        "/bn/admin/students?new=1",
+        "/bn/admin/center-exams?new=1",
       ],
       "each verb goes to the screen that does it",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.text),
-      [O.collect, O.newVisitor, O.routine, O.sendSms],
-      "each verb reads as the catalogue says, in Bangla",
+      [O.collect, O.newVisitor, O.routine, O.sendSms, bn.adminRedesign.workspace.addStudent, bn.adminRedesign.workspace.newExam],
+      "all six permitted doors read as the catalogue says, in Bangla",
     );
     assert.ok(
       verbs.every((verb) => verb.tall >= 44),
@@ -1061,10 +1068,11 @@ async function run() {
         nodes.map((node) => ({
           marker: node.getAttribute("data-ops-card") || "",
           label: (
-            node.querySelector(".admin-kpi-top span")?.textContent || ""
+            node.querySelector(".dops-label")?.textContent || ""
           ).trim(),
-          number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-          sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+          number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+          sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+          overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         })),
       );
     assert.deepEqual(
@@ -1079,9 +1087,11 @@ async function run() {
     );
     assert.equal(
       enCards[2].sub,
-      `${OE.visitorsSub.replace("{fresh}", formatNumber(3, "en"))} · ${OE.overdue.replace("{late}", formatNumber(1, "en"))}`,
-      "the same promise, in English",
+      OE.visitorsSub.replace("{fresh}", formatNumber(3, "en")),
+      "the new visitors read in English",
     );
+    assert.equal(enCards[2].overdue,OE.overdue.replace("{late}", formatNumber(1, "en")),
+      "the late promise also reads in English");
     const enTierText = await enSession.page
       .locator("[data-daily-operations]")
       .innerText();
@@ -1100,8 +1110,8 @@ async function run() {
       .allInnerTexts();
     assert.deepEqual(
       enVerbs.map((text) => text.replace(/\s+/g, " ").trim()),
-      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms],
-      "the four verbs read English",
+      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms, en.adminRedesign.workspace.addStudent, en.adminRedesign.workspace.newExam],
+      "the four morning verbs and two creation doors read English",
     );
     const enGroups = await enSession.page
       .locator(".admin-nav .admin-group-toggle")
@@ -1152,19 +1162,19 @@ async function run() {
       "no site tier",
     );
     assert.equal(
-      await deskSession.page.locator(".admin-kpis").count(),
+      await deskSession.page.locator(".db-kpis .ov-kpis").count(),
       0,
       "and none of the intake counters",
     );
     assert.equal(
-      await deskSession.page.locator(".overview-heading").count(),
-      0,
-      "nor the owner's welcome heading",
+      await deskSession.page.locator(".ov-heading").count(),
+      1,
+      "the front desk still gets its own welcome heading, not the admin metrics",
     );
     assert.ok(
       (
         await deskSession.page
-          .locator(".admin-panel-head h2")
+          .locator(".lf-head h2")
           .first()
           .innerText()
       ).includes(bn.leads.followUpsTitle),
@@ -1250,11 +1260,11 @@ async function run() {
     await goto(
       phone.page,
       `/bn/admin/students/dues?class=${groupA._id}`,
-      "form.admin-filter",
+      "form.dq-filter",
     );
     await stacked(
       phone.page,
-      'select.admin-select[name="class"]',
+      'form.dq-filter select[name="class"]',
       "the dues list's class filter",
     );
     await noOverflow(phone.page, "the dues list at 360px");
@@ -1319,10 +1329,13 @@ async function run() {
     assert.ok(await smsSession.page.locator('select[name="status"]').count());
     assert.ok(await smsSession.page.locator('.smx-table tbody tr').count());
     await smsSession.page.getByRole('link', { name: bn.sms.page.batches, exact: true }).click();
+    await smsSession.page.waitForURL(/view=batches/,{timeout:60000});
+    await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').first().waitFor({state:'attached',timeout:60000});
     assert.ok(await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').count(),
       "failed batches and their retry remain in the audit view");
 
     await smsSession.page.locator('[data-sms-tab="templates"]').click();
+    await smsSession.page.locator('[data-sms-card="templates"] .smp-tpl-list .smp-tpl').first().waitFor({state:'visible',timeout:60000});
     assert.ok(await smsSession.page.locator('.smp-tpl-list .smp-tpl').count());
     assert.equal(await smsSession.page.locator('.smp-tpl-edit form:visible').count(), 0,
       "template editors stay folded until requested");
@@ -1331,6 +1344,7 @@ async function run() {
 
     await smsSession.page.locator('[data-sms-tab="settings"]').click();
     const diagnostic = smsSession.page.locator('[data-sms-card="diagnostic"]');
+    await diagnostic.waitFor({state:'visible',timeout:60000});
     assert.equal(await diagnostic.locator('[data-sms-problems]').count(), 1);
     assert.deepEqual((await diagnostic.locator('dl dt').allInnerTexts()).map(text => text.trim()),
       [bn.sms.page.provider, bn.sms.page.credentials, bn.sms.page.sendingGate, bn.sms.page.balance]);

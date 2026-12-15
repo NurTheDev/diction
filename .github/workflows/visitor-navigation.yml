@@ -1,0 +1,63 @@
+# Signed-in visitor journeys, including unsaved navigation and Bangla numeric entry.
+# Uses only synthetic accounts, a disposable MongoDB, and a CI-installed Chromium.
+name: visitor-navigation
+on:
+  push:
+    branches: [arena/850663b4-diction]
+    paths:
+      - '.github/workflows/visitor-navigation.yml'
+      - 'src/**'
+      - 'tests/lead-screens-browser.integration.ts'
+      - 'tests/overview-safety.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: visitor-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: visitor-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npx tsx --conditions=react-server tests/overview-safety.test.ts
+      - name: Test visitor navigation with a real browser and disposable database
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -e
+          npm run test-mode > /tmp/visitor-test-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q '^TEST_MONGO_URI=' /tmp/visitor-test-server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then cat /tmp/visitor-test-server.log; exit 1; fi
+            sleep 2
+          done
+          if ! grep -q '^TEST_MONGO_URI=' /tmp/visitor-test-server.log; then cat /tmp/visitor-test-server.log; exit 1; fi
+          export TEST_ORIGIN=http://localhost:3000
+          export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' /tmp/visitor-test-server.log | tail -1)"
+          export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' /tmp/visitor-test-server.log | tail -1)"
+          if ! npm run test:lead:screens > /tmp/visitor-browser.log 2>&1; then
+            tail -n 100 /tmp/visitor-browser.log
+            tail -n 100 /tmp/visitor-test-server.log
+            detail=$(tail -n 40 /tmp/visitor-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Visitor browser acceptance failed::$detail"
+            exit 1
+          fi
+          tail -n 40 /tmp/visitor-browser.log

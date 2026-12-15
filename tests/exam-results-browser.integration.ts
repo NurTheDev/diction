@@ -416,8 +416,8 @@ async function run(){
     // ── 8. The entry point: both portals link to the tab they just proved ───────────────────────────
     const homeSession=await session(child,'bn','/dashboard');
     await goto(homeSession.page,'/bn/dashboard');
-    const entry=homeSession.page.getByRole('link',{name:t.results.portalOpen});
-    assert.equal(await entry.count(),1,'the student dashboard offers the Results tab by name');
+    const entry=homeSession.page.locator('.study-entry').getByRole('link',{name:t.results.portalOpen});
+    assert.equal(await entry.count(),1,'the student dashboard keeps its Results entry alongside the new home-pulse shortcut');
     assert.ok((await entry.getAttribute('href')).endsWith('/bn/dashboard/results'),'and it goes to the tab, not to a search');
     await homeSession.context.close();
     const parentHome=await session(guardian,'bn','/parent');

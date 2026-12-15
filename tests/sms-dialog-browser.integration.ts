@@ -151,7 +151,7 @@ async function run(){
 
     // 1. The due list offers "Send reminder", and step one counts exactly the numbers it will use.
     const duesUrl=`/bn/admin/students/dues?class=${group._id}`;
-    await openDialog(duesUrl,'স্মারক পাঠান');
+    await openDialog(duesUrl,'রিমাইন্ডার পাঠান');
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the due list counts two numbers: the payer and the two siblings sharing one phone');
     const skippedText=await page.locator('[data-sms-skipped]').innerText();
     assert.match(skippedText,/৩টি নম্বর বাদ পড়েছে/,'three numbers are skipped and the operator is told');
@@ -204,7 +204,7 @@ async function run(){
     const previewText=await page.locator('[data-sms-previews]').innerText();
     assert.match(previewText,/ডিকশন কোচিং/,'every message is the shipped Bangla body');
     assert.match(previewText,/প্রদানকারী শিক্ষার্থী/,'the student name was substituted');
-    assert.match(previewText,/01733333332/,'and the shared number is previewed once, for both siblings');
+    assert.match(ascii(previewText),/01733333332/,'and the shared number is previewed in the operator’s digit preference, once for both siblings');
     assert.ok(!previewText.includes('{'),'no chip survived into any message');
     const characters=Number(ascii(await page.locator('[data-sms-characters]').innerText()));
     const messages=Number(ascii(await page.locator('[data-sms-messages]').innerText()));
@@ -277,7 +277,7 @@ async function run(){
     await tick('বোন শিক্ষার্থী');
     const bulk=page.locator('[data-sms-open]').first();
     await bulk.waitFor({state:'visible',timeout:30000});
-    assert.match(ascii(await bulk.innerText()),/নির্বাচিত 2 জনকে এসএমএস/,'the button says how many were chosen');
+    assert.match(ascii(await bulk.innerText()),/বেছে নেওয়া 2 জনকে এসএমএস/,'the button says how many were chosen');
     await bulk.click();
     await dialog.waitFor({state:'visible',timeout:60000});
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the selection, and only the selection, is counted');
@@ -293,7 +293,7 @@ async function run(){
     const dueMonth=page.locator('.daily-months button.daily-due').first();
     await dueMonth.waitFor({state:'visible',timeout:60000});
     await dueMonth.click();
-    await page.locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]').fill('9001');
+    await page.locator('input[aria-label="রসিদ নম্বর (ক্যাশবুক পৃষ্ঠা)"]').fill('9001');
     await page.locator('.daily-save').click();
     await page.locator('.daily-success').waitFor({state:'visible',timeout:120000});
     const receiptTrigger=page.locator('.daily-success [data-sms-open]');
@@ -356,7 +356,7 @@ async function run(){
       'a Notice with {subject} still requires a topic for entered numbers');
     await page.locator('input[name="smsTemplate"][value="custom"]').check();
     await page.locator('#sms-custom-text').fill('ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০');
-    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/ঐচ্ছিক/,
+    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/চাইলে দিন/,
       'the separate topic is clearly optional for a complete custom message');
     assert.equal(await page.locator('#sms-subject').inputValue(),'');
     assert.equal(await page.locator('[data-sms-next]').isDisabled(),false,

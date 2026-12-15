@@ -166,6 +166,10 @@ async function run(){
     assert.ok(incomplete.length>=4,'and the operator is told why: every number that would have been used is reported incomplete, one row per student');
     assert.ok(incomplete.some((item:{phone:string})=>item.phone==='01711000007'),'even the held student, whom a notice does reach, is incomplete without a subject');
     assert.ok(noSubject.body.preview.skipped.every((item:{labelKey:string})=>bothLabels(item.labelKey)),'each reason stated in both languages');
+    const noSubjectPreview=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',target:'guardian',requestId:randomUUID()}));
+    assert.equal(noSubjectPreview.phones,0,'step one previews no sendable numbers until the topic is supplied');
+    assert.ok(noSubjectPreview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the first step explains why rather than estimating the cost of a made-up topic');
     const withSubject=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',subject:'বার্ষিক পরীক্ষার রুটিন',target:'guardian',requestId:randomUUID()}));
     assert.equal(withSubject.blocked,null,'the same notice with its subject is not blocked at all');
     assert.equal(withSubject.skipped.filter(item=>item.reason==='missing_value').length,0,'and nobody is incomplete any more');
@@ -399,6 +403,13 @@ async function run(){
     assert.equal((await invoke({numbers:new Array(1001).fill('01711000001')})).status,400,'large sends are bounded before any lookup');
     assert.equal((await invoke({},'staff')).status,403,'staff cannot use the entered-number source');
     assert.equal(f.itemCount(),0,'validation and preview never spend credit');
+    const emptyTopic=await invoke({mode:'preview',subject:''});
+    assert.equal(emptyTopic.status,200,'the manual-number preview can explain a missing topic before step two');
+    assert.equal(emptyTopic.body.preview.phones,0,'a missing {subject} is not counted as a sendable message');
+    assert.ok(emptyTopic.body.preview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the preview identifies incomplete messages rather than borrowing a placeholder subject');
+    assert.equal((await invoke({mode:'send',subject:'',requestId:randomUUID()})).status,400,
+      'an entered-number send still refuses a missing topic');
     const checked=await invoke({mode:'preview'});
     assert.equal(checked.body.preview.phones,2,'repeated numbers merge, and opted-out/removed numbers are excluded');
     assert.equal(checked.body.preview.skippedCount,2,'excluded numbers are visible in the plan');

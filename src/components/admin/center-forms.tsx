@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useState, type ChangeEvent } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { BanglaDate } from './bangla-date';
@@ -150,6 +150,7 @@ function CenterStudentFormBody({
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const onlyClass = !item && classes.length === 1 ? classes[0].id : '';
   const firstClass = carry?.classGroup || presetClassId || onlyClass;
   const t = useTranslations('center'),
@@ -205,6 +206,10 @@ function CenterStudentFormBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priced, presetClassId]);
 
+  useEffect(() => {
+    if (state.status === 'ok') formRef.current?.dispatchEvent(new Event('admin:form-saved', {bubbles: true}));
+  }, [state]);
+
   let feedback = '';
   if (state.status !== 'idle') {
     if (state.status === 'ok') feedback = item ? t('editSaved') : t('saved');
@@ -217,6 +222,7 @@ function CenterStudentFormBody({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);

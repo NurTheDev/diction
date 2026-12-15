@@ -27,6 +27,7 @@
  */
 import {CenterActivityLog,CenterSettings,CenterStudent} from '@/models/CenterRecords';
 import {CenterProgress,CenterProgressObservation,CenterProgressMeeting} from '@/models/CenterProgress';
+import {CenterDueFollowUp} from '@/models/CenterDueFollowUp';
 
 /** How long a removed student is kept when the centre has chosen no window of its own. */
 export const STUDENT_PURGE_RETENTION_DAYS=30;
@@ -102,6 +103,8 @@ export async function purgeRemovedStudents(now:Date=new Date()):Promise<StudentP
         await CenterProgress.deleteMany({student:row._id});
         await CenterProgressObservation.deleteMany({student:row._id});
         await CenterProgressMeeting.deleteMany({student:row._id});
+        // Call notes are personal worklist data, not financial evidence. Do not orphan them after purge.
+        await CenterDueFollowUp.deleteMany({student:row._id});
         await CenterStudent.deleteOne({_id:row._id});
         report.purged++;
         const actor=row.removal?.removedBy;

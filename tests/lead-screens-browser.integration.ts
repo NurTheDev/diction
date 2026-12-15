@@ -131,7 +131,8 @@ async function run(){
     const html=await page.content();
     assert.ok(html.includes(`tel:+88${number.slice(1)}`),`${label}: the call destination is there`);
     assert.ok(html.includes(`https://wa.me/88${number.slice(1)}`),`${label}: and so is WhatsApp`);
-    assert.ok(await page.locator('[data-visitor-phone]',{hasText:number}).count()>0,`${label}: ${number} is printed in the row's number cell, for the role that dials it`);
+    const printed=await page.locator('[data-visitor-phone]').allInnerTexts();
+    assert.ok(printed.some(text=>ascii(text).includes(number)),`${label}: ${number} is printed in the row's number cell in the operator's preferred digits`);
     const hrefs=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs){
       const carries=href.includes(number)||href.includes(number.slice(1));
@@ -221,7 +222,7 @@ async function run(){
     // everything this suite still wants to prove about it is proved where it can be seen: behind a
     // closed status chip, or behind the show-closed tick.
     assert.ok(!body.includes(BLOCKED),`a closed visitor is filed away off the default list (${BLOCKED})`);
-    assert.ok(body.includes(P1),`the list prints the number itself for a signed-in admin, who calls from it (${P1})`);
+    assert.ok(ascii(body).includes(P1),`the list prints the number itself, localized to the admin's digit preference (${P1})`);
     assert.ok(body.includes(statusLabel(lt,'new')),'with its status');
     assert.ok(body.includes(t.noPhone),'a lead with no number says so instead of leaving an empty cell');
     assert.ok(body.includes('প্রথম কল'),'the last note is on the row, so the queue can be read without opening anything');
@@ -231,6 +232,98 @@ async function run(){
     const wide=await noOverflow(boss.page,'the list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');
     await shot(boss.page,'b2-visitors-list-1440');
+
+    // Unsaved edits stay quiet while typing, then ask only on an attempted move.
+    await boss.page.setViewportSize({width:360,height:900});
+    await boss.page.locator('.admin-bottom-nav .sbx-bn-add').click();
+    await boss.page.waitForURL(/new=1/);
+    await boss.page.setViewportSize({width:1440,height:900});
+    const draftPanel=panel(boss.page,t.addTitle);
+    await draftPanel.locator('input[name="studentName"]').fill('Temporary visitor draft');
+    const draftPhone=draftPanel.locator('input[name="phone"]');
+    await draftPhone.fill('০১৭১২৩৪৫৬৭৮');
+    assert.equal(await draftPhone.inputValue(),'01712345678','Bangla phone digits become ASCII in the field');
+    const leaveDialog=boss.page.locator('dialog.admin-unsaved-dialog');
+    assert.equal(await leaveDialog.isVisible(),false,'there is no warning while typing');
+    // A client-side Back should be paused before Next unmounts the draft (Chromium Navigation API).
+    await boss.page.evaluate(() => history.back());
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'Back has not discarded the unsaved visitor');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
+    const statusLink=boss.page.locator('.lead-chips a[href*="status=interested"]').first();
+    await statusLink.click();
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'the unfinished entry has not been left yet');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft','staying keeps the draft');
+    await boss.page.locator('div.lead-tools button.admin-mini-button',{hasText:t.search}).click();
+    const draftSearch=boss.page.locator(`section.admin-panel[aria-label="${t.search}"]`);
+    await draftSearch.locator('input[name="phone"]').fill(RAHUL);
+    await draftSearch.locator('button[type="submit"]').click();
+    await leaveDialog.waitFor({state:'visible'});
+    assert.ok(boss.page.url().includes('new=1'),'code-driven search navigation also waits for a leave decision');
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
+    await statusLink.click();
+    await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
+    await boss.page.waitForURL(/status=interested/);
+    await draftPanel.waitFor({state:'hidden'});
+    // Mobile emulation exercises an actual native number control, not just the tel
+    // field above. Physical Bengali keyboards still require on-device validation.
+    await boss.page.setViewportSize({width:360,height:900});
+    await boss.page.goto(`${origin}/bn/admin/reports/year`,{waitUntil:'domcontentloaded',timeout:180000});
+    const yearInput=boss.page.locator('[data-year-filters] input[name="year"]');
+    await yearInput.fill('');
+    await yearInput.focus();
+    await boss.page.keyboard.insertText('২০২৬');
+    assert.equal(await yearInput.inputValue(),'2026','mobile-width native number entry converts Bangla digits before the browser drops them');
+    await yearInput.evaluate(input => {
+      input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:''}));
+      input.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'৭'}));
+    });
+    assert.equal(await yearInput.inputValue(),'20267','a rejected Bangla IME composition still inserts its digits');
+    await boss.page.setViewportSize({width:1440,height:900});
+    await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+
+    // Force the legacy popstate path in a separate signed-in page. Both directions
+    // must preserve the draft until the operator chooses; no Navigation API is used.
+    const legacy=await boss.context.newPage();
+    await legacy.addInitScript(() => Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await legacy.setViewportSize({width:360,height:900});
+    await legacy.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await legacy.locator('.admin-bottom-nav .sbx-bn-add').click();
+    await legacy.waitForURL(/new=1/);
+    const legacyDraft=panel(legacy,t.addTitle).locator('input[name="studentName"]');
+    await legacyDraft.fill('Legacy Back draft');
+    await legacy.evaluate(() => history.back());
+    const legacyDialog=legacy.locator('dialog.admin-unsaved-dialog');
+    await legacyDialog.waitFor({state:'visible'});
+    assert.ok(legacy.url().includes('new=1'),'legacy Back restored the draft URL before asking');
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await legacyDialog.waitFor({state:'hidden'});
+    assert.equal(await legacyDraft.inputValue(),'Legacy Back draft');
+    await legacy.evaluate(() => history.back());
+    await legacyDialog.waitFor({state:'visible'});
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
+    try {
+      await legacy.waitForFunction(() => !new URL(location.href).searchParams.has('new'),undefined,{timeout:15000});
+    } catch (error) {
+      console.error('DIAG legacy leave',await legacy.evaluate(() => ({href:location.href,historyState:history.state,dialogOpen:!!document.querySelector('dialog.admin-unsaved-dialog[open]'),formValue:(document.querySelector('input[name="studentName"]') as HTMLInputElement|null)?.value})));
+      throw error;
+    }
+    await legacy.locator('div.lead-tools button',{hasText:t.add}).click();
+    await panel(legacy,t.addTitle).locator('input[name="studentName"]').fill('Legacy Forward draft');
+    await legacy.evaluate(() => history.forward());
+    await legacyDialog.waitFor({state:'visible'});
+    assert.ok(!legacy.url().includes('new=1'),'legacy Forward also pauses on the original entry');
+    await legacyDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
+    await legacyDialog.waitFor({state:'hidden'});
+    assert.equal(await panel(legacy,t.addTitle).locator('input[name="studentName"]').inputValue(),'Legacy Forward draft');
+    await legacy.close();
 
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     try{
@@ -280,12 +373,16 @@ async function run(){
     await saved.waitFor({state:'visible',timeout:90000});
     const savedText=await saved.innerText();
     assert.match(savedText,/V-\d{4}-\d{4}/,`saving with Enter reports the id it wrote: ${savedText}`);
-    assert.ok(savedText.includes('সংরক্ষিত'),'and says so in Bangla');
+    assert.ok(savedText.startsWith(t.success.SAVED.split('{leadId}')[0]),'and uses the catalogued Bangla save confirmation');
     await desk.page.locator('table.admin-table tbody tr',{hasText:TYPED}).first().waitFor({timeout:90000});
     assert.equal(await addPanel.locator('input[name="studentName"]').inputValue(),'','the panel cleared itself for the next visitor');
     assert.equal(await addPanel.locator('input[name="phone"]').inputValue(),'','including the number');
-    assert.ok(!/\d{4,}/.test(new URL(desk.page.url()).search),`quick-add put no digits in the address bar: ${desk.page.url()}`);
     await shot(desk.page,'b2-quick-add-saved-360');
+    await desk.page.locator('.lead-chips a[href*="status=interested"]').first().click();
+    await desk.page.waitForURL(/status=interested/);
+    assert.equal(await desk.page.locator('dialog.admin-unsaved-dialog').isVisible(),false,'a successfully saved quick-add does not warn on navigation');
+    await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+    assert.ok(!/\d{4,}/.test(new URL(desk.page.url()).search),`quick-add put no digits in the address bar: ${desk.page.url()}`);
     const typedRow=await Lead.findOne({studentName:TYPED}).lean<{leadId:string;phones:{normalized:string}[];classGroup:number|null;status:string;group:string;medium:string}>();
     assert.ok(typedRow,'Enter really wrote the lead to the database');
     assert.equal(typedRow!.classGroup,12,'XII was read as class 12 on the way in');
@@ -324,6 +421,8 @@ async function run(){
     await drawer.locator('button',{hasText:t.addNote}).click();
     await until(async()=>{const row=await Lead.findOne({studentName:RAHUL}).lean<{notes:unknown[]}>();return ((row&&row.notes)||[]).length===2},'the note to be written');
     await drawer.locator('ul.lead-notes li',{hasText:SECOND_NOTE}).first().waitFor({timeout:90000});
+    await until(async()=>await drawer.locator('input[name="text"]').inputValue()==='' &&
+      await drawer.locator('select[name="outcome"]').inputValue()==='', 'saved note fields clear before the next edit');
     const afterNote=await drawer.locator('ul.lead-notes:not(.lead-family)').innerText();
     assert.ok(afterNote.includes('আগ্রহী'),'the outcome is named beside the note');
     assert.ok(afterNote.includes(names.admin),'and so is whoever wrote it');
@@ -414,8 +513,9 @@ async function run(){
       await searchSettled('ready')
         .catch(async error=>{throw Error(`the search box never came back before ${JSON.stringify(value)} — ${error.message.split('\n')[0]} · ${await searchState(`the box should have been ready for ${value}`)}`)});
       await searchInput().fill(value);
-      if(await searchInput().inputValue()!==value){refills.push(value);await searchInput().fill(value);}
-      assert.equal(await searchInput().inputValue(),value,`the box holds ${JSON.stringify(value)} at the moment it is submitted`);
+      const expected=ascii(value); // numeric controls normalize Bangla digits as the operator types
+      if(await searchInput().inputValue()!==expected){refills.push(value);await searchInput().fill(value);}
+      assert.equal(await searchInput().inputValue(),expected,`the box holds normalized ${JSON.stringify(value)} at submission`);
       await submitSearch().click();
       await searchSettled(want)
         .catch(async error=>{throw Error(`a search for ${JSON.stringify(value)} never answered — ${error.message.split('\n')[0]} · ${await searchState(`a search for ${value} should have been answered`)}`)});
@@ -528,9 +628,10 @@ async function run(){
 
     // ---- 6. The Overview widget: today's follow-ups, with overdue as its own number.
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    const widget=panel(boss.page,t.followUpsTitle);
+    const followupWidget=(page:Page)=>page.locator('section.lf[aria-labelledby="lf-title"]');
+    const widget=followupWidget(boss.page);
     await widget.locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
-    await widget.locator('table.admin-table tbody tr').first().waitFor({timeout:60000});
+    await widget.locator('.lf-row').first().waitFor({timeout:60000});
     const widgetText=await widget.innerText();
     assert.ok(widgetText.includes(t.todayBadge.replace('{n}',formatNumber(2,'bn'))),
       `today's count is its own number — SISTER and NO_PHONE are due, RAHUL was just cleared: ${widgetText.slice(0,90)}`);
@@ -544,14 +645,14 @@ async function run(){
     await shot(boss.page,'b2-overview-follow-ups-1440');
 
     // Working the queue from the widget: one tap moves a lead to tomorrow and it leaves today's list.
-    const widgetRow=widget.locator('table.admin-table tbody tr',{hasText:SISTER}).first();
+    const widgetRow=widget.locator('.lf-row',{hasText:SISTER}).first();
     await widgetRow.locator('button',{hasText:followUpLabel(lt,'tomorrow')}).first().click();
     // The row leaves the widget as soon as the page revalidates, so its own feedback may never be
     // painted — what has to be true is the day it wrote.
     await until(async()=>(await Lead.findOne({studentName:SISTER}).lean<{nextFollowUp:string|null}>())!.nextFollowUp===day(1),'the widget’s Tomorrow button to write');
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
-    await panel(boss.page,t.followUpsTitle).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
-    const afterMove=await panel(boss.page,t.followUpsTitle).innerText();
+    await followupWidget(boss.page).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    const afterMove=await followupWidget(boss.page).innerText();
     assert.ok(!afterMove.includes(SISTER),'and the lead promised for tomorrow is no longer in today’s queue');
     assert.ok(afterMove.includes(t.todayBadge.replace('{n}',formatNumber(1,'bn'))),'so the count moved with it');
 
@@ -560,7 +661,7 @@ async function run(){
     const mobile=await signIn('admin',360);
     await mobile.page.setViewportSize({width:360,height:780});
     await mobile.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    await panel(mobile.page,t.followUpsTitle).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    await followupWidget(mobile.page).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
     await noOverflow(mobile.page,'the Overview at 360');
     await shot(mobile.page,'b2-overview-follow-ups-360');
     assert.deepEqual(mobile.errors,[],`page errors on the mobile Overview: ${mobile.errors.join(' | ')}`);
@@ -647,6 +748,9 @@ async function run(){
     // The picker offers the shipped catalogue: an earlier suite may have left edited templates behind in
     // this disposable database, and the assertion below is about what ships.
     await CenterSmsTemplate.deleteMany({});
+    // The shipped thank-you contains {institute_phone}. A blank disposable center
+    // cannot preview recipients; configure its real prerequisite before opening the dialog.
+    await CenterSettings.updateOne({key:'main'},{$set:{institutePhone:'01712345678',quietStart:'00:00',quietEnd:'00:00'}},{upsert:true});
     const thanks=defaultTemplate('visitor_thanks')!;
 
     /** What the dialog must look like for a visitor send, at whatever width it is being photographed. */
@@ -663,11 +767,14 @@ async function run(){
       // The preview the dialog loads on its own is the server resolving THIS selection of leads.
       await until(async()=>{
         const summary=await overlay.locator('[data-sms-summary]').innerText().catch(()=>'');
-        return summary.includes('মোট')&&!summary.includes('প্রাপক গণনা হচ্ছে');
-      },`${label}: the dialog counted the picked visitors`,60000);
+        // A stale response for the previous selection can briefly show ০. Wait for the
+        // actual count, not merely for the word “total” to replace the loading text.
+        return /^মোট\s+2\s+নম্বর/.test(ascii(summary));
+      },`${label}: the dialog counted two picked visitors`,60000).catch(async error=>{
+        throw Error(`${error.message} · summary=${JSON.stringify(await overlay.locator('[data-sms-summary]').innerText().catch(()=>'missing'))} · errors=${JSON.stringify(await overlay.locator('.admin-feedback.error').allInnerTexts().catch(()=>[]))} · checked=${await boss.page.locator('section.list-panel input[name="smsLead"]:checked').count()}`);
+      });
       const summary=await overlay.locator('[data-sms-summary]').innerText();
-      // The page is Bangla, so the count is written ২; fold the digits before counting them.
-      assert.ok(ascii(summary).includes('2'),`${label}: two picked visitors are two numbers, and the dialog says so (${summary.replace(/\s+/g,' ')})`);
+      assert.ok(/^মোট\s+2\s+নম্বর/.test(ascii(summary)),`${label}: two picked visitors are two numbers, and the dialog says so (${summary.replace(/\s+/g,' ')})`);
     };
 
     for(const width of [360,1440]){
@@ -880,8 +987,11 @@ async function run(){
     // (f) Tying two leads that stay two: the mate block empties and the family list takes over.
     // One submission at a time: a commit resets the form, so typing the next entry while the
     // previous save is still in flight would type into a form React is about to empty.
-    await typeAdd(T1,P7);
-    await until(async()=>(await Lead.countDocuments({studentName:T1}))===1,'the first of the pair was written',90000);
+    const tiePanel=await typeAdd(T1,P7);
+    await until(async()=>(await Lead.countDocuments({studentName:T1}))===1,'the first of the pair was written',90000)
+      .catch(async error=>{throw Error(`${error.message} · page=${boss.page.url()} · phoneHolders=${await Lead.countDocuments({'phones.normalized':P7})}`+
+        ` · form=${JSON.stringify((await tiePanel.innerText().catch(()=>'missing')).replace(/\s+/g,' ').slice(0,550))}`+
+        ` · errors=${JSON.stringify(boss.errors)}`)});
     await typeAdd(T2,P7);
     const ask4=panel(boss.page,t.addTitle).locator('[data-dup-ask]');
     await ask4.waitFor({state:'visible',timeout:90000});
@@ -911,7 +1021,7 @@ async function run(){
 
     // (a) The ceiling is a setting, so it is written the way the owner writes it: through the form.
     await boss.page.setViewportSize({width:1440,height:900});
-    await boss.page.goto(`${origin}/bn/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.goto(`${origin}/bn/admin/sms?tab=settings`,{waitUntil:'domcontentloaded',timeout:180000});
     const limitInput=boss.page.locator('input[name="dailySmsLimitPerUser"]');
     await limitInput.waitFor({timeout:90000});
     assert.equal(await limitInput.inputValue(),'30','the ceiling ships at thirty a day');
@@ -1006,7 +1116,7 @@ async function run(){
 
     // (f) The staff Overview: today's follow-ups and the overdue count, and none of the owner's panels.
     await desk.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
-    const queue=panel(desk.page,t.followUpsTitle);
+    const queue=followupWidget(desk.page);
     await queue.waitFor({timeout:90000});
     const queueText=(await queue.innerText()).replace(/\s+/g,' ');
     const board=await followUpBoard(new Date(),6);
@@ -1015,9 +1125,9 @@ async function run(){
     assert.ok(queueText.includes(t.overdueBadge.replace('{n}',formatNumber(board.overdue,'bn'))),'and so is the count of promises already late');
     assert.ok(board.today>0&&board.overdue>0,'the fixtures left something due today and something overdue, so both counts are real');
     assert.equal(await desk.page.locator('.admin-kpis').count(),0,'the intake counters are not a staff screen');
-    assert.equal(await desk.page.locator('.overview-heading').count(),0,'nor is the owner’s welcome heading');
+    assert.equal(await desk.page.locator('.ov-heading').count(),1,'staff see their own welcome heading without owner intake counts');
     assert.equal(await desk.page.locator('section.admin-panel h2',{hasText:'স্বয়ংক্রিয় এসএমএস সমস্যা'}).count(),0,'nor the automatic-SMS problems');
-    assert.ok(await queue.locator('table.admin-table tbody tr').count()>0,'and the queue lists the names the desk works from, not just two numbers');
+    assert.ok(await queue.locator('.lf-row').count()>0,'and the queue lists the names the desk works from, not just two numbers');
     await noOverflow(desk.page,'the staff Overview at 360');
     await shot(desk.page,'b2-staff-overview-360');
     await desk.page.setViewportSize({width:1440,height:900});

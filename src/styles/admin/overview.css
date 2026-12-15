@@ -918,11 +918,6 @@
     text-align: center;
   }
 }
-@media (max-width: 380px) {
-  .dops-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .dops-card,
   .dops-action,

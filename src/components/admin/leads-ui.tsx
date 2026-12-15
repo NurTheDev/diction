@@ -28,6 +28,7 @@ import {
   writeLeadNote,
 } from "@/actions/leads";
 import { Link, useRouter } from "@/i18n/navigation";
+import { requestAdminNavigation } from '@/lib/admin/guarded-navigation';
 import {
   formatClass,
   formatDate,
@@ -463,8 +464,10 @@ export function LeadSearch({
     const there = new URL(target.href, here.origin);
     if (here.pathname === there.pathname && here.search === there.search)
       return;
-    setOpen(false);
-    router.push(target.href.replace(/^\/bn/, ""));
+    requestAdminNavigation(() => {
+      setOpen(false);
+      router.push(target.href.replace(/^\/bn/, ""));
+    });
   }
   if (!open) {
     return (
@@ -496,6 +499,7 @@ export function LeadSearch({
       <form
         action={action}
         onSubmit={onSubmit}
+        role="search"
         className="admin-panel-body list-filter">
         <label>
           {t("filterText")}
@@ -751,6 +755,14 @@ function LeadDetailBody({
   page?: boolean;
 }) {
   const t = useTranslations("leads");
+  const noteForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (noteState.status !== 'ok') return;
+    // The drawer stays mounted when closed. A saved note must not remain an
+    // unsaved draft in its hidden form on the next list/search navigation.
+    noteForm.current?.reset();
+    noteForm.current?.dispatchEvent(new Event('admin:form-saved', {bubbles:true}));
+  }, [noteState]);
   const [mergeState, mergeAction, mergePending] = useActionState(
     mergeTwoLeads,
     idleLeadForm,
@@ -918,7 +930,7 @@ function LeadDetailBody({
           )}
         </ul>
       )}
-      <form action={noteAction} className="list-filter">
+      <form ref={noteForm} action={noteAction} className="list-filter">
         <input type="hidden" name="id" value={seed.id} />
         <label>
           {t("noteText")}
