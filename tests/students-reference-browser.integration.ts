@@ -673,8 +673,25 @@ async function run(){
     // navigation to finish after the 6.5-second toast has already appeared and dismissed; initiate
     // the real button click without waiting for navigation, then observe the live confirmation.
     await dialog.locator('[data-student-remove-submit]').evaluate(button=>(button as HTMLButtonElement).click());
+    let mobileToast;
     try{
-      await toast(boss.page,row.removeOk).waitFor({state:'visible',timeout:TOAST_MS});
+      // Measure in the SAME browser task that sees the live toast. A server refresh may detach
+      // the transient node between Playwright's visible wait and a second evaluate call.
+      mobileToast=await boss.page.waitForFunction((message)=>{
+        const node=[...document.querySelectorAll('.admin-toast[role="status"]')].find(el=>el.textContent?.includes(message));
+        if(!node||!node.getBoundingClientRect().width)return false;
+        const box=node.getBoundingClientRect();
+        const nav=document.querySelector('.admin-bottom-nav');
+        const navBox=nav?.getBoundingClientRect();
+        return {
+          position:getComputedStyle(node).position,
+          zIndex:Number(getComputedStyle(node).zIndex),
+          left:box.left,right:box.right,top:box.top,bottom:box.bottom,
+          width:innerWidth,height:innerHeight,
+          navTop:navBox?.top??-1,navVisible:nav?getComputedStyle(nav).display!=='none':false,
+          navZIndex:nav?Number(getComputedStyle(nav).zIndex):-1,
+        };
+      },row.removeOk,{timeout:TOAST_MS,polling:50}).then(handle=>handle.jsonValue());
     }catch(error){
       /* A missing toast has two meanings — the write was refused, or it landed and the answer was lost —
          and the dialog is what tells them apart. Name both halves rather than leaving a bare timeout. */
@@ -688,19 +705,7 @@ async function run(){
         `painted=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalPaints?:string[]}).studentRemovalPaints).catch(()=>[]))} url=${boss.page.url()}`);
       throw error;
     }
-    const mobileToast=await toast(boss.page,row.removeOk).evaluate(node=>{
-      const box=node.getBoundingClientRect();
-      const nav=document.querySelector('.admin-bottom-nav');
-      const navBox=nav?.getBoundingClientRect();
-      return {
-        position:getComputedStyle(node).position,
-        zIndex:Number(getComputedStyle(node).zIndex),
-        left:box.left,right:box.right,top:box.top,bottom:box.bottom,
-        width:innerWidth,height:innerHeight,
-        navTop:navBox?.top??-1,navVisible:nav?getComputedStyle(nav).display!=='none':false,
-        navZIndex:nav?Number(getComputedStyle(nav).zIndex):-1,
-      };
-    });
+    assert.ok(mobileToast && typeof mobileToast==='object','the removal confirmation was measured while it was visible');
     assert.equal(mobileToast.position,'fixed','the 360px confirmation stays fixed while the student page scrolls');
     assert.ok(mobileToast.top>=0&&mobileToast.top<=32&&mobileToast.left>=0&&mobileToast.right<=mobileToast.width,
       `the 360px confirmation is fully inside the top of the screen: ${JSON.stringify(mobileToast)}`);
