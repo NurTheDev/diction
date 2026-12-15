@@ -1335,6 +1335,7 @@ async function run() {
       "failed batches and their retry remain in the audit view");
 
     await smsSession.page.locator('[data-sms-tab="templates"]').click();
+    await smsSession.page.locator('[data-sms-card="templates"] .smp-tpl-list .smp-tpl').first().waitFor({state:'visible',timeout:60000});
     assert.ok(await smsSession.page.locator('.smp-tpl-list .smp-tpl').count());
     assert.equal(await smsSession.page.locator('.smp-tpl-edit form:visible').count(), 0,
       "template editors stay folded until requested");
@@ -1343,6 +1344,7 @@ async function run() {
 
     await smsSession.page.locator('[data-sms-tab="settings"]').click();
     const diagnostic = smsSession.page.locator('[data-sms-card="diagnostic"]');
+    await diagnostic.waitFor({state:'visible',timeout:60000});
     assert.equal(await diagnostic.locator('[data-sms-problems]').count(), 1);
     assert.deepEqual((await diagnostic.locator('dl dt').allInnerTexts()).map(text => text.trim()),
       [bn.sms.page.provider, bn.sms.page.credentials, bn.sms.page.sendingGate, bn.sms.page.balance]);
