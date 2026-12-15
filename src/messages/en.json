@@ -4488,7 +4488,11 @@
       "claimCall": "Start calling",
       "releaseCall": "Release call",
       "claimFailed": "Could not update the call claim. Refresh and try again.",
-      "claimBusy": "Another staff member is calling this number. Refresh and try again."
+      "claimBusy": "Another staff member is calling this number. Refresh and try again.",
+      "claimRemaining": "Expires in {time}",
+      "renewCall": "Renew 15 min",
+      "renewLost": "This claim is no longer yours. Refresh before calling again.",
+      "renewFailed": "Could not renew the claim. Check your connection and try again before it expires."
     },
     "list": {
       "crumb": {

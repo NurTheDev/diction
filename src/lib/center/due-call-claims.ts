@@ -50,6 +50,19 @@ export async function takeDueCallClaim(studentId:string,actorId:string,now=new D
     throw error;
   }
 }
+/** Renewal never creates or steals a lease: it only extends an unexpired claim
+ * owned by this operator, with the current due student still on this card. */
+export async function renewDueCallClaim(studentId:string,actorId:string,now=new Date()):Promise<
+  {status:'ok';expiresAt:string}|{status:'not_owned'|'not_due'|'invalid'}>{
+  if(!mongoose.isValidObjectId(studentId)||!mongoose.isValidObjectId(actorId))return {status:'invalid'};
+  const familyKey=await liveKey(studentId,now);
+  if(!familyKey)return {status:'not_due'};
+  const expiresAt=new Date(now.getTime()+CALL_CLAIM_MINUTES*60000);
+  const updated=await CenterDueCallClaim.findOneAndUpdate({
+    key:digest(familyKey),owner:new mongoose.Types.ObjectId(actorId),expiresAt:{$gt:now},
+  },{$set:{expiresAt}},{new:true,runValidators:true}).select('expiresAt').lean<{expiresAt:Date}|null>();
+  return updated?{status:'ok',expiresAt:updated.expiresAt.toISOString()}:{status:'not_owned'};
+}
 /** A release or completed outcome may only clear the caller's own claim. */
 export async function claimHeldByOther(studentId:string,actorId:string,now=new Date()):Promise<boolean>{
   const student=await CenterStudent.findById(studentId).select('guardianPhone').lean<{guardianPhone:string}|null>();

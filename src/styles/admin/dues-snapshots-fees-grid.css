@@ -2044,4 +2044,7 @@
 .due-claim-control { min-width: 0; }
 .due-claim-control > .admin-mini-button { margin: 0 12px 9px; }
 .due-claim-status { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 0 12px 9px; color: #4338ca; font-size: .76rem; font-weight: 650; }
+.due-claim-remaining { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.due-claim-remaining[data-warning="true"] { color: #ad4c19; }
+.due-claim-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .due-claim-control > .admin-feedback { margin: 0 12px 9px; }

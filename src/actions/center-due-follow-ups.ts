@@ -2,7 +2,7 @@
 import {revalidatePath} from 'next/cache';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {saveDueContact,saveDueFamilyContact} from '@/lib/center/due-follow-ups';
-import {takeDueCallClaim,releaseDueCallClaim,claimHeldByOther} from '@/lib/center/due-call-claims';
+import {takeDueCallClaim,renewDueCallClaim,releaseDueCallClaim,claimHeldByOther} from '@/lib/center/due-call-claims';
 
 export type DueContactActionState={status:'idle'|'ok'|'invalid'|'not_due'|'busy'|'error'};
 function refreshDues(){for(const locale of ['bn','en']){
@@ -42,6 +42,14 @@ export async function claimDueCall(studentId:string){
   const actor=await requireFeaturePermission('payments','write');
   try{const status=await takeDueCallClaim(studentId,actor.id);if(status==='ok')refreshDues();return status}
   catch{return 'error' as const}
+}
+export async function renewDueCall(studentId:string){
+  const actor=await requireFeaturePermission('payments','write');
+  try{
+    const result=await renewDueCallClaim(studentId,actor.id);
+    if(result.status==='ok')refreshDues();
+    return result;
+  }catch{return {status:'error' as const}}
 }
 export async function releaseDueCall(studentId:string){
   const actor=await requireFeaturePermission('payments','write');

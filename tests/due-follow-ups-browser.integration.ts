@@ -10,7 +10,7 @@ import {User} from '../src/models/User';
 import {CenterClassGroup,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {CenterDueCallClaim} from '../src/models/CenterDueCallClaim';
-import {takeDueCallClaim,releaseDueCallClaim,claimsForFamilies} from '../src/lib/center/due-call-claims';
+import {takeDueCallClaim,renewDueCallClaim,releaseDueCallClaim,claimsForFamilies} from '../src/lib/center/due-call-claims';
 import {dhakaDay} from '../src/lib/admin/today';
 import {formatDigits} from '../src/lib/admin/format';
 import {liveClassDues} from '../src/lib/center/dues-query';
@@ -202,6 +202,27 @@ async function run(){
     await contender.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     const contenderCard=contender.page.locator(`[data-due-followup-card="${held._id}"]`);
     await claimCard(heldCard);
+    assert.equal((await renewDueCallClaim(String(held._id),String(staff._id))).status,'not_owned',
+      'another staff member cannot renew a claim they do not own');
+    // Put the holder close to expiry so the countdown and renewal can be exercised in a browser.
+    const heldLease=await CenterDueCallClaim.findOne({owner:actor._id}).sort({startedAt:-1});
+    assert.ok(heldLease);
+    const shortExpiry=new Date(Date.now()+90000);
+    await CenterDueCallClaim.updateOne({_id:heldLease._id},{$set:{expiresAt:shortExpiry}});
+    await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.waitForFunction(id=>/[০-৯]{2}:[০-৯]{2}/.test(
+      document.querySelector(`[data-due-followup-card="${id}"] [data-due-claim-remaining]`)?.textContent||''),String(held._id));
+    assert.ok((await heldCard.locator('[data-due-claim-remaining]').innerText()).includes('০১:'),
+      'the Bangla countdown shows the short remaining lease');
+    await heldCard.locator('[data-due-claim-renew]').click();
+    await boss.page.waitForFunction(id=>/১[৪৫]:/.test(
+      document.querySelector(`[data-due-followup-card="${id}"] [data-due-claim-remaining]`)?.textContent||''),String(held._id));
+    const extended=await CenterDueCallClaim.findById(heldLease._id).lean();
+    assert.ok(extended&&extended.expiresAt.getTime()>Date.now()+14*60000&&
+      extended.expiresAt.getTime()>shortExpiry.getTime(),'renewal extends only the existing lease');
+    assert.equal(await CenterDueCallClaim.countDocuments({_id:heldLease._id}),1,'renewal does not create another claim');
+    assert.equal(await CenterDueFollowUp.countDocuments({student:held._id}),0,'renewal is not a logged contact');
+    assert.equal(await CenterPayment.countDocuments({student:held._id}),0,'renewal does not change balances or payments');
     await contenderCard.locator('[data-due-claim-take]').click();
     await contender.page.reload({waitUntil:'domcontentloaded',timeout:180000});
     assert.ok((await contenderCard.locator('[data-due-claim-owner]').innerText()).includes(actor.name));
@@ -210,7 +231,11 @@ async function run(){
     assert.equal(await CenterDueCallClaim.countDocuments(),2,'one lease per distinct guardian phone');
     // Expiry is checked at acquisition; no TTL monitor needs to run.
     await CenterDueCallClaim.updateMany({owner:actor._id},{$set:{expiresAt:new Date(Date.now()-1000)}});
+    assert.equal((await renewDueCallClaim(String(held._id),String(actor._id))).status,'not_owned',
+      'renewal cannot revive an expired lease');
     assert.equal(await takeDueCallClaim(String(held._id),String(staff._id)),'ok','expired claim can be reclaimed');
+    assert.equal((await renewDueCallClaim(String(held._id),String(actor._id))).status,'not_owned',
+      'the previous owner cannot extend a reclaimed lease');
     assert.equal(await releaseDueCallClaim(String(held._id),String(actor._id)),'not_owned');
     assert.equal(await releaseDueCallClaim(String(held._id),String(staff._id)),'ok');
     await boss.page.reload({waitUntil:'domcontentloaded',timeout:180000});
@@ -242,7 +267,8 @@ async function run(){
     const readCard=reader.page.locator(`[data-due-followup-card="${held._id}"]`);
     await readCard.waitFor({timeout:90000});
     assert.ok((await readCard.locator('[data-due-followup-last]').innerText()).includes(bn.dues.followUp.outcomes.later));
-    assert.equal(await readCard.locator('[data-due-claim-take], [data-due-followup-call]').count(),0);
+    assert.equal(await readCard.locator('[data-due-claim-take], [data-due-claim-renew], [data-due-followup-call]').count(),0,
+      'payment-read staff cannot acquire or renew a call claim');
     assert.equal(await readCard.locator('[data-due-contact-open], .due-followup-record-button').count(),0,
       'payment-read staff can see prior contact but cannot write from Overview');
     const worker=await signIn(staff);
@@ -300,6 +326,8 @@ async function run(){
     assert.equal(await groupedList.locator('[data-due-followup-person]').count(),2,
       'the complete calling worklist shows separate balances for both students');
     await claimCard(groupedList);
+    assert.equal((await renewDueCallClaim(String(sibling._id),String(actor._id))).status,'ok',
+      'the shared guardian lease also renews through a due sibling without a second claim');
     assert.equal(await groupedList.locator('[data-due-followup-call]').count(),1,
       'the full worklist offers just one call for the shared guardian number');
     await boss.page.setViewportSize({width:360,height:900});
