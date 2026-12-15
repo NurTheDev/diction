@@ -1,6 +1,5 @@
-# Focused browser triage — admin
+# Focused browser triage — dashboard
 
 Not the owner verification report. Suites use one disposable test-mode app and database.
 
-tests/recycle-bin-ui.integration.ts: PASS
-tests/admin-controls-browser.integration.ts: PASS
+tests/dashboard-ops-browser.integration.ts: FAIL
