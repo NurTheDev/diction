@@ -204,7 +204,7 @@ async function run(){
     const previewText=await page.locator('[data-sms-previews]').innerText();
     assert.match(previewText,/ডিকশন কোচিং/,'every message is the shipped Bangla body');
     assert.match(previewText,/প্রদানকারী শিক্ষার্থী/,'the student name was substituted');
-    assert.match(previewText,/01733333332/,'and the shared number is previewed once, for both siblings');
+    assert.match(ascii(previewText),/01733333332/,'and the shared number is previewed in the operator’s digit preference, once for both siblings');
     assert.ok(!previewText.includes('{'),'no chip survived into any message');
     const characters=Number(ascii(await page.locator('[data-sms-characters]').innerText()));
     const messages=Number(ascii(await page.locator('[data-sms-messages]').innerText()));

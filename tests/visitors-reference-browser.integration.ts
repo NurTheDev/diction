@@ -247,6 +247,7 @@ async function run(){
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
     await until(async()=>await rowCount()===5,'unticking show-closed to file the closed three away again');
     const longRow=rowOf(boss.page,LONG_NAME);
+    await longRow.locator('.visitor-who').waitFor({state:'visible',timeout:90000});
     const longBox=await longRow.locator('.visitor-who').boundingBox();
     assert.ok(longBox&&longBox.width<420,`the long Bangla name truncates inside its cell instead of widening the row (${Math.round(longBox?longBox.width:0)}px)`);
     assert.ok((await rowOf(boss.page,OVERDUE).locator('[data-follow-chip="overdue"]').count())===1,'an overdue follow-up says so on the row');

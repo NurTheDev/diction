@@ -472,7 +472,7 @@ async function run(){
     assert.equal(rowB.active,1,'and class B the roll it is left with');
     await goto(page,'/bn/admin/students/dues','[data-dues-summary]');
     const summaryBox=await page.locator('[data-dues-summary]').boundingBox();
-    const pickerBox=await page.locator('form.admin-filter select[name=class]').first().boundingBox();
+    const pickerBox=await page.locator('form.dq-filter select[name=class]').first().boundingBox();
     assert.ok(summaryBox&&pickerBox&&summaryBox.y<pickerBox.y,
       'the all-class due summary is above the picker that opens one class');
     assert.equal(await page.locator('[data-dues-summary-row]').count(),summary.rows.length,
@@ -497,17 +497,18 @@ async function run(){
       page.waitForURL(address=>address.searchParams.get('class')===classB,{timeout:90000,waitUntil:'commit'}),
       page.locator(`[data-dues-summary-view="${classB}"]`).click(),
     ]);
-    const picker=page.locator('form.admin-filter select[name=class]').first();
+    const picker=page.locator('form.dq-filter select[name=class]').first();
     await until('the picker to arrive on that class',async()=>(await picker.inputValue())===classB);
     assert.equal(await picker.inputValue(),classB,'and the picker arrives on that class');
     /* The screen has two tables — the centre's summary and one class's list — so the wait names the
        panel it means rather than the first table on the page. The match is exact because the summary's
        own heading is a sentence that ends in the same word: a substring would pick up both panels and
        count the summary's rows as this class's. */
-    const classPanel=page.locator('section.admin-panel')
-      .filter({has:page.getByRole('heading',{name:bn.dues.list.overdueHeading,exact:true})});
-    await classPanel.locator('table.admin-table tbody tr').first().waitFor({state:'visible',timeout:90000});
-    assert.equal(await classPanel.locator('table.admin-table tbody tr').count(),1,
+    const classPanel=page.locator('section.dq-card').filter({has:page.locator('[data-dues-table]')});
+    assert.ok((await classPanel.locator('.dq-card-title').innerText()).includes(CLASS_B),
+      'the selected class heads its own dues panel');
+    await classPanel.locator('[data-dues-row]').first().waitFor({state:'visible',timeout:90000});
+    assert.equal(await classPanel.locator('[data-dues-row]').count(),1,
       'class B\'s own list is the one student it is left with');
     assert.ok((await classPanel.innerText()).includes(PAYER),'and names them');
     await noOverflow(page,'the due summary');
