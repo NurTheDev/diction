@@ -1,6 +1,6 @@
 visitors-reference-browser: FAIL
-AssertionError [ERR_ASSERTION]: the list prints the number for a signed-in admin (01712817090)
-    at run (/home/runner/work/diction/diction/tests/visitors-reference-browser.integration.ts:261:12)
-    at runNextTicks (node:internal/process/task_queues:64:5)
-    at process.processImmediate (node:internal/timers:452:9)
-    at process.callbackTrampoline (node:internal/async_hooks:130:17)
+locator.waitFor: Timeout 60000ms exceeded.
+Call log:
+  - waiting for locator('tr[data-visitor-row]').filter({ hasText: 'রাহুল আহমেদ' }).first().locator('[data-more-menu]').locator('dialog.admin-confirm') to be visible
+
+    at run (/home/runner/work/diction/diction/tests/visitors-reference-browser.integration.ts:338:19)

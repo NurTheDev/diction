@@ -1,9 +1,10 @@
-AssertionError [ERR_ASSERTION]: the button says how many were chosen
-    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:280:12) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: 'বেছে নেওয়া 2 জনকে এসএমএস',
-  expected: /নির্বাচিত 2 জনকে এসএমএস/,
-  operator: 'match',
-  diff: 'simple'
+locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]')
+
+    at run (/home/runner/work/diction/diction/tests/sms-dialog-browser.integration.ts:296:69) {
+  log: [
+    `  - waiting for locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]')`
+  ],
+  name: 'TimeoutError'
 }
