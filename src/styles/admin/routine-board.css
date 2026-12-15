@@ -1385,3 +1385,11 @@
   width: 18px;
   height: 18px;
 }
+
+/* R9 phone sheet: the form's desktop 44px controls must not override the drawer's 48px
+   touch targets. Clock pieces and assignment fields are nested inside this same dialog. */
+@media (max-width: 760px) {
+  .routine-drawer .routine-drawer-body :is(input:not([type="hidden"]):not([type="checkbox"]), select, textarea) {
+    min-height: 48px;
+  }
+}
