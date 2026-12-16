@@ -20,6 +20,13 @@ export async function Learner({
   const t = await getTranslations("academic");
   const number = (n: number) =>
     new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(n);
+  const grade = view.grade.trim();
+  const gradeText =
+    grade === "—"
+      ? "—"
+      : /^\d+(?:\.\d+)?$/.test(grade)
+        ? number(Number(grade))
+        : view.grade;
   return (
     <div className="learner-wrap">
       <div className="learner-profile">
@@ -30,7 +37,7 @@ export async function Learner({
           <span>{t("profile")}</span>
           <h2>{view.name}</h2>
           <p>
-            {t("class")} {view.grade === "—" ? "—" : number(Number(view.grade))}{" "}
+            {t("class")} {gradeText}{" "}
             {view.school ? ` · ${view.school}` : ""}
           </p>
         </div>

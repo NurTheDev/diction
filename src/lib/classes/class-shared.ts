@@ -92,6 +92,30 @@ export function feeUnset(monthlyFee:number,feeFree:boolean):boolean{
   return !(Number(monthlyFee)>0)&&feeFree!==true;
 }
 
+/** Localized words a portal screen prints for a centre class's shifts and room. */
+export interface ScheduleLabels{morning:string;day:string;evening:string;room:string}
+
+/**
+ * What a portal row says about when and where a centre class runs: its shifts (canonical keys or
+ * stored Bangla labels translated through the catalog in the language being read; the owner's own
+ * free word left as it stands), then the room. Empty when the class has neither.
+ */
+export function classScheduleText(
+  card:{shifts?:string[];shift?:string;room?:string},
+  labels:ScheduleLabels,
+  bnLabels:readonly string[]=[],
+):string{
+  const words=shiftWordsOf({shifts:card.shifts??[],shift:card.shift??''})
+    .map(word=>{
+      const key=isShiftKey(word)?word:shiftKeyOfWord(word,bnLabels);
+      return key?labels[key]:word;
+    })
+    .filter(Boolean);
+  const room=String(card.room??'').trim();
+  const parts=[words.join(', '),room?`${labels.room} ${room}`:''].filter(Boolean);
+  return parts.join(' · ');
+}
+
 /** One class as its card shows it. */
 export interface ClassCardView{
   id:string;

@@ -16,11 +16,10 @@ import {TodayBriefing} from "@/components/admin/today-briefing";
 import {buildFamilyBriefing} from "@/lib/admin/briefing";
 import {familyBriefingData} from "@/lib/portal/family-briefing";
 import { Link } from "@/i18n/navigation";
-import { learnerView } from "@/lib/academic-read";
+import { portalLearnerViews } from "@/lib/academic-read";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
 import { getStudentPulse } from "@/lib/portal/student-pulse";
-import { Student } from "@/models/Academic";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +63,10 @@ export default async function Dashboard({
   const family = await familyBriefingData({ id: user.id, role: user.role }, locale).catch(() => null);
   const scheduleT=await getTranslations("examRoutine");
 
-  const profile = await Student.findOne({ user: user.id })
-    .lean()
-    .catch(() => null);
-  const view = profile ? await learnerView(profile, locale) : null;
+  const [view = null] = await portalLearnerViews(
+    { id: user.id, role: user.role },
+    locale,
+  );
 
   return (
     <div className="portal-home portal-home--student">

@@ -592,3 +592,16 @@ The alert goes to every other active super admin who switched notifications on. 
 Watching happens after the reply and only observes. It never blocks, slows or changes the action, and no payment figure is recalculated. Office accounts switch notifications on at `/account/security`; the same switch also carries their new-device alerts (#40).
 
 Thresholds live in `src/lib/admin/watch-rules.ts` and the sender in `src/lib/admin/watch.ts`. Tests: `tests/watch-rules.test.ts` (in `npm test` and `npm run test:push`) and section 7 of `npm run test:push:db`.
+
+## Portal reads centre class and attendance (roadmap #44)
+
+Student and parent portals now show a learner's **centre class, class schedule and attendance** whenever the account is linked to a centre student record.
+
+- **Class and schedule:** the class name from the centre's class list in the language being read, the class level as the grade, and the class's shifts and room (for example *Morning, Evening · Room 201*). If the class has no level, its name is used as the grade. If no shifts or room are written, the portal says no routine has been added.
+- **Attendance:** the latest 20 roll calls from the centre attendance sheet (`/admin/students/attendance` or `/teacher/attendance`), showing date, class and present / absent / late. Legacy attendance is never mixed into centre rows.
+- **Whose records:** the same identity rule the results screens use (`portalResultStudents`) — an exact student-record link first, otherwise an exact match on the phone number stored for the student. There is no second rule.
+- **Unlinked accounts:** an account with no linked centre student still sees its old student profile, batches and attendance exactly as before. Nothing legacy is deleted, and no automatic data-copy script runs.
+
+Nothing needs switching on: linked accounts show centre data automatically, and unlinked accounts keep the legacy view. Linking stays in the existing student account / legacy review screens (`/admin/students/legacy-review`).
+
+Code: `src/lib/academic-read.ts`, `src/lib/classes/class-shared.ts`, `src/components/portal/learner.tsx`, `src/app/[locale]/dashboard/page.tsx`, `src/app/[locale]/parent/page.tsx`. Tests: `npm run test:portal:merge` (unit and source guards) and `npm run test:portal:merge:db` (linked and unlinked student/parent against a real MongoDB).
