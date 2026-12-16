@@ -407,6 +407,15 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Dues reminder ladder (roadmap #9)
+
+Unpaid fees are chased in three steps, cheapest first:
+1. **Free phone notification.** The morning after the fee due day (07:05; the 11th with the default due day 10), each owing student's own login and parents get *{name}: fees due — 3 month(s) unpaid, Tk 3000 in total*. Only families who switched notifications on receive it. It goes once per person per student per month, and a tap opens the parent's Fees page.
+2. **SMS (costs money, opt-in).** This is the existing *Due reminder on the chosen day* switch under SMS settings. It goes only on that day and only to those still unpaid. The settings screen now says to set it a few days after the due day, so the free notification goes first.
+3. **Staff call.** Anyone still unpaid stays on the existing Due follow-ups list.
+
+Amounts come from the same live dues read the due list and the SMS use; nothing new is calculated. Code: `src/lib/push/dues.ts` (hooked into the 07:05 job) and `duePushDay` in `src/lib/push/rules.ts`. Tests: `npm run test:push` and section 8 of `npm run test:push:db`.
+
 ## Unusual-activity alerts (roadmap #41)
 
 The super admins get a free push (never SMS) when an office action looks unusual. The cases are:

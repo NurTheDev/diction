@@ -32,3 +32,12 @@ export function birthdaysOn(day: string): string[] {
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
   return md === '02-28' && !leap ? ['02-28', '02-29'] : [md];
 }
+
+/**
+ * Roadmap #9, first rung of the dues ladder: the free push goes the morning after the fee due day (the
+ * same day clamp the SMS {due_date} uses), so it always lands before a paid SMS set for a later day.
+ */
+export function duePushDay(dueDay: unknown): number {
+  const day = Number(dueDay);
+  return Math.min(Number.isInteger(day) && day >= 1 ? day : 10, 28) + 1;
+}

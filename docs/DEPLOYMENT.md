@@ -386,6 +386,8 @@ Free: the browser makers carry the messages, so there is no per-message cost and
    Every **Friday at 07:05** (inside the existing SMS-window job, so no extra cron is needed) each
    student and parent with a phone switched on gets one summary per child: this week's roll call, months of
    fees due and exams in the next seven days. It goes once per person per week even if the job runs twice.
+   The morning after the fee due day, at 07:05, families with fees unpaid get a free dues reminder (the
+   first step before the paid SMS; see SMS settings).
    Every morning at 07:05, students whose date of birth (optional, on the student form) is today, and
    their parents, get a birthday wish, once a year.
    Office accounts get the same switch on **/account/security**. It sends new-device sign-in alerts and, for

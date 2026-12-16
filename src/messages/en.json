@@ -4308,6 +4308,7 @@
       "autoReceipt": "Receipt after a payment",
       "autoResult": "After results are published",
       "autoDue": "Due reminder on the chosen day",
+      "dueLadderHelp": "Free first: families who switched on phone notifications get a reminder the morning after the fee due day. This SMS goes only on the day above, and only to those still unpaid, so set it a few days later. Anyone unpaid after that appears in Due follow-ups for a call.",
       "autoSendWarning": "All of these ship OFF. Switching one on can send real messages.",
       "morningSummary": "Text me a summary of the day every morning",
       "ownerPhone": "Send the summary to this number",
@@ -7298,7 +7299,9 @@
     "birthdayTitle": "Happy birthday, {name}!",
     "birthdayBody": "Warm wishes from everyone at Diction Coaching Center. Have a wonderful year ahead!",
     "absentTitle": "{name} is absent today",
-    "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre."
+    "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre.",
+    "duesTitle": "{name}: fees due",
+    "duesBody": "{count} month(s) unpaid, Tk {amount} in total. Please pay at the centre soon."
   },
   "attendance": {
     "title": "Attendance",

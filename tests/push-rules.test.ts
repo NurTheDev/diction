@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {birthdaysOn,parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
+import {birthdaysOn,duePushDay,parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
 import {centerStudentEditSchema,centerStudentSchema} from '../src/schemas/center';
 import {newlyAbsent} from '../src/lib/attendance/rules';
 import {dhakaWeekday,isoWeek,weeklyMessage,WEEKLY_DAY} from '../src/lib/push/weekly-text';
@@ -59,6 +59,11 @@ assert.equal(weeklyMessage({...facts,held:0,dueMonths:null,examsNextWeek:0},enMe
 assert.equal(weeklyMessage({...facts,dueMonths:0,examsNextWeek:0},enMessages.push,'en').body,'Present 4 of 5 class days (1 absent) · No fees due');
 // 8. Birthdays (roadmap #51): 29 February is wished on 28 February in a non-leap year; the date is optional and never in the future.
 assert.deepEqual(birthdaysOn('2026-12-16'),['12-16']);
+// Roadmap #9: the free dues push goes the morning after the due day, using the SMS's own 28-day clamp.
+assert.equal(duePushDay(10),11);assert.equal(duePushDay(1),2);assert.equal(duePushDay(31),29);
+assert.equal(duePushDay(undefined),11,'no setting means the default due day 10');assert.equal(duePushDay(0),11);
+assert.doesNotMatch(readFileSync(new URL('../src/lib/push/dues.ts',import.meta.url),'utf8'),/import[^\n]*sms/i,'the dues push never sends SMS');
+assert.doesNotMatch(readFileSync(new URL('../src/lib/push/dues.ts',import.meta.url),'utf8'),/calculateStudentDues/,'amounts come from the shared live dues read, not a new calculation');
 assert.deepEqual(birthdaysOn('2027-02-28'),['02-28','02-29']);assert.deepEqual(birthdaysOn('2028-02-28'),['02-28']);assert.deepEqual(birthdaysOn('2028-02-29'),['02-29']);
 const studentBase={nameBn:'ক',nameEn:'',email:'',classGroup:'a'.repeat(24),roll:'',school:'',guardianName:'অভিভাবক',guardianPhone:'01711000000',studentPhone:'',altPhone:'',address:'',admissionDate:'2026-01-01',startYear:2026,startMonth:1,monthlyFee:1000,notes:''};
 assert.equal(centerStudentSchema.safeParse(studentBase).success,true,'no date of birth is fine');

@@ -13,6 +13,7 @@ import {CenterAttendance} from '../src/models/CenterAttendance';
 import {PushLedger} from '../src/models/PushLedger';
 import {runWeeklySummary} from '../src/lib/push/weekly';
 import {runBirthdays} from '../src/lib/push/birthday';
+import {runDuePush} from '../src/lib/push/dues';
 import {dhakaDay} from '../src/lib/admin/today';
 import {randomUUID} from 'node:crypto';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
@@ -137,7 +138,19 @@ async function run(){
     await watchAction({kind:'delete',count:2,at:new Date('2026-12-16T23:10:00+06:00')},String(owner._id));
     assert.deepEqual(sent.map(s=>s.endpoint),['https://push.example.test/owner2'],'the super admin who did it is not told about themselves');
     assert.equal(sent[0].payload.url,'/bn/admin/recycle-bin');
-    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year; unusual office actions reach the other active super admins only.');
+    // 8. Dues ladder, first rung (roadmap #9): the morning after the due day (default 10 → the 11th), owing
+    // students and their parents, once a month; office accounts never; other days nothing.
+    sent.length=0;
+    assert.deepEqual(await runDuePush({now:new Date('2026-12-12T07:05:00+06:00')}),{ran:false,reason:'not the day'});
+    const dueRun=await runDuePush({now:new Date('2026-12-11T07:05:00+06:00')});
+    assert.ok(dueRun.ran&&dueRun.students===2,'both owing students have someone to tell');
+    assert.deepEqual(sent.map(s=>s.endpoint).sort(),['https://push.example.test/dad','https://push.example.test/kid','https://push.example.test/mum','https://push.example.test/other']);
+    const kidDue=sent.find(s=>s.endpoint.endsWith('/kid'))!.payload;
+    assert.equal(kidDue.title,'Push Kid: fees due');assert.match(kidDue.body,/^\d+ month\(s\) unpaid, Tk \d+ in total\./);assert.equal(kidDue.url,'/en/dashboard');
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/mum'))!.payload.url,'/bn/parent/fees');
+    const dueSent=sent.length;await runDuePush({now:new Date('2026-12-11T09:00:00+06:00')});
+    assert.equal(sent.length,dueSent,'a second run the same month reminds nobody again');
+    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year; unusual office actions reach the other active super admins only; the dues push goes the morning after the due day, to owing families only, once a month.');
   }finally{
     await mongoose.disconnect();await mongo.stop();
   }

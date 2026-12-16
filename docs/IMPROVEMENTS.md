@@ -35,7 +35,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 1 | Free web push (installed app) | done | Free web push (`web-push`); parent absence alert is the first sender. Needs VAPID keys (DEPLOYMENT §8c). |
 | 18 | Parent/student portals installable | done | `public/{parent,student,teacher}.webmanifest` + install banner on each portal. |
 | 19 | Weekly per-child summary by push | done | Fridays 07:05 in the `sms-flush` job; once per ISO week (`PushLedger`). |
-| 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | todo | Depends on 1. Money rules: no fee calculation changes. |
+| 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | done | free push the day after the due day; SMS and call list were already there |
 | 51 | Birthday wishes by push | done | Optional `dob` on students (from admissions too); 07:05 push, once a year. |
 | 20 | Notice read receipts | done | Opening the notices page marks them seen; admin list shows "Seen by N of M". |
 | 39 | Two-step login (TOTP) for admins | done | Office roles; `/account/security`; RFC 6238 on Node crypto; backup codes. Follow-up: super-admin reset screen. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #9 · dues ladder: free push the morning after the due day, ahead of the opt-in SMS and the call list · `npm test`, push (+db), sms page/dialog, s1 money, i18n, css, build.
 - 2026-12-16 · #42 · weekly encrypted off-site backup (GitHub Actions) + restore drill doc · `npm test` (new offsite-backup contract), deployment-doc, local encrypt/decrypt round-trip; the workflow itself is unrun until the owner adds the secrets.
 - 2026-12-16 · #41 · unusual-activity alerts for super admins · `npm test`, push (+db, new watch-rules test), s1 money/db, recycle db/coverage, sms dialog/staff/db, i18n, css, build.
 - 2026-12-16 · #40 · recent sign-ins, new-device alert, sign out everywhere · `npm test`, signins (+db), css (now also catches unimported stylesheets), i18n, build, two-browser run in test mode.
