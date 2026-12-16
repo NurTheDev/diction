@@ -2322,7 +2322,9 @@
     },
     "searchRecords": "শিক্ষার্থী, ভিজিটর ও রসিদে “{query}” খুঁজুন",
     "themeDark": "ডার্ক মোড",
-    "themeLight": "লাইট মোড"
+    "themeLight": "লাইট মোড",
+    "shortcutsTitle": "কিবোর্ড শর্টকাট",
+    "shortcutsRail": "সাইডবার ভাঁজ বা খুলুন"
   },
   "adminWork": {
     "help": "সাহায্য",

@@ -2346,7 +2346,9 @@
     },
     "searchRecords": "Find “{query}” in students, visitors and receipts",
     "themeDark": "Dark mode",
-    "themeLight": "Light mode"
+    "themeLight": "Light mode",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutsRail": "Fold or open the sidebar"
   },
   "adminWork": {
     "help": "Help",

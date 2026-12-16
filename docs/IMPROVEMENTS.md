@@ -68,7 +68,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 35 | Search records from the sidebar (students, visitors, receipts) | done | Overview quick search now also finds visitors (name, lead ID, phone) and receipts (exact number, admins only). Typing 2+ letters in the sidebar menu search shows a "Find in records" link (admin roles) that opens it |
 | 36 | Dark mode | done | Moon/sun switch in the public top bar (covers portals) and admin header; saved per device; root invert filter with photos re-inverted; prints on white |
 | 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
-| 38 | Front-desk keyboard shortcuts | todo | |
+| 38 | Front-desk keyboard shortcuts | done | `g` + letter jumps (o overview, c collect fee, s students, v visitors, a admissions, d dues, r daily report, t tasks), only to screens the role's sidebar shows; `?` lists them |
 | 44 | Merge legacy `Student/Batch` into `CenterStudent` | todo | Large; do after 2. |
 | 47 | AI helpers (Gemini free tier, off by default) | todo | |
 | 48 | Teacher voice notes to parents | todo | Storage cost check (Cloudinary free tier). |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #38 · front-desk keyboard shortcuts · `npm test` (new admin-shortcuts test), ux-g:ia, workspace, css, i18n, build.
 - 2026-12-16 · #36 · dark mode switch · `npm test` (new theme-dark test), css, i18n, rsc-boundary, build, test-mode browser check (admin + public, reload keeps it, print resets).
 - 2026-12-16 · #35 · record search: visitors + receipts in the quick search, sidebar link · `npm test`, test:workspace (extended), test:receipt:db (extended), ux-g:ia, i18n, css.
 - 2026-12-16 · #16 · teacher results overview · `npm test` (new teacher-results test), typecheck, i18n.

@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Front-desk keyboard shortcuts (roadmap #38)
+
+On desktop admin screens (not while typing in a field), press `g` then a letter within 1.5 s:
+`o` overview, `c` collect fee, `s` students, `v` visitors, `a` admissions, `d` dues, `r` daily
+collection report, `t` tasks. A jump is offered only if that role's sidebar shows the screen (same
+`permitted()` answer), so it never bounces. `?` opens the list, Esc closes it. Existing keys stay:
+`/` menu search, `[` fold the sidebar, Ctrl/Cmd+K overview search. Map: `src/lib/admin/shortcuts.ts`.
+
 ## Dark mode (roadmap #36)
 
 A moon/sun button in the public top bar (also on portal pages) and the admin header switches dark mode.
