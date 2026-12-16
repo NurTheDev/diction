@@ -1013,7 +1013,9 @@
     "solutionsHeading": "Worked solution (required)",
     "nextQuestion": "Next question",
     "questionColumn": "Questions",
-    "correctOptionLabel": "Mark option {option} as correct"
+    "correctOptionLabel": "Mark option {option} as correct",
+    "dailyTitle": "Today's revision",
+    "dailyHelp": "Five of your past mistakes. Try to answer each one in your head, then tap it to check. A new set comes tomorrow."
   },
   "seo": {
     "title": "Diction Coaching Center | Since 2011",

@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Daily revision (roadmap #15)
+
+The student's mistakes notebook (Model tests → notebook, `/dashboard/model-tests/mistakes`) opens with
+"Today's revision": 5 of their own past wrong answers (from the last 50 submitted tests), chosen by a
+hash of the Dhaka date so the set stays the same all day and changes tomorrow. Each question shows only
+the prompt; tapping it reveals the correct answer and solution. Nothing is stored. Rule:
+`src/lib/practice/daily-revision.ts` (`tests/daily-revision.test.ts`).
+
 ## Dropout early warning (roadmap #17)
 
 Students → More → "Absent students (dropout risk)" opens `/admin/students/at-risk` (same guard as the

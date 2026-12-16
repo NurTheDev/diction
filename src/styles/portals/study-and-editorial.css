@@ -1224,3 +1224,15 @@
   font-size: 23px;
   color: var(--palette-indigo);
 }
+
+/* #15 · daily revision */
+.daily-revision {
+  margin-bottom: 18px;
+}
+.daily-revision details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.daily-revision details[open] summary {
+  margin-bottom: 8px;
+}

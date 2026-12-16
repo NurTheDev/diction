@@ -50,7 +50,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 12 | Printable student ID cards (code, no QR) | done | "ID card" button on the student profile → `/admin/students/[id]/id-card`, card size 85.6×54 mm, student ID printed large for the record search |
 | 13 | Homework | todo | |
 | 14 | Course completion certificates (print view) | done | "Certificate" button on the student profile → `/admin/students/[id]/certificate`, A4 landscape, current class + session, today's date, signature line; nothing stored |
-| 15 | Daily revision from practice mistakes | todo | |
+| 15 | Daily revision from practice mistakes | done | Mistakes notebook (`/dashboard/model-tests/mistakes`) opens with "Today's revision": 5 of the student's past mistakes, same set all Dhaka day, new set tomorrow, answer hidden until tapped |
 | 16 | Teacher results view | done | `/teacher/results`: latest 10 published exams of the teacher's classes, average %, pass rate, change vs previous |
 | 17 | Dropout early warning | done | Students → More → "Absent students" (`/admin/students/at-risk`): active students absent at their last 3+ roll calls in 30 days, with a tap-to-call guardian number |
 | 21 | Parent–teacher meeting booking | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #15 · daily revision set in the mistakes notebook · `npm test` (new daily-revision test), css, i18n, build. Not browser-checked.
 - 2026-12-16 · #17 · dropout early warning from the daily roll · `npm test` (new dropout test), s2 core, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #23 · front-desk self check-in · `npm test` (new lead-check-in test), test:leads, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #31 · self-hosted page-view counter + admin visits report · `npm test` (new page-views test), ux-g:ia, recycle coverage, report math, css, i18n, build. Not browser-checked.
