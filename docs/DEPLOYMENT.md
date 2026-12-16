@@ -99,7 +99,7 @@ you need it. The short version:
 
 `DATA_COLLECTION_ENABLED=false`, `SMS_PROVIDER=mock`, `CENTER_SMS_WRITE_ENABLED=false`,
 `PASSWORD_RESET_ENABLED=false`, `ACHIEVEMENTS_ENABLED=false`, `PUBLIC_AI_ENABLED=false`,
-`AI_STUDY_BUDDY_ENABLED=false`, `CENTER_LEGACY_LINK_ENABLED=false`,
+`AI_STUDY_BUDDY_ENABLED=false`, `AI_HELPERS_ENABLED=false`, `CENTER_LEGACY_LINK_ENABLED=false`,
 `CENTER_DUE_SNAPSHOT_WRITE_ENABLED=false`. Each one is a gate that a person opens deliberately, in
 writing, after the review named beside it in `.env.example`.
 

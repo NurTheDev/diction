@@ -72,7 +72,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
 | 38 | Front-desk keyboard shortcuts | done | `g` + letter jumps (o overview, c collect fee, s students, v visitors, a admissions, d dues, r daily report, t tasks), only to screens the role's sidebar shows; `?` lists them |
 | 44 | Merge legacy `Student/Batch` into `CenterStudent` | done | Portal reads centre class, localized schedule and `CenterAttendance` marks for linked accounts through `portalResultStudents`; legacy `Student/Batch/Attendance` stays as fallback when no linked centre student resolves. No data-copy script; nothing legacy deleted. |
-| 47 | AI helpers (Gemini free tier, off by default) | todo | |
+| 47 | AI helpers (Gemini free tier, off by default) | done | "Draft with AI" on Portal notices (notice/SMS draft only); `AI_HELPERS_ENABLED` off by default; daily cap in MongoDB; `test:ai-helpers:db` |
 | 48 | Teacher voice notes to parents | done | `/teacher/voice-notes` record ≤60 s → Cloudinary; `/parent/voice-notes`; push opt-in; `microphone=(self)`; `test:voice-notes:db` |
 | 49 | Attendance streaks and badges | done | Student portal learner card shows current present-streak and computed 5/10/20 in-a-row + full-month badges from centre/legacy attendance; late counts as present; nothing stored, no SMS/push. Pure `attendanceStreak` in `src/lib/attendance/streaks.ts`. |
 | 50 | Timetable clash checker | done | class routine already warned (R9); exam routine now warns: same day, holiday, weekly day off |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #47 · AI helpers: admins can draft a notice or SMS with the existing Gemini settings; off unless AI_HELPERS_ENABLED=true; daily cap (default 30) counted in MongoDB; phones and e-mails stripped; draft only, never saved or sent.
 - 2026-12-16 · #48 · teacher voice notes: a teacher records up to 60 s about one of their own students; the server checks type, size and Cloudinary's measured length; only that student's parents hear it; free opt-in push; removal → recycle bin, purge destroys the audio.
 - 2026-12-16 · #52 · parent's corner: office pastes YouTube links (id only kept), orders and hides them; parents watch at `/parent/videos` in YouTube's privacy mode; delete → recycle bin. Menu: Communication ▸ Parent videos.
 - 2026-12-16 · #34 · alumni wall: admins add former students (photo via the media uploader, batch year, now at, quote); publishing needs recorded consent; public `/alumni`; delete → recycle bin; menu Website ▸ Alumni wall (admin only).

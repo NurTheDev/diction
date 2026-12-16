@@ -1868,3 +1868,8 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* #47 · AI draft helper */
+.ai-draft-body { display: grid; gap: .6rem; margin-top: .6rem; max-width: 720px; }
+.ai-draft-body label { display: grid; gap: .25rem; }
+.ai-draft-row { display: flex; flex-wrap: wrap; gap: .8rem; }

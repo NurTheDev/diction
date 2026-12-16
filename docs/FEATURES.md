@@ -295,6 +295,14 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## AI drafting helper (roadmap #47)
+
+- On `/admin/portal-notices`, admins open **Draft with AI**, choose notice or SMS and the language, describe the topic, and get a draft in an editable box with a Copy button. Nothing is saved or sent from it; the page reminds them to check every date, fee and name.
+- Off by default. It needs the existing AI settings (Gemini free tier, see `docs/SETUP.md`) **and** `AI_HELPERS_ENABLED=true`. `AI_HELPERS_DAILY_CAP` (default 30) limits drafts per Dhaka day for the whole centre; the count is kept in MongoDB and holds under concurrent requests. Each admin is also limited to 10 drafts per 10 minutes.
+- Phone numbers and e-mail addresses are replaced with `[number]` / `[email]` before the text leaves the server. The prompt tells the model to leave blanks rather than invent dates, fees or numbers.
+- Only the first helper from the roadmap list (draft text) is built; visitor-note summaries and exam explanations are not.
+- Test: `npm run test:ai-helpers:db` (no real API call).
+
 ## Teacher voice notes (roadmap #48)
 
 - Teachers open **Voice notes** from the teacher home (`/teacher/voice-notes`), pick one of their own students, record (stops by itself at 60 seconds), listen back, and send.

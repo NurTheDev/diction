@@ -7734,5 +7734,27 @@
     "none": "No voice notes yet.",
     "pushTitle": "New voice note from a teacher",
     "pushBody": "A teacher left a voice note about {name}."
+  },
+  "aiDraft": {
+    "open": "Draft with AI",
+    "help": "Describe what the message is about. AI writes a draft for you to check and edit. Nothing is saved or sent from here. Phone numbers and e-mail addresses are removed before your words leave the site.",
+    "kind": "Type",
+    "notice": "Notice",
+    "sms": "SMS",
+    "language": "Language",
+    "topic": "What is it about?",
+    "topicHint": "e.g. Class 9 maths exam moved to next Sunday",
+    "draft": "Write draft",
+    "working": "Writing…",
+    "result": "Draft (edit before use)",
+    "copy": "Copy",
+    "copied": "Copied",
+    "review": "Check every date, fee and name before you use this text.",
+    "errors": {
+      "off": "AI helpers are turned off. The owner can turn them on in the server settings.",
+      "cap": "Today's AI limit is used up. Try again tomorrow.",
+      "rate": "Too many drafts in a short time. Wait a few minutes.",
+      "provider": "The AI service did not answer. Try again later."
+    }
   }
 }
