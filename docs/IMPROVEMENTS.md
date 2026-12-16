@@ -44,7 +44,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 40 | Login alerts + sign out other devices | done | `/account/security`: last 10 sign-ins, sign out everywhere; push on a new device. |
 | 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | done | push to other super admins; thresholds in `src/lib/admin/watch-rules.ts` |
 | 42 | Backups go off-site + restore drill doc | done (owner: add 2 GitHub secrets) | weekly encrypted GitHub Actions copy, restore-tested each run; `docs/RESTORE-DRILL.md` |
-| 43 | Sentry DSN + UptimeRobot | blocked | Owner sets keys (both free tiers). |
+| 43 | Sentry DSN + UptimeRobot | blocked | UptimeRobot needs no code: the owner adds a free monitor on `/api/health` (steps in `docs/DEPLOYMENT.md`, Health check). Sentry needs the `@sentry/nextjs` package, which was not approved. |
 | 7 | Expenses + teacher salaries → profit report | done | `/admin/reports/profit`; expenses voided never deleted; income = monthly report total |
 | 8 | Receipt verification (code + URL, no QR) | done | code printed on the receipt; public `/verify` page |
 | 10 | Rules-based discounts (sibling/merit/staff) | done | Sibling discount SUGGESTION on the collect screen; admin sets % (default 0 = off, max 50); never auto-applied; `test:discount:db`. Merit/staff rules need owner decisions. |
@@ -58,14 +58,14 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 21 | Parent–teacher meeting booking | done | `/teacher/meetings` + `/parent/meetings`; atomic booking; `test:meetings:db` |
 | 22 | WhatsApp Business | skipped | Costs money. |
 | 4 | Online fee payment | skipped | Until merchant account. |
-| 23 | Front-desk self check-in page for visitors | todo | Public form → lead (needs number). |
+| 23 | Front-desk self check-in page for visitors | done | `/admin/leads/check-in` desk tablet form → walk-in visitor; repeat number adds a note (commit 24ce4921) |
 | 24 | Referral rewards | done | `referredBy` on visitors (phone or student ID), `/admin/leads/referrals` counts; no money (reward waits for #10) |
 | 25 | Free online admission test → lead | done | Public practice test result offers "have a teacher call me" → visitor (source other, score note); `test:practice-lead:db` |
 | 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
 | 27 | Class/season landing pages | done | `/courses/class-N` from published courses; JSON-LD, canonical, sitemap; on/off = publish |
-| 31 | Self-hosted page-view counter | todo | No third party. |
+| 31 | Self-hosted page-view counter | done | `/api/pv` beacon (no cookies, bots skipped, 90-day TTL) → `/admin/reports/visits` (commit 93c65aff) |
 | 32 | Google Business Profile link + reviews | done | Site settings → Social → Google reviews link; footer "Review us on Google" |
-| 33 | Shareable result cards | todo | Reuse achievement image route. |
+| 33 | Shareable result cards | done | Share button on the report card: Web Share or copy link, no image upload (commit 87cd189f) |
 | 34 | Alumni wall | done | `/alumni` public wall + `/admin/alumni` (admin only); consent required to publish; recycle bin; `test:alumni:db` |
 | 35 | Search records from the sidebar (students, visitors, receipts) | done | Overview quick search now also finds visitors (name, lead ID, phone) and receipts (exact number, admins only). Typing 2+ letters in the sidebar menu search shows a "Find in records" link (admin roles) that opens it |
 | 36 | Dark mode | done | Moon/sun switch in the public top bar (covers portals) and admin header; saved per device; root invert filter with photos re-inverted; prints on white |
