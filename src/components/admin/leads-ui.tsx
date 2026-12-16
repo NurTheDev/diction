@@ -246,6 +246,15 @@ export function LeadQuickAdd({
               />
             </label>
             <label>
+              {t("referredBy")}
+              <input
+                className="admin-input"
+                name="referredBy"
+                maxLength={40}
+                autoComplete="off"
+              />
+            </label>
+            <label>
               {t("source")}
               <select
                 className="admin-select"

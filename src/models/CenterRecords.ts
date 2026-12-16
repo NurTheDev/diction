@@ -182,6 +182,8 @@ const studentSchema = new Schema(
     classGroup: ref("CenterClassGroup"),
     roll: { type: String, trim: true, maxlength: 40, default: "" },
     school: { type: String, trim: true, maxlength: 160, default: "" },
+    /* Optional (roadmap #51): only for a birthday wish. `YYYY-MM-DD` or empty. */
+    dob: { type: String, default: "", match: /^(?:|\d{4}-\d{2}-\d{2})$/ },
     guardianName: { type: String, default: "", trim: true, maxlength: 120 },
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
@@ -725,6 +727,8 @@ const settingsSchema = new Schema(
   {
     key: { type: String, default: "main", unique: true },
     dueDay: { type: Number, min: 1, max: 31, default: 10 },
+    /* #10 · the sibling discount the collect screen SUGGESTS (never applies). 0 = off, the default. */
+    siblingDiscountPercent: { type: Number, min: 0, max: 50, default: 0, validate: Number.isInteger },
     smsUnitCost: { type: Number, min: 0, default: 0 },
     quietStart: { type: String, default: "21:00" },
     quietEnd: { type: String, default: "07:00" },

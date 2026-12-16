@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
   ShieldCheck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -54,6 +55,11 @@ export default async function ReportsHub() {
       desc: t("year.desc"),
       Icon: BarChart3,
     },
+    /* Roadmap #7: money paid out is for admins only, the same guard as the profit page. */
+    ...(user.role === "superadmin" || user.role === "admin"
+      ? [{ key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet },
+         { key: "visits", href: "/admin/reports/visits", title: t("hub.visits"), desc: t("visits.desc"), Icon: BarChart3 }]
+      : []),
   ];
 
   return (

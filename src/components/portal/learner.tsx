@@ -1,9 +1,12 @@
 import { Link } from "@/i18n/navigation";
 import type { LearnerView } from "@/lib/academic-read";
 import { signOut } from "@/lib/auth";
+import { formatMonth } from "@/lib/admin/format";
 import {
+  Award,
   BookOpen,
   CalendarCheck,
+  Flame,
   GraduationCap,
   Sparkles,
 } from "lucide-react";
@@ -20,6 +23,39 @@ export async function Learner({
   const t = await getTranslations("academic");
   const number = (n: number) =>
     new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(n);
+  const grade = view.grade.trim();
+  const gradeText =
+    grade === "—"
+      ? "—"
+      : /^\d+(?:\.\d+)?$/.test(grade)
+        ? number(Number(grade))
+        : view.grade;
+  const language = locale === "en" ? "en" : "bn";
+  const streak = view.streak;
+  const badges = streak
+    ? [
+        {
+          key: "streak5",
+          label: t("badgeStreak5"),
+          earned: streak.badges.streak5,
+        },
+        {
+          key: "streak10",
+          label: t("badgeStreak10"),
+          earned: streak.badges.streak10,
+        },
+        {
+          key: "streak20",
+          label: t("badgeStreak20"),
+          earned: streak.badges.streak20,
+        },
+        {
+          key: "fullMonth",
+          label: t("badgeFullMonth"),
+          earned: streak.badges.fullMonth,
+        },
+      ]
+    : [];
   return (
     <div className="learner-wrap">
       <div className="learner-profile">
@@ -30,7 +66,7 @@ export async function Learner({
           <span>{t("profile")}</span>
           <h2>{view.name}</h2>
           <p>
-            {t("class")} {view.grade === "—" ? "—" : number(Number(view.grade))}{" "}
+            {t("class")} {gradeText}{" "}
             {view.school ? ` · ${view.school}` : ""}
           </p>
         </div>
@@ -72,6 +108,54 @@ export async function Learner({
               <h2>{t("attendance")}</h2>
             </div>
           </div>
+          {streak && view.attendance.length > 0 && (
+            <div className="attendance-streak" data-attendance-streak>
+              <div className="attendance-streak-now">
+                <span className="attendance-streak-icon" aria-hidden="true">
+                  <Flame size={18} />
+                </span>
+                <div>
+                  <span className="attendance-streak-label">
+                    {t("presentStreak")}
+                  </span>
+                  <div>
+                    <strong data-attendance-streak-current={streak.current}>
+                      {number(streak.current)}
+                    </strong>
+                    <span className="attendance-streak-unit">
+                      {t("streakUnit")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="attendance-badges-wrap">
+                <span className="attendance-badges-title">
+                  {t("attendanceBadges")}
+                </span>
+                <ul className="attendance-badges">
+                  {badges.map((badge) => (
+                    <li
+                      key={badge.key}
+                      className={`attendance-badge ${badge.earned ? "is-earned" : "is-locked"}`}
+                      data-streak-badge={badge.key}
+                      data-earned={badge.earned ? "true" : "false"}
+                      aria-label={`${badge.label} — ${badge.earned ? t("badgeEarned") : t("badgeLocked")}`}
+                    >
+                      <Award size={13} aria-hidden="true" />
+                      {badge.label}
+                      {badge.key === "fullMonth" &&
+                        badge.earned &&
+                        streak.fullMonth && (
+                          <span className="attendance-badge-meta">
+                            {formatMonth(streak.fullMonth, language, language)}
+                          </span>
+                        )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
           {view.attendance.length ? (
             <div className="portal-table-wrap">
               <table className="portal-table">

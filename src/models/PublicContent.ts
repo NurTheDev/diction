@@ -31,6 +31,7 @@ export interface IFAQContent {
 }
 export interface ISiteSettingsContent {
   website?: string;
+  googleReviews?: string;
   taglineBn?: string;
   phone?: string;
   proof?: {
@@ -130,6 +131,7 @@ const proofSchema = new Schema(
 const settingsSchema = new Schema<ISiteSettingsContent>(
   {
     website: { type: String, default: "", trim: true, maxlength: 500 },
+    googleReviews: { type: String, default: "", trim: true, maxlength: 500 },
     taglineBn: {
       type: String,
       default:

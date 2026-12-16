@@ -4,6 +4,7 @@ import {Link} from '@/i18n/navigation';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatMonth,formatNumber} from '@/lib/admin/format';
 import {operatorScope,groupsFor,scheduleFor,currentMonth} from '@/lib/exam-routine/data';
+import {examClashesFor} from '@/lib/exam-routine/clash-data';
 import {validMonth} from '@/lib/exam-routine/rules';
 import {routinePaperDensity} from '@/lib/exam-routine/paper';
 import {saveExamRoutine} from '@/actions/exam-routine';
@@ -41,6 +42,7 @@ export async function ExamRoutineEditor({locale,section,query}:{locale:string;se
   const shift=selected?.shifts.includes(query.shift||'')?query.shift!:selected?.shifts[0]||'';
   const month=query.month&&validMonth(query.month)?query.month:currentMonth();
   const entries=selected&&shift?await scheduleFor(selected.id,shift,month):[];
+  const clashes=selected&&shift?await examClashesFor(selected.id,shift,month,entries):[];
   const className=selected?(locale==='en'?selected.name.en:selected.name.bn)||selected.name.bn:'';
   const shared=<><input type="hidden" name="locale" value={locale}/><input type="hidden" name="section" value={section}/><input type="hidden" name="classId" value={selected?.id||''}/><input type="hidden" name="shift" value={shift}/><input type="hidden" name="month" value={month}/></>;
   return <div className="exam-routine-editor"><header className="exam-routine-heading"><div><span className="progress-eyebrow">{t('eyebrow')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div></header>
@@ -52,6 +54,7 @@ export async function ExamRoutineEditor({locale,section,query}:{locale:string;se
       <button className="admin-mini-button" type="submit">{t('choose')}</button></form>
     {!selected&&<p className="exam-routine-empty">{t('noClasses')}</p>}
     {selected&&shift&&<><div className="exam-routine-toolbar"><div><span className="exam-routine-section-label"><span>{formatNumber(2,digits)}</span><strong>{t('previewHeading')}</strong></span><h2>{formatMonth(month,digits,locale==='en'?'en':'bn')} · {className}</h2>{scope.write&&<p>{t('publishedImmediately')}</p>}</div><div className="exam-routine-toolbar-actions"><span className="exam-routine-count">{formatNumber(entries.length,digits)} {t('examCount')}</span><PrintProgressButton label={t('print')}/></div></div>
+      {clashes.length>0&&<div role="status" className="progress-callout progress-error exam-routine-clashes no-print" data-exam-clashes={clashes.length}><strong>{t('clashTitle')}</strong><ul>{clashes.map((c,i)=><li key={i}>{c.kind==='sameDay'?t('clashSameDay',{date:formatDate(c.date,digits,locale==='en'?'en':'bn'),subjects:c.subjects.join(', ')}):c.kind==='holiday'?t('clashHoliday',{date:formatDate(c.date,digits,locale==='en'?'en':'bn'),subject:c.subject,reason:c.reason||'\u2014'}):t('clashOffDay',{date:formatDate(c.date,digits,locale==='en'?'en':'bn'),subject:c.subject})}</li>)}</ul><small>{t('clashHelp')}</small></div>}
       <ExamRoutineSheet entries={entries} month={month} shift={shift} className={className} locale={locale} digits={digits}/>
       {scope.write&&<section className="exam-routine-entry"><div className="exam-routine-section-label"><span>{formatNumber(3,digits)}</span><strong>{t('add')}</strong></div><h2>{t('add')}</h2><p>{t('addHelp')}</p><form action={saveExamRoutine} className="exam-routine-form">{shared}<input type="hidden" name="requestId" value={randomUUID()}/>
         <label>{t('date')}<input className="admin-input" name="date" type="date" min={`${month}-01`} max={`${month}-${String(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate()).padStart(2,'0')}`} required/></label>

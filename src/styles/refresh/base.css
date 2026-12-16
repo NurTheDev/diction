@@ -229,3 +229,41 @@ html {
   color: var(--rf-faint);
   font-size: 0.85rem;
 }
+
+/* ── Roll call (roadmap #2): one row per student, three big tap targets, shared by admin and teacher. ── */
+.roll-page { display: grid; gap: 14px; }
+.roll-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.roll-pick label { display: grid; gap: 4px; font-weight: 600; min-width: min(100%, 260px); }
+.roll-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.roll-days strong { font-size: 1.05rem; color: var(--rf-ink, #171a33); }
+.roll-days .admin-mini-button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.roll-state, .roll-note { margin: 0; color: var(--rf-muted, #5b6082); }
+.roll-form { display: grid; gap: 12px; }
+.roll-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.roll-summary { margin: 0; font-weight: 600; color: var(--rf-text, #2f3352); }
+.roll-list { list-style: none; margin: 0; padding: 0; background: var(--rf-surface, #fff); border: 1px solid var(--rf-line, #e8eaf2); border-radius: var(--rf-radius-lg, 14px); }
+.roll-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-top: 1px solid var(--rf-line-soft, #f0f1f6); }
+.roll-row:first-child { border-top: 0; }
+.roll-row.is-hold { opacity: 0.7; }
+.roll-name { display: flex; align-items: baseline; gap: 8px; font-weight: 600; color: var(--rf-ink, #171a33); }
+.roll-name small { color: var(--rf-faint, #6b7092); font-weight: 500; font-variant-numeric: tabular-nums; }
+.roll-hold { color: var(--rf-faint, #6b7092); font-size: 0.9rem; }
+.roll-choices { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.roll-choice { position: relative; }
+.roll-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.roll-choice span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 76px; padding: 0 12px; border: 1px solid var(--rf-line-strong, #dcdfea); border-radius: var(--rf-radius, 10px); background: var(--rf-surface, #fff); color: var(--rf-text, #2f3352); font-weight: 600; }
+.roll-choice input:focus-visible + span { box-shadow: var(--rf-ring, 0 0 0 3px #2e319238); }
+.roll-present input:checked + span { background: var(--rf-paid-tint, #e6f5ec); border-color: var(--rf-paid-line, #07a957); color: var(--rf-paid, #087a43); }
+.roll-absent input:checked + span { background: var(--rf-due-tint, #fce9ea); border-color: var(--rf-due-line, #d7262e); color: var(--rf-due, #b0141c); }
+.roll-late input:checked + span { background: var(--rf-part-tint, #fdf3e1); border-color: var(--rf-part-line, #e59a1a); color: var(--rf-part, #92400e); }
+.roll-choices:disabled .roll-choice span { opacity: 0.6; }
+.roll-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.roll-ok { margin: 0; color: var(--rf-paid, #087a43); font-weight: 600; }
+.roll-error { margin: 0; color: var(--rf-due, #b0141c); font-weight: 600; }
+@media (max-width: 560px) {
+  .roll-row { padding: 10px; }
+  .roll-choices { width: 100%; }
+  .roll-choice { flex: 1; }
+  .roll-choice span { width: 100%; min-width: 0; padding: 0 6px; }
+}
+.progress-roll-hint { margin: 6px 0 0; color: var(--rf-muted, #5b6082); font-size: 0.9rem; }

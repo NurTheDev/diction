@@ -155,6 +155,7 @@ export function SmsSettingsForm({
               />
               {ts("panel.autoDue")}
             </label>
+            <p className="admin-help" data-due-ladder>{ts("panel.dueLadderHelp")}</p>
             <label className="smp-check">
               <input
                 name="morningSummary"

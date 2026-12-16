@@ -8,7 +8,9 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-export const dynamic = "force-dynamic";
+import { JsonLd } from "@/components/public/json-ld";
+/* Cached for an hour; publishing, editing and the Recycle Bin refresh it at once. */
+export const revalidate = 3600;
 export async function generateStaticParams() {
   return (await publicEditorial("blog", "en")).map((p) => ({ slug: p.slug }));
 }
@@ -47,8 +49,21 @@ export default async function BlogArticle({
   const p = await getTranslations("pages");
   const t = await getTranslations("editorial");
   const pub = await getTranslations("publicPages.blog");
+  const origin = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: post.title,
+          description: post.summary || undefined,
+          datePublished: new Date(post.createdAt).toISOString(),
+          inLanguage: locale,
+          ...(post.imageUrl ? { image: post.imageUrl } : {}),
+          ...(origin ? { url: `${origin}/${locale}/blog/${slug}`, publisher: { "@id": `${origin}/#organization` } } : {}),
+        }}
+      />
       <section className="page-hero">
         <div className="wrap">
           <Link className="text-link" href="/blog">

@@ -33,6 +33,7 @@ import {
   Video,
   Wallet,
   type LucideIcon,
+  UserCheck,
 } from "lucide-react";
 /**
  * UX-G · Six task-based sections, in the order the day happens.
@@ -79,6 +80,7 @@ export const navGroups = [
     items: [
       ["/admin/classes", "classes", School],
       ["/admin/students", "centerStudents", UsersRound],
+      ["/admin/students/attendance", "attendance", UserCheck],
       ["/admin/batches", "batches", CalendarRange],
       ["/admin/routine/master", "routineMaster", CalendarClock],
       ["/admin/routine/daily", "routineDaily", ClipboardCheck],
@@ -111,6 +113,7 @@ export const navGroups = [
       ["/admin/sms", "sms", MessageSquare],
       ["/admin/messages", "messages", Inbox],
       ["/admin/portal-notices", "portalNotices", Bell],
+      ["/admin/parent-videos", "parentVideos", Video],
       ["/admin/content?kind=notice", "notice", Newspaper],
     ],
   },
@@ -129,6 +132,7 @@ export const navGroups = [
       ["/admin/content?kind=gallery", "gallery", Images],
       ["/admin/content?kind=other", "otherContent", FileText],
       ["/admin/achievements", "achievements", Award],
+      ["/admin/alumni", "alumni", GraduationCap],
       ["/admin/site-content", "siteContent", ListChecks],
       ["/admin/media", "media", Images],
       ["/admin/site-settings", "siteSettings", Settings],
@@ -192,6 +196,7 @@ export const NAV_FOLDS: readonly NavFold[] = [
       "gallery",
       "otherContent",
       "achievements",
+      "alumni",
       "siteContent",
       "media",
       "siteSettings",
@@ -234,6 +239,8 @@ const ADMIN_ONLY_SCREENS = [
   "intake",
   "gradingScale",
   "leadSchedules",
+  "reportsProfit",
+  "alumni",
 ];
 
 export const featureForNav:Record<string,IndividualFeature>={

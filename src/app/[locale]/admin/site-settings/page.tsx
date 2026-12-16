@@ -40,6 +40,7 @@ export default async function Settings() {
           facebook: s.social.facebook,
           youtube: s.social.youtube,
           website: current?.website || "",
+          googleReviews: current?.googleReviews || "",
           taglineBn: current?.taglineBn || "পড়ালেখার প্রিয় প্রাঙ্গণ" /* i18n-scan-allow: the saved default Bangla tagline — stored content, not interface text */,
         }}
         proof={proof.success ? proof.data : emptySocialProof}

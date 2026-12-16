@@ -25,6 +25,8 @@ import mongoose from 'mongoose';
 import {notFound} from 'next/navigation';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
+import { Admission } from "@/models/Intake";
+import { normalizePhone } from "@/lib/center/phone";
 export const dynamic = "force-dynamic";
 type Group = {
   _id: unknown;
@@ -44,6 +46,7 @@ export default async function Students({
     new?: string;
     enroll?: string;
     lead?: string;
+    admission?: string;
     name?: string;
     q?: string;
     class?: string;
@@ -135,6 +138,13 @@ export default async function Students({
     if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
     sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
   }
+  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string}|undefined;
+  if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
+    if(!mongoose.isValidObjectId(query.admission))notFound();
+    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string}|null>();
+    if(!form)notFound();
+    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||''};
+  }
   if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
     return (
       <>
@@ -175,6 +185,7 @@ export default async function Students({
               digits={digits}
               initialName={(query.name || "").trim().slice(0, 120) || undefined}
               sourceLead={sourceLead}
+              sourceAdmission={sourceAdmission}
               presetClassId={sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
                 query.class && choices.some((c) => c.id === query.class)
                   ? query.class
@@ -211,6 +222,7 @@ export default async function Students({
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
               {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
+              <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
               {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
               {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
                 {t("links.enrollPortal")}

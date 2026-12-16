@@ -8,11 +8,15 @@ import {
   KeyRound,
   Lock,
   LogIn,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { AuthError, CredentialsSignin } from "next-auth";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { randomUUID } from "node:crypto";
+import { DEVICE_COOKIE, isDeviceId } from "@/lib/login-agent";
 
 export default async function Login({
   params,
@@ -35,17 +39,29 @@ export default async function Login({
       !destination.startsWith("//")
         ? destination
         : `/${locale}/portal`;
+    /* Roadmap #40: a random id per browser, so a sign-in from a new device can be told apart (only its hash is stored). */
+    const jar = await cookies();
+    let device = jar.get(DEVICE_COOKIE)?.value;
+    if (!isDeviceId(device)) {
+      device = randomUUID();
+      jar.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 400 * 86400, path: "/" });
+    }
     try {
       await signIn("credentials", {
         identifier: formData.get("identifier"),
         password: formData.get("password"),
+        code: formData.get("code") || "",
+        device,
         redirectTo: safe,
       });
     } catch (error) {
-      if (error instanceof AuthError)
-        redirect(
-          `/${locale}/login?error=${error instanceof CredentialsSignin && error.code === "rate_limited" ? "busy" : "credentials"}`,
-        );
+      if (error instanceof AuthError) {
+        /* Roadmap #39: a right password with two-step sign-in on comes back asking for the code. */
+        const code = error instanceof CredentialsSignin ? error.code : "";
+        const reason = code === "rate_limited" ? "busy" : code === "totp" ? "code" : code === "totp_wrong" ? "codewrong" : "credentials";
+        const back = typeof destination === "string" && reason.startsWith("code") ? `&callbackUrl=${encodeURIComponent(safe)}` : "";
+        redirect(`/${locale}/login?error=${reason}${back}`);
+      }
       throw error;
     }
   }
@@ -65,7 +81,7 @@ export default async function Login({
           <div className="lgn-alert" role="alert">
             <AlertTriangle size={18} aria-hidden="true" />
             <span>
-              {t(query.error === "busy" ? "loginBusy" : "loginError")}
+              {t(query.error === "busy" ? "loginBusy" : query.error === "code" ? "loginCodeNeeded" : query.error === "codewrong" ? "loginCodeWrong" : "loginError")}
             </span>
           </div>
         )}
@@ -111,6 +127,20 @@ export default async function Login({
                 />
               </span>
             </div>
+
+            {(query.error === "code" || query.error === "codewrong") && (
+              <div className="lgn-field" data-login-code>
+                <label className="lgn-label" htmlFor="code">
+                  {t("loginCode")}
+                </label>
+                <span className="lgn-input-wrap">
+                  <ShieldCheck size={19} aria-hidden="true" />
+                  <input className="lgn-input" id="code" name="code" required inputMode="numeric"
+                    autoComplete="one-time-code" maxLength={20} aria-describedby="code-help" />
+                </span>
+                <small id="code-help" className="lgn-help">{t("loginCodeHelp")}</small>
+              </div>
+            )}
 
             <button className="lgn-btn">
               <LogIn size={19} aria-hidden="true" />

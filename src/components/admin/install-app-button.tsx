@@ -10,8 +10,8 @@ const DISMISSED='diction_install_dismissed';
  * "Install the dashboard as an app", on phones. Android/Chrome hands us an install prompt; iPhone Safari
  * has none, so there the button shows the two taps instead. Hidden once installed, or once dismissed.
  */
-export function InstallAppButton(){
-  const t=useTranslations('adminRedesign.install');
+export function InstallAppButton({namespace='adminRedesign.install'}:{namespace?:'adminRedesign.install'|'portalInstall'}={}){
+  const t=useTranslations(namespace);
   const [prompt,setPrompt]=useState<InstallPrompt|null>(null);
   const [ios,setIos]=useState(false);
   const [hint,setHint]=useState(false);

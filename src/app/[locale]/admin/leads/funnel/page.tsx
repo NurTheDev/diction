@@ -98,6 +98,7 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
       <div className="list-row-actions">
         <Link className="admin-mini-button" href="/admin/leads">{t('title')}</Link>
         <Link className="admin-mini-button" href="/admin/leads/import">{t('import.title')}</Link>
+        <Link className="admin-mini-button" href="/admin/leads/referrals">{t('referrals.title')}</Link>
       </div>
     </div>
 

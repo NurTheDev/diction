@@ -1199,3 +1199,16 @@
     animation: none !important;
   }
 }
+
+/* Roadmap #39: the two-step code's one-line help under its field. */
+.lgn-help { display: block; margin-top: 6px; color: var(--lgn-muted); font-size: 0.84rem; line-height: 1.45; }
+
+/* #25 · "have a teacher call me" under a public test result. */
+.pex-lead { display: grid; gap: .6rem; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line, #d9dee7); border-radius: 12px; background: var(--surface, #fff); }
+.pex-lead h3 { margin: 0; font-size: 1.05rem; }
+.pex-lead p { margin: 0; }
+.pex-lead label { display: grid; gap: .25rem; font-weight: 600; }
+.pex-lead input { min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--line, #c9d0db); border-radius: 8px; font: inherit; }
+.pex-lead button { justify-self: start; }
+.pex-lead-error { color: #b42318; }
+.pex-lead-done { margin: 1rem 0; padding: .8rem 1rem; border-radius: 10px; background: #ecfdf3; color: #05603a; font-weight: 600; }

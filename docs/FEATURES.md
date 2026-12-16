@@ -294,3 +294,414 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Owner's morning SMS (off by default).** SMS → settings: tick *Text me a summary of the day every morning* and enter the number. The daily job (01:00 Dhaka) builds the same ranked list as the dashboard into one plain-English message of at most 160 characters (one SMS unit; lower lines fold into "+N more"), queues it through the normal send path so quiet hours hold it until the 07:05 flush, and uses a per-day request id so a re-run never sends a second copy. With the box unticked, or no number, nothing is sent. `runMorningSummary` (`src/lib/admin/morning-summary.ts`); text `morningSummaryText`; tests in `tests/briefing.test.ts` and `tests/sms-dialog.integration.ts`.
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
+
+## Sibling discount (suggested) (roadmap #10)
+
+- **Off by default.** An admin sets the sibling discount on the collect screen (`/admin/students/collect`, settings fold beside the due day): a whole percent from 0 to 50. The change is logged (`center.sibling-discount`). Staff cannot change it.
+- When the student being collected has another current student (active or on hold) on the same guardian number, the screen shows: "Sibling rule: N other student(s) on this guardian number, P% → suggested discount Tk X", with **Use it**. X is P% of each monthly line being collected, each rounded **down** to whole taka, summed.
+- The suggestion is never applied by itself. Clicking **Use it** only fills the existing Discount box; the operator can change it. The receipt is then saved exactly as any discounted receipt already was (the `discount` field on the first monthly line; cash = amount − discount).
+- If the suggestion would be refused by the existing rule (a discount must be less than the first monthly line), it is shown without the button and the operator is told to use separate receipts.
+- Past payments, the fee engine, dues and every report are unchanged; the money write path (`src/actions/center-cash.ts`) does not know the rule.
+- **Not built:** merit and staff-child discounts. They need the owner's answers (who qualifies, percent or fixed, stacking, from which month, who may grant).
+- Test: `npm run test:discount:db`.
+
+## AI drafting helper (roadmap #47)
+
+- On `/admin/portal-notices`, admins open **Draft with AI**, choose notice or SMS and the language, describe the topic, and get a draft in an editable box with a Copy button. Nothing is saved or sent from it; the page reminds them to check every date, fee and name.
+- Off by default. It needs the existing AI settings (Gemini free tier, see `docs/SETUP.md`) **and** `AI_HELPERS_ENABLED=true`. `AI_HELPERS_DAILY_CAP` (default 30) limits drafts per Dhaka day for the whole centre; the count is kept in MongoDB and holds under concurrent requests. Each admin is also limited to 10 drafts per 10 minutes.
+- Phone numbers and e-mail addresses are replaced with `[number]` / `[email]` before the text leaves the server. The prompt tells the model to leave blanks rather than invent dates, fees or numbers.
+- Only the first helper from the roadmap list (draft text) is built; visitor-note summaries and exam explanations are not.
+- Test: `npm run test:ai-helpers:db` (no real API call).
+
+## Teacher voice notes (roadmap #48)
+
+- Teachers open **Voice notes** from the teacher home (`/teacher/voice-notes`), pick one of their own students, record (stops by itself at 60 seconds), listen back, and send.
+- `POST /api/teacher/voice-notes`: teacher login, same origin, 20 per 10 minutes, at most 1.5 MB, audio types only, the student must be active in one of the teacher's classes. The file goes to Cloudinary (`dictioncoaching/voice-notes`, resource type `video`); if Cloudinary's measured length is over 62 seconds the upload is destroyed and refused. Without Cloudinary keys the page says voice notes are not set up.
+- Parents open **Teachers' voice notes** from the parent home (`/parent/voice-notes`) and hear notes about their own children only. Parents who turned on notifications get a free web push; no SMS.
+- A teacher can remove their own note: Recycle Bin (kind `voiceNote`); the purge destroys the Cloudinary audio.
+- `Permissions-Policy` now allows `microphone=(self)` (the site only, no embedded page).
+- Cost: a 60-second note at 32 kbps is about 240 KB, so the Cloudinary free tier holds thousands. The URL is unguessable but not signed.
+- Test: `npm run test:voice-notes:db`.
+
+## Parent's corner videos (roadmap #52)
+
+- Staff and admins manage `/admin/parent-videos` (menu: Communication ▸ Parent videos, same roles as portal notices): title, YouTube link, short note, order, show/hide. Only the 11-character video id is stored; any other link is refused. Nothing is uploaded, so it costs nothing.
+- Parents open **Parent's corner** from the parent home (`/parent/videos`). Videos are embedded from `youtube-nocookie.com`, which the CSP `frame-src` already allowed.
+- Delete (admins) sends a video to the Recycle Bin (kind `parentVideo`); Hide keeps it but takes it off the parent page.
+- Test: `npm run test:parent-videos:db`.
+
+## Alumni wall (roadmap #34)
+
+- Admins manage entries at `/admin/alumni` (menu: Website ▸ Alumni wall, admin and super admin only, same as achievements): name, batch year, where they are now, an optional quote, a photo (the same Cloudinary uploader as faculty), order.
+- **Consent rule:** "Show on the public page" stays disabled until "Consent recorded" is ticked, and the server refuses a published entry without consent.
+- The public page `/alumni` shows published entries with consent only, newest batch first. It is in the sitemap.
+- Delete sends an entry to the Recycle Bin (kind `alumni`), which refreshes the public page.
+- Kept separate from Achievements: those are generated image cards with their own consent workflow; an alumni entry is a simple profile.
+- Test: `npm run test:alumni:db`.
+
+## Class landing pages (roadmap #27)
+
+- `/{locale}/courses/class-N` (N = 4–12) shows that class's published courses (schedule, fee, seats left) with buttons for a free trial class and admission.
+- The page exists only while at least one published course has that grade, so the owner turns a page on or off by publishing or unpublishing courses in `/admin/courses`. Other URLs are 404.
+- Metadata: title, description, canonical and bn/en alternates. JSON-LD: an `ItemList` of `Course` items (`src/lib/content/class-pages.ts`).
+- The sitemap lists every live class page. Saving a course refreshes the pages; otherwise they are at most ten minutes old.
+- Season pages ("SSC 2027 batch") are not built: courses carry no season field yet.
+- Test: `tests/class-pages.test.ts` (in `npm test`).
+
+## Online test → visitor (roadmap #25)
+
+- Every published practice test (`/practice-tests/<slug>`) works as a free admission test. After the result, the taker sees **Want a teacher to call you?** with name and phone (both required).
+- `POST /api/practice-tests/<slug>/lead`: same-origin only, 5 per 10 minutes per IP, 4 KB body, Zod-checked. The score is computed again on the server from the stored answer key; the browser never sends a score and never receives the key before submitting.
+- A new number becomes one visitor with source `other`, the test's grade as class, and a note "Online test: <title> — score x/y". A number already on file gets that note on the existing visitor instead (as the desk check-in does). No SMS is sent.
+- Notes from the website have no staff author.
+- Test: `npm run test:practice-lead:db`.
+
+## Referrals (roadmap #24)
+
+- A visitor (lead) has an optional **Referred by**: a phone (stored as 01XXXXXXXXX) or a centre student ID (upper case). Anything else is dropped, not stored (`src/lib/leads/referral.ts`).
+- Staff fill it in the quick-add panel (under more fields); the desk check-in form (#23) asks "Who told you about us?" and, when answered, saves the visitor with source `referral`.
+- `/admin/leads/referrals` (same guard as the funnel, linked from the funnel page) lists each referrer, the student it matches, visitors sent, and how many were admitted (same admitted evidence as the funnel).
+- Counts only. A reward that touches fees waits for the owner's discount rules (#10).
+- Tests: `tests/referral.test.ts` (in `npm test`), `npm run test:referral:db`.
+
+## Parent–teacher meetings (roadmap #21)
+
+- A teacher opens meeting times on `/teacher/meetings` (Dhaka date and time, 5–120 minutes, optional place or call link) and sees who booked each. Removing a time sends it to the Recycle Bin (kind `meeting`).
+- A parent opens `/parent/meetings` (link on the parent home). For each linked child they see future free times of that child's class teachers, and book one. Booking is one atomic update on a free slot, so two parents can never hold the same time; the loser sees "someone booked that time just now".
+- A parent can cancel their own future booking; the time opens again for others.
+- No SMS is sent. Model `CenterMeeting`; logic in `src/lib/meetings/data.ts`; writes in `src/actions/meetings.ts`.
+- Test: `npm run test:meetings:db`.
+
+## Homework (roadmap #13)
+
+Teachers open Homework from their portal home (`/teacher/homework`): pick one of the classes they take
+(the same class list as exams), give a title, optional details, a due date and an optional https link.
+Each homework has a class list where the teacher ticks who handed it in (`/teacher/homework/[id]`).
+Remove sends it to the recycle bin (the office can restore it for 30 days). Students
+(`/dashboard/homework`, shortcut on the home) and parents (`/parent/homework`, one list per child) see
+their class's work due from two weeks ago onward, soonest first, marked "Handed in" when ticked. A
+teacher can never post to, tick or remove another class's homework. No SMS or push is sent.
+Code: `src/lib/homework/data.ts`, `src/actions/homework.ts`, model `CenterHomework`.
+
+## Admission → student in one click (roadmap #3)
+
+On `/admin/admissions/[id]` an open admission (pending, contacted or approved) shows **Enrol as student**
+(admins only). It opens `/admin/students?new=1&admission=<id>` with the child's name, guardian, number
+and school filled in; the operator still chooses the class, fee and start month. Saving creates the
+student, the login and the admission's `enrolled` status in **one transaction** and logs
+`admission.enrol`; an admission already enrolled or rejected cannot be opened or claimed again, so one
+form never becomes two students. "Add another" is hidden on this path for the same reason. Proven by
+`tests/student-account.test.ts` (contract) and an end-to-end browser run in test mode.
+
+## Daily class roll call (roadmap #2)
+
+`/admin/students/attendance` (admin, super admin, staff; *Students ▸ Attendance*) and `/teacher/attendance`
+(a teacher, only the classes they teach) take one roll per class per day for `CenterStudent` classes:
+**Present / Absent / Late** per student, **Mark all present** for a normal day. On-hold students are listed
+but not markable; only active students of that class are accepted. The office may correct up to 62 days
+back, a teacher 7; the future never. Two people saving the same class at once cannot overwrite each other
+(revision check; the second is told to reload). Every save is logged as `attendance.roll`. Rolls are
+corrected, never deleted. Student Progress (`/admin/students/progress`, `/teacher/progress`) fills
+*days held* and *days attended* from the month's rolls when the month has no saved draft, and says so; late
+counts as attended. Code: `src/models/CenterAttendance.ts`, `src/lib/attendance/{rules,data}.ts`,
+`src/actions/center-attendance.ts`, `src/components/attendance/*`. Tests: `npm run test:attendance`
+(in `npm test`), `npm run test:attendance:db`, plus a browser run in test mode. Not yet: parent alerts
+for an absence (waits for free web push, roadmap #1).
+
+## Free phone notifications (roadmap #1)
+
+Web push, at no cost per message (no SMS balance is used). Off until the three VAPID settings exist
+(`docs/DEPLOYMENT.md` §2, §8c). Parent, student and teacher home pages then show *Notifications on this
+phone*; the browser asks for permission only when the person taps **Turn on**, and **Turn off** switches
+that phone off. A blocked or unsupported browser gets a plain explanation (iPhone: add to Home Screen
+first) instead of a dead button. Each phone is stored once (`PushSubscription`: user, browser address,
+language); it moves to whoever signs in on it, and a phone the push service reports gone is switched off,
+never deleted. **Sent today:** a parent gets one alert, in their phone's language, when their child is newly
+marked absent on *today's* roll call; corrections of older days and re-saving the same roll send nothing.
+Parents are matched by the child's guardian or alternate number. Sending happens after the roll-call reply
+(`after()`), so a slow push service never slows the roll call, and a push failure never fails the save.
+Code: `src/lib/push/{rules,send}.ts`, `src/actions/push.ts`, `src/components/push/*`,
+`src/lib/attendance/notify.ts`, `public/sw.js` (`push`, `notificationclick`). Tests: `npm run test:push`
+(in `npm test`) and `npm run test:push:db` (push service stubbed, no network).
+
+## Portals install as phone apps (roadmap #18)
+
+Parent (`/parent`), student (`/dashboard`) and teacher (`/teacher`) pages each link their own manifest
+(`public/{parent,student,teacher}.webmanifest`), so *Add to Home Screen* gives an app that opens on that
+portal's home, not the public site. On phones a dismissible banner offers it (Android: the browser's install
+prompt; iPhone: the two taps). On an iPhone this is also what makes notifications (#1) possible. The banner
+is the admin's `InstallAppButton` with the `portalInstall` texts. Test: `npm run test:push`.
+
+## Weekly family summary by push (roadmap #19)
+
+Fridays at 07:05 Dhaka (`/api/admin/jobs/sms-flush`, after the SMS work) `runWeeklySummary`
+(`src/lib/push/weekly.ts`) sends each student and parent with a phone switched on one free push per linked
+child, for example *Rafi: this week — Present 4 of 5 class days (1 absent) · Months of fees due: 2 · Exams in
+the next 7 days: 1*, in the phone's language and digits. Fees are read through the office ledger engine
+(`familyBriefingData`), never recalculated; a statement that cannot be read is left out rather than shown as
+0. Each person is claimed in `PushLedger` (`weekly:<ISO week>:<user>`, expires after 400 days) before
+sending, so a re-run never repeats it. Off with push itself (no VAPID keys); never SMS. Tests:
+`tests/push-rules.test.ts`, `tests/push.integration.ts`.
+
+## Birthday wishes by push (roadmap #51)
+
+Students now have an optional **date of birth** (`CenterStudent.dob`, `YYYY-MM-DD` or empty) on the add
+and edit forms; *Enrol as student* fills it from the online admission. A date in the future or one that does
+not exist is refused, and an edit that never showed the field cannot clear it. Each morning at 07:05
+(`/api/admin/jobs/sms-flush`), `runBirthdays` (`src/lib/push/birthday.ts`) sends a free push to every active
+student whose birthday is today, to their own login and to their parents, once per person per year
+(`PushLedger`); 29 February birthdays are wished on 28 February in other years. Off with push itself; never
+SMS. Tests: `tests/push-rules.test.ts`, `tests/push.integration.ts`.
+
+## Notice read receipts (roadmap #20)
+
+When a student, parent or teacher opens their notices page (`/dashboard/notices`, `/parent/notices`,
+`/teacher/notices`), every published notice on it is marked seen for that person (`NoticeRead`, one row per
+notice and person, first sight only). On `/admin/portal-notices` each published notice shows **Seen by N of
+M**, where M is the student and parent accounts linked to that notice's batch and N is how many of those
+have opened it; reads by anyone else (a teacher, an account unlinked since) are not counted, and the office
+viewing the list never marks anything. Drafts are neither marked nor counted. Code:
+`src/lib/portal/notice-{reach,reads}.ts`. Tests: `npm run test:notices` (in `npm test`),
+`npm run test:notices:db`.
+
+## Two-step sign-in for office accounts (roadmap #39)
+
+Super admin, admin, staff, content editor and exam manager accounts can turn on two-step sign-in at
+`/account/security` (portal logins are not offered it). Setup shows a **setup key** and an *Open in
+authenticator app* link (`otpauth://`, no QR code, by the owner's choice); the first 6-digit code from the app
+turns it on and shows **8 one-time backup codes** once. From then on `/login` asks, after the right password,
+for the app's code or a backup code. Codes are standard TOTP (RFC 6238, 30 s, ±1 step for a slow clock), built
+on Node `crypto` only (`src/lib/totp.ts`). A code works once (the step is claimed atomically, so two racing
+sign-ins cannot share one); backup codes are stored as SHA-256 hashes and removed as used; the secret is stored
+sealed with AES-256-GCM under a key derived from `NEXTAUTH_SECRET`. Turning it off needs a current code.
+Sign-in attempts stay under the existing rate limits. On and off are written to the admin audit log.
+**Rotating `NEXTAUTH_SECRET` makes app codes stop working** for everyone who turned this on (their backup codes
+still work; they then turn it off and on again). There is no screen yet for a super admin to reset another
+person's two-step sign-in; a person who loses both phone and backup codes needs `twoFactor.enabled` set to
+false on their user record by whoever runs the database. Tests: `npm run test:2fa` (in `npm test`),
+`npm run test:2fa:db`, plus a browser run in test mode (enrol, password only, wrong code, right code, backup
+code once).
+
+## Recent sign-ins, new-device alerts, sign out everywhere (roadmap #40)
+
+Every successful sign-in is recorded (`LoginEvent`, kept 180 days): a short browser label (*Chrome · Android*),
+the first three parts of the IP address, and the hash of a random http-only `dc_device` cookie (no
+fingerprinting, no raw user agent). `/account/security` shows the person's last 10 sign-ins, marks *this
+device*, and offers **Sign out on all devices**, which raises the account's `sessionVersion` (every session,
+including this one, ends at its next request), is written to the admin audit log, and returns to `/login`.
+When an account that has signed in before signs in from a device it never used, its owner gets a free push
+*New sign-in to your account — Someone signed in on Firefox · Windows* (only if they switched notifications on;
+roadmap #1). Recording happens after the sign-in reply and never blocks it. Code: `src/lib/login-agent.ts`,
+`src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
+two-browser run in test mode.
+
+## Share a result (roadmap #33)
+
+The exam report card (student/parent portal → Results → a published exam) has a "Share" button next to
+Print. On a phone it opens the share sheet (WhatsApp, Messenger, SMS app…) with one line built from the
+stored result: "<name> got grade <grade> (<percent>%) in <exam> at <centre>". Where the browser has no
+share sheet, it copies that line. Absent results show no Share button. No image is generated and nothing
+is sent by the centre. Component: `src/components/exams/share-result.tsx`.
+
+## Daily revision (roadmap #15)
+
+The student's mistakes notebook (Model tests → notebook, `/dashboard/model-tests/mistakes`) opens with
+"Today's revision": 5 of their own past wrong answers (from the last 50 submitted tests), chosen by a
+hash of the Dhaka date so the set stays the same all day and changes tomorrow. Each question shows only
+the prompt; tapping it reveals the correct answer and solution. Nothing is stored. Rule:
+`src/lib/practice/daily-revision.ts` (`tests/daily-revision.test.ts`).
+
+## Dropout early warning (roadmap #17)
+
+Students → More → "Absent students (dropout risk)" opens `/admin/students/at-risk` (same guard as the
+student list). It reads the daily roll (`CenterAttendance`) for the last 30 days and lists active
+students whose most recent roll calls are all absences, 3 or more in a row (late counts as came),
+longest run first, with class, the first day of the run and a tap-to-call guardian number. Nothing is
+sent automatically (SMS costs money). Rule: `src/lib/attendance/dropout.ts` (`tests/dropout.test.ts`).
+
+## Front-desk self check-in (roadmap #23)
+
+Visitors list → "Self check-in" opens `/admin/leads/check-in`: a large form for a desk tablet that staff
+have signed in to (same guard as the visitors screens). The visitor writes the student's name and phone
+(required, the owner's rule) and optionally guardian, class and what they want. A new number becomes a
+walk-in visitor through the normal lead writer; a number already on file adds a "Visited again (self
+check-in)" note to that visitor instead of a duplicate. The visitor only ever sees "thank you" or
+"welcome back", never another record. The form clears itself after a success.
+
+## Website visits counter (roadmap #31)
+
+Public pages send one beacon per page (`navigator.sendBeacon` from `PublicEnhancements`) to
+`POST /api/pv`, which adds 1 to a `PageView` row for that path and Dhaka day. Nothing about the visitor
+is stored: no cookie, no IP, no user. Private pages (admin, portals, account), login, `/verify` and bots
+are skipped; each IP is limited to 120 counts per 10 minutes. Rows expire after about 13 months. The
+endpoint always answers 204 so a counting problem never affects a page. Admins see Reports → Website
+visits (`/admin/reports/visits`): last 30 days per day and the 10 most-viewed pages. Rules:
+`src/lib/reports/page-views.ts` (tested in `tests/page-views.test.ts`).
+
+## Completion certificate (roadmap #14)
+
+On a student's profile, "Certificate" (roles that manage students) opens
+`/admin/students/[id]/certificate`: an A4 landscape certificate with the centre logo and name, the
+student's name, "for successfully completing <class> in the <year> session", today's date, the student
+ID and a signature line for the director. It is a print view only: nothing is saved, and it always uses
+the student's current class. Only the certificate prints. Removed students have none.
+
+## Student ID card (roadmap #12)
+
+On a student's profile, "ID card" (for roles that manage students) opens
+`/admin/students/[id]/id-card`: a credit-card-size (85.6 × 54 mm) card with the centre logo and name,
+the student's photo (or initial), name, student ID in large type, class and session, roll, guardian
+phone, and the centre address. Print or save as PDF from the button; only the card prints. No QR (the
+package was not approved): the printed student ID is the code staff type into the record search.
+Removed students have no card.
+
+## Front-desk keyboard shortcuts (roadmap #38)
+
+On desktop admin screens (not while typing in a field), press `g` then a letter within 1.5 s:
+`o` overview, `c` collect fee, `s` students, `v` visitors, `a` admissions, `d` dues, `r` daily
+collection report, `t` tasks. A jump is offered only if that role's sidebar shows the screen (same
+`permitted()` answer), so it never bounces. `?` opens the list, Esc closes it. Existing keys stay:
+`/` menu search, `[` fold the sidebar, Ctrl/Cmd+K overview search. Map: `src/lib/admin/shortcuts.ts`.
+
+## Dark mode (roadmap #36)
+
+A moon/sun button in the public top bar (also on portal pages) and the admin header switches dark mode.
+The choice is saved per device in `localStorage` ("theme") and applied before first paint by a tiny
+script in `src/app/[locale]/layout.tsx`, so there is no white flash. Off by default. It is one filter on
+`<html>` (`src/styles/theme-dark.css`): invert + hue-rotate keeps the brand colours, while photos, video,
+iframes and canvases are inverted back. Print always uses the normal light page, so receipts and reports
+print on white. Known limit: CSS background images (not `<img>`) appear inverted; add class
+`theme-keep` to such an element to keep it true.
+
+## Record search (roadmap #35)
+
+The overview quick search (Ctrl/Cmd+K) finds students, exams, **visitors** (name, lead ID or phone; leads
+permission; binned visitors never show) and **receipts** (the whole receipt number in Bangla or Latin
+digits; admin roles only, same as student records). A receipt hit shows the receipt number, the student
+and the date, and opens the student page; no amounts are summed in search. In the sidebar, typing 2+
+letters in the menu search shows "Find … in students, visitors and receipts" for admin roles, which opens
+`/admin?find=…` with the search already typed. The staff overview stays the visitor queue (R3.11).
+Code: `src/actions/admin-workspace.ts`, `src/lib/center/receipt-search.ts`.
+
+## Teacher results view (roadmap #16)
+
+`/teacher/results` lists the latest 10 published exams of the classes a teacher takes (same scope as
+`/teacher/exams`), newest first: students counted, class average as a percentage of full marks, pass rate,
+and the pass-rate change in points against the previous exam. Each exam links to its marks page. Logic:
+`src/lib/exams/teacher-results.ts` (tested in `tests/teacher-results.test.ts`). The teacher home has a
+"Class results" shortcut, hidden like the marks shortcut when exams are off for that teacher.
+
+## Timetable clash checker (roadmap #50)
+
+The **class routine** already warned when a teacher or a room is booked twice at the same time (R9, `src/lib/routine/conflicts.ts`). The **monthly exam routine** now warns too, above the exam sheet, when one class and shift has:
+- two or more exams on the same date;
+- an exam on a date the daily routine marks as a holiday (the reason is shown);
+- an exam on the class's weekly day off.
+
+It is only a warning, so nothing is blocked and the printed sheet is unchanged. Code: `src/lib/exam-routine/clashes.ts`, `src/lib/exam-routine/clash-data.ts`. Test: `tests/exam-clashes.test.ts`.
+
+## Google reviews link (roadmap #32)
+
+**Site settings → Social** has an optional **Google reviews link**, to copy from your Google Business Profile (Share → "Ask for reviews"). Once it is set, every page footer shows **Review us on Google**, which opens in a new tab.
+
+Only https links on Google's own hosts are accepted: `g.page`, `maps.app.goo.gl`, `goo.gl`, `g.co`, `google.com` and `maps.google.com`. Leaving the field empty hides the footer link. Test: `tests/site-settings.test.ts`.
+
+## Seats left on course cards (roadmap #26)
+
+Two new fields in **Courses → edit**:
+- **Seats in the class:** 0 means don't show anything.
+- **Real class that fills the seats:** the class whose students take up the seats.
+
+When both are set, the course card on `/courses` shows **Seats left: 7**, counted live from that class's active students. When no seats are left it shows **Class full: call us to join the waiting list** in red. An over-full class shows as full, never as a negative number. Courses saved before this change show nothing.
+
+Code: `src/lib/content/seats.ts`, `src/lib/content/course.ts`. Test: `tests/course-seats.test.ts`.
+
+## Money card on the overview (roadmap #37)
+
+Admins and super admins see a **Money this month** card on the overview. It shows:
+- **today:** the money taken and the number of receipts;
+- **this month:** money collected, money paid out, and the profit or loss so far;
+- **drawers:** how many of today's cash drawers have been counted (#11), and how many don't match.
+
+Every figure is an existing report's own number (the daily report, the monthly report and the profit page), so the card can never disagree with them. Code: `src/lib/admin/money-today.ts`, `src/components/admin/money-today.tsx`. Test: `tests/money-today.test.ts`.
+
+## End-of-day cash check (roadmap #11)
+
+At the end of the day, everyone who took money opens **Reports → Daily collection** for today. The panel there works like this:
+- **What they see:** it says how much they took, and in how many receipts. That figure is worked out on the server from today's valid receipts in their own name, using the daily report's own math; it is never taken from the form.
+- **Counting the drawer:** they type the cash actually in their drawer, in Bangla or English digits.
+- **What gets saved:** the count is saved with the difference (short or over) and written to the activity log.
+- **Recounting:** a recount is a new row, and the newest one stands. Counts are never edited or deleted.
+- **When the drawer doesn't match:** if it is off by even one taka, the super admins get a free push notification (the same alerts as #41).
+- **Who sees what:** staff see only their own count; admins see every count for the day, mismatches in red. The panel is not printed.
+
+Code: `src/models/CenterCashCount.ts`, `src/lib/reports/cash-count.ts`, `src/actions/cash-count.ts`, `src/components/reports/cash-count-panel.tsx`. Tests: `tests/cash-count.test.ts` (in `npm test` and `npm run test:report:math`).
+
+## Receipt check code (roadmap #8)
+
+Every fee receipt saved at **Collect fee** now carries an 8-character check code (for example `K7QM-3XRD`). It appears in the success message, and the printed receipt shows *Check this receipt at <site>/verify with code …*.
+- **Checking a receipt:** anyone can open `/verify`, type the receipt number and the code, and see whether it is a genuine receipt. They see the student's first name, class, date and total, and nothing else.
+- **Cancelled receipts:** if every line of the receipt was voided, the page says the receipt was cancelled.
+- **Wrong details:** a wrong number or code just says "no receipt matches".
+- **Why it can't be forged:** the code is a keyed hash of the receipt's cash record, made with `NEXTAUTH_SECRET`, so nobody can make a valid code without the server, and a reprint shows the same code.
+- **Guessing is limited:** checks are limited to 20 per connection every 10 minutes, and search engines don't index the page.
+- **Changing the secret:** if `NEXTAUTH_SECRET` is ever changed, codes on receipts printed before the change stop matching.
+
+Code: `src/lib/center/receipt-check.ts`, `src/lib/center/receipt-verify.ts`, `src/app/[locale]/verify/page.tsx`. Tests: `npm run test:receipt` (in `npm test`) and `npm run test:receipt:db`.
+
+## Expenses and monthly profit (roadmap #7)
+
+**Reports → Profit** (`/admin/reports/profit`, admin and super admin only) records money paid out and shows the month's profit.
+- **Recording an expense:** each one has a date (never in the future), a type, whole taka (Bangla digits accepted), who it was paid to, and a note. The types are teacher or staff salary, rent, bills, supplies, marketing and other.
+- **The profit sum:** **Income** is the monthly collection report's own grand total, so it is never recomputed. **Expenses** are the month's valid expense rows. **Profit** is income minus expenses, and a loss shows in red.
+- **Fixing a mistake:** a wrong expense is **voided with a reason**, never deleted. It stays in the list, crossed out, and counts for nothing. Adding and voiding are both written to the activity log.
+- **Not in the bin:** expenses are a financial record, so they never go to the Recycle Bin.
+
+Code: `src/models/CenterExpense.ts`, `src/lib/reports/profit.ts`, `src/actions/center-expenses.ts`. Tests: `tests/profit.test.ts` (in `npm test` and `npm run test:report:math`).
+
+## Dues reminder ladder (roadmap #9)
+
+Unpaid fees are chased in three steps, cheapest first:
+1. **Free phone notification.** The morning after the fee due day (07:05; the 11th with the default due day 10), each owing student's own login and parents get *{name}: fees due — 3 month(s) unpaid, Tk 3000 in total*. Only families who switched notifications on receive it. It goes once per person per student per month, and a tap opens the parent's Fees page.
+2. **SMS (costs money, opt-in).** This is the existing *Due reminder on the chosen day* switch under SMS settings. It goes only on that day and only to those still unpaid. The settings screen now says to set it a few days after the due day, so the free notification goes first.
+3. **Staff call.** Anyone still unpaid stays on the existing Due follow-ups list.
+
+Amounts come from the same live dues read the due list and the SMS use; nothing new is calculated. Code: `src/lib/push/dues.ts` (hooked into the 07:05 job) and `duePushDay` in `src/lib/push/rules.ts`. Tests: `npm run test:push` and section 8 of `npm run test:push:db`.
+
+## Unusual-activity alerts (roadmap #41)
+
+The super admins get a free push (never SMS) when an office action looks unusual. The cases are:
+- a payment voided for **Tk 5,000 or more**, or corrected by that much;
+- records deleted or archived **outside 07:00–21:00** Dhaka time;
+- one SMS send to **200 or more** numbers.
+
+The alert goes to every other active super admin who switched notifications on. The person who did it is not alerted about themselves. A tap opens the audit log, the Recycle Bin or the SMS page.
+
+Watching happens after the reply and only observes. It never blocks, slows or changes the action, and no payment figure is recalculated. Office accounts switch notifications on at `/account/security`; the same switch also carries their new-device alerts (#40).
+
+Thresholds live in `src/lib/admin/watch-rules.ts` and the sender in `src/lib/admin/watch.ts`. Tests: `tests/watch-rules.test.ts` (in `npm test` and `npm run test:push`) and section 7 of `npm run test:push:db`.
+
+## Portal reads centre class and attendance (roadmap #44)
+
+Student and parent portals now show a learner's **centre class, class schedule and attendance** whenever the account is linked to a centre student record.
+
+- **Class and schedule:** the class name from the centre's class list in the language being read, the class level as the grade, and the class's shifts and room (for example *Morning, Evening · Room 201*). If the class has no level, its name is used as the grade. If no shifts or room are written, the portal says no routine has been added.
+- **Attendance:** the latest 20 roll calls from the centre attendance sheet (`/admin/students/attendance` or `/teacher/attendance`), showing date, class and present / absent / late. Legacy attendance is never mixed into centre rows.
+- **Whose records:** the same identity rule the results screens use (`portalResultStudents`) — an exact student-record link first, otherwise an exact match on the phone number stored for the student. There is no second rule.
+- **Unlinked accounts:** an account with no linked centre student still sees its old student profile, batches and attendance exactly as before. Nothing legacy is deleted, and no automatic data-copy script runs.
+
+Nothing needs switching on: linked accounts show centre data automatically, and unlinked accounts keep the legacy view. Linking stays in the existing student account / legacy review screens (`/admin/students/legacy-review`).
+
+Code: `src/lib/academic-read.ts`, `src/lib/classes/class-shared.ts`, `src/components/portal/learner.tsx`, `src/app/[locale]/dashboard/page.tsx`, `src/app/[locale]/parent/page.tsx`. Tests: `npm run test:portal:merge` (unit and source guards) and `npm run test:portal:merge:db` (linked and unlinked student/parent against a real MongoDB).
+
+## Attendance streaks and badges (roadmap #49)
+
+The learner's attendance card on the student and parent portals now shows a **present streak** and four attendance **badges**, worked out from the attendance marks every time the page loads.
+
+- **Present streak:** the number of classes in a row attended up to the newest recorded class. Late counts as present because the student came; any absent mark ends the current streak.
+- **Badges:** *5 in a row*, *10 in a row* and *20 in a row* are earned once the longest attended run in the learner's history reaches that number, so a badge stays earned even after the current streak breaks. *Full month present* is earned when a completed calendar month (before the current month) had at least one recorded class and every recorded class was attended; the badge shows that month's name.
+- **Computed, never stored:** badges and streaks are not saved anywhere, so there is nothing to migrate or reset. They are calculated over all fetched marks, not just the latest 20 shown in the table.
+- **Centre and legacy:** the same rules run on centre roll marks and on legacy attendance, so linked and unlinked accounts both show them.
+- **No messages:** no SMS or push is sent for earning a badge.
+
+Code: `src/lib/attendance/streaks.ts` (pure rules), `src/lib/academic-read.ts` (`streak` in the learner view), `src/components/portal/learner.tsx` (streak and badges UI), `src/styles/portals/study-and-editorial.css`. Tests: `tests/attendance-streak.test.ts` (in `npm test` and `npm run test:attendance`), plus streak checks in `npm run test:portal:merge:db`.

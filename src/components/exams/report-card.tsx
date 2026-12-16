@@ -21,6 +21,7 @@ import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import type {ReportCardData} from '@/lib/exams/student-results';
 import {EXAM_TYPE_LABEL_KEYS,type ExamType} from '@/lib/exams/vocab';
 import {PrintButton} from './print-button';
+import {ShareResult} from './share-result';
 
 export async function ReportCard({card,digits,language,generatedOn,backHref}:{
   card:ReportCardData;digits:Digits;language:'bn'|'en';generatedOn:string;backHref:string;
@@ -32,7 +33,11 @@ export async function ReportCard({card,digits,language,generatedOn,backHref}:{
   return <>
     <div className="admin-heading report-toolbar no-print">
       <div><Link href={backHref} className="text-link">← {t('report.backToResults')}</Link></div>
-      <PrintButton label={t('report.print')}/>
+      <div className="report-toolbar-actions">
+        {!result.absent&&<ShareResult label={t('report.share')} copied={t('report.shareCopied')}
+          text={t('report.shareText',{name:student.name,exam:result.name,grade:result.grade,percent:formatNumber(Math.round(result.percentage*100)/100,digits),brand:common('brand')})}/>}
+        <PrintButton label={t('report.print')}/>
+      </div>
     </div>
     <article className="report-card" data-report-card>
       <header className="report-head">

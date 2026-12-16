@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { PracticeLeadForm } from "./practice-lead-form";
 
 type Question = { prompt: string; options: string[] };
 type Feedback = Question & {
@@ -212,6 +213,8 @@ export function PracticeExam({
               </p>
             </div>
           </div>
+
+          <PracticeLeadForm slug={slug} answers={answers} />
 
           {result.feedback.map((q, i) => {
             const state =

@@ -150,6 +150,27 @@
   color: #fff;
 }
 
+/* #35 · "find this in records" under the menu search. */
+.sbx.sbx .sbx-record-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 12px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sbx-primary) 8%, #fff);
+  color: var(--sbx-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.sbx.sbx .sbx-record-search:hover,
+.sbx.sbx .sbx-record-search:focus-visible {
+  background: var(--sbx-primary);
+  color: #fff;
+}
+
 /* ---------- nav body ---------- */
 .sbx.sbx .admin-nav {
   display: flex;
@@ -929,6 +950,7 @@
   }
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-brand-text,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .admin-menu-search,
+  .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-record-search,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-pin-head,
   .admin-shell[data-rail="collapsed"] .sbx.sbx .sbx-chev,
   .admin-shell[data-rail="collapsed"]
@@ -1124,4 +1146,49 @@
 .sbx.sbx .admin-subfold[data-fold="intake"] > summary .sbx-count {
   white-space: nowrap;
   flex: none;
+}
+
+/* #38 · keyboard shortcut list ("?") */
+.admin-keys {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 90;
+  width: min(320px, calc(100vw - 48px));
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-hover);
+}
+.admin-keys-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.admin-keys-head button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+.admin-keys ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.admin-keys kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font-family: ui-monospace, monospace;
+  text-align: center;
 }

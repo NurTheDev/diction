@@ -1,5 +1,7 @@
 'use server';
 import {revalidatePath} from 'next/cache';
+import {after} from 'next/server';
+import {watchAction} from '@/lib/admin/watch';
 import {canChangeArchivedKind} from '@/lib/admin/individual-permissions';
 import {Editorial} from '@/models/Editorial';
 import {getLocale} from 'next-intl/server';
@@ -32,6 +34,7 @@ export async function softDeleteItem(_:ActionState,form:FormData):Promise<Action
     if(outcome.status==='blocked')return {status:'conflict',message:outcome.message};
     if(outcome.status==='missing')return {status:'error'};
     refreshBin();
+    after(()=>watchAction({kind:'delete',count:1,at:new Date()},admin.id));
     return {status:'ok',message:outcome.name};
   }catch{return {status:'error'}}
 }
@@ -73,6 +76,7 @@ export async function bulkDeleteItems(_:ActionState,form:FormData):Promise<Actio
       else if(outcome.status==='blocked')blocked.push(outcome.message);
     }
     refreshBin();
+    after(()=>watchAction({kind:'delete',count:done,at:new Date()},admin.id));
     if(!done&&blocked.length)return {status:'conflict',message:blocked.join(' ')};
     return {status:'ok',message:blocked.length?blocked.join(' '):String(done)};
   }catch{return {status:'error'}}
@@ -103,6 +107,7 @@ export async function archiveItem(_:ActionState,form:FormData):Promise<ActionSta
     if(!kind.success||!id.success||!(await canRestoreKind(archiver.role,archiver.featurePermissions,kind.data,id.data,false)))return {status:'error'};
     const outcome=await archiveRecord(kind.data as RecycleKind,id.data,archiver.id);
     if(outcome.status!=='ok')return {status:'error'};
+    after(()=>watchAction({kind:'archive',count:1,at:new Date()},archiver.id));
     return {status:'ok'};
   }catch{return {status:'error'}}
 }

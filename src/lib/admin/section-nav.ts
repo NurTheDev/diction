@@ -37,6 +37,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
   academics: [
     { href: "/admin/classes", key: "classes", roles: ADMINS },
     { href: "/admin/students", key: "centerStudents", roles: ADMINS },
+    { href: "/admin/students/attendance", key: "attendance", roles: ARCHIVERS },
     { href: "/admin/batches", key: "batches" },
     { href: "/admin/routine/master", key: "routineMaster" },
     { href: "/admin/routine/daily", key: "routineDaily" },
@@ -62,6 +63,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/reports/monthly", key: "reportsMonthly" },
     { href: "/admin/reports/receipt-audit", key: "reportsAudit" },
     { href: "/admin/reports/year", key: "reportsYear" },
+    { href: "/admin/reports/profit", key: "reportsProfit", roles: ADMINS },
   ],
   people: [
     { href: "/admin/accounts", key: "accounts" },

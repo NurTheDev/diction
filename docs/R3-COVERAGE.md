@@ -477,7 +477,7 @@ Written by the suite into `screenshots/r3/`, committed to the branch by a `workf
    ceiling written into SMS settings. Nothing else widened — the dues, receipt and class sources still
    answer only Admin and Super Admin. Nothing is sent while `SMS_PROVIDER=mock`, and the real provider
    stays off until the owner has hand-tested the mock.
-7. **The operator guide** is `docs/R3-START-HERE.md`: what to click, what should happen, and what is
+7. **The operator guide** is `docs/R3-START-HERE.md` (retired 2026-12-16, in git history): what to click, what should happen, and what is
    deliberately not there yet.
 5. **Permissions** (Admin and Staff, Teachers excluded) are enforced and browser-proven: both pages ask
    `getArchiver()` and send a refused role away with `redirect()` — the refusal the Recycle Bin and the

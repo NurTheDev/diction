@@ -1,3 +1,4 @@
+import { CenterClassGroup } from "@/models/CenterRecords";
 import {
   BulkDeleteBar,
   BulkSelectAll,
@@ -83,6 +84,8 @@ export default async function CoursesAdmin({
         feeEn: editing.fee?.en || "",
         order: editing.order,
         published: editing.published,
+        seats: editing.seats || 0,
+        classGroup: editing.classGroup ? String(editing.classGroup) : "",
       }
     : undefined;
 
@@ -117,7 +120,7 @@ export default async function CoursesAdmin({
       </header>
 
       {formOpen ? (
-        <CourseForm item={value} />
+        <CourseForm item={value} classes={formOpen ? (await CenterClassGroup.find({ active: true }).select("name").sort({ order: 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en?: string } }[]>()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []} />
       ) : (
         <>
           <form className="crs-filter">

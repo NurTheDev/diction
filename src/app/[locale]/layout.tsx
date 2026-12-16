@@ -75,6 +75,9 @@ export async function generateMetadata({
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
+const THEME_BOOT =
+  'try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}';
+
 export default async function LocaleLayout({
   children,
   params,
@@ -91,6 +94,7 @@ export default async function LocaleLayout({
   const site = await getPublicSettings(locale);
   return (
     <html
+      suppressHydrationWarning
       lang={locale}
       data-scroll-behavior="smooth"
       className={`${bengali.variable} ${bengaliDisplay.variable} ${inter.variable}`}
@@ -100,6 +104,10 @@ export default async function LocaleLayout({
           "--brand-action": site.themeAction,
         } as React.CSSProperties
       }>
+      <head>
+        {/* #36 · apply the saved theme before first paint (static string, no user input). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         <NextIntlClientProvider messages={clientMessages}>
           <a className="skip-link" href="#main-content">
