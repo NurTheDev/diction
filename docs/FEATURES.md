@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Dropout early warning (roadmap #17)
+
+Students → More → "Absent students (dropout risk)" opens `/admin/students/at-risk` (same guard as the
+student list). It reads the daily roll (`CenterAttendance`) for the last 30 days and lists active
+students whose most recent roll calls are all absences, 3 or more in a row (late counts as came),
+longest run first, with class, the first day of the run and a tap-to-call guardian number. Nothing is
+sent automatically (SMS costs money). Rule: `src/lib/attendance/dropout.ts` (`tests/dropout.test.ts`).
+
 ## Front-desk self check-in (roadmap #23)
 
 Visitors list → "Self check-in" opens `/admin/leads/check-in`: a large form for a desk tablet that staff

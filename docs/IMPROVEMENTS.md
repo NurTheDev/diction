@@ -52,7 +52,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 14 | Course completion certificates (print view) | done | "Certificate" button on the student profile → `/admin/students/[id]/certificate`, A4 landscape, current class + session, today's date, signature line; nothing stored |
 | 15 | Daily revision from practice mistakes | todo | |
 | 16 | Teacher results view | done | `/teacher/results`: latest 10 published exams of the teacher's classes, average %, pass rate, change vs previous |
-| 17 | Dropout early warning | todo | |
+| 17 | Dropout early warning | done | Students → More → "Absent students" (`/admin/students/at-risk`): active students absent at their last 3+ roll calls in 30 days, with a tap-to-call guardian number |
 | 21 | Parent–teacher meeting booking | todo | |
 | 22 | WhatsApp Business | skipped | Costs money. |
 | 4 | Online fee payment | skipped | Until merchant account. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #17 · dropout early warning from the daily roll · `npm test` (new dropout test), s2 core, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #23 · front-desk self check-in · `npm test` (new lead-check-in test), test:leads, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #31 · self-hosted page-view counter + admin visits report · `npm test` (new page-views test), ux-g:ia, recycle coverage, report math, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #14 · printable completion certificate · `npm test` (student-id-card test extended), css, i18n, build. Not browser-checked (test DB has no students).

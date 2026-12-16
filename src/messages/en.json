@@ -3005,6 +3005,18 @@
       "studentId": "Student ID",
       "signature": "Director's signature",
       "back": "Back to profile"
+    },
+    "atRisk": {
+      "link": "Absent students (dropout risk)",
+      "title": "Dropout early warning",
+      "desc": "Active students absent at their last {count} or more roll calls in the past 30 days. Call the family.",
+      "back": "Students",
+      "student": "Student",
+      "class": "Class",
+      "absences": "Absent in a row",
+      "since": "Absent since",
+      "guardian": "Guardian phone",
+      "empty": "No student has missed {count} roll calls in a row. Good."
     }
   },
   "recycleBin": {

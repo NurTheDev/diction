@@ -222,6 +222,7 @@ export default async function Students({
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
               {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
+              <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
               {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
               {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
                 {t("links.enrollPortal")}
