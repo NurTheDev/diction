@@ -393,3 +393,16 @@ person's two-step sign-in; a person who loses both phone and backup codes needs 
 false on their user record by whoever runs the database. Tests: `npm run test:2fa` (in `npm test`),
 `npm run test:2fa:db`, plus a browser run in test mode (enrol, password only, wrong code, right code, backup
 code once).
+
+## Recent sign-ins, new-device alerts, sign out everywhere (roadmap #40)
+
+Every successful sign-in is recorded (`LoginEvent`, kept 180 days): a short browser label (*Chrome · Android*),
+the first three parts of the IP address, and the hash of a random http-only `dc_device` cookie (no
+fingerprinting, no raw user agent). `/account/security` shows the person's last 10 sign-ins, marks *this
+device*, and offers **Sign out on all devices**, which raises the account's `sessionVersion` (every session,
+including this one, ends at its next request), is written to the admin audit log, and returns to `/login`.
+When an account that has signed in before signs in from a device it never used, its owner gets a free push
+*New sign-in to your account — Someone signed in on Firefox · Windows* (only if they switched notifications on;
+roadmap #1). Recording happens after the sign-in reply and never blocks it. Code: `src/lib/login-agent.ts`,
+`src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
+two-browser run in test mode.

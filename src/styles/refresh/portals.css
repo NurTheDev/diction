@@ -401,3 +401,25 @@
 /* Roadmap #1: the notification switch sits among the portal's study doors. */
 .push-entry .push-note { display: block; margin-top: 4px; font-weight: 600; color: var(--rf-ink-2, #44506a); }
 .push-entry .button svg { margin-inline-end: 6px; vertical-align: -3px; }
+
+
+/* Roadmap #39: two-step sign-in panel under the password form. */
+.two-factor { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rf-line, #e3e6ef); }
+.two-factor h2 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
+.two-factor-form { display: grid; gap: 12px; justify-items: start; }
+.two-factor-form label { display: grid; gap: 6px; width: 100%; font-weight: 600; }
+.two-factor-subtitle { margin: 4px 0 0; font-weight: 700; }
+.two-factor-key { display: inline-block; padding: 8px 12px; border-radius: 8px; background: var(--rf-brand-tint, #eef0fa); font-size: 1.05rem; letter-spacing: 0.06em; word-break: break-all; user-select: all; }
+.two-factor-codes { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 6px 18px; margin: 6px 0 0; padding: 0; list-style: none; }
+.two-factor-codes code { font-size: 1rem; letter-spacing: 0.04em; }
+.two-factor-error { margin: 0; color: var(--rf-due, #b0141c); font-weight: 600; }
+.two-factor-ok { margin: 0 0 8px; color: var(--rf-paid, #087a43); font-weight: 600; }
+
+/* Roadmap #40: recent sign-ins and "sign out on all devices". */
+.sign-ins { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rf-line, #e3e6ef); }
+.sign-ins h2 { font-size: 1.15rem; }
+.sign-ins-list { display: grid; gap: 8px; margin: 12px 0 18px; padding: 0; list-style: none; }
+.sign-ins-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--rf-line, #e3e6ef); border-radius: 10px; }
+.sign-ins-list small { flex-basis: 100%; color: var(--rf-muted, #5b6478); }
+.sign-ins-here { padding: 1px 8px; border-radius: 999px; background: var(--rf-brand-tint, #eef0fa); font-size: 0.8rem; font-weight: 700; }
+.sign-ins-out { display: grid; gap: 10px; justify-items: start; }

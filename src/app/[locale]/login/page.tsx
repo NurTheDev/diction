@@ -14,6 +14,9 @@ import {
 import { AuthError, CredentialsSignin } from "next-auth";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { randomUUID } from "node:crypto";
+import { DEVICE_COOKIE, isDeviceId } from "@/lib/login-agent";
 
 export default async function Login({
   params,
@@ -36,11 +39,19 @@ export default async function Login({
       !destination.startsWith("//")
         ? destination
         : `/${locale}/portal`;
+    /* Roadmap #40: a random id per browser, so a sign-in from a new device can be told apart (only its hash is stored). */
+    const jar = await cookies();
+    let device = jar.get(DEVICE_COOKIE)?.value;
+    if (!isDeviceId(device)) {
+      device = randomUUID();
+      jar.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 400 * 86400, path: "/" });
+    }
     try {
       await signIn("credentials", {
         identifier: formData.get("identifier"),
         password: formData.get("password"),
         code: formData.get("code") || "",
+        device,
         redirectTo: safe,
       });
     } catch (error) {

@@ -7243,6 +7243,16 @@
     "button": "Install",
     "iosHint": "In Safari, tap the Share button, then choose \"Add to Home Screen\". Open the portal from that icon to turn on notifications."
   },
+  "signIns": {
+    "title": "Recent sign-ins",
+    "intro": "Your last sign-ins to this account. If you don't recognise one, change your password and sign out on all devices.",
+    "thisDevice": "this device",
+    "empty": "No sign-ins recorded yet.",
+    "signOutAll": "Sign out on all devices",
+    "signOutAllHelp": "Signs this account out everywhere, including here. You will need your password (and code, if two-step sign-in is on) to come back.",
+    "newDeviceTitle": "New sign-in to your account",
+    "newDeviceBody": "Someone signed in on {agent}. If this wasn't you, change your password now."
+  },
   "twoFactor": {
     "title": "Two-step sign-in",
     "offIntro": "Off. Turn it on so a stolen password alone cannot open this office account: signing in will also need a code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar, all free).",
