@@ -2131,7 +2131,8 @@
       "routineDaily": "Daily working sheet",
       "attendance": "Attendance",
       "classes": "Classes and batches",
-      "reportsProfit": "Profit"
+      "reportsProfit": "Profit",
+      "alumni": "Alumni wall"
     },
     "search": "Search menu",
     "clearSearch": "Clear search",
@@ -3098,7 +3099,8 @@
       "dailyRoutine": "Daily working sheet",
       "teachingAssignment": "Teaching assignment",
       "homework": "Homework",
-      "meeting": "Meeting time"
+      "meeting": "Meeting time",
+      "alumni": "Alumni entry"
     }
   },
   "leads": {
@@ -7636,5 +7638,37 @@
     "trial": "Book a free trial class",
     "admission": "Admission",
     "all": "See every course"
+  },
+  "alumni": {
+    "adminTitle": "Alumni wall",
+    "adminDesc": "Former students shown on the public alumni page. Only entries with recorded consent can be published.",
+    "newTitle": "Add a former student",
+    "editTitle": "Edit former student",
+    "add": "Add",
+    "back": "Back",
+    "viewPublic": "View public page",
+    "name": "Name",
+    "batchYear": "Batch year",
+    "nowAt": "Now at (university or job)",
+    "quote": "A line from them (optional)",
+    "order": "Order",
+    "consent": "Consent recorded (the student or guardian agreed to be shown)",
+    "consentHelp": "Tick consent first. An entry without consent cannot be published.",
+    "published": "Show on the public page",
+    "save": "Save",
+    "saved": "Saved.",
+    "error": "Not saved. Check the fields: publishing needs consent.",
+    "status": "Status",
+    "action": "Action",
+    "edit": "Edit",
+    "isPublished": "Published",
+    "isHidden": "Hidden",
+    "noConsent": "No consent",
+    "emptyAdmin": "No former students added yet.",
+    "tag": "ALUMNI",
+    "publicTitle": "Our alumni",
+    "publicDesc": "Former Diction students and where they are now.",
+    "batchOf": "Batch of {year}",
+    "emptyPublic": "The alumni wall is being prepared."
   }
 }

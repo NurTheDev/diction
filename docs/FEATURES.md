@@ -295,6 +295,15 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Alumni wall (roadmap #34)
+
+- Admins manage entries at `/admin/alumni` (menu: Website ▸ Alumni wall, admin and super admin only, same as achievements): name, batch year, where they are now, an optional quote, a photo (the same Cloudinary uploader as faculty), order.
+- **Consent rule:** "Show on the public page" stays disabled until "Consent recorded" is ticked, and the server refuses a published entry without consent.
+- The public page `/alumni` shows published entries with consent only, newest batch first. It is in the sitemap.
+- Delete sends an entry to the Recycle Bin (kind `alumni`), which refreshes the public page.
+- Kept separate from Achievements: those are generated image cards with their own consent workflow; an alumni entry is a simple profile.
+- Test: `npm run test:alumni:db`.
+
 ## Class landing pages (roadmap #27)
 
 - `/{locale}/courses/class-N` (N = 4–12) shows that class's published courses (schedule, fee, seats left) with buttons for a free trial class and admission.

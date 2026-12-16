@@ -66,7 +66,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 31 | Self-hosted page-view counter | todo | No third party. |
 | 32 | Google Business Profile link + reviews | done | Site settings → Social → Google reviews link; footer "Review us on Google" |
 | 33 | Shareable result cards | todo | Reuse achievement image route. |
-| 34 | Alumni wall | todo | |
+| 34 | Alumni wall | done | `/alumni` public wall + `/admin/alumni` (admin only); consent required to publish; recycle bin; `test:alumni:db` |
 | 35 | Search records from the sidebar (students, visitors, receipts) | done | Overview quick search now also finds visitors (name, lead ID, phone) and receipts (exact number, admins only). Typing 2+ letters in the sidebar menu search shows a "Find in records" link (admin roles) that opens it |
 | 36 | Dark mode | done | Moon/sun switch in the public top bar (covers portals) and admin header; saved per device; root invert filter with photos re-inverted; prints on white |
 | 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #34 · alumni wall: admins add former students (photo via the media uploader, batch year, now at, quote); publishing needs recorded consent; public `/alumni`; delete → recycle bin; menu Website ▸ Alumni wall (admin only).
 - 2026-12-16 · #27 · class landing pages: `/courses/class-4` … `/courses/class-12` list that class's published courses with seats left, a trial-class button, Course JSON-LD and canonical metadata; in the sitemap while a published course exists.
 - 2026-12-16 · #25 · admission test → visitor: after a public practice test the taker can leave name + phone; the server re-scores from its key and creates one visitor (or adds a note to the existing one). Rate-limited, origin-checked.
 - 2026-12-16 · #24 · referrals: visitors carry an optional referrer (phone or student ID, normalised); quick-add and desk check-in ask for it; `/admin/leads/referrals` counts referrals and admissions per referrer. No fee change.

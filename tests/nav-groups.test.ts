@@ -74,11 +74,12 @@ assert.equal(
 );
 /* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
-   the class roll call (Students ▸ Attendance), so it now carries 55. */
+   the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
+   (Website ▸ admin only), so it now carries 56. */
 assert.equal(
   keys.length,
-  55,
-  `the menu now carries all 55 screens (found ${keys.length})`,
+  56,
+  `the menu now carries all 56 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -246,6 +247,7 @@ const expected: Record<string, string[]> = {
     "intake",
     "gradingScale",
     "leadSchedules",
+    "alumni", // #34 · new admin-only door (its page is requireAdminPage)
       "roles",
     "audit",
     "ai",

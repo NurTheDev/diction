@@ -17,6 +17,7 @@ import enMessages from '@/messages/en.json';
 import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
 import {CenterMeeting} from '@/models/CenterMeeting';
+import {Alumni} from '@/models/Alumni';
 import {CenterHomework} from '@/models/CenterHomework';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
@@ -209,6 +210,8 @@ export const recycleRegistry:RecycleKindDef[]=[
   /* #21 · a teacher's meeting time: portal only, nothing references it. */
   {kind:'meeting',labelKey:'kindNames.meeting',model:()=>CenterMeeting,
    nameOf:d=>[d.teacherName,d.startAt instanceof Date?d.startAt.toISOString().slice(0,16).replace('T',' '):''].filter(Boolean).join(' · ')},
+  /* #34 · an alumni wall entry: public at /alumni. */
+  {kind:'alumni',labelKey:'kindNames.alumni',model:()=>Alumni,nameOf:d=>[d.name,d.batchYear].filter(Boolean).join(' · '),publicPaths:()=>['/alumni']},
 ];
 
 /**

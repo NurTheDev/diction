@@ -131,6 +131,7 @@ export const navGroups = [
       ["/admin/content?kind=gallery", "gallery", Images],
       ["/admin/content?kind=other", "otherContent", FileText],
       ["/admin/achievements", "achievements", Award],
+      ["/admin/alumni", "alumni", GraduationCap],
       ["/admin/site-content", "siteContent", ListChecks],
       ["/admin/media", "media", Images],
       ["/admin/site-settings", "siteSettings", Settings],
@@ -194,6 +195,7 @@ export const NAV_FOLDS: readonly NavFold[] = [
       "gallery",
       "otherContent",
       "achievements",
+      "alumni",
       "siteContent",
       "media",
       "siteSettings",
@@ -237,6 +239,7 @@ const ADMIN_ONLY_SCREENS = [
   "gradingScale",
   "leadSchedules",
   "reportsProfit",
+  "alumni",
 ];
 
 export const featureForNav:Record<string,IndividualFeature>={
