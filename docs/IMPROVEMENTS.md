@@ -25,7 +25,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 |---|------|--------|-------|
 | 6 | Commit current work | done | Owner committed `663d1371`. |
 | 5 | Student-removed toast vanishes after ~50ms | done | Root cause: profile 404'd for a removed student. | `tests/students-reference-browser.integration.ts:680`; fails on clean HEAD too. Host: `recycle-toast-host.tsx`. |
-| 45 | Refresh the feature table in `docs/STATUS.md` | done | Dated current-state note above the R0 table (history kept). | Rows for visitors, teacher CVs, purge are stale. |
+| 45 | Refresh the feature table in `docs/STATUS.md` | done | Dated current-state note above the R0 table (history kept). |
 | 46 | Flaky `npm run test:lead:db` unique-index check | done | Failed once, passed on rerun (`tests/lead-model.integration.ts:114`). Likely index not built yet: await `Lead.init()`. |
 | 30 | Public speed: cache blog/achievements/lecture-sheets/practice-tests; next/image | done | Achievements stay live (consent). Remaining raw `<img>` are admin-only or must stay (achievement image render). | These pages are `force-dynamic`; home already uses `revalidate=3600`. 8 files use raw `<img>`. |
 | 28 | JSON-LD structured data | done | Home: EducationalOrganization + FAQPage; blog: Article. Course pages not yet. | EducationalOrganization on home, Course, FAQPage, BreadcrumbList. |
