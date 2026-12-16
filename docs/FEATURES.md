@@ -605,3 +605,15 @@ Student and parent portals now show a learner's **centre class, class schedule a
 Nothing needs switching on: linked accounts show centre data automatically, and unlinked accounts keep the legacy view. Linking stays in the existing student account / legacy review screens (`/admin/students/legacy-review`).
 
 Code: `src/lib/academic-read.ts`, `src/lib/classes/class-shared.ts`, `src/components/portal/learner.tsx`, `src/app/[locale]/dashboard/page.tsx`, `src/app/[locale]/parent/page.tsx`. Tests: `npm run test:portal:merge` (unit and source guards) and `npm run test:portal:merge:db` (linked and unlinked student/parent against a real MongoDB).
+
+## Attendance streaks and badges (roadmap #49)
+
+The learner's attendance card on the student and parent portals now shows a **present streak** and four attendance **badges**, worked out from the attendance marks every time the page loads.
+
+- **Present streak:** the number of classes in a row attended up to the newest recorded class. Late counts as present because the student came; any absent mark ends the current streak.
+- **Badges:** *5 in a row*, *10 in a row* and *20 in a row* are earned once the longest attended run in the learner's history reaches that number, so a badge stays earned even after the current streak breaks. *Full month present* is earned when a completed calendar month (before the current month) had at least one recorded class and every recorded class was attended; the badge shows that month's name.
+- **Computed, never stored:** badges and streaks are not saved anywhere, so there is nothing to migrate or reset. They are calculated over all fetched marks, not just the latest 20 shown in the table.
+- **Centre and legacy:** the same rules run on centre roll marks and on legacy attendance, so linked and unlinked accounts both show them.
+- **No messages:** no SMS or push is sent for earning a badge.
+
+Code: `src/lib/attendance/streaks.ts` (pure rules), `src/lib/academic-read.ts` (`streak` in the learner view), `src/components/portal/learner.tsx` (streak and badges UI), `src/styles/portals/study-and-editorial.css`. Tests: `tests/attendance-streak.test.ts` (in `npm test` and `npm run test:attendance`), plus streak checks in `npm run test:portal:merge:db`.

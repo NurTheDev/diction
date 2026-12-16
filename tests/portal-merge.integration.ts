@@ -52,7 +52,7 @@ async function run(){
 
     const linkedIdentities=await portalResultStudents({id:String(linkedUser._id),role:'student'});
     assert.deepEqual(linkedIdentities.map(student=>student.id),[String(linked._id)],'identity resolution still comes from the results rule');
-    const [linkedEn]=await portalLearnerViews({id:String(linkedUser._id),role:'student'},'en');
+    const [linkedEn]=await portalLearnerViews({id:String(linkedUser._id),role:'student'},'en','2026-12-16');
     assert.equal(linkedEn.id,String(linked._id));
     assert.equal(linkedEn.name,'Linked Learner');
     assert.equal(linkedEn.grade,'9','grade comes from the class level');
@@ -64,6 +64,9 @@ async function run(){
     assert.deepEqual(linkedEn.attendance.slice(0,3).map(row=>row.status),['present','late','absent'],'present/late/absent marks show');
     assert.ok(linkedEn.attendance.every(row=>row.batch==='Class Nine'&&row.id));
     assert.ok(!linkedEn.attendance.some(row=>row.day==='2026-01-05'),'legacy attendance never merges with centre rows');
+    assert.equal(linkedEn.streak?.current,2,'centre streak counts back from the latest mark and late counts as present');
+    assert.equal(linkedEn.streak?.best,19,'best run is computed over all centre marks, not just the 20 shown');
+    assert.deepEqual(linkedEn.streak?.badges,{streak5:true,streak10:true,streak20:false,fullMonth:false});
 
     const [linkedBn]=await portalLearnerViews({id:String(linkedUser._id),role:'student'},'bn');
     assert.equal(linkedBn.name,'সংযুক্ত শিক্ষার্থী');
@@ -82,7 +85,7 @@ async function run(){
       {student:legacyProfile._id,batch:legacyBatch._id,day:'2026-12-02',status:'late',recordedBy:teacher._id},
       {student:legacyProfile._id,batch:legacyBatch._id,day:'2026-12-01',status:'present',recordedBy:teacher._id},
     ]);
-    const [legacyView]=await portalLearnerViews({id:String(legacyUser._id),role:'student'},'en');
+    const [legacyView]=await portalLearnerViews({id:String(legacyUser._id),role:'student'},'en','2026-12-16');
     assert.equal(legacyView.id,String(legacyProfile._id));
     assert.equal(legacyView.name,'Legacy Learner');
     assert.equal(legacyView.grade,'8');
@@ -92,6 +95,10 @@ async function run(){
       ['2026-12-02','Legacy Batch','late'],
       ['2026-12-01','Legacy Batch','present'],
     ]);
+    assert.equal(legacyView.streak?.current,2,'legacy attendance also computes a streak with late as present');
+    assert.equal(legacyView.streak?.best,2);
+    assert.equal(legacyView.streak?.badges.streak5,false);
+    assert.equal(legacyView.streak?.fullMonth,null,'November has no legacy classes recorded');
 
     // Linked parent: two centre children; a legacy child on the same account is not merged.
     const linkedParent=await User.create({name:'Linked Parent',phone:'01711000001',passwordHash:'x',role:'parent'});

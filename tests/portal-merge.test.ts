@@ -56,13 +56,14 @@ const read=(file:string)=>readFileSync(file,'utf8');
 const reader=read('src/lib/academic-read.ts');
 assert.equal((reader.match(/portalResultStudents\(/g)||[]).length,1,'one identity rule: portalResultStudents');
 assert.match(reader,/CenterStudent\.find\(\{_id:\{\$in:ids\},status:\{\$ne:'removed'\}\}\)/);
-assert.match(reader,/\{'marks\.student':byId\.get\(identity\.id\)!\._id\}/,'attendance comes from the marked student\'s rolls');
-assert.match(reader,/CenterAttendance\.find/);
+assert.match(reader,/\$match:\{'marks\.student':doc\._id\}/,'attendance comes from the marked student\'s rolls');
+assert.match(reader,/CenterAttendance\.aggregate/);
 assert.match(reader,/CenterClassGroup\.find/);
-assert.match(reader,/sort\(\{day:-1,createdAt:-1\}\)\.limit\(20\)/,'recent rolls newest first');
+assert.match(reader,/\$sort:\{day:-1,createdAt:-1\}/,'recent rolls newest first');
+assert.match(reader,/rows\.slice\(0,20\)/,'the attendance table lists the latest 20 rolls');
 assert.match(reader,/Student\.findOne\(\{user:user\.id\}\)/,'legacy student fallback');
 assert.match(reader,/Student\.find\(\{parent:user\.id\}\)\.limit\(50\)/,'legacy parent fallback');
-assert.match(reader,/return Promise\.all\(profiles\.map\(profile=>learnerView\(profile,locale\)\)\)/);
+assert.match(reader,/return Promise\.all\(profiles\.map\(profile=>learnerView\(profile,locale,today\)\)\)/);
 assert.doesNotMatch(reader,/\b(deleteMany|deleteOne|findOneAndDelete)\b/,'the reader never deletes legacy data');
 assert.doesNotMatch(reader,/\bExam\.find\b/, 'no retired batch-exam read');
 
