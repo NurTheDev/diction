@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Completion certificate (roadmap #14)
+
+On a student's profile, "Certificate" (roles that manage students) opens
+`/admin/students/[id]/certificate`: an A4 landscape certificate with the centre logo and name, the
+student's name, "for successfully completing <class> in the <year> session", today's date, the student
+ID and a signature line for the director. It is a print view only: nothing is saved, and it always uses
+the student's current class. Only the certificate prints. Removed students have none.
+
 ## Student ID card (roadmap #12)
 
 On a student's profile, "ID card" (for roles that manage students) opens

@@ -2995,6 +2995,16 @@
       "roll": "Roll",
       "guardianPhone": "Guardian",
       "back": "Back to profile"
+    },
+    "certificate": {
+      "open": "Certificate",
+      "title": "Certificate of Completion",
+      "presented": "This certificate is proudly presented to",
+      "body": "for successfully completing {className} in the {year} session.",
+      "date": "Date",
+      "studentId": "Student ID",
+      "signature": "Director's signature",
+      "back": "Back to profile"
     }
   },
   "recycleBin": {
