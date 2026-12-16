@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { ShieldAlert } from 'lucide-react';
 import { getCurrentUser } from '@/lib/current-user';
 import { ChangePasswordForm } from '@/components/forms/change-password-form';
+import { PushCard } from '@/components/push/push-card';
 import { TwoFactorPanel, type TwoFactorLabels } from '@/components/account/two-factor-panel';
 import { getMessages } from 'next-intl/server';
 import { twoFactorRoles } from '@/schemas/auth';
@@ -63,6 +64,8 @@ export default async function Security({
         <p>{t('changeDesc')}</p>
         <ChangePasswordForm />
         {twoFactorLabels && !forced && <TwoFactorPanel enabled={twoFactorOn} labels={twoFactorLabels} />}
+        {/* Roadmap #41: office phones receive new-device and (super admins) unusual-activity alerts. */}
+        {office && !forced && <PushCard locale={locale} audience="office" />}
         {!forced && (
           <section className="sign-ins" data-sign-ins>
             <h2>{signIns('title')}</h2>

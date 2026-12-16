@@ -406,3 +406,16 @@ When an account that has signed in before signs in from a device it never used, 
 roadmap #1). Recording happens after the sign-in reply and never blocks it. Code: `src/lib/login-agent.ts`,
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
+
+## Unusual-activity alerts (roadmap #41)
+
+The super admins get a free push (never SMS) when an office action looks unusual. The cases are:
+- a payment voided for **Tk 5,000 or more**, or corrected by that much;
+- records deleted or archived **outside 07:00–21:00** Dhaka time;
+- one SMS send to **200 or more** numbers.
+
+The alert goes to every other active super admin who switched notifications on. The person who did it is not alerted about themselves. A tap opens the audit log, the Recycle Bin or the SMS page.
+
+Watching happens after the reply and only observes. It never blocks, slows or changes the action, and no payment figure is recalculated. Office accounts switch notifications on at `/account/security`; the same switch also carries their new-device alerts (#40).
+
+Thresholds live in `src/lib/admin/watch-rules.ts` and the sender in `src/lib/admin/watch.ts`. Tests: `tests/watch-rules.test.ts` (in `npm test` and `npm run test:push`) and section 7 of `npm run test:push:db`.

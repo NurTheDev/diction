@@ -40,7 +40,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 20 | Notice read receipts | done | Opening the notices page marks them seen; admin list shows "Seen by N of M". |
 | 39 | Two-step login (TOTP) for admins | done | Office roles; `/account/security`; RFC 6238 on Node crypto; backup codes. Follow-up: super-admin reset screen. |
 | 40 | Login alerts + sign out other devices | done | `/account/security`: last 10 sign-ins, sign out everywhere; push on a new device. |
-| 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | todo | |
+| 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | done | push to other super admins; thresholds in `src/lib/admin/watch-rules.ts` |
 | 42 | Backups go off-site + restore drill doc | todo | Check `/admin/backup`. Free only. |
 | 43 | Sentry DSN + UptimeRobot | blocked | Owner sets keys (both free tiers). |
 | 7 | Expenses + teacher salaries → profit report | todo | Money: needs tests; income math untouched. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #41 · unusual-activity alerts for super admins · `npm test`, push (+db, new watch-rules test), s1 money/db, recycle db/coverage, sms dialog/staff/db, i18n, css, build.
 - 2026-12-16 · #40 · recent sign-ins, new-device alert, sign out everywhere · `npm test`, signins (+db), css (now also catches unimported stylesheets), i18n, build, two-browser run in test mode.
 - 2026-12-16 · #39 · two-step sign-in for office accounts · `npm test`, 2fa (+db), i18n, css, build, browser end-to-end in test mode.
 - 2026-12-16 · #20 · notice read receipts · `npm test`, notices (+db), recycle coverage, i18n, build.

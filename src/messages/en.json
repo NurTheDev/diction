@@ -7279,7 +7279,8 @@
     "help": {
       "parent": "A free alert when your child is marked absent, straight to this phone. No SMS cost.",
       "student": "A free alert on this phone for important news from the centre.",
-      "teacher": "A free alert on this phone for important news from the office."
+      "teacher": "A free alert on this phone for important news from the office.",
+      "office": "A free alert on this phone when your account signs in on a new device. Super admins also get alerts about unusual office activity (large payment voids or corrections, late-night deletes, very large SMS sends)."
     },
     "turnOn": "Turn on",
     "turnOff": "Turn off",
@@ -7331,5 +7332,13 @@
       "UNAUTHORIZED": "You may not take the roll for this class.",
       "FAILED": "Not saved — please try again."
     }
+  },
+  "watch": {
+    "title": "Unusual activity",
+    "bigVoid": "{who} voided a payment of Tk {amount}.",
+    "bigEdit": "{who} changed a payment by Tk {amount}.",
+    "lateDelete": "{who} deleted {count} record(s) outside office hours.",
+    "lateArchive": "{who} archived {count} record(s) outside office hours.",
+    "bigSms": "{who} sent an SMS to {count} numbers."
   }
 }

@@ -21,6 +21,7 @@ import {User} from '../src/models/User';
 import {databaseName} from '../src/lib/center/data-mode';
 import {notifyAbsences} from '../src/lib/attendance/notify';
 import {pushToUsers} from '../src/lib/push/send';
+import {watchAction} from '../src/lib/admin/watch';
 
 const sent:{endpoint:string;payload:{title:string;body:string;url:string}}[]=[];
 (webpush as unknown as {sendNotification:unknown}).sendNotification=async(sub:{endpoint:string},payload:string)=>{
@@ -111,7 +112,32 @@ async function run(){
     assert.equal(sent.find(s=>s.endpoint.endsWith('/mum'))!.payload.title,'শুভ জন্মদিন, পুশ ছাত্র!');
     const wished=sent.length;await runBirthdays({now});
     assert.equal(sent.length,wished,'a second run the same year wishes nobody again');
-    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year.');
+    // 7. Unusual-activity alerts (roadmap #41): every other active super admin, never the actor, an admin or a parent.
+    sent.length=0;
+    const owner=await User.create({name:'Owner',email:'push-owner@example.test',phone:'01711000301',passwordHash:'x',role:'superadmin',active:true});
+    const owner2=await User.create({name:'Owner Two',email:'push-owner2@example.test',phone:'01711000302',passwordHash:'x',role:'superadmin',active:true});
+    const retired=await User.create({name:'Old owner',email:'push-owner3@example.test',phone:'01711000303',passwordHash:'x',role:'superadmin',active:false});
+    const clerk=await User.create({name:'Clerk',email:'push-clerk@example.test',phone:'01711000304',passwordHash:'x',role:'admin',active:true});
+    await PushSubscription.create([
+      {user:owner._id,endpoint:'https://push.example.test/owner',keys,locale:'en'},
+      {user:owner2._id,endpoint:'https://push.example.test/owner2',keys,locale:'bn'},
+      {user:retired._id,endpoint:'https://push.example.test/retired',keys},
+      {user:clerk._id,endpoint:'https://push.example.test/clerk',keys},
+    ]);
+    await watchAction({kind:'payment',mode:'void',amount:4999},String(clerk._id));
+    await watchAction({kind:'delete',count:3,at:new Date('2026-12-16T14:00:00+06:00')},String(clerk._id));
+    await watchAction({kind:'sms',recipients:10},String(clerk._id));
+    assert.equal(sent.length,0,'ordinary office work raises no alert');
+    await watchAction({kind:'payment',mode:'void',amount:7500},String(clerk._id));
+    assert.deepEqual(sent.map(s=>s.endpoint).sort(),['https://push.example.test/owner','https://push.example.test/owner2']);
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/owner'))!.payload.body,'Clerk voided a payment of Tk 7500.');
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/owner'))!.payload.url,'/en/admin/audit');
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/owner2'))!.payload.body,'Clerk ৳৭৫০০ টাকার একটি পেমেন্ট বাতিল করেছেন।');
+    sent.length=0;
+    await watchAction({kind:'delete',count:2,at:new Date('2026-12-16T23:10:00+06:00')},String(owner._id));
+    assert.deepEqual(sent.map(s=>s.endpoint),['https://push.example.test/owner2'],'the super admin who did it is not told about themselves');
+    assert.equal(sent[0].payload.url,'/bn/admin/recycle-bin');
+    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year; unusual office actions reach the other active super admins only.');
   }finally{
     await mongoose.disconnect();await mongo.stop();
   }

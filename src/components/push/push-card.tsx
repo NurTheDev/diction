@@ -3,7 +3,7 @@ import { pushConfigured } from '@/lib/push/send';
 import { PushToggle } from './push-toggle';
 
 /** The portal's notification switch; renders nothing until the VAPID keys are set. */
-export async function PushCard({ locale, audience }: { locale: string; audience: 'parent' | 'student' | 'teacher' }) {
+export async function PushCard({ locale, audience }: { locale: string; audience: 'parent' | 'student' | 'teacher' | 'office' }) {
   if (!pushConfigured()) return null;
   const t = await getTranslations('push');
   return <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!} locale={locale} labels={{
