@@ -7230,6 +7230,23 @@
     "reviewRemaining": "And {count} more to review.",
     "reviewUnavailable": "Trial reminders could not be loaded. Try refreshing the Overview."
   },
+  "push": {
+    "title": "Notifications on this phone",
+    "help": {
+      "parent": "A free alert when your child is marked absent, straight to this phone. No SMS cost.",
+      "student": "A free alert on this phone for important news from the centre.",
+      "teacher": "A free alert on this phone for important news from the office."
+    },
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "working": "Please wait…",
+    "enabled": "On for this phone.",
+    "denied": "Notifications are blocked for this site. Allow them in the browser's site settings, then come back.",
+    "unsupported": "This browser can't show notifications. On an iPhone, first add this site to the Home Screen and open it from there.",
+    "failed": "Couldn't turn notifications on. Please try again.",
+    "absentTitle": "{name} is absent today",
+    "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre."
+  },
   "attendance": {
     "title": "Attendance",
     "desc": "Class roll call — one tap per student.",

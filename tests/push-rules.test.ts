@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
+import {newlyAbsent} from '../src/lib/attendance/rules';
+
+// 1. Only a real browser subscription is stored.
+const keys={p256dh:'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQ',auth:'tBHItJI5svbpez7KI4CCXg'};
+assert.deepEqual(parseSubscription({endpoint:'https://fcm.googleapis.com/fcm/send/abc',keys,expirationTime:null}),{endpoint:'https://fcm.googleapis.com/fcm/send/abc',keys});
+assert.equal(parseSubscription({endpoint:'http://fcm.googleapis.com/x',keys}),null,'https only');
+assert.equal(parseSubscription({endpoint:'javascript:alert(1)',keys}),null);
+assert.equal(parseSubscription({endpoint:'https://x.test/'+'a'.repeat(1001),keys}),null,'length capped');
+assert.equal(parseSubscription({endpoint:'https://x.test/a',keys:{p256dh:'<script>',auth:keys.auth}}),null,'keys are base64url');
+assert.equal(parseSubscription(null),null);assert.equal(parseSubscription('x'),null);
+
+// 2. A tap stays on this site.
+assert.equal(safePushPath('/bn/parent'),'/bn/parent');
+assert.equal(safePushPath('/bn/parent?tab=fees'),'/bn/parent?tab=fees');
+for(const bad of ['https://evil.test','//evil.test','javascript:alert(1)','bn/parent','/a b'])assert.equal(safePushPath(bad),'/',bad);
+
+// 3. Gone means 404/410 only; a busy push service (429/5xx) is not a reason to switch a browser off.
+assert.equal(pushGone(410),true);assert.equal(pushGone(404),true);assert.equal(pushGone(429),false);assert.equal(pushGone(500),false);assert.equal(pushGone(undefined),false);
+
+// 4. Each absence alerts once.
+const m=(student:string,status:string)=>({student,status});
+assert.deepEqual(newlyAbsent([],[m('a','absent'),m('b','present')]),['a'],'first roll');
+assert.deepEqual(newlyAbsent([m('a','absent')],[m('a','absent'),m('b','absent')]),['b'],'only the new one');
+assert.deepEqual(newlyAbsent([m('a','absent')],[m('a','present')]),[],'a correction to present alerts nobody');
+
+// 5. Contracts: free push only (never SMS), the service worker shows and opens notifications, the button asks only on a tap.
+const notify=readFileSync(new URL('../src/lib/attendance/notify.ts',import.meta.url),'utf8');
+assert.doesNotMatch(notify,/from ['"][^'"]*sms/i,'absence alerts never import the paid SMS path');
+const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+assert.match(sw,/addEventListener\('push'/);assert.match(sw,/addEventListener\('notificationclick'/);
+const toggle=readFileSync(new URL('../src/components/push/push-toggle.tsx',import.meta.url),'utf8');
+assert.ok(toggle.indexOf('requestPermission')>toggle.indexOf('async function turnOn'),'permission is asked inside the tap handler, not on load');
+console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap.');

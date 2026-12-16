@@ -31,8 +31,8 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 28 | JSON-LD structured data | done | Home: EducationalOrganization + FAQPage; blog: Article. Course pages not yet. | EducationalOrganization on home, Course, FAQPage, BreadcrumbList. |
 | 29 | hreflang alternates on all public pages | done | Already sent: next-intl `alternateLinks` (default on) adds a `Link` hreflang header to every page. No change needed. | Only blog/achievements set `alternates`. |
 | 3 | Admission → student in one click | done | Same transaction as the student; double-claim refused. | No link today; add "Enroll as student" on `/admin/admissions/[id]` prefilling `/admin/students?enroll=1`. |
-| 2 | Daily attendance for CenterStudent classes | done | `/admin/students/attendance`, `/teacher/attendance`; feeds Student Progress. Parent absence alerts wait for #1. |
-| 1 | Free web push (installed app) | todo | `web-push` approved. VAPID keys in env (`.env.example` documented). |
+| 2 | Daily attendance for CenterStudent classes | done | `/admin/students/attendance`, `/teacher/attendance`; feeds Student Progress. Parent absence alerts by push (#1). |
+| 1 | Free web push (installed app) | done | Free web push (`web-push`); parent absence alert is the first sender. Needs VAPID keys (DEPLOYMENT §8c). |
 | 18 | Parent/student portals installable | todo | Like `public/admin.webmanifest`. |
 | 19 | Weekly per-child summary by push | todo | Depends on 1. |
 | 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | todo | Depends on 1. Money rules: no fee calculation changes. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #1 · free web push + parent absence alerts · `npm test`, push (+db), attendance (+db), i18n, css, build, browser check of the card in test mode.
 - 2026-12-16 · #2 · daily class roll call · `npm test`, attendance (+db), i18n, css, ux-g:ia, build, browser end-to-end in test mode.
 - 2026-12-16 · #3 · admission → student · `npm test`, student-account (+db), lead-trial db, build, browser end-to-end in test mode.
 

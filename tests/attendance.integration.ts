@@ -46,22 +46,28 @@ async function run(){
     const first=await saveRoll({actorId,role:'teacher',classId,day:today,revision:-1,now,marks:[
       {student:String(a._id),status:'present'},{student:String(b._id),status:'absent'},
       {student:String(held._id),status:'present'},{student:String(stranger._id),status:'present'}]});
-    assert.deepEqual(first,{ok:true,revision:0,marked:2},'two real marks written');
+    assert.deepEqual(first,{ok:true,revision:0,marked:2,alertAbsent:[String(b._id)]},'two real marks written; the absent one alerts its parents');
     // 3. A second "first save" of the same day is a conflict (two phones, one class), not a second roll.
     assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:-1,now,marks:[{student:String(a._id),status:'absent'}]}),{ok:false,code:'CONFLICT'});
     // 4. A correction from the loaded revision works; a stale one is refused.
-    assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:0,now,marks:[{student:String(a._id),status:'late'},{student:String(b._id),status:'present'}]}),{ok:true,revision:1,marked:2});
+    assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:0,now,marks:[{student:String(a._id),status:'late'},{student:String(b._id),status:'present'}]}),{ok:true,revision:1,marked:2,alertAbsent:[]},'a correction that marks nobody newly absent alerts nobody');
     assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:0,now,marks:[{student:String(a._id),status:'absent'}]}),{ok:false,code:'CONFLICT'},'a stale save never overwrites');
     assert.equal(await CenterAttendance.countDocuments({classGroup:classId,day:today}),1,'one roll per class per day');
     const after=await rollSheet(classId,today);
     assert.equal(after!.students.find(s=>s.id===String(a._id))!.mark,'late','the sheet reads back the correction');
+    // 4b. Push alerts (roadmap #1): each absence alerts once; re-saving the same roll alerts nobody again.
+    const marked=(x:string,y:string)=>[{student:String(a._id),status:x},{student:String(b._id),status:y}];
+    assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:1,now,marks:marked('absent','present')}),{ok:true,revision:2,marked:2,alertAbsent:[String(a._id)]});
+    assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:2,now,marks:marked('absent','present')}),{ok:true,revision:3,marked:2,alertAbsent:[]},'no second alert for the same absence');
+    assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:today,revision:3,now,marks:marked('late','present')}),{ok:true,revision:4,marked:2,alertAbsent:[]});
 
     // 5. Day window and refusals.
     const old=dhakaDay(new Date(now.getTime()-10*86400000));
     assert.deepEqual(await saveRoll({actorId,role:'teacher',classId,day:old,revision:-1,now,marks:[{student:String(a._id),status:'present'}]}),{ok:false,code:'DAY'},'a teacher cannot rewrite ten days ago');
     const officeOld=await saveRoll({actorId,role:'admin',classId,day:old,revision:-1,now,marks:[{student:String(a._id),status:'present'},{student:String(b._id),status:'absent'}]});
     assert.equal(officeOld.ok,true,'the office can');
-    assert.deepEqual(await saveRoll({actorId,role:'admin',classId,day:today,revision:1,now,marks:[{student:String(stranger._id),status:'present'}]}),{ok:false,code:'EMPTY'},'a sheet of only strangers writes nothing');
+    assert.deepEqual(officeOld.ok&&officeOld.alertAbsent,[],'an absence entered for an old day alerts nobody');
+    assert.deepEqual(await saveRoll({actorId,role:'admin',classId,day:today,revision:4,now,marks:[{student:String(stranger._id),status:'present'}]}),{ok:false,code:'EMPTY'},'a sheet of only strangers writes nothing');
     assert.deepEqual(await saveRoll({actorId,role:'admin',classId:'nope',day:today,revision:-1,now,marks:[]}),{ok:false,code:'CLASS'});
     assert.ok(await CenterActivityLog.exists({action:'attendance.roll',target:group._id}),'every save is in the activity log');
 

@@ -1,5 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import { notifyAbsences } from '@/lib/attendance/notify';
 import { covers, progressScope } from '@/lib/progress/data';
 import { saveRoll } from '@/lib/attendance/data';
 
@@ -23,6 +25,8 @@ export async function saveRollAction(_: RollState, form: FormData): Promise<Roll
     const result = await saveRoll({ actorId: scope.userId, role: scope.role, classId, day,
       revision: Number.isInteger(revision) ? revision : -1, marks });
     if (!result.ok) return { status: 'error', code: result.code };
+    // Parents hear about a new absence after the reply is sent, so a slow push never slows the roll call.
+    if (result.alertAbsent.length) after(() => notifyAbsences(result.alertAbsent, classId));
     for (const locale of ['bn', 'en'])
       revalidatePath(`/${locale}/${section === 'teacher' ? 'teacher' : 'admin/students'}/attendance`);
     return { status: 'ok', revision: result.revision, marked: result.marked, at: Date.now() };

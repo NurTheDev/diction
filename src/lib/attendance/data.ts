@@ -4,11 +4,12 @@ import { connectDB } from '@/lib/db';
 import { dhakaDay } from '@/lib/admin/today';
 import { CenterActivityLog, CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
 import { CenterAttendance } from '@/models/CenterAttendance';
-import { cleanMarks, monthTotals, rollDayAllowed, type RollStatus } from './rules';
+import { cleanMarks, monthTotals, newlyAbsent, rollDayAllowed, type RollStatus } from './rules';
 
 export type RollRow = { id: string; name: { bn: string; en: string }; roll: string; onHold: boolean; mark: RollStatus | null };
 export type RollSheet = { classId: string; className: { bn: string; en: string }; day: string; revision: number; students: RollRow[] };
-export type RollSaveResult = { ok: true; revision: number; marked: number } | { ok: false; code: 'DAY' | 'CLASS' | 'CONFLICT' | 'EMPTY' };
+/** `alertAbsent`: students newly marked absent on today's roll (a correction of an older day alerts nobody). */
+export type RollSaveResult = { ok: true; revision: number; marked: number; alertAbsent: string[] } | { ok: false; code: 'DAY' | 'CLASS' | 'CONFLICT' | 'EMPTY' };
 
 type StudentRow = { _id: unknown; name: { bn: string; en?: string }; roll?: string; status: string };
 
@@ -52,6 +53,7 @@ export async function saveRoll(input: { actorId: string; role: string; classId: 
   if (!marks.length) return { ok: false, code: 'EMPTY' };
   const stored = marks.map((m) => ({ student: new mongoose.Types.ObjectId(m.student), status: m.status }));
   let revision: number;
+  let before: { student: string; status: string }[] = [];
   if (input.revision < 0) {
     try {
       await CenterAttendance.create({ classGroup: input.classId, day: input.day, marks: stored, recordedBy: input.actorId, revision: 0 });
@@ -61,18 +63,20 @@ export async function saveRoll(input: { actorId: string; role: string; classId: 
       throw error;
     }
   } else {
-    const updated = await CenterAttendance.findOneAndUpdate(
+    const previous = await CenterAttendance.findOneAndUpdate(
       { classGroup: input.classId, day: input.day, revision: input.revision },
       { $set: { marks: stored, recordedBy: input.actorId }, $inc: { revision: 1 } },
-      { new: true, runValidators: true },
-    ).select('revision').lean();
-    if (!updated) return { ok: false, code: 'CONFLICT' };
-    revision = updated.revision;
+      { new: false, runValidators: true },
+    ).select('revision marks').lean();
+    if (!previous) return { ok: false, code: 'CONFLICT' };
+    revision = previous.revision + 1;
+    before = previous.marks.map((m) => ({ student: String(m.student), status: m.status }));
   }
   const absent = marks.filter((m) => m.status === 'absent').length;
   await CenterActivityLog.create({ actor: input.actorId, action: 'attendance.roll', target: input.classId,
     after: { day: input.day, marked: marks.length, absent, revision } });
-  return { ok: true, revision, marked: marks.length };
+  const alertAbsent = input.day === dhakaDay(input.now || new Date()) ? newlyAbsent(before, marks) : [];
+  return { ok: true, revision, marked: marks.length, alertAbsent };
 }
 
 /** One student's month (`YYYY-MM`) in one class, as Student Progress reads it. */

@@ -50,3 +50,9 @@ export function monthTotals(rolls: { marks: { student: string; status: string }[
   }
   return held ? { daysHeld: Math.min(held, 31), daysAttended: Math.min(attended, 31) } : { daysHeld: null, daysAttended: null };
 }
+
+/** Students absent now who were not absent in the roll as it stood before this save: each absence alerts once. */
+export function newlyAbsent(before: { student: string; status: string }[], after: { student: string; status: string }[]): string[] {
+  const was = new Set(before.filter((m) => m.status === 'absent').map((m) => m.student));
+  return after.filter((m) => m.status === 'absent' && !was.has(m.student)).map((m) => m.student);
+}

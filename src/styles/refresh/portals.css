@@ -397,3 +397,7 @@
   background: #fdf3e2;
   color: #92400e;
 }
+
+/* Roadmap #1: the notification switch sits among the portal's study doors. */
+.push-entry .push-note { display: block; margin-top: 4px; font-weight: 600; color: var(--rf-ink-2, #44506a); }
+.push-entry .button svg { margin-inline-end: 6px; vertical-align: -3px; }

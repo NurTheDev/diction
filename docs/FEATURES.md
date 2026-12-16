@@ -319,3 +319,19 @@ counts as attended. Code: `src/models/CenterAttendance.ts`, `src/lib/attendance/
 `src/actions/center-attendance.ts`, `src/components/attendance/*`. Tests: `npm run test:attendance`
 (in `npm test`), `npm run test:attendance:db`, plus a browser run in test mode. Not yet: parent alerts
 for an absence (waits for free web push, roadmap #1).
+
+## Free phone notifications (roadmap #1)
+
+Web push, at no cost per message (no SMS balance is used). Off until the three VAPID settings exist
+(`docs/DEPLOYMENT.md` §2, §8c). Parent, student and teacher home pages then show *Notifications on this
+phone*; the browser asks for permission only when the person taps **Turn on**, and **Turn off** switches
+that phone off. A blocked or unsupported browser gets a plain explanation (iPhone: add to Home Screen
+first) instead of a dead button. Each phone is stored once (`PushSubscription`: user, browser address,
+language); it moves to whoever signs in on it, and a phone the push service reports gone is switched off,
+never deleted. **Sent today:** a parent gets one alert, in their phone's language, when their child is newly
+marked absent on *today's* roll call; corrections of older days and re-saving the same roll send nothing.
+Parents are matched by the child's guardian or alternate number. Sending happens after the roll-call reply
+(`after()`), so a slow push service never slows the roll call, and a push failure never fails the save.
+Code: `src/lib/push/{rules,send}.ts`, `src/actions/push.ts`, `src/components/push/*`,
+`src/lib/attendance/notify.ts`, `public/sw.js` (`push`, `notificationclick`). Tests: `npm run test:push`
+(in `npm test`) and `npm run test:push:db` (push service stubbed, no network).

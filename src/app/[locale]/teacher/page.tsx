@@ -1,4 +1,5 @@
 import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
+import { PushCard } from "@/components/push/push-card";
 import { BookOpen } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -186,7 +187,7 @@ export default async function Teacher({
               {rt("portal.entryOpen")}
             </Link>
           </div>
-          </div><ComingFeatures />
+          </div><PushCard locale={locale} audience="teacher" /><ComingFeatures />
         </div>
       </section>
     </div>

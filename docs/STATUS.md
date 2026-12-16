@@ -100,7 +100,8 @@ stack trace (`tests/helpers/env-preflight.ts`).
 > daily job (`vercel.json`, 01:00 Dhaka) runs `purgeExpired`, `purgeRemovedStudents`, log trim and routine
 > retention. Backup export exists at `/admin/backup`. An admission becomes a student from its page
 > (*Enrol as student*, roadmap #3). Classes take a daily roll call (office and teacher; roadmap #2), which feeds
-> Student Progress attendance. **Still missing:** a *scheduled* month-end due snapshot (the daily job has no snapshot step; the
+> Student Progress attendance and alerts parents of a new absence by free web push (roadmap #1; off
+> until VAPID keys are set). **Still missing:** a *scheduled* month-end due snapshot (the daily job has no snapshot step; the
 > manual button remains). Open work is tracked in `docs/IMPROVEMENTS.md`.
 
 | Module | Status | Basis / notes |

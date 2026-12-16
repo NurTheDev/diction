@@ -1,4 +1,5 @@
 import { ArrowRight, Sparkles } from "lucide-react";
+import { PushCard } from "@/components/push/push-card";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import {
@@ -197,7 +198,7 @@ export default async function Dashboard({
               {history("open")}
             </Link>
           </div>
-          </div><ComingFeatures />
+          </div><PushCard locale={locale} audience="student" /><ComingFeatures />
         </div>
       </section>
     </div>

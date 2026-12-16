@@ -116,6 +116,15 @@ Errors only: no performance tracing, no session replay, no cookies, headers, que
 details are sent, so the free Sentry plan is enough. In Sentry, turn on *Alerts → issue alerts* to get an
 email the first time a new error appears.
 
+**Optional: phone notifications (free web push).** Leave all three empty and push stays off (no
+*Notifications* card appears). See §8c.
+
+| Variable | Value | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | public key from `npx web-push generate-vapid-keys` | safe to show; the browser needs it |
+| `VAPID_PRIVATE_KEY` | private key from the same command | **secret**; never `NEXT_PUBLIC_` |
+| `VAPID_SUBJECT` | `mailto:` + an office address | how a push service contacts you |
+
 **Only used by the seed, not by the deployed site:** `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`
 (12–72 bytes). Set them in your local `.env.local`, run the seed (§7), and do not add them to Vercel.
 
@@ -352,6 +361,23 @@ languages, no stylesheet needed).
 **Content-Security-Policy.** Set in `next.config.ts`: scripts only from this site, frames only from
 YouTube and Google Maps, browser connections only to this site and Sentry's intake. If you embed a new
 outside service (a chat widget, a payment page, analytics), add its origin there or the browser blocks it.
+
+---
+
+## 8c. Phone notifications (free web push)
+
+Free: the browser makers carry the messages, so there is no per-message cost and no SMS balance is used.
+1. On your own computer run `npx web-push generate-vapid-keys` once and put the pair and `VAPID_SUBJECT`
+   in Vercel (§2). **Keep the pair forever**: a new pair silently stops every phone already switched on.
+2. Redeploy. Parent, student and teacher home pages now show *Notifications on this phone* with a
+   *Turn on* button. The browser asks for permission only when the person taps it.
+3. Android Chrome works straight away. On an iPhone (iOS 16.4+) the person must first *Add to Home
+   Screen* and open the site from that icon; Safari in a tab cannot receive push.
+4. What is sent today: a parent gets one alert when their child is newly marked **absent** on today's roll
+   call (a correction of an older day, or saving the same roll again, sends nothing). Parents are matched
+   by the child's guardian or alternate number, the same match the parent portal uses.
+5. A phone that uninstalls the site or blocks notifications is switched off automatically after its push
+   service reports it gone; nothing is deleted.
 
 ---
 
