@@ -628,6 +628,14 @@
   right: auto;
   left: 0;
 }
+/* An open "More" menu must sit above the cards that follow its heading (students page glitch). */
+.admin-more[open] {
+  z-index: 60;
+}
+:is(.admin-heading, .list-row-actions, .center-student-actions):has(.admin-more[open]) {
+  position: relative;
+  z-index: 60;
+}
 .admin-test-short {
   display: none;
 }

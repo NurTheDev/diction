@@ -23,23 +23,24 @@ import {ModelTest,TestAttempt} from '../src/models/ModelTest';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
 import {DailyRoutine,MasterRoutine,TeachingAssignment} from '../src/models/Routine';
+import {CenterHomework} from '../src/models/CenterHomework';
 import {CenterExpense} from '../src/models/CenterExpense';
 import {CenterCashCount} from '../src/models/CenterCashCount';
 import {recycleKinds,archivableKinds,canArchiveKind} from '../src/lib/admin/recycle-kinds';
 import {recycleRegistry} from '../src/lib/admin/recycle';
 import {kindSchema} from '../src/lib/admin/recycle-kinds';
 
-// 1. The twenty-six schemas that carry deletedAt / deletedBy / purgeAt. TeacherCandidate joined in
+// 1. The twenty-seven schemas (#13 homework joined) that carry deletedAt / deletedBy / purgeAt. TeacherCandidate joined in
 //    R4: a CV is a private record, so it bins without any public route and without an archive state.
 //    R9 added the class routine's three types — a day of the master week, a date's working sheet and a
 //    teaching assignment — which bin the same way and have no public route either.
-const participating=[['Editorial',Editorial],['Course',Course],['LearningMaterial',LearningMaterial],['MediaFile',MediaFile],['PortalNotice',PortalNotice],['FAQContent',FAQContent],['FacilityContent',FacilityContent],['AchievementRecord',AchievementRecord],['PracticeTest',PracticeTest],['PublicSheet',PublicSheet],['CenterClassGroup',CenterClassGroup],['CenterExam',CenterExam],['Admission',Admission],['Slot',Slot],['TrialBooking',TrialBooking],['ContactMessage',ContactMessage],['HeroBanner',HeroBanner],['TeacherContent',TeacherContent],['User',User],['Exam',Exam],['ModelTest',ModelTest],['Lead',Lead],['TeacherCandidate',TeacherCandidate],['MasterRoutine',MasterRoutine],['DailyRoutine',DailyRoutine],['TeachingAssignment',TeachingAssignment]] as const;
-assert.equal(participating.length,26);
+const participating=[['Editorial',Editorial],['Course',Course],['LearningMaterial',LearningMaterial],['MediaFile',MediaFile],['PortalNotice',PortalNotice],['FAQContent',FAQContent],['FacilityContent',FacilityContent],['AchievementRecord',AchievementRecord],['PracticeTest',PracticeTest],['PublicSheet',PublicSheet],['CenterClassGroup',CenterClassGroup],['CenterExam',CenterExam],['Admission',Admission],['Slot',Slot],['TrialBooking',TrialBooking],['ContactMessage',ContactMessage],['HeroBanner',HeroBanner],['TeacherContent',TeacherContent],['User',User],['Exam',Exam],['ModelTest',ModelTest],['Lead',Lead],['TeacherCandidate',TeacherCandidate],['MasterRoutine',MasterRoutine],['DailyRoutine',DailyRoutine],['TeachingAssignment',TeachingAssignment],['CenterHomework',CenterHomework]] as const;
+assert.equal(participating.length,27);
 for(const [name,model] of participating){
   assert.ok((model.schema as any).path('deletedAt'),`${name} has deletedAt`);
   assert.ok((model.schema as any).path('purgeAt'),`${name} has purgeAt`);
 }
-assert.deepEqual(participating.map(([n])=>n).sort(),recycleRegistry.map(entry=>({editorial:'Editorial',course:'Course',material:'LearningMaterial',media:'MediaFile',portalNotice:'PortalNotice',faq:'FAQContent',facility:'FacilityContent',achievementRecord:'AchievementRecord',practiceTest:'PracticeTest',publicSheet:'PublicSheet',classGroup:'CenterClassGroup',centerExam:'CenterExam',slot:'Slot',trialBooking:'TrialBooking',admission:'Admission',contactMessage:'ContactMessage',heroBanner:'HeroBanner',teacher:'TeacherContent',portalAccount:'User',exam:'Exam',modelTest:'ModelTest',lead:'Lead',teacherCandidate:'TeacherCandidate',masterRoutine:'MasterRoutine',dailyRoutine:'DailyRoutine',teachingAssignment:'TeachingAssignment'}[entry.kind])).sort(),'the registry and the schemas are the same twenty-six types');
+assert.deepEqual(participating.map(([n])=>n).sort(),recycleRegistry.map(entry=>({editorial:'Editorial',course:'Course',material:'LearningMaterial',media:'MediaFile',portalNotice:'PortalNotice',faq:'FAQContent',facility:'FacilityContent',achievementRecord:'AchievementRecord',practiceTest:'PracticeTest',publicSheet:'PublicSheet',classGroup:'CenterClassGroup',centerExam:'CenterExam',slot:'Slot',trialBooking:'TrialBooking',admission:'Admission',contactMessage:'ContactMessage',heroBanner:'HeroBanner',teacher:'TeacherContent',portalAccount:'User',exam:'Exam',modelTest:'ModelTest',lead:'Lead',teacherCandidate:'TeacherCandidate',masterRoutine:'MasterRoutine',dailyRoutine:'DailyRoutine',teachingAssignment:'TeachingAssignment',homework:'CenterHomework'}[entry.kind])).sort(),'the registry and the schemas are the same twenty-seven types');
 
 // 2. Financial, audit and student records are NOT auto-hidden: they have no deletedAt at all, so
 //    the rule cannot touch them. Students keep their own removed status; payments are voided.
@@ -65,7 +66,7 @@ for(const kind of ['editorial','course','faq','facility','achievementRecord','pr
   const def=recycleRegistry.find(entry=>entry.kind===kind)!;
   assert.equal(typeof def.publicPaths,'function',`${kind} revalidates its public routes`);
 }
-for(const kind of ['material','media','portalNotice','classGroup','centerExam','trialBooking','admission','contactMessage','portalAccount','exam','modelTest','teacherCandidate','masterRoutine','dailyRoutine','teachingAssignment'] as const){
+for(const kind of ['material','media','portalNotice','classGroup','centerExam','trialBooking','admission','contactMessage','portalAccount','exam','modelTest','teacherCandidate','masterRoutine','dailyRoutine','teachingAssignment','homework'] as const){
   const def=recycleRegistry.find(entry=>entry.kind===kind)!;
   assert.equal(def.publicPaths,undefined,`${kind} has no public page to revalidate`);
 }

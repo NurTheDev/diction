@@ -1319,3 +1319,73 @@
 .daily-revision details[open] summary {
   margin-bottom: 8px;
 }
+
+/* #13 · homework (teacher form, roster, student list) */
+.homework-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.homework-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.homework-form :is(input, select, textarea) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--palette-line);
+  border-radius: 10px;
+  font: inherit;
+}
+.homework-form .homework-wide {
+  grid-column: 1 / -1;
+}
+.homework-roster,
+.homework-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.homework-roster label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+.homework-roster input {
+  width: 20px;
+  height: 20px;
+}
+.homework-list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--palette-line-soft);
+  border-radius: 12px;
+}
+.homework-list li.is-done {
+  background: #f1faf5;
+}
+.homework-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.homework-due {
+  color: var(--palette-slate-600);
+  font-size: 0.9rem;
+}
+.homework-done {
+  color: var(--palette-green);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.homework-details {
+  margin: 0;
+  white-space: pre-line;
+}

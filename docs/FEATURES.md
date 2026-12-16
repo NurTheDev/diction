@@ -295,6 +295,17 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Homework (roadmap #13)
+
+Teachers open Homework from their portal home (`/teacher/homework`): pick one of the classes they take
+(the same class list as exams), give a title, optional details, a due date and an optional https link.
+Each homework has a class list where the teacher ticks who handed it in (`/teacher/homework/[id]`).
+Remove sends it to the recycle bin (the office can restore it for 30 days). Students
+(`/dashboard/homework`, shortcut on the home) and parents (`/parent/homework`, one list per child) see
+their class's work due from two weeks ago onward, soonest first, marked "Handed in" when ticked. A
+teacher can never post to, tick or remove another class's homework. No SMS or push is sent.
+Code: `src/lib/homework/data.ts`, `src/actions/homework.ts`, model `CenterHomework`.
+
 ## Admission → student in one click (roadmap #3)
 
 On `/admin/admissions/[id]` an open admission (pending, contacted or approved) shows **Enrol as student**

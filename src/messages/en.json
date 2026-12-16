@@ -3096,7 +3096,8 @@
       "teacherCandidate": "Teacher CV",
       "masterRoutine": "Master routine day",
       "dailyRoutine": "Daily working sheet",
-      "teachingAssignment": "Teaching assignment"
+      "teachingAssignment": "Teaching assignment",
+      "homework": "Homework"
     }
   },
   "leads": {
@@ -6872,7 +6873,11 @@
     "studentStudy": "Study and practice",
     "studentStudyHelp": "Continue learning at your pace",
     "teacherResults": "Class results",
-    "teacherResultsHelp": "Average and pass rate per published exam"
+    "teacherResultsHelp": "Average and pass rate per published exam",
+    "teacherHomework": "Homework",
+    "teacherHomeworkHelp": "Set work for your classes and tick who handed it in",
+    "studentHomework": "Homework",
+    "studentHomeworkHelp": "What your teachers set and when it is due"
   },
   "portalBriefing": {
     "duesTitle": "Monthly fees",
@@ -7528,5 +7533,34 @@
     "details": "{name} · {className} · {date} · Tk {amount}",
     "unknown": "No receipt matches this number and code. Check what you typed, or call the office.",
     "busy": "Too many checks from this connection. Please wait a few minutes."
+  },
+  "homework": {
+    "teacherTitle": "Homework",
+    "newTitle": "Set new homework",
+    "class": "Class",
+    "title": "Title",
+    "details": "Details (optional)",
+    "dueDate": "Due",
+    "link": "Link (optional, https)",
+    "post": "Post homework",
+    "saved": "Saved.",
+    "removed": "Moved to the recycle bin. The office can restore it for 30 days.",
+    "error": "Could not save. Check the class, title and date.",
+    "noClasses": "You have no class assigned yet. Ask the office to add you to a class.",
+    "listHeading": "Homework set",
+    "submitted": "Handed in",
+    "remove": "Remove",
+    "empty": "No homework yet.",
+    "back": "Back to portal",
+    "openLink": "Open link",
+    "noStudents": "No active students in this class.",
+    "saveSubmitted": "Save who handed in",
+    "backToList": "Back to homework",
+    "portalTitle": "Homework",
+    "portalDesc": "Work your teachers set, with due dates.",
+    "open": "Open homework",
+    "notLinked": "Your account is not linked to a student yet. Please contact the office.",
+    "done": "Handed in",
+    "none": "No homework due right now."
   }
 }

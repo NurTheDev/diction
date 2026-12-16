@@ -50,7 +50,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 10 | Rules-based discounts (sibling/merit/staff) | todo | Money: tests required, owner sign-off before enabling. |
 | 11 | End-of-day cash check | done | on the daily report; mismatch pushes the super admins |
 | 12 | Printable student ID cards (code, no QR) | done | "ID card" button on the student profile → `/admin/students/[id]/id-card`, card size 85.6×54 mm, student ID printed large for the record search |
-| 13 | Homework | todo | |
+| 13 | Homework | done | Teacher posts homework to own classes (`/teacher/homework`), ticks who handed in; students `/dashboard/homework` and parents `/parent/homework` see their class's work; removal → recycle bin |
 | 14 | Course completion certificates (print view) | done | "Certificate" button on the student profile → `/admin/students/[id]/certificate`, A4 landscape, current class + session, today's date, signature line; nothing stored |
 | 15 | Daily revision from practice mistakes | done | Mistakes notebook (`/dashboard/model-tests/mistakes`) opens with "Today's revision": 5 of the student's past mistakes, same set all Dhaka day, new set tomorrow, answer hidden until tapped |
 | 16 | Teacher results view | done | `/teacher/results`: latest 10 published exams of the teacher's classes, average %, pass rate, change vs previous |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #13 · homework for teachers, students and parents · `npm test`, test:homework:db (new), recycle coverage, css, i18n.
 - 2026-12-16 · #49 · attendance streaks and 5/10/20 + full-month badges on the learner card, pure rules in `src/lib/attendance/streaks.ts` · `npm test` (new attendance-streak test), test:attendance (+db), test:portal:merge (+db), test:portal:home, i18n, css, typecheck, build. Not browser-checked.
 - 2026-12-16 · #44 · portal learner view reads centre class/schedule/attendance via `portalResultStudents` with legacy fallback · `npm test` (new portal-merge test), test:portal:merge:db (new DB integration), attendance (+db), student:account (+db), s2:core, o1:classes, i18n, css, typecheck, build. Not browser-checked.
 - 2026-12-16 · #33 · share button on the report card · `npm test` (new share-result test), test:exams, css, i18n, build. Not browser-checked.
