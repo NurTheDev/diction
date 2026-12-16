@@ -76,12 +76,13 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 48 | Teacher voice notes to parents | todo | Storage cost check (Cloudinary free tier). |
 | 49 | Attendance streaks and badges | done | Student portal learner card shows current present-streak and computed 5/10/20 in-a-row + full-month badges from centre/legacy attendance; late counts as present; nothing stored, no SMS/push. Pure `attendanceStreak` in `src/lib/attendance/streaks.ts`. |
 | 50 | Timetable clash checker | done | class routine already warned (R9); exam routine now warns: same day, holiday, weekly day off |
-| 52 | Parent's corner video library | todo | YouTube links, no upload cost. |
+| 52 | Parent's corner video library | done | `/admin/parent-videos` (YouTube links, order, hide) → `/parent/videos` (youtube-nocookie); recycle bin |
 
 ## Log
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #52 · parent's corner: office pastes YouTube links (id only kept), orders and hides them; parents watch at `/parent/videos` in YouTube's privacy mode; delete → recycle bin. Menu: Communication ▸ Parent videos.
 - 2026-12-16 · #34 · alumni wall: admins add former students (photo via the media uploader, batch year, now at, quote); publishing needs recorded consent; public `/alumni`; delete → recycle bin; menu Website ▸ Alumni wall (admin only).
 - 2026-12-16 · #27 · class landing pages: `/courses/class-4` … `/courses/class-12` list that class's published courses with seats left, a trial-class button, Course JSON-LD and canonical metadata; in the sitemap while a published course exists.
 - 2026-12-16 · #25 · admission test → visitor: after a public practice test the taker can leave name + phone; the server re-scores from its key and creates one visitor (or adds a note to the existing one). Rate-limited, origin-checked.

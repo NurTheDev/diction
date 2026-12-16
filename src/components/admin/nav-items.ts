@@ -113,6 +113,7 @@ export const navGroups = [
       ["/admin/sms", "sms", MessageSquare],
       ["/admin/messages", "messages", Inbox],
       ["/admin/portal-notices", "portalNotices", Bell],
+      ["/admin/parent-videos", "parentVideos", Video],
       ["/admin/content?kind=notice", "notice", Newspaper],
     ],
   },

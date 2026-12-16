@@ -2132,7 +2132,8 @@
       "attendance": "Attendance",
       "classes": "Classes and batches",
       "reportsProfit": "Profit",
-      "alumni": "Alumni wall"
+      "alumni": "Alumni wall",
+      "parentVideos": "Parent videos"
     },
     "search": "Search menu",
     "clearSearch": "Clear search",
@@ -3100,7 +3101,8 @@
       "teachingAssignment": "Teaching assignment",
       "homework": "Homework",
       "meeting": "Meeting time",
-      "alumni": "Alumni entry"
+      "alumni": "Alumni entry",
+      "parentVideo": "Parent video"
     }
   },
   "leads": {
@@ -7670,5 +7672,33 @@
     "publicDesc": "Former Diction students and where they are now.",
     "batchOf": "Batch of {year}",
     "emptyPublic": "The alumni wall is being prepared."
+  },
+  "parentVideos": {
+    "adminTitle": "Parent videos",
+    "adminDesc": "Short videos for parents in the parent portal. Paste a YouTube link; nothing is uploaded.",
+    "newTitle": "Add a video",
+    "editTitle": "Edit video",
+    "title": "Title",
+    "url": "YouTube link",
+    "note": "Short note (optional)",
+    "order": "Order",
+    "published": "Show to parents",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Saved.",
+    "error": "Not saved. Check the title and that the link is a YouTube video.",
+    "status": "Status",
+    "action": "Action",
+    "edit": "Edit",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "hide": "Hide",
+    "show": "Show",
+    "emptyAdmin": "No videos yet.",
+    "parentTitle": "Parent's corner",
+    "parentDesc": "Short videos on study habits and exam preparation.",
+    "open": "Watch",
+    "emptyParent": "No videos yet. The office will add some soon.",
+    "back": "Back to portal"
   }
 }

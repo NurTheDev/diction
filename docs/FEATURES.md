@@ -295,6 +295,13 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Parent's corner videos (roadmap #52)
+
+- Staff and admins manage `/admin/parent-videos` (menu: Communication ▸ Parent videos, same roles as portal notices): title, YouTube link, short note, order, show/hide. Only the 11-character video id is stored; any other link is refused. Nothing is uploaded, so it costs nothing.
+- Parents open **Parent's corner** from the parent home (`/parent/videos`). Videos are embedded from `youtube-nocookie.com`, which the CSP `frame-src` already allowed.
+- Delete (admins) sends a video to the Recycle Bin (kind `parentVideo`); Hide keeps it but takes it off the parent page.
+- Test: `npm run test:parent-videos:db`.
+
 ## Alumni wall (roadmap #34)
 
 - Admins manage entries at `/admin/alumni` (menu: Website ▸ Alumni wall, admin and super admin only, same as achievements): name, batch year, where they are now, an optional quote, a photo (the same Cloudinary uploader as faculty), order.

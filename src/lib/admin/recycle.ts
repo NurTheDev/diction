@@ -18,6 +18,7 @@ import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
 import {CenterMeeting} from '@/models/CenterMeeting';
 import {Alumni} from '@/models/Alumni';
+import {ParentVideo} from '@/models/ParentVideo';
 import {CenterHomework} from '@/models/CenterHomework';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
@@ -212,6 +213,8 @@ export const recycleRegistry:RecycleKindDef[]=[
    nameOf:d=>[d.teacherName,d.startAt instanceof Date?d.startAt.toISOString().slice(0,16).replace('T',' '):''].filter(Boolean).join(' · ')},
   /* #34 · an alumni wall entry: public at /alumni. */
   {kind:'alumni',labelKey:'kindNames.alumni',model:()=>Alumni,nameOf:d=>[d.name,d.batchYear].filter(Boolean).join(' · '),publicPaths:()=>['/alumni']},
+  /* #52 · a parent's-corner video: portal only. */
+  {kind:'parentVideo',labelKey:'kindNames.parentVideo',model:()=>ParentVideo,nameOf:d=>d.title||d.youtubeId},
 ];
 
 /**

@@ -75,11 +75,12 @@ assert.equal(
 /* UX-G: the four-door Academics hub left the menu (each create flow moved onto the list it creates),
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
-   (Website ▸ admin only), so it now carries 56. */
+   (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
+   (Communication, same roles as portal notices), so it now carries 57. */
 assert.equal(
   keys.length,
-  56,
-  `the menu now carries all 56 screens (found ${keys.length})`,
+  57,
+  `the menu now carries all 57 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
