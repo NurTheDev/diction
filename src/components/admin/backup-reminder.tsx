@@ -1,7 +1,8 @@
 import { Link } from "@/i18n/navigation";
 import { getAdmin } from "@/lib/admin/guard";
-import { CenterSettings } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { readBackupStale } from "@/lib/admin/backup-stale";
+export { readBackupStale };
 /**
  * R6 slice 2 — the monthly reminder: a backup nobody took is a backup nobody has, so the Overview says
  * so when the last export is older than a month, or has never happened. Only the Super Admin sees it —
@@ -10,15 +11,6 @@ import { getTranslations } from "next-intl/server";
  * When the backup is fresh, a compact "all clear" chip takes its place so the superadmin never has to
  * wonder whether they missed it.
  */
-/** True when the last backup is older than a month, or never happened. Also read by today's briefing. */
-export async function readBackupStale() {
-  const settings = await CenterSettings.findOne({ key: "main" })
-    .select("lastBackupAt")
-    .lean<{ lastBackupAt?: Date } | null>();
-  const last = settings?.lastBackupAt;
-  return !last || Date.now() - last.getTime() > 30 * 24 * 60 * 60 * 1000;
-}
-
 export async function BackupReminder() {
   const admin = await getAdmin();
   if (admin?.role !== "superadmin") return null;

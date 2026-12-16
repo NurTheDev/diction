@@ -39,3 +39,48 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
   ];
   return all.filter((item): item is BriefingItem => !!item);
 }
+
+/** Teacher home: marks first (a class is waiting on them), then the day's own work. */
+export function buildTeacherBriefing(input: { marks?: number; tasks: number; classesToday: number; examsSoon?: number }): BriefingItem[] {
+  const all: (BriefingItem | false)[] = [
+    !!input.marks && { key: 'marks', tone: 'warn', count: input.marks, href: '/teacher/exams' },
+    !!input.tasks && { key: 'tasksOverdue', tone: 'info', count: input.tasks, href: '/teacher/tasks' },
+    !!input.classesToday && { key: 'classesToday', tone: 'info', count: input.classesToday, href: '/teacher/routine' },
+    !!input.examsSoon && { key: 'examsSoon', tone: 'info', count: input.examsSoon, href: '/teacher/exam-routine' },
+  ];
+  return all.filter((item): item is BriefingItem => !!item);
+}
+
+/** Student and parent homes: fees owed, then exams in the coming week. `base` is '/dashboard' or '/parent'. */
+export function buildFamilyBriefing(input: { base: '/dashboard' | '/parent'; dueMonths?: number; examsSoon?: number }): BriefingItem[] {
+  const all: (BriefingItem | false)[] = [
+    !!input.dueMonths && { key: 'fees', tone: 'warn', count: input.dueMonths, href: `${input.base}/fees` },
+    !!input.examsSoon && { key: 'examsSoon', tone: 'info', count: input.examsSoon, href: `${input.base}/exam-routine` },
+  ];
+  return all.filter((item): item is BriefingItem => !!item);
+}
+
+/** Short English labels: plain GSM-7 text keeps the owner's morning summary to one SMS unit. */
+const SMS_LABELS: Record<string, string> = {
+  leadsOverdue: 'overdue calls', tasksOverdue: 'overdue tasks', smsProblems: 'SMS failed', smsLow: 'SMS balance low',
+  tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today', trialsToday: 'trials today',
+  admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
+  dues: 'students owe',
+};
+export const MORNING_SMS_MAX = 160;
+
+/**
+ * The owner's morning SMS, built from the same ranked list as the dashboard. It never runs past one
+ * 160-character unit: lower-ranked lines are dropped and counted as "+N more" instead.
+ */
+export function morningSummaryText(items: BriefingItem[], day: string): string {
+  const head = `Diction ${day}: `;
+  if (!items.length) return `${head}all clear, nothing waiting.`;
+  const parts = items.map((item) => (item.count ? `${item.count} ${SMS_LABELS[item.key] || item.key}` : SMS_LABELS[item.key] || item.key));
+  for (let keep = parts.length; keep > 0; keep--) {
+    const more = parts.length - keep;
+    const text = `${head}${parts.slice(0, keep).join(', ')}${more ? `, +${more} more` : ''}.`;
+    if (text.length <= MORNING_SMS_MAX) return text;
+  }
+  return `${head}${items.length} things waiting.`;
+}

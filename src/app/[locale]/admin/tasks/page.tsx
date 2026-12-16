@@ -37,7 +37,7 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
   const assignees = users.filter(u => !(settings?.disabledRoles || []).includes(u.role)).map(u => ({id:String(u._id),name:u.name,role:roles.has(u.role) ? roles(u.role) : u.role}));
   return <div className="task-page" data-admin-tasks>
     <header className="admin-heading"><div><h1>{t('adminTitle')}</h1><p>{t('adminIntro')}</p></div></header>
-    <div className="task-summary"><strong data-zero={pulse.overdue === 0 || undefined}>{t('overdueCount', {count:n(pulse.overdue)})}</strong><strong>{t('dueCount', {count:n(pulse.due)})}</strong><strong>{t('reportedCount', {count:n(pulse.reported)})}</strong><strong>{t('blockedCount', {count:n(pulse.blocked)})}</strong></div>
+    <div className="task-summary"><Link href={tabHref('active')} data-zero={pulse.overdue === 0 || undefined}>{t('overdueCount', {count:n(pulse.overdue)})}</Link><Link href={tabHref('active')}>{t('dueCount', {count:n(pulse.due)})}</Link><Link href={tabHref('reported')}>{t('reportedCount', {count:n(pulse.reported)})}</Link><Link href={tabHref('blocked')}>{t('blockedCount', {count:n(pulse.blocked)})}</Link></div>
     <TaskCreate today={today} assignees={assignees}/>
     <form method="get" className="task-filter"><input type="hidden" name="view" value={view}/><label>{t('filterPerson')}<select name="assignee" defaultValue={assignee}><option value="">{t('everyone')}</option>{assignees.map(user => <option key={user.id} value={user.id}>{user.name} · {user.role}</option>)}</select></label><button className="admin-mini-button" type="submit">{t('apply')}</button></form>
     <nav className="task-tabs" aria-label={t('filters')}>

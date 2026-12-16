@@ -11,7 +11,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
+/* Installed from any admin page, the home-screen app opens straight on the dashboard (not the public site). */
+export const metadata: Metadata = {
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "Diction", statusBarStyle: "default" },
+  icons: { icon: "/brand/icon-192.png", apple: "/brand/icon-192.png" },
+};
 export default async function Layout({
   children,
   params,

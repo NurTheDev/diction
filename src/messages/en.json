@@ -1982,9 +1982,15 @@
     }
   },
   "adminRedesign": {
+    "install": {
+      "title": "Keep the dashboard as an app",
+      "text": "Opens in one tap from your home screen",
+      "dismiss": "Dismiss",
+      "button": "Install",
+      "iosHint": "In Safari, tap the Share button, then choose \"Add to Home Screen\"."
+    },
     "briefing": {
       "title": "Do next",
-      "hint": "Everything on this dashboard, sorted so the urgent work comes first.",
       "allClear": "All caught up. Nothing urgent is waiting today.",
       "more": "{n, plural, one {# more} other {# more}}",
       "open": "Open",
@@ -3200,6 +3206,7 @@
       "MISSING": "That lead was not found.",
       "SAME_LEAD": "A lead cannot be tied to itself.",
       "NO_NAME": "Write a name — a lead is not saved without one.",
+      "NO_PHONE_QUICK": "Write a mobile number — a visitor is not saved without a name and a number.",
       "BAD_FOLLOW_UP": "That is not a real date, so no follow-up was set.",
       "BAD_DUP_TARGET": "Choose which existing lead to merge into.",
       "NO_NAME_ROW": "A row without a name is not imported; it stays in the preview.",
@@ -4290,6 +4297,9 @@
       "autoResult": "After results are published",
       "autoDue": "Due reminder on the chosen day",
       "autoSendWarning": "All of these ship OFF. Switching one on can send real messages.",
+      "morningSummary": "Text me a summary of the day every morning",
+      "ownerPhone": "Send the summary to this number",
+      "morningSummaryHint": "One SMS a day (English, 1 unit), after 7 AM. Only on when ticked.",
       "balanceUnreadable": "unreadable",
       "saving": "Saving…",
       "saveSettings": "Save settings",
@@ -4323,6 +4333,7 @@
     "actionErrors": {
       "timeFormat": "Enter the time as HH:MM",
       "instituteNumberInvalid": "The institute number is not valid",
+      "ownerNumberInvalid": "Enter a valid mobile number for the summary",
       "mobileNumberInvalid": "That number is not valid (01XXXXXXXXX)",
       "nothingToRetry": "No failed messages to retry",
       "freeTextNotStored": "Free text is not stored as a template",
@@ -6681,6 +6692,24 @@
     "studentFeesHelp": "Check your own fee history",
     "studentStudy": "Study and practice",
     "studentStudyHelp": "Continue learning at your pace"
+  },
+  "portalBriefing": {
+    "duesTitle": "Monthly fees",
+    "duesOwed": "{amount} due: {months}",
+    "duesClear": "Nothing due",
+    "duesHint": "If this looks wrong, please contact the office.",
+    "title": "Do next",
+    "allClear": "All caught up. Nothing is waiting today.",
+    "more": "{n, plural, one {# more} other {# more}}",
+    "open": "Open",
+    "urgent": "Urgent",
+    "warn": "Needs a look",
+    "info": "Today",
+    "marks": "{n, plural, one {# exam still needs marks} other {# exams still need marks}}",
+    "tasksOverdue": "{n, plural, one {# of your tasks is due} other {# of your tasks are due}}",
+    "classesToday": "{n, plural, one {# class today} other {# classes today}}",
+    "examsSoon": "{n, plural, one {# exam in the next 7 days} other {# exams in the next 7 days}}",
+    "fees": "{n, plural, one {# month of fees is due} other {# months of fees are due}}"
   },
   "portalHome": {
     "classes": "My classes",

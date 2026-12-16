@@ -82,3 +82,150 @@ html {
     background: transparent;
   }
 }
+
+/* Today's briefing: the ranked "do this next" list (admin dashboard and portal homes).
+   One calm panel: rows split by hairlines, a tone-tinted icon tile, a tag only when it is not routine. */
+.brf {
+  padding: 16px 20px 8px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface);
+  box-shadow: 0 1px 2px rgb(23 26 51 / 0.04);
+}
+.brf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brf-head h2 {
+  margin: 0;
+  color: var(--rf-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.brf-count {
+  min-width: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.brf-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.brf-list > li + li {
+  border-top: 1px solid var(--rf-line-soft);
+}
+.brf-row {
+  --brf-tone: var(--rf-brand);
+  --brf-tint: var(--rf-brand-tint);
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 6px;
+  margin: 0 -6px;
+  border-radius: var(--rf-radius);
+  color: var(--rf-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+[data-tone="urgent"] > .brf-row {
+  --brf-tone: var(--rf-due);
+  --brf-tint: var(--rf-due-tint);
+}
+[data-tone="warn"] > .brf-row {
+  --brf-tone: var(--rf-part);
+  --brf-tint: var(--rf-part-tint);
+}
+.brf-row:hover {
+  background: var(--rf-surface-sunk);
+}
+.brf-row:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.brf-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brf-tint);
+  color: var(--brf-tone);
+}
+.brf-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brf-tint);
+  color: var(--brf-tone);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brf-go {
+  color: var(--rf-faint);
+}
+.brf-row:hover .brf-go {
+  color: var(--brf-tone);
+}
+.brf-more {
+  margin-top: 4px;
+  border-top: 1px solid var(--rf-line-soft);
+}
+.brf-more summary {
+  cursor: pointer;
+  color: var(--rf-brand);
+  font-weight: 600;
+  padding: 10px 0 4px;
+}
+.brf-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding: 12px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .brf {
+    padding: 14px 14px 6px;
+  }
+  .brf-row {
+    grid-template-columns: auto 1fr auto;
+  }
+  .brf-tag {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: -6px;
+  }
+}
+.fam-dues {
+  margin-bottom: 18px;
+}
+.fam-dues-row {
+  grid-template-columns: 1fr;
+}
+.fam-dues .brf-text {
+  display: grid;
+  gap: 2px;
+}
+.fam-dues .brf-text small {
+  color: var(--brf-tone);
+  font-weight: 600;
+}
+.fam-dues-hint {
+  margin: 6px 0 8px;
+  color: var(--rf-faint);
+  font-size: 0.85rem;
+}

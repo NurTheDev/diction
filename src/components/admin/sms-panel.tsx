@@ -155,6 +155,25 @@ export function SmsSettingsForm({
               />
               {ts("panel.autoDue")}
             </label>
+            <label className="smp-check">
+              <input
+                name="morningSummary"
+                type="checkbox"
+                defaultChecked={settings.morningSummary}
+              />
+              {ts("panel.morningSummary")}
+            </label>
+            <label className="smp-field">
+              <span>{ts("panel.ownerPhone")}</span>
+              <input
+                name="ownerPhone"
+                type="tel"
+                maxLength={20}
+                defaultValue={settings.ownerPhone}
+                placeholder="01XXXXXXXXX"
+              />
+            </label>
+            <small className="smp-note">{ts("panel.morningSummaryHint")}</small>
             <small className="smp-note">{ts("panel.autoSendWarning")}</small>
           </fieldset>
 

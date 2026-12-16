@@ -300,7 +300,7 @@ export interface QuickLeadInput{
 }
 
 /**
- * Quick-add: four fields is a complete lead. Anything the operator did not fill in stays UNKNOWN —
+ * Quick-add: a name and a number are required; with them, four fields is a complete lead. Anything else left empty stays UNKNOWN —
  * group and medium keep their `unknown` value, class stays null and no follow-up is invented — because
  * a guessed class puts the lead in the wrong funnel and a guessed follow-up makes somebody call a
  * parent who was never asked.
@@ -309,8 +309,10 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
   const studentName=String(input.studentName||'').trim();
   if(!studentName)return refuse('NO_NAME','errors.NO_NAME');
   const phoneText=String(input.phone||'').trim();
+  // Owner's rule: a visitor is a name AND a number to call. Only a sheet import may arrive without one.
+  if(!phoneText)return refuse('NO_PHONE','errors.NO_PHONE_QUICK');
   const read=parsePhoneCell(phoneText);
-  if(phoneText&&!read.phones.length){
+  if(!read.phones.length){
     const flag=read.flags[0];
     return refuse('BAD_PHONE',flag?flag.messageKey:'errors.BAD_PHONE',flag?.messageParams||{});
   }

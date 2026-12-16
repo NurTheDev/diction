@@ -8,6 +8,7 @@ import {flushQueuedSms} from '@/lib/center/sms-send';
 import {routineRetention} from '@/lib/routine/retention';
 import {runAutoDue} from '@/lib/center/sms-dialog';
 import {runDailySteps} from '@/lib/admin/daily-job-steps';
+import {runMorningSummary} from '@/lib/admin/morning-summary';
 
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -43,10 +44,11 @@ export async function GET(request:Request){
     routine:()=>routineRetention(),
     students:()=>purgeRemovedStudents(),
     indexes:()=>syncClassIndexes(),
+    morningSummary:()=>runMorningSummary(),
   });
   const flushed=await runDailySteps({flush:()=>flushQueuedSms()});
   const failed:string[]=[...failures,...flushed.failures].map(String);
-  const {purge,trim,proofMilestones,autoDue,routine,students,indexes}=results;
+  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,morningSummary}=results;
   const purged=purge?.reduce((sum,report)=>sum+report.purged,0)??null;
   const assetFailures=purge?.reduce((sum,report)=>sum+report.assetFailures,0)??null;
   if(assetFailures){
@@ -62,6 +64,6 @@ export async function GET(request:Request){
     ...(failed.length ? {error:'partial_failure',failed} : {}),
     purged,assetFailures,
     trim:trim?{...trim,proofMilestones}:null,
-    sms:{autoDue,flush:flushed.results.flush},routine,students,indexes,
+    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,
   },{status:failed.length?503:200});
 }

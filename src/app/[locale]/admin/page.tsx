@@ -250,7 +250,7 @@ export default async function AdminHome({
   return (
     <div className="ov-page db-page">
       <div className="db-top">
-        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} newToday={newToday} todayBookings={booked} /></div>
+        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /></div>
         <div className="ov-block db-search"><AdminCommandBar
           canAddStudent={permitted("centerStudents",admin.role)}
           canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>

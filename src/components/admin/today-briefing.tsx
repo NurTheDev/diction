@@ -2,21 +2,37 @@ import {Link} from '@/i18n/navigation';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {BRIEFING_LIMIT,type BriefingItem} from '@/lib/admin/briefing';
 import {getTranslations} from 'next-intl/server';
-import {ArrowRight,CircleCheck} from 'lucide-react';
+import {AlarmClock,Ban,Banknote,CalendarCheck,CalendarClock,CalendarDays,ChevronRight,CircleCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareWarning,PenLine,PhoneCall,PhoneMissed,Wallet,type LucideIcon} from 'lucide-react';
 
-/** Today's briefing: the ranked "do this next" list at the top of the dashboard. */
-export async function TodayBriefing({items,digits}:{items:BriefingItem[];digits:Digits}){
-  const t=await getTranslations('adminRedesign.briefing');
-  const row=(item:BriefingItem)=><li key={item.key} data-tone={item.tone}>
-    <Link href={item.href} className="brf-row">
-      <span className="brf-dot" aria-hidden/>
-      <span className="brf-text"><small>{t(item.tone)}</small>{t(item.key,{count:formatNumber(item.count,digits),n:item.count})}</span>
-      <span className="brf-go"><span className="sr-only">{t('open')}</span><ArrowRight size={16} aria-hidden/></span>
-    </Link>
-  </li>;
+const ICONS:Record<string,LucideIcon>={
+  leadsOverdue:PhoneMissed,tasksOverdue:AlarmClock,smsProblems:MessageSquareWarning,smsLow:Wallet,tasksBlocked:Ban,
+  backup:DatabaseBackup,leadsToday:PhoneCall,trialsToday:CalendarCheck,admissions:ClipboardList,tasksReported:ListChecks,
+  marks:PenLine,messages:Mail,dues:Banknote,classesToday:CalendarClock,examsSoon:CalendarDays,fees:Wallet,
+};
+
+/**
+ * Today's briefing: the ranked "do this next" list. The admin dashboard and the teacher/student/parent
+ * homes share it; `namespace` holds that screen's sentences (title, allClear, more, open, tones, keys).
+ */
+export async function TodayBriefing({items,digits,namespace='adminRedesign.briefing'}:{items:BriefingItem[];digits:Digits;namespace?:string}){
+  const t=await getTranslations(namespace);
+  const row=(item:BriefingItem)=>{
+    const Icon=ICONS[item.key]||ListChecks;
+    return <li key={item.key} data-tone={item.tone}>
+      <Link href={item.href} className="brf-row">
+        <span className="brf-icon" aria-hidden><Icon size={18}/></span>
+        <span className="brf-text">{t(item.key,{count:formatNumber(item.count,digits),n:item.count})}</span>
+        {item.tone==='info'?<span className="sr-only">{t('info')}</span>:<span className="brf-tag">{t(item.tone)}</span>}
+        <ChevronRight className="brf-go" size={18} aria-label={t('open')}/>
+      </Link>
+    </li>;
+  };
   const rest=items.slice(BRIEFING_LIMIT);
-  return <section className="ov-panel brf" aria-labelledby="brf-title" data-briefing>
-    <div className="ov-panel-head"><div><h2 id="brf-title">{t('title')}</h2><p>{t('hint')}</p></div></div>
+  return <section className="brf" aria-labelledby="brf-title" data-briefing>
+    <div className="brf-head">
+      <h2 id="brf-title">{t('title')}</h2>
+      {items.length>0&&<span className="brf-count">{formatNumber(items.length,digits)}</span>}
+    </div>
     {items.length?<>
       <ol className="brf-list">{items.slice(0,BRIEFING_LIMIT).map(row)}</ol>
       {rest.length>0&&<details className="brf-more"><summary>{t('more',{count:formatNumber(rest.length,digits),n:rest.length})}</summary><ol className="brf-list">{rest.map(row)}</ol></details>}

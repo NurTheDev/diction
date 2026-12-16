@@ -6,6 +6,7 @@ import { FeeInvoice } from "@/models/Fees";
 import { User } from "@/models/User";
 import { ChevronRight, Info } from "lucide-react";
 import type { Types } from "mongoose";
+import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { FeeInvoiceForm } from "./fee-forms";
 
@@ -21,11 +22,14 @@ export async function FeeList({
   userId,
   locale,
   page,
+  children,
 }: {
   role: FeeRole;
   userId: string;
   locale: string;
   page: number;
+  /** Shown under the heading: the family pages put the centre's monthly-fee dues here. */
+  children?: React.ReactNode;
 }) {
   const [t, ids] = await Promise.all([
     getTranslations("fees"),
@@ -111,6 +115,7 @@ export async function FeeList({
         <h1>{t("title")}</h1>
         <p>{t("description")}</p>
       </header>
+      {children}
 
       <div className="fee-notice">
         <Info size={18} aria-hidden="true" />

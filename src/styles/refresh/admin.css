@@ -187,6 +187,10 @@
     background-color var(--motion-fast) var(--motion-ease-out),
     border-color var(--motion-fast) var(--motion-ease-out);
 }
+/* The shared list rows keep their thumb-sized (44px) controls over the 36px default above. */
+.admin-shell :is(tr[data-visitor-row], tr[data-student-row]) :is([data-visitor-open], [data-visitor-edit], [data-student-edit], .pop-anchor, .visitor-dial, .student-dial) {
+  min-height: 44px;
+}
 .admin-shell .admin-mini-button:hover {
   border-color: color-mix(in srgb, var(--rf-brand) 45%, var(--rf-line-strong));
   background: var(--rf-brand-tint);
@@ -1193,93 +1197,106 @@
   }
 }
 
-/* Today's briefing: the ranked "do this next" list at the top of the dashboard. */
-.admin-shell .brf .ov-panel-head p {
-  margin: 2px 0 0;
-  color: var(--rf-faint);
-  font-size: 0.88rem;
+/* Install-as-app banner: phones only, where a home-screen dashboard is the point. */
+.admin-shell .pwa-install {
+  display: none;
 }
-.admin-shell .brf-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+@media (max-width: 760px) {
+  .admin-shell .pwa-install {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 16px 0;
+    padding: 10px 8px 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--rf-brand) 22%, var(--rf-line));
+    border-radius: var(--rf-radius-lg);
+    background: var(--rf-brand-tint);
+  }
+}
+.admin-shell .pwa-install-icon {
   display: grid;
-  gap: 8px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--rf-brand);
+  color: #fff;
 }
-.admin-shell .brf-row {
-  --brf-tone: var(--rf-brand);
-  --brf-tint: var(--rf-brand-tint);
+.admin-shell .pwa-install-text {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border: 1px solid var(--rf-line);
-  border-left: 3px solid var(--brf-tone);
-  border-radius: var(--rf-radius);
-  background: var(--rf-surface);
-  color: var(--rf-text);
-  text-decoration: none;
+  line-height: 1.35;
 }
-.admin-shell [data-tone="urgent"] > .brf-row {
-  --brf-tone: var(--rf-due-line);
-  --brf-tint: var(--rf-due-tint);
+.admin-shell .pwa-install-text strong {
+  color: var(--rf-ink);
+  font-size: 0.92rem;
 }
-.admin-shell [data-tone="warn"] > .brf-row {
-  --brf-tone: var(--rf-part-line);
-  --brf-tint: var(--rf-part-tint);
+.admin-shell .pwa-install-text small {
+  color: var(--rf-muted);
+  font-size: 0.78rem;
 }
-.admin-shell .brf-row:hover {
-  background: var(--brf-tint);
+.admin-shell .pwa-install-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rf-brand);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
-.admin-shell .brf-row:focus-visible {
+.admin-shell .pwa-install-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--rf-muted);
+  cursor: pointer;
+}
+.admin-shell .pwa-install :is(button):focus-visible {
   outline: none;
   box-shadow: var(--rf-ring);
 }
-.admin-shell .brf-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brf-tone);
-  box-shadow: 0 0 0 4px var(--brf-tint);
-}
-.admin-shell .brf-text {
-  display: grid;
-  gap: 1px;
-  font-weight: 600;
-  color: var(--rf-ink);
-}
-.admin-shell .brf-text small {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--rf-muted);
-}
-.admin-shell .brf-go {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: var(--brf-tone);
-  background: var(--brf-tint);
-}
-.admin-shell .brf-more {
-  margin-top: 8px;
-}
-.admin-shell .brf-more summary {
-  cursor: pointer;
-  color: var(--rf-brand);
-  font-weight: 600;
-  padding: 4px 0;
-}
-.admin-shell .brf-clear {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 12px 14px;
+.admin-shell .pwa-install-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
   border-radius: var(--rf-radius);
-  background: var(--rf-paid-tint);
-  color: var(--rf-paid);
-  font-weight: 600;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Phones: today's operation cards go compact (icon beside the figure) instead of tall, mostly empty tiles.
+   The whole card is the link, so its "View" line is dropped here. */
+@media (max-width: 560px) {
+  .admin-shell .db-page .dops-card {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 12px 12px 12px;
+  }
+  .admin-shell .db-page .dops-card > * {
+    grid-column: 2;
+  }
+  .admin-shell .db-page .dops-card > .dops-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 32px;
+    height: 32px;
+  }
+  .admin-shell .db-page .dops-value {
+    font-size: 1.3rem;
+    line-height: 1.2;
+  }
+  .admin-shell .db-page .dops-sub {
+    font-size: 0.78rem;
+  }
+  .admin-shell .db-page .dops-view {
+    display: none;
+  }
 }
