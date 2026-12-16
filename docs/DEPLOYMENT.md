@@ -72,6 +72,9 @@ Gemini/OpenAI-compatible key (Study Buddy and the public assistant). All three s
    `mongodump --uri="mongodb+srv://diction_app:<password>@cluster0.xxxxx.mongodb.net/dictioncoaching"`.
    Restore with `mongorestore --uri="…/dictioncoaching" dump/`. Free tier storage is 512 MB, which
    is far more than a staging site of synthetic records needs.
+   **Weekly off-site copy (free):** a GitHub Actions job dumps the live database every Monday, restores it
+   into a throwaway database to prove it works, encrypts it and keeps it for 90 days. Setup (two GitHub
+   secrets, a read-only Atlas user) and the quarterly restore drill are in `docs/RESTORE-DRILL.md`.
 
 ---
 
