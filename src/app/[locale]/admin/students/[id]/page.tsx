@@ -87,6 +87,7 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
        <div className="student-detail-primary-actions">
          {canPayWrite&&<Link href={`/admin/students/${id}/collect`} className="student-detail-primary" data-profile-payment><Wallet size={17} aria-hidden="true"/>{t('cashFees')}</Link>}
          {canManage&&<Link href={`/admin/students/${id}?edit=1`} className="student-detail-secondary" data-profile-edit>{t('edit')}</Link>}
+         {canManage&&<Link href={`/admin/students/${id}/id-card`} className="student-detail-secondary" data-profile-id-card>{t('idCard.open')}</Link>}
        </div>
        {(canSms||canManage||canPayWrite)&&<div className="student-detail-quick-actions">
          {canSms&&<SmsDialogHost request={{source:'student',id}} title={ts('titles.student')} label={ts('labels.sms')} defaultTemplateKey="due_reminder"/>}

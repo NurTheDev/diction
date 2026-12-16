@@ -407,6 +407,15 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Student ID card (roadmap #12)
+
+On a student's profile, "ID card" (for roles that manage students) opens
+`/admin/students/[id]/id-card`: a credit-card-size (85.6 × 54 mm) card with the centre logo and name,
+the student's photo (or initial), name, student ID in large type, class and session, roll, guardian
+phone, and the centre address. Print or save as PDF from the button; only the card prints. No QR (the
+package was not approved): the printed student ID is the code staff type into the record search.
+Removed students have no card.
+
 ## Front-desk keyboard shortcuts (roadmap #38)
 
 On desktop admin screens (not while typing in a field), press `g` then a letter within 1.5 s:

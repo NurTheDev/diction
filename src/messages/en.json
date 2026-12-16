@@ -2987,6 +2987,14 @@
       "title": "Student count",
       "total": "Total",
       "unavailable": "Student counts could not be loaded."
+    },
+    "idCard": {
+      "open": "ID card",
+      "title": "Student ID card",
+      "class": "Class",
+      "roll": "Roll",
+      "guardianPhone": "Guardian",
+      "back": "Back to profile"
     }
   },
   "recycleBin": {

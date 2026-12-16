@@ -47,7 +47,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 8 | Receipt verification (code + URL, no QR) | done | code printed on the receipt; public `/verify` page |
 | 10 | Rules-based discounts (sibling/merit/staff) | todo | Money: tests required, owner sign-off before enabling. |
 | 11 | End-of-day cash check | done | on the daily report; mismatch pushes the super admins |
-| 12 | Printable student ID cards (code, no QR) | todo | |
+| 12 | Printable student ID cards (code, no QR) | done | "ID card" button on the student profile → `/admin/students/[id]/id-card`, card size 85.6×54 mm, student ID printed large for the record search |
 | 13 | Homework | todo | |
 | 14 | Course completion certificates (print view) | todo | |
 | 15 | Daily revision from practice mistakes | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #12 · printable student ID card · `npm test` (new student-id-card test), s1 money, css, i18n, build; test-mode check of the not-found path only (test DB has no students).
 - 2026-12-16 · #38 · front-desk keyboard shortcuts · `npm test` (new admin-shortcuts test), ux-g:ia, workspace, css, i18n, build.
 - 2026-12-16 · #36 · dark mode switch · `npm test` (new theme-dark test), css, i18n, rsc-boundary, build, test-mode browser check (admin + public, reload keeps it, print resets).
 - 2026-12-16 · #35 · record search: visitors + receipts in the quick search, sidebar link · `npm test`, test:workspace (extended), test:receipt:db (extended), ux-g:ia, i18n, css.
