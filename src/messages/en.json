@@ -2571,6 +2571,8 @@
     "active": "Active",
     "onHold": "On hold",
     "removed": "Removed",
+    "removedProfile": "This student has been removed. Open the removed students list to bring them back.",
+    "openRemovedList": "Removed students",
     "empty": "No students have been added yet.",
     "emptySearch": "No students found. Try another search.",
     "nameBn": "Student name (Bangla)",

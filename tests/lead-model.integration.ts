@@ -110,6 +110,8 @@ async function run(){
       assert.ok(threw,`${label} is refused`);
       assert.equal(threw.name,'ValidationError',`${label} is refused by validation, not by luck`);
     }
+    // The unique index is built in the background when the model compiles; wait for it, or this races.
+    await Lead.init();
     const duplicate=Lead.create({leadId:`V-${year}-0001`,date:today,studentName:'নকল'});
     await assert.rejects(duplicate,error=>error.code===11000,'a repeated leadId is refused by the unique index');
     assert.equal(await Lead.countDocuments(),2,'so nothing was written twice');
