@@ -12,7 +12,8 @@ import {
   todayCenterCash,
 } from "@/actions/center-daily";
 import { siblingSuggestion } from "@/lib/center/discount-rules";
-import type { CollectDueRow } from "@/lib/center/collect-list";
+import { matchesDue, nextReceipt, type CollectDueRow } from "@/lib/center/collect-list";
+const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
   type CenterSearchItem,
@@ -134,7 +135,8 @@ export function DailyCollection({
     [settingMessage, setSettingMessage] = useState(""),
     [smsOpen, setSmsOpen] = useState(false),
     [dueList, setDueList] = useState<{ rows: CollectDueRow[]; partial: boolean } | null>(null),
-    [dueClass, setDueClass] = useState("");
+    [dueClass, setDueClass] = useState(""),
+    [dueFilter, setDueFilter] = useState("");
   const searchRef = useRef<HTMLInputElement>(null),
     receiptRef = useRef<HTMLInputElement>(null),
     seq = useRef(0),
@@ -184,7 +186,10 @@ export function DailyCollection({
     return () => clearTimeout(t);
   }, [query]);
   useEffect(() => {
-    if (Object.keys(selected).length) receiptRef.current?.focus();
+    if (Object.keys(selected).length) {
+      receiptRef.current?.focus();
+      receiptRef.current?.select();
+    }
   }, [Object.keys(selected).length]);
   async function choose(id: string, nextYear = year, month?: number) {
     try {
@@ -194,12 +199,18 @@ export function DailyCollection({
       /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
          types the receipt number. The operator still sees and can change every chip before saving. */
       const first = month ? s.months[month - 1] : undefined;
+      /* This desk's receipt book counts up: offer the number after the last one saved here. It is shown
+         selected, so typing replaces it and Enter accepts it; nothing is saved without the operator. */
+      let suggested = "";
+      try {
+        suggested = nextReceipt(localStorage.getItem(LAST_RECEIPT_KEY));
+      } catch {}
+      setReceipt(suggested ? dg(suggested) : "");
       setSelected(
         first && first.due > 0 && !["HELD", "WAIVED", "NOT_APPLICABLE"].includes(first.status)
           ? { [first.month]: String(first.due) }
           : {},
       );
-      setReceipt("");
       setNote("");
       setDiscount("");
       setExtra(false);
@@ -352,6 +363,9 @@ export function DailyCollection({
       const r = await collectCenterCash({ status: "idle" }, f);
       setState(r);
       if (r.status === "ok") {
+        try {
+          localStorage.setItem(LAST_RECEIPT_KEY, num(receipt));
+        } catch {}
         setReceiptOpen(true);
         setToday(await todayCenterCash());
         setStudent(await loadCashStudent(student.id, year));
@@ -500,7 +514,9 @@ export function DailyCollection({
           )}
           {!student && query.trim().length < 2 && dueList && (() => {
             const classes = [...new Map(dueList.rows.map((r) => [r.classId, r.className])).entries()],
-              rows = dueClass ? dueList.rows.filter((r) => r.classId === dueClass) : dueList.rows,
+              rows = dueList.rows.filter(
+                (r) => (!dueClass || r.classId === dueClass) && matchesDue(r, dueFilter),
+              ),
               owed = rows.reduce((a, r) => a + r.total, 0);
             return (
               <section className="daily-due-list" aria-labelledby="daily-due-title">
@@ -509,6 +525,15 @@ export function DailyCollection({
                     {t("dueListTitle", { count: dg(rows.length) })}
                     <small> · {currency}{money(owed)}</small>
                   </h2>
+                  <input
+                    type="search"
+                    className="admin-input daily-due-filter"
+                    value={dueFilter}
+                    onChange={(e) => setDueFilter(e.target.value)}
+                    placeholder={t("dueListFilter")}
+                    aria-label={t("dueListFilter")}
+                    autoComplete="off"
+                  />
                   {classes.length > 1 && (
                     <select
                       className="admin-input"
@@ -552,7 +577,7 @@ export function DailyCollection({
                     ))}
                   </ul>
                 ) : (
-                  <p className="daily-due-empty">{t("dueListEmpty")}</p>
+                  <p className="daily-due-empty">{t(dueFilter.trim() ? "dueListNoMatch" : "dueListEmpty")}</p>
                 )}
                 {dueList.partial && <p className="daily-due-note">{t("dueListPartial")}</p>}
               </section>

@@ -4905,7 +4905,9 @@
     "dueListHelp": "Tap a student: their oldest unpaid month is ticked with its amount. Type the receipt number and save.",
     "dueListMonths": "{count} month(s) due · from {from}",
     "dueListEmpty": "Nobody in this list owes anything right now.",
-    "dueListPartial": "Some classes could not be read. Use the search box for those students."
+    "dueListPartial": "Some classes could not be read. Use the search box for those students.",
+    "dueListFilter": "Filter this list: name, ID or phone",
+    "dueListNoMatch": "Nobody with dues matches this filter."
   },
   "exams": {
     "list": {

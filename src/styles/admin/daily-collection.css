@@ -411,6 +411,10 @@ p[data-daily-discount] {
   width: auto;
   min-width: 160px;
 }
+.daily-due-head .daily-due-filter {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
 .daily-due-help,
 .daily-due-note,
 .daily-due-empty {
