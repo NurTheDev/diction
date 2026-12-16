@@ -130,6 +130,7 @@
     "test:meetings:db": "tsx --conditions=react-server tests/meetings.integration.ts",
     "test:referral:db": "tsx --conditions=react-server tests/referral.integration.ts",
     "test:practice-lead:db": "tsx --conditions=react-server tests/practice-lead.integration.ts",
+    "test:model-init:db": "tsx --conditions=react-server tests/model-init-retry.integration.ts",
     "test:alumni:db": "tsx --conditions=react-server tests/alumni.integration.ts",
     "test:parent-videos:db": "tsx --conditions=react-server tests/parent-videos.integration.ts",
     "test:voice-notes:db": "tsx --conditions=react-server tests/voice-notes.integration.ts",
