@@ -27,7 +27,9 @@
     "aiStudy": "AI Study Buddy",
     "practiceTests": "Practice tests",
     "lectureSheets": "Lecture sheets",
-    "languageShort": "বাং"
+    "languageShort": "বাং",
+    "themeDark": "Dark mode",
+    "themeLight": "Light mode"
   },
   "hero": {
     "eyebrow": "A brighter future starts here",
@@ -2342,7 +2344,9 @@
       "moneyDrawersOff": "{count} not matching",
       "moneyDaily": "Daily report"
     },
-    "searchRecords": "Find “{query}” in students, visitors and receipts"
+    "searchRecords": "Find “{query}” in students, visitors and receipts",
+    "themeDark": "Dark mode",
+    "themeLight": "Light mode"
   },
   "adminWork": {
     "help": "Help",

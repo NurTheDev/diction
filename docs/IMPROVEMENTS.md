@@ -66,7 +66,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 33 | Shareable result cards | todo | Reuse achievement image route. |
 | 34 | Alumni wall | todo | |
 | 35 | Search records from the sidebar (students, visitors, receipts) | done | Overview quick search now also finds visitors (name, lead ID, phone) and receipts (exact number, admins only). Typing 2+ letters in the sidebar menu search shows a "Find in records" link (admin roles) that opens it |
-| 36 | Dark mode | todo | |
+| 36 | Dark mode | done | Moon/sun switch in the public top bar (covers portals) and admin header; saved per device; root invert filter with photos re-inverted; prints on white |
 | 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
 | 38 | Front-desk keyboard shortcuts | todo | |
 | 44 | Merge legacy `Student/Batch` into `CenterStudent` | todo | Large; do after 2. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #36 · dark mode switch · `npm test` (new theme-dark test), css, i18n, rsc-boundary, build, test-mode browser check (admin + public, reload keeps it, print resets).
 - 2026-12-16 · #35 · record search: visitors + receipts in the quick search, sidebar link · `npm test`, test:workspace (extended), test:receipt:db (extended), ux-g:ia, i18n, css.
 - 2026-12-16 · #16 · teacher results overview · `npm test` (new teacher-results test), typecheck, i18n.
 - 2026-12-16 · #50 · exam routine clash warnings (class routine clashes already existed) · `npm test` (new exam-clashes test), exam routine, r9 fields, i18n.

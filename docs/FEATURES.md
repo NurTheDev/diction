@@ -407,6 +407,16 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Dark mode (roadmap #36)
+
+A moon/sun button in the public top bar (also on portal pages) and the admin header switches dark mode.
+The choice is saved per device in `localStorage` ("theme") and applied before first paint by a tiny
+script in `src/app/[locale]/layout.tsx`, so there is no white flash. Off by default. It is one filter on
+`<html>` (`src/styles/theme-dark.css`): invert + hue-rotate keeps the brand colours, while photos, video,
+iframes and canvases are inverted back. Print always uses the normal light page, so receipts and reports
+print on white. Known limit: CSS background images (not `<img>`) appear inverted; add class
+`theme-keep` to such an element to keep it true.
+
 ## Record search (roadmap #35)
 
 The overview quick search (Ctrl/Cmd+K) finds students, exams, **visitors** (name, lead ID or phone; leads

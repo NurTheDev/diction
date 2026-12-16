@@ -27,7 +27,9 @@
     "aiStudy": "AI স্টাডি বাডি",
     "practiceTests": "অনলাইন অনুশীলনী পরীক্ষা",
     "lectureSheets": "লেকচার শিট",
-    "languageShort": "বাং"
+    "languageShort": "বাং",
+    "themeDark": "ডার্ক মোড",
+    "themeLight": "লাইট মোড"
   },
   "hero": {
     "eyebrow": "আত্মবিশ্বাসী আগামীর শুরু এখানেই",
@@ -2318,7 +2320,9 @@
       "moneyDrawersOff": "{count}টি মেলেনি",
       "moneyDaily": "দৈনিক রিপোর্ট"
     },
-    "searchRecords": "শিক্ষার্থী, ভিজিটর ও রসিদে “{query}” খুঁজুন"
+    "searchRecords": "শিক্ষার্থী, ভিজিটর ও রসিদে “{query}” খুঁজুন",
+    "themeDark": "ডার্ক মোড",
+    "themeLight": "লাইট মোড"
   },
   "adminWork": {
     "help": "সাহায্য",
