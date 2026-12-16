@@ -3,7 +3,7 @@
 Owner's list from 2026-12-16. Work goes in phases on branch `claude-improvement`, one commit per item or
 small group, each tested. **Any agent picking this up: read this file first, then `AGENTS.md`.**
 
-**Handoff (2026-12-16):** remaining work and review checklist are in `docs/HANDOFF-REMAINING.md`; baseline tag `roadmap-handoff-2026-12-16`.
+**Handoff (2026-12-16):** baseline tag `roadmap-handoff-2026-12-16`; the remaining work was finished on this branch (the handoff note is in git history).
 
 ## Owner's decisions (2026-12-16) — do not re-ask
 

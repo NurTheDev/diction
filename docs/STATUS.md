@@ -323,7 +323,7 @@ participating record types, and GitHub Actions run
 [43258474938](https://github.com/NurTheDev/diction/actions/runs/43258474938) reported
 **`PASS — 16 PASS, 0 FAIL, 0 NOT TESTED (of 16 requirements)`** in 145 s on Node 22.23.4
 (2026-11-12). Nothing here counts as verified until the owner runs `npm run verify` and sends
-`verify-output.zip` — see `docs/R1-START-HERE.md` for the click list.
+`verify-output.zip` — see `docs/R1-START-HERE.md` (retired 2026-12-16, in git history) for the click list.
 
 | Piece | Status | Evidence |
 | --- | --- | --- |
@@ -370,7 +370,7 @@ layout-level host (`RecycleToastHost`).
 ## 13. R2 — SMS (BulkSMSBD) (code complete, real provider still OFF)
 
 Owner instruction of 2026-11-12: **"start r2 now"**. R2 was built in three waves, each proven in CI
-before the next one started; `docs/R2-START-HERE.md` is the operator guide and
+before the next one started; `docs/R2-START-HERE.md` (retired 2026-12-16, in git history) is the operator guide and
 `docs/R2-COVERAGE.md` answers §R2 sentence by sentence, and `docs/SMS-GOLD-LIVE.md` is the go-live
 checklist for switching the real provider on.
 
@@ -517,7 +517,7 @@ one — a whole-program `tsc` grows with the repository, and R3 has two more wav
 inline status, the detail drawer, the Overview "Today's follow-ups" widget, the number-search box that
 posts (the action and the rule layer exist; the screen does not), duplicate detection with
 sibling/merge, the lead entry point for `SendSmsDialog`, the import wizard, the funnel reports and CSV
-export, and `docs/R3-START-HERE.md`. Those are the rest of wave B and wave C.
+export, and `docs/R3-START-HERE.md` (retired 2026-12-16, in git history). Those are the rest of wave B and wave C.
 
 ## 15. Two owner requirements added on 2026-11-13, before wave B's screens
 
@@ -609,7 +609,7 @@ as an admin, a staff account and a content editor, reads every write back from t
 horizontal overflow at 360 px on each screen, and writes the eleven review screenshots into
 `screenshots/r3/`. `tests/staff-role.test.ts` pins the two new nav keys for all five roles.
 `scripts/verify-screens.ts` also photographs `/bn/admin/leads`, `?new=1` and `?followUp=today` for
-R0.11. Operator guide: `docs/R3-START-HERE.md`.
+R0.11. Operator guide: `docs/R3-START-HERE.md` (retired 2026-12-16, in git history).
 
 **Since this wave, stated plainly:** the visitor SMS entry point (R3.9) and the duplicate-phone
 "add as sibling / merge" decision (R3.10) both landed with their own registry rows and screenshots in

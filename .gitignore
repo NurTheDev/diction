@@ -11,9 +11,11 @@ node_modules
 # Private, temporary review photos (never commit)
 test-assets/
 
-# npm run verify: the zip is a transfer artefact; the report and screenshots are kept as evidence
+# npm run verify: the zip is a transfer artefact; the report is kept as evidence. Screenshots are
+# rewritten by every browser run and uploaded by CI as an artifact, so they are not committed.
 verify-output/
 verify-output.zip
+screenshots/
 
 # OS and editor noise
 .DS_Store
