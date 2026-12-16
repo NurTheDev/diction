@@ -5165,7 +5165,13 @@
       "backToList": "Back to the exam list",
       "backToPortal": "Teacher portal",
       "portalDesc": "Marks and results for the classes you take.",
-      "portalOpen": "Open exams"
+      "portalOpen": "Open exams",
+      "resultsTitle": "My class results",
+      "resultsHeading": "Published exams",
+      "resultsHelp": "Your classes only, newest first. Change is the pass rate against the exam before it, in percentage points.",
+      "resultsEmpty": "No published exams for your classes yet.",
+      "averagePercent": "Average",
+      "change": "Change"
     },
     "results": {
       "title": "Result history",
@@ -6781,7 +6787,9 @@
     "studentFees": "Fees and payments",
     "studentFeesHelp": "Check your own fee history",
     "studentStudy": "Study and practice",
-    "studentStudyHelp": "Continue learning at your pace"
+    "studentStudyHelp": "Continue learning at your pace",
+    "teacherResults": "Class results",
+    "teacherResultsHelp": "Average and pass rate per published exam"
   },
   "portalBriefing": {
     "duesTitle": "Monthly fees",

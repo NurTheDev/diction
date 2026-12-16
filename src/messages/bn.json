@@ -5136,7 +5136,13 @@
       "backToList": "পরীক্ষার তালিকা",
       "backToPortal": "শিক্ষক পোর্টাল",
       "portalDesc": "আপনার ক্লাসের পরীক্ষার নম্বর ও ফল।",
-      "portalOpen": "পরীক্ষা খুলুন"
+      "portalOpen": "পরীক্ষা খুলুন",
+      "resultsTitle": "আমার ক্লাসের ফলাফল",
+      "resultsHeading": "প্রকাশিত পরীক্ষা",
+      "resultsHelp": "শুধু আপনার ক্লাস, নতুনটি আগে। পরিবর্তন মানে আগের পরীক্ষার তুলনায় পাসের হার কত পয়েন্ট বেড়েছে বা কমেছে।",
+      "resultsEmpty": "আপনার ক্লাসের কোনো প্রকাশিত পরীক্ষা এখনো নেই।",
+      "averagePercent": "গড়",
+      "change": "পরিবর্তন"
     },
     "results": {
       "title": "ফলাফলের ইতিহাস",
@@ -6752,7 +6758,9 @@
     "studentFees": "ফি ও পেমেন্ট",
     "studentFeesHelp": "নিজের ফি ও পেমেন্ট দেখুন",
     "studentStudy": "পড়া ও অনুশীলন",
-    "studentStudyHelp": "নিজের গতিতে পড়া চালিয়ে যান"
+    "studentStudyHelp": "নিজের গতিতে পড়া চালিয়ে যান",
+    "teacherResults": "ক্লাসের ফলাফল",
+    "teacherResultsHelp": "প্রতিটি প্রকাশিত পরীক্ষার গড় ও পাসের হার"
   },
   "portalBriefing": {
     "duesTitle": "মাসিক ফি",

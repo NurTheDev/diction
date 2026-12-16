@@ -51,7 +51,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 13 | Homework | todo | |
 | 14 | Course completion certificates (print view) | todo | |
 | 15 | Daily revision from practice mistakes | todo | |
-| 16 | Teacher results view | todo | |
+| 16 | Teacher results view | done | `/teacher/results`: latest 10 published exams of the teacher's classes, average %, pass rate, change vs previous |
 | 17 | Dropout early warning | todo | |
 | 21 | Parent–teacher meeting booking | todo | |
 | 22 | WhatsApp Business | skipped | Costs money. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #16 · teacher results overview · `npm test` (new teacher-results test), typecheck, i18n.
 - 2026-12-16 · #50 · exam routine clash warnings (class routine clashes already existed) · `npm test` (new exam-clashes test), exam routine, r9 fields, i18n.
 - 2026-12-16 · #32 · Google reviews link in site settings + footer · `npm test` (site-settings test extended), i18n.
 - 2026-12-16 · #26 · live seats left on public course cards · `npm test` (new course-seats test), i18n, css.

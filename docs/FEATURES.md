@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Teacher results view (roadmap #16)
+
+`/teacher/results` lists the latest 10 published exams of the classes a teacher takes (same scope as
+`/teacher/exams`), newest first: students counted, class average as a percentage of full marks, pass rate,
+and the pass-rate change in points against the previous exam. Each exam links to its marks page. Logic:
+`src/lib/exams/teacher-results.ts` (tested in `tests/teacher-results.test.ts`). The teacher home has a
+"Class results" shortcut, hidden like the marks shortcut when exams are off for that teacher.
+
 ## Timetable clash checker (roadmap #50)
 
 The **class routine** already warned when a teacher or a room is booked twice at the same time (R9, `src/lib/routine/conflicts.ts`). The **monthly exam routine** now warns too, above the exam sheet, when one class and shift has:
