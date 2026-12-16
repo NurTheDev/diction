@@ -5299,7 +5299,10 @@
       "roll": "Roll",
       "notPublished": "This exam is not published, so no report card can be made from it.",
       "noResult": "This student has no result in this exam.",
-      "backToResults": "Back to results"
+      "backToResults": "Back to results",
+      "share": "Share",
+      "shareCopied": "Copied",
+      "shareText": "{name} got grade {grade} ({percent}%) in {exam} at {brand}."
     },
     "marksheet": {
       "title": "Monthly marksheet",

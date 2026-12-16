@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #33 · share button on the report card · `npm test` (new share-result test), test:exams, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #15 · daily revision set in the mistakes notebook · `npm test` (new daily-revision test), css, i18n, build. Not browser-checked.
 - 2026-12-16 · #17 · dropout early warning from the daily roll · `npm test` (new dropout test), s2 core, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #23 · front-desk self check-in · `npm test` (new lead-check-in test), test:leads, css, i18n, build. Not browser-checked.

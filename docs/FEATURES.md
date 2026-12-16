@@ -407,6 +407,14 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Share a result (roadmap #33)
+
+The exam report card (student/parent portal → Results → a published exam) has a "Share" button next to
+Print. On a phone it opens the share sheet (WhatsApp, Messenger, SMS app…) with one line built from the
+stored result: "<name> got grade <grade> (<percent>%) in <exam> at <centre>". Where the browser has no
+share sheet, it copies that line. Absent results show no Share button. No image is generated and nothing
+is sent by the centre. Component: `src/components/exams/share-result.tsx`.
+
 ## Daily revision (roadmap #15)
 
 The student's mistakes notebook (Model tests → notebook, `/dashboard/model-tests/mistakes`) opens with

@@ -1853,3 +1853,10 @@
     gap: 16px;
   }
 }
+
+/* #33 · share + print side by side on the report card toolbar */
+.report-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
