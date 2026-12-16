@@ -15,6 +15,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AdminHelp } from "./help";
 import { navGroups, permitted } from "./nav-items";
 export function TopHeader({
@@ -114,6 +115,7 @@ export function TopHeader({
         </nav>
       </div>
       <div className="admin-top-right">
+        <ThemeToggle darkLabel={t("themeDark")} lightLabel={t("themeLight")} />
         <AdminHelp />
         <Link
           href="/"

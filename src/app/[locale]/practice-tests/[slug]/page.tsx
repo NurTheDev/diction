@@ -2,7 +2,8 @@ import { PracticeExam } from "@/components/public/practice-exam";
 import { practiceBySlug } from "@/lib/content/practice-tests";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-export const dynamic = "force-dynamic";
+/* Cached for an hour; publishing, editing and the Recycle Bin refresh it at once. */
+export const revalidate = 3600;
 export async function generateMetadata({
   params,
 }: {

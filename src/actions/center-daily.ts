@@ -1,5 +1,8 @@
 "use server";
-import { requireFeaturePermission } from "@/lib/admin/guard";
+import { requireAdmin, requireFeaturePermission } from "@/lib/admin/guard";
+import { connectDB } from "@/lib/db";
+import { validSiblingPercent } from "@/lib/center/discount-rules";
+import { siblingCount } from "@/lib/center/siblings";
 import { calculateStudentDues, monthKey } from "@/lib/center/dues";
 import { acquireCenterLocks } from "@/lib/center/import-locks";
 import {
@@ -80,10 +83,12 @@ export async function loadCashStudent(id: string, year: number) {
       .select("year month")
       .lean<{ year: number; month: number }[]>(),
     CenterSettings.findOne({ key: "main" })
-      .select("dueDay")
-      .lean<{ dueDay: number }>(),
+      .select("dueDay siblingDiscountPercent")
+      .lean<{ dueDay: number; siblingDiscountPercent?: number }>(),
   ]);
   if (payments.length > 10000) throw Error("TOO_MANY_PAYMENTS");
+  const siblingPercent = settings?.siblingDiscountPercent ?? 0,
+    siblings = siblingPercent > 0 ? await siblingCount(String(student._id), student.guardianPhone || "") : 0;
   const valid = payments.filter((p) => p.status === "valid"),
     paid: Record<string, number> = {};
   for (const p of valid.filter((x) => x.type === "monthly" && x.month)) {
@@ -147,6 +152,9 @@ export async function loadCashStudent(id: string, year: number) {
     status: student.status,
     monthlyFee: applicable?.amount ?? null,
     totalDue: dues.total,
+    /* #10 · evidence for the suggested sibling discount; the screen only suggests it. */
+    siblingPercent,
+    siblings,
     year,
     months,
     ledger: payments.map((p) => ({
@@ -216,15 +224,27 @@ export async function todayCenterCash() {
   const total = entries.reduce((a, b) => a + b.amount, 0);
   if (!Number.isSafeInteger(total)) throw Error("UNSAFE_SUM");
   const settings = await CenterSettings.findOne({ key: "main" })
-    .select("dueDay")
-    .lean<{ dueDay: number }>();
+    .select("dueDay siblingDiscountPercent")
+    .lean<{ dueDay: number; siblingDiscountPercent?: number }>();
   return {
     today,
     entries,
     total,
     count: entries.length,
     dueDay: settings?.dueDay ?? 10,
+    siblingPercent: settings?.siblingDiscountPercent ?? 0,
   };
+}
+/** #10 · The sibling discount percent the collect screen suggests. The owner's call: admins only, logged. */
+export async function setSiblingDiscountPercent(raw: string) {
+  const actor = await requireAdmin();
+  const value = validSiblingPercent(raw);
+  if (value === null) return { ok: false, errorKey: "siblingRange" };
+  await connectDB();
+  const before = await CenterSettings.findOne({ key: "main" }).select("siblingDiscountPercent").lean<{ siblingDiscountPercent?: number }>();
+  await CenterSettings.updateOne({ key: "main" }, { $set: { siblingDiscountPercent: value }, $setOnInsert: { key: "main" } }, { upsert: true, runValidators: true });
+  await CenterActivityLog.create({ actor: actor.id, action: "center.sibling-discount", before: { siblingDiscountPercent: before?.siblingDiscountPercent ?? 0 }, after: { siblingDiscountPercent: value } });
+  return { ok: true };
 }
 export async function setCenterDueDay(raw: string) {
   const actor = await requireFeaturePermission('payments'),

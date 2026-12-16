@@ -57,6 +57,16 @@ function collect(file: string): void {
 collect(ENTRY);
 assert.ok(ordered.length >= 35, `expected the domain partials to be wired in (found ${ordered.length - 1})`);
 
+/* A partial nobody imports is dead CSS that looks live (roadmap #39 shipped one by mistake): every file
+   under src/styles must be reached from the manifest. */
+const allPartials = (function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : name.endsWith('.css') ? [normalize(path)] : [];
+  });
+})('src/styles');
+assert.deepEqual(allPartials.filter((file) => !seen.has(file)), [], 'every stylesheet under src/styles is imported from globals.css');
+
 /* Every local import in the manifest appears once — importing a partial twice would double overrides. */
 const manifestImports = [...manifest.matchAll(IMPORT)].map((m) => normalize(join('src/app', m[1])));
 assert.equal(

@@ -41,7 +41,7 @@ export function pickedMessages<T extends Record<string,unknown>>(messages:T,pick
  * It is two keys, and until it was shipped both screens painted `practicePublic.exam.start` where a
  * sentence belongs — a defect no build, type check or server test can see.
  */
-export const PUBLIC_NAMESPACES=['nav','pages','quickChat','courseCms','channelVideo','editorial','forms','recovery','study','academic','modelTest','fees','portalNotices','materials','common','splash','publicPages','practicePublic'] as const;
+export const PUBLIC_NAMESPACES=['nav','pages','quickChat','courseCms','channelVideo','editorial','forms','recovery','study','academic','modelTest','fees','portalNotices','materials','common','splash','publicPages','practicePublic','portalInstall'] as const;
 
 /** Drop the groups no client component can read, keeping every other group exactly as it is. */
 export function clientMessages<T extends Record<string,unknown>>(messages:T):T{

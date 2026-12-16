@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, ClipboardCheck, ListChecks, BookOpen, Wallet, Bell, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, UserCheck, ClipboardCheck, ListChecks, BookOpen, Wallet, Bell, TrendingUp, NotebookPen, Handshake, Mic, type LucideIcon } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -11,12 +11,18 @@ export async function PortalHomeShortcuts({ role, taskCount = 0, marksCount = 0,
   const [t, locale] = await Promise.all([getTranslations('portalShortcuts'), getLocale()]);
   const doors: Door[] = role === 'teacher' ? [
     { href:'/teacher/tasks', title:t('teacherTasks'), description:t('teacherTasksHelp'), icon:ListChecks, count:taskCount },
+    { href:'/teacher/attendance', title:t('teacherAttendance'), description:t('teacherAttendanceHelp'), icon:UserCheck },
+    { href:'/teacher/homework', title:t('teacherHomework'), description:t('teacherHomeworkHelp'), icon:NotebookPen },
+    { href:'/teacher/voice-notes', title:t('teacherVoice'), description:t('teacherVoiceHelp'), icon:Mic },
+    { href:'/teacher/meetings', title:t('teacherMeetings'), description:t('teacherMeetingsHelp'), icon:Handshake },
     { href:'/teacher/routine', title:t('teacherRoutine'), description:t('teacherRoutineHelp'), icon:CalendarDays },
     { href:'/teacher/exams', title:t('teacherMarks'), description:t('teacherMarksHelp'), icon:ClipboardCheck, count:marksCount },
+    { href:'/teacher/results', title:t('teacherResults'), description:t('teacherResultsHelp'), icon:TrendingUp },
     { href:'/teacher/notices', title:t('notices'), description:t('noticesHelp'), icon:Bell },
-  ].filter(door => canExams || door.href !== '/teacher/exams') : [
+  ].filter(door => canExams || (door.href !== '/teacher/exams' && door.href !== '/teacher/results')) : [
     { href:'/dashboard/exam-routine', title:t('studentRoutine'), description:t('studentRoutineHelp'), icon:CalendarDays },
     { href:'/dashboard/results', title:t('studentResults'), description:t('studentResultsHelp'), icon:ClipboardCheck, count:examCount },
+    { href:'/dashboard/homework', title:t('studentHomework'), description:t('studentHomeworkHelp'), icon:NotebookPen },
     { href:'/dashboard/fees', title:t('studentFees'), description:t('studentFeesHelp'), icon:Wallet },
     { href:'/dashboard/study', title:t('studentStudy'), description:t('studentStudyHelp'), icon:BookOpen },
   ];

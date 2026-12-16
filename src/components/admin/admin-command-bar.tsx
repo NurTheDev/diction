@@ -21,8 +21,10 @@ import {
   AlertCircle,
   CalendarCheck,
   ClipboardCheck,
+  Contact,
   Loader2,
   Plus,
+  Receipt,
   Search,
   UserPlus,
   Wallet,
@@ -36,8 +38,10 @@ export function AdminCommandBar({
   canCreateExam,
   digits,
   showCreate = true,
+  initialQuery = "",
 }: {
   showCreate?: boolean;
+  initialQuery?: string;
   canAddStudent: boolean;
   canCreateExam: boolean;
   digits: Digits;
@@ -48,8 +52,8 @@ export function AdminCommandBar({
   const examsT = useTranslations("exams");
   const locale = useLocale();
   const lang = locale === "en" ? "en" : "bn";
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState(initialQuery);
+  const [open, setOpen] = useState(!!initialQuery);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<WorkspaceSearchResult | null>(null);
   const [retryTick, setRetryTick] = useState(0);
@@ -72,6 +76,10 @@ export function AdminCommandBar({
   }, []);
 
   useEffect(() => {
+    if (initialQuery) input.current?.focus();
+  }, [initialQuery]);
+
+  useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
       setResult(null);
@@ -86,7 +94,7 @@ export function AdminCommandBar({
         if (ticket === seq.current) setResult(next);
       } catch {
         if (ticket === seq.current)
-          setResult({ ok: false, students: [], exams: [] });
+          setResult({ ok: false, students: [], exams: [], visitors: [], receipts: [] });
       } finally {
         if (ticket === seq.current) setLoading(false);
       }
@@ -144,7 +152,12 @@ export function AdminCommandBar({
 
   const close = () => setOpen(false);
   const initialOf = (name: string) => Array.from(name.trim())[0] ?? "?";
-  const hasHits = !!result?.ok && (result.students.length > 0 || result.exams.length > 0);
+  const hasHits =
+    !!result?.ok &&
+    (result.students.length > 0 ||
+      result.exams.length > 0 ||
+      result.visitors.length > 0 ||
+      result.receipts.length > 0);
 
   return (
     <section className="wcb" aria-label={t("searchLabel")}>
@@ -310,6 +323,67 @@ export function AdminCommandBar({
                                   : "status.draft",
                               )}
                             </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result.visitors.length > 0 && (
+                  <div className="wcb-group" data-search-visitors>
+                    <p className="wcb-group-title">{t("visitors")}</p>
+                    <ul className="wcb-list">
+                      {result.visitors.map((v) => (
+                        <li key={v.leadId} className="wcb-hit">
+                          <Link
+                            href={`/admin/leads/${v.leadId}`}
+                            className="wcb-hit-main"
+                            onClick={close}>
+                            <span className="wcb-avatar wcb-avatar-exam" aria-hidden="true">
+                              <Contact size={16} />
+                            </span>
+                            <span className="wcb-hit-text">
+                              <strong>{v.name}</strong>
+                              <small>
+                                {[v.leadId, v.phone ? formatDigits(v.phone, digits) : ""]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </small>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result.receipts.length > 0 && (
+                  <div className="wcb-group" data-search-receipts>
+                    <p className="wcb-group-title">{t("receipts")}</p>
+                    <ul className="wcb-list">
+                      {result.receipts.map((r) => (
+                        <li key={`${r.studentId}-${r.receiptNo}`} className="wcb-hit">
+                          <Link
+                            href={`/admin/students/${r.studentId}`}
+                            className="wcb-hit-main"
+                            onClick={close}>
+                            <span className="wcb-avatar wcb-avatar-exam" aria-hidden="true">
+                              <Receipt size={16} />
+                            </span>
+                            <span className="wcb-hit-text">
+                              <strong>
+                                {formatDigits(r.receiptNo, digits)} · {r.name}
+                              </strong>
+                              <small>
+                                {r.paidOn
+                                  ? formatDate(`${r.paidOn}T00:00:00+06:00`, digits, lang)
+                                  : "—"}
+                              </small>
+                            </span>
+                            {r.void && (
+                              <span className="wcb-pill" data-tone="warn">
+                                {t("receiptVoid")}
+                              </span>
+                            )}
                           </Link>
                         </li>
                       ))}

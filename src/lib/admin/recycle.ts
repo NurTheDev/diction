@@ -16,6 +16,11 @@ import bnMessages from '@/messages/bn.json';
 import enMessages from '@/messages/en.json';
 import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
+import {CenterMeeting} from '@/models/CenterMeeting';
+import {Alumni} from '@/models/Alumni';
+import {ParentVideo} from '@/models/ParentVideo';
+import {CenterVoiceNote} from '@/models/CenterVoiceNote';
+import {CenterHomework} from '@/models/CenterHomework';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
 import {LearningMaterial} from '@/models/LearningMaterial';
@@ -201,6 +206,19 @@ export const recycleRegistry:RecycleKindDef[]=[
   {kind:'teachingAssignment',labelKey:'kindNames.teachingAssignment',model:()=>TeachingAssignment,
    nameOf:d=>[d.teacherLabel,localized(d,'subject'),localized(d,'classLabel')].filter(Boolean).join(' · '),
    archiveSet:{active:false}},
+  /* #13 · homework is a class's own paper: no public route, nothing references it. */
+  {kind:'homework',labelKey:'kindNames.homework',model:()=>CenterHomework,
+   nameOf:d=>[d.title,d.dueDate].filter(Boolean).join(' · ')},
+  /* #21 · a teacher's meeting time: portal only, nothing references it. */
+  {kind:'meeting',labelKey:'kindNames.meeting',model:()=>CenterMeeting,
+   nameOf:d=>[d.teacherName,d.startAt instanceof Date?d.startAt.toISOString().slice(0,16).replace('T',' '):''].filter(Boolean).join(' · ')},
+  /* #34 · an alumni wall entry: public at /alumni. */
+  {kind:'alumni',labelKey:'kindNames.alumni',model:()=>Alumni,nameOf:d=>[d.name,d.batchYear].filter(Boolean).join(' · '),publicPaths:()=>['/alumni']},
+  /* #52 · a parent's-corner video: portal only. */
+  {kind:'parentVideo',labelKey:'kindNames.parentVideo',model:()=>ParentVideo,nameOf:d=>d.title||d.youtubeId},
+  /* #48 · a teacher's voice note: portal only; the purge destroys the Cloudinary audio (resource `video`). */
+  {kind:'voiceNote',labelKey:'kindNames.voiceNote',model:()=>CenterVoiceNote,nameOf:d=>[d.teacherName,d.createdAt instanceof Date?d.createdAt.toISOString().slice(0,10):''].filter(Boolean).join(' · '),
+   assets:d=>d.publicId?[{publicId:String(d.publicId),resource:'video' as const}]:[]},
 ];
 
 /**

@@ -2,6 +2,9 @@ import {NextResponse} from 'next/server';
 import {cronAuthorized} from '@/lib/admin/cron';
 import {flushQueuedSms} from '@/lib/center/sms-send';
 import {reconcileLeadSchedules,runDueLeadSchedules} from '@/lib/leads/lead-schedule-db';
+import {runWeeklySummary} from '@/lib/push/weekly';
+import {runBirthdays} from '@/lib/push/birthday';
+import {runDuePush} from '@/lib/push/dues';
 
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -20,6 +23,10 @@ export const maxDuration=60;
  * Reconciliation runs afterwards so a schedule that was queued (custom quiet hours covering 07:05)
  * becomes "sent", "partly sent" or "failed" from its batch, rather than sitting on "queued" forever.
  *
+ * Roadmap #9: the morning after the fee due day, the free dues push (first rung, before any paid SMS).
+ * Roadmap #51: every morning, free birthday wishes by push. Roadmap #19: on Fridays the free weekly push summary for families runs last, here at 07:05 rather than in
+ * the 01:00 job, so nobody is woken. It never sends SMS and never fails the SMS work before it.
+ *
  * Same bearer-secret policy as the daily job: no valid `CRON_SECRET`, no work.
  */
 export async function GET(request:Request){
@@ -32,7 +39,11 @@ export async function GET(request:Request){
     const reconciled=await reconcileLeadSchedules();
     if(outcome.failed)console.error(`SMS flush: ${outcome.failed} message(s) failed and stay failed for an explicit retry.`);
     if(schedules.failed||schedules.sent)console.log(`Visitor schedules: ${schedules.due} due, ${schedules.sent} sent, ${schedules.failed} failed, ${schedules.skipped} skipped.`);
-    return NextResponse.json({ok:true,...outcome,schedules,reconciled});
+    const weekly=await runWeeklySummary().catch(error=>{console.error('Weekly push summary failed.',error);return {ran:false as const,reason:'failed'};});
+    if(weekly.ran)console.log(`Weekly push: ${weekly.people} people, ${weekly.sent} sent, ${weekly.skipped} skipped, ${weekly.failed} failed.`);
+    const birthdays=await runBirthdays().catch(error=>{console.error('Birthday push failed.',error);return {ran:false as const};});
+    const duesPush=await runDuePush().catch(error=>{console.error('Dues push failed.',error);return {ran:false as const,reason:'failed'};});
+    return NextResponse.json({ok:true,...outcome,schedules,reconciled,weekly,birthdays,duesPush});
   }catch(error){
     console.error('SMS flush failed.',error);
     return NextResponse.json({error:'unavailable'},{status:503});

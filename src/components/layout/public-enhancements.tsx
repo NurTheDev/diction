@@ -26,6 +26,8 @@ export function PublicEnhancements({children}:{children:React.ReactNode}){
  const pages=useTranslations('pages');
  const privatePage=isPrivateRoute(path);
  useEffect(()=>{for(const timer of timers.current)clearTimeout(timer);timers.current=[];setNavigating(false)},[path]);
+ /* #31 · self-hosted page-view count: public pages only, no cookies, fire-and-forget. */
+ useEffect(()=>{if(privatePage||!path)return;try{navigator.sendBeacon?.('/api/pv',new Blob([JSON.stringify({path})],{type:'application/json'}))}catch{}},[path,privatePage]);
  useEffect(()=>{
   if(privatePage)return;
   const click=(event:MouseEvent)=>{

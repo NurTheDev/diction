@@ -11,6 +11,7 @@ import { FileSpreadsheet, FileText } from "lucide-react";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
+import { CashCountPanel } from "@/components/reports/cash-count-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function DailyReport({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ date?: string; operator?: string }>;
+  searchParams: Promise<{ date?: string; operator?: string; count?: string }>;
 }) {
   const admin = await requireArchiverPage();
 
@@ -53,7 +54,7 @@ export default async function DailyReport({
       ? query.operator
       : null;
 
-  const { breakdown, options } = await loadDailyReport({
+  const { breakdown, options, rows } = await loadDailyReport({
     date,
     operatorId: operator,
     locale,
@@ -104,6 +105,9 @@ export default async function DailyReport({
           {t("daily.apply")}
         </button>
       </form>
+
+      <CashCountPanel user={admin} rows={rows} day={date} digits={digits} currency={currency} outcome={query.count}
+        isToday={date === `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`} />
 
       <div className="report-toolbar daily-toolbar no-print">
         <PrintButton label={t("export.print")} />

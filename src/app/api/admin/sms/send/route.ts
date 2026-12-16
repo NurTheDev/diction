@@ -6,7 +6,8 @@
  * The dialog is one client component reused by five screens, so a server action pre-bound to a single
  * page would not do. Credentials never appear in a response: only the provider's balance number.
  */
-import {NextResponse} from 'next/server';
+import {NextResponse,after} from 'next/server';
+import {watchAction} from '@/lib/admin/watch';
 import {getPortalUser} from '@/lib/portal-guard';
 import {requireTeacherStudent} from '@/lib/portal/teacher-record-access';
 import {featureAccess} from '@/lib/admin/individual-permissions';
@@ -48,6 +49,8 @@ export async function POST(request:Request){
       return NextResponse.json({ok:false,error:'rate'},{status:429,headers:noStore});
     }
     const outcome=await runSmsDialog(input,admin.id,{role:admin.role==='staff'?'staff':'admin'});
+    const recipients=Number((outcome.body as {recipientCount?:number}).recipientCount)||0;
+    if(mode==='send'&&outcome.status===200&&recipients)after(()=>watchAction({kind:'sms',recipients},admin.id));
     const body=admin.role==='teacher'?Object.fromEntries(Object.entries(outcome.body).filter(([key])=>key!=='monthTotals')):outcome.body;
     return NextResponse.json(body,{status:outcome.status,headers:noStore});
   }catch(error){

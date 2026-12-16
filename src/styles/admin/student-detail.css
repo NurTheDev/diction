@@ -562,3 +562,216 @@
     transition: none;
   }
 }
+
+/* #12 · printable student ID card (credit-card size: 85.6 × 54 mm) */
+.id-card-page {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.id-card-actions {
+  display: flex;
+  gap: 8px;
+}
+.id-card {
+  width: 85.6mm;
+  min-height: 54mm;
+  box-sizing: border-box;
+  padding: 3mm 3.5mm;
+  border: 1px solid var(--palette-line);
+  border-radius: 3mm;
+  background: #fff;
+  color: var(--palette-ink-navy);
+  font-size: 8.5pt;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.id-card-head {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 0.6mm solid var(--palette-red);
+}
+.id-card-head div {
+  display: grid;
+  line-height: 1.2;
+}
+.id-card-head strong {
+  color: var(--palette-indigo);
+  font-size: 9.5pt;
+}
+.id-card-logo {
+  width: 10mm;
+  height: 10mm;
+  object-fit: contain;
+}
+.id-card-body {
+  display: flex;
+  gap: 3mm;
+}
+.id-card-photo {
+  flex: none;
+  width: 20mm;
+  height: 24mm;
+  border-radius: 1.5mm;
+  object-fit: cover;
+  background: var(--palette-indigo-tint);
+}
+.id-card-initial {
+  display: grid;
+  place-items: center;
+  color: var(--palette-indigo);
+  font-size: 16pt;
+  font-weight: 700;
+}
+.id-card-info h1 {
+  margin: 0;
+  font-size: 10.5pt;
+  line-height: 1.2;
+}
+.id-card-code {
+  margin: 0.5mm 0 1mm;
+  font-family: ui-monospace, monospace;
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--palette-red);
+}
+.id-card-info dl {
+  display: grid;
+  gap: 0.6mm;
+  margin: 0;
+}
+.id-card-info dl div {
+  display: flex;
+  gap: 1.5mm;
+}
+.id-card-info dt {
+  color: var(--palette-slate-600);
+}
+.id-card-info dd {
+  margin: 0;
+  font-weight: 600;
+}
+.id-card-foot {
+  margin: auto 0 0;
+  font-size: 6.5pt;
+  color: var(--palette-slate-600);
+}
+@media print {
+  .id-card-actions {
+    display: none;
+  }
+  /* The admin print layer hides everything but named print blocks; the card is one. */
+  body:has(.id-card) * {
+    visibility: hidden !important;
+  }
+  .id-card,
+  .id-card * {
+    visibility: visible !important;
+  }
+  .id-card {
+    position: absolute;
+    top: 10mm;
+    left: 10mm;
+  }
+}
+
+/* #14 · completion certificate (A4 landscape) */
+.cert-page {
+  display: grid;
+  gap: 16px;
+}
+.cert {
+  width: 277mm;
+  min-height: 190mm;
+  box-sizing: border-box;
+  padding: 14mm 18mm;
+  border: 2.5mm double var(--palette-indigo);
+  outline: 0.6mm solid var(--palette-red);
+  outline-offset: -5mm;
+  background: #fff;
+  color: var(--palette-ink-navy);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3mm;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.cert-logo {
+  width: 22mm;
+  height: 22mm;
+  object-fit: contain;
+}
+.cert-centre {
+  margin: 0;
+  color: var(--palette-indigo);
+  font-size: 15pt;
+  font-weight: 700;
+}
+.cert h1 {
+  margin: 2mm 0;
+  color: var(--palette-red);
+  font-size: 26pt;
+  letter-spacing: 0.04em;
+}
+.cert p {
+  margin: 0;
+  font-size: 13pt;
+}
+.cert-name {
+  padding: 1mm 12mm 2mm;
+  border-bottom: 0.4mm solid var(--palette-line);
+  font-size: 24pt !important;
+  font-weight: 700;
+}
+.cert-foot {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+}
+.cert-foot div {
+  display: grid;
+  gap: 1.5mm;
+  min-width: 55mm;
+}
+.cert-foot span {
+  font-weight: 600;
+}
+.cert-foot small {
+  padding-top: 1.5mm;
+  border-top: 0.3mm solid var(--palette-slate-600);
+  color: var(--palette-slate-600);
+}
+.cert-sign {
+  display: block;
+  height: 6mm;
+}
+@media print {
+  @page cert {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .cert-page {
+    page: cert;
+  }
+  body:has(.cert) * {
+    visibility: hidden !important;
+  }
+  .cert,
+  .cert * {
+    visibility: visible !important;
+  }
+  .cert {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}

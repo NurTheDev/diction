@@ -3864,3 +3864,8 @@ html:lang(bn) .hero-ribbon {
     grid-template-columns: 1fr;
   }
 }
+.course-seats.is-full{color:#b42318;font-weight:600}
+
+/* #27 · class landing page */
+.class-page-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.class-page-all { margin-top: 1.2rem; text-align: center; }

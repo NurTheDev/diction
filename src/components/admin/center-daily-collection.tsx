@@ -7,8 +7,10 @@ import {
 import {
   loadCashStudent,
   setCenterDueDay,
+  setSiblingDiscountPercent,
   todayCenterCash,
 } from "@/actions/center-daily";
+import { siblingSuggestion } from "@/lib/center/discount-rules";
 import {
   searchCenterStudents,
   type CenterSearchItem,
@@ -126,6 +128,7 @@ export function DailyCollection({
     [today, setToday] = useState(initialToday),
     [receiptOpen, setReceiptOpen] = useState(false),
     [dueDay, setDueDay] = useState(String(initialToday.dueDay)),
+    [siblingPct, setSiblingPct] = useState(String(initialToday.siblingPercent ?? 0)),
     [settingMessage, setSettingMessage] = useState(""),
     [smsOpen, setSmsOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null),
@@ -216,6 +219,14 @@ export function DailyCollection({
        the fee on the chip above; the discount is the part the centre did not ask for. */
     discountAmount = Number(num(discount)) || 0,
     cashTaken = Math.max(0, total - discountAmount),
+    siblingRaw = student && student.siblings > 0 && student.siblingPercent > 0
+      ? siblingSuggestion({
+          percent: student.siblingPercent,
+          siblings: student.siblings,
+          monthlyLines: Object.entries(selected).sort(([a], [b]) => Number(a) - Number(b)).map(([, v]) => Number(num(v)) || 0).filter((v) => v > 0),
+        })
+      : null,
+    siblingHint = siblingRaw && siblingRaw.amount > 0 ? siblingRaw : null,
     same = amounts.length > 0 && amounts.every((x) => x === amounts[0]),
     oldest = student?.months.find(
       (m) => m.due > 0 && ["DUE", "PARTIAL", "PENDING"].includes(m.status),
@@ -398,6 +409,34 @@ export function DailyCollection({
               }}>
               {t("saveDayButton")}
             </button>
+            {/* #10 · the sibling rule: an admin sets the percent; 0 is off. It is only ever suggested below. */}
+            <label>
+              {t("siblingLabel")}
+              <input
+                className="admin-input daily-year"
+                inputMode="numeric"
+                value={siblingPct}
+                data-sibling-percent
+                onChange={(e) => setSiblingPct(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="admin-mini-button"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const r = await setSiblingDiscountPercent(siblingPct);
+                    setSettingMessage(r.ok ? t("settingSaved") : t(r.errorKey || "settingFailed"));
+                    if (r.ok && student) setStudent(await loadCashStudent(student.id, year));
+                  } catch {
+                    setSettingMessage(t("siblingAdminOnly"));
+                  }
+                })();
+              }}>
+              {t("saveSiblingButton")}
+            </button>
+            <small>{t("siblingHelp")}</small>
             {settingMessage && <p role="status">{settingMessage}</p>}
           </details>
           <label className="daily-search-label">
@@ -653,6 +692,18 @@ export function DailyCollection({
                   />
                   <small>{t("discountHelp")}</small>
                 </label>
+                {siblingHint && (
+                  <p className="daily-sibling-hint" data-sibling-hint>
+                    {t("siblingSuggest", { amount: `${currency}${money(siblingHint.amount)}`, percent: dg(student!.siblingPercent), siblings: dg(student!.siblings) })}{" "}
+                    {siblingHint.usable ? (
+                      <button type="button" className="admin-mini-button" onClick={() => { setDiscount(String(siblingHint.amount)); setState({ status: "idle" }); }}>
+                        {t("siblingUse")}
+                      </button>
+                    ) : (
+                      <small>{t("siblingTooHigh")}</small>
+                    )}
+                  </p>
+                )}
                 {state.message === "SHARED_RECEIPT_NEEDS_CONFIRMATION" && (
                   <div role="alert">
                     <strong>{t("sharedReceiptHeading")}</strong>
@@ -711,6 +762,7 @@ export function DailyCollection({
                 {t("receiptWord")}
                 {dg(num(receipt))} {state.replayed ? t("replayedSuffix") : ""}
               </p>
+              {state.checkCode && <p data-receipt-code>{t("checkCodeLine", { code: state.checkCode })}</p>}
               <button type="button" onClick={() => window.print()}>
                 {t("printButton")}
               </button>
@@ -789,6 +841,11 @@ export function DailyCollection({
                   {currency}
                   {money(cashTaken)}
                 </strong>
+              )}
+              {state.status === "ok" && state.checkCode && (
+                <p className="daily-print-check" data-print-check>
+                  {t("printCheck", { url: `${typeof window === "undefined" ? "" : window.location.host}/${en ? "en" : "bn"}/verify`, code: state.checkCode })}
+                </p>
               )}
             </div>
           )}

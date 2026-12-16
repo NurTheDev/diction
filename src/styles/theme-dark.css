@@ -1,0 +1,51 @@
+/*
+  #36 · Dark mode.
+  The stylesheets hold hundreds of hand-picked light colours, so dark mode is one filter over the page
+  rather than a second palette: invert, then turn the hues back so the brand indigo and red stay
+  themselves. Photos, video and embeds are inverted again so they look real. The root element is the
+  one place a filter does not break position:fixed (sidebar, dialogs, toasts).
+  shortcut: filter-based, not per-token; move hot screens to real dark tokens if owners report glare.
+*/
+html[data-theme="dark"] {
+  filter: invert(1) hue-rotate(180deg);
+  background: #fff;
+}
+html[data-theme="dark"] :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* A picture inside a picture would be flipped twice. */
+html[data-theme="dark"] picture img {
+  filter: none;
+}
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.topbar .theme-toggle {
+  width: 26px;
+  height: 26px;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: inherit;
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* Receipts and reports print on white paper whatever the screen shows. */
+@media print {
+  html[data-theme="dark"],
+  html[data-theme="dark"] :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
+    filter: none;
+  }
+  .theme-toggle {
+    display: none;
+  }
+}

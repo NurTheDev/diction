@@ -1,5 +1,6 @@
 "use client";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { GO_SHORTCUTS, goTarget } from "@/lib/admin/shortcuts";
 import { formatNumber, type Digits } from "@/lib/admin/format";
 import {
   ChevronDown,
@@ -20,6 +21,7 @@ import {
   X,
   Zap,
   type LucideIcon,
+  FolderSearch,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -227,13 +229,35 @@ export function Sidebar({
     if (!railActive) setFlyout(null);
   }, [railActive]);
 
+  /* #38 · "g" then a letter jumps to a screen this role may open; "?" shows the list. */
+  const router = useRouter();
+  const [keysOpen, setKeysOpen] = useState(false);
+  const goPending = useRef(0);
+
   /* Desktop shortcuts: "/" jumps to menu search (opening the rail first if needed); "[" folds or opens the rail. */
   useEffect(() => {
     if (mobile) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTypingTarget(e.target as HTMLElement | null)) return;
-      if (e.key === "/") {
+      if (Date.now() - goPending.current < 1500) {
+        goPending.current = 0;
+        const href = goTarget(e.key, (nav) => visible(nav, staffRole));
+        if (href) {
+          e.preventDefault();
+          setKeysOpen(false);
+          router.push(href);
+        }
+        return;
+      }
+      if (e.key === "g") {
+        goPending.current = Date.now();
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setKeysOpen((open) => !open);
+      } else if (e.key === "Escape") {
+        setKeysOpen(false);
+      } else if (e.key === "/") {
         e.preventDefault();
         if (railActive) {
           persistRail(false);
@@ -246,7 +270,7 @@ export function Sidebar({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [mobile, railActive, persistRail]);
+  }, [mobile, railActive, persistRail, router, staffRole, individualPermissions]);
 
   /* Close an open rail flyout on outside click, Escape, or window resize. */
   useEffect(() => {
@@ -614,6 +638,24 @@ export function Sidebar({
 
   return (
     <>
+      {keysOpen && (
+        <div className="admin-keys" role="dialog" aria-label={t("shortcutsTitle")} data-admin-keys>
+          <div className="admin-keys-head">
+            <strong>{t("shortcutsTitle")}</strong>
+            <button type="button" onClick={() => setKeysOpen(false)} aria-label={t("clearSearch")}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <ul>
+            {GO_SHORTCUTS.filter((s) => visible(s.nav, staffRole)).map((s) => (
+              <li key={s.letter}><kbd>g</kbd> <kbd>{s.letter}</kbd> <span>{t(`items.${s.nav}`)}</span></li>
+            ))}
+            <li><kbd>/</kbd> <span>{t("search")}</span></li>
+            <li><kbd>[</kbd> <span>{t("shortcutsRail")}</span></li>
+            <li><kbd>?</kbd> <span>{t("shortcutsTitle")}</span></li>
+          </ul>
+        </div>
+      )}
       <div className="admin-mobilebar sbx-mobilebar">
         <Link href={home} className="admin-mobilebrand sbx-mobilebrand">
           Diction
@@ -709,6 +751,21 @@ export function Sidebar({
             </kbd>
           )}
         </label>
+        {/* Only admin roles: the record search lives on the admin overview (staff overview is the visitor queue). */}
+        {search.trim().length >= 2 && (staffRole === "admin" || staffRole === "superadmin") && (
+          <Link
+            href={`/admin?find=${encodeURIComponent(search.trim())}`}
+            className="sbx-record-search"
+            onClick={() => {
+              setSearch("");
+              leaveMenu();
+            }}
+            data-record-search
+          >
+            <FolderSearch size={15} aria-hidden="true" />
+            <span>{t("searchRecords", { query: search.trim() })}</span>
+          </Link>
+        )}
         <nav
           ref={navRef}
           className="admin-nav"

@@ -11,7 +11,8 @@ import {
   sheetSubjectLabel,
 } from "@/lib/content/sheet-meta";
 
-export const dynamic = "force-dynamic";
+/* Cached for an hour; publishing, editing and the Recycle Bin refresh it at once. */
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

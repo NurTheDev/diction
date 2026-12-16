@@ -24,10 +24,22 @@ assert(!socialProofSchema.safeParse({...verified,milestones:[{year:2011,title:{b
 assert(!socialProofSchema.safeParse({...verified,milestones:Array(9).fill(verified.milestones[0])}).success);
 console.log('Verified public-facts validation tests passed.');
 
-import {validWebsite} from '../src/schemas/site-settings';
+import {validWebsite,validGoogleReviews} from '../src/schemas/site-settings';
+import {readFileSync} from 'node:fs';
 assert(validWebsite(''));
 assert(validWebsite('https://school.example'));
 assert(!validWebsite('http://school.example'));
 assert(!validWebsite('https://user:pass@school.example'));
 assert(!validWebsite('https://school.example/path'));
+// Roadmap #32: the Google reviews link accepts Google's own hosts over https only, and may be empty.
+assert(validGoogleReviews(''));
+assert(validGoogleReviews('https://g.page/r/CabcDEF123/review'));
+assert(validGoogleReviews('https://maps.app.goo.gl/AbCdEf'));
+assert(validGoogleReviews('https://search.google.com/local/writereview?placeid=ChIJ'));
+assert(!validGoogleReviews('http://g.page/r/x/review'));
+assert(!validGoogleReviews('https://g.page.evil.example/review'));
+assert(!validGoogleReviews('https://evil.example/?u=https://g.page'));
+assert(!validGoogleReviews('javascript:alert(1)'));
+const footer=readFileSync(new URL('../src/components/layout/footer.tsx',import.meta.url),'utf8');
+assert(/site\.googleReviews&&<a href=\{site\.googleReviews\} target="_blank" rel="noopener noreferrer"/.test(footer),'footer link only when set, opened safely');
 console.log('Official website URL validation passed.');

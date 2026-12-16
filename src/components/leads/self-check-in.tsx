@@ -1,0 +1,34 @@
+"use client";
+import { useActionState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+import { selfCheckIn, type CheckInState } from "@/actions/lead-check-in";
+
+/** #23 · the visitor-facing form: large fields, clears itself a few seconds after a success. */
+export function SelfCheckIn() {
+  const t = useTranslations("leads.checkIn");
+  const [state, action, pending] = useActionState<CheckInState, FormData>(selfCheckIn, { status: "idle", message: "", seq: 0 });
+  const form = useRef<HTMLFormElement>(null);
+  const done = state.status === "new" || state.status === "again";
+  useEffect(() => {
+    if (!done) return;
+    form.current?.reset();
+    const timer = window.setTimeout(() => form.current?.querySelector<HTMLInputElement>("input")?.focus(), 4000);
+    return () => window.clearTimeout(timer);
+  }, [done, state.seq]);
+  return (
+    <form ref={form} action={action} className="check-in" data-check-in>
+      {state.message && (
+        <p className={`check-in-note ${done ? "is-ok" : "is-error"}`} role={done ? "status" : "alert"} key={state.seq}>
+          {state.message}
+        </p>
+      )}
+      <label>{t("studentName")}<input name="studentName" required maxLength={120} autoComplete="off" /></label>
+      <label>{t("phone")}<input name="phone" required inputMode="tel" maxLength={40} autoComplete="off" /></label>
+      <label>{t("guardianName")}<input name="guardianName" maxLength={120} autoComplete="off" /></label>
+      <label>{t("classLabel")}<input name="classLabel" maxLength={60} autoComplete="off" /></label>
+      <label>{t("interestedIn")}<input name="interestedIn" maxLength={200} autoComplete="off" /></label>
+      <label>{t("referredBy")}<input name="referredBy" maxLength={40} autoComplete="off" /></label>
+      <button type="submit" className="admin-button" disabled={pending}>{pending ? t("saving") : t("submit")}</button>
+    </form>
+  );
+}

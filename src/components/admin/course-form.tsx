@@ -23,9 +23,11 @@ export type CourseValue = {
   feeEn: string;
   order: number;
   published: boolean;
+  seats: number;
+  classGroup: string;
 };
 
-export function CourseForm({ item }: { item?: CourseValue }) {
+export function CourseForm({ item, classes = [] }: { item?: CourseValue; classes?: { id: string; name: string }[] }) {
   const t = useTranslations("courseCms"),
     a = useTranslations("admin"),
     p = useTranslations("pages");
@@ -86,7 +88,20 @@ export function CourseForm({ item }: { item?: CourseValue }) {
                 required
               />
             </label>
+            {/* Roadmap #26: live "seats left" on the public card. */}
+            <label className="cf-field">
+              <span className="cf-label">{t("seats")}</span>
+              <input className="cf-input" name="seats" type="number" min="0" max="1000" defaultValue={item?.seats || 0} />
+            </label>
+            <label className="cf-field">
+              <span className="cf-label">{t("seatsClass")}</span>
+              <select className="cf-input" name="classGroup" defaultValue={item?.classGroup || ""}>
+                <option value="">{t("seatsNoClass")}</option>
+                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
           </div>
+          <small className="cf-hint">{t("seatsHelp")}</small>
 
           <label className="cf-toggle">
             <input

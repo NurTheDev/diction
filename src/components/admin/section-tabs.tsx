@@ -26,7 +26,7 @@ export async function AdminSectionTabs({
   const viewer = await getStaff();
   const allowed = tabsForRole(section, role,viewer?.featurePermissions).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
   const tabs = section === "finance" && pathname === "/admin/reports"
-    ? allowed.filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"].includes(tab.key))
+    ? allowed.filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear", "reportsProfit"].includes(tab.key))
     : allowed;
   if (tabs.length < 2) return null;
   const t = await getTranslations("adminRedesign");

@@ -628,6 +628,22 @@
   right: auto;
   left: 0;
 }
+/* On a phone the button sits at the right edge, so the page menu opens leftwards and never past the screen. */
+@media (max-width: 760px) {
+  .admin-page-more .admin-more-body {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
+/* An open "More" menu must sit above the cards that follow its heading (students page glitch). */
+.admin-more[open] {
+  z-index: 60;
+}
+:is(.admin-heading, .list-row-actions, .center-student-actions):has(.admin-more[open]) {
+  position: relative;
+  z-index: 60;
+}
 .admin-test-short {
   display: none;
 }
@@ -1853,3 +1869,18 @@
     gap: 16px;
   }
 }
+
+/* #33 · share + print side by side on the report card toolbar */
+.report-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* #47 · AI draft helper */
+.ai-draft-body { display: grid; gap: .6rem; margin-top: .6rem; max-width: 720px; }
+.ai-draft-body label { display: grid; gap: .25rem; }
+.ai-draft-row { display: flex; flex-wrap: wrap; gap: .8rem; }
+
+/* #10 · sibling discount suggestion on the collect screen */
+.daily-sibling-hint { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .3rem 0 0; padding: .5rem .7rem; border-radius: 8px; background: #eef6ff; color: #1e3a5f; font-size: .92rem; }

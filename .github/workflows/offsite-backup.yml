@@ -1,0 +1,71 @@
+# Roadmap #42: a free, off-site, encrypted copy of the live database every week, proven restorable.
+# Read-only against production: mongodump only. Setup and the restore drill: docs/RESTORE-DRILL.md.
+name: offsite-backup
+on:
+  schedule:
+    - cron: '30 20 * * 0' # Monday 02:30 Asia/Dhaka, when nobody is working
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offsite-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      scratch:
+        image: mongo:8
+        ports: ['27017:27017']
+    env:
+      BACKUP_MONGODB_URI: ${{ secrets.BACKUP_MONGODB_URI }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_DB: ${{ vars.BACKUP_DB || 'dictioncoaching' }}
+    steps:
+      - name: Stop unless both secrets are set
+        id: ready
+        run: |
+          if [ -z "$BACKUP_MONGODB_URI" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Off-site backup is not set up: add BACKUP_MONGODB_URI and BACKUP_PASSPHRASE (docs/RESTORE-DRILL.md)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump the live database (read-only)
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          mkdir -p work
+          docker run --rm -v "$PWD/work:/work" mongo:8 \
+            mongodump --uri="$BACKUP_MONGODB_URI" --db="$BACKUP_DB" --archive=/work/db.archive.gz --gzip
+          test "$(stat -c %s work/db.archive.gz)" -gt 1024 || { echo "::error::The dump is suspiciously small."; exit 1; }
+      - name: Restore drill into a throwaway database
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          docker run --rm --network host -v "$PWD/work:/work" mongo:8 \
+            mongorestore --uri="mongodb://127.0.0.1:27017" --archive=/work/db.archive.gz --gzip --drop
+          docker run --rm --network host mongo:8 mongosh --quiet "mongodb://127.0.0.1:27017/$BACKUP_DB" --eval '
+            const names = db.getCollectionNames().sort();
+            let total = 0;
+            for (const n of names) { const c = db.getCollection(n).countDocuments(); total += c; print(n + ": " + c); }
+            if (!db.users.countDocuments()) { print("No users came back: this backup cannot be trusted."); quit(1); }
+            print("Restored " + names.length + " collections, " + total + " documents.");'
+      - name: Encrypt, then delete the plain copy
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          name="diction-$(date -u +%Y-%m-%d).archive.gz.enc"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in work/db.archive.gz -out "$name" -pass env:BACKUP_PASSPHRASE
+          rm -f work/db.archive.gz
+          sha256sum "$name" > "$name.sha256"
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+      - name: Keep the encrypted copy for 90 days
+        if: steps.ready.outputs.go == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: |
+            ${{ env.BACKUP_FILE }}
+            ${{ env.BACKUP_FILE }}.sha256
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0

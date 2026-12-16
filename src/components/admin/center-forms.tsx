@@ -33,6 +33,7 @@ export type StudentValue = {
   email?: string;
   roll: string;
   school: string;
+  dob?: string;
   guardianName: string;
   guardianPhone: string;
   studentPhone: string;
@@ -104,6 +105,7 @@ export function CenterStudentForm(props: {
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
   shiftChoices?: string[];
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
@@ -133,6 +135,7 @@ function CenterStudentFormBody({
   presetClassId,
   initialName,
   sourceLead,
+  sourceAdmission,
   shiftChoices,
   carry,
   onAddAnother,
@@ -146,6 +149,7 @@ function CenterStudentFormBody({
   presetClassId?: string;
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
   shiftChoices?: string[];
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
@@ -156,16 +160,17 @@ function CenterStudentFormBody({
   const t = useTranslations('center'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
     [values, setValues] = useState<Record<string, string>>({
-      nameBn: item?.nameBn || sourceLead?.name || initialName || '',
+      nameBn: item?.nameBn || sourceLead?.name || sourceAdmission?.name || initialName || '',
       nameEn: item?.nameEn || '',
       email: item?.email || '',
       classGroup: firstClass,
       examShift:item?.examShift||carry?.examShift||'',
-      guardianName: item?.guardianName || sourceLead?.guardianName || '',
-      guardianPhone: item?.guardianPhone || sourceLead?.guardianPhone || '',
+      guardianName: item?.guardianName || sourceLead?.guardianName || sourceAdmission?.guardianName || '',
+      guardianPhone: item?.guardianPhone || sourceLead?.guardianPhone || sourceAdmission?.guardianPhone || '',
       studentPhone: item?.studentPhone || '',
       altPhone: item?.altPhone || '',
-      school: item?.school || sourceLead?.school || '',
+      school: item?.school || sourceLead?.school || sourceAdmission?.school || '',
+      dob: item?.dob || sourceAdmission?.dob || '',
       roll: item?.roll || '',
       address: item?.address || '',
       admissionDate: item?.admissionDate || carry?.admissionDate || today,
@@ -215,7 +220,7 @@ function CenterStudentFormBody({
     if (state.status === 'ok') feedback = item ? t('editSaved') : t('saved');
     else if (state.status === 'duplicate') feedback = t('duplicate');
     else if (state.status === 'conflict')
-      feedback = state.fields?.includes('sourceLead') ? t('trialChanged') : state.fields?.includes('email') ? t('account.emailTaken') : t('conflict');
+      feedback = state.fields?.includes('sourceLead') ? t('trialChanged') : state.fields?.includes('sourceAdmission') ? t('admissionChanged') : state.fields?.includes('email') ? t('account.emailTaken') : t('conflict');
     else if (state.status === 'invalid') feedback = t('invalid');
     else feedback = t('failure');
   }
@@ -232,6 +237,7 @@ function CenterStudentFormBody({
       data-enroll-class={presetClassId || undefined}>
       <p className="admin-help csf-full">{t('required')}</p>
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t('trialPrefill')}</p></>}
+      {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p></>}
       {item && (
         <>
           <input type="hidden" name="id" value={item.id} />
@@ -389,6 +395,10 @@ function CenterStudentFormBody({
         <input className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
       </label>
       <label>
+        {t('dob')}
+        <BanglaDate name="dob" value={values.dob} onChange={(v) => setValues((x) => ({ ...x, dob: v }))} />
+      </label>
+      <label>
         {t('address')}
         <textarea className="admin-textarea" rows={2} {...bind('address')} maxLength={500} />
       </label>
@@ -444,7 +454,7 @@ function CenterStudentFormBody({
                 {t('collectFirstFee')} →
               </Link>
             )}
-            {!sourceLead&&<button
+            {!sourceLead&&!sourceAdmission&&<button
               type="button"
               className="admin-mini-button"
               onClick={() =>
@@ -460,7 +470,7 @@ function CenterStudentFormBody({
               + {t('addAnother')}
             </button>}
           </div>
-          {!sourceLead&&<small className="admin-help">{t('addAnotherHint')}</small>}
+          {!sourceLead&&!sourceAdmission&&<small className="admin-help">{t('addAnotherHint')}</small>}
         </div>
       )}
     </form>

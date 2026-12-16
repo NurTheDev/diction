@@ -136,7 +136,16 @@ assert.ok(adminGuard.includes('user.mustChangePassword'), 'admin guard also refu
 const change = read('src/actions/change-password.ts');
 assert.ok(change.includes('mustChangePassword: false'), 'changing the password clears the forced flag');
 assert.ok(change.includes('bcrypt.compare(v.data.password, user.passwordHash)'), 're-using the temporary password is refused');
+// Roadmap #3 · an admission form becomes a student in the same transaction, once, and only by an admin.
+assert.ok(createDoor.includes("const sourceAdmission=sourceLead?'':String(form.get('sourceAdmission')||'')"), 'an admission source is ignored on the staff trial path');
+assert.ok(createDoor.includes("sourceLead?await getFeaturePermission('students','write'):await requireAdmin()"), 'so enrolling from an admission stays admin-only');
+assert.ok(txBody.includes("Admission.updateOne({_id:sourceAdmission,status:{$in:['pending','contacted','approved']}},{$set:{status:'enrolled'}},{session})"), 'the admission is claimed inside the transaction, and only from an open status');
+assert.ok(txBody.indexOf('CenterStudent.create(') < txBody.indexOf('Admission.updateOne('), 'after the student exists, so a failed claim rolls the student back');
+assert.ok(txBody.includes("throw new Error('ADMISSION_CHANGED')") && createDoor.includes("if(message==='ADMISSION_CHANGED')return {status:'conflict',fields:['sourceAdmission']}"), 'a second enrolment of the same form is refused, not doubled');
+const studentsPage = read('src/app/[locale]/admin/students/page.tsx');
+assert.ok(studentsPage.includes("query.admission&&['admin','superadmin'].includes(admin.role)") && studentsPage.includes("status:{$in:['pending','contacted','approved']}"), 'the prefill opens only for admins and only for an open admission');
 const formSource = read('src/components/admin/center-forms.tsx');
+assert.ok(formSource.includes('name="sourceAdmission"') && formSource.includes('{!sourceLead&&!sourceAdmission&&<'), 'the form carries the admission and hides "add another" so one form cannot claim it twice');
 assert.ok(formSource.includes('StudentCredentialsCard') && formSource.includes('state.credentials'), 'credentials are shown once after creation');
 
 // ── 6. Both catalogs carry the account door and forced-change words ───────────────────────────────

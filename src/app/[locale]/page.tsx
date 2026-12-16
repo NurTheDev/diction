@@ -5,6 +5,7 @@ import {
   HeroVideo,
 } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
+import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
 import { Link } from "@/i18n/navigation";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
@@ -101,6 +102,7 @@ export default async function Home({
   const subjects = p.raw("subjectMarquee") as string[];
   return (
     <>
+      <JsonLd data={homeJsonLd({site,faqs,origin:process.env.NEXTAUTH_URL||'',locale})} />
       <section className="hero">
         <div className="hero-blob hero-blob-cyan" aria-hidden="true" />
         <div className="hero-blob hero-blob-red" aria-hidden="true" />
