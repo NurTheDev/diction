@@ -295,6 +295,14 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Referrals (roadmap #24)
+
+- A visitor (lead) has an optional **Referred by**: a phone (stored as 01XXXXXXXXX) or a centre student ID (upper case). Anything else is dropped, not stored (`src/lib/leads/referral.ts`).
+- Staff fill it in the quick-add panel (under more fields); the desk check-in form (#23) asks "Who told you about us?" and, when answered, saves the visitor with source `referral`.
+- `/admin/leads/referrals` (same guard as the funnel, linked from the funnel page) lists each referrer, the student it matches, visitors sent, and how many were admitted (same admitted evidence as the funnel).
+- Counts only. A reward that touches fees waits for the owner's discount rules (#10).
+- Tests: `tests/referral.test.ts` (in `npm test`), `npm run test:referral:db`.
+
 ## Parent–teacher meetings (roadmap #21)
 
 - A teacher opens meeting times on `/teacher/meetings` (Dhaka date and time, 5–120 minutes, optional place or call link) and sees who booked each. Removing a time sends it to the Recycle Bin (kind `meeting`).

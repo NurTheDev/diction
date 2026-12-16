@@ -18,6 +18,7 @@
  * error message, or a `console` line, and the duplicate-phone report hands out MASKED numbers only —
  * an aggregate result is the kind of thing that ends up pasted into a log.
  */
+import {normalizeReferrer} from './referral';
 import mongoose,{isValidObjectId,type FilterQuery} from 'mongoose';
 import {Lead,nextLeadId} from '@/models/Lead';
 import type {LeadPhoneRow,LeadFlagRow} from '@/models/Lead';
@@ -295,6 +296,8 @@ export interface QuickLeadInput{
   studentName:string;guardianName?:string;phone?:string;classLabel?:string;school?:string;
   interestedIn?:string;source?:string;group?:string;shift?:string;medium?:string;status?:string;
   followUp?:FollowUpKey|'clear';customDay?:string;note?:string;
+  /** #24 · a phone or student ID; anything else is dropped by `normalizeReferrer`. */
+  referredBy?:string;
   /** R3.10: the operator's answer to "this number is already here". Absent means ASK, never guess. */
   dupChoice?:'sibling'|'merge'|'separate';dupTarget?:string;
 }
@@ -366,6 +369,7 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
     group,shift,medium,source,interestedIn:String(input.interestedIn||'').trim().slice(0,200),
     status,...statusToFlags(status,{}),nextFollowUp,familyKey:family.familyKey,flags,
     notes:noteText?[{at:now,by:actorId,text:noteText.slice(0,1000),outcome:''}]:[],
+    referredBy:normalizeReferrer(input.referredBy),
     importSource:'quick-add',createdBy:actorId,
   };
   return finishCreate(doc,family,flags,actorId,now);

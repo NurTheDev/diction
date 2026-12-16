@@ -27,6 +27,7 @@ export function SelfCheckIn() {
       <label>{t("guardianName")}<input name="guardianName" maxLength={120} autoComplete="off" /></label>
       <label>{t("classLabel")}<input name="classLabel" maxLength={60} autoComplete="off" /></label>
       <label>{t("interestedIn")}<input name="interestedIn" maxLength={200} autoComplete="off" /></label>
+      <label>{t("referredBy")}<input name="referredBy" maxLength={40} autoComplete="off" /></label>
       <button type="submit" className="admin-button" disabled={pending}>{pending ? t("saving") : t("submit")}</button>
     </form>
   );

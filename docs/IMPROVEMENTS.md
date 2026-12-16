@@ -59,7 +59,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 22 | WhatsApp Business | skipped | Costs money. |
 | 4 | Online fee payment | skipped | Until merchant account. |
 | 23 | Front-desk self check-in page for visitors | todo | Public form → lead (needs number). |
-| 24 | Referral rewards | todo | Reward recorded, discount applied manually (money rule). |
+| 24 | Referral rewards | done | `referredBy` on visitors (phone or student ID), `/admin/leads/referrals` counts; no money (reward waits for #10) |
 | 25 | Free online admission test → lead | todo | |
 | 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
 | 27 | Class/season landing pages | todo | |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #24 · referrals: visitors carry an optional referrer (phone or student ID, normalised); quick-add and desk check-in ask for it; `/admin/leads/referrals` counts referrals and admissions per referrer. No fee change.
 - 2026-12-16 · #21 · parent–teacher meetings: teachers open times, parents of that class book one per slot (atomic), cancel reopens, removal via recycle bin.
 - 2026-12-16 · #13 · homework for teachers, students and parents · `npm test`, test:homework:db (new), recycle coverage, css, i18n.
 - 2026-12-16 · #49 · attendance streaks and 5/10/20 + full-month badges on the learner card, pure rules in `src/lib/attendance/streaks.ts` · `npm test` (new attendance-streak test), test:attendance (+db), test:portal:merge (+db), test:portal:home, i18n, css, typecheck, build. Not browser-checked.

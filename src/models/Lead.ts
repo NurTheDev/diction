@@ -69,6 +69,8 @@ const leadSchema=new Schema({
   medium:{type:String,enum:[...LEAD_MEDIUMS],default:'unknown'},
   source:{type:String,enum:[...LEAD_SOURCES],default:'walk_in'},
   interestedIn:{type:String,default:'',trim:true,maxlength:200},
+  /** #24 · who sent this visitor: a phone (01XXXXXXXXX) or a centre student ID, from `normalizeReferrer`. */
+  referredBy:{type:String,default:'',trim:true,maxlength:40},
   status:{type:String,enum:[...LEAD_STATUSES],default:'new'},
   /**
    * Sticky on purpose: setting the status to "Do not contact" sets this, and moving the status back

@@ -3652,7 +3652,19 @@
       "againNote": "Visited again (self check-in): {name} · {interest}",
       "needName": "Please write the student's name.",
       "needPhone": "Please write a correct phone number.",
-      "failed": "Could not save right now. Please tell the front desk."
+      "failed": "Could not save right now. Please tell the front desk.",
+      "referredBy": "Who told you about us? (phone or student ID, optional)"
+    },
+    "referredBy": "Referred by (phone or student ID)",
+    "referrals": {
+      "title": "Referrals",
+      "desc": "Who sent us visitors, and how many of them were admitted.",
+      "referrer": "Referrer",
+      "name": "Student",
+      "referrals": "Visitors sent",
+      "converted": "Admitted",
+      "empty": "No visitor has a referrer yet. Fill \"Referred by\" when you add a visitor.",
+      "note": "Counts only. Any reward is given by the office by hand; fees are not changed here."
     }
   },
   "teacherCvs": {
