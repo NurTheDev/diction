@@ -970,3 +970,46 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
     margin-inline-start: auto;
   }
 }
+
+/* #23 · self check-in (desk tablet) */
+.check-in-page {
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+}
+.check-in {
+  display: grid;
+  gap: 14px;
+}
+.check-in label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.check-in input {
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--palette-line);
+  border-radius: 12px;
+  font-size: 1.1rem;
+}
+.check-in button {
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+.check-in-note {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.check-in-note.is-ok {
+  background: #e6f6ee;
+  color: var(--palette-green-deep);
+}
+.check-in-note.is-error {
+  background: #fdecec;
+  color: var(--palette-red);
+}

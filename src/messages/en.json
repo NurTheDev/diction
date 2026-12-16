@@ -3610,7 +3610,25 @@
     "retry": "Retry",
     "multiDayTrial": "Trial classes & feedback",
     "profileAbout": "Visitor & class",
-    "profileJourney": "Interest & follow-up"
+    "profileJourney": "Interest & follow-up",
+    "checkIn": {
+      "open": "Self check-in",
+      "title": "Welcome! Please check in",
+      "lede": "Write your name and phone number. A teacher will be with you shortly.",
+      "studentName": "Student's name",
+      "phone": "Phone number",
+      "guardianName": "Guardian's name (optional)",
+      "classLabel": "Class (optional)",
+      "interestedIn": "What are you looking for? (optional)",
+      "submit": "Check in",
+      "saving": "Saving…",
+      "thanks": "Thank you! Please take a seat; we will call you shortly.",
+      "welcomeBack": "Welcome back! Please take a seat; we will call you shortly.",
+      "againNote": "Visited again (self check-in): {name} · {interest}",
+      "needName": "Please write the student's name.",
+      "needPhone": "Please write a correct phone number.",
+      "failed": "Could not save right now. Please tell the front desk."
+    }
   },
   "teacherCvs": {
     "title": "Teacher CVs",

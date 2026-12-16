@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #23 · front-desk self check-in · `npm test` (new lead-check-in test), test:leads, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #31 · self-hosted page-view counter + admin visits report · `npm test` (new page-views test), ux-g:ia, recycle coverage, report math, css, i18n, build. Not browser-checked.
 - 2026-12-16 · #14 · printable completion certificate · `npm test` (student-id-card test extended), css, i18n, build. Not browser-checked (test DB has no students).
 - 2026-12-16 · #12 · printable student ID card · `npm test` (new student-id-card test), s1 money, css, i18n, build; test-mode check of the not-found path only (test DB has no students).

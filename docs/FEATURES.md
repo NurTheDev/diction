@@ -407,6 +407,15 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Front-desk self check-in (roadmap #23)
+
+Visitors list → "Self check-in" opens `/admin/leads/check-in`: a large form for a desk tablet that staff
+have signed in to (same guard as the visitors screens). The visitor writes the student's name and phone
+(required, the owner's rule) and optionally guardian, class and what they want. A new number becomes a
+walk-in visitor through the normal lead writer; a number already on file adds a "Visited again (self
+check-in)" note to that visitor instead of a duplicate. The visitor only ever sees "thank you" or
+"welcome back", never another record. The form clears itself after a success.
+
 ## Website visits counter (roadmap #31)
 
 Public pages send one beacon per page (`navigator.sendBeacon` from `PublicEnhancements`) to
