@@ -33,4 +33,13 @@ const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
 assert.match(sw,/addEventListener\('push'/);assert.match(sw,/addEventListener\('notificationclick'/);
 const toggle=readFileSync(new URL('../src/components/push/push-toggle.tsx',import.meta.url),'utf8');
 assert.ok(toggle.indexOf('requestPermission')>toggle.indexOf('async function turnOn'),'permission is asked inside the tap handler, not on load');
-console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap.');
+// 6. Installable portals (roadmap #18): an iPhone receives push only from a home-screen app, so each portal
+// carries its own manifest that opens on its own home page.
+for(const [dir,file,start] of [['parent','parent','/bn/parent'],['dashboard','student','/bn/dashboard'],['teacher','teacher','/bn/teacher']]){
+  const manifest=JSON.parse(readFileSync(new URL(`../public/${file}.webmanifest`,import.meta.url),'utf8'));
+  assert.equal(manifest.start_url,start);assert.equal(manifest.id,start);assert.equal(manifest.display,'standalone');
+  const layout=readFileSync(new URL(`../src/app/[locale]/${dir}/layout.tsx`,import.meta.url),'utf8');
+  assert.match(layout,new RegExp(`manifest: "/${file}\\.webmanifest"`),`${dir} links its manifest`);
+  assert.match(layout,/InstallAppButton namespace="portalInstall"/,`${dir} offers the install banner`);
+}
+console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap; each portal installs as its own app.');

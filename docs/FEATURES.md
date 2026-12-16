@@ -335,3 +335,11 @@ Parents are matched by the child's guardian or alternate number. Sending happens
 Code: `src/lib/push/{rules,send}.ts`, `src/actions/push.ts`, `src/components/push/*`,
 `src/lib/attendance/notify.ts`, `public/sw.js` (`push`, `notificationclick`). Tests: `npm run test:push`
 (in `npm test`) and `npm run test:push:db` (push service stubbed, no network).
+
+## Portals install as phone apps (roadmap #18)
+
+Parent (`/parent`), student (`/dashboard`) and teacher (`/teacher`) pages each link their own manifest
+(`public/{parent,student,teacher}.webmanifest`), so *Add to Home Screen* gives an app that opens on that
+portal's home, not the public site. On phones a dismissible banner offers it (Android: the browser's install
+prompt; iPhone: the two taps). On an iPhone this is also what makes notifications (#1) possible. The banner
+is the admin's `InstallAppButton` with the `portalInstall` texts. Test: `npm run test:push`.

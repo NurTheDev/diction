@@ -7230,6 +7230,13 @@
     "reviewRemaining": "And {count} more to review.",
     "reviewUnavailable": "Trial reminders could not be loaded. Try refreshing the Overview."
   },
+  "portalInstall": {
+    "title": "Keep the portal as an app",
+    "text": "Opens in one tap; needed on iPhone for notifications",
+    "dismiss": "Dismiss",
+    "button": "Install",
+    "iosHint": "In Safari, tap the Share button, then choose \"Add to Home Screen\". Open the portal from that icon to turn on notifications."
+  },
   "push": {
     "title": "Notifications on this phone",
     "help": {

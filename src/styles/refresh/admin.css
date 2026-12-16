@@ -1197,12 +1197,12 @@
   }
 }
 
-/* Install-as-app banner: phones only, where a home-screen dashboard is the point. */
-.admin-shell .pwa-install {
+/* Install-as-app banner: phones only, where a home-screen app is the point (admin, and the portals since roadmap #18). */
+:is(.admin-shell, .portal-install) .pwa-install {
   display: none;
 }
 @media (max-width: 760px) {
-  .admin-shell .pwa-install {
+  :is(.admin-shell, .portal-install) .pwa-install {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
@@ -1214,7 +1214,7 @@
     background: var(--rf-brand-tint);
   }
 }
-.admin-shell .pwa-install-icon {
+:is(.admin-shell, .portal-install) .pwa-install-icon {
   display: grid;
   place-items: center;
   width: 34px;
@@ -1223,19 +1223,19 @@
   background: var(--rf-brand);
   color: #fff;
 }
-.admin-shell .pwa-install-text {
+:is(.admin-shell, .portal-install) .pwa-install-text {
   display: grid;
   line-height: 1.35;
 }
-.admin-shell .pwa-install-text strong {
+:is(.admin-shell, .portal-install) .pwa-install-text strong {
   color: var(--rf-ink);
   font-size: 0.92rem;
 }
-.admin-shell .pwa-install-text small {
+:is(.admin-shell, .portal-install) .pwa-install-text small {
   color: var(--rf-muted);
   font-size: 0.78rem;
 }
-.admin-shell .pwa-install-btn {
+:is(.admin-shell, .portal-install) .pwa-install-btn {
   min-height: 40px;
   padding: 0 14px;
   border: 0;
@@ -1246,7 +1246,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.admin-shell .pwa-install-close {
+:is(.admin-shell, .portal-install) .pwa-install-close {
   display: grid;
   place-items: center;
   width: 36px;
@@ -1256,11 +1256,11 @@
   color: var(--rf-muted);
   cursor: pointer;
 }
-.admin-shell .pwa-install :is(button):focus-visible {
+:is(.admin-shell, .portal-install) .pwa-install :is(button):focus-visible {
   outline: none;
   box-shadow: var(--rf-ring);
 }
-.admin-shell .pwa-install-hint {
+:is(.admin-shell, .portal-install) .pwa-install-hint {
   grid-column: 1 / -1;
   margin: 0;
   padding: 10px 12px;
