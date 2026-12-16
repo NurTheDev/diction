@@ -3102,7 +3102,8 @@
       "homework": "Homework",
       "meeting": "Meeting time",
       "alumni": "Alumni entry",
-      "parentVideo": "Parent video"
+      "parentVideo": "Parent video",
+      "voiceNote": "Voice note"
     }
   },
   "leads": {
@@ -6908,7 +6909,9 @@
     "studentHomework": "Homework",
     "studentHomeworkHelp": "What your teachers set and when it is due",
     "teacherMeetings": "Parent meetings",
-    "teacherMeetingsHelp": "Open times parents can book."
+    "teacherMeetingsHelp": "Open times parents can book.",
+    "teacherVoice": "Voice notes",
+    "teacherVoiceHelp": "Record a short note for a student's parents."
   },
   "portalBriefing": {
     "duesTitle": "Monthly fees",
@@ -7700,5 +7703,36 @@
     "open": "Watch",
     "emptyParent": "No videos yet. The office will add some soon.",
     "back": "Back to portal"
+  },
+  "voiceNotes": {
+    "teacherTitle": "Voice notes to parents",
+    "newTitle": "Record a voice note",
+    "student": "Student",
+    "pick": "Choose a student",
+    "record": "Start recording",
+    "stop": "Stop",
+    "again": "Record again",
+    "send": "Send to parents",
+    "sending": "Sending…",
+    "sent": "Sent. The parents can listen in their portal.",
+    "limit": "Up to 60 seconds. Only this student's parents can hear it.",
+    "noMic": "The microphone could not be opened. Allow microphone access in the browser and try again.",
+    "failed": "That did not go through. Please try again.",
+    "long": "The note is too long. Keep it under 60 seconds.",
+    "unavailable": "Voice notes are not set up on the server yet. Please tell the office.",
+    "seconds": "sec",
+    "listHeading": "Notes you sent",
+    "empty": "You have not sent any voice notes yet.",
+    "remove": "Remove",
+    "removed": "Voice note removed. The office can restore it from the Recycle Bin.",
+    "noClasses": "You are not assigned to a class yet.",
+    "back": "Back to portal",
+    "parentTitle": "Teachers' voice notes",
+    "parentDesc": "Short voice messages from your child's teachers.",
+    "open": "Listen",
+    "notLinked": "No student is linked to this account yet. Please contact the office.",
+    "none": "No voice notes yet.",
+    "pushTitle": "New voice note from a teacher",
+    "pushBody": "A teacher left a voice note about {name}."
   }
 }

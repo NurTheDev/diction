@@ -132,6 +132,7 @@
     "test:practice-lead:db": "tsx --conditions=react-server tests/practice-lead.integration.ts",
     "test:alumni:db": "tsx --conditions=react-server tests/alumni.integration.ts",
     "test:parent-videos:db": "tsx --conditions=react-server tests/parent-videos.integration.ts",
+    "test:voice-notes:db": "tsx --conditions=react-server tests/voice-notes.integration.ts",
     "test:portal:merge:db": "tsx --conditions=react-server tests/portal-merge.integration.ts",
     "test:motion": "tsx tests/private-motion.test.ts",
     "test:ux-g:ia": "tsx tests/nav-groups.test.ts && tsx tests/sidebar-rail.test.ts && tsx tests/admin-nav-results.test.ts && tsx tests/admin-section-tabs.test.ts",

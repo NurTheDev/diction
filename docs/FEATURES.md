@@ -295,6 +295,16 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Teacher voice notes (roadmap #48)
+
+- Teachers open **Voice notes** from the teacher home (`/teacher/voice-notes`), pick one of their own students, record (stops by itself at 60 seconds), listen back, and send.
+- `POST /api/teacher/voice-notes`: teacher login, same origin, 20 per 10 minutes, at most 1.5 MB, audio types only, the student must be active in one of the teacher's classes. The file goes to Cloudinary (`dictioncoaching/voice-notes`, resource type `video`); if Cloudinary's measured length is over 62 seconds the upload is destroyed and refused. Without Cloudinary keys the page says voice notes are not set up.
+- Parents open **Teachers' voice notes** from the parent home (`/parent/voice-notes`) and hear notes about their own children only. Parents who turned on notifications get a free web push; no SMS.
+- A teacher can remove their own note: Recycle Bin (kind `voiceNote`); the purge destroys the Cloudinary audio.
+- `Permissions-Policy` now allows `microphone=(self)` (the site only, no embedded page).
+- Cost: a 60-second note at 32 kbps is about 240 KB, so the Cloudinary free tier holds thousands. The URL is unguessable but not signed.
+- Test: `npm run test:voice-notes:db`.
+
 ## Parent's corner videos (roadmap #52)
 
 - Staff and admins manage `/admin/parent-videos` (menu: Communication ▸ Parent videos, same roles as portal notices): title, YouTube link, short note, order, show/hide. Only the 11-character video id is stored; any other link is refused. Nothing is uploaded, so it costs nothing.

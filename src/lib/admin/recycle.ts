@@ -19,6 +19,7 @@ import {Lead} from '@/models/Lead';
 import {CenterMeeting} from '@/models/CenterMeeting';
 import {Alumni} from '@/models/Alumni';
 import {ParentVideo} from '@/models/ParentVideo';
+import {CenterVoiceNote} from '@/models/CenterVoiceNote';
 import {CenterHomework} from '@/models/CenterHomework';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
@@ -215,6 +216,9 @@ export const recycleRegistry:RecycleKindDef[]=[
   {kind:'alumni',labelKey:'kindNames.alumni',model:()=>Alumni,nameOf:d=>[d.name,d.batchYear].filter(Boolean).join(' · '),publicPaths:()=>['/alumni']},
   /* #52 · a parent's-corner video: portal only. */
   {kind:'parentVideo',labelKey:'kindNames.parentVideo',model:()=>ParentVideo,nameOf:d=>d.title||d.youtubeId},
+  /* #48 · a teacher's voice note: portal only; the purge destroys the Cloudinary audio (resource `video`). */
+  {kind:'voiceNote',labelKey:'kindNames.voiceNote',model:()=>CenterVoiceNote,nameOf:d=>[d.teacherName,d.createdAt instanceof Date?d.createdAt.toISOString().slice(0,10):''].filter(Boolean).join(' · '),
+   assets:d=>d.publicId?[{publicId:String(d.publicId),resource:'video' as const}]:[]},
 ];
 
 /**
