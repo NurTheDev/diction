@@ -93,7 +93,8 @@
     "social": "Stay connected",
     "copyright": "All rights reserved.",
     "privacy": "Privacy policy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "googleReviews": "Review us on Google"
   },
   "common": {
     "brand": "Diction Coaching Center",
@@ -1051,7 +1052,9 @@
     "note": "Upload a public logo directly and use the official social links.",
     "limitations": "Primary and action colors can be changed here; the homepage banner has separate controls. Verify the map location before publishing.",
     "website": "Official website URL (HTTPS)",
-    "taglineBn": "Card tagline (Bangla)"
+    "taglineBn": "Card tagline (Bangla)",
+    "googleReviews": "Google reviews link (optional)",
+    "googleReviewsHelp": "From your Google Business Profile: Share → \"Ask for reviews\" link. The website footer then shows \"Review us on Google\"."
   },
   "courseCms": {
     "adminTitle": "Course management",

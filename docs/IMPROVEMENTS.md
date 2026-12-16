@@ -62,7 +62,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
 | 27 | Class/season landing pages | todo | |
 | 31 | Self-hosted page-view counter | todo | No third party. |
-| 32 | Google Business Profile link + reviews | todo | Site settings field + footer link. |
+| 32 | Google Business Profile link + reviews | done | Site settings → Social → Google reviews link; footer "Review us on Google" |
 | 33 | Shareable result cards | todo | Reuse achievement image route. |
 | 34 | Alumni wall | todo | |
 | 35 | Search records from the sidebar (students, visitors, receipts) | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #32 · Google reviews link in site settings + footer · `npm test` (site-settings test extended), i18n.
 - 2026-12-16 · #26 · live seats left on public course cards · `npm test` (new course-seats test), i18n, css.
 - 2026-12-16 · #37 · money card on the admin overview · `npm test` (new money-today test), i18n, ux-g:ia.
 - 2026-12-16 · #11 · end-of-day cash count on the daily report · `npm test` (new cash-count test), report math, push db, recycle coverage, i18n, css.

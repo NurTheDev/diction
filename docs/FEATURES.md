@@ -407,6 +407,12 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Google reviews link (roadmap #32)
+
+**Site settings → Social** has an optional **Google reviews link**, to copy from your Google Business Profile (Share → "Ask for reviews"). Once it is set, every page footer shows **Review us on Google**, which opens in a new tab.
+
+Only https links on Google's own hosts are accepted: `g.page`, `maps.app.goo.gl`, `goo.gl`, `g.co`, `google.com` and `maps.google.com`. Leaving the field empty hides the footer link. Test: `tests/site-settings.test.ts`.
+
 ## Seats left on course cards (roadmap #26)
 
 Two new fields in **Courses → edit**:

@@ -24,6 +24,7 @@ export async function saveSiteSettings(
       {
         $set: {
           ...(d.website !== undefined ? { website: d.website } : {}),
+          ...(d.googleReviews !== undefined ? { googleReviews: d.googleReviews } : {}),
           ...(d.taglineBn !== undefined ? { taglineBn: d.taglineBn } : {}),
           name: { bn: d.nameBn, en: d.nameEn },
           address: { bn: d.addressBn, en: d.addressEn },
