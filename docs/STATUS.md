@@ -93,6 +93,15 @@ stack trace (`tests/helpers/env-preflight.ts`).
 **prior log** = recorded in `test-results/milestone-*.txt` by the previous agent, not re-run here;
 **code read** = source inspected, no runnable demonstration.
 
+> **Current state, checked in code on 2026-12-16 (the table below is the dated R0 audit, kept as history):**
+> SMS is **working** (plans, templates, quiet hours queued to the 07:05 flush, idempotent request ids, logs,
+> balance; BulkSMSBD only when `SMS_PROVIDER=bulksmsbd`). Visitor leads are **working** (R3, verify 18/18).
+> Teacher CV bank is **working** (`/admin/teacher-cvs`, find, import). Recycle Bin purge is **working**: the
+> daily job (`vercel.json`, 01:00 Dhaka) runs `purgeExpired`, `purgeRemovedStudents`, log trim and routine
+> retention. Backup export exists at `/admin/backup`. **Still missing:** an approved admission creating a
+> student (roadmap #3), and a *scheduled* month-end due snapshot (the daily job has no snapshot step; the
+> manual button remains). Open work is tracked in `docs/IMPROVEMENTS.md`.
+
 | Module | Status | Basis / notes |
 | --- | --- | --- |
 | Test mode (isolated DB, demo admin, one command) | working · **blocked here** | code read + prior log. Cannot start in this sandbox (no MongoDB download). |
