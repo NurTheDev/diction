@@ -2,6 +2,7 @@ import 'server-only';
 import mongoose from 'mongoose';
 import webpush from 'web-push';
 import { connectDB } from '@/lib/db';
+import { PushLedger } from '@/models/PushLedger';
 import { PushSubscription } from '@/models/PushSubscription';
 import { pushGone, safePushPath } from './rules';
 
@@ -45,4 +46,16 @@ export async function pushToUsers(userIds: string[], message: (locale: 'bn' | 'e
     console.error('[push] send failed:', (error as Error).message);
   }
   return { sent, failed };
+}
+
+/** Claim a once-only automatic push (`weekly:2026-W51:<user>`). False = someone already sent it. */
+export async function claimPush(key: string, user: string, kind: string): Promise<boolean> {
+  await connectDB();
+  try {
+    await PushLedger.create({ key, user, kind });
+    return true;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return false;
+    throw error;
+  }
 }

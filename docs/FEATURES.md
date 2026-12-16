@@ -343,3 +343,14 @@ Parent (`/parent`), student (`/dashboard`) and teacher (`/teacher`) pages each l
 portal's home, not the public site. On phones a dismissible banner offers it (Android: the browser's install
 prompt; iPhone: the two taps). On an iPhone this is also what makes notifications (#1) possible. The banner
 is the admin's `InstallAppButton` with the `portalInstall` texts. Test: `npm run test:push`.
+
+## Weekly family summary by push (roadmap #19)
+
+Fridays at 07:05 Dhaka (`/api/admin/jobs/sms-flush`, after the SMS work) `runWeeklySummary`
+(`src/lib/push/weekly.ts`) sends each student and parent with a phone switched on one free push per linked
+child, for example *Rafi: this week — Present 4 of 5 class days (1 absent) · Months of fees due: 2 · Exams in
+the next 7 days: 1*, in the phone's language and digits. Fees are read through the office ledger engine
+(`familyBriefingData`), never recalculated; a statement that cannot be read is left out rather than shown as
+0. Each person is claimed in `PushLedger` (`weekly:<ISO week>:<user>`, expires after 400 days) before
+sending, so a re-run never repeats it. Off with push itself (no VAPID keys); never SMS. Tests:
+`tests/push-rules.test.ts`, `tests/push.integration.ts`.

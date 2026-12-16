@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
 import {newlyAbsent} from '../src/lib/attendance/rules';
+import {dhakaWeekday,isoWeek,weeklyMessage,WEEKLY_DAY} from '../src/lib/push/weekly-text';
+import bnMessages from '../src/messages/bn.json';
+import enMessages from '../src/messages/en.json';
 
 // 1. Only a real browser subscription is stored.
 const keys={p256dh:'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQ',auth:'tBHItJI5svbpez7KI4CCXg'};
@@ -42,4 +45,15 @@ for(const [dir,file,start] of [['parent','parent','/bn/parent'],['dashboard','st
   assert.match(layout,new RegExp(`manifest: "/${file}\\.webmanifest"`),`${dir} links its manifest`);
   assert.match(layout,/InstallAppButton namespace="portalInstall"/,`${dir} offers the install banner`);
 }
-console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap; each portal installs as its own app.');
+// 7. Weekly summary (roadmap #19): Friday in Dhaka, one key per ISO week, short honest text.
+assert.equal(WEEKLY_DAY,5);
+assert.equal(dhakaWeekday(new Date('2026-12-17T19:30:00Z')),5,'Thursday 19:30 UTC is already Friday in Dhaka');
+assert.equal(dhakaWeekday(new Date('2026-12-18T01:05:00Z')),5,'the 07:05 Dhaka job on a Friday');
+assert.equal(isoWeek('2026-12-18'),'2026-W51');assert.equal(isoWeek('2027-01-01'),'2026-W53','a new-year Friday stays in the old ISO week');assert.equal(isoWeek('2026-01-01'),'2026-W01');
+const facts={name:'Rafi',held:5,present:4,absent:1,dueMonths:2,examsNextWeek:1};
+assert.deepEqual(weeklyMessage(facts,enMessages.push,'en'),{title:'Rafi: this week',body:'Present 4 of 5 class days (1 absent) · Months of fees due: 2 · Exams in the next 7 days: 1'});
+const bnText=weeklyMessage({...facts,name:'রাফি'},bnMessages.push,'bn').body;
+assert.match(bnText,/৫ দিনের ক্লাসে উপস্থিত ৪ দিন/,'Bangla digits on a Bangla phone');assert.doesNotMatch(bnText,/[0-9]/,'no Latin digits');
+assert.equal(weeklyMessage({...facts,held:0,dueMonths:null,examsNextWeek:0},enMessages.push,'en').body,'No roll call this week','an unreadable fee figure is left out, never shown as 0');
+assert.equal(weeklyMessage({...facts,dueMonths:0,examsNextWeek:0},enMessages.push,'en').body,'Present 4 of 5 class days (1 absent) · No fees due');
+console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap; each portal installs as its own app; the weekly summary runs on Dhaka Fridays, once per ISO week, in the phone\'s digits.');

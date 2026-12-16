@@ -34,7 +34,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 2 | Daily attendance for CenterStudent classes | done | `/admin/students/attendance`, `/teacher/attendance`; feeds Student Progress. Parent absence alerts by push (#1). |
 | 1 | Free web push (installed app) | done | Free web push (`web-push`); parent absence alert is the first sender. Needs VAPID keys (DEPLOYMENT §8c). |
 | 18 | Parent/student portals installable | done | `public/{parent,student,teacher}.webmanifest` + install banner on each portal. |
-| 19 | Weekly per-child summary by push | todo | Depends on 1. |
+| 19 | Weekly per-child summary by push | done | Fridays 07:05 in the `sms-flush` job; once per ISO week (`PushLedger`). |
 | 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | todo | Depends on 1. Money rules: no fee calculation changes. |
 | 51 | Birthday wishes by push | todo | Needs date of birth field check. |
 | 20 | Notice read receipts | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #19 · weekly family summary by push · `npm test`, push (+db), i18n, build.
 - 2026-12-16 · #18 · installable portals · `npm test`, push, i18n, css, build, browser check (iPhone) in test mode.
 - 2026-12-16 · #1 · free web push + parent absence alerts · `npm test`, push (+db), attendance (+db), i18n, css, build, browser check of the card in test mode.
 - 2026-12-16 · #2 · daily class roll call · `npm test`, attendance (+db), i18n, css, ux-g:ia, build, browser end-to-end in test mode.

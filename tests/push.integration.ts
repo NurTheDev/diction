@@ -8,7 +8,13 @@ import mongoose from 'mongoose';
 import webpush from 'web-push';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight,testDbName} from './helpers/env-preflight';
-import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {CenterClassGroup,CenterExam,CenterStudent} from '../src/models/CenterRecords';
+import {CenterAttendance} from '../src/models/CenterAttendance';
+import {PushLedger} from '../src/models/PushLedger';
+import {runWeeklySummary} from '../src/lib/push/weekly';
+import {dhakaDay} from '../src/lib/admin/today';
+import {randomUUID} from 'node:crypto';
+import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
 import {PushSubscription} from '../src/models/PushSubscription';
 import {User} from '../src/models/User';
 import {databaseName} from '../src/lib/center/data-mode';
@@ -31,7 +37,7 @@ async function run(){
   if(shared){for(const c of await mongoose.connection.db!.listCollections().toArray()){await mongoose.connection.db!.collection(c.name).deleteMany({}).catch(()=>{})}}
   const keys={p256dh:'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',auth:'tBHItJI5svbpez7KI4CCXg'};
   try{
-    await PushSubscription.init();
+    await PushSubscription.init();await PushLedger.init();
     const group=await CenterClassGroup.create({name:{bn:'পুশ নবম',en:'Push Nine'},academicYear:2026,active:true});
     const base={guardianName:'অভিভাবক',admissionDate:'2026-01-01',startMonth:{year:2026,month:1},feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],classGroup:group._id};
     const child=await CenterStudent.create({...base,studentId:'P-1',name:{bn:'পুশ ছাত্র',en:'Push Kid'},roll:'1',guardianPhone:'01711000201',altPhone:'01811000202'});
@@ -70,7 +76,27 @@ async function run(){
     sent.length=0;
     await pushToUsers([String(mum._id)],()=>({title:'x',body:'y',url:'https://evil.example/'}));
     assert.equal(sent[0].payload.url,'/','an outside address becomes the home page');
-    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site.');
+    // 5. Weekly summary (roadmap #19): once per person per week, the child's real week, nothing on other days.
+    sent.length=0;
+    const now=new Date();const today=dhakaDay(now);const yesterday=dhakaDay(new Date(now.getTime()-86400000));
+    await CenterAttendance.create([{classGroup:group._id,day:today,marks:[{student:child._id,status:'present'}],recordedBy:mum._id},
+      {classGroup:group._id,day:yesterday,marks:[{student:child._id,status:'absent'}],recordedBy:mum._id}]);
+    await CenterExam.create({requestId:randomUUID(),createdBy:mum._id,name:{bn:'সাপ্তাহিক'},date:dhakaDay(new Date(now.getTime()+3*86400000)),type:'monthly',status:'draft',
+      classGroups:[group._id],examShift:'',subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
+    const notFriday=new Date('2026-12-16T01:05:00Z');
+    assert.deepEqual(await runWeeklySummary({now:notFriday}),{ran:false,reason:'not_today'},'only on Fridays');
+    const first=await runWeeklySummary({now,force:true});
+    assert.ok(first.ran&&first.people===3,'three subscribed family accounts considered');
+    const weeklyEn=sent.find(s=>s.endpoint.endsWith('/dad'))!.payload,weeklyBn=sent.find(s=>s.endpoint.endsWith('/mum'))!.payload;
+    assert.equal(weeklyEn.title,'Push Kid: this week');
+    assert.match(weeklyEn.body,/^Present 1 of 2 class days \(1 absent\) · (Months of fees due: \d+|No fees due) · Exams in the next 7 days: 1$/);
+    assert.match(weeklyBn.body,/২ দিনের ক্লাসে উপস্থিত ১ দিন/);assert.equal(weeklyBn.url,'/bn/parent');
+    assert.equal(sent.some(s=>s.endpoint.endsWith('/other')),false,'a parent with no linked child gets nothing');
+    const before=sent.length;
+    const again=await runWeeklySummary({now,force:true});
+    assert.equal(sent.length,before,'a second run in the same week sends nothing');assert.ok(again.ran&&again.sent===0);
+    assert.equal(await PushLedger.countDocuments({kind:'weekly'}),2,'one claim per family account per week');
+    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only.');
   }finally{
     await mongoose.disconnect();await mongo.stop();
   }

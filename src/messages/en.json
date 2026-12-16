@@ -7251,6 +7251,12 @@
     "denied": "Notifications are blocked for this site. Allow them in the browser's site settings, then come back.",
     "unsupported": "This browser can't show notifications. On an iPhone, first add this site to the Home Screen and open it from there.",
     "failed": "Couldn't turn notifications on. Please try again.",
+    "weeklyTitle": "{name}: this week",
+    "weeklyAttendance": "Present {present} of {held} class days ({absent} absent)",
+    "weeklyNoRoll": "No roll call this week",
+    "weeklyDues": "Months of fees due: {count}",
+    "weeklyNoDues": "No fees due",
+    "weeklyExams": "Exams in the next 7 days: {count}",
     "absentTitle": "{name} is absent today",
     "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre."
   },

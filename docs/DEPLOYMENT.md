@@ -376,6 +376,9 @@ Free: the browser makers carry the messages, so there is no per-message cost and
 4. What is sent today: a parent gets one alert when their child is newly marked **absent** on today's roll
    call (a correction of an older day, or saving the same roll again, sends nothing). Parents are matched
    by the child's guardian or alternate number, the same match the parent portal uses.
+   Every **Friday at 07:05** (inside the existing SMS-window job, so no extra cron is needed) each
+   student and parent with a phone switched on gets one summary per child: this week's roll call, months of
+   fees due and exams in the next seven days. It goes once per person per week even if the job runs twice.
 5. A phone that uninstalls the site or blocks notifications is switched off automatically after its push
    service reports it gone; nothing is deleted.
 
