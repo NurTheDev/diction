@@ -295,6 +295,15 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Class landing pages (roadmap #27)
+
+- `/{locale}/courses/class-N` (N = 4–12) shows that class's published courses (schedule, fee, seats left) with buttons for a free trial class and admission.
+- The page exists only while at least one published course has that grade, so the owner turns a page on or off by publishing or unpublishing courses in `/admin/courses`. Other URLs are 404.
+- Metadata: title, description, canonical and bn/en alternates. JSON-LD: an `ItemList` of `Course` items (`src/lib/content/class-pages.ts`).
+- The sitemap lists every live class page. Saving a course refreshes the pages; otherwise they are at most ten minutes old.
+- Season pages ("SSC 2027 batch") are not built: courses carry no season field yet.
+- Test: `tests/class-pages.test.ts` (in `npm test`).
+
 ## Online test → visitor (roadmap #25)
 
 - Every published practice test (`/practice-tests/<slug>`) works as a free admission test. After the result, the taker sees **Want a teacher to call you?** with name and phone (both required).

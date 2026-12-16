@@ -7628,5 +7628,13 @@
       "evening": "evening",
       "night": "night"
     }
+  },
+  "classPages": {
+    "tag": "Class {grade}",
+    "title": "Class {grade} coaching at Diction",
+    "desc": "Subject classes for Class {grade}: small batches, regular exams and progress reports for parents. See the schedule, fee and seats left, then book a free trial class.",
+    "trial": "Book a free trial class",
+    "admission": "Admission",
+    "all": "See every course"
   }
 }

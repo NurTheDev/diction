@@ -62,7 +62,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 24 | Referral rewards | done | `referredBy` on visitors (phone or student ID), `/admin/leads/referrals` counts; no money (reward waits for #10) |
 | 25 | Free online admission test → lead | done | Public practice test result offers "have a teacher call me" → visitor (source other, score note); `test:practice-lead:db` |
 | 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
-| 27 | Class/season landing pages | todo | |
+| 27 | Class/season landing pages | done | `/courses/class-N` from published courses; JSON-LD, canonical, sitemap; on/off = publish |
 | 31 | Self-hosted page-view counter | todo | No third party. |
 | 32 | Google Business Profile link + reviews | done | Site settings → Social → Google reviews link; footer "Review us on Google" |
 | 33 | Shareable result cards | todo | Reuse achievement image route. |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #27 · class landing pages: `/courses/class-4` … `/courses/class-12` list that class's published courses with seats left, a trial-class button, Course JSON-LD and canonical metadata; in the sitemap while a published course exists.
 - 2026-12-16 · #25 · admission test → visitor: after a public practice test the taker can leave name + phone; the server re-scores from its key and creates one visitor (or adds a note to the existing one). Rate-limited, origin-checked.
 - 2026-12-16 · #24 · referrals: visitors carry an optional referrer (phone or student ID, normalised); quick-add and desk check-in ask for it; `/admin/leads/referrals` counts referrals and admissions per referrer. No fee change.
 - 2026-12-16 · #21 · parent–teacher meetings: teachers open times, parents of that class book one per slot (atomic), cancel reopens, removal via recycle bin.
