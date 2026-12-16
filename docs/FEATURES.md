@@ -364,3 +364,14 @@ not exist is refused, and an edit that never showed the field cannot clear it. E
 student whose birthday is today, to their own login and to their parents, once per person per year
 (`PushLedger`); 29 February birthdays are wished on 28 February in other years. Off with push itself; never
 SMS. Tests: `tests/push-rules.test.ts`, `tests/push.integration.ts`.
+
+## Notice read receipts (roadmap #20)
+
+When a student, parent or teacher opens their notices page (`/dashboard/notices`, `/parent/notices`,
+`/teacher/notices`), every published notice on it is marked seen for that person (`NoticeRead`, one row per
+notice and person, first sight only). On `/admin/portal-notices` each published notice shows **Seen by N of
+M**, where M is the student and parent accounts linked to that notice's batch and N is how many of those
+have opened it; reads by anyone else (a teacher, an account unlinked since) are not counted, and the office
+viewing the list never marks anything. Drafts are neither marked nor counted. Code:
+`src/lib/portal/notice-{reach,reads}.ts`. Tests: `npm run test:notices` (in `npm test`),
+`npm run test:notices:db`.

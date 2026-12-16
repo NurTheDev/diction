@@ -37,7 +37,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 19 | Weekly per-child summary by push | done | Fridays 07:05 in the `sms-flush` job; once per ISO week (`PushLedger`). |
 | 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | todo | Depends on 1. Money rules: no fee calculation changes. |
 | 51 | Birthday wishes by push | done | Optional `dob` on students (from admissions too); 07:05 push, once a year. |
-| 20 | Notice read receipts | todo | |
+| 20 | Notice read receipts | done | Opening the notices page marks them seen; admin list shows "Seen by N of M". |
 | 39 | Two-step login (TOTP) for admins | todo | Node crypto, no package. |
 | 40 | Login alerts + sign out other devices | todo | |
 | 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #20 · notice read receipts · `npm test`, notices (+db), recycle coverage, i18n, build.
 - 2026-12-16 · #51 · birthday wishes + optional student date of birth · `npm test`, push (+db), student-account (+db), s1 db, s2 core/db, attendance db, i18n, build.
 - 2026-12-16 · #19 · weekly family summary by push · `npm test`, push (+db), i18n, build.
 - 2026-12-16 · #18 · installable portals · `npm test`, push, i18n, css, build, browser check (iPhone) in test mode.

@@ -1507,6 +1507,7 @@
     "contrast": "Choose darker colors so text remains legible."
   },
   "portalNotices": {
+    "seenBy": "Seen by {seen} of {audience}",
     "section": "Batch communication",
     "title": "Batch notices",
     "description": "Notices published by the institution for your batches.",
