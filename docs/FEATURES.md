@@ -294,3 +294,13 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Owner's morning SMS (off by default).** SMS → settings: tick *Text me a summary of the day every morning* and enter the number. The daily job (01:00 Dhaka) builds the same ranked list as the dashboard into one plain-English message of at most 160 characters (one SMS unit; lower lines fold into "+N more"), queues it through the normal send path so quiet hours hold it until the 07:05 flush, and uses a per-day request id so a re-run never sends a second copy. With the box unticked, or no number, nothing is sent. `runMorningSummary` (`src/lib/admin/morning-summary.ts`); text `morningSummaryText`; tests in `tests/briefing.test.ts` and `tests/sms-dialog.integration.ts`.
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
+
+## Admission → student in one click (roadmap #3)
+
+On `/admin/admissions/[id]` an open admission (pending, contacted or approved) shows **Enrol as student**
+(admins only). It opens `/admin/students?new=1&admission=<id>` with the child's name, guardian, number
+and school filled in; the operator still chooses the class, fee and start month. Saving creates the
+student, the login and the admission's `enrolled` status in **one transaction** and logs
+`admission.enrol`; an admission already enrolled or rejected cannot be opened or claimed again, so one
+form never becomes two students. "Add another" is hidden on this path for the same reason. Proven by
+`tests/student-account.test.ts` (contract) and an end-to-end browser run in test mode.

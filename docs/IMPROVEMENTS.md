@@ -30,7 +30,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 30 | Public speed: cache blog/achievements/lecture-sheets/practice-tests; next/image | done | Achievements stay live (consent). Remaining raw `<img>` are admin-only or must stay (achievement image render). | These pages are `force-dynamic`; home already uses `revalidate=3600`. 8 files use raw `<img>`. |
 | 28 | JSON-LD structured data | done | Home: EducationalOrganization + FAQPage; blog: Article. Course pages not yet. | EducationalOrganization on home, Course, FAQPage, BreadcrumbList. |
 | 29 | hreflang alternates on all public pages | done | Already sent: next-intl `alternateLinks` (default on) adds a `Link` hreflang header to every page. No change needed. | Only blog/achievements set `alternates`. |
-| 3 | Admission → student in one click | todo | No link today; add "Enroll as student" on `/admin/admissions/[id]` prefilling `/admin/students?enroll=1`. |
+| 3 | Admission → student in one click | done | Same transaction as the student; double-claim refused. | No link today; add "Enroll as student" on `/admin/admissions/[id]` prefilling `/admin/students?enroll=1`. |
 | 2 | Daily attendance for CenterStudent classes | todo | Existing `Attendance` model is on legacy `Student/Batch`. Feed monthly totals in Student Progress. |
 | 1 | Free web push (installed app) | todo | `web-push` approved. VAPID keys in env (`.env.example` documented). |
 | 18 | Parent/student portals installable | todo | Like `public/admin.webmanifest`. |
@@ -79,6 +79,8 @@ small group, each tested. **Any agent picking this up: read this file first, the
 ## Log
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
+
+- 2026-12-16 · #3 · admission → student · `npm test`, student-account (+db), lead-trial db, build, browser end-to-end in test mode.
 
 - 2026-12-16 · #28 #29 · structured data (home, blog) · `npm test`, build, `tests/json-ld.test.ts`.
 - 2026-12-16 · #30 · `d6b80b00` hourly cache for blog posts, lecture sheets, practice tests · `npm test`, build.

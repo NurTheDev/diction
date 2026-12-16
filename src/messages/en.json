@@ -2943,6 +2943,9 @@
     "examShiftEvening": "Evening",
     "trialPrefill": "Visitor details are prefilled. Confirm the class, monthly fee, start month and contact details before enrolling; a student login is issued once.",
     "trialChanged": "The trial, visitor contact, or enrollment status changed. Open the visitor trial again before admitting.",
+    "admissionPrefill": "Admission form details are prefilled. Confirm the class, monthly fee, start month and contact details before saving; saving marks the form as enrolled.",
+    "admissionChanged": "This admission was already made a student or was rejected. Open the admissions list again.",
+    "enrolFromAdmission": "Enrol as student",
     "countStrip": {
       "title": "Student count",
       "total": "Total",

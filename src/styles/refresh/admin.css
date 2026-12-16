@@ -1300,3 +1300,11 @@
     display: none;
   }
 }
+
+/* Admission detail: status badge and the "Enrol as student" door side by side. */
+.admin-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

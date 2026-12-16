@@ -12,6 +12,7 @@ import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/
 import {User} from '@/models/User';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
+import {Admission} from '@/models/Intake';
 import {readyForEnrollment} from '@/lib/leads/trial-program-rules';
 import {checkRateLimit} from '@/lib/rate-limit';
 import {duplicateAccountField,generateTemporaryPassword,preferredIdentifier,studentLoginId,
@@ -53,6 +54,8 @@ const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))retu
  */
 export async function createCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
   const sourceLead=String(form.get('sourceLead')||'');
+  // An admission form becoming a student: admin-only (the generic path below), and claimed in the same transaction.
+  const sourceAdmission=sourceLead?'':String(form.get('sourceAdmission')||'');
   // Generic enrollment stays admin-only. A staff member explicitly granted Students write access
   // may admit ONLY from a ready trial; the transaction below rechecks that link before any write.
   const admin=sourceLead?await getFeaturePermission('students','write'):await requireAdmin();
@@ -62,6 +65,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
   const p=v.data;
   const trialNote=sourceLead?(await getTranslations('trialProgram'))('enrolledNote'):'';
   if(sourceLead&&!mongoose.isValidObjectId(sourceLead))return {status:'invalid',fields:['sourceLead']};
+  if(sourceAdmission&&!mongoose.isValidObjectId(sourceAdmission))return {status:'invalid',fields:['sourceAdmission']};
   await CenterStudent.init();
   await User.init();
   const shiftClass=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
@@ -124,17 +128,26 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
           const finished=await LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null},{$set:{student:created._id,status:'enrolled'}},{session});
           if(moved.matchedCount!==1||finished.matchedCount!==1)throw new Error('TRIAL_CHANGED');
         }
+        if(sourceAdmission){
+          /* Claim the admission in the same transaction: a second enrolment of it (another tab, a double
+             click) finds it already enrolled and writes nothing, so one form never becomes two students. */
+          const claimed=await Admission.updateOne({_id:sourceAdmission,status:{$in:['pending','contacted','approved']}},{$set:{status:'enrolled'}},{session});
+          if(claimed.matchedCount!==1)throw new Error('ADMISSION_CHANGED');
+          await CenterActivityLog.create([{actor:admin.id,action:'admission.enrol',target:sourceAdmission,after:{student:created._id,studentId:code}}],{session});
+        }
         await CenterActivityLog.create([{actor:admin.id,action:'student.create',target:created._id,after:created.toObject()}],{session});
         await CenterActivityLog.create([{actor:admin.id,action:'student.account.create',target:account._id,
           after:{student:created._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
       });
       refresh();refreshClass(p.classGroup);
+      if(sourceAdmission)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/admissions`);revalidatePath(`/${lang}/admin/admissions/${sourceAdmission}`)}
       if(sourceLead)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/leads`);revalidatePath(`/${lang}/admin/leads/${sourceLead}`);revalidatePath(`/${lang}/admin/leads/${sourceLead}/trial`)}
       return {status:'ok',studentId:id,credentials:{...pref,studentCode:code,temporaryPassword,phoneShared}};
     }catch(e){
       const message=(e as Error).message;
       if(message==='DUPLICATE')return {status:'duplicate'};
       if(message==='TRIAL_CHANGED')return {status:'conflict',fields:['sourceLead']};
+      if(message==='ADMISSION_CHANGED')return {status:'conflict',fields:['sourceAdmission']};
       if(message==='EMAIL_TAKEN')return {status:'conflict',fields:['email']};
       const dupField=duplicateAccountField(e);
       if(dupField&&dupField!=='portalAccount')return {status:'conflict',fields:[dupField]};
