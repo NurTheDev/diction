@@ -1,0 +1,85 @@
+# Improvements roadmap (52 items)
+
+Owner's list from 2026-12-16. Work goes in phases on branch `claude-improvement`, one commit per item or
+small group, each tested. **Any agent picking this up: read this file first, then `AGENTS.md`.**
+
+## Owner's decisions (2026-12-16) — do not re-ask
+
+- **No spending.** Nothing may add a running cost. No paid APIs, no paid tiers.
+- **New packages:** only `web-push` is approved. `otplib`, `qrcode`, `@vercel/analytics` were NOT approved.
+  - Two-step login: build TOTP with Node `crypto` (HMAC-SHA1 + base32), no package.
+  - QR codes: not available. Use a short verification code + URL instead (receipts, ID cards).
+  - Analytics: a tiny self-hosted page-view counter in MongoDB, no third party.
+- **Online payment (bKash/Nagad/SSLCommerz):** skipped until the owner has a merchant account.
+- **WhatsApp Business:** skipped (costs per message).
+- **AI helpers:** allowed only on the existing Gemini key's free tier, OFF by default, with a daily cap.
+- **SMS costs money:** every new automatic message must be opt-in, off by default, and prefer free push.
+
+## Status legend
+
+`done` (committed + tested) · `doing` · `todo` · `skipped` (owner decision) · `blocked` (needs owner)
+
+## Phase list
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 6 | Commit current work | done | Owner committed `663d1371`. |
+| 5 | Student-removed toast vanishes after ~50ms | done | Root cause: profile 404'd for a removed student. | `tests/students-reference-browser.integration.ts:680`; fails on clean HEAD too. Host: `recycle-toast-host.tsx`. |
+| 45 | Refresh the feature table in `docs/STATUS.md` | todo | Rows for visitors, teacher CVs, purge are stale. |
+| 46 | Flaky `npm run test:lead:db` unique-index check | done | Failed once, passed on rerun (`tests/lead-model.integration.ts:114`). Likely index not built yet: await `Lead.init()`. |
+| 30 | Public speed: cache blog/achievements/lecture-sheets/practice-tests; next/image | done | Achievements stay live (consent). Remaining raw `<img>` are admin-only or must stay (achievement image render). | These pages are `force-dynamic`; home already uses `revalidate=3600`. 8 files use raw `<img>`. |
+| 28 | JSON-LD structured data | done | Home: EducationalOrganization + FAQPage; blog: Article. Course pages not yet. | EducationalOrganization on home, Course, FAQPage, BreadcrumbList. |
+| 29 | hreflang alternates on all public pages | done | Already sent: next-intl `alternateLinks` (default on) adds a `Link` hreflang header to every page. No change needed. | Only blog/achievements set `alternates`. |
+| 3 | Admission → student in one click | todo | No link today; add "Enroll as student" on `/admin/admissions/[id]` prefilling `/admin/students?enroll=1`. |
+| 2 | Daily attendance for CenterStudent classes | todo | Existing `Attendance` model is on legacy `Student/Batch`. Feed monthly totals in Student Progress. |
+| 1 | Free web push (installed app) | todo | `web-push` approved. VAPID keys in env (`.env.example` documented). |
+| 18 | Parent/student portals installable | todo | Like `public/admin.webmanifest`. |
+| 19 | Weekly per-child summary by push | todo | Depends on 1. |
+| 9 | Dues reminder ladder: push → SMS (opt-in) → staff call task | todo | Depends on 1. Money rules: no fee calculation changes. |
+| 51 | Birthday wishes by push | todo | Needs date of birth field check. |
+| 20 | Notice read receipts | todo | |
+| 39 | Two-step login (TOTP) for admins | todo | Node crypto, no package. |
+| 40 | Login alerts + sign out other devices | todo | |
+| 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | todo | |
+| 42 | Backups go off-site + restore drill doc | todo | Check `/admin/backup`. Free only. |
+| 43 | Sentry DSN + UptimeRobot | blocked | Owner sets keys (both free tiers). |
+| 7 | Expenses + teacher salaries → profit report | todo | Money: needs tests; income math untouched. |
+| 8 | Receipt verification (code + URL, no QR) | todo | |
+| 10 | Rules-based discounts (sibling/merit/staff) | todo | Money: tests required, owner sign-off before enabling. |
+| 11 | End-of-day cash check | todo | |
+| 12 | Printable student ID cards (code, no QR) | todo | |
+| 13 | Homework | todo | |
+| 14 | Course completion certificates (print view) | todo | |
+| 15 | Daily revision from practice mistakes | todo | |
+| 16 | Teacher results view | todo | |
+| 17 | Dropout early warning | todo | |
+| 21 | Parent–teacher meeting booking | todo | |
+| 22 | WhatsApp Business | skipped | Costs money. |
+| 4 | Online fee payment | skipped | Until merchant account. |
+| 23 | Front-desk self check-in page for visitors | todo | Public form → lead (needs number). |
+| 24 | Referral rewards | todo | Reward recorded, discount applied manually (money rule). |
+| 25 | Free online admission test → lead | todo | |
+| 26 | Live seats left per batch on the site | todo | |
+| 27 | Class/season landing pages | todo | |
+| 31 | Self-hosted page-view counter | todo | No third party. |
+| 32 | Google Business Profile link + reviews | todo | Site settings field + footer link. |
+| 33 | Shareable result cards | todo | Reuse achievement image route. |
+| 34 | Alumni wall | todo | |
+| 35 | Search records from the sidebar (students, visitors, receipts) | todo | |
+| 36 | Dark mode | todo | |
+| 37 | Owner's money-today card | todo | |
+| 38 | Front-desk keyboard shortcuts | todo | |
+| 44 | Merge legacy `Student/Batch` into `CenterStudent` | todo | Large; do after 2. |
+| 47 | AI helpers (Gemini free tier, off by default) | todo | |
+| 48 | Teacher voice notes to parents | todo | Storage cost check (Cloudinary free tier). |
+| 49 | Attendance streaks and badges | todo | Depends on 2. |
+| 50 | Timetable clash checker | todo | |
+| 52 | Parent's corner video library | todo | YouTube links, no upload cost. |
+
+## Log
+
+Newest first. One line per commit: date, item numbers, commit, tests run.
+
+- 2026-12-16 · #28 #29 · structured data (home, blog) · `npm test`, build, `tests/json-ld.test.ts`.
+- 2026-12-16 · #30 · `d6b80b00` hourly cache for blog posts, lecture sheets, practice tests · `npm test`, build.
+- 2026-12-16 · #5 #46 · `add87127` removed-student profile no longer 404s; lead index race · verify G1 2/2, lead:db ×3.
