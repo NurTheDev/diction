@@ -47,7 +47,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 43 | Sentry DSN + UptimeRobot | blocked | Owner sets keys (both free tiers). |
 | 7 | Expenses + teacher salaries → profit report | done | `/admin/reports/profit`; expenses voided never deleted; income = monthly report total |
 | 8 | Receipt verification (code + URL, no QR) | done | code printed on the receipt; public `/verify` page |
-| 10 | Rules-based discounts (sibling/merit/staff) | todo | Money: tests required, owner sign-off before enabling. |
+| 10 | Rules-based discounts (sibling/merit/staff) | done | Sibling discount SUGGESTION on the collect screen; admin sets % (default 0 = off, max 50); never auto-applied; `test:discount:db`. Merit/staff rules need owner decisions. |
 | 11 | End-of-day cash check | done | on the daily report; mismatch pushes the super admins |
 | 12 | Printable student ID cards (code, no QR) | done | "ID card" button on the student profile → `/admin/students/[id]/id-card`, card size 85.6×54 mm, student ID printed large for the record search |
 | 13 | Homework | done | Teacher posts homework to own classes (`/teacher/homework`), ticks who handed in; students `/dashboard/homework` and parents `/parent/homework` see their class's work; removal → recycle bin |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #10 · discounts: an admin sets a sibling discount % (0 = off, the default); at fee collection the screen suggests it when another current student shares the guardian number, and the operator clicks to use it. No payment, total or report formula changed.
 - 2026-12-16 · #47 · AI helpers: admins can draft a notice or SMS with the existing Gemini settings; off unless AI_HELPERS_ENABLED=true; daily cap (default 30) counted in MongoDB; phones and e-mails stripped; draft only, never saved or sent.
 - 2026-12-16 · #48 · teacher voice notes: a teacher records up to 60 s about one of their own students; the server checks type, size and Cloudinary's measured length; only that student's parents hear it; free opt-in push; removal → recycle bin, purge destroys the audio.
 - 2026-12-16 · #52 · parent's corner: office pastes YouTube links (id only kept), orders and hides them; parents watch at `/parent/videos` in YouTube's privacy mode; delete → recycle bin. Menu: Communication ▸ Parent videos.

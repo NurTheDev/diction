@@ -727,6 +727,8 @@ const settingsSchema = new Schema(
   {
     key: { type: String, default: "main", unique: true },
     dueDay: { type: Number, min: 1, max: 31, default: 10 },
+    /* #10 · the sibling discount the collect screen SUGGESTS (never applies). 0 = off, the default. */
+    siblingDiscountPercent: { type: Number, min: 0, max: 50, default: 0, validate: Number.isInteger },
     smsUnitCost: { type: Number, min: 0, default: 0 },
     quietStart: { type: String, default: "21:00" },
     quietEnd: { type: String, default: "07:00" },

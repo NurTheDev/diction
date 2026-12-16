@@ -4890,7 +4890,15 @@
     "printDiscount": "Discount",
     "printCash": "Cash received: ",
     "checkCodeLine": "Receipt check code: {code}",
-    "printCheck": "Check this receipt at {url} with code {code}"
+    "printCheck": "Check this receipt at {url} with code {code}",
+    "siblingLabel": "Sibling discount (% of each month, 0 = off)",
+    "saveSiblingButton": "Save sibling discount",
+    "siblingHelp": "Admins only. When a student has a brother or sister studying here (same guardian number), the screen suggests this discount. It is never applied by itself.",
+    "siblingAdminOnly": "Only an admin can change the sibling discount.",
+    "siblingRange": "Enter a whole number from 0 to 50.",
+    "siblingSuggest": "Sibling rule: {siblings} other student(s) on this guardian number, {percent}% → suggested discount {amount}.",
+    "siblingUse": "Use it",
+    "siblingTooHigh": "Too large for one receipt: collect the months on separate receipts."
   },
   "exams": {
     "list": {

@@ -295,6 +295,16 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Sibling discount (suggested) (roadmap #10)
+
+- **Off by default.** An admin sets the sibling discount on the collect screen (`/admin/students/collect`, settings fold beside the due day): a whole percent from 0 to 50. The change is logged (`center.sibling-discount`). Staff cannot change it.
+- When the student being collected has another current student (active or on hold) on the same guardian number, the screen shows: "Sibling rule: N other student(s) on this guardian number, P% → suggested discount Tk X", with **Use it**. X is P% of each monthly line being collected, each rounded **down** to whole taka, summed.
+- The suggestion is never applied by itself. Clicking **Use it** only fills the existing Discount box; the operator can change it. The receipt is then saved exactly as any discounted receipt already was (the `discount` field on the first monthly line; cash = amount − discount).
+- If the suggestion would be refused by the existing rule (a discount must be less than the first monthly line), it is shown without the button and the operator is told to use separate receipts.
+- Past payments, the fee engine, dues and every report are unchanged; the money write path (`src/actions/center-cash.ts`) does not know the rule.
+- **Not built:** merit and staff-child discounts. They need the owner's answers (who qualifies, percent or fixed, stacking, from which month, who may grant).
+- Test: `npm run test:discount:db`.
+
 ## AI drafting helper (roadmap #47)
 
 - On `/admin/portal-notices`, admins open **Draft with AI**, choose notice or SMS and the language, describe the topic, and get a draft in an editable box with a Copy button. Nothing is saved or sent from it; the page reminds them to check every date, fee and name.
