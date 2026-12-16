@@ -20,6 +20,7 @@ import {
   X,
   Zap,
   type LucideIcon,
+  FolderSearch,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -709,6 +710,21 @@ export function Sidebar({
             </kbd>
           )}
         </label>
+        {/* Only admin roles: the record search lives on the admin overview (staff overview is the visitor queue). */}
+        {search.trim().length >= 2 && (staffRole === "admin" || staffRole === "superadmin") && (
+          <Link
+            href={`/admin?find=${encodeURIComponent(search.trim())}`}
+            className="sbx-record-search"
+            onClick={() => {
+              setSearch("");
+              leaveMenu();
+            }}
+            data-record-search
+          >
+            <FolderSearch size={15} aria-hidden="true" />
+            <span>{t("searchRecords", { query: search.trim() })}</span>
+          </Link>
+        )}
         <nav
           ref={navRef}
           className="admin-nav"

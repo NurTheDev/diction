@@ -104,7 +104,17 @@ assert.ok(search.includes('permitted("centerExams", staff.role)'), "exam hits re
 assert.ok(search.includes("literalSearch(q)"), "user text is escaped before becoming a RegExp");
 assert.ok(search.includes('formatDigits(q, "en")'), "Bangla phone digits match normalized stored phones");
 assert.ok(search.includes(".limit(6)") && search.includes(".limit(4)"), "result counts are capped");
-assert.ok(/catch\s*\{\s*return \{ ok: false, students: \[\], exams: \[\] \};/.test(search), "DB errors return ok:false, never throw or leak details");
+assert.ok(/catch\s*\{\s*return \{ ok: false, \.\.\.EMPTY \};/.test(search), "DB errors return ok:false, never throw or leak details");
+assert.ok(/const EMPTY[^=]*=\s*\{\s*students: \[\],\s*exams: \[\],\s*visitors: \[\],\s*receipts: \[\],?\s*\}/.test(search), "the empty answer carries no records of any kind");
+// #35 · visitors and receipts join the same search, behind the same permission table.
+assert.ok(search.includes('permitted("leads", staff.role)'), "visitor hits require the leads permission");
+assert.ok(/canStudents \? findReceipts\(q, lang\)/.test(search), "receipt hits require student-record permission (admin roles)");
+assert.ok(search.includes("deletedAt: null"), "binned visitors never appear in search");
+const receiptSearch = read("src/lib/center/receipt-search.ts");
+assert.ok(receiptSearch.includes("receiptKey: key") && !/amount|total/.test(receiptSearch), "receipt lookup is an exact key match with no money math");
+const sidebarSrc = read("src/components/admin/sidebar.tsx");
+assert.ok(sidebarSrc.includes("/admin?find=${encodeURIComponent(search.trim())}"), "sidebar hands its words to the overview record search");
+assert.ok(read("src/app/[locale]/admin/page.tsx").includes("initialQuery={findQuery}"), "the overview opens the search with the sidebar's words");
 assert.ok(!/Payment|dues|outstanding|monthlyFee/.test(search), "quick search never runs fee or ledger math");
 
 const pulse = read("src/lib/admin/workspace-pulse.ts");

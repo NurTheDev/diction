@@ -55,10 +55,14 @@ const readDigits = (
 
 export default async function AdminHome({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ find?: string }>;
 }) {
-  const [staff, { locale }] = await Promise.all([getStaff(), params]);
+  const [staff, { locale }, { find }] = await Promise.all([getStaff(), params, searchParams]);
+  /* #35 · the sidebar's "search records" link lands here with the words already typed. */
+  const findQuery = typeof find === "string" ? find.slice(0, 80) : "";
   if (staff?.role === "content_editor") redirect(`/${locale}/admin/tasks`);
   if (staff?.role === "exam_manager")
     redirect(`/${locale}/admin/tasks`);
@@ -252,9 +256,9 @@ export default async function AdminHome({
     <div className="ov-page db-page">
       <div className="db-top">
         <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /></div>
-        <div className="ov-block db-search"><AdminCommandBar
+        <div className="ov-block db-search"><AdminCommandBar key={findQuery}
           canAddStudent={permitted("centerStudents",admin.role)}
-          canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>
+          canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false} initialQuery={findQuery}/></div>
       </div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} intake={{pendingAdmissions:pending,trialsToday:booked,unreadMessages:unread}} superadmin={admin.role==="superadmin"} digits={digits}/>

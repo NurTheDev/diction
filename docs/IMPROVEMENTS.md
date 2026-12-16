@@ -65,7 +65,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 32 | Google Business Profile link + reviews | done | Site settings → Social → Google reviews link; footer "Review us on Google" |
 | 33 | Shareable result cards | todo | Reuse achievement image route. |
 | 34 | Alumni wall | todo | |
-| 35 | Search records from the sidebar (students, visitors, receipts) | todo | |
+| 35 | Search records from the sidebar (students, visitors, receipts) | done | Overview quick search now also finds visitors (name, lead ID, phone) and receipts (exact number, admins only). Typing 2+ letters in the sidebar menu search shows a "Find in records" link (admin roles) that opens it |
 | 36 | Dark mode | todo | |
 | 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
 | 38 | Front-desk keyboard shortcuts | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #35 · record search: visitors + receipts in the quick search, sidebar link · `npm test`, test:workspace (extended), test:receipt:db (extended), ux-g:ia, i18n, css.
 - 2026-12-16 · #16 · teacher results overview · `npm test` (new teacher-results test), typecheck, i18n.
 - 2026-12-16 · #50 · exam routine clash warnings (class routine clashes already existed) · `npm test` (new exam-clashes test), exam routine, r9 fields, i18n.
 - 2026-12-16 · #32 · Google reviews link in site settings + footer · `npm test` (site-settings test extended), i18n.

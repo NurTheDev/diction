@@ -407,6 +407,16 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Record search (roadmap #35)
+
+The overview quick search (Ctrl/Cmd+K) finds students, exams, **visitors** (name, lead ID or phone; leads
+permission; binned visitors never show) and **receipts** (the whole receipt number in Bangla or Latin
+digits; admin roles only, same as student records). A receipt hit shows the receipt number, the student
+and the date, and opens the student page; no amounts are summed in search. In the sidebar, typing 2+
+letters in the menu search shows "Find … in students, visitors and receipts" for admin roles, which opens
+`/admin?find=…` with the search already typed. The staff overview stays the visitor queue (R3.11).
+Code: `src/actions/admin-workspace.ts`, `src/lib/center/receipt-search.ts`.
+
 ## Teacher results view (roadmap #16)
 
 `/teacher/results` lists the latest 10 published exams of the classes a teacher takes (same scope as

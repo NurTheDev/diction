@@ -2229,13 +2229,13 @@
     "cancelShort": "Cancel",
     "loadingHelp": "The screen's own numbers are being fetched — one moment.",
     "workspace": {
-      "searchLabel": "Search students or exams",
-      "searchPlaceholder": "Name, phone, student ID or exam…",
+      "searchLabel": "Search students, visitors, receipts or exams",
+      "searchPlaceholder": "Name, phone, ID, receipt no. or exam…",
       "searchHint": "Type at least 2 characters to search",
       "searching": "Searching…",
       "searchError": "Search could not load right now.",
       "retry": "Try again",
-      "noResults": "No students or exams match “{query}”.",
+      "noResults": "Nothing matches “{query}”.",
       "addNamedStudent": "Enroll “{name}” as a new student",
       "students": "Students",
       "exams": "Exams",
@@ -2262,7 +2262,10 @@
       "allOpenTasks": "All open tasks",
       "attentionCount": "Needs attention",
       "noDueTasks": "No due or blocked tasks",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "visitors": "Visitors",
+      "receipts": "Receipts",
+      "receiptVoid": "Void"
     },
     "sections": {
       "visitors": "Visitors",
@@ -2338,7 +2341,8 @@
       "moneyDrawers": "Drawers counted today: {counted} of {took}",
       "moneyDrawersOff": "{count} not matching",
       "moneyDaily": "Daily report"
-    }
+    },
+    "searchRecords": "Find “{query}” in students, visitors and receipts"
   },
   "adminWork": {
     "help": "Help",

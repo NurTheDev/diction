@@ -2205,13 +2205,13 @@
     "cancelShort": "বাতিল",
     "loadingHelp": "পেজের তথ্য আনা হচ্ছে — এক মুহূর্ত।",
     "workspace": {
-      "searchLabel": "শিক্ষার্থী বা পরীক্ষা খুঁজুন",
-      "searchPlaceholder": "নাম, মোবাইল, আইডি বা পরীক্ষার নাম…",
+      "searchLabel": "শিক্ষার্থী, ভিজিটর, রসিদ বা পরীক্ষা খুঁজুন",
+      "searchPlaceholder": "নাম, মোবাইল, আইডি, রসিদ নম্বর বা পরীক্ষা…",
       "searchHint": "খুঁজতে অন্তত ২ অক্ষর লিখুন",
       "searching": "খুঁজছি…",
       "searchError": "এই মুহূর্তে খুঁজে আনা যায়নি।",
       "retry": "আবার চেষ্টা করুন",
-      "noResults": "“{query}” এর সাথে কোনো শিক্ষার্থী বা পরীক্ষা মেলেনি।",
+      "noResults": "“{query}” এর সাথে কিছুই মেলেনি।",
       "addNamedStudent": "“{name}” নামে নতুন শিক্ষার্থী ভর্তি করুন",
       "students": "শিক্ষার্থী",
       "exams": "পরীক্ষা",
@@ -2238,7 +2238,10 @@
       "allOpenTasks": "সব খোলা কাজ",
       "attentionCount": "নজরদারির কাজ",
       "noDueTasks": "আজ বাকি বা আটকে থাকা কাজ নেই",
-      "viewAll": "সব দেখুন"
+      "viewAll": "সব দেখুন",
+      "visitors": "ভিজিটর",
+      "receipts": "রসিদ",
+      "receiptVoid": "বাতিল"
     },
     "sections": {
       "visitors": "ভিজিটর",
@@ -2314,7 +2317,8 @@
       "moneyDrawers": "আজ ক্যাশ গোনা হয়েছে: {took}টির মধ্যে {counted}টি",
       "moneyDrawersOff": "{count}টি মেলেনি",
       "moneyDaily": "দৈনিক রিপোর্ট"
-    }
+    },
+    "searchRecords": "শিক্ষার্থী, ভিজিটর ও রসিদে “{query}” খুঁজুন"
   },
   "adminWork": {
     "help": "সাহায্য",
