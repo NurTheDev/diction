@@ -7090,7 +7090,12 @@
       "evening": "সন্ধ্যা",
       "general": "সাধারণ"
     },
-    "fullPass": "পূর্ণমান / পাস নম্বর"
+    "fullPass": "পূর্ণমান / পাস নম্বর",
+    "clashTitle": "এই তারিখগুলো দেখুন",
+    "clashSameDay": "{date}: একই দিনে একাধিক পরীক্ষা ({subjects})।",
+    "clashHoliday": "{date}: {subject} পরীক্ষাটি ক্লাস রুটিনের ছুটির দিনে পড়েছে ({reason})।",
+    "clashOffDay": "{date}: {subject} পরীক্ষাটি ক্লাসের সাপ্তাহিক ছুটির দিনে পড়েছে।",
+    "clashHelp": "এটি শুধু সতর্কবার্তা। ইচ্ছাকৃত হলে কিছু বদলানোর দরকার নেই।"
   },
   "teacherRecords": {
     "entryTitle": "নির্দিষ্ট ক্লাসের তথ্য",

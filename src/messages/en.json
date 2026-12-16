@@ -7119,7 +7119,12 @@
       "evening": "Evening",
       "general": "General"
     },
-    "fullPass": "Full / pass marks"
+    "fullPass": "Full / pass marks",
+    "clashTitle": "Check these dates",
+    "clashSameDay": "{date}: more than one exam on the same day ({subjects}).",
+    "clashHoliday": "{date}: {subject} falls on a holiday in the class routine ({reason}).",
+    "clashOffDay": "{date}: {subject} falls on the class's weekly day off.",
+    "clashHelp": "This is only a warning. If it is intended, nothing needs to change."
   },
   "teacherRecords": {
     "entryTitle": "Assigned-class records",

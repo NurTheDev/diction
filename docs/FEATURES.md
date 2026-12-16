@@ -407,6 +407,15 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Timetable clash checker (roadmap #50)
+
+The **class routine** already warned when a teacher or a room is booked twice at the same time (R9, `src/lib/routine/conflicts.ts`). The **monthly exam routine** now warns too, above the exam sheet, when one class and shift has:
+- two or more exams on the same date;
+- an exam on a date the daily routine marks as a holiday (the reason is shown);
+- an exam on the class's weekly day off.
+
+It is only a warning, so nothing is blocked and the printed sheet is unchanged. Code: `src/lib/exam-routine/clashes.ts`, `src/lib/exam-routine/clash-data.ts`. Test: `tests/exam-clashes.test.ts`.
+
 ## Google reviews link (roadmap #32)
 
 **Site settings → Social** has an optional **Google reviews link**, to copy from your Google Business Profile (Share → "Ask for reviews"). Once it is set, every page footer shows **Review us on Google**, which opens in a new tab.

@@ -1,0 +1,28 @@
+/**
+ * Roadmap #50 · exam routine clashes. The class timetable already warns about a teacher or room in two
+ * places at once (src/lib/routine/conflicts.ts); this is the exam side. For one class and shift:
+ *   • two or more exams on the same date (a student sits two papers that day);
+ *   • an exam on a date the daily routine marks a holiday;
+ *   • an exam on the class's weekly day off.
+ * A warning, never a block: a centre may mean it. Pure, so the page and the tests read the same rule.
+ */
+export type ExamClash =
+  | { kind: 'sameDay'; date: string; subjects: string[] }
+  | { kind: 'holiday'; date: string; subject: string; reason: string }
+  | { kind: 'offDay'; date: string; subject: string };
+
+const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+export function examClashes(entries: { date: string; subject: string }[], holidays: Map<string, string>, offWeekdays: Set<number>): ExamClash[] {
+  const byDate = new Map<string, string[]>();
+  for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) || []), e.subject]);
+  const out: ExamClash[] = [];
+  for (const [date, subjects] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) {
+    if (subjects.length > 1) out.push({ kind: 'sameDay', date, subjects });
+    for (const subject of subjects) {
+      if (holidays.has(date)) out.push({ kind: 'holiday', date, subject, reason: holidays.get(date) || '' });
+      else if (offWeekdays.has(weekdayOf(date))) out.push({ kind: 'offDay', date, subject });
+    }
+  }
+  return out;
+}

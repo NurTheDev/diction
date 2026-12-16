@@ -73,13 +73,14 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 47 | AI helpers (Gemini free tier, off by default) | todo | |
 | 48 | Teacher voice notes to parents | todo | Storage cost check (Cloudinary free tier). |
 | 49 | Attendance streaks and badges | todo | Depends on 2. |
-| 50 | Timetable clash checker | todo | |
+| 50 | Timetable clash checker | done | class routine already warned (R9); exam routine now warns: same day, holiday, weekly day off |
 | 52 | Parent's corner video library | todo | YouTube links, no upload cost. |
 
 ## Log
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #50 · exam routine clash warnings (class routine clashes already existed) · `npm test` (new exam-clashes test), exam routine, r9 fields, i18n.
 - 2026-12-16 · #32 · Google reviews link in site settings + footer · `npm test` (site-settings test extended), i18n.
 - 2026-12-16 · #26 · live seats left on public course cards · `npm test` (new course-seats test), i18n, css.
 - 2026-12-16 · #37 · money card on the admin overview · `npm test` (new money-today test), i18n, ux-g:ia.
