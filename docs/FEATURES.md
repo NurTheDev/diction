@@ -407,6 +407,18 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Receipt check code (roadmap #8)
+
+Every fee receipt saved at **Collect fee** now carries an 8-character check code (for example `K7QM-3XRD`). It appears in the success message, and the printed receipt shows *Check this receipt at <site>/verify with code …*.
+- **Checking a receipt:** anyone can open `/verify`, type the receipt number and the code, and see whether it is a genuine receipt. They see the student's first name, class, date and total, and nothing else.
+- **Cancelled receipts:** if every line of the receipt was voided, the page says the receipt was cancelled.
+- **Wrong details:** a wrong number or code just says "no receipt matches".
+- **Why it can't be forged:** the code is a keyed hash of the receipt's cash record, made with `NEXTAUTH_SECRET`, so nobody can make a valid code without the server, and a reprint shows the same code.
+- **Guessing is limited:** checks are limited to 20 per connection every 10 minutes, and search engines don't index the page.
+- **Changing the secret:** if `NEXTAUTH_SECRET` is ever changed, codes on receipts printed before the change stop matching.
+
+Code: `src/lib/center/receipt-check.ts`, `src/lib/center/receipt-verify.ts`, `src/app/[locale]/verify/page.tsx`. Tests: `npm run test:receipt` (in `npm test`) and `npm run test:receipt:db`.
+
 ## Expenses and monthly profit (roadmap #7)
 
 **Reports → Profit** (`/admin/reports/profit`, admin and super admin only) records money paid out and shows the month's profit.

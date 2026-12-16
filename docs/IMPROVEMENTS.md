@@ -44,7 +44,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 42 | Backups go off-site + restore drill doc | done (owner: add 2 GitHub secrets) | weekly encrypted GitHub Actions copy, restore-tested each run; `docs/RESTORE-DRILL.md` |
 | 43 | Sentry DSN + UptimeRobot | blocked | Owner sets keys (both free tiers). |
 | 7 | Expenses + teacher salaries → profit report | done | `/admin/reports/profit`; expenses voided never deleted; income = monthly report total |
-| 8 | Receipt verification (code + URL, no QR) | todo | |
+| 8 | Receipt verification (code + URL, no QR) | done | code printed on the receipt; public `/verify` page |
 | 10 | Rules-based discounts (sibling/merit/staff) | todo | Money: tests required, owner sign-off before enabling. |
 | 11 | End-of-day cash check | todo | |
 | 12 | Printable student ID cards (code, no QR) | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #8 · receipt check code + public `/verify` page · `npm test` (new receipt-check test), receipt db, s1 db, i18n, css, build.
 - 2026-12-16 · #7 · expenses + salaries → monthly profit report · `npm test` (new profit test), report math, recycle coverage, ux-g:ia, i18n, css, build, browser run in test mode (add, Bangla digits, void, staff refused).
 - 2026-12-16 · #9 · dues ladder: free push the morning after the due day, ahead of the opt-in SMS and the call list · `npm test`, push (+db), sms page/dialog, s1 money, i18n, css, build.
 - 2026-12-16 · #42 · weekly encrypted off-site backup (GitHub Actions) + restore drill doc · `npm test` (new offsite-backup contract), deployment-doc, local encrypt/decrypt round-trip; the workflow itself is unrun until the owner adds the secrets.

@@ -423,3 +423,9 @@
 .sign-ins-list small { flex-basis: 100%; color: var(--rf-muted, #5b6478); }
 .sign-ins-here { padding: 1px 8px; border-radius: 999px; background: var(--rf-brand-tint, #eef0fa); font-size: 0.8rem; font-weight: 700; }
 .sign-ins-out { display: grid; gap: 10px; justify-items: start; }
+
+/* Roadmap #8 · public receipt check */
+.verify-form{display:grid;gap:.75rem;margin:1rem 0}
+.verify-form label{display:grid;gap:.3rem}
+.verify-good{border-color:#12b76a;background:#ecfdf3}
+.verify-bad{border-color:#f04438;background:#fef3f2}

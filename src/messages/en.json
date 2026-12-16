@@ -4781,7 +4781,9 @@
     "cashTaken": "cash taken",
     "feeWord": "Fee",
     "printDiscount": "Discount",
-    "printCash": "Cash received: "
+    "printCash": "Cash received: ",
+    "checkCodeLine": "Receipt check code: {code}",
+    "printCheck": "Check this receipt at {url} with code {code}"
   },
   "exams": {
     "list": {
@@ -7381,5 +7383,17 @@
     "lateDelete": "{who} deleted {count} record(s) outside office hours.",
     "lateArchive": "{who} archived {count} record(s) outside office hours.",
     "bigSms": "{who} sent an SMS to {count} numbers."
+  },
+  "verifyReceipt": {
+    "title": "Check a receipt",
+    "desc": "Type the receipt number and the check code printed at the bottom of the receipt.",
+    "receipt": "Receipt number",
+    "code": "Check code",
+    "check": "Check",
+    "genuine": "This is a genuine receipt from Diction Coaching Center.",
+    "void": "This receipt was cancelled by the centre. Please call the office.",
+    "details": "{name} · {className} · {date} · Tk {amount}",
+    "unknown": "No receipt matches this number and code. Check what you typed, or call the office.",
+    "busy": "Too many checks from this connection. Please wait a few minutes."
   }
 }

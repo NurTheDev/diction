@@ -711,6 +711,7 @@ export function DailyCollection({
                 {t("receiptWord")}
                 {dg(num(receipt))} {state.replayed ? t("replayedSuffix") : ""}
               </p>
+              {state.checkCode && <p data-receipt-code>{t("checkCodeLine", { code: state.checkCode })}</p>}
               <button type="button" onClick={() => window.print()}>
                 {t("printButton")}
               </button>
@@ -789,6 +790,11 @@ export function DailyCollection({
                   {currency}
                   {money(cashTaken)}
                 </strong>
+              )}
+              {state.status === "ok" && state.checkCode && (
+                <p className="daily-print-check" data-print-check>
+                  {t("printCheck", { url: `${typeof window === "undefined" ? "" : window.location.host}/${en ? "en" : "bn"}/verify`, code: state.checkCode })}
+                </p>
               )}
             </div>
           )}
