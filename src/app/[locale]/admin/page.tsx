@@ -3,6 +3,7 @@ import { AdminTaskPulse } from "@/components/work-tasks/task-pulse";
 import { myTaskBoard, adminTaskPulse } from "@/lib/work-task-board";
 import { AdminCommandBar } from "@/components/admin/admin-command-bar";
 import { CardRetry } from "@/components/admin/card-retry";
+import { MoneyTodayCard } from "@/components/admin/money-today";
 import { MonthlyEvaluationCard } from "@/components/admin/monthly-evaluation-card";
 import { DashboardDues, TodayClasses, runningClasses } from "@/components/admin/dashboard-focus";
 import { DashboardWorkTabs } from "@/components/admin/dashboard-work-tabs";
@@ -280,6 +281,8 @@ export default async function AdminHome({
           <DuesRead read={operationsRead} digits={digits} currency={c("currency")}/>
         </Suspense></div>
       </div>
+      {/* Roadmap #37: the owner's money glance (this page is admin and super admin only). */}
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><MoneyTodayCard locale={language} digits={digits} currency={c("currency")}/></Suspense></div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><DueFollowUpNotice digits={digits} language={language}/></Suspense></div>
       <div className="ov-block db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/>

@@ -2294,7 +2294,17 @@
       "feeYearPending": "নির্ধারিত দিনের আগে {amount}",
       "feeYearAdvance": "অগ্রিম {amount}",
       "feeYearUpcoming": "আসছে",
-      "feeYearNone": "ফি নেই"
+      "feeYearNone": "ফি নেই",
+      "moneyTitle": "এই মাসের টাকা",
+      "moneyOpen": "লাভের রিপোর্ট",
+      "moneyToday": "আজ আদায় ({count}টি রসিদ)",
+      "moneyIncome": "এই মাসে আদায়",
+      "moneyExpenses": "এই মাসে খরচ",
+      "moneyProfit": "এ পর্যন্ত লাভ",
+      "moneyLoss": "এ পর্যন্ত লোকসান",
+      "moneyDrawers": "আজ ক্যাশ গোনা হয়েছে: {took}টির মধ্যে {counted}টি",
+      "moneyDrawersOff": "{count}টি মেলেনি",
+      "moneyDaily": "দৈনিক রিপোর্ট"
     }
   },
   "adminWork": {

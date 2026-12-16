@@ -67,7 +67,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 34 | Alumni wall | todo | |
 | 35 | Search records from the sidebar (students, visitors, receipts) | todo | |
 | 36 | Dark mode | todo | |
-| 37 | Owner's money-today card | todo | |
+| 37 | Owner's money-today card | done | overview card: today, month income/expenses/profit, drawer counts |
 | 38 | Front-desk keyboard shortcuts | todo | |
 | 44 | Merge legacy `Student/Batch` into `CenterStudent` | todo | Large; do after 2. |
 | 47 | AI helpers (Gemini free tier, off by default) | todo | |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #37 · money card on the admin overview · `npm test` (new money-today test), i18n, ux-g:ia.
 - 2026-12-16 · #11 · end-of-day cash count on the daily report · `npm test` (new cash-count test), report math, push db, recycle coverage, i18n, css.
 - 2026-12-16 · #8 · receipt check code + public `/verify` page · `npm test` (new receipt-check test), receipt db, s1 db, i18n, css, build.
 - 2026-12-16 · #7 · expenses + salaries → monthly profit report · `npm test` (new profit test), report math, recycle coverage, ux-g:ia, i18n, css, build, browser run in test mode (add, Bangla digits, void, staff refused).

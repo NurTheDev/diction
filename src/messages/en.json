@@ -2318,7 +2318,17 @@
       "feeYearPending": "{amount} before due day",
       "feeYearAdvance": "Advance {amount}",
       "feeYearUpcoming": "Upcoming",
-      "feeYearNone": "No fees"
+      "feeYearNone": "No fees",
+      "moneyTitle": "Money this month",
+      "moneyOpen": "Profit report",
+      "moneyToday": "Taken today ({count} receipts)",
+      "moneyIncome": "Collected this month",
+      "moneyExpenses": "Paid out this month",
+      "moneyProfit": "Profit so far",
+      "moneyLoss": "Loss so far",
+      "moneyDrawers": "Drawers counted today: {counted} of {took}",
+      "moneyDrawersOff": "{count} not matching",
+      "moneyDaily": "Daily report"
     }
   },
   "adminWork": {

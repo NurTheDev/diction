@@ -407,6 +407,15 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Money card on the overview (roadmap #37)
+
+Admins and super admins see a **Money this month** card on the overview. It shows:
+- **today:** the money taken and the number of receipts;
+- **this month:** money collected, money paid out, and the profit or loss so far;
+- **drawers:** how many of today's cash drawers have been counted (#11), and how many don't match.
+
+Every figure is an existing report's own number (the daily report, the monthly report and the profit page), so the card can never disagree with them. Code: `src/lib/admin/money-today.ts`, `src/components/admin/money-today.tsx`. Test: `tests/money-today.test.ts`.
+
 ## End-of-day cash check (roadmap #11)
 
 At the end of the day, everyone who took money opens **Reports → Daily collection** for today. The panel there works like this:
