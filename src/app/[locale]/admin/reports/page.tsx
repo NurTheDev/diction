@@ -57,7 +57,8 @@ export default async function ReportsHub() {
     },
     /* Roadmap #7: money paid out is for admins only, the same guard as the profit page. */
     ...(user.role === "superadmin" || user.role === "admin"
-      ? [{ key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet }]
+      ? [{ key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet },
+         { key: "visits", href: "/admin/reports/visits", title: t("hub.visits"), desc: t("visits.desc"), Icon: BarChart3 }]
       : []),
   ];
 

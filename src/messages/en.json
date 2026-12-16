@@ -6175,7 +6175,8 @@
       "audit": "Cashbook check (receipt audit)",
       "year": "Year summary",
       "open": "Open",
-      "profit": "Profit (income − expenses)"
+      "profit": "Profit (income − expenses)",
+      "visits": "Website visits"
     },
     "daily": {
       "title": "Daily collection",
@@ -6344,6 +6345,16 @@
         "marketing": "Marketing and printing",
         "other": "Other"
       }
+    },
+    "visits": {
+      "title": "Website visits",
+      "desc": "Public page views from our own counter, last 30 days.",
+      "total": "{count} page views in 30 days",
+      "empty": "No visits counted yet.",
+      "topPages": "Most viewed pages",
+      "page": "Page",
+      "views": "Views",
+      "privacy": "Counted on our own server: no cookies, no IP addresses, no outside service. Bots and staff pages are not counted."
     }
   },
   "routine": {

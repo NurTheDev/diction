@@ -1461,3 +1461,34 @@
   .expense-table .profit-void .admin-input{flex:1 1 10rem;min-width:0}
 }
 .admin-table tr.cash-off td{color:#b42318}
+
+/* #31 · website visits */
+.visits-total {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.visits-days {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visits-days li {
+  display: grid;
+  grid-template-columns: 9rem 1fr 3.5rem;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.visits-bar {
+  display: block;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 999px;
+  background: var(--palette-indigo);
+}
+.visits-days strong {
+  text-align: right;
+}

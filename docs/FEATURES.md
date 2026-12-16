@@ -407,6 +407,16 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Website visits counter (roadmap #31)
+
+Public pages send one beacon per page (`navigator.sendBeacon` from `PublicEnhancements`) to
+`POST /api/pv`, which adds 1 to a `PageView` row for that path and Dhaka day. Nothing about the visitor
+is stored: no cookie, no IP, no user. Private pages (admin, portals, account), login, `/verify` and bots
+are skipped; each IP is limited to 120 counts per 10 minutes. Rows expire after about 13 months. The
+endpoint always answers 204 so a counting problem never affects a page. Admins see Reports → Website
+visits (`/admin/reports/visits`): last 30 days per day and the 10 most-viewed pages. Rules:
+`src/lib/reports/page-views.ts` (tested in `tests/page-views.test.ts`).
+
 ## Completion certificate (roadmap #14)
 
 On a student's profile, "Certificate" (roles that manage students) opens
