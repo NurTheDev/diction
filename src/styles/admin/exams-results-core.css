@@ -628,6 +628,14 @@
   right: auto;
   left: 0;
 }
+/* On a phone the button sits at the right edge, so the page menu opens leftwards and never past the screen. */
+@media (max-width: 760px) {
+  .admin-page-more .admin-more-body {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
 /* An open "More" menu must sit above the cards that follow its heading (students page glitch). */
 .admin-more[open] {
   z-index: 60;
