@@ -3864,3 +3864,4 @@ html:lang(bn) .hero-ribbon {
     grid-template-columns: 1fr;
   }
 }
+.course-seats.is-full{color:#b42318;font-weight:600}

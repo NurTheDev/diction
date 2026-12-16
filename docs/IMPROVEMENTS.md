@@ -59,7 +59,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 23 | Front-desk self check-in page for visitors | todo | Public form → lead (needs number). |
 | 24 | Referral rewards | todo | Reward recorded, discount applied manually (money rule). |
 | 25 | Free online admission test → lead | todo | |
-| 26 | Live seats left per batch on the site | todo | |
+| 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
 | 27 | Class/season landing pages | todo | |
 | 31 | Self-hosted page-view counter | todo | No third party. |
 | 32 | Google Business Profile link + reviews | todo | Site settings field + footer link. |
@@ -80,6 +80,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #26 · live seats left on public course cards · `npm test` (new course-seats test), i18n, css.
 - 2026-12-16 · #37 · money card on the admin overview · `npm test` (new money-today test), i18n, ux-g:ia.
 - 2026-12-16 · #11 · end-of-day cash count on the daily report · `npm test` (new cash-count test), report math, push db, recycle coverage, i18n, css.
 - 2026-12-16 · #8 · receipt check code + public `/verify` page · `npm test` (new receipt-check test), receipt db, s1 db, i18n, css, build.

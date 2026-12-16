@@ -407,6 +407,16 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Seats left on course cards (roadmap #26)
+
+Two new fields in **Courses → edit**:
+- **Seats in the class:** 0 means don't show anything.
+- **Real class that fills the seats:** the class whose students take up the seats.
+
+When both are set, the course card on `/courses` shows **Seats left: 7**, counted live from that class's active students. When no seats are left it shows **Class full: call us to join the waiting list** in red. An over-full class shows as full, never as a negative number. Courses saved before this change show nothing.
+
+Code: `src/lib/content/seats.ts`, `src/lib/content/course.ts`. Test: `tests/course-seats.test.ts`.
+
 ## Money card on the overview (roadmap #37)
 
 Admins and super admins see a **Money this month** card on the overview. It shows:

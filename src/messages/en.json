@@ -1074,7 +1074,13 @@
     "error": "The course list is temporarily unavailable. Please try again later.",
     "schedule": "Schedule",
     "fee": "Fee",
-    "contactForDetails": "Contact us for details"
+    "contactForDetails": "Contact us for details",
+    "seats": "Seats in the class (0 = don't show)",
+    "seatsClass": "Real class that fills the seats",
+    "seatsNoClass": "Not linked",
+    "seatsHelp": "With a seat number and a linked class, the course card on the website shows how many seats are left, counted live from active students.",
+    "seatsLeft": "Seats left: {count}",
+    "seatsFull": "Class full: call us to join the waiting list"
   },
   "recovery": {
     "forgotTitle": "Forgot your password?",
