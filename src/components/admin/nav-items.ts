@@ -236,6 +236,7 @@ const ADMIN_ONLY_SCREENS = [
   "intake",
   "gradingScale",
   "leadSchedules",
+  "reportsProfit",
 ];
 
 export const featureForNav:Record<string,IndividualFeature>={

@@ -1435,3 +1435,28 @@
     transform: none;
   }
 }
+
+/* Roadmap #7 · profit report */
+.profit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin:1rem 0}
+.profit-cards>div{border:1px solid var(--line,#e2e8f0);border-radius:.75rem;padding:.85rem 1rem;background:var(--surface,#fff);display:grid;gap:.25rem}
+.profit-cards span{font-size:.85rem;opacity:.75}
+.profit-cards strong{font-size:1.35rem}
+.profit-cards .is-loss strong{color:#b42318}
+.profit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.75rem;align-items:end}
+.profit-form label{display:grid;gap:.3rem}
+.profit-void{display:flex;gap:.4rem;align-items:center}
+.profit-void .admin-input{min-width:8rem}
+.admin-table tr.is-void td{opacity:.55;text-decoration:line-through}
+.admin-table tr.is-void td:last-child{text-decoration:none}
+@media print{.profit-form,.profit-void{display:none}}
+@media (max-width:640px){
+  .expense-table,.expense-table tbody,.expense-table tr,.expense-table td{display:block;width:100%}
+  .expense-table thead{display:none}
+  .expense-table tr{border:1px solid var(--line,#e2e8f0);border-radius:.75rem;padding:.6rem .8rem;margin-bottom:.6rem}
+  .expense-table td{border:0;padding:.2rem 0;white-space:normal}
+  .expense-table td[data-label]::before{content:attr(data-label) ": ";font-size:.8rem;opacity:.7}
+  .expense-table td:empty{display:none}
+  .expense-table .expense-amount{font-weight:700}
+  .expense-table .profit-void{flex-wrap:wrap}
+  .expense-table .profit-void .admin-input{flex:1 1 10rem;min-width:0}
+}

@@ -407,6 +407,16 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## Expenses and monthly profit (roadmap #7)
+
+**Reports → Profit** (`/admin/reports/profit`, admin and super admin only) records money paid out and shows the month's profit.
+- **Recording an expense:** each one has a date (never in the future), a type, whole taka (Bangla digits accepted), who it was paid to, and a note. The types are teacher or staff salary, rent, bills, supplies, marketing and other.
+- **The profit sum:** **Income** is the monthly collection report's own grand total, so it is never recomputed. **Expenses** are the month's valid expense rows. **Profit** is income minus expenses, and a loss shows in red.
+- **Fixing a mistake:** a wrong expense is **voided with a reason**, never deleted. It stays in the list, crossed out, and counts for nothing. Adding and voiding are both written to the activity log.
+- **Not in the bin:** expenses are a financial record, so they never go to the Recycle Bin.
+
+Code: `src/models/CenterExpense.ts`, `src/lib/reports/profit.ts`, `src/actions/center-expenses.ts`. Tests: `tests/profit.test.ts` (in `npm test` and `npm run test:report:math`).
+
 ## Dues reminder ladder (roadmap #9)
 
 Unpaid fees are chased in three steps, cheapest first:

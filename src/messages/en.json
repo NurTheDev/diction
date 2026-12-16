@@ -2108,7 +2108,8 @@
       "routineMaster": "Class routine",
       "routineDaily": "Daily working sheet",
       "attendance": "Attendance",
-      "classes": "Classes and batches"
+      "classes": "Classes and batches",
+      "reportsProfit": "Profit"
     },
     "search": "Search menu",
     "clearSearch": "Clear search",
@@ -6118,7 +6119,8 @@
       "monthly": "Monthly collection report",
       "audit": "Cashbook check (receipt audit)",
       "year": "Year summary",
-      "open": "Open"
+      "open": "Open",
+      "profit": "Profit (income − expenses)"
     },
     "daily": {
       "title": "Daily collection",
@@ -6235,6 +6237,42 @@
       "admission": "Admission fee",
       "examFee": "Exam fee",
       "other": "Other"
+    },
+    "profit": {
+      "title": "Profit",
+      "desc": "The month's collection, minus salaries, rent and other money paid out. Income is the monthly collection report's own total.",
+      "income": "Income (collected)",
+      "expenses": "Expenses (paid out)",
+      "profit": "Profit",
+      "loss": "Loss",
+      "addTitle": "Record money paid out",
+      "date": "Date",
+      "category": "Type",
+      "amount": "Taka",
+      "payee": "Paid to",
+      "payeeHint": "e.g. teacher's name",
+      "note": "Note",
+      "add": "Save expense",
+      "listTitle": "This month's expenses",
+      "empty": "No expenses recorded for this month.",
+      "void": "Void",
+      "voidReason": "Why is it wrong?",
+      "voidedLabel": "Voided",
+      "saved": "Expense saved.",
+      "voided": "Expense voided. It stays in the list, crossed out.",
+      "error": {
+        "invalid": "Not saved: check the date (not in the future), the type and the amount.",
+        "reason": "Write why the expense is being voided.",
+        "gone": "That expense was already voided."
+      },
+      "cat": {
+        "salary": "Teacher / staff salary",
+        "rent": "Rent",
+        "utilities": "Electricity, water, internet",
+        "supplies": "Stationery and supplies",
+        "marketing": "Marketing and printing",
+        "other": "Other"
+      }
     }
   },
   "routine": {

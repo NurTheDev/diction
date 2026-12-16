@@ -63,6 +63,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/reports/monthly", key: "reportsMonthly" },
     { href: "/admin/reports/receipt-audit", key: "reportsAudit" },
     { href: "/admin/reports/year", key: "reportsYear" },
+    { href: "/admin/reports/profit", key: "reportsProfit", roles: ADMINS },
   ],
   people: [
     { href: "/admin/accounts", key: "accounts" },

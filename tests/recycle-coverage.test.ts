@@ -23,6 +23,7 @@ import {ModelTest,TestAttempt} from '../src/models/ModelTest';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
 import {DailyRoutine,MasterRoutine,TeachingAssignment} from '../src/models/Routine';
+import {CenterExpense} from '../src/models/CenterExpense';
 import {recycleKinds,archivableKinds,canArchiveKind} from '../src/lib/admin/recycle-kinds';
 import {recycleRegistry} from '../src/lib/admin/recycle';
 import {kindSchema} from '../src/lib/admin/recycle-kinds';
@@ -43,7 +44,7 @@ assert.deepEqual(participating.map(([n])=>n).sort(),recycleRegistry.map(entry=>(
 //    the rule cannot touch them. Students keep their own removed status; payments are voided.
 //    (Portal accounts — the User schema — joined the bin in the §E6 second wave, with staff-role
 //    accounts reference-blocked; every other auth-adjacent or money-adjacent type stays outside.)
-for(const [name,model] of [['CenterStudent',CenterStudent],['CenterPayment',CenterPayment],['CenterFeeWaiver',CenterFeeWaiver],['CenterActivityLog',CenterActivityLog],['AdminAudit',AdminAudit],['CenterSmsLog',CenterSmsLog],['CenterSmsBatch',CenterSmsBatch],['CenterDueSnapshot',CenterDueSnapshot],['CenterImportBatch',CenterImportBatch],['CenterWorkbookBatch',CenterWorkbookBatch],['CenterExamResult',CenterExamResult],['AcademicStudent',AcademicStudent],['Result',Result],['Attendance',Attendance],['TestAttempt',TestAttempt]] as const){
+for(const [name,model] of [['CenterExpense',CenterExpense],['CenterStudent',CenterStudent],['CenterPayment',CenterPayment],['CenterFeeWaiver',CenterFeeWaiver],['CenterActivityLog',CenterActivityLog],['AdminAudit',AdminAudit],['CenterSmsLog',CenterSmsLog],['CenterSmsBatch',CenterSmsBatch],['CenterDueSnapshot',CenterDueSnapshot],['CenterImportBatch',CenterImportBatch],['CenterWorkbookBatch',CenterWorkbookBatch],['CenterExamResult',CenterExamResult],['AcademicStudent',AcademicStudent],['Result',Result],['Attendance',Attendance],['TestAttempt',TestAttempt]] as const){
   assert.equal((model.schema as any).path('deletedAt'),undefined,`${name} must never be auto-hidden`);
 }
 
