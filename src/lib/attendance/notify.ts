@@ -7,6 +7,16 @@ import { pushConfigured, pushToUsers } from '@/lib/push/send';
 import { CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
 import { User } from '@/models/User';
 
+/** Parent logins of one student: the guardian or alternate number, the same match the parent portal uses. */
+export async function parentUserIds(student: { guardianPhone?: string; altPhone?: string }): Promise<string[]> {
+  const phones = [student.guardianPhone, student.altPhone].map((p) => normalizePhone(String(p || ''))).filter((p): p is string => !!p);
+  if (!phones.length) return [];
+  // shortcut: matches parent phones stored as 01…, +8801… or 8801…; widen if accounts store other shapes.
+  const variants = phones.flatMap((p) => [p, `+88${p}`, `88${p}`]);
+  const parents = await User.find({ role: 'parent', active: true, phone: { $in: variants } }).select('_id').limit(20).lean();
+  return parents.map((p) => String(p._id));
+}
+
 /**
  * Tell each newly-absent student's parents, by free web push only (never SMS: that costs money). A parent
  * is a parent login whose phone is the student's guardian or alternate number, the same match the parent
@@ -22,13 +32,9 @@ export async function notifyAbsences(studentIds: string[], classId: string): Pro
       CenterClassGroup.findById(classId).select('name').lean<{ name: { bn: string; en?: string } } | null>(),
     ]);
     for (const student of students) {
-      const phones = [student.guardianPhone, student.altPhone].map((p) => normalizePhone(String(p || ''))).filter((p): p is string => !!p);
-      if (!phones.length) continue;
-      // shortcut: matches parent phones stored as 01…, +8801… or 8801…; widen if accounts store other shapes.
-      const variants = phones.flatMap((p) => [p, `+88${p}`, `88${p}`]);
-      const parents = await User.find({ role: 'parent', active: true, phone: { $in: variants } }).select('_id').limit(20).lean();
+      const parents = await parentUserIds(student);
       if (!parents.length) continue;
-      await pushToUsers(parents.map((p) => String(p._id)), (locale) => {
+      await pushToUsers(parents, (locale) => {
         const text = (locale === 'en' ? en : bn).push;
         const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
         const pick = (n?: { bn: string; en?: string } | null) => (locale === 'en' && n?.en) || n?.bn || '';

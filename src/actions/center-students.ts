@@ -108,7 +108,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
         pref.kind=resolved.kind;pref.value=resolved.value;
         const start={year:p.startYear,month:p.startMonth};
-        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes}],{session});
+        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes}],{session});
         const [account]=await User.create([{
           name:(p.nameEn||p.nameBn).slice(0,120),
           role:'student',
@@ -202,7 +202,8 @@ export async function updateCenterStudent(_:CenterActionState,form:FormData):Pro
       if(!selectedShift||!choices.includes(selectedShift))throw new Error('INVALID_SHIFT');
       const result=await CenterStudent.findOneAndUpdate(
         {_id:id,updatedAt:before.updatedAt,...(version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:version})},
-        {$set:{name:{bn:p.nameBn,en:p.nameEn},email:p.email,examShift:selectedShift,roll:p.roll,school:p.school,guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes},$inc:{revision:1}},
+        /* `dob` is written only when the form carried it, so an edit that never showed the field cannot clear it. */
+        {$set:{name:{bn:p.nameBn,en:p.nameEn},email:p.email,examShift:selectedShift,roll:p.roll,school:p.school,...(p.dob===undefined?{}:{dob:p.dob}),guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes},$inc:{revision:1}},
         {new:true,runValidators:true,session},
       ).lean();
       if(!result)throw new Error('STALE');

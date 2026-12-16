@@ -138,12 +138,12 @@ export default async function Students({
     if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
     sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
   }
-  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string}|undefined;
+  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string}|undefined;
   if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
     if(!mongoose.isValidObjectId(query.admission))notFound();
-    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school').lean<{studentName:string;guardianName:string;phone:string;school?:string}|null>();
+    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string}|null>();
     if(!form)notFound();
-    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||''};
+    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||''};
   }
   if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
     return (

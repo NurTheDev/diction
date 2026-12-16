@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
+import {birthdaysOn,parseSubscription,pushGone,safePushPath} from '../src/lib/push/rules';
+import {centerStudentEditSchema,centerStudentSchema} from '../src/schemas/center';
 import {newlyAbsent} from '../src/lib/attendance/rules';
 import {dhakaWeekday,isoWeek,weeklyMessage,WEEKLY_DAY} from '../src/lib/push/weekly-text';
 import bnMessages from '../src/messages/bn.json';
@@ -56,4 +57,18 @@ const bnText=weeklyMessage({...facts,name:'রাফি'},bnMessages.push,'bn').
 assert.match(bnText,/৫ দিনের ক্লাসে উপস্থিত ৪ দিন/,'Bangla digits on a Bangla phone');assert.doesNotMatch(bnText,/[0-9]/,'no Latin digits');
 assert.equal(weeklyMessage({...facts,held:0,dueMonths:null,examsNextWeek:0},enMessages.push,'en').body,'No roll call this week','an unreadable fee figure is left out, never shown as 0');
 assert.equal(weeklyMessage({...facts,dueMonths:0,examsNextWeek:0},enMessages.push,'en').body,'Present 4 of 5 class days (1 absent) · No fees due');
-console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap; each portal installs as its own app; the weekly summary runs on Dhaka Fridays, once per ISO week, in the phone\'s digits.');
+// 8. Birthdays (roadmap #51): 29 February is wished on 28 February in a non-leap year; the date is optional and never in the future.
+assert.deepEqual(birthdaysOn('2026-12-16'),['12-16']);
+assert.deepEqual(birthdaysOn('2027-02-28'),['02-28','02-29']);assert.deepEqual(birthdaysOn('2028-02-28'),['02-28']);assert.deepEqual(birthdaysOn('2028-02-29'),['02-29']);
+const studentBase={nameBn:'ক',nameEn:'',email:'',classGroup:'a'.repeat(24),roll:'',school:'',guardianName:'অভিভাবক',guardianPhone:'01711000000',studentPhone:'',altPhone:'',address:'',admissionDate:'2026-01-01',startYear:2026,startMonth:1,monthlyFee:1000,notes:''};
+assert.equal(centerStudentSchema.safeParse(studentBase).success,true,'no date of birth is fine');
+assert.equal(centerStudentSchema.safeParse({...studentBase,dob:''}).success,true);
+assert.equal(centerStudentSchema.safeParse({...studentBase,dob:'2012-02-29'}).success,true);
+assert.equal(centerStudentSchema.safeParse({...studentBase,dob:'2013-02-29'}).success,false,'not a real day');
+assert.equal(centerStudentSchema.safeParse({...studentBase,dob:'2999-01-01'}).success,false,'never in the future');
+assert.equal(centerStudentEditSchema.safeParse({...studentBase}).data?.dob,undefined,'an edit without the field leaves it untouched');
+const studentAction=readFileSync(new URL('../src/actions/center-students.ts',import.meta.url),'utf8');
+assert.match(studentAction,/\.\.\.\(p\.dob===undefined\?\{\}:\{dob:p\.dob\}\)/,'the edit writes dob only when the form carried it');
+const studentsPage=readFileSync(new URL('../src/app/[locale]/admin/students/page.tsx',import.meta.url),'utf8');
+assert.match(studentsPage,/dob:form\.dob\|\|''/,'an admission brings its date of birth into the new student');
+console.log('Push rules: only https browser subscriptions with base64url keys; taps stay on this site; only 404/410 switch a browser off; each absence alerts once; no SMS on the alert path; the service worker shows and opens notifications; permission is asked only on a tap; each portal installs as its own app; the weekly summary runs on Dhaka Fridays, once per ISO week, in the phone\'s digits; birthdays handle 29 February and the birth date is optional, real and never in the future.');

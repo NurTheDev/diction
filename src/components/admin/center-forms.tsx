@@ -33,6 +33,7 @@ export type StudentValue = {
   email?: string;
   roll: string;
   school: string;
+  dob?: string;
   guardianName: string;
   guardianPhone: string;
   studentPhone: string;
@@ -104,7 +105,7 @@ export function CenterStudentForm(props: {
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
   shiftChoices?: string[];
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
@@ -148,7 +149,7 @@ function CenterStudentFormBody({
   presetClassId?: string;
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
   shiftChoices?: string[];
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
@@ -169,6 +170,7 @@ function CenterStudentFormBody({
       studentPhone: item?.studentPhone || '',
       altPhone: item?.altPhone || '',
       school: item?.school || sourceLead?.school || sourceAdmission?.school || '',
+      dob: item?.dob || sourceAdmission?.dob || '',
       roll: item?.roll || '',
       address: item?.address || '',
       admissionDate: item?.admissionDate || carry?.admissionDate || today,
@@ -391,6 +393,10 @@ function CenterStudentFormBody({
       <label>
         {t('school')}
         <input className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
+      </label>
+      <label>
+        {t('dob')}
+        <BanglaDate name="dob" value={values.dob} onChange={(v) => setValues((x) => ({ ...x, dob: v }))} />
       </label>
       <label>
         {t('address')}

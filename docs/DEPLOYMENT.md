@@ -379,6 +379,8 @@ Free: the browser makers carry the messages, so there is no per-message cost and
    Every **Friday at 07:05** (inside the existing SMS-window job, so no extra cron is needed) each
    student and parent with a phone switched on gets one summary per child: this week's roll call, months of
    fees due and exams in the next seven days. It goes once per person per week even if the job runs twice.
+   Every morning at 07:05, students whose date of birth (optional, on the student form) is today, and
+   their parents, get a birthday wish, once a year.
 5. A phone that uninstalls the site or blocks notifications is switched off automatically after its push
    service reports it gone; nothing is deleted.
 

@@ -24,3 +24,11 @@ export function safePushPath(path: string): string {
 
 /** The push service says this browser is gone for good: stop sending to it. */
 export const pushGone = (statusCode: unknown) => statusCode === 404 || statusCode === 410;
+
+/** The `MM-DD` birthdays that fall today; 29 February is wished on 28 February in a non-leap year. */
+export function birthdaysOn(day: string): string[] {
+  const md = day.slice(5);
+  const year = Number(day.slice(0, 4));
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return md === '02-28' && !leap ? ['02-28', '02-29'] : [md];
+}

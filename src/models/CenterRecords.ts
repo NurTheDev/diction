@@ -182,6 +182,8 @@ const studentSchema = new Schema(
     classGroup: ref("CenterClassGroup"),
     roll: { type: String, trim: true, maxlength: 40, default: "" },
     school: { type: String, trim: true, maxlength: 160, default: "" },
+    /* Optional (roadmap #51): only for a birthday wish. `YYYY-MM-DD` or empty. */
+    dob: { type: String, default: "", match: /^(?:|\d{4}-\d{2}-\d{2})$/ },
     guardianName: { type: String, default: "", trim: true, maxlength: 120 },
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },

@@ -2584,6 +2584,7 @@
     "altPhone": "Alternative mobile (optional)",
     "phoneHelp": "Enter a valid mobile number, for example 01712345678. Bangla or English digits are accepted.",
     "school": "School (optional)",
+    "dob": "Date of birth (optional, for a birthday wish)",
     "roll": "Roll (optional)",
     "address": "Address (optional)",
     "admissionDate": "Admission date",
@@ -7257,6 +7258,8 @@
     "weeklyDues": "Months of fees due: {count}",
     "weeklyNoDues": "No fees due",
     "weeklyExams": "Exams in the next 7 days: {count}",
+    "birthdayTitle": "Happy birthday, {name}!",
+    "birthdayBody": "Warm wishes from everyone at Diction Coaching Center. Have a wonderful year ahead!",
     "absentTitle": "{name} is absent today",
     "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre."
   },

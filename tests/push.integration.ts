@@ -12,6 +12,7 @@ import {CenterClassGroup,CenterExam,CenterStudent} from '../src/models/CenterRec
 import {CenterAttendance} from '../src/models/CenterAttendance';
 import {PushLedger} from '../src/models/PushLedger';
 import {runWeeklySummary} from '../src/lib/push/weekly';
+import {runBirthdays} from '../src/lib/push/birthday';
 import {dhakaDay} from '../src/lib/admin/today';
 import {randomUUID} from 'node:crypto';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
@@ -96,7 +97,21 @@ async function run(){
     const again=await runWeeklySummary({now,force:true});
     assert.equal(sent.length,before,'a second run in the same week sends nothing');assert.ok(again.ran&&again.sent===0);
     assert.equal(await PushLedger.countDocuments({kind:'weekly'}),2,'one claim per family account per week');
-    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only.');
+    // 6. Birthdays (roadmap #51): the child, both parents, once a year; nobody else.
+    sent.length=0;
+    const kidLogin=await User.create({name:'Push Kid',email:'push-kid@example.test',passwordHash:'x',role:'student',active:true,centerStudent:child._id});
+    await PushSubscription.create({user:kidLogin._id,endpoint:'https://push.example.test/kid',keys,locale:'en'});
+    await CenterStudent.create({...base,studentId:'P-2',name:{bn:'অন্য',en:'Other'},roll:'2',guardianPhone:'01911000299',dob:'2013-01-01'});
+    await CenterStudent.updateOne({_id:child._id},{$set:{dob:`2014-${today.slice(5)}`}});
+    const wishes=await runBirthdays({now});
+    assert.ok(wishes.ran&&wishes.students===1,'only today\'s birthday');
+    assert.deepEqual(sent.map(s=>s.endpoint).sort(),['https://push.example.test/dad','https://push.example.test/kid','https://push.example.test/mum']);
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/kid'))!.payload.title,'Happy birthday, Push Kid!');
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/kid'))!.payload.url,'/en/dashboard');
+    assert.equal(sent.find(s=>s.endpoint.endsWith('/mum'))!.payload.title,'শুভ জন্মদিন, পুশ ছাত্র!');
+    const wished=sent.length;await runBirthdays({now});
+    assert.equal(sent.length,wished,'a second run the same year wishes nobody again');
+    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year.');
   }finally{
     await mongoose.disconnect();await mongo.stop();
   }

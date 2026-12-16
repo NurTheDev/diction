@@ -354,3 +354,13 @@ the next 7 days: 1*, in the phone's language and digits. Fees are read through t
 0. Each person is claimed in `PushLedger` (`weekly:<ISO week>:<user>`, expires after 400 days) before
 sending, so a re-run never repeats it. Off with push itself (no VAPID keys); never SMS. Tests:
 `tests/push-rules.test.ts`, `tests/push.integration.ts`.
+
+## Birthday wishes by push (roadmap #51)
+
+Students now have an optional **date of birth** (`CenterStudent.dob`, `YYYY-MM-DD` or empty) on the add
+and edit forms; *Enrol as student* fills it from the online admission. A date in the future or one that does
+not exist is refused, and an edit that never showed the field cannot clear it. Each morning at 07:05
+(`/api/admin/jobs/sms-flush`), `runBirthdays` (`src/lib/push/birthday.ts`) sends a free push to every active
+student whose birthday is today, to their own login and to their parents, once per person per year
+(`PushLedger`); 29 February birthdays are wished on 28 February in other years. Off with push itself; never
+SMS. Tests: `tests/push-rules.test.ts`, `tests/push.integration.ts`.
