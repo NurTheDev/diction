@@ -21,6 +21,8 @@ export interface IUser {
   authMutationRevision?: number;
   resetTokenHash?: string;
   resetExpiresAt?: Date;
+  /** Roadmap #39 · two-step sign-in. Secrets are sealed (src/lib/totp.ts); backup codes are stored as hashes. */
+  twoFactor?: { enabled?: boolean; secret?: string; pending?: string; lastStep?: number; backupHashes?: string[] };
 }
 
 const userSchema = new Schema<IUser>(
@@ -41,6 +43,13 @@ const userSchema = new Schema<IUser>(
     authMutationRevision: { type: Number, default: 0, min: 0 },
     resetTokenHash: { type: String, select: false },
     resetExpiresAt: { type: Date, select: false },
+    twoFactor: {
+      enabled: { type: Boolean, default: false },
+      secret: { type: String, select: false },
+      pending: { type: String, select: false },
+      lastStep: { type: Number, default: -1 },
+      backupHashes: { type: [String], select: false, default: undefined },
+    },
   },
   { timestamps: true },
 );

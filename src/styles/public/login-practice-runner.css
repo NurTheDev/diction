@@ -1199,3 +1199,6 @@
     animation: none !important;
   }
 }
+
+/* Roadmap #39: the two-step code's one-line help under its field. */
+.lgn-help { display: block; margin-top: 6px; color: var(--lgn-muted); font-size: 0.84rem; line-height: 1.45; }

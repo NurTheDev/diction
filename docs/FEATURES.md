@@ -375,3 +375,21 @@ have opened it; reads by anyone else (a teacher, an account unlinked since) are 
 viewing the list never marks anything. Drafts are neither marked nor counted. Code:
 `src/lib/portal/notice-{reach,reads}.ts`. Tests: `npm run test:notices` (in `npm test`),
 `npm run test:notices:db`.
+
+## Two-step sign-in for office accounts (roadmap #39)
+
+Super admin, admin, staff, content editor and exam manager accounts can turn on two-step sign-in at
+`/account/security` (portal logins are not offered it). Setup shows a **setup key** and an *Open in
+authenticator app* link (`otpauth://`, no QR code, by the owner's choice); the first 6-digit code from the app
+turns it on and shows **8 one-time backup codes** once. From then on `/login` asks, after the right password,
+for the app's code or a backup code. Codes are standard TOTP (RFC 6238, 30 s, ±1 step for a slow clock), built
+on Node `crypto` only (`src/lib/totp.ts`). A code works once (the step is claimed atomically, so two racing
+sign-ins cannot share one); backup codes are stored as SHA-256 hashes and removed as used; the secret is stored
+sealed with AES-256-GCM under a key derived from `NEXTAUTH_SECRET`. Turning it off needs a current code.
+Sign-in attempts stay under the existing rate limits. On and off are written to the admin audit log.
+**Rotating `NEXTAUTH_SECRET` makes app codes stop working** for everyone who turned this on (their backup codes
+still work; they then turn it off and on again). There is no screen yet for a super admin to reset another
+person's two-step sign-in; a person who loses both phone and backup codes needs `twoFactor.enabled` set to
+false on their user record by whoever runs the database. Tests: `npm run test:2fa` (in `npm test`),
+`npm run test:2fa:db`, plus a browser run in test mode (enrol, password only, wrong code, right code, backup
+code once).

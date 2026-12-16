@@ -132,6 +132,10 @@ email the first time a new error appears.
 `TEST_MODE_PORT`, `INTEGRATION_TEST_ROOT`, `PREVIEW_WITHOUT_SERVICES`, `SMS_MOCK_BALANCE`,
 `MONGOMS_DOWNLOAD_IGNORE_MISSING_HEADER`.
 
+**Two-step sign-in depends on `NEXTAUTH_SECRET`.** Office accounts that turned on two-step sign-in have their
+authenticator secret sealed with a key derived from it. Rotating it logs everyone out *and* stops their app codes;
+they sign in with a backup code and set two-step sign-in up again.
+
 Rules that apply to every value: no secret is ever prefixed `NEXT_PUBLIC_`, no secret is committed,
 pasted into an issue, or typed into chat. Preview and Production get **different** secrets and
 **different** databases — a preview deployment that shares the production database will write to it.
