@@ -304,3 +304,18 @@ student, the login and the admission's `enrolled` status in **one transaction** 
 `admission.enrol`; an admission already enrolled or rejected cannot be opened or claimed again, so one
 form never becomes two students. "Add another" is hidden on this path for the same reason. Proven by
 `tests/student-account.test.ts` (contract) and an end-to-end browser run in test mode.
+
+## Daily class roll call (roadmap #2)
+
+`/admin/students/attendance` (admin, super admin, staff; *Students ▸ Attendance*) and `/teacher/attendance`
+(a teacher, only the classes they teach) take one roll per class per day for `CenterStudent` classes:
+**Present / Absent / Late** per student, **Mark all present** for a normal day. On-hold students are listed
+but not markable; only active students of that class are accepted. The office may correct up to 62 days
+back, a teacher 7; the future never. Two people saving the same class at once cannot overwrite each other
+(revision check; the second is told to reload). Every save is logged as `attendance.roll`. Rolls are
+corrected, never deleted. Student Progress (`/admin/students/progress`, `/teacher/progress`) fills
+*days held* and *days attended* from the month's rolls when the month has no saved draft, and says so; late
+counts as attended. Code: `src/models/CenterAttendance.ts`, `src/lib/attendance/{rules,data}.ts`,
+`src/actions/center-attendance.ts`, `src/components/attendance/*`. Tests: `npm run test:attendance`
+(in `npm test`), `npm run test:attendance:db`, plus a browser run in test mode. Not yet: parent alerts
+for an absence (waits for free web push, roadmap #1).

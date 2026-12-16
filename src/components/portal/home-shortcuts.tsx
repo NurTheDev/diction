@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, ClipboardCheck, ListChecks, BookOpen, Wallet, Bell, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, UserCheck, ClipboardCheck, ListChecks, BookOpen, Wallet, Bell, type LucideIcon } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -11,6 +11,7 @@ export async function PortalHomeShortcuts({ role, taskCount = 0, marksCount = 0,
   const [t, locale] = await Promise.all([getTranslations('portalShortcuts'), getLocale()]);
   const doors: Door[] = role === 'teacher' ? [
     { href:'/teacher/tasks', title:t('teacherTasks'), description:t('teacherTasksHelp'), icon:ListChecks, count:taskCount },
+    { href:'/teacher/attendance', title:t('teacherAttendance'), description:t('teacherAttendanceHelp'), icon:UserCheck },
     { href:'/teacher/routine', title:t('teacherRoutine'), description:t('teacherRoutineHelp'), icon:CalendarDays },
     { href:'/teacher/exams', title:t('teacherMarks'), description:t('teacherMarksHelp'), icon:ClipboardCheck, count:marksCount },
     { href:'/teacher/notices', title:t('notices'), description:t('noticesHelp'), icon:Bell },

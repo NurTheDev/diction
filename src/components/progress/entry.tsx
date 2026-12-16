@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { writeProgress } from '@/actions/center-progress';
 import { classList, currentMonth, roster, type ProgressScope } from '@/lib/progress/data';
+import { classMonthRollTotals } from '@/lib/attendance/data';
 import { AREA_KEYS, blankAssessment, concerns, previousMonth, validMonth } from '@/lib/progress/rules';
 import { dashboardDigits } from '@/lib/admin/digits';
 import { formatMonth, formatNumber } from '@/lib/admin/format';
@@ -19,6 +20,9 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
   const chosen = classes.find(group => group.id === query.class) || classes[0];
   const month = query.month && validMonth(query.month) && query.month <= currentMonth() ? query.month : currentMonth();
   const students = chosen ? await roster(scope, chosen.id, month) : [];
+  /* Roll-call totals fill the attendance pair only when nothing was saved yet; the reviewer still checks and saves. */
+  const rollTotals = chosen ? await classMonthRollTotals(chosen.id, month) : new Map();
+  const rollT = await getTranslations('attendance');
   const error = query.error && ['INVALID_INPUT','INVALID_MONTH','INVALID_ATTENDANCE','INVALID_HOMEWORK','INVALID_DATE','TARGET_OUTCOME_REQUIRED','INVALID_RATING','TOO_LONG','STUDENT_UNAVAILABLE','STALE','NO_DRAFT','INCOMPLETE','REASON_REQUIRED','UNAUTHORIZED','FAILED'].includes(query.error) ? query.error : null;
   const submitted = students.filter(row => !!row.report).length;
   const published = students.filter(row => !!row.report?.published).length;
@@ -43,6 +47,8 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
       <p>{formatNumber(submitted,digits)} {t('reviewsSaved')} · {t('noReminders')}</p></div></div>}
     <div className="progress-roster">{students.map((student,position) => {
       const draft = student.report?.draft || blankAssessment();
+      const roll = rollTotals.get(student.id);
+      const fromRoll = roll && roll.daysHeld !== null && draft.daysHeld == null && draft.daysAttended == null ? roll : null;
       const flags = student.report?.published ? concerns(student.report.published.assessment,
         student.report.published.index,student.previous?.index) : [];
       const name = (locale === 'en' ? student.name.en : student.name.bn) || student.name.bn;
@@ -64,7 +70,8 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
               <input type="hidden" name="revision" value={student.report?.revision || 0}/>
               <div className="progress-form-section"><div className="progress-section-heading"><h3>{t('sectionAttendance')}</h3><p>{t('attendanceHelp')}</p></div>
                 <div className="progress-count-pairs"><div className="progress-count-group"><span className="progress-group-label">{t('attendance')}</span><div className="progress-fields progress-fields-two">
-                  {([['held','daysHeld'],['attended','daysAttended']] as const).map(([label,key]) => <label key={key}>{t(label)}<input className="admin-input" name={label} inputMode="numeric" type="text" defaultValue={draft[key] ?? ''} placeholder="—"/></label>)}</div></div>
+                  {([['held','daysHeld'],['attended','daysAttended']] as const).map(([label,key]) => <label key={key}>{t(label)}<input className="admin-input" name={label} inputMode="numeric" type="text" defaultValue={draft[key] ?? fromRoll?.[key] ?? ''} placeholder="—"/></label>)}</div>
+                  {roll && roll.daysHeld !== null && <p className="progress-roll-hint" data-roll-hint>{rollT('progressHint',{held:formatNumber(roll.daysHeld,digits),attended:formatNumber(roll.daysAttended ?? 0,digits)})}</p>}</div>
                   <div className="progress-count-group"><span className="progress-group-label">{t('homework')}</span><p>{t('homeworkCountHelp')}</p><div className="progress-fields progress-fields-two">
                   {(['homeworkAssigned','homeworkCompleted'] as const).map(key => <label key={key}>{t(key)}<input className="admin-input" name={key} inputMode="numeric" type="text" defaultValue={draft[key] ?? ''} placeholder="—"/></label>)}</div></div>
                 </div>

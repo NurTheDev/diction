@@ -33,6 +33,7 @@ import {
   Video,
   Wallet,
   type LucideIcon,
+  UserCheck,
 } from "lucide-react";
 /**
  * UX-G · Six task-based sections, in the order the day happens.
@@ -79,6 +80,7 @@ export const navGroups = [
     items: [
       ["/admin/classes", "classes", School],
       ["/admin/students", "centerStudents", UsersRound],
+      ["/admin/students/attendance", "attendance", UserCheck],
       ["/admin/batches", "batches", CalendarRange],
       ["/admin/routine/master", "routineMaster", CalendarClock],
       ["/admin/routine/daily", "routineDaily", ClipboardCheck],

@@ -2102,6 +2102,7 @@
       "backup": "Backup",
       "routineMaster": "Class routine",
       "routineDaily": "Daily working sheet",
+      "attendance": "Attendance",
       "classes": "Classes and batches"
     },
     "search": "Search menu",
@@ -6684,6 +6685,8 @@
     "teacherTasks": "My assigned work",
     "teacherTasksHelp": "See what needs your update today",
     "teacherRoutine": "Teaching routine",
+    "teacherAttendance": "Attendance",
+    "teacherAttendanceHelp": "Take today's roll call — one tap per student.",
     "teacherRoutineHelp": "See your next classes and times",
     "teacherMarks": "Enter exam marks",
     "teacherMarksHelp": "Continue work awaiting marks",
@@ -7226,5 +7229,38 @@
     "reviewOpen": "Review trial",
     "reviewRemaining": "And {count} more to review.",
     "reviewUnavailable": "Trial reminders could not be loaded. Try refreshing the Overview."
+  },
+  "attendance": {
+    "title": "Attendance",
+    "desc": "Class roll call — one tap per student.",
+    "class": "Class",
+    "show": "Show",
+    "today": "Today",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "present": "Present",
+    "absent": "Absent",
+    "late": "Late",
+    "onHold": "On hold",
+    "allPresent": "Mark all present",
+    "save": "Save roll call",
+    "saving": "Saving…",
+    "saved": "Saved — {count, plural, one {# student} other {# students}} marked.",
+    "notTaken": "No roll call taken for this day yet.",
+    "taken": "Roll call taken for this day — you can change it and save again.",
+    "summary": "Present {present} · Absent {absent} · Late {late} · Not marked {unmarked}",
+    "noClasses": "No classes to show.",
+    "noStudents": "No active students in this class.",
+    "readOnly": "This day can no longer be changed.",
+    "progressHint": "From the roll call: present {attended} of {held} days.",
+    "useRoll": "Use the roll-call numbers",
+    "errors": {
+      "DAY": "This day cannot be marked now.",
+      "CLASS": "That class was not found.",
+      "CONFLICT": "Someone else saved this roll call meanwhile — open the page again.",
+      "EMPTY": "Mark at least one student.",
+      "UNAUTHORIZED": "You may not take the roll for this class.",
+      "FAILED": "Not saved — please try again."
+    }
   }
 }
