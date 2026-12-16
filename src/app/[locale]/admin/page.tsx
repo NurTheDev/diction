@@ -6,10 +6,14 @@ import { CardRetry } from "@/components/admin/card-retry";
 import { MonthlyEvaluationCard } from "@/components/admin/monthly-evaluation-card";
 import { DashboardDues, TodayClasses, runningClasses } from "@/components/admin/dashboard-focus";
 import { DashboardWorkTabs } from "@/components/admin/dashboard-work-tabs";
+import { FeeYearLine } from "@/components/admin/fee-year-line";
+import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { printNotice, type DayNotice } from "@/lib/routine/read";
 import { Suspense } from "react";
 import { dhakaDay } from "@/lib/admin/today";
-import { BackupReminder } from "@/components/admin/backup-reminder";
+import { BackupReminder, readBackupStale } from "@/components/admin/backup-reminder";
+import { TodayBriefing } from "@/components/admin/today-briefing";
+import { buildBriefing, LOW_SMS_BALANCE_TAKA } from "@/lib/admin/briefing";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
@@ -30,7 +34,7 @@ import {
   formatTime,
   type Digits,
 } from "@/lib/admin/format";
-import { getStaff, requireAdmin, getFeaturePermission } from "@/lib/admin/guard";
+import { getStaff, requireAdmin, getFeaturePermission, getArchiver } from "@/lib/admin/guard";
 import { overviewScope } from "@/lib/admin/overview-access";
 import { dhakaToday } from "@/lib/admin/today";
 import { Editorial } from "@/models/Editorial";
@@ -102,6 +106,8 @@ export default async function AdminHome({
     sms:{balance:{ok:false},problems:0,error:true},
   }));
   const examsRead = loadWorkspacePulse(language);
+  // One read of the team's task counts, shared by the briefing and the tasks tab.
+  const tasksRead = adminTaskPulse().catch(() => undefined);
   const routineRead = printNotice(dhakaDay(),language).catch(()=>undefined);
   const subjects = p.raw("subjects") as string[];
   const subject = (s: string) =>
@@ -244,17 +250,24 @@ export default async function AdminHome({
   return (
     <div className="ov-page db-page">
       <div className="db-top">
-        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} newToday={newToday} todayBookings={booked} /></div>
+        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /></div>
         <div className="ov-block db-search"><AdminCommandBar
           canAddStudent={permitted("centerStudents",admin.role)}
           canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false}/></div>
       </div>
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} intake={{pendingAdmissions:pending,trialsToday:booked,unreadMessages:unread}} superadmin={admin.role==="superadmin"} digits={digits}/>
+      </Suspense></div>
       <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
       {/* The four live morning numbers and their doors lead the intake summary. Keep the one
           toolbar here rather than duplicating it in the command bar or farther down the page. */}
       <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
       </Suspense></div>
+      {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
+      {!!await getArchiver()&&<div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
+      </Suspense></div>}
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
       </Suspense></div>
@@ -274,7 +287,7 @@ export default async function AdminHome({
       <div className="ov-block"><DashboardWorkTabs title={t("dashboard.todayWork")}
         leadLabel={t("dashboard.leadTab")} taskLabel={t("dashboard.taskTab")}
         leads={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><LeadFollowUps digits={digits} language={language}/></Suspense>}
-        tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead digits={digits}/></Suspense>}/></div>
+        tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></div>
       <section className="ov-block db-more"><h2>{t("dashboard.more")}</h2>
         <BackupReminder />
@@ -325,16 +338,39 @@ async function KpisRead({read,counts,digits,name,newToday}:{read:Promise<DayNoti
 async function ClassesRead({read,digits,language}:{read:Promise<DayNotice|null|undefined>;digits:Digits;language:'bn'|'en'}){
   return <TodayClasses notice={await read} digits={digits} language={language}/>;
 }
+async function FeeYearRead({locale,digits,currency}:{locale:string;digits:Digits;currency:string}){
+  const year=Number(dhakaDay().slice(0,4));
+  try{return <FeeYearLine year={year} months={(await loadYearSummary(year,locale)).months} digits={digits} currency={currency}/>}
+  catch(error){
+    // The fee engine refuses a malformed record (e.g. no fee for a month); say which, so it can be fixed.
+    console.error('[dashboard] fee year summary failed:',error);
+    const t=await getTranslations('adminRedesign.dashboard');
+    return <section className="ov-panel db-state" role="alert">{t('readError')} <CardRetry label={t('retry')}/></section>;
+  }
+}
 async function DuesRead({read,digits,currency}:{read:Promise<OperationsData>;digits:Digits;currency:string}){
   return <DashboardDues data={await read} digits={digits} currency={currency}/>;
 }
 async function ExamsRead({read,digits,canCreate}:{read:Promise<WorkspacePulse>;digits:Digits;canCreate:boolean}){
   return <OverviewExams pulse={await read} digits={digits} canCreate={canCreate}/>;
 }
-async function TaskRead({digits}:{digits:Digits}){
-  try{return <AdminTaskPulse pulse={await adminTaskPulse()} digits={digits}/>}
-  catch{
-    const t=await getTranslations('adminRedesign.dashboard');
-    return <section className="ov-panel db-state" role="alert">{t('readError')} <CardRetry label={t('retry')}/></section>;
-  }
+async function TaskRead({read,digits}:{read:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;digits:Digits}){
+  const pulse=await read;
+  if(pulse)return <AdminTaskPulse pulse={pulse} digits={digits}/>;
+  const t=await getTranslations('adminRedesign.dashboard');
+  return <section className="ov-panel db-state" role="alert">{t('readError')} <CardRetry label={t('retry')}/></section>;
+}
+/** Today's briefing waits for the reads the cards below already make; a failed read just adds no line. */
+async function BriefingRead({operations,exams,tasks,intake,superadmin,digits}:{operations:Promise<OperationsData>;exams:Promise<WorkspacePulse>;tasks:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;intake:{pendingAdmissions:number;trialsToday:number;unreadMessages:number};superadmin:boolean;digits:Digits}){
+  const [ops,pulse,taskPulse,backupStale]=await Promise.all([operations,exams.catch(()=>undefined),tasks,superadmin?readBackupStale().catch(()=>false):false]);
+  const balance=ops.sms.balance;
+  const items=buildBriefing({
+    intake,backupStale,
+    leads:ops.leads.error?undefined:ops.leads,
+    tasks:taskPulse,
+    sms:ops.sms.error?undefined:{problems:ops.sms.problems,lowBalance:balance.ok&&balance.balance<LOW_SMS_BALANCE_TAKA},
+    examsAwaitingMarks:pulse&&!pulse.error?pulse.awaitingMarks.length:undefined,
+    owingStudents:ops.dues.error?undefined:ops.dues.students,
+  });
+  return <TodayBriefing items={items} digits={digits}/>;
 }

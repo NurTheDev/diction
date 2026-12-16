@@ -222,7 +222,9 @@ timeline `[{at, by, text, outcome}]`, links to the converted admission/student/t
 **UX**:
 
 - **Quick-add** (always one tap away, also in the mobile bottom bar): name, phone, class, school;
-  everything else optional; date auto-today; Enter saves; "Save and add another".
+  **name and mobile number are required** (owner, 2026-12-16: a visitor without a number is refused with
+  `NO_PHONE`; only a spreadsheet import may still bring in a row with no number); everything else
+  optional; date auto-today; Enter saves; "Save and add another".
 - **List**: search (name/phone/school); filters (status, class, group, shift, medium, date range,
   follow-up today/overdue/none); status count chips; each row has a call button (`tel:`), a WhatsApp
   link, an inline status dropdown, quick next-follow-up buttons (Today/Tomorrow/3 days/Next

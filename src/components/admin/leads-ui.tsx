@@ -188,6 +188,7 @@ export function LeadQuickAdd({
             name="phone"
             type="text"
             inputMode="tel"
+            required
             autoComplete="off"
             aria-describedby="lead-quick-phone"
           />

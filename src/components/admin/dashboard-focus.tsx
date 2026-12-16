@@ -5,8 +5,7 @@ import type {DayNotice} from '@/lib/routine/read';
 import {getTranslations} from 'next-intl/server';
 import {CardRetry} from './card-retry';
 
-// SMS provider returns a balance in taka. Less than this threshold needs attention.
-const LOW_SMS_BALANCE_TAKA=100;
+import {LOW_SMS_BALANCE_TAKA} from '@/lib/admin/briefing';
 export function runningClasses(notice:DayNotice|null|undefined){
   return notice?.classes.filter(row=>row.dayType==='class'&&row.status!=='holiday'&&row.periods.length>0)||[];
 }

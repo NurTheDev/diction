@@ -15,6 +15,7 @@ import {
   formatDate,
   formatDigits,
   formatNumber,
+  asciiDigits,
 } from "@/lib/admin/format";
 import { pageNumber, regexEscape } from "@/lib/admin/helpers";
 import { Admission } from "@/models/Intake";
@@ -47,7 +48,7 @@ export default async function Admissions({
   const filter: Record<string, unknown> = {};
   if (status) filter.status = status;
   if (q) {
-    const re = new RegExp(regexEscape(q), "i");
+    const re = new RegExp(regexEscape(asciiDigits(q)), "i");
     filter.$or = [
       { studentName: re },
       { guardianName: re },
@@ -137,7 +138,7 @@ export default async function Admissions({
                 {items.map((x) => {
                   const id = String(x._id),
                     fields: [string, string][] = [
-                      f("reference", formatDigits(x.reference, digits)),
+                      f("reference", x.reference),
                       f("student", x.studentName),
                       f("guardian", x.guardianName),
                       f("phone", formatDigits(x.phone || "", digits)),

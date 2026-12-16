@@ -4,6 +4,16 @@ export type MonthStatus='NOT_APPLICABLE'|'HELD'|'WAIVED'|'UPCOMING'|'PAID'|'PART
 export type FeeChange={effectiveFrom:YearMonth;amount:number};
 export type HoldPeriod={start:YearMonth;end?:YearMonth|null};
 export type MonthResult={status:MonthStatus;fee:number;paid:number;due:number;overpayment:number;advance:number;overdue:boolean};
+/** A removal's leave date in the shape the engine reads. The remove door files a month (`YYYY-MM`), a
+ *  workbook import files a day (`YYYY-MM-DD`), possibly in Bangla digits; only the month counts, so a month
+ *  becomes its first day. Empty is "no leave date". Anything else is passed through unchanged, so the
+ *  engine still refuses it rather than counting a student who left as still enrolled. */
+export function engineLeaveDate(value:unknown):string|null{
+  const text=String(value??'').trim().replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6));
+  if(!text)return null;
+  if(/^\d{4}-(0[1-9]|1[0-2])$/.test(text))return `${text}-01`;
+  return text;
+}
 const valid=(ym:YearMonth)=>Number.isInteger(ym.year)&&ym.year>=1900&&ym.year<=2200&&Number.isInteger(ym.month)&&ym.month>=1&&ym.month<=12;
 const key=(ym:YearMonth)=>ym.year*12+ym.month;
 export function dhakaCalendar(now:Date):YearMonth&{day:number}{if(Number.isNaN(now.getTime()))throw new Error('Invalid date');const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dhaka',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);const get=(type:string)=>Number(parts.find(p=>p.type===type)?.value);return {year:get('year'),month:get('month'),day:get('day')}}

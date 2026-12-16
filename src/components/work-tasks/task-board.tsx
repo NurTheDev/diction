@@ -4,15 +4,16 @@ import { useActionState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormStatus } from 'react-dom';
 import { Link } from '@/i18n/navigation';
+import { formatNumber } from '@/lib/admin/format';
 import { createWorkTask, editWorkTask, reportWorkTask, startWorkTask, toggleWorkStep,
   manageWorkTask, linkWorkRecord, type TaskActionState } from '@/actions/work-tasks';
 import { taskBucket, taskKinds, taskLinks, taskPriorities, type TaskStepView, type TaskView } from '@/lib/work-tasks';
 
 const initial: TaskActionState = { status: 'idle' };
 type Person = { id: string; name: string; role: string };
-function Submit({ label }: { label: string }) {
+function Submit({ label, primary }: { label: string; primary?: boolean }) {
   const { pending } = useFormStatus();
-  return <button type="submit" className="admin-mini-button" disabled={pending}>{pending ? '…' : label}</button>;
+  return <button type="submit" className={primary ? 'button button-navy task-submit' : 'admin-mini-button'} disabled={pending}>{pending ? '…' : label}</button>;
 }
 function Feedback({ state }: { state: TaskActionState }) {
   const t = useTranslations('workTasks');
@@ -117,11 +118,11 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
   </article>;
 }
 export function MyTaskBoard({ active, recent, today, remaining, compact = false, allHref = '/teacher/tasks', role = 'teacher' }: { active: TaskView[]; recent: TaskView[]; today: string; remaining: number; compact?: boolean; allHref?: '/teacher/tasks' | '/admin/tasks'; role?: string }) {
-  const t = useTranslations('workTasks');
+  const t = useTranslations('workTasks'), locale = useLocale();
   const due = active.filter(task => task.dueDay <= today);
   const upcoming = active.filter(task => task.dueDay > today);
   return <section className="task-board" data-my-tasks>
-    <div className="task-board-heading"><div><h2>{t('myTitle')}</h2><p>{t('myIntro')}</p></div><strong>{t('remaining', { count: remaining })}</strong></div>
+    <div className="task-board-heading"><div><h2>{t('myTitle')}</h2><p>{t('myIntro')}</p></div><strong>{t('remaining', { count: formatNumber(remaining, locale === 'en' ? 'en' : 'bn') })}</strong></div>
     <h3>{t('dueNow')}</h3>{due.length ? due.slice(0, compact ? 5 : undefined).map(task => <TaskCard key={task.id} task={task} today={today} admin={false} role={role}/>) : <p>{t('noneDue')}</p>}
     {compact ? <><h3>{t('upcoming')}</h3>{upcoming.length ? upcoming.slice(0, 3).map(task => <TaskCard key={task.id} task={task} today={today} admin={false} role={role}/>) : <p>{t('noneUpcoming')}</p>}<Link className="admin-mini-button" href={allHref}>{t('allMyTasks')} →</Link></> : <>
       <h3>{t('upcoming')}</h3>{upcoming.length ? upcoming.map(task => <TaskCard key={task.id} task={task} today={today} admin={false} role={role}/>) : <p>{t('noneUpcoming')}</p>}
@@ -149,7 +150,7 @@ export function TaskCreate({ assignees, today }: { assignees: Person[]; today: s
       <label className="task-check"><input type="checkbox" name="requiresEvidence" defaultChecked/>{t('requireEvidence')}</label>
       <label className="task-wide">{t('instructions')}<textarea name="instructions" maxLength={1000} rows={3}/></label>
       <label className="task-wide">{t('checklistLines')}<textarea name="steps" maxLength={1000} rows={3} placeholder={t('checklistPlaceholder')}/></label>
-      <Submit label={t('assign')}/><Feedback state={state}/>
+      <Submit label={t('assign')} primary/><Feedback state={state}/>
     </form>
   </section>;
 }

@@ -11,6 +11,9 @@ import {ExamRoutineSheet} from "@/components/exams/monthly-routine";
 import {PrintProgressButton} from "@/components/progress/print-button";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
+import {TodayBriefing} from "@/components/admin/today-briefing";
+import {buildFamilyBriefing} from "@/lib/admin/briefing";
+import {familyBriefingData} from "@/lib/portal/family-briefing";
 import { Link } from "@/i18n/navigation";
 import { learnerView } from "@/lib/academic-read";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -56,6 +59,8 @@ export default async function Dashboard({
   ).catch(() => null);
 
   const schedule = await studentSchedule(user.id,currentMonth()).catch(() => null);
+  // A failed read shows no list rather than a false "all caught up".
+  const family = await familyBriefingData({ id: user.id, role: user.role }, locale).catch(() => null);
   const scheduleT=await getTranslations("examRoutine");
 
   const profile = await Student.findOne({ user: user.id })
@@ -73,6 +78,7 @@ export default async function Dashboard({
       <section className="portal-area">
         <div className="wrap portal-container">
           <PortalHomeShortcuts role="student" examCount={pulse?.history?.results.length || 0} />
+          {family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/dashboard',dueMonths:family.children.reduce((sum,child)=>sum+child.dueMonths.length,0),examsSoon:family.examsSoon})}/>}
           {pulse && (
             <StudentHomePulse pulse={pulse} digits={digits} language={language} />
           )}

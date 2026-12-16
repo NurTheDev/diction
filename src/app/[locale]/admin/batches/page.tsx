@@ -1,5 +1,6 @@
 import { BatchForm } from "@/components/admin/academic-forms";
 import { BatchToggle } from "@/components/admin/batch-management";
+import { NameMark } from "@/components/admin/name-mark";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link, redirect } from "@/i18n/navigation";
@@ -104,8 +105,9 @@ export default async function Batches({
               </thead>
               <tbody>
                 {batches.map((b) => (
-                  <tr key={String(b._id)}>
+                  <tr key={String(b._id)} data-archived={b.active ? undefined : ""}>
                     <td data-label={t("batch")}>
+                      <span className="row-name"><NameMark name={(locale === "bn" ? b.titleBn : b.titleEn) || ""} />
                       {canEdit ? (
                         <Link href={`/admin/batches/${b._id}`}>
                           {locale === "bn" ? b.titleBn : b.titleEn}
@@ -115,8 +117,9 @@ export default async function Batches({
                       ) : (
                         b.titleEn
                       )}
+                      </span>
                     </td>
-                    <td data-label={t("grade")}>{b.grade}</td>
+                    <td data-label={t("grade")}><span className="grade-chip">{b.grade}</span></td>
                     <td data-label={t("teacher")}>
                       {batchTeacherIds(b).map(id=>names.get(String(id)) || "—").join(", ") || "—"}
                     </td>

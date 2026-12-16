@@ -1,0 +1,17 @@
+{
+  "id": "/bn/admin",
+  "name": "ডিকশন ড্যাশবোর্ড",
+  "short_name": "ডিকশন",
+  "description": "ডিকশন কোচিং সেন্টারের অফিস ড্যাশবোর্ড",
+  "lang": "bn",
+  "start_url": "/bn/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F7FB",
+  "theme_color": "#2E3192",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

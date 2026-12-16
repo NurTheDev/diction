@@ -15,7 +15,6 @@
 import 'server-only';
 import {readStudentCounts, type StudentCounts} from '@/lib/center/student-counts';
 import {Lead} from '@/models/Lead';
-import {todayCenterCash} from '@/actions/center-daily';
 import {liveClassDueSummary} from '@/lib/center/dues-query';
 import {followUpBoard} from '@/lib/leads/leads';
 import {autoSmsProblems} from '@/lib/center/sms-auto-problems';
@@ -46,7 +45,8 @@ export async function loadDailyOperations(locale:string,now=new Date(),studentsR
   const [cash,students,dues,newLeads,board,sms]=await Promise.all([
     /* The cash desk's own total for today, receipts and all — `todayCenterCash` is the screen's read,
        and it refuses a day too big to sum, which is an `error` here rather than a wrong number. */
-    todayCenterCash()
+    // Loaded on demand: the action module needs a signed-in request, and the morning-SMS job (no user) only skips this line.
+    import('@/actions/center-daily').then(m=>m.todayCenterCash())
       .then(value=>({total:value.total,receipts:value.count,today:value.today,error:false}))
       .catch(()=>({total:0,receipts:0,today:'',error:true})),
     studentsRead,

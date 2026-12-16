@@ -27,6 +27,7 @@ import {User} from '../src/models/User';
 import {CenterClassGroup,CenterStudent,CenterSettings,CenterPayment,CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {runSmsDialog,autoSendReceipt,autoSendClassDues,autoSendClassResults,runAutoDue,autoRequestId} from '../src/lib/center/sms-dialog';
 import {flushQueuedSms} from '../src/lib/center/sms-send';
+import {runMorningSummary} from '../src/lib/admin/morning-summary';
 import {SMS_SKIP_REASONS} from '../src/lib/center/sms-recipients';
 import {estimateSms} from '../src/lib/center/sms-provider';
 
@@ -315,6 +316,7 @@ async function run(){
     assert.equal(dueTwice.ran,true);
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue,'re-running the job on the same day sends nothing new');
 
+
     /* A result message is per child, so it needs a published exam with rows in it: `autoSendClassResults`
        reads what publishing wrote and attaches {exam}/{marks}/{total}/{rank} to the candidate they belong
        to. Seeded here rather than at the top so the fee phases above keep counting the class they were
@@ -446,6 +448,23 @@ async function run(){
     assert.match(autoRequestId('a','b'),/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,'an automatic requestId satisfies the batch schema');
     assert.equal(autoRequestId('receipt','x','1'),autoRequestId('receipt','x','1'),'and is stable, which is what makes an auto-send idempotent');
     assert.notEqual(autoRequestId('receipt','x','1'),autoRequestId('receipt','x','2'));
+    /* The owner's morning summary: OFF by default, refuses to run without a number, sends one plain
+       one-unit message through the normal pipeline, and never a second copy on the same Dhaka day. */
+    const summaryFake=fakeProvider();
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'off'},'the morning summary ships OFF');
+    await CenterSettings.updateOne({key:'main'},{$set:{morningSummary:true,ownerPhone:''}});
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'no_phone'});
+    await CenterSettings.updateOne({key:'main'},{$set:{ownerPhone:'01711000999',quietStart:'00:00',quietEnd:'00:00'}});
+    const summary=await runMorningSummary({now:later,provider:summaryFake.provider});
+    assert.equal(summary.ran,true);
+    assert.equal(summary.segments,1,'one SMS unit');
+    assert.equal(summaryFake.itemCount(),1,'exactly one message to the owner');
+    assert.match(summaryFake.calls[0].items[0].message,/^Diction 2026-03-22: /);
+    assert.equal((await CenterSmsBatch.findOne({requestId:autoRequestId('morning-summary','2026-03-22')}).lean()).trigger,'scheduled');
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'already_sent'});
+    assert.equal(summaryFake.itemCount(),1,'a second run the same day sends nothing');
+    await CenterSettings.updateOne({key:'main'},{$set:{morningSummary:false}});
+
     const everything=bodies.join('\n');
     for(const needle of [API_KEY,SENDER_ID,'BULKSMSBD','api_key','apiKey']){
       assert.ok(!everything.includes(needle),`no response mentions ${needle}`);

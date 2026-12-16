@@ -1613,10 +1613,11 @@
     "intakeTitle": "Admission & booking setup",
     "intakeDescription": "Check setup and find the pages used to manage online applications and trial classes.",
     "intakeStatus": "Public intake status",
-    "intakeOn": "The intake environment flag is enabled. This does not verify privacy, consent, database writes, transactions or delivery. Test with a separate database before accepting real applications.",
-    "intakeOff": "Online admission, tracking, trial booking and contact forms are disabled. Configure the database and auth, then complete the privacy and security review before enabling DATA_COLLECTION_ENABLED.",
-    "slotsAvailable": "Future trial slots with at least one seat: {count}. Students must select the matching class and subject.",
-    "intakeSafety": "Guardian consent is obtained offline and is not verified by the app. The published privacy and terms pages still need approval; retention procedures and production security checks must be completed.",
+    "intakeOn": "Online admission, trial booking and the contact form are open. Parents can apply straight from the website.",
+    "intakeOff": "Online admission, trial booking and the contact form are closed. To open them, DATA_COLLECTION_ENABLED must be turned on in the hosting settings (ask your developer).",
+    "slotsAvailable": "Upcoming trial slots with free seats: {count}.",
+    "noSlotsWarning": "There are no open trial slots right now, so parents cannot book a trial class. Add new slots.",
+    "intakeSafety": "Remember: take guardian consent at the office; the app does not check it.",
     "manageSlots": "Manage trial slots",
     "manageAdmissions": "Manage applications",
     "manageBookings": "Manage bookings"
@@ -1981,6 +1982,35 @@
     }
   },
   "adminRedesign": {
+    "install": {
+      "title": "Keep the dashboard as an app",
+      "text": "Opens in one tap from your home screen",
+      "dismiss": "Dismiss",
+      "button": "Install",
+      "iosHint": "In Safari, tap the Share button, then choose \"Add to Home Screen\"."
+    },
+    "briefing": {
+      "title": "Do next",
+      "allClear": "All caught up. Nothing urgent is waiting today.",
+      "more": "{n, plural, one {# more} other {# more}}",
+      "open": "Open",
+      "urgent": "Urgent",
+      "warn": "Needs a look",
+      "info": "Today",
+      "leadsOverdue": "{n, plural, one {# promised follow-up call is} other {# promised follow-up calls are}} overdue",
+      "tasksOverdue": "{n, plural, one {# team task is} other {# team tasks are}} past the due day",
+      "smsProblems": "{n, plural, one {# automatic SMS} other {# automatic SMS}} did not go out",
+      "smsLow": "SMS balance is low; recharge before the next reminder",
+      "tasksBlocked": "{n, plural, one {# task is} other {# tasks are}} blocked and need your decision",
+      "backup": "No backup in more than 30 days",
+      "leadsToday": "{n, plural, one {# visitor to call today} other {# visitors to call today}}",
+      "trialsToday": "{n, plural, one {# trial class booked today} other {# trial classes booked today}}",
+      "admissions": "{n, plural, one {# new admission request is waiting} other {# new admission requests are waiting}}",
+      "tasksReported": "{n, plural, one {# finished task is waiting for your check} other {# finished tasks are waiting for your check}}",
+      "marks": "{n, plural, one {# exam still needs marks} other {# exams still need marks}}",
+      "messages": "{n, plural, one {# unread message} other {# unread messages}}",
+      "dues": "{n, plural, one {# student owes fees; see the call list} other {# students owe fees; see the call list}}"
+    },
     "groups": {
       "daily": "Daily operations",
       "students": "Students & academics",
@@ -2273,7 +2303,15 @@
       "todayWork": "Today's work",
       "leadTab": "Follow-ups",
       "taskTab": "Team tasks",
-      "more": "Other management"
+      "more": "Other management",
+      "feeYear": "Fee year {year}",
+      "feeYearCleared": "{count} months cleared",
+      "feeYearReport": "Year report",
+      "feeYearOwed": "Owed {amount}",
+      "feeYearPending": "{amount} before due day",
+      "feeYearAdvance": "Advance {amount}",
+      "feeYearUpcoming": "Upcoming",
+      "feeYearNone": "No fees"
     }
   },
   "adminWork": {
@@ -3168,6 +3206,7 @@
       "MISSING": "That lead was not found.",
       "SAME_LEAD": "A lead cannot be tied to itself.",
       "NO_NAME": "Write a name — a lead is not saved without one.",
+      "NO_PHONE_QUICK": "Write a mobile number — a visitor is not saved without a name and a number.",
       "BAD_FOLLOW_UP": "That is not a real date, so no follow-up was set.",
       "BAD_DUP_TARGET": "Choose which existing lead to merge into.",
       "NO_NAME_ROW": "A row without a name is not imported; it stays in the preview.",
@@ -4258,6 +4297,9 @@
       "autoResult": "After results are published",
       "autoDue": "Due reminder on the chosen day",
       "autoSendWarning": "All of these ship OFF. Switching one on can send real messages.",
+      "morningSummary": "Text me a summary of the day every morning",
+      "ownerPhone": "Send the summary to this number",
+      "morningSummaryHint": "One SMS a day (English, 1 unit), after 7 AM. Only on when ticked.",
       "balanceUnreadable": "unreadable",
       "saving": "Saving…",
       "saveSettings": "Save settings",
@@ -4291,6 +4333,7 @@
     "actionErrors": {
       "timeFormat": "Enter the time as HH:MM",
       "instituteNumberInvalid": "The institute number is not valid",
+      "ownerNumberInvalid": "Enter a valid mobile number for the summary",
       "mobileNumberInvalid": "That number is not valid (01XXXXXXXXX)",
       "nothingToRetry": "No failed messages to retry",
       "freeTextNotStored": "Free text is not stored as a template",
@@ -6649,6 +6692,24 @@
     "studentFeesHelp": "Check your own fee history",
     "studentStudy": "Study and practice",
     "studentStudyHelp": "Continue learning at your pace"
+  },
+  "portalBriefing": {
+    "duesTitle": "Monthly fees",
+    "duesOwed": "{amount} due: {months}",
+    "duesClear": "Nothing due",
+    "duesHint": "If this looks wrong, please contact the office.",
+    "title": "Do next",
+    "allClear": "All caught up. Nothing is waiting today.",
+    "more": "{n, plural, one {# more} other {# more}}",
+    "open": "Open",
+    "urgent": "Urgent",
+    "warn": "Needs a look",
+    "info": "Today",
+    "marks": "{n, plural, one {# exam still needs marks} other {# exams still need marks}}",
+    "tasksOverdue": "{n, plural, one {# of your tasks is due} other {# of your tasks are due}}",
+    "classesToday": "{n, plural, one {# class today} other {# classes today}}",
+    "examsSoon": "{n, plural, one {# exam in the next 7 days} other {# exams in the next 7 days}}",
+    "fees": "{n, plural, one {# month of fees is due} other {# months of fees are due}}"
   },
   "portalHome": {
     "classes": "My classes",
