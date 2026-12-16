@@ -8,9 +8,11 @@ import { adminTaskBoard, adminTaskPulse, myTaskBoard } from '@/lib/work-task-boa
 import { AdminTaskList, MyTaskBoard, TaskCreate } from '@/components/work-tasks/task-board';
 import { Link } from '@/i18n/navigation';
 import { getTranslations } from 'next-intl/server';
+import { dashboardDigits } from '@/lib/admin/digits';
+import { formatNumber } from '@/lib/admin/format';
 export const dynamic = 'force-dynamic';
 export default async function Tasks({ params, searchParams }: { params: Promise<{locale: string}>; searchParams: Promise<{ view?: string; page?: string; assignee?: string }> }) {
-  const [{ locale }, query, t] = await Promise.all([params, searchParams, getTranslations('workTasks')]);
+  const [{ locale }, query, t, roles] = await Promise.all([params, searchParams, getTranslations('workTasks'), getTranslations('individualPermissions.roles')]);
   const staff = await getStaff();
   if (!staff) redirect(`/${locale}/admin`);
   const today = dhakaDay();
@@ -30,16 +32,18 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
       .select('name role').sort({ name: 1 }).limit(500).lean(),
     CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}>(),
   ]);
-  const assignees = users.filter(u => !(settings?.disabledRoles || []).includes(u.role)).map(u => ({id:String(u._id),name:u.name,role:u.role}));
+  const digits = await dashboardDigits(staff.id), n = (count: number) => formatNumber(count, digits);
+  // role is shown, never compared, past this point: give the operator its translated name.
+  const assignees = users.filter(u => !(settings?.disabledRoles || []).includes(u.role)).map(u => ({id:String(u._id),name:u.name,role:roles.has(u.role) ? roles(u.role) : u.role}));
   return <div className="task-page" data-admin-tasks>
     <header className="admin-heading"><div><h1>{t('adminTitle')}</h1><p>{t('adminIntro')}</p></div></header>
-    <div className="task-summary"><strong>{t('overdueCount', {count:pulse.overdue})}</strong><strong>{t('dueCount', {count:pulse.due})}</strong><strong>{t('reportedCount', {count:pulse.reported})}</strong><strong>{t('blockedCount', {count:pulse.blocked})}</strong></div>
+    <div className="task-summary"><strong data-zero={pulse.overdue === 0 || undefined}>{t('overdueCount', {count:n(pulse.overdue)})}</strong><strong>{t('dueCount', {count:n(pulse.due)})}</strong><strong>{t('reportedCount', {count:n(pulse.reported)})}</strong><strong>{t('blockedCount', {count:n(pulse.blocked)})}</strong></div>
     <TaskCreate today={today} assignees={assignees}/>
     <form method="get" className="task-filter"><input type="hidden" name="view" value={view}/><label>{t('filterPerson')}<select name="assignee" defaultValue={assignee}><option value="">{t('everyone')}</option>{assignees.map(user => <option key={user.id} value={user.id}>{user.name} · {user.role}</option>)}</select></label><button className="admin-mini-button" type="submit">{t('apply')}</button></form>
     <nav className="task-tabs" aria-label={t('filters')}>
       {(['active','blocked','reported','verified'] as const).map(value => <Link key={value} className={`admin-mini-button${view === value ? ' task-selected' : ''}`} href={tabHref(value)}>{t(value === 'active' ? 'openTab' : value === 'blocked' ? 'blockedTab' : value === 'reported' ? 'reportedTab' : 'verifiedTab')}</Link>)}
     </nav>
-    <section className="task-board"><h2>{t(view === 'active' ? 'openTab' : view === 'blocked' ? 'blockedTab' : view === 'reported' ? 'reportedTab' : 'verifiedTab')} · {board.total}</h2>
+    <section className="task-board"><h2>{t(view === 'active' ? 'openTab' : view === 'blocked' ? 'blockedTab' : view === 'reported' ? 'reportedTab' : 'verifiedTab')} · {n(board.total)}</h2>
       <AdminTaskList rows={board.rows} today={today} assignees={assignees}/>
       <div className="task-tabs">{page > 1 && <Link className="admin-mini-button" href={tabHref(view, page-1)}>{t('previous')}</Link>}
       {page * 50 < board.total && <Link className="admin-mini-button" href={tabHref(view, page+1)}>{t('next')}</Link>}</div>

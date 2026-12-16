@@ -10,14 +10,19 @@ import { getTranslations } from "next-intl/server";
  * When the backup is fresh, a compact "all clear" chip takes its place so the superadmin never has to
  * wonder whether they missed it.
  */
-export async function BackupReminder() {
-  const admin = await getAdmin();
-  if (admin?.role !== "superadmin") return null;
+/** True when the last backup is older than a month, or never happened. Also read by today's briefing. */
+export async function readBackupStale() {
   const settings = await CenterSettings.findOne({ key: "main" })
     .select("lastBackupAt")
     .lean<{ lastBackupAt?: Date } | null>();
   const last = settings?.lastBackupAt;
-  const stale = !last || Date.now() - last.getTime() > 30 * 24 * 60 * 60 * 1000;
+  return !last || Date.now() - last.getTime() > 30 * 24 * 60 * 60 * 1000;
+}
+
+export async function BackupReminder() {
+  const admin = await getAdmin();
+  if (admin?.role !== "superadmin") return null;
+  const stale = await readBackupStale();
   const t = await getTranslations("center");
   if (stale) {
     return (

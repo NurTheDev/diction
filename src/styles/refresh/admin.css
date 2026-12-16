@@ -1192,3 +1192,94 @@
     padding-inline-end: 12px;
   }
 }
+
+/* Today's briefing: the ranked "do this next" list at the top of the dashboard. */
+.admin-shell .brf .ov-panel-head p {
+  margin: 2px 0 0;
+  color: var(--rf-faint);
+  font-size: 0.88rem;
+}
+.admin-shell .brf-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.admin-shell .brf-row {
+  --brf-tone: var(--rf-brand);
+  --brf-tint: var(--rf-brand-tint);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--rf-line);
+  border-left: 3px solid var(--brf-tone);
+  border-radius: var(--rf-radius);
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  text-decoration: none;
+}
+.admin-shell [data-tone="urgent"] > .brf-row {
+  --brf-tone: var(--rf-due-line);
+  --brf-tint: var(--rf-due-tint);
+}
+.admin-shell [data-tone="warn"] > .brf-row {
+  --brf-tone: var(--rf-part-line);
+  --brf-tint: var(--rf-part-tint);
+}
+.admin-shell .brf-row:hover {
+  background: var(--brf-tint);
+}
+.admin-shell .brf-row:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.admin-shell .brf-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brf-tone);
+  box-shadow: 0 0 0 4px var(--brf-tint);
+}
+.admin-shell .brf-text {
+  display: grid;
+  gap: 1px;
+  font-weight: 600;
+  color: var(--rf-ink);
+}
+.admin-shell .brf-text small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--rf-muted);
+}
+.admin-shell .brf-go {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--brf-tone);
+  background: var(--brf-tint);
+}
+.admin-shell .brf-more {
+  margin-top: 8px;
+}
+.admin-shell .brf-more summary {
+  cursor: pointer;
+  color: var(--rf-brand);
+  font-weight: 600;
+  padding: 4px 0;
+}
+.admin-shell .brf-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+  font-weight: 600;
+}

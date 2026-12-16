@@ -1104,6 +1104,14 @@
   background: #fff1e9;
   color: #823919;
 }
+.task-summary strong[data-zero] {
+  background: #eaf6f0;
+  color: #126449;
+}
+.task-create-form .task-submit {
+  justify-self: start;
+  min-width: 160px;
+}
 .task-card {
   border: 1px solid #dbe2ef;
   border-radius: 12px;
