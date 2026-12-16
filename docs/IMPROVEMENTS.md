@@ -55,7 +55,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 15 | Daily revision from practice mistakes | done | Mistakes notebook (`/dashboard/model-tests/mistakes`) opens with "Today's revision": 5 of the student's past mistakes, same set all Dhaka day, new set tomorrow, answer hidden until tapped |
 | 16 | Teacher results view | done | `/teacher/results`: latest 10 published exams of the teacher's classes, average %, pass rate, change vs previous |
 | 17 | Dropout early warning | done | Students → More → "Absent students" (`/admin/students/at-risk`): active students absent at their last 3+ roll calls in 30 days, with a tap-to-call guardian number |
-| 21 | Parent–teacher meeting booking | todo | |
+| 21 | Parent–teacher meeting booking | done | `/teacher/meetings` + `/parent/meetings`; atomic booking; `test:meetings:db` |
 | 22 | WhatsApp Business | skipped | Costs money. |
 | 4 | Online fee payment | skipped | Until merchant account. |
 | 23 | Front-desk self check-in page for visitors | todo | Public form → lead (needs number). |
@@ -82,6 +82,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 
 Newest first. One line per commit: date, item numbers, commit, tests run.
 
+- 2026-12-16 · #21 · parent–teacher meetings: teachers open times, parents of that class book one per slot (atomic), cancel reopens, removal via recycle bin.
 - 2026-12-16 · #13 · homework for teachers, students and parents · `npm test`, test:homework:db (new), recycle coverage, css, i18n.
 - 2026-12-16 · #49 · attendance streaks and 5/10/20 + full-month badges on the learner card, pure rules in `src/lib/attendance/streaks.ts` · `npm test` (new attendance-streak test), test:attendance (+db), test:portal:merge (+db), test:portal:home, i18n, css, typecheck, build. Not browser-checked.
 - 2026-12-16 · #44 · portal learner view reads centre class/schedule/attendance via `portalResultStudents` with legacy fallback · `npm test` (new portal-merge test), test:portal:merge:db (new DB integration), attendance (+db), student:account (+db), s2:core, o1:classes, i18n, css, typecheck, build. Not browser-checked.

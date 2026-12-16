@@ -127,6 +127,7 @@
     "test:portal:home": "tsx tests/portal-home-ux.test.ts",
     "test:portal:merge": "tsx tests/portal-merge.test.ts",
     "test:homework:db": "tsx --conditions=react-server tests/homework.integration.ts",
+    "test:meetings:db": "tsx --conditions=react-server tests/meetings.integration.ts",
     "test:portal:merge:db": "tsx --conditions=react-server tests/portal-merge.integration.ts",
     "test:motion": "tsx tests/private-motion.test.ts",
     "test:ux-g:ia": "tsx tests/nav-groups.test.ts && tsx tests/sidebar-rail.test.ts && tsx tests/admin-nav-results.test.ts && tsx tests/admin-section-tabs.test.ts",

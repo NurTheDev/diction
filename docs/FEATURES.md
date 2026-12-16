@@ -295,6 +295,14 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Parent–teacher meetings (roadmap #21)
+
+- A teacher opens meeting times on `/teacher/meetings` (Dhaka date and time, 5–120 minutes, optional place or call link) and sees who booked each. Removing a time sends it to the Recycle Bin (kind `meeting`).
+- A parent opens `/parent/meetings` (link on the parent home). For each linked child they see future free times of that child's class teachers, and book one. Booking is one atomic update on a free slot, so two parents can never hold the same time; the loser sees "someone booked that time just now".
+- A parent can cancel their own future booking; the time opens again for others.
+- No SMS is sent. Model `CenterMeeting`; logic in `src/lib/meetings/data.ts`; writes in `src/actions/meetings.ts`.
+- Test: `npm run test:meetings:db`.
+
 ## Homework (roadmap #13)
 
 Teachers open Homework from their portal home (`/teacher/homework`): pick one of the classes they take

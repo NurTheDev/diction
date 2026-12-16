@@ -3097,7 +3097,8 @@
       "masterRoutine": "Master routine day",
       "dailyRoutine": "Daily working sheet",
       "teachingAssignment": "Teaching assignment",
-      "homework": "Homework"
+      "homework": "Homework",
+      "meeting": "Meeting time"
     }
   },
   "leads": {
@@ -6877,7 +6878,9 @@
     "teacherHomework": "Homework",
     "teacherHomeworkHelp": "Set work for your classes and tick who handed it in",
     "studentHomework": "Homework",
-    "studentHomeworkHelp": "What your teachers set and when it is due"
+    "studentHomeworkHelp": "What your teachers set and when it is due",
+    "teacherMeetings": "Parent meetings",
+    "teacherMeetingsHelp": "Open times parents can book."
   },
   "portalBriefing": {
     "duesTitle": "Monthly fees",
@@ -7562,5 +7565,44 @@
     "notLinked": "Your account is not linked to a student yet. Please contact the office.",
     "done": "Handed in",
     "none": "No homework due right now."
+  },
+  "meetings": {
+    "teacherTitle": "Parent meetings",
+    "newTitle": "Open a meeting time",
+    "newHelp": "Parents of your classes can book it for their child.",
+    "date": "Date",
+    "time": "Time",
+    "minutes": "Minutes",
+    "place": "Place or call link (optional)",
+    "open": "Open this time",
+    "saved": "Meeting time opened.",
+    "removed": "Meeting time removed. The office can restore it from the Recycle Bin.",
+    "error": "That did not work. Check the details and try again.",
+    "listHeading": "Your meeting times",
+    "when": "When",
+    "bookedFor": "Booked for",
+    "free": "Free",
+    "remove": "Remove",
+    "empty": "No meeting times yet.",
+    "back": "Back to portal",
+    "min": "min",
+    "parentTitle": "Meet a teacher",
+    "parentDesc": "Book a short meeting with your child's teacher.",
+    "openPage": "Book a meeting",
+    "booked": "Meeting booked. Please come on time.",
+    "cancelled": "Booking cancelled.",
+    "taken": "Someone booked that time just now. Please pick another.",
+    "notLinked": "No student is linked to this account yet. Please contact the office.",
+    "yours": "Your booking",
+    "cancel": "Cancel booking",
+    "book": "Book",
+    "none": "No free meeting times right now.",
+    "period": {
+      "morning": "morning",
+      "noon": "noon",
+      "afternoon": "afternoon",
+      "evening": "evening",
+      "night": "night"
+    }
   }
 }

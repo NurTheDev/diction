@@ -16,6 +16,7 @@ import bnMessages from '@/messages/bn.json';
 import enMessages from '@/messages/en.json';
 import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
+import {CenterMeeting} from '@/models/CenterMeeting';
 import {CenterHomework} from '@/models/CenterHomework';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
@@ -205,6 +206,9 @@ export const recycleRegistry:RecycleKindDef[]=[
   /* #13 · homework is a class's own paper: no public route, nothing references it. */
   {kind:'homework',labelKey:'kindNames.homework',model:()=>CenterHomework,
    nameOf:d=>[d.title,d.dueDate].filter(Boolean).join(' · ')},
+  /* #21 · a teacher's meeting time: portal only, nothing references it. */
+  {kind:'meeting',labelKey:'kindNames.meeting',model:()=>CenterMeeting,
+   nameOf:d=>[d.teacherName,d.startAt instanceof Date?d.startAt.toISOString().slice(0,16).replace('T',' '):''].filter(Boolean).join(' · ')},
 ];
 
 /**
