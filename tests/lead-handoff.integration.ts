@@ -25,7 +25,7 @@ import {Lead} from '../src/models/Lead';
 import {Admission,Slot,TrialBooking} from '../src/models/Intake';
 import {softDelete} from '../src/lib/admin/recycle';
 import {
-  bookLeadTrial,convertLeadToAdmission,createQuickLead,leadDetail,markLeadNotInterested,
+  bookLeadTrial,convertLeadToAdmission,createQuickLead,createSheetLead,leadDetail,markLeadNotInterested,
   trialSlotsForLead,
 } from '../src/lib/leads/leads';
 import {detailView} from '../src/lib/leads/lead-ui';
@@ -198,7 +198,9 @@ async function run(){
     assert.equal((await read(sixth.id)).status,'new','nothing moved while it sat in the bin');
 
     // ── 9. A lead with no number cannot be handed over either way.
-    const seventh=await createQuickLead({studentName:'নাম্বারবিহীন',classLabel:'নবম'},actorId,NOW);
+    // Quick-add refuses a missing number, so this one arrives the only way it still can: a sheet import.
+    const seventh=await createSheetLead({date:NOW.toISOString().slice(0,10),studentName:'নাম্বারবিহীন',classLabel:'নবম'},actorId,NOW);
+    assert.equal(seventh.ok,true);
     assert.equal((await convertLeadToAdmission(seventh.id,ADMISSION_INPUT,actorId,NOW)).code,'NO_PHONE');
     assert.equal((await bookLeadTrial(seventh.id,{
       slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),

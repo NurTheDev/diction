@@ -64,6 +64,8 @@ const TEST_SMS_BODY='ডিকশন কোচিং: এসএমএস সং�
 export interface SmsSettingsRow{
   unitCost:number;quietStart:string;quietEnd:string;institutePhone:string;
   autoReceipt:boolean;autoResult:boolean;autoDue:boolean;autoDueDay:number;
+  /** The owner's one-a-day morning summary SMS (off by default) and where it goes. */
+  morningSummary:boolean;ownerPhone:string;
   /** R3.11: the per-user daily send ceiling; null when the settings row predates the field. */
   dailySmsLimitPerUser:number|null;
 }
@@ -88,6 +90,8 @@ export async function loadSmsSettings():Promise<SmsSettingsRow>{
     autoResult:row?.autoResult===true,
     autoDue:row?.autoDue===true,
     autoDueDay:Number.isFinite(Number(row?.autoDueDay))?Number(row?.autoDueDay):10,
+    morningSummary:row?.morningSummary===true,
+    ownerPhone:String(row?.ownerPhone||''),
   };
 }
 

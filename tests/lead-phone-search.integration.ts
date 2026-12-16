@@ -32,7 +32,7 @@ import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
 import {softDelete,restoreRecord} from '../src/lib/admin/recycle';
-import {createQuickLead,listLeads,searchLeadsByPhone} from '../src/lib/leads/leads';
+import {createQuickLead,createSheetLead,listLeads,searchLeadsByPhone} from '../src/lib/leads/leads';
 import {leadListQuery,leadPath,maskPhone} from '../src/lib/leads/vocab';
 import {phoneSearchDigits,phoneSearchMask,PHONE_SEARCH_MIN_DIGITS} from '../src/lib/leads/lead-phone';
 
@@ -79,8 +79,9 @@ async function run(){
     assert.equal(tanvir.ok,true,'and so is one written with the country code');
     const dual=await createQuickLead({studentName:'দুই নাম্বারের লিড',phone:`${TWO_FIRST}, ${TWO_SECOND}`},actorId,now);
     assert.equal(dual.ok,true,'two numbers in one box are both kept');
-    const silent=await createQuickLead({studentName:'নাম্বার ছাড়া লিড'},actorId,now);
-    assert.equal(silent.ok,true,'a lead with no number is still a lead');
+    // Quick-add needs a number; an imported sheet row may still have none.
+    const silent=await createSheetLead({date:now.toISOString().slice(0,10),studentName:'নাম্বার ছাড়া লিড'},actorId,now);
+    assert.equal(silent.ok,true,'an imported lead with no number is still a lead');
     const binned=await createQuickLead({studentName:'বিনে রাখা লিড',phone:BINNED},actorId,now);
     assert.equal(binned.ok,true);
     assert.equal((await softDelete('lead',binned.id,actorId,now)).status,'ok','one of them is then moved to the Recycle Bin');

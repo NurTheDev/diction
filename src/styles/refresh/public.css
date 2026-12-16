@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Refresh · public website
+   The public site already has a committed look (public/vibrant-scholar.css);
+   this layer only fills the gaps it left. Tailwind's preflight resets h3/h4 to
+   the inherited 400 weight and no public rule set them back, so every card
+   title, teacher name and course name read as body text beside 800-weight
+   section titles.
+   ========================================================================== */
+main :is(h3, h4) {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.footer h4 {
+  font-weight: 650;
+}
+:lang(bn) :is(main, .footer) :is(h3, h4) {
+  letter-spacing: 0;
+}
+
+
+/* ==========================================================================
+   Premium finish · public site
+   The crest palette stays as it is: navy carries structure (top strip,
+   headings, footer), white the space, red the one primary action, green the
+   trust marks. This layer only refines depth, type and interaction.
+   ========================================================================== */
+
+/* Headlines: tighter Latin tracking reads more confident; Bangla keeps its own spacing */
+:lang(en) .public-motion-root:not(.private-motion-disabled) :is(h1, h2) {
+  letter-spacing: -0.022em;
+}
+
+/* One elevation for every public card, and a calm lift on hover */
+.public-motion-root:not(.private-motion-disabled)
+  :is(.home-features .feature, .class-card, .teacher-card, .public-card, .faq-item, .stats-inner) {
+  border-color: #e6e8f2;
+  box-shadow:
+    0 1px 2px rgb(23 26 51 / 0.04),
+    0 14px 34px -16px rgb(46 49 146 / 0.22);
+}
+@media (hover: hover) {
+  .public-motion-root:not(.private-motion-disabled)
+    :is(.home-features .feature, .class-card, .teacher-card, .public-card) {
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .public-motion-root:not(.private-motion-disabled)
+    :is(.home-features .feature, .class-card, .teacher-card, .public-card):hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 2px 4px rgb(23 26 51 / 0.05),
+      0 24px 48px -20px rgb(46 49 146 / 0.32);
+  }
+}
+
+/* Red primary: crest red with a fine top highlight and a warmer glow on hover */
+.public-motion-root .button.button-red {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 2px rgb(120 10 18 / 0.25),
+    0 14px 32px -12px rgb(217 26 33 / 0.55);
+}
+@media (hover: hover) {
+  .public-motion-root .button.button-red:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 2px 4px rgb(120 10 18 / 0.25),
+      0 20px 40px -14px rgb(217 26 33 / 0.65);
+  }
+}
+
+/* Top strip: a long address ends with an ellipsis instead of being cut mid-word */
+.topbar .top-right {
+  min-width: 0;
+}
+.topbar .top-address {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar .top-address svg {
+  display: inline-block;
+  margin-inline-end: 5px;
+  vertical-align: -2px;
+}
+
+/* Bangla kickers: tracking breaks conjuncts, so Bangla keeps natural spacing at a readable size */
+:lang(bn) .section-tag {
+  letter-spacing: 0;
+  font-size: 13px;
+}

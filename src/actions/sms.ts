@@ -51,6 +51,7 @@ const settingsSchema = z.object({
   quietStart: z.string().trim().max(5),
   quietEnd: z.string().trim().max(5),
   institutePhone: z.string().trim().max(20),
+  ownerPhone: z.string().trim().max(20),
   autoDueDay: z.coerce.number().int().min(1).max(31),
 });
 
@@ -69,6 +70,7 @@ export async function saveSmsSettings(
       quietStart: form.get("quietStart") ?? "",
       quietEnd: form.get("quietEnd") ?? "",
       institutePhone: form.get("institutePhone") ?? "",
+      ownerPhone: form.get("ownerPhone") ?? "",
       dailySmsLimitPerUser: form.get("dailySmsLimitPerUser") ?? 30,
       autoDueDay: form.get("autoDueDay") ?? 10,
     });
@@ -93,6 +95,15 @@ export async function saveSmsSettings(
           "actionErrors.instituteNumberInvalid",
         ),
       };
+    const ownerPhone = parsed.data.ownerPhone.trim();
+    const morningSummary = checked(form.get("morningSummary"));
+    // The summary needs somewhere to go: refuse a bad number, and refuse "on" with no number at all.
+    if ((ownerPhone && !normalizePhone(ownerPhone)) || (morningSummary && !ownerPhone))
+      return {
+        status: "error",
+        reason: "invalid",
+        message: (await getTranslations("sms"))("actionErrors.ownerNumberInvalid"),
+      };
     await CenterSettings.updateOne(
       { key: "main" },
       {
@@ -106,6 +117,8 @@ export async function saveSmsSettings(
           autoResult: checked(form.get("autoResult")),
           autoDue: checked(form.get("autoDue")),
           autoDueDay: parsed.data.autoDueDay,
+          morningSummary,
+          ownerPhone: normalizePhone(ownerPhone) || "",
         },
       },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },

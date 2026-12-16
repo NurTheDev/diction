@@ -1,5 +1,6 @@
 'use client';
 import {useTranslations} from 'next-intl';
+import {useReportError} from '@/lib/report-error';
 /**
  * The screen a failed admin route lands on.
  *
@@ -13,6 +14,7 @@ import {useTranslations} from 'next-intl';
  */
 export default function AdminError({error,reset}:{error:Error;reset:()=>void}){
   const t=useTranslations('admin');
+  useReportError(error);
   const why=String(error?.message||error||'').split('\n')[0].slice(0,200);
   return <div className="admin-content" data-admin-error={why||'no message'} title={why||'no message'}>
     <div className="admin-panel"><div className="admin-panel-body">

@@ -11,6 +11,9 @@ import { featureAccess } from "@/lib/admin/individual-permissions";
 import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
+import { TodayBriefing } from "@/components/admin/today-briefing";
+import { buildTeacherBriefing } from "@/lib/admin/briefing";
+import { dhakaDay } from "@/lib/admin/today";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
@@ -89,12 +92,19 @@ export default async function Teacher({
 
   const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
   const canWriteExams = featureAccess(user.role,user.featurePermissions,'exams','write');
+  const weekEnd = dhakaDay(new Date(Date.now() + 7 * 86_400_000));
   return (
     <div className="portal-home portal-home--teacher">
       <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
       <section className="portal-area">
         <div className="wrap portal-container">
           <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
+          <TodayBriefing namespace="portalBriefing" digits={digits} items={buildTeacherBriefing({
+            marks: canWriteExams ? pulse.awaitingMarks.length : undefined,
+            tasks: tasks.remaining,
+            classesToday: pulse.schedule?.today.rows.length || 0,
+            examsSoon: canExams ? pulse.upcoming.filter((exam) => exam.date <= weekEnd).length : undefined,
+          })} />
           <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
           <div className="notice-box">{t("teacherNote")}</div>

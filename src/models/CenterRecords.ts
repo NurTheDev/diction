@@ -732,6 +732,9 @@ const settingsSchema = new Schema(
     autoResult: { type: Boolean, default: false },
     autoDue: { type: Boolean, default: false },
     autoDueDay: { type: Number, min: 1, max: 31, default: 10 },
+    /* The owner's morning summary SMS: off unless ticked, because each one costs money. */
+    morningSummary: { type: Boolean, default: false },
+    ownerPhone: { type: String, default: "" },
     disabledRoles: { type: [String], default: [] },
     institutePhone: { type: String, default: "" },
     dailySmsLimitPerUser: { type: Number, min: 0, default: 30 },

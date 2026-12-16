@@ -36,7 +36,8 @@ import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
 import {CenterSettings,CenterSmsTemplate} from '../src/models/CenterRecords';
-import {createQuickLead,updateLeadStatus} from '../src/lib/leads/leads';
+import {createQuickLead,createSheetLead,updateLeadStatus} from '../src/lib/leads/leads';
+import {nextFollowUpDay} from '../src/lib/leads/vocab';
 import {dhakaDay} from '../src/lib/admin/today';
 import {statusLabel} from '../src/lib/leads/lead-ui';
 import bn from '../src/messages/bn.json';
@@ -95,7 +96,10 @@ async function run(){
 
   // Seeded through the rule layer: what this page reads is what quick-add really writes.
   for(const fixture of FIXTURES){
-    const made=await createQuickLead({studentName:fixture.name,phone:'phone'in fixture?fixture.phone:undefined,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,followUp:'followUp'in fixture?fixture.followUp:undefined,customDay:'customDay'in fixture?fixture.customDay:undefined,note:'note'in fixture?fixture.note:undefined},bossId);
+    // Quick-add needs a number (owner, 2026-12-16), so the number-less visitor arrives the way it still can: a sheet import.
+    const made='phone'in fixture?await createQuickLead({studentName:fixture.name,phone:fixture.phone,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,followUp:'followUp'in fixture?fixture.followUp:undefined,customDay:'customDay'in fixture?fixture.customDay:undefined,note:'note'in fixture?fixture.note:undefined},bossId)
+      :await createSheetLead({date:day(0),studentName:fixture.name,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,
+        nextFollowUp:'followUp'in fixture&&fixture.followUp?nextFollowUpDay(fixture.followUp):null,notes:'note'in fixture?fixture.note:undefined},bossId);
     assert.equal(made.ok,true,`the fixture visitor ${fixture.name} is written`);
   }
   assert.equal(await Lead.countDocuments(),8,'eight visitors, one per status, and nothing else in the collection');

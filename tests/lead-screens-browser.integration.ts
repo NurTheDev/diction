@@ -36,7 +36,7 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
-import {createQuickLead,followUpBoard,updateLeadStatus} from '../src/lib/leads/leads';
+import {createQuickLead,createSheetLead,followUpBoard,updateLeadStatus} from '../src/lib/leads/leads';
 import {CenterSettings,CenterSmsLog,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {defaultTemplate} from '../src/lib/center/sms-templates';
 import {followUpLabel,statusLabel} from '../src/lib/leads/lead-ui';
@@ -98,7 +98,8 @@ async function run(){
   assert.equal(sister.ok,true,'the sibling is written');
   assert.equal(sister.ok&&sister.familyKey,rahul.ok&&rahul.familyKey,'and shares one family key with it');
   await createQuickLead({studentName:OLD,phone:P2,classLabel:'SSC 25',followUp:'custom',customDay:day(-3)},bossId);
-  await createQuickLead({studentName:NO_PHONE,classLabel:'7',followUp:'today'},bossId);
+  // Quick-add needs a number; a number-less visitor still arrives by sheet import.
+  await createSheetLead({date:day(0),studentName:NO_PHONE,classLabel:'7',nextFollowUp:day(0)},bossId);
   const blocked=await createQuickLead({studentName:BLOCKED,phone:P3,classLabel:'10'},bossId);
   if(blocked.ok)await updateLeadStatus(blocked.id,'do_not_contact',bossId);
   await createQuickLead({studentName:NEXT_WEEK,phone:P4,classLabel:'8',followUp:'next_week'},bossId);

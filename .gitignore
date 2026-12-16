@@ -3,7 +3,9 @@ node_modules
 .env*
 !.env.example
 *.tsbuildinfo
-
+.impeccable
+.claude
+.freebuff
 .integration-test-*
 
 # Private, temporary review photos (never commit)
@@ -29,5 +31,3 @@ Thumbs.db
 npm-debug.log*
 .vercel/
 playwright-report/
-
-.freebuff

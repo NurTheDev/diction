@@ -58,4 +58,9 @@
 @import "../styles/admin/student-detail.css";
 @import "../styles/admin/exam-workspace.css";
 @import "../styles/admin/ux-focused-pages.css";
+/* Refresh: one consistent visual layer over every surface (later wins; motion stays last). */
+@import "../styles/refresh/base.css";
+@import "../styles/refresh/admin.css";
+@import "../styles/refresh/portals.css";
+@import "../styles/refresh/public.css";
 @import "../styles/motion.css";

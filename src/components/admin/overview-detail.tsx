@@ -1,6 +1,6 @@
 "use client";
 import { Link } from "@/i18n/navigation";
-import { formatDigits, type Digits } from "@/lib/admin/format";
+import type { Digits } from "@/lib/admin/format";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -16,7 +16,7 @@ export function CopyReference({
     [copied, setCopied] = useState(false);
   return (
     <span className="overview-reference">
-      <span title={reference}>{formatDigits(reference.slice(-6), digits)}</span>
+      <span title={reference}>{reference.slice(-6)}</span>
       <button
         type="button"
         className="overview-copy"
