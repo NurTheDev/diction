@@ -295,6 +295,14 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Online test → visitor (roadmap #25)
+
+- Every published practice test (`/practice-tests/<slug>`) works as a free admission test. After the result, the taker sees **Want a teacher to call you?** with name and phone (both required).
+- `POST /api/practice-tests/<slug>/lead`: same-origin only, 5 per 10 minutes per IP, 4 KB body, Zod-checked. The score is computed again on the server from the stored answer key; the browser never sends a score and never receives the key before submitting.
+- A new number becomes one visitor with source `other`, the test's grade as class, and a note "Online test: <title> — score x/y". A number already on file gets that note on the existing visitor instead (as the desk check-in does). No SMS is sent.
+- Notes from the website have no staff author.
+- Test: `npm run test:practice-lead:db`.
+
 ## Referrals (roadmap #24)
 
 - A visitor (lead) has an optional **Referred by**: a phone (stored as 01XXXXXXXXX) or a centre student ID (upper case). Anything else is dropped, not stored (`src/lib/leads/referral.ts`).

@@ -129,6 +129,7 @@
     "test:homework:db": "tsx --conditions=react-server tests/homework.integration.ts",
     "test:meetings:db": "tsx --conditions=react-server tests/meetings.integration.ts",
     "test:referral:db": "tsx --conditions=react-server tests/referral.integration.ts",
+    "test:practice-lead:db": "tsx --conditions=react-server tests/practice-lead.integration.ts",
     "test:portal:merge:db": "tsx --conditions=react-server tests/portal-merge.integration.ts",
     "test:motion": "tsx tests/private-motion.test.ts",
     "test:ux-g:ia": "tsx tests/nav-groups.test.ts && tsx tests/sidebar-rail.test.ts && tsx tests/admin-nav-results.test.ts && tsx tests/admin-section-tabs.test.ts",

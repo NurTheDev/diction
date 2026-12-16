@@ -5660,6 +5660,18 @@
       "notLinked": "No student profile is linked to this account. Contact the institution.",
       "none": "No saved results.",
       "deleteButton": "Delete result"
+    },
+    "lead": {
+      "title": "Want a teacher to call you?",
+      "help": "Leave your name and phone number. A teacher will call about your result and the right class. No SMS is sent automatically.",
+      "name": "Student's name",
+      "phone": "Phone number",
+      "send": "Ask for a call",
+      "sending": "Sending…",
+      "thanks": "Thank you! Our office will call you soon.",
+      "badPhone": "Please give a valid Bangladeshi mobile number.",
+      "failed": "That did not go through. Please try again in a few minutes.",
+      "note": "Online test: {title} — score {score}/{total}"
     }
   },
   "importReview": {
