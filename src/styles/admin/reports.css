@@ -1460,3 +1460,4 @@
   .expense-table .profit-void{flex-wrap:wrap}
   .expense-table .profit-void .admin-input{flex:1 1 10rem;min-width:0}
 }
+.admin-table tr.cash-off td{color:#b42318}

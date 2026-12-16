@@ -6111,7 +6111,23 @@
       "operator": "গ্রহীতা",
       "note": "নোট",
       "totalLine": "মোট {count} টি রশিদ · জমা {total}",
-      "empty": "এই দিনে কোনো রশিদ কাটা হয়নি।"
+      "empty": "এই দিনে কোনো রশিদ কাটা হয়নি।",
+      "closeTitle": "দিন শেষ: ক্যাশ গুনুন",
+      "closeMine": "আজ আপনি {count}টি রসিদে {amount} নিয়েছেন।",
+      "closeCounted": "এখন আপনার ক্যাশে আছে (টাকা)",
+      "closeNote": "নোট (ঐচ্ছিক)",
+      "closeSave": "গণনা সংরক্ষণ",
+      "closeMatch": "গোনা হয়েছে। ক্যাশ রসিদের সাথে মিলেছে।",
+      "closeSaved": "গোনা হয়েছে। পার্থক্য সংরক্ষিত হয়েছে, মালিককে জানানো হয়েছে।",
+      "closeInvalid": "ক্যাশের পরিমাণ পূর্ণ টাকায় লিখুন।",
+      "countsTitle": "আজকের ক্যাশ গণনা",
+      "countWho": "কে",
+      "countExpected": "রসিদ",
+      "countCounted": "গোনা",
+      "countDiff": "পার্থক্য",
+      "countOk": "মিলেছে",
+      "countShort": "{amount} কম",
+      "countOver": "{amount} বেশি"
     },
     "monthly": {
       "title": "মাসিক সংগ্রহ",
@@ -7353,7 +7369,9 @@
     "bigEdit": "{who} একটি পেমেন্ট ৳{amount} টাকা বদলেছেন।",
     "lateDelete": "{who} অফিস সময়ের বাইরে {count}টি রেকর্ড মুছেছেন।",
     "lateArchive": "{who} অফিস সময়ের বাইরে {count}টি রেকর্ড আর্কাইভ করেছেন।",
-    "bigSms": "{who} {count}টি নম্বরে SMS পাঠিয়েছেন।"
+    "bigSms": "{who} {count}টি নম্বরে SMS পাঠিয়েছেন।",
+    "cashShort": "আজ {who}-এর ক্যাশে ৳{amount} টাকা কম।",
+    "cashOver": "আজ {who}-এর ক্যাশে রসিদের চেয়ে ৳{amount} টাকা বেশি।"
   },
   "verifyReceipt": {
     "title": "রসিদ যাচাই",

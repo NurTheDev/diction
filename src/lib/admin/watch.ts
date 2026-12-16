@@ -8,7 +8,7 @@ import { User } from '@/models/User';
 import { watchReason, type WatchEvent, type WatchReason } from './watch-rules';
 
 const LINKS: Record<WatchReason, string> = {
-  bigVoid: 'admin/audit', bigEdit: 'admin/audit', lateDelete: 'admin/recycle-bin', lateArchive: 'admin/recycle-bin', bigSms: 'admin/sms',
+  bigVoid: 'admin/audit', bigEdit: 'admin/audit', lateDelete: 'admin/recycle-bin', lateArchive: 'admin/recycle-bin', bigSms: 'admin/sms', cashShort: 'admin/reports/daily', cashOver: 'admin/reports/daily',
 };
 
 /**
@@ -25,8 +25,9 @@ export async function watchAction(event: WatchEvent, actor: string): Promise<voi
       User.find({ role: 'superadmin', active: true, _id: { $ne: actor } }).select('_id').limit(20).lean(),
     ]);
     if (!owners.length) return;
-    const amount = event.kind === 'payment' ? (event.mode === 'void' ? event.amount : Math.abs(event.amount - (event.newAmount ?? event.amount))) : 0;
-    const count = event.kind === 'sms' ? event.recipients : event.kind === 'payment' ? 0 : event.count;
+    const amount = event.kind === 'payment' ? (event.mode === 'void' ? event.amount : Math.abs(event.amount - (event.newAmount ?? event.amount)))
+      : event.kind === 'cash' ? Math.abs(event.difference) : 0;
+    const count = event.kind === 'sms' ? event.recipients : event.kind === 'delete' || event.kind === 'archive' ? event.count : 0;
     await pushToUsers(owners.map((o) => String(o._id)), (locale) => {
       const text = (locale === 'en' ? en : bn).watch;
       const values: Record<string, string> = { who: who?.name || '?', amount: formatNumber(amount, locale), count: formatNumber(count, locale) };

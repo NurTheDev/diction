@@ -407,6 +407,18 @@ roadmap #1). Recording happens after the sign-in reply and never blocks it. Code
 `src/lib/login-events.ts`. Tests: `npm run test:signins` (in `npm test`), `npm run test:signins:db`, plus a
 two-browser run in test mode.
 
+## End-of-day cash check (roadmap #11)
+
+At the end of the day, everyone who took money opens **Reports → Daily collection** for today. The panel there works like this:
+- **What they see:** it says how much they took, and in how many receipts. That figure is worked out on the server from today's valid receipts in their own name, using the daily report's own math; it is never taken from the form.
+- **Counting the drawer:** they type the cash actually in their drawer, in Bangla or English digits.
+- **What gets saved:** the count is saved with the difference (short or over) and written to the activity log.
+- **Recounting:** a recount is a new row, and the newest one stands. Counts are never edited or deleted.
+- **When the drawer doesn't match:** if it is off by even one taka, the super admins get a free push notification (the same alerts as #41).
+- **Who sees what:** staff see only their own count; admins see every count for the day, mismatches in red. The panel is not printed.
+
+Code: `src/models/CenterCashCount.ts`, `src/lib/reports/cash-count.ts`, `src/actions/cash-count.ts`, `src/components/reports/cash-count-panel.tsx`. Tests: `tests/cash-count.test.ts` (in `npm test` and `npm run test:report:math`).
+
 ## Receipt check code (roadmap #8)
 
 Every fee receipt saved at **Collect fee** now carries an 8-character check code (for example `K7QM-3XRD`). It appears in the success message, and the printed receipt shows *Check this receipt at <site>/verify with code …*.

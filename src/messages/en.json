@@ -6140,7 +6140,23 @@
       "operator": "Taken by",
       "note": "Note",
       "totalLine": "{count} receipts in all · collected {total}",
-      "empty": "No receipt was written on this day."
+      "empty": "No receipt was written on this day.",
+      "closeTitle": "Close the day: count your cash",
+      "closeMine": "Today you took {amount} in {count} receipt(s).",
+      "closeCounted": "Cash in your drawer now (taka)",
+      "closeNote": "Note (optional)",
+      "closeSave": "Save the count",
+      "closeMatch": "Counted. The cash matches the receipts.",
+      "closeSaved": "Counted. The difference is saved and the owner is told.",
+      "closeInvalid": "Type the cash as whole taka.",
+      "countsTitle": "Today's cash counts",
+      "countWho": "Who",
+      "countExpected": "Receipts",
+      "countCounted": "Counted",
+      "countDiff": "Difference",
+      "countOk": "Matches",
+      "countShort": "Short {amount}",
+      "countOver": "Over {amount}"
     },
     "monthly": {
       "title": "Monthly collection",
@@ -7382,7 +7398,9 @@
     "bigEdit": "{who} changed a payment by Tk {amount}.",
     "lateDelete": "{who} deleted {count} record(s) outside office hours.",
     "lateArchive": "{who} archived {count} record(s) outside office hours.",
-    "bigSms": "{who} sent an SMS to {count} numbers."
+    "bigSms": "{who} sent an SMS to {count} numbers.",
+    "cashShort": "{who}'s cash drawer is Tk {amount} short today.",
+    "cashOver": "{who}'s cash drawer has Tk {amount} more than the receipts today."
   },
   "verifyReceipt": {
     "title": "Check a receipt",

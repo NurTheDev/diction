@@ -12,9 +12,10 @@ export const OFFICE_CLOSES = 21;
 export type WatchEvent =
   | { kind: 'payment'; mode: 'void' | 'edit'; amount: number; newAmount?: number }
   | { kind: 'delete' | 'archive'; count: number; at: Date }
-  | { kind: 'sms'; recipients: number };
+  | { kind: 'sms'; recipients: number }
+  | { kind: 'cash'; difference: number };
 
-export type WatchReason = 'bigVoid' | 'bigEdit' | 'lateDelete' | 'lateArchive' | 'bigSms';
+export type WatchReason = 'bigVoid' | 'bigEdit' | 'lateDelete' | 'lateArchive' | 'bigSms' | 'cashShort' | 'cashOver';
 
 export function dhakaHour(at: Date): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', hourCycle: 'h23' }).format(at));
@@ -32,6 +33,8 @@ export function watchReason(event: WatchEvent): WatchReason | null {
     return Math.abs(event.amount - (event.newAmount ?? event.amount)) >= BIG_MONEY_TAKA ? 'bigEdit' : null;
   }
   if (event.kind === 'sms') return event.recipients >= BIG_SMS_RECIPIENTS ? 'bigSms' : null;
+  // Roadmap #11: any end-of-day drawer that does not match the receipts, by even one taka.
+  if (event.kind === 'cash') return event.difference < 0 ? 'cashShort' : event.difference > 0 ? 'cashOver' : null;
   if (event.count < 1 || !afterHours(event.at)) return null;
   return event.kind === 'delete' ? 'lateDelete' : 'lateArchive';
 }
