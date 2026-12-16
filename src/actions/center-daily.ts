@@ -22,6 +22,7 @@ import {
   CenterStudent,
 } from "@/models/CenterRecords";
 import mongoose from "mongoose";
+import { liveCollectList } from "@/lib/center/dues-query";
 
 type Student = {
   _id: mongoose.Types.ObjectId;
@@ -50,6 +51,12 @@ type Payment = {
   note?: string;
   voidReason?: string;
 };
+/** The collect screen's starting list: every student who owes, oldest owed month first. Read-only. */
+export async function collectDueStudents() {
+  await requireFeaturePermission('payments','read');
+  await connectDB();
+  return liveCollectList();
+}
 export async function loadCashStudent(id: string, year: number) {
   await requireFeaturePermission('payments','read');
   if (

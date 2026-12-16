@@ -4898,7 +4898,14 @@
     "siblingRange": "Enter a whole number from 0 to 50.",
     "siblingSuggest": "Sibling rule: {siblings} other student(s) on this guardian number, {percent}% → suggested discount {amount}.",
     "siblingUse": "Use it",
-    "siblingTooHigh": "Too large for one receipt: collect the months on separate receipts."
+    "siblingTooHigh": "Too large for one receipt: collect the months on separate receipts.",
+    "dueListTitle": "Students with dues ({count})",
+    "dueListClass": "Show class",
+    "dueListAllClasses": "All classes",
+    "dueListHelp": "Tap a student: their oldest unpaid month is ticked with its amount. Type the receipt number and save.",
+    "dueListMonths": "{count} month(s) due · from {from}",
+    "dueListEmpty": "Nobody in this list owes anything right now.",
+    "dueListPartial": "Some classes could not be read. Use the search box for those students."
   },
   "exams": {
     "list": {

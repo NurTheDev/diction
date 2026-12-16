@@ -383,3 +383,86 @@ p[data-daily-discount] {
     padding: 14px;
   }
 }
+
+/* Collect screen starting list: everyone who owes, one tap to open them with the oldest month ticked. */
+.daily-due-list {
+  margin-top: 16px;
+  border-top: 1px solid #e7eaf2;
+  padding-top: 14px;
+}
+.daily-due-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.daily-due-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--palette-ink-navy);
+}
+.daily-due-head h2 small {
+  font-weight: 600;
+  color: #b42318;
+}
+.daily-due-head select {
+  width: auto;
+  min-width: 160px;
+}
+.daily-due-help,
+.daily-due-note,
+.daily-due-empty {
+  margin: 8px 0;
+  font-size: 0.9rem;
+  color: #5b6478;
+}
+.daily-due-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.daily-due-list li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e1e5ef;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.daily-due-list li button:hover,
+.daily-due-list li button:focus-visible {
+  background: #f4f5fb;
+  border-color: var(--palette-indigo);
+}
+.daily-due-list li button span {
+  color: #5b6478;
+  font-size: 0.88rem;
+}
+.daily-due-list li button b {
+  color: #b42318;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .daily-due-list li button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .daily-due-list li button span {
+    grid-column: 1 / -1;
+  }
+  .daily-due-list li button b {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

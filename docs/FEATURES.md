@@ -295,6 +295,13 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Install as an app (phones).** On a phone, admin pages show *Install app* in the top bar. Android/Chrome opens the browser's install prompt; iPhone Safari shows the two taps (Share → Add to Home Screen). The admin pages use their own manifest (`public/admin.webmanifest`, `start_url` `/bn/admin`), so the home-screen icon opens the dashboard full-screen; the public site keeps `src/app/manifest.ts`. The button hides when already installed.
 - **Production basics.** `GET /api/health` (200/503 with a database ping) for an uptime monitor; `src/app/global-error.tsx` (bilingual, inline-styled) for a root-layout failure; a Content-Security-Policy in `next.config.ts`; Sentry error reporting (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `useReportError` in every error screen), off until a DSN is set. Setup: `docs/DEPLOYMENT.md` §2 and §8b.
 
+## Collect fee: start from who owes (2026-12-17)
+
+- **The list.** `/admin/students/collect` with no student open and nothing typed shows **Students with dues (N)** with the total owed, every student the dues engine says owes (`liveCollectList` in `src/lib/center/dues-query.ts` runs the same `liveClassDues` as the Dues screen, class by class, so the two never disagree). Each row: name, class, student ID, months owed from the oldest, amount. A class filter appears when more than one class owes. A class the engine refuses is skipped and the list says so (use search for those students).
+- **One tap to collect.** Tapping a row opens the student on the oldest owed month's year with that month **already ticked at what it owes**; the cursor lands in the receipt box. Type the receipt number, press Enter. Every chip can still be changed before saving; the save path (`collectCenterCash`) is unchanged.
+- **Search is unchanged.** Picking a student from search ticks nothing, exactly as before. After a save, *Next student* reloads the list so the paid student drops off or shows less.
+- Read-only action `collectDueStudents` (`payments` read permission). Test: `tests/collect-list.test.ts` (in `npm test`).
+
 ## Sibling discount (suggested) (roadmap #10)
 
 - **Off by default.** An admin sets the sibling discount on the collect screen (`/admin/students/collect`, settings fold beside the due day): a whole percent from 0 to 50. The change is logged (`center.sibling-discount`). Staff cannot change it.

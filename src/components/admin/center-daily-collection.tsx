@@ -5,12 +5,14 @@ import {
   type CashState,
 } from "@/actions/center-cash";
 import {
+  collectDueStudents,
   loadCashStudent,
   setCenterDueDay,
   setSiblingDiscountPercent,
   todayCenterCash,
 } from "@/actions/center-daily";
 import { siblingSuggestion } from "@/lib/center/discount-rules";
+import type { CollectDueRow } from "@/lib/center/collect-list";
 import {
   searchCenterStudents,
   type CenterSearchItem,
@@ -130,11 +132,23 @@ export function DailyCollection({
     [dueDay, setDueDay] = useState(String(initialToday.dueDay)),
     [siblingPct, setSiblingPct] = useState(String(initialToday.siblingPercent ?? 0)),
     [settingMessage, setSettingMessage] = useState(""),
-    [smsOpen, setSmsOpen] = useState(false);
+    [smsOpen, setSmsOpen] = useState(false),
+    [dueList, setDueList] = useState<{ rows: CollectDueRow[]; partial: boolean } | null>(null),
+    [dueClass, setDueClass] = useState("");
   const searchRef = useRef<HTMLInputElement>(null),
     receiptRef = useRef<HTMLInputElement>(null),
     seq = useRef(0),
     saving = useRef(false);
+  async function loadDues() {
+    try {
+      setDueList(await collectDueStudents());
+    } catch {
+      setDueList({ rows: [], partial: true });
+    }
+  }
+  useEffect(() => {
+    void loadDues();
+  }, []);
   useEffect(() => {
     try {
       const raw = JSON.parse(
@@ -172,11 +186,19 @@ export function DailyCollection({
   useEffect(() => {
     if (Object.keys(selected).length) receiptRef.current?.focus();
   }, [Object.keys(selected).length]);
-  async function choose(id: string, nextYear = year) {
+  async function choose(id: string, nextYear = year, month?: number) {
     try {
       const s = await loadCashStudent(id, nextYear);
       setStudent(s);
-      setSelected({});
+      setYear(nextYear);
+      /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
+         types the receipt number. The operator still sees and can change every chip before saving. */
+      const first = month ? s.months[month - 1] : undefined;
+      setSelected(
+        first && first.due > 0 && !["HELD", "WAIVED", "NOT_APPLICABLE"].includes(first.status)
+          ? { [first.month]: String(first.due) }
+          : {},
+      );
       setReceipt("");
       setNote("");
       setDiscount("");
@@ -354,6 +376,7 @@ export function DailyCollection({
     setExtraTypes({});
     setExtra(false);
     setQuery("");
+    void loadDues();
     setTimeout(() => searchRef.current?.focus(), 0);
   }
   async function voidReceipt(id: string, sid: string) {
@@ -475,6 +498,66 @@ export function DailyCollection({
               ))}
             </div>
           )}
+          {!student && query.trim().length < 2 && dueList && (() => {
+            const classes = [...new Map(dueList.rows.map((r) => [r.classId, r.className])).entries()],
+              rows = dueClass ? dueList.rows.filter((r) => r.classId === dueClass) : dueList.rows,
+              owed = rows.reduce((a, r) => a + r.total, 0);
+            return (
+              <section className="daily-due-list" aria-labelledby="daily-due-title">
+                <div className="daily-due-head">
+                  <h2 id="daily-due-title">
+                    {t("dueListTitle", { count: dg(rows.length) })}
+                    <small> · {currency}{money(owed)}</small>
+                  </h2>
+                  {classes.length > 1 && (
+                    <select
+                      className="admin-input"
+                      value={dueClass}
+                      aria-label={t("dueListClass")}
+                      onChange={(e) => setDueClass(e.target.value)}>
+                      <option value="">{t("dueListAllClasses")}</option>
+                      {classes.map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {en ? name.en || name.bn : name.bn}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <p className="daily-due-help">{t("dueListHelp")}</p>
+                {rows.length ? (
+                  <ul>
+                    {rows.map((r) => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          data-due-student={r.id}
+                          onClick={() => void choose(r.id, r.oldest.year, r.oldest.month)}>
+                          <strong>{en ? r.name.en || r.name.bn : r.name.bn}</strong>
+                          <span>
+                            {en ? r.className.en || r.className.bn : r.className.bn} · {dg(r.studentId)}
+                          </span>
+                          <span>
+                            {t("dueListMonths", {
+                              count: dg(r.months),
+                              from: `${months[r.oldest.month - 1]} ${dg(r.oldest.year)}`,
+                            })}
+                          </span>
+                          <b>
+                            {currency}
+                            {money(r.total)}
+                          </b>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="daily-due-empty">{t("dueListEmpty")}</p>
+                )}
+                {dueList.partial && <p className="daily-due-note">{t("dueListPartial")}</p>}
+              </section>
+            );
+          })()}
           {student && (
             <>
               <div className="daily-student">
