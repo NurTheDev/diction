@@ -26,6 +26,8 @@ import {MessageCircle,MoreHorizontal,Phone} from 'lucide-react';
 import {Popover} from './popover';
 import {showRecycleToast} from './recycle-toast-host';
 import {attr} from './list-class';
+import {StudentQuickPreview} from './student-quick-preview';
+import type {Digits} from '@/lib/admin/format';
 
 export type Language='bn'|'en';
 
@@ -84,13 +86,14 @@ export function Cell({kind,part,label,children}:{kind:string;part:string;label:s
 }
 
 /** The identity cell: the name on one line with a flag beside it, then class · school · id on a second. */
-export function WhoCell({kind,label,name,flags,sub}:{kind:string;label:string;name:string;flags?:string[];sub:string}){
+export function WhoCell({kind,label,name,flags,sub,preview}:{kind:string;label:string;name:string;flags?:string[];sub:string;
+  preview?:{kind:'student'|'lead';id:string;digits:Digits;language:'en'|'bn'}}){
   return <td className={cls(kind,'who')} data-label={label}>
     {/* Two lines and no third: a flag rides beside the name rather than adding a line, so the row stays
         inside its height budget. */}
     {/* A long name is what the row's height budget truncates, so the whole of it rides in the title:
         the operator reads the name, not an ellipsis, without the row growing a third line. */}
-    <span className={cls(kind,'name')}><strong title={name}>{name}</strong>
+    <span className={cls(kind,'name')}><strong title={name}>{preview?<StudentQuickPreview {...preview}>{name}</StudentQuickPreview>:name}</strong>
       {(flags||[]).slice(0,1).map((flag,index)=><span key={index} className="lead-flag">{flag}</span>)}</span>
     <span className={cls(kind,'sub')}>{sub}</span>
   </td>;

@@ -296,3 +296,15 @@ html {
   }
   .roll-foot [data-roll-save] { flex: 1; min-height: 48px; }
 }
+
+/* #17: guarded student glance, rendered in a portal so table overflow cannot clip it. */
+.student-quick-anchor{display:inline-flex;max-width:100%;min-width:0;cursor:help;outline-offset:3px}
+.student-quick-card{position:fixed;z-index:10000;box-sizing:border-box;width:min(328px,calc(100vw - 16px));max-height:min(360px,calc(100dvh - 16px));overflow:auto;padding:16px;border:1px solid var(--rf-line,#dcdfea);border-radius:14px;background:var(--rf-surface,#fff);color:var(--rf-ink,#171a33);box-shadow:0 10px 28px #0003;font-size:.9rem}
+.student-quick-card p{margin:10px 0 0;overflow-wrap:anywhere}
+.student-quick-card a{color:var(--rf-link,#244c91);text-decoration:underline}
+.student-quick-close{float:right;border:0;background:transparent;color:inherit;min-width:32px;min-height:32px;font-size:24px;cursor:pointer}
+.student-quick-identity{display:flex;align-items:center;gap:12px;min-width:0;padding-right:8px}
+.student-quick-identity img,.student-quick-identity>span{width:48px;height:48px;flex:none;border-radius:50%;object-fit:cover;background:var(--rf-line,#dcdfea);display:grid;place-items:center;font-weight:700}
+.student-quick-identity>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.student-quick-identity small{color:var(--rf-muted,#5b6082)}
+@media print{.student-quick-card{display:none!important}}

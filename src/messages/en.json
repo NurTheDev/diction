@@ -7706,6 +7706,7 @@
     "duesBody": "{count} month(s) unpaid, Tk {amount} in total. Please pay at the centre soon."
   },
   "attendance": {
+    "quickCard": {"title": "Student quick card", "close": "Close", "loading": "Loading student…", "guardian": "Guardian phone", "dues": "Due now", "attendance": "Last saved attendance", "present": "Present", "absent": "Absent", "late": "Late", "notAvailable": "Not available"},
     "calls": {
       "title": "{count} absent — call guardians",
       "help": "Today’s saved roll only. Calls and outcomes are recorded here; the existing free parent alert still goes out when a student is first marked absent.",

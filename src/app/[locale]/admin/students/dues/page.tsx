@@ -4,6 +4,7 @@ import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
 import { DueFollowUpControl } from "@/components/admin/due-follow-up-control";
 import { DueCallingCards } from "@/components/admin/due-calling-cards";
 import { DuePhoneCorrections } from "@/components/admin/due-phone-corrections";
+import {StudentQuickPreview} from '@/components/admin/student-quick-preview';
 import { dueFollowUpPerson, groupDueFollowUps, partitionDueCallingFamilies, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
 import { dhakaDay } from "@/lib/admin/today";
 import { sortPartlyPaidFirst } from "@/lib/center/partial-dues";
@@ -439,7 +440,7 @@ export default async function Dues({
                             <Link
                               href={`/admin/students/${r.student._id}`}
                               className="dq-link">
-                              <strong title={name}>{name}</strong>
+                              <strong title={name}><StudentQuickPreview kind="student" id={String(r.student._id)} digits={digits} language={language}>{name}</StudentQuickPreview></strong>
                             </Link>
                             <span className="list-sub">
                               {className}{" · "}

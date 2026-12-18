@@ -118,7 +118,7 @@ export interface LeadRowView{
   classLabel:string;classGroup:number|null;school:string;group:string;shift:string;medium:string;
   source:string;interestedIn:string;status:LeadStatus;doNotContact:boolean;contactable:boolean;
   nextFollowUp:string|null;followUp:'none'|'today'|'overdue'|'later';
-  flags:LeadFlagView[];noteCount:number;lastNote:LeadNoteText;converted:boolean;createdAt:Date;
+  flags:LeadFlagView[];noteCount:number;lastNote:LeadNoteText;converted:boolean;linkedStudent?:boolean;createdAt:Date;
 }
 export type LeadNoteText={at:Date;text:string;outcome:string}|null;
 export interface LeadNoteView{at:Date;text:string;outcome:string;byName:string}
@@ -152,7 +152,7 @@ export interface LeadRowSource{
   group:string;shift:string;medium:string;source:string;interestedIn:string;status:LeadStatus;
   doNotContact:boolean;contactable:boolean;nextFollowUp:string|null;
   followUp:'none'|'today'|'overdue'|'later';familyKey:string|null;flags:LeadFlagRowSource[];
-  noteCount:number;lastNote:LeadNoteText;converted:boolean;createdAt:Date;
+  noteCount:number;lastNote:LeadNoteText;converted:boolean;linkedStudent?:boolean;createdAt:Date;
 }
 /** A flag as the rule layer stores it, raw text and all — `rowView()` is what takes the text back out. */
 export interface LeadFlagRowSource{field:string;code:string;original:string;messageBn:string;messageEn:string;suggested:string}

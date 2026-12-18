@@ -6,6 +6,7 @@ import { saveRollAction, type RollState } from '@/actions/center-attendance';
 import type { RollSheet } from '@/lib/attendance/data';
 import type { RollStatus } from '@/lib/attendance/rules';
 import {initialRollMarks} from '@/lib/attendance/roll-draft';
+import {StudentQuickPreview} from '@/components/admin/student-quick-preview';
 
 const STATUSES: RollStatus[] = ['present', 'absent', 'late'];
 const idle: RollState = { status: 'idle' };
@@ -50,7 +51,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
       <ol className="roll-list">
         {sheet.students.map((s) => (
           <li key={s.id} className={`roll-row${s.onHold ? ' is-hold' : ''}`} data-roll-row={s.id}>
-            <span className="roll-name">{s.roll && <small>{s.roll}</small>}{name(s)}</span>
+            <span className="roll-name">{s.roll && <small>{s.roll}</small>}<StudentQuickPreview kind="student" id={s.id} language={locale==='en'?'en':'bn'} digits={locale==='en'?'en':'bn'}>{name(s)}</StudentQuickPreview></span>
             {s.onHold ? <span className="roll-hold">{t('onHold')}</span> : (
               <fieldset className="roll-choices" disabled={!editable}>
                 <legend className="sr-only">{name(s)}</legend>

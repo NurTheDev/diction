@@ -202,7 +202,8 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
           data-student-tick="" onChange={event=>kit.onTick?.(student.id,event.target.checked)}
           checked={!!kit.picked?.includes(student.id)}/>}
       </Cell>
-      <WhoCell kind={KIND} label={t('row.who')} name={name} sub={sub}/>
+      <WhoCell kind={KIND} label={t('row.who')} name={name} sub={sub}
+        preview={!removed?{kind:'student',id:student.id,digits,language}:undefined}/>
       <PhoneCell kind={KIND} label={t('row.contact')} destination={destination} printed={phone}
         noPhone={t('row.noPhone')} callLabel={t('row.call')} whatsappLabel={t('row.whatsapp')}/>
       <Cell kind={KIND} part="status" label={t('row.statusCol')}>

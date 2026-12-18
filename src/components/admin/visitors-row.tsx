@@ -446,6 +446,7 @@ export function VisitorRow({
         kind={KIND}
         label={t("colVisitor")}
         name={row.studentName}
+        preview={row.linkedStudent?{kind:'lead',id:row.id,digits,language}:undefined}
         flags={row.flags.map((flag) =>
           language === "bn" ? flag.messageBn : flag.messageEn,
         )}

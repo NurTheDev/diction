@@ -1,0 +1,68 @@
+name: speed-idea-student-quick-card
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-student-quick-card.yml'
+      - 'src/app/api/admin/students/quick-card/route.ts'
+      - 'src/lib/center/student-quick-card.ts'
+      - 'src/components/admin/student-quick-preview.tsx'
+      - 'src/components/admin/list-pattern.tsx'
+      - 'src/components/admin/students-row.tsx'
+      - 'src/components/admin/visitors-row.tsx'
+      - 'src/components/attendance/roll-call.tsx'
+      - 'src/app/**/admin/students/dues/page.tsx'
+      - 'src/lib/leads/*.ts'
+      - 'src/messages/*.json'
+      - 'src/styles/refresh/base.css'
+      - 'tests/student-quick-card-browser.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quick-card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-quick-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-quick-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/attendance-rules.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify scoped preview in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/student-quick-card-browser.integration.ts > /tmp/quick-card-browser.log 2>&1
+          result=$?
+          cat /tmp/quick-card-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Student quick card browser failed:)' /tmp/quick-card-browser.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Student quick card browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload quick card screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-quick-card-screenshot
+          path: screenshots/speed-ideas/idea-17-*.png
+          if-no-files-found: ignore

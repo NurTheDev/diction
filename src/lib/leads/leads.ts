@@ -51,7 +51,7 @@ export interface LeadRow{
   group:LeadGroup;shift:LeadShift;medium:LeadMedium;source:LeadSource;interestedIn:string;
   status:LeadStatus;doNotContact:boolean;contactable:boolean;nextFollowUp:string|null;
   followUp:'none'|'today'|'overdue'|'later';familyKey:string|null;flags:LeadFlagRow[];
-  noteCount:number;lastNote:LeadLastNote;converted:boolean;createdAt:Date;
+  noteCount:number;lastNote:LeadLastNote;converted:boolean;linkedStudent?:boolean;createdAt:Date;
 }
 /** The row carries its newest note so the list can show it without a second query per row. */
 export type LeadLastNote={at:Date;text:string;outcome:string}|null;
@@ -119,7 +119,7 @@ export function toRow(doc:LeadDoc,now:Date=new Date()):LeadRow{
     medium:doc.medium,source:doc.source,interestedIn:doc.interestedIn||'',status:doc.status,
     doNotContact:!!doc.doNotContact,contactable:canContactRow(doc),nextFollowUp:doc.nextFollowUp||null,
     followUp:followUpState(doc.nextFollowUp,now),familyKey:doc.familyKey||null,flags:doc.flags||[],
-    noteCount:(doc.notes||[]).length,lastNote:lastNoteOf(doc),converted:!!(doc.admission||doc.trialBooking||doc.trialProgram||doc.student),
+    noteCount:(doc.notes||[]).length,lastNote:lastNoteOf(doc),converted:!!(doc.admission||doc.trialBooking||doc.trialProgram||doc.student),linkedStudent:!!doc.student,
     createdAt:doc.createdAt,
   };
 }
