@@ -47,7 +47,7 @@ async function main(){
     await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'screenshots/speed-ideas/idea-04-desktop.png',fullPage:true});
     await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-04-phone.png',fullPage:true});
     await list.getByRole('button',{name:'No answer'}).click();
-    await page.waitForFunction(async()=>!!document.querySelector('[data-absent-call] button[aria-pressed="true"][value="no_answer"]'));
+    await list.locator('[data-absent-call] small').waitFor({state:'visible'});
     const saved=await CenterAttendance.findOne({classGroup:group._id,day});
     console.log('Saved call state',JSON.stringify({revision:saved?.revision,marks:saved?.marks.map(mark=>({student:String(mark.student),status:mark.status,call:mark.call})),ui:await list.innerText()}));
     assert.equal(saved?.marks[0]?.call?.outcome,'no_answer');assert.equal(String(saved?.marks[0]?.call?.by),String(admin._id));
