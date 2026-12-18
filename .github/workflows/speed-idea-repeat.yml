@@ -49,8 +49,8 @@ jobs:
           result=$?
           cat /tmp/repeat-browser.txt
           if [ "$result" -ne 0 ]; then
-            detail=$(grep -m1 'Repeat monthly browser failed:' /tmp/repeat-browser.txt | sed 's/%/%25/g')
-            if [ -z "$detail" ]; then detail=$(tail -c 700 /tmp/repeat-browser.txt | tr '\n' ' ' | sed 's/%/%25/g'); fi
+            detail=$(grep -A8 -m1 'Page state:' /tmp/repeat-browser.txt | tr '\n' ' ' | sed 's/%/%25/g')
+            if [ -z "$detail" ]; then detail=$(grep -m1 'Repeat monthly browser failed:' /tmp/repeat-browser.txt | sed 's/%/%25/g'); fi
             echo "::error title=Repeat monthly browser::$detail"
           fi
           exit "$result"
