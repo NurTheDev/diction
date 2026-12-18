@@ -46,6 +46,7 @@ export default async function TeacherRecords({params,searchParams}:{params:Promi
   const studentName=(s:StudentRow)=>(en?s.name.en:s.name.bn)||s.name.bn;
   return <NextIntlClientProvider messages={messages}><section className="portal-area"><div className="wrap portal-container tr-page">
     <div className="admin-heading"><div><span className="section-tag">{t('eyebrow')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><Link className="admin-mini-button" href="/teacher">{t('home')}</Link></div>
+    {canPayments&&<p><Link className="admin-mini-button" href="/teacher/monthly-unpaid">{t('monthlyUnpaid')}</Link></p>}
     <div className="tr-layout"><aside className="portal-card tr-list"><h2>{t('students')} · {total}</h2>{rows.map(s=><Link key={String(s._id)} className="tr-person" aria-current={selected&&String(s._id)===String(selected._id)?'page':undefined} href={`/teacher/records?student=${String(s._id)}&page=${page}`}><strong>{studentName(s)}</strong><small>{names.get(String(s.classGroup))||''} · {s.studentId}</small></Link>)}{!rows.length&&<p>{t('empty')}</p>}<div className="tr-pages">{page>1&&<Link href={`/teacher/records?page=${page-1}`}>{t('previous')}</Link>}{page*20<total&&<Link href={`/teacher/records?page=${page+1}`}>{t('next')}</Link>}</div></aside>
     <div className="tr-details">{selected?<>
       <section className="portal-card"><span className="section-tag">{names.get(String(selected.classGroup))||''}</span><h2>{studentName(selected)}</h2><p>{selected.studentId}</p>

@@ -4619,6 +4619,28 @@
       "exam_manager": "Create and publish public practice and model tests; no student records or fees."
     }
   },
+  "monthlyUnpaid": {
+    "viewLabel": "Due list views",
+    "allDues": "All dues",
+    "title": "This month not paid",
+    "help": "Current Dhaka month only, including partial payments. Earlier arrears are not included. Boxes are for paper only; ticking does not save or record a payment. Active students only.",
+    "classLabel": "Class",
+    "chooseClass": "Choose a class",
+    "show": "Show list",
+    "print": "Print checklist",
+    "failed": "Could not load the complete class list. Please try again.",
+    "printedOn": "Printed on {date}",
+    "count": "{count} students with a balance this month",
+    "tick": "Check",
+    "student": "Student",
+    "id": "Student ID",
+    "fee": "Monthly fee (Tk)",
+    "paid": "Paid (Tk)",
+    "remaining": "Remaining (Tk)",
+    "blankBox": "Blank paper checkbox",
+    "none": "No active students have a balance this month.",
+    "chooseHint": "Choose a class to see its current-month checklist."
+  },
   "dues": {
     "followUp": {
       "boardTitle": "Due collection follow-ups",
@@ -7277,6 +7299,7 @@
     "clashHelp": "This is only a warning. If it is intended, nothing needs to change."
   },
   "teacherRecords": {
+    "monthlyUnpaid": "This month not paid",
     "entryTitle": "Assigned-class records",
     "entryDesc": "Student contacts, payments and messages—only where you have access.",
     "open": "Open records",

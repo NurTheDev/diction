@@ -718,3 +718,9 @@ The learner's attendance card on the student and parent portals now shows a **pr
 - **No messages:** no SMS or push is sent for earning a badge.
 
 Code: `src/lib/attendance/streaks.ts` (pure rules), `src/lib/academic-read.ts` (`streak` in the learner view), `src/components/portal/learner.tsx` (streak and badges UI), `src/styles/portals/study-and-editorial.css`. Tests: `tests/attendance-streak.test.ts` (in `npm test` and `npm run test:attendance`), plus streak checks in `npm run test:portal:merge:db`.
+
+## Speed idea #3 — this month's unpaid classroom checklist
+
+Dues → **This month not paid** provides a per-class checklist. It reads the current **Dhaka** month, not all old arrears: active students with a remaining monthly balance (including partially paid) appear even before the configured due day. Valid monthly payments for that month are summed; void payments, waivers, held months, students not yet enrolled, fully paid students, and earlier arrears are excluded by the existing month-status rules. A paused or removed student is not on the active classroom roll. The columns show monthly fee, paid and remaining; boxes are blank **paper-only** checkboxes. Printing and ticking never record a payment. A failed or over-limit read reports an error instead of a partial list.
+
+Teachers with the **payments read** individual permission can open the same checklist from Teacher → Records; they may select only their currently assigned active centre classes. No teacher permission is granted by this feature. Admin workspace access remains behind the payments page guard. Code: `src/lib/center/this-month-unpaid.ts`, `src/components/admin/month-unpaid-list.tsx`, `src/app/[locale]/teacher/monthly-unpaid/page.tsx`.

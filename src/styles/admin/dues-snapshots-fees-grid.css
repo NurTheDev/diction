@@ -2060,3 +2060,26 @@
 .due-claim-remaining[data-warning="true"] { color: #ad4c19; }
 .due-claim-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .due-claim-control > .admin-feedback { margin: 0 12px 9px; }
+
+/* Current-month classroom checklist: no stored ticks and no payment action. */
+.mu-page { max-width: 1050px; margin: 20px auto; padding: 24px; background: var(--surface, #fff); border: 1px solid #d8deea; border-radius: 16px; color: var(--foreground, #172033); }
+.mu-page h1 { font-size: 1.55rem; font-weight: 800; margin: 14px 0 6px; }
+.mu-page p { margin: 8px 0 16px; }
+.mu-nav, .mu-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.mu-controls label { display: flex; align-items: center; gap: 8px; }
+.mu-controls select { max-width: 100%; padding: 8px; border: 1px solid #abb6c9; border-radius: 6px; background: var(--surface, #fff); color: inherit; }
+.mu-table { width: 100%; border-collapse: collapse; text-align: left; }
+.mu-table th, .mu-table td { border: 1px solid #abb6c9; padding: 9px; }
+.mu-table thead { background: #edf2f8; color: #172033; }
+.mu-table tbody th { font-weight: 600; }
+.mu-box { display: block; width: 18px; height: 18px; border: 2px solid currentColor; }
+.mu-print-head { display: none; }
+@media(max-width:650px) { .mu-page { padding: 12px; overflow-x: auto; } .mu-table { min-width: 560px; } }
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body:has(.mu-page) header, body:has(.mu-page) aside, body:has(.mu-page) nav, body:has(.mu-page) footer, body:has(.mu-page) .mu-controls, body:has(.mu-page) .mu-page>h1, body:has(.mu-page) .mu-page>p:not(.mu-count) { display: none !important; }
+  body:has(.mu-page) .mu-page, body:has(.mu-page) .portal-area, body:has(.mu-page) .portal-container { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; background: white !important; color: black !important; }
+  .mu-page .mu-print-head { display: block; }
+  .mu-page .mu-table { min-width: 0; font-size: 10pt; }
+  .mu-page .mu-table tr { break-inside: avoid; }
+}

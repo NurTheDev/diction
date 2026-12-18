@@ -1,0 +1,56 @@
+# Idea #3: synthetic money and assigned-class permissions only; no real records or messages.
+name: speed-idea-monthly-list
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-monthly-list.yml'
+      - 'src/lib/center/this-month-unpaid.ts'
+      - 'src/components/admin/month-unpaid-list.tsx'
+      - 'src/components/admin/print-month-list.tsx'
+      - 'src/app/**/teacher/monthly-unpaid/page.tsx'
+      - 'src/app/**/admin/students/dues/page.tsx'
+      - 'tests/this-month-unpaid*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-month-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-month-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx --conditions=react-server tests/this-month-unpaid.test.ts && npm run test:s1:money
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify read and permissions with disposable MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npx tsx --conditions=react-server tests/this-month-unpaid.integration.ts
+          npx tsx tests/this-month-unpaid-browser.integration.ts
+      - name: Upload classroom checklist screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monthly-checklist-screenshots
+          path: screenshots/speed-ideas/idea-03-*.png
+          if-no-files-found: ignore

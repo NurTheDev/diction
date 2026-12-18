@@ -1,3 +1,5 @@
+import { MonthUnpaidList } from "@/components/admin/month-unpaid-list";
+import { liveThisMonthUnpaid } from "@/lib/center/this-month-unpaid";
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
 import { DueFollowUpControl } from "@/components/admin/due-follow-up-control";
 import { DueCallingCards } from "@/components/admin/due-calling-cards";
@@ -48,7 +50,7 @@ export default async function Dues({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ class?: string; followUp?: string }>;
+  searchParams: Promise<{ class?: string; followUp?: string; view?: string }>;
 }) {
   const ts = await getTranslations("sms"),
     t = await getTranslations("dues"), followWord=await getTranslations("dues.followUp");
@@ -71,6 +73,12 @@ export default async function Dues({
     .lean<Group[]>();
   const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
+  if(q.view==='month'){
+    let rows:Awaited<ReturnType<typeof liveThisMonthUnpaid>>=[],failed=tooManyGroups;
+    if(selected&&!failed)try{rows=await liveThisMonthUnpaid(String(selected._id),now)}catch{failed=true}
+    return <><AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/dues" search={q}/>
+      <MonthUnpaidList groups={groups} selected={selected} rows={rows} failed={failed} locale={locale} digits={digits} now={now}/></>;
+  }
 
   let snapshots: {
     _id: mongoose.Types.ObjectId;
@@ -172,6 +180,9 @@ export default async function Dues({
         <p className="dq-desc">{t("list.legacyNote")}</p>
       </header>
 
+      <nav className="mu-nav" aria-label={t("list.title")}><strong>{t("list.overdueHeading")}</strong>
+        <Link className="admin-mini-button" href={`/admin/students/dues?${selected?`class=${selected._id}&`:''}view=month`}>{(await getTranslations('monthlyUnpaid'))('title')}</Link>
+      </nav>
       {/* Centre-wide total strip: what the whole centre is owed, always visible. */}
       {summary && (
         <div className="dq-card dq-centre-strip">
