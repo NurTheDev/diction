@@ -56,3 +56,24 @@ jobs:
             echo "::error title=Morning jobs test::$detail"
           fi
           exit "$result"
+      - name: Verify morning landing pages in Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/morning-jobs-browser.integration.ts > /tmp/morning-browser.txt 2>&1
+          result=$?
+          cat /tmp/morning-browser.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Morning browser failed:)' /tmp/morning-browser.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Morning browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload morning-page review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: morning-jobs-screenshots
+          path: screenshots/speed-ideas/idea-7-*.png
+          if-no-files-found: ignore
