@@ -49,6 +49,7 @@ async function main(){
     await list.getByRole('button',{name:'No answer'}).click();
     await page.waitForFunction(async()=>!!document.querySelector('[data-absent-call] button[aria-pressed="true"][value="no_answer"]'));
     const saved=await CenterAttendance.findOne({classGroup:group._id,day});
+    console.log('Saved call state',JSON.stringify({revision:saved?.revision,marks:saved?.marks.map(mark=>({student:String(mark.student),status:mark.status,call:mark.call})),ui:await list.innerText()}));
     assert.equal(saved?.marks[0]?.call?.outcome,'no_answer');assert.equal(String(saved?.marks[0]?.call?.by),String(admin._id));
     const old=dhakaDay(new Date(Date.now()-86400000));
     await page.goto(`${origin}/en/admin/students/attendance?class=${group._id}&day=${old}`,{waitUntil:'networkidle'});

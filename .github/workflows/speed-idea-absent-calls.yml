@@ -51,7 +51,7 @@ jobs:
             result=$?
             cat /tmp/absent-call-test.txt
             if [ "$result" -ne 0 ]; then
-              detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Absent call browser failed:)' /tmp/absent-call-test.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+              detail=$(grep -m1 -E 'Saved call state|AssertionError|Error:|Absent call browser failed:' /tmp/absent-call-test.txt | cut -c1-900 | sed 's/%/%25/g')
               echo "::error title=Absent call test::$detail"
               exit "$result"
             fi
