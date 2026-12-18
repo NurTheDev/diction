@@ -19,6 +19,12 @@ import {
   trialPrefill,type HandoffLead,
 } from '../src/lib/leads/lead-handoff';
 import {LEAD_STATUSES,maskPhone} from '../src/lib/leads/vocab';
+import {directAdmissionReady} from '../src/lib/leads/lead-ui';
+const readyRow={status:'interested' as const,converted:false,phones:[{masked:'mask',tel:'tel:example',whatsapp:'https://example.test'}]};
+assert.equal(directAdmissionReady(readyRow),true,'only an interested, unconverted lead with a number gets one-tap admission');
+assert.equal(directAdmissionReady({...readyRow,status:'new'}),false);
+assert.equal(directAdmissionReady({...readyRow,converted:true}),false);
+assert.equal(directAdmissionReady({...readyRow,phones:[]}),false);
 
 const PHONE='01712817090';
 const lead=(over:Partial<HandoffLead>={}):HandoffLead=>({

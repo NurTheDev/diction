@@ -113,6 +113,9 @@ export function followUpBadge(state:'none'|'today'|'overdue'|'later'):string{ret
  */
 export interface LeadPhoneView{masked:string;tel:string;whatsapp:string}
 export interface LeadFlagView{field:string;code:string;messageBn:string;messageEn:string;suggested:string}
+export function directAdmissionReady(row:Pick<LeadRowView,'status'|'converted'|'phones'>):boolean{
+ return row.status==='interested'&&!row.converted&&row.phones.length>0;
+}
 export interface LeadRowView{
   id:string;leadId:string;date:string;studentName:string;guardianName:string;phones:LeadPhoneView[];
   classLabel:string;classGroup:number|null;school:string;group:string;shift:string;medium:string;

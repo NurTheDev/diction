@@ -3301,6 +3301,7 @@
     "dupMergeConfirm": "Every note and number of the other lead moves here, and that lead goes to the bin. Are you sure?",
     "handoffTitle": "Hand-off",
     "handoffHint": "Send this visitor to the next step — an admission, a trial class, or not interested.",
+    "handoffStartAdmission": "Start admission",
     "handoffAdmission": "Convert to admission",
     "handoffTrial": "Book a trial",
     "handoffNotInterested": "Not interested",

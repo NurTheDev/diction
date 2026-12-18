@@ -3300,6 +3300,7 @@
     "dupMergeConfirm": "অন্য লিডটির নোট ও নম্বরসহ সব এখানে চলে আসবে আর লিডটি বিনে যাবে। নিশ্চিত?",
     "handoffTitle": "হ্যান্ড-অফ",
     "handoffHint": "ভিজিটরকে পরের ধাপে পাঠান — ভর্তি আবেদন, ট্রায়াল ক্লাস, বা আগ্রহী নন।",
+    "handoffStartAdmission": "ভর্তি শুরু করুন",
     "handoffAdmission": "ভর্তি আবেদন",
     "handoffTrial": "ট্রায়াল বুক",
     "handoffNotInterested": "আগ্রহী নন",

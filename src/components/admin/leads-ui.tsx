@@ -746,6 +746,7 @@ function LeadDetailBody({
   digits,
   sms = null,
   page = false,
+  autoOpenAdmission = false,
 }: {
   seed: LeadDrawerSeed;
   detail: LeadDetailView | null;
@@ -763,6 +764,7 @@ function LeadDetailBody({
    */
   sms?: LeadSmsKit | null;
   page?: boolean;
+  autoOpenAdmission?:boolean;
 }) {
   const t = useTranslations("leads");
   const noteForm = useRef<HTMLFormElement>(null);
@@ -909,6 +911,7 @@ function LeadDetailBody({
           language={language}
           digits={digits}
           onDone={reload}
+          autoOpenAdmission={autoOpenAdmission}
         />
       )}
       <h3>{t("notes")}</h3>
@@ -1086,7 +1089,7 @@ function useLeadDetail(seed: LeadDrawerSeed, initial: LeadDetailView | null) {
 }
 
 /** The detail drawer: the same `<dialog>` sheet the admissions and bookings rows already open. */
-export type DrawerMode = "view" | "edit" | "handoff";
+export type DrawerMode = "view" | "edit" | "handoff" | "admission";
 export type DrawerApi = { open: (mode: DrawerMode) => void } | null;
 
 /**
@@ -1148,7 +1151,7 @@ export function LeadDetailDrawer({
     if (autoOpen) openDialog("view");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (mode !== "handoff" || !dialog.current) return;
+    if ((mode !== "handoff" && mode !== "admission") || !dialog.current) return;
     const timer = setTimeout(
       () =>
         dialog.current
@@ -1210,6 +1213,7 @@ export function LeadDetailDrawer({
             language={language}
             digits={digits}
             sms={sms}
+            autoOpenAdmission={mode==='admission'}
           />
         )}
       </dialog>

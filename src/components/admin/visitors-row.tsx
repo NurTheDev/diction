@@ -46,6 +46,7 @@ import {
   statusLabel,
   type LeadFormState,
   type LeadRowView,
+  directAdmissionReady,
 } from "@/lib/leads/lead-ui";
 import { MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -283,6 +284,8 @@ export function RowMoreMenu({
     <RowMenu title={t("row.more")}>
       {(close) => (
         <>
+          {directAdmissionReady(row)&&<button type="button" role="menuitem" data-more-view
+            onClick={()=>{close();drawer.current?.open('view')}}>{t('row.open')}</button>}
           {sms && (
             <div role="menuitem" className="pop-item" data-more-sms="">
               <SmsDialogTrigger
@@ -487,9 +490,9 @@ export function VisitorRow({
       <ActCell
         kind={KIND}
         label={t("colActions")}
-        openLabel={t("row.open")}
+        openLabel={directAdmissionReady(row)?t('handoffStartAdmission'):t("row.open")}
         editLabel={t("row.edit")}
-        onOpen={() => drawer.current?.open("view")}
+        onOpen={() => drawer.current?.open(directAdmissionReady(row)?"admission":"view")}
         onEdit={() => drawer.current?.open("edit")}
         menu={
           <RowMoreMenu

@@ -46,8 +46,8 @@ const COURSE_TYPES=['individual','package'] as const;
  * The hand-off strip. `handoff` arrives with the drawer's detail: prefills already masked, plus the
  * refusal a hand-off would already meet (`ALREADY_CONVERTED`, `ALREADY_BOOKED`, `NO_PHONE`).
  */
-export function LeadHandoff({leadId,handoff,language,digits,onDone}:{
-  leadId:string;handoff:LeadHandoffView|null;language:'bn'|'en';digits:Digits;onDone?:()=>void;
+export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmission=false}:{
+  leadId:string;handoff:LeadHandoffView|null;language:'bn'|'en';digits:Digits;onDone?:()=>void;autoOpenAdmission?:boolean;
 }){
   const t=useTranslations('leads');
   const f=useTranslations('forms');
@@ -65,6 +65,10 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone}:{
     const dialog=kind==='admission'?admissionRef.current:kind==='trial'?trialRef.current:reasonRef.current;
     if(dialog&&!dialog.open)dialog.showModal();
   };
+  useEffect(()=>{
+    // Direct row entry opens the SAME guarded handoff form once the drawer has loaded its live detail.
+    if(autoOpenAdmission&&handoff&&!handoff.blockedAdmission&&!admissionRef.current?.open){setOpen('admission');admissionRef.current?.showModal()}
+  },[autoOpenAdmission,handoff]);
   const hide=useCallback(()=>{
     setOpen('');
     for(const ref of [admissionRef,trialRef,reasonRef])if(ref.current?.open)ref.current.close();
