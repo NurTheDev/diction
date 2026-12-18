@@ -140,13 +140,15 @@ export default async function Students({
     if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
     sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
   }
-  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]}|undefined;
+  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string}|undefined;
   if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
     if(!mongoose.isValidObjectId(query.admission))notFound();
-    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob grade').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string;grade:string}|null>();
+    // After the atomic save the source is enrolled; the server action may revalidate this page.
+    // Keep the same form mounted for its one-time credentials and new ID-card door.
+    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved','enrolled']}}).select('studentName guardianName phone school dob grade status').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string;grade:string;status:string}|null>();
     if(!form)notFound();
     const [bnLevels,enLevels]=await Promise.all([getTranslations({locale:'bn',namespace:'classAdmin'}),getTranslations({locale:'en',namespace:'classAdmin'})]);
-    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,
+    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,status:form.status,
       suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name})),{bn:bnLevels.raw('levels') as string[],en:enLevels.raw('levels') as string[]})};
   }
   if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))

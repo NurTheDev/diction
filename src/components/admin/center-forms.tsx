@@ -105,7 +105,7 @@ export function CenterStudentForm(props: {
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
@@ -149,7 +149,7 @@ function CenterStudentFormBody({
   presetClassId?: string;
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
@@ -238,6 +238,7 @@ function CenterStudentFormBody({
       <p className="admin-help csf-full">{t('required')}</p>
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t('trialPrefill')}</p></>}
       {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p>
+        {sourceAdmission.status==='enrolled'&&state.status!=='ok'&&<p className="notice-box csf-full" data-admission-already-enrolled>{t('admissionAlreadyEnrolled')}</p>}
         <div className="csf-full csf-admission-class" data-admission-class-suggestions>
           <strong>{t('admissionClassTitle',{grade:formatNumber(Number(sourceAdmission.grade),digits)})}</strong>
           <p className="admin-help">{t('admissionClassHelp')}</p>
@@ -424,7 +425,7 @@ function CenterStudentFormBody({
       )}
       {state.status !== 'ok' && (
         <div className="csf-full csf-submit-row">
-          <button className="button button-navy" disabled={pending || (!item && !classes.length)}>
+          <button className="button button-navy" disabled={pending || (!item && !classes.length) || sourceAdmission?.status==='enrolled'}>
             {pending ? t('saving') : item ? t('saveChanges') : t('save')}
           </button>
         </div>

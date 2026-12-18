@@ -3061,6 +3061,7 @@
     "examShiftEvening": "Evening",
     "trialPrefill": "Visitor details are prefilled. Confirm the class, monthly fee, start month and contact details before enrolling; a student login is issued once.",
     "trialChanged": "The trial, visitor contact, or enrollment status changed. Open the visitor trial again before admitting.",
+    "admissionAlreadyEnrolled": "This admission has already been enrolled. Open the admission record or the student list; it cannot create a second student.",
     "admissionClassTitle": "Suggested classes for grade {grade}",
     "admissionClassHelp": "Tap a suggested active class or use the full class list. Check its year, shift and monthly fee before saving; no class is selected automatically.",
     "admissionNoMatch": "No clear class match. Choose an active class from the full list and enter its monthly fee.",
