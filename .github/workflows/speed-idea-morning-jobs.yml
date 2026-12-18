@@ -1,0 +1,58 @@
+# Idea #7: synthetic role-scoped morning work in a disposable replica set.
+name: speed-idea-morning-jobs
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-morning-jobs.yml'
+      - 'src/lib/admin/morning-jobs-*'
+      - 'src/components/admin/morning-jobs.tsx'
+      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/lib/work-task-board.ts'
+      - 'src/app/**/admin/page.tsx'
+      - 'src/app/**/teacher/page.tsx'
+      - 'src/app/**/admin/tasks/page.tsx'
+      - 'tests/morning-jobs*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  morning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-morning-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-morning-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/morning-jobs.test.ts
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify live role-scoped morning counts
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/morning-jobs.integration.ts > /tmp/morning-db.txt 2>&1
+          result=$?
+          cat /tmp/morning-db.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:)' /tmp/morning-db.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Morning jobs test::$detail"
+          fi
+          exit "$result"

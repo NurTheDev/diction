@@ -7884,5 +7884,18 @@
     "needTwo": "Choose overdue months for at least two students.",
     "saveFailed": "Could not save the family payment. Please retry with the same details.",
     "noFamilyDues": "At least two active children must owe overdue months to collect together."
+  },
+  "morningJobs": {
+    "eyebrow": "Your work",
+    "title": "To do today",
+    "help": "Only work waiting for you. Open a card to start the job.",
+    "dues": "Collect overdue fees · {count} students",
+    "visitors": "Call visitors due or overdue · {count}",
+    "absences": "Call absent guardians · {count}",
+    "homework": "Check homework due today · {count}",
+    "marks": "Enter missing exam marks · {count} exams",
+    "tasks": "Assigned tasks due · {count}",
+    "clear": "Nothing waiting in your available jobs.",
+    "unavailable": "Some job counts could not be checked. Open the work screens to confirm."
   }
 }

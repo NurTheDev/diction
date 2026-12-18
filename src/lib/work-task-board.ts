@@ -36,6 +36,7 @@ async function views(rows: Raw[], role: string): Promise<TaskView[]> {
     updatedAt: row.updatedAt.toISOString(),
   }));
 }
+export async function myDueTaskCount(userId:string,day=dhakaDay()){return WorkTask.countDocuments({...live,assignee:userId,...active,dueDay:{$lte:day}})}
 export async function myTaskBoard(userId: string, role: string = 'teacher') {
   const today = dhakaDay();
   // Show new work due today first even when the person has a large old backlog.
@@ -49,7 +50,7 @@ export async function myTaskBoard(userId: string, role: string = 'teacher') {
   const priority = { normal: 0, high: 1, urgent: 2 };
   const ranked = (rows: Raw[]) => rows.sort((a,b) => priority[b.priority || 'normal'] - priority[a.priority || 'normal']);
   return { today, active: await views([...ranked(todayRows), ...ranked(overdueRows), ...ranked(futureRows)],role), recent: await views(recentRows,role),
-    remaining: await WorkTask.countDocuments({ ...live, assignee: userId, ...active, dueDay: { $lte: today } }) };
+    remaining: await myDueTaskCount(userId,today) };
 }
 /** Same definition as the manager's sidebar work badge. */
 export const managerTaskBadgeQuery = (day:string)=>({ ...live,

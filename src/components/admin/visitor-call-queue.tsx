@@ -39,7 +39,7 @@ function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'
 }
 export function VisitorCallQueue({rows,digits,language}:{rows:LeadRow[];digits:Digits;language:'bn'|'en'}){
   const t=useTranslations('leads.callQueue');
-  return <section className="vc-queue" data-visitor-call-queue>
+  return <section id="visitor-calls" className="vc-queue" data-visitor-call-queue>
     <h2>{t('title',{count:formatNumber(rows.length,digits)})}</h2>
     <p>{t('help')}</p>
     {rows.length?<ol>{rows.map(row=><CallCard key={row.id} row={row} digits={digits} language={language}/>)}</ol>:<p>{t('empty')}</p>}

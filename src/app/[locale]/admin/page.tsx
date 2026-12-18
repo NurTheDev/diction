@@ -14,6 +14,8 @@ import { Suspense } from "react";
 import { dhakaDay } from "@/lib/admin/today";
 import { BackupReminder, readBackupStale } from "@/components/admin/backup-reminder";
 import { TodayBriefing } from "@/components/admin/today-briefing";
+import { MorningJobs } from "@/components/admin/morning-jobs";
+import { loadMorningJobs } from "@/lib/admin/morning-jobs-data";
 import { buildBriefing, LOW_SMS_BALANCE_TAKA } from "@/lib/admin/briefing";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
@@ -76,11 +78,13 @@ export default async function AdminHome({
     const sDigits = readDigits(cookieStore, staff?.id || "");
     const progress = await getTranslations("progress");
     const tasks = await myTaskBoard(staff!.id,staff!.role);
+    const morningRead=loadMorningJobs({id:staff!.id,role:staff!.role,featurePermissions:staff!.featurePermissions},new Date(),tasks.remaining);
     return (
       <div className="ov-page">
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
         </div>
+        <div className="ov-block"><Suspense fallback={null}><MorningJobs read={morningRead} digits={sDigits}/></Suspense></div>
         <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={sDigits}/></Suspense></div>
         <div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>
         <div className="ov-block">
@@ -93,6 +97,7 @@ export default async function AdminHome({
   }
 
   const admin = await requireAdmin();
+  const morningRead=loadMorningJobs({id:admin.id,role:admin.role,featurePermissions:admin.featurePermissions});
   // Dashboard figures follow the language switch; the separate digit preference remains elsewhere.
   const digits: Digits = language;
   const [t, a, p, c] = await Promise.all([
@@ -260,6 +265,7 @@ export default async function AdminHome({
           canAddStudent={permitted("centerStudents",admin.role)}
           canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false} initialQuery={findQuery}/></div>
       </div>
+      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><MorningJobs read={morningRead} digits={digits}/></Suspense></div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} intake={{pendingAdmissions:pending,trialsToday:booked,unreadMessages:unread}} superadmin={admin.role==="superadmin"} digits={digits}/>
       </Suspense></div>

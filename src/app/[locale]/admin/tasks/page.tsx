@@ -1,4 +1,6 @@
 import { getStaff, requireAdminPage } from '@/lib/admin/guard';
+import { MorningJobs } from '@/components/admin/morning-jobs';
+import { loadMorningJobs } from '@/lib/admin/morning-jobs-data';
 import mongoose from 'mongoose';
 import { redirect } from 'next/navigation';
 import { CenterSettings } from '@/models/CenterRecords';
@@ -18,7 +20,9 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
   const today = dhakaDay();
   if (staff.role !== 'admin' && staff.role !== 'superadmin') {
     const board = await myTaskBoard(staff.id,staff.role);
-    return <div className="task-page"><MyTaskBoard {...board} allHref="/admin/tasks" role={staff.role}/></div>;
+    const read=loadMorningJobs({id:staff.id,role:staff.role,featurePermissions:staff.featurePermissions},new Date(),board.remaining);
+    const digits=await dashboardDigits(staff.id);
+    return <div className="task-page"><MorningJobs read={read} digits={digits}/><MyTaskBoard {...board} allHref="/admin/tasks" role={staff.role}/></div>;
   }
   await requireAdminPage();
   const view = query.view === 'reported' || query.view === 'verified' || query.view === 'blocked' ? query.view : 'active';

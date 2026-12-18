@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {morningAccess,pendingMorningJobs,MORNING_ORDER} from '../src/lib/admin/morning-jobs-rules';
+const office=morningAccess('admin');assert(office.dues&&office.visitors&&office.absences&&office.marks&&office.tasks&&!office.homework,'homework checking belongs to the teacher-only route');
+const desk=morningAccess('staff');assert(desk.visitors&&desk.tasks&&!desk.dues&&!desk.absences&&!desk.homework,'no private or money jobs without a grant');
+const deskGrant=morningAccess('staff',{payments:'write',students:'read'});assert(deskGrant.dues&&deskGrant.absences);
+const teacher=morningAccess('teacher');assert(teacher.homework&&teacher.marks&&teacher.tasks&&!teacher.dues&&!teacher.visitors&&!teacher.absences);
+const teacherGrant=morningAccess('teacher',{payments:'write',students:'read'});assert(teacherGrant.dues&&teacherGrant.absences,'teacher must explicitly get scoped records permission');
+const editor=morningAccess('content_editor');assert.deepEqual(Object.entries(editor).filter(([,v])=>v).map(([key])=>key),['tasks']);
+const manager=morningAccess('exam_manager');assert.deepEqual(Object.entries(manager).filter(([,v])=>v).map(([key])=>key),['marks','tasks']);
+const rows=Object.fromEntries(MORNING_ORDER.map(key=>[key,{count:1,href:'/job'}]));
+assert.deepEqual(pendingMorningJobs(rows,editor).map(x=>x.key),['tasks']);
+assert.deepEqual(pendingMorningJobs({...rows,marks:{count:0,href:'/job'},tasks:{count:2,href:'/admin/tasks'}},manager).map(x=>x.key),['tasks']);
+assert.equal(pendingMorningJobs({dues:{count:1,href:'//evil.example'}},office).length,0,'do not create an external job link');
+console.log('Morning jobs: office, teacher, editor, manager, grants, nonzero jobs, and safe destinations.');

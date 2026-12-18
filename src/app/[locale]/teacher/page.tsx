@@ -13,6 +13,8 @@ import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { TodayBriefing } from "@/components/admin/today-briefing";
+import { MorningJobs } from "@/components/admin/morning-jobs";
+import { loadMorningJobs } from "@/lib/admin/morning-jobs-data";
 import { buildTeacherBriefing } from "@/lib/admin/briefing";
 import { dhakaDay } from "@/lib/admin/today";
 import { Link } from "@/i18n/navigation";
@@ -55,6 +57,7 @@ export default async function Teacher({
   ]);
 
   const tasks = await myTaskBoard(user.id);
+  const morningRead=loadMorningJobs({id:user.id,role:user.role,featurePermissions:user.featurePermissions},new Date(),tasks.remaining);
   const taskMessages = pickedMessages(await getMessages(), ['workTasks']);
 
   const pulse = await getTeacherPulse({ id: user.id, role: user.role }, language).catch(
@@ -99,6 +102,7 @@ export default async function Teacher({
       <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
       <section className="portal-area">
         <div className="wrap portal-container">
+          <MorningJobs read={morningRead} digits={digits}/>
           <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
           <TodayBriefing namespace="portalBriefing" digits={digits} items={buildTeacherBriefing({
             marks: canWriteExams ? pulse.awaitingMarks.length : undefined,

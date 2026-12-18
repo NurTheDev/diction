@@ -2510,3 +2510,15 @@
     box-shadow: none;
   }
 }
+
+/* #7 · the first work section on admin, staff, manager and teacher home screens. */
+.morning-jobs { margin: 0 0 16px; padding: clamp(16px, 2vw, 24px); background: var(--surface, #fff); color: var(--text, #172136); border: 1px solid var(--border, #cbd5e1); border-radius: 16px; }
+.morning-jobs-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px 20px; }
+.morning-jobs-head h2 { margin: 4px 0; font-size: clamp(1.15rem, 2vw, 1.4rem); }
+.morning-jobs-head p { margin: 0 0 14px; opacity: .78; }
+.morning-jobs-head time { font-variant-numeric: tabular-nums; }
+.morning-jobs-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.morning-jobs-list a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px; min-height: 58px; border: 1px solid var(--border, #cbd5e1); border-radius: 10px; color: inherit; text-decoration: none; }
+.morning-jobs-list a:hover,.morning-jobs-list a:focus-visible { border-color: #26689c; outline-offset: 2px; }
+.morning-jobs-clear { display: flex; align-items: center; gap: 8px; color: #147d52; }
+.morning-jobs-unknown { margin: 12px 0 0; color: #ad3c21; }
