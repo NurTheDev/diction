@@ -46,7 +46,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set +e
-          npx tsx tests/day-sheet-browser.integration.ts > /tmp/day-sheet-test.txt 2>&1
+          npx tsx --conditions=react-server tests/day-sheet-browser.integration.ts > /tmp/day-sheet-test.txt 2>&1
           result=$?
           cat /tmp/day-sheet-test.txt
           if [ "$result" -ne 0 ]; then
