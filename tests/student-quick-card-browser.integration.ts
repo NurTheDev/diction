@@ -35,7 +35,9 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  const call=async(context:typeof adminContext,kind:string,id:string)=>context.request.post(`${origin}/api/admin/students/quick-card`,{data:{kind,id},headers:{origin}});
  assert.equal((await call(deniedContext,'student',String(student._id))).status(),404,'teacher without Students read sees nothing');
  assert.equal((await call(teacherContext,'student',String(outsider._id))).status(),404,'assigned teacher cannot see another class');
- const scoped=await call(teacherContext,'student',String(student._id));assert.equal(scoped.status(),200);
+ const scoped=await call(teacherContext,'student',String(student._id));
+ assert.equal(scoped.status(),200,JSON.stringify({body:await scoped.text(),session:await (await teacherContext.request.get(`${origin}/api/auth/session`)).json(),
+  groups:await CenterClassGroup.find({teachers:teacher._id}).select('_id').lean()}));
  const limited=await scoped.json() as {guardianPhone:string;dues:number|null;lastAttendance:{day:string;status:string}};
  assert.equal(limited.dues,null,'teacher without Payments read is not sent dues');assert.equal(limited.guardianPhone,'01711111111');assert.deepEqual(limited.lastAttendance,{day,status:'absent'});
  assert.equal((await call(adminContext,'lead',String(unlinked._id))).status(),404,'unlinked visitor has no student card');

@@ -1,7 +1,9 @@
 import mongoose from 'mongoose';
 import {getFeaturePermission} from '@/lib/admin/guard';
+import {getPortalUser} from '@/lib/portal-guard';
+import {featureAccess} from '@/lib/admin/individual-permissions';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
-import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterStudent,CenterSettings} from '@/models/CenterRecords';
 import {CenterAttendance} from '@/models/CenterAttendance';
 import {Lead} from '@/models/Lead';
 import {liveClassDues} from './dues-query';
@@ -12,7 +14,14 @@ export type StudentQuickCard={id:string;name:{bn:string;en:string};photo:string;
  * student permission and, for teachers, current class assignment before touching private fields. */
 export async function studentQuickCard(kind:string,id:string):Promise<StudentQuickCard|null>{
  if(!mongoose.isValidObjectId(id)||!['student','lead'].includes(kind))return null;
- const viewer=await getFeaturePermission('students','read');if(!viewer)return null;
+ const staff=await getFeaturePermission('students','read');
+ // Teachers use the portal guard, not the admin workspace's getStaff() (which excludes teachers).
+ // Both the live Students grant and the role-disable switch are checked before any private read.
+ const teacher=staff?null:await getPortalUser('teacher');
+ const teacherAllowed=teacher&&featureAccess('teacher',teacher.featurePermissions,'students','read')&&
+  !(await CenterSettings.exists({disabledRoles:'teacher'}));
+ const viewer=staff||(teacherAllowed?teacher:null);
+ if(!viewer)return null;
  const studentId=kind==='lead'?String((await Lead.findOne({_id:id,student:{$ne:null}}).select('student').lean<{student:unknown}|null>())?.student||''):id;
  if(!mongoose.isValidObjectId(studentId))return null;
  const student=await CenterStudent.findOne({_id:studentId,status:{$ne:'removed'}}).select('name photo classGroup guardianPhone status').lean<{
@@ -22,7 +31,9 @@ export async function studentQuickCard(kind:string,id:string):Promise<StudentQui
  if(viewer.role==='teacher'&&!(await teacherClassGroups(viewer.id)).includes(groupId))return null;
  const group=await CenterClassGroup.findOne({_id:groupId,active:true}).select('name').lean<{name:{bn:string;en:string}}|null>();
  if(!group)return null;
- const paymentAccess=await getFeaturePermission('payments','read');
+ const paymentAccess=viewer.role==='teacher'
+  ?featureAccess('teacher',viewer.featurePermissions,'payments','read')
+  :!!await getFeaturePermission('payments','read');
  const canReadRoll=['admin','superadmin','staff','teacher'].includes(viewer.role);
  const [due,roll]=await Promise.all([
   paymentAccess?liveClassDues(groupId).then(data=>data.rows.find(row=>String(row.student._id)===studentId)?.total||0).catch(()=>null):Promise.resolve(null),
