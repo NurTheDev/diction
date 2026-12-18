@@ -85,7 +85,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
       let id='',phoneShared=false;
       const pref=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:true,studentId:code});
       await session.withTransaction(async()=>{
-        await acquireCenterLocks([identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);
+        await acquireCenterLocks([`class:${p.classGroup.toLowerCase()}`,identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);
         const current=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('name').session(session).lean<{name:{bn:string;en:string}}|null>();
         if(!current)throw new Error('Class unavailable');
         let trialId:unknown=null;
@@ -534,7 +534,7 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
   const session=await mongoose.startSession();
   try{
     await session.withTransaction(async()=>{
-      await acquireCenterLocks([studentLock(id)],session);
+      await acquireCenterLocks([`class:${targetId.toLowerCase()}`,studentLock(id)],session);
       const student=await CenterStudent.findById(id).session(session);
       if(!student||student.status==='removed')throw Error('NOT_TRANSFERABLE');
       /* Only a class the centre runs takes a student: an archived class is a history line, not a roll. */
@@ -666,7 +666,7 @@ export async function restoreCenterStudent(_:CenterActionState,form:FormData):Pr
       let target=targetId,targetName={bn:'',en:''};
       if(target){const found=await CenterClassGroup.findOne({_id:target,active:true}).select('name').session(session).lean<{name:{bn:string;en?:string}}|null>();if(!found)throw Error('NO_CLASS');if(String(student.classGroup)===target)target='';else targetName={bn:found.name.bn,en:found.name.en||''}}
       const onto=target||String(student.classGroup);
-      await acquireCenterLocks([identityLock(onto,student.name.bn,student.guardianPhone)],session);const same=await CenterStudent.find({classGroup:onto,guardianPhone:student.guardianPhone,status:{$ne:'removed'},_id:{$ne:student._id}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();if(same.some(x=>normalizeIdentityName(x.name.bn)===normalizeIdentityName(student.name.bn)))throw Error('DUPLICATE');classGroup=String(student.classGroup);
+      await acquireCenterLocks([`class:${onto.toLowerCase()}`,identityLock(onto,student.name.bn,student.guardianPhone)],session);const same=await CenterStudent.find({classGroup:onto,guardianPhone:student.guardianPhone,status:{$ne:'removed'},_id:{$ne:student._id}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();if(same.some(x=>normalizeIdentityName(x.name.bn)===normalizeIdentityName(student.name.bn)))throw Error('DUPLICATE');classGroup=String(student.classGroup);
       if(target){
         const from=mongoose.isValidObjectId(classGroup)?await CenterClassGroup.findById(classGroup).select('name').session(session).lean<{name:{bn:string;en?:string}}|null>():null;
         const planned=planClassTransfer(

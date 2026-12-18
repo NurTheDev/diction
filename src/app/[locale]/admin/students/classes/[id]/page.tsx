@@ -5,6 +5,7 @@ import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {CenterStudentForm} from '@/components/admin/center-forms';
 import {CenterStudentList} from '@/components/admin/center-student-list';
+import {ClassFeeChange} from '@/components/admin/class-fee-change';
 import {searchCenterStudents} from '@/actions/center-students';
 import {smsDialogData} from '@/lib/center/sms-dialog-data';
 import {dashboardDigits} from '@/lib/admin/digits';
@@ -38,6 +39,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   await requireFeaturePage('students');
   await requireFeaturePage('payments'); // This hub includes per-student dues and fee histories.
   const canPayWrite=!!await getFeaturePermission('payments','write');
+  const canChangeClassFee=canPayWrite&&!!await getFeaturePermission('students','write')&&!!await getFeaturePermission('classes','write');
   const canExams=!!await getFeaturePermission('centerExams','read');
   const t=await getTranslations('center');
   const tx=await getTranslations('dataExports');
@@ -129,6 +131,9 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
       <div><dt>{t('hub.totalDue')}</dt><dd data-class-due>{duesFailed?t('hub.duesUnknown'):formatNumber(owed,digits)}</dd></div>
     </dl>
     {duesFailed&&<p className="admin-help" data-class-dues-note>{t('hub.duesNote')}</p>}
+
+    {group.active&&canChangeClassFee&&<ClassFeeChange classId={id}
+      currentMonth={`${year}-${String(month).padStart(2,'0')}`} digits={digits}/>}
 
     {/* F-06 · a closed class is a record, not a door. The enrolment form is what put students on a class
         nobody is running — and a student enrolled onto it lands on a roll no operator opens, owing fees
