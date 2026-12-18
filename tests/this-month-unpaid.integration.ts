@@ -18,7 +18,7 @@ async function main(){
     const g=await CenterClassGroup.create({name:{bn:id,en:id},academicYear:today.year});group=g._id;
     const make=async(suffix:string,status='active',holds:object[]=[])=>CenterStudent.create({studentId:`${id}-${suffix}`,name:{bn:suffix,en:suffix},classGroup:g._id,startMonth:prior,feeHistory:[{effectiveFrom:prior,amount:800},{effectiveFrom:{year:today.year,month:today.month},amount:1000}],status,holds});
     const [oldOnly,part,fully,voided,waived,held,removed]=await Promise.all([
-      make('OLD'),make('PART'),make('FULL'),make('VOID'),make('WAIVER'),make('HELD','on_hold',[{start:{year:today.year,month:today.month}}]),make('REMOVED','removed'),
+      make('OLD'),make('PART'),make('FULL'),make('VOID'),make('WAIVER'),make('HELD','on_hold',[{start:{year:today.year,month:today.month},recordedBy:new mongoose.Types.ObjectId()}]),make('REMOVED','removed'),
     ]);
     const actor=new mongoose.Types.ObjectId();
     const payment=async(student:mongoose.Types.ObjectId,month:{year:number;month:number},amount:number,status='valid')=>CenterPayment.create({student,classGroupAtPayment:g._id,receivedBy:actor,type:'monthly',academicYear:month.year,month:month.month,amount,status,receiptNo:`${id}-${student}-${month.month}-${amount}`,paidOn:`${month.year}-${String(month.month).padStart(2,'0')}-05`});
