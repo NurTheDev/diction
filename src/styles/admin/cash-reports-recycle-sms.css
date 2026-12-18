@@ -780,3 +780,13 @@
     animation: none;
   }
 }
+
+/* One reviewed family draft; individual month amounts remain independently editable. */
+.family-collection { margin: 16px 0; padding: 16px; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; }
+.family-child { margin: 14px 0; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.family-child legend { padding: 0 6px; font-weight: 700; }
+.family-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; }
+.family-line label:first-child { flex: 1 1 210px; }
+.family-line .admin-input { width: min(120px, 100%); }
+.family-print-child { padding: 8px 0; border-bottom: 1px solid #aaa; break-inside: avoid; }
+.family-print-child h2 { font-size: 1.1rem; margin: 0; }

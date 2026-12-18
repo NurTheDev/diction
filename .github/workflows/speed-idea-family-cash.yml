@@ -1,0 +1,62 @@
+# Idea #1: all fixtures use disposable replica-set MongoDB and a synthetic cashier.
+name: speed-idea-family-cash
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-family-cash.yml'
+      - 'src/lib/center/family-cash.ts'
+      - 'src/lib/center/cash-batch.ts'
+      - 'src/lib/center/receipt-verify.ts'
+      - 'src/actions/center-family-cash.ts'
+      - 'src/actions/center-daily.ts'
+      - 'src/components/admin/family-collection.tsx'
+      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/app/**/verify/page.tsx'
+      - 'tests/family-cash*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  family:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-family-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-family-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/receipt-check.test.ts
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify atomic family collection, receipt, and reversal
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npx tsx --conditions=react-server tests/family-cash.integration.ts
+      - name: Verify family collect screen and print in Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npx tsx --conditions=react-server tests/family-cash-browser.integration.ts
+      - name: Upload combined receipt review screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-cash-receipt-screenshot
+          path: screenshots/speed-ideas/idea-1-*.png
+          if-no-files-found: ignore

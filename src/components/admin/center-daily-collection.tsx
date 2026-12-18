@@ -23,6 +23,7 @@ import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { BanglaDate } from "./bangla-date";
+import { FamilyCollection } from "./family-collection";
 import SendSmsDialog from "./send-sms-dialog";
 
 type Student = Awaited<ReturnType<typeof loadCashStudent>>;
@@ -99,6 +100,7 @@ export function DailyCollection({
     dg = (v: string | number) => formatDigits(String(v), en ? "en" : "bn");
   const ts = useTranslations("sms");
   const [student, setStudent] = useState<Student | null>(initial),
+    [familyMode, setFamilyMode] = useState(false),
     [year, setYear] = useState(
       initial?.year || Number(initialToday.today.slice(0, 4)),
     ),
@@ -200,6 +202,7 @@ export function DailyCollection({
       }
       const currentOffer = repeat ? repeatMonthlyOffer(s) : null;
       setStudent(s);
+      setFamilyMode(false);
       setYear(s.year);
       /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
          types the receipt number. The operator still sees and can change every chip before saving. */
@@ -394,6 +397,7 @@ export function DailyCollection({
   function next() {
     sessionStorage.removeItem("diction-center-cash-request");
     setStudent(null);
+    setFamilyMode(false);
     setSelected({});
     setReceipt("");
     setNote("");
@@ -617,6 +621,11 @@ export function DailyCollection({
                   {money(student.totalDue)}
                 </span>
               </div>
+              {student.status === "active" && student.activeSiblings > 0 && !receiptOpen && <>
+                <button type="button" className="admin-mini-button" onClick={() => setFamilyMode(x => !x)}>{familyMode ? t("familyBack") : t("familyOpen")}</button>
+                {familyMode && <FamilyCollection key={student.id} studentId={student.id} today={today.today} onSaved={() => { void todayCenterCash().then(setToday); }} />}
+              </>}
+              {!familyMode && <>
               <label>
                 {t("yearLabel")}{" "}
                 <input
@@ -882,6 +891,7 @@ export function DailyCollection({
                       : t("submitButton")}
                 </button>
               </form>
+              </>}
             </>
           )}
           {state.status === "ok" && (

@@ -7,7 +7,7 @@ import { checkCodeMatches } from './receipt-check';
 type Name = { bn: string; en?: string };
 export type ReceiptCheck =
   | { state: 'unknown' }
-  | { state: 'genuine' | 'void'; paidOn: string; total: number; firstName: string; className: string };
+  | { state: 'genuine' | 'void'; paidOn: string; total: number; firstName: string; className: string; familyCount?: number };
 
 /**
  * Roadmap #8 · the public receipt check. Only a receipt number with its matching code says anything,
@@ -23,12 +23,12 @@ export async function verifyReceipt(receiptNo: string, code: string, locale: 'bn
   const batch = batches.find((b) => checkCodeMatches(String(b._id), code));
   if (!batch) return { state: 'unknown' };
   const [payments, student] = await Promise.all([
-    CenterPayment.find({ _id: { $in: batch.paymentIds } }).select('amount status').lean<{ amount: number; status: string }[]>(),
+    CenterPayment.find({ _id: { $in: batch.paymentIds } }).select('amount discount status student').lean<{ amount: number; discount?: number; status: string; student: unknown }[]>(),
     CenterStudent.findById(batch.student).select('name classGroup').lean<{ name: Name; classGroup?: unknown } | null>(),
   ]);
   const group = student?.classGroup ? await CenterClassGroup.findById(student.classGroup).select('name').lean<{ name: Name } | null>() : null;
   const pick = (n?: Name | null) => (locale === 'en' && n?.en) || n?.bn || '';
-  const total = payments.filter((p) => p.status === 'valid').reduce((sum, p) => sum + p.amount, 0);
+  const total = payments.filter((p) => p.status === 'valid').reduce((sum, p) => sum + p.amount - (p.discount || 0), 0);
   return { state: total > 0 ? 'genuine' : 'void', paidOn: batch.paidOn, total,
-    firstName: pick(student?.name).trim().split(/\s+/)[0] || '', className: pick(group?.name) };
+    firstName: pick(student?.name).trim().split(/\s+/)[0] || '', className: pick(group?.name), ...(new Set(payments.map(p=>String(p.student))).size > 1 ? { familyCount: new Set(payments.map(p=>String(p.student))).size } : {}) };
 }

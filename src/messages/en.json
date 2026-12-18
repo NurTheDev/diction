@@ -4672,8 +4672,18 @@
       "boardCount": "Not contacted {newCount} · Today {today} · Past due {overdue}",
       "noneScheduled": "No outstanding dues need attention today.",
       "notContacted": "No contact logged",
-      "states": { "new": "New balance · previous contact", "scheduled": "Scheduled", "today": "Follow up today", "overdue": "Follow-up overdue" },
-      "outcomes": { "promised": "Promised to pay", "no_answer": "Could not reach", "disputed": "Amount disputed", "later": "Follow up later" },
+      "states": {
+        "new": "New balance · previous contact",
+        "scheduled": "Scheduled",
+        "today": "Follow up today",
+        "overdue": "Follow-up overdue"
+      },
+      "outcomes": {
+        "promised": "Promised to pay",
+        "no_answer": "Could not reach",
+        "disputed": "Amount disputed",
+        "later": "Follow up later"
+      },
       "outcome": "Call outcome",
       "nextDay": "Promised payment / next follow-up day",
       "pickDay": "Choose day",
@@ -4951,7 +4961,9 @@
     "dueListEmpty": "Nobody in this list owes anything right now.",
     "dueListPartial": "Some classes could not be read. Use the search box for those students.",
     "dueListFilter": "Filter this list: name, ID or phone",
-    "dueListNoMatch": "Nobody with dues matches this filter."
+    "dueListNoMatch": "Nobody with dues matches this filter.",
+    "familyOpen": "Collect for family",
+    "familyBack": "Back to one student"
   },
   "exams": {
     "list": {
@@ -7652,7 +7664,8 @@
     "void": "This receipt was cancelled by the centre. Please call the office.",
     "details": "{name} · {className} · {date} · Tk {amount}",
     "unknown": "No receipt matches this number and code. Check what you typed, or call the office.",
-    "busy": "Too many checks from this connection. Please wait a few minutes."
+    "busy": "Too many checks from this connection. Please wait a few minutes.",
+    "familyDetails": "Family receipt for {count} students · {date} · cash received Tk {amount}"
   },
   "homework": {
     "teacherTitle": "Homework",
@@ -7842,5 +7855,33 @@
       "rate": "Too many drafts in a short time. Wait a few minutes.",
       "provider": "The AI service did not answer. Try again later."
     }
+  },
+  "familyCash": {
+    "loading": "Loading family dues…",
+    "offer": "Family: {count} students owe {amount} — collect for all",
+    "help": "Overdue months only. Review each child and discount before saving. One save and one receipt cover all children. Children on hold are excluded.",
+    "due": "Due",
+    "amount": "Amount",
+    "discount": "Discount",
+    "applySuggestion": "Use {percent}% sibling suggestion for this child",
+    "receipt": "Receipt no.",
+    "date": "Payment date",
+    "gross": "Fees",
+    "cash": "Cash received",
+    "save": "Save family payment & give receipt",
+    "saving": "Saving…",
+    "saved": "Family payment saved · {amount}",
+    "code": "Check code",
+    "replayed": "saved earlier",
+    "print": "Print combined receipt / PDF",
+    "printTitle": "Family cash payment receipt",
+    "verify": "Verify this receipt at {url}",
+    "invalidReceipt": "Enter a new numeric receipt number. A used number cannot be reused for a family payment.",
+    "futureDate": "A future payment date is not allowed.",
+    "changed": "Family dues changed. Reopen the family draft and review it before saving.",
+    "invalidLines": "Review the selected amounts and discounts: amounts cannot exceed dues and discounts must be smaller than each line.",
+    "needTwo": "Choose overdue months for at least two students.",
+    "saveFailed": "Could not save the family payment. Please retry with the same details.",
+    "noFamilyDues": "At least two active children must owe overdue months to collect together."
   }
 }

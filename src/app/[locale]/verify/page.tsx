@@ -32,7 +32,7 @@ export default async function VerifyReceipt({ params, searchParams }: {
         {result && result !== 'busy' && result.state !== 'unknown' && (
           <div className={`notice-box ${result.state === 'void' ? 'verify-bad' : 'verify-good'}`} role="status" data-verify={result.state}>
             <strong>{result.state === 'void' ? t('void') : t('genuine')}</strong>
-            <p>{t('details', { name: result.firstName, className: result.className, date: result.paidOn, amount: formatNumber(result.total, lang) })}</p>
+            <p>{result.familyCount && result.familyCount > 1 ? t('familyDetails', { count: formatNumber(result.familyCount, lang), date: result.paidOn, amount: formatNumber(result.total, lang) }) : t('details', { name: result.firstName, className: result.className, date: result.paidOn, amount: formatNumber(result.total, lang) })}</p>
           </div>
         )}
       </div>

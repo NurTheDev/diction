@@ -95,7 +95,8 @@ export async function loadCashStudent(id: string, year: number) {
   ]);
   if (payments.length > 10000) throw Error("TOO_MANY_PAYMENTS");
   const siblingPercent = settings?.siblingDiscountPercent ?? 0,
-    siblings = siblingPercent > 0 ? await siblingCount(String(student._id), student.guardianPhone || "") : 0;
+    siblings = await siblingCount(String(student._id), student.guardianPhone || ""),
+    activeSiblings = /^01[3-9]\d{8}$/.test(student.guardianPhone || "") ? await CenterStudent.countDocuments({_id:{$ne:student._id},guardianPhone:student.guardianPhone,status:"active"}) : 0;
   const valid = payments.filter((p) => p.status === "valid"),
     paid: Record<string, number> = {};
   for (const p of valid.filter((x) => x.type === "monthly" && x.month)) {
@@ -169,6 +170,7 @@ export async function loadCashStudent(id: string, year: number) {
     /* #10 · evidence for the suggested sibling discount; the screen only suggests it. */
     siblingPercent,
     siblings,
+    activeSiblings,
     year,
     months,
     ledger: payments.map((p) => ({
