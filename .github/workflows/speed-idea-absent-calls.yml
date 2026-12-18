@@ -1,0 +1,65 @@
+# Idea #4: disposable classroom and synthetic guardian numbers; no real notifications or calls.
+name: speed-idea-absent-calls
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-absent-calls.yml'
+      - 'src/lib/attendance/**'
+      - 'src/models/CenterAttendance.ts'
+      - 'src/actions/center-attendance.ts'
+      - 'src/components/attendance/**'
+      - 'src/app/**/attendance/page.tsx'
+      - 'tests/absent-calls*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-absent-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-absent-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:attendance && npm run test:css
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify saved guardian call outcomes and permissions
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          for test in "--conditions=react-server tests/attendance.integration.ts" "--conditions=react-server tests/absent-calls.integration.ts" "tests/absent-calls-browser.integration.ts"; do
+            set +e
+            npx tsx $test > /tmp/absent-call-test.txt 2>&1
+            result=$?
+            cat /tmp/absent-call-test.txt
+            if [ "$result" -ne 0 ]; then
+              detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Absent call browser failed:)' /tmp/absent-call-test.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+              echo "::error title=Absent call test::$detail"
+              exit "$result"
+            fi
+          done
+      - name: Upload desktop and phone screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: absent-call-screenshots
+          path: screenshots/speed-ideas/idea-04-*.png
+          if-no-files-found: ignore

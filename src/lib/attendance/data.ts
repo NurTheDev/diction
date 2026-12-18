@@ -51,7 +51,13 @@ export async function saveRoll(input: { actorId: string; role: string; classId: 
   const active = new Set((await classStudents(input.classId)).filter((s) => s.status === 'active').map((s) => String(s._id)));
   const marks = cleanMarks(input.marks, active);
   if (!marks.length) return { ok: false, code: 'EMPTY' };
-  const stored = marks.map((m) => ({ student: new mongoose.Types.ObjectId(m.student), status: m.status }));
+  // A call outcome belongs to a continuing absence, not a student forever. An attendance correction
+  // retains it only if this very student was already absent; a present→absent transition starts fresh.
+  const previousRoll = input.revision >= 0 ? await CenterAttendance.findOne({classGroup:input.classId,day:input.day,revision:input.revision}).select('marks').lean() : null;
+  if(input.revision >= 0 && !previousRoll)return {ok:false,code:'CONFLICT'};
+  const priorAbsences = new Map((previousRoll?.marks||[]).filter(m=>m.status==='absent').map(m=>[String(m.student),m.call]));
+  const stored = marks.map(m=>({ student:new mongoose.Types.ObjectId(m.student), status:m.status,
+    ...(m.status==='absent'&&priorAbsences.get(m.student)?{call:priorAbsences.get(m.student)}:{}) }));
   let revision: number;
   let before: { student: string; status: string }[] = [];
   if (input.revision < 0) {

@@ -8,12 +8,18 @@ import { ROLL_STATUSES, type RollStatus } from '@/lib/attendance/rules';
  */
 export interface ICenterAttendance {
   classGroup: Types.ObjectId; day: string;
-  marks: { student: Types.ObjectId; status: RollStatus }[];
+  marks: { student: Types.ObjectId; status: RollStatus; call?: { outcome: 'called' | 'no_answer'; by: Types.ObjectId; at: Date } }[];
   recordedBy: Types.ObjectId; revision: number; createdAt: Date; updatedAt: Date;
 }
+const call = new Schema({
+  outcome: { type: String, enum: ['called', 'no_answer'], required: true },
+  by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  at: { type: Date, required: true },
+}, { _id: false });
 const mark = new Schema({
   student: { type: Schema.Types.ObjectId, ref: 'CenterStudent', required: true },
   status: { type: String, enum: ROLL_STATUSES, required: true },
+  call: { type: call, default: undefined },
 }, { _id: false });
 const schema = new Schema<ICenterAttendance>({
   classGroup: { type: Schema.Types.ObjectId, ref: 'CenterClassGroup', required: true },

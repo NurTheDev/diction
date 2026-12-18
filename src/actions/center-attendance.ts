@@ -4,7 +4,11 @@ import { after } from 'next/server';
 import { notifyAbsences } from '@/lib/attendance/notify';
 import { covers, progressScope } from '@/lib/progress/data';
 import { saveRoll } from '@/lib/attendance/data';
+import {markAbsentCall} from '@/lib/attendance/absent-calls';
+import {requireTeacherFeature} from '@/lib/portal/teacher-record-access';
+import {requireArchiver} from '@/lib/admin/guard';
 
+export type CallState={status:'idle'|'ok'|'error';code?:'UNAUTHORIZED'|'CONFLICT'|'FAILED';at?:number};
 export type RollState = { status: 'idle' | 'ok' | 'error'; code?: string; revision?: number; marked?: number; at?: number };
 
 /** Who may take a roll: the office (all classes) and a teacher (only the classes they teach). */
@@ -33,4 +37,22 @@ export async function saveRollAction(_: RollState, form: FormData): Promise<Roll
   } catch {
     return { status: 'error', code: 'FAILED' };
   }
+}
+
+/** Record one call outcome against a saved, currently absent mark. No parent notification is sent. */
+export async function saveAbsentCall(_:CallState,form:FormData):Promise<CallState>{
+  try{
+    const scope=await progressScope(),section=String(form.get('section')||'');
+    if(!scope||!ROLL_ROLES.includes(scope.role)||(scope.role==='teacher')!==(section==='teacher'))return {status:'error',code:'UNAUTHORIZED'};
+    if(scope.role==='teacher'){
+      const {groups}=await requireTeacherFeature('students');
+      if(!groups.includes(String(form.get('classId')||'')))return {status:'error',code:'UNAUTHORIZED'};
+    }else await requireArchiver();
+    const classId=String(form.get('classId')||''),studentId=String(form.get('studentId')||''),day=String(form.get('day')||'');
+    if(!covers(scope,classId))return {status:'error',code:'UNAUTHORIZED'};
+    const outcome=String(form.get('outcome')||'');
+    if(!await markAbsentCall(classId,studentId,day,outcome,scope.userId))return {status:'error',code:'CONFLICT'};
+    for(const locale of ['bn','en'])revalidatePath(`/${locale}/${section==='teacher'?'teacher':'admin/students'}/attendance`);
+    return {status:'ok',at:Date.now()};
+  }catch{return {status:'error',code:'FAILED'}}
 }

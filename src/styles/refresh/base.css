@@ -267,3 +267,16 @@ html {
   .roll-choice span { width: 100%; min-width: 0; padding: 0 6px; }
 }
 .progress-roll-hint { margin: 6px 0 0; color: var(--rf-muted, #5b6082); font-size: 0.9rem; }
+
+/* #4: post-save guardian call worklist, separate from roll marks. */
+.roll-call-list { padding: 16px; background: var(--rf-surface, #fff); border: 1px solid var(--rf-line, #e8eaf2); border-radius: 14px; }
+.roll-call-list h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }
+.roll-call-list p { margin: 0 0 12px; }
+.roll-call-list ol { list-style: none; margin: 0; padding: 0; }
+.roll-call-card { padding: 12px 0; border-top: 1px solid var(--rf-line, #e8eaf2); display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.roll-call-card>div:first-child { display: grid; gap: 3px; min-width: min(100%,200px); margin-right: auto; }
+.roll-call-card small { color: var(--rf-muted, #5b6082); }
+.roll-call-outcomes { display: flex; gap: 6px; flex-wrap: wrap; }
+.roll-call-outcomes button { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--rf-line-strong, #dcdfea); background: var(--rf-surface, #fff); }
+.roll-call-outcomes button[aria-pressed="true"] { border-color: var(--rf-paid, #087a43); background: var(--rf-paid-tint, #e6f5ec); color: var(--rf-paid, #087a43); font-weight: 700; }
+.roll-call-outcomes button:disabled { opacity: .6; }

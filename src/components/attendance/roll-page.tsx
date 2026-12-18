@@ -8,11 +8,13 @@ import { rollDayAllowed } from '@/lib/attendance/rules';
 import type { ProgressScope } from '@/lib/progress/data';
 import { CenterClassGroup } from '@/models/CenterRecords';
 import { RollCallForm } from './roll-call';
+import {absentCallList,type AbsentCall} from '@/lib/attendance/absent-calls';
+import {AbsentCallList} from './absent-call-list';
 
 const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
 
 /** The roll-call screen shared by the office (`/admin/students/attendance`) and a teacher (`/teacher/attendance`). */
-export async function RollPage({ scope, section, locale, query }: { scope: ProgressScope; section: 'admin' | 'teacher'; locale: string; query: { class?: string; day?: string } }) {
+export async function RollPage({ scope, section, locale, query, canCall }: { scope: ProgressScope; section: 'admin' | 'teacher'; locale: string; query: { class?: string; day?: string }; canCall: boolean }) {
   const t = await getTranslations('attendance');
   await connectDB();
   const classes = await CenterClassGroup.find({ active: true, ...(scope.classes ? { _id: { $in: scope.classes } } : {}) })
@@ -22,6 +24,8 @@ export async function RollPage({ scope, section, locale, query }: { scope: Progr
   const today = dhakaDay();
   const day = query.day && /^\d{4}-\d{2}-\d{2}$/.test(query.day) && query.day <= today ? query.day : today;
   const sheet = await rollSheet(classId, day);
+  let callRows:AbsentCall[]=[];let callFailed=false;
+  if(canCall&&day===today&&sheet?.revision!==undefined&&sheet.revision>=0)try{callRows=await absentCallList(classId,day)}catch{callFailed=true}
   const base = section === 'teacher' ? '/teacher/attendance' : '/admin/students/attendance';
   const href = (d: string) => `${base}?class=${classId}&day=${d}`;
   const label = (c: { name: { bn: string; en: string } }) => (locale === 'en' && c.name.en) || c.name.bn;
@@ -48,6 +52,8 @@ export async function RollPage({ scope, section, locale, query }: { scope: Progr
         <p className="roll-state">{sheet.revision >= 0 ? t('taken') : t('notTaken')}</p>
         <RollCallForm key={`${classId}:${day}`} sheet={sheet} section={section} locale={locale}
           editable={rollDayAllowed(day, today, scope.role)} />
+        {canCall&&day===today&&sheet.revision>=0&&(callFailed?<p role="alert">{t('calls.failed')}</p>
+          :<AbsentCallList rows={callRows} classId={classId} day={day} section={section} locale={locale}/>)}
       </>}
     </section>
   );

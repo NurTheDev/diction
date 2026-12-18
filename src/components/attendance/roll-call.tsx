@@ -1,5 +1,6 @@
 'use client';
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useState, useEffect } from 'react';
+import {useRouter} from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { saveRollAction, type RollState } from '@/actions/center-attendance';
 import type { RollSheet } from '@/lib/attendance/data';
@@ -15,7 +16,9 @@ const idle: RollState = { status: 'idle' };
  */
 export function RollCallForm({ sheet, section, editable, locale }: { sheet: RollSheet; section: 'admin' | 'teacher'; editable: boolean; locale: string }) {
   const t = useTranslations('attendance');
+  const router=useRouter();
   const [state, action, pending] = useActionState(saveRollAction, idle);
+  useEffect(()=>{if(state.status==='ok')router.refresh()},[state,router]);
   const [marks, setMarks] = useState<Record<string, RollStatus | null>>(() => Object.fromEntries(sheet.students.map((s) => [s.id, s.mark])));
   const markable = sheet.students.filter((s) => !s.onHold);
   const count = (status: RollStatus) => markable.filter((s) => marks[s.id] === status).length;

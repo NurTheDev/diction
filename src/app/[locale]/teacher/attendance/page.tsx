@@ -5,6 +5,7 @@ import { RollPage } from '@/components/attendance/roll-page';
 import { PortalHero } from '@/components/portal/learner';
 import { pickedMessages } from '@/i18n/client-namespaces';
 import { getPortalUser } from '@/lib/portal-guard';
+import {teacherCan} from '@/lib/portal/teacher-record-access';
 import { progressScope } from '@/lib/progress/data';
 export const dynamic = 'force-dynamic';
 /** A teacher's roll call: only the classes they teach, this week only. */
@@ -19,7 +20,7 @@ export default async function TeacherAttendance({ params, searchParams }: { para
   return <><PortalHero title={t('title')} name={user.name} showAnchors={false} />
     <section className="portal-area"><div className="wrap portal-container">
       <NextIntlClientProvider messages={messages}>
-        <RollPage scope={scope} section="teacher" locale={locale} query={await searchParams} />
+        <RollPage scope={scope} section="teacher" locale={locale} canCall={teacherCan('students',user.featurePermissions)} query={await searchParams} />
       </NextIntlClientProvider>
     </div></section></>;
 }

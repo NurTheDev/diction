@@ -7576,6 +7576,20 @@
     "duesBody": "{count} month(s) unpaid, Tk {amount} in total. Please pay at the centre soon."
   },
   "attendance": {
+    "calls": {
+      "title": "{count} absent — call guardians",
+      "help": "Today’s saved roll only. Calls and outcomes are recorded here; the existing free parent alert still goes out when a student is first marked absent.",
+      "call": "Call guardian",
+      "called": "Called",
+      "no_answer": "No answer",
+      "noPhone": "No guardian number — ask the office to correct it.",
+      "unknown": "Staff member",
+      "none": "No students are marked absent today.",
+      "failed": "The complete absent call list could not be loaded. Try again.",
+      "conflict": "This student is no longer absent today. Refresh the roll call.",
+      "unauthorized": "You do not have access to guardian calls.",
+      "saveFailed": "Could not record the call. Try again."
+    },
     "title": "Attendance",
     "desc": "Class roll call — one tap per student.",
     "class": "Class",

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import mongoose from 'mongoose';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {preflight,testDbName} from './helpers/env-preflight';
+import {CenterAttendance} from '../src/models/CenterAttendance';
+import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {User} from '../src/models/User';
+import {saveRoll} from '../src/lib/attendance/data';
+import {absentCallList,markAbsentCall} from '../src/lib/attendance/absent-calls';
+import {dhakaDay} from '../src/lib/admin/today';
+import {databaseName} from '../src/lib/center/data-mode';
+async function main(){
+  await preflight({mongo:true,test:'Absent guardian calls DB test'});
+  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+  await mongoose.connect(mongo.getUri(),{dbName:testDbName()});
+  Object.assign((globalThis as unknown as {mongooseCache:object}).mongooseCache,{conn:mongoose,promise:Promise.resolve(mongoose),dbName:databaseName()});
+  const uid=randomBytes(5).toString('hex'),now=new Date(),today=dhakaDay(now),ym={year:Number(today.slice(0,4)),month:Number(today.slice(5,7))};
+  try{
+    await CenterAttendance.init();
+    const actor=await User.create({name:'Caller',email:`caller-${uid}@example.test`,passwordHash:'x',role:'staff'});
+    const group=await CenterClassGroup.create({name:{bn:`কল ${uid}`,en:`Call ${uid}`},academicYear:ym.year});
+    const make=async(name:string,status='active',phone='01712345678')=>CenterStudent.create({studentId:`CALL-${uid}-${name}`,name:{bn:name,en:name},classGroup:group._id,status,guardianPhone:phone,startMonth:ym,feeHistory:[{effectiveFrom:ym,amount:1000}]});
+    const a=await make('Absent'),b=await make('Present'),held=await make('Held','on_hold');
+    const classId=String(group._id),id=String(a._id),actorId=String(actor._id);
+    assert.deepEqual(await absentCallList(classId,today,now),[],'unsaved roll has no call list');
+    const saved=await saveRoll({actorId,role:'staff',classId,day:today,revision:-1,now,marks:[{student:id,status:'absent'},{student:String(b._id),status:'present'},{student:String(held._id),status:'absent'}]});
+    assert(saved.ok);assert.deepEqual(saved.alertAbsent,[id]);
+    assert.deepEqual((await absentCallList(classId,today,now)).map(r=>r.id),[id]);
+    assert.equal(await markAbsentCall(classId,id,dhakaDay(new Date(now.getTime()-86400000)),'called',actorId,now),false,'no calls for other days');
+    assert.equal(await markAbsentCall(classId,String(b._id),today,'called',actorId,now),false,'present student cannot have a call');
+    assert.equal(await markAbsentCall(classId,String(held._id),today,'called',actorId,now),false,'held student cannot have a call');
+    assert.equal(await markAbsentCall(classId,id,today,'called',actorId,now),true);
+    let rows=await absentCallList(classId,today,now);
+    assert.equal(rows[0].outcome,'called');assert.equal(rows[0].by,'Caller');assert(rows[0].at);
+    assert.equal((await CenterAttendance.findOne({classGroup:classId,day:today}))?.revision,1,'call bumps revision');
+    assert.deepEqual(await saveRoll({actorId,role:'staff',classId,day:today,revision:0,now,marks:[{student:id,status:'present'}]}),{ok:false,code:'CONFLICT'},'stale roll cannot erase call');
+    const again=await saveRoll({actorId,role:'staff',classId,day:today,revision:1,now,marks:[{student:id,status:'absent'},{student:String(b._id),status:'present'}]});
+    assert(again.ok);assert.deepEqual(again.alertAbsent,[],'call changes do not re-notify parents');
+    assert.equal((await absentCallList(classId,today,now))[0].outcome,'called','unchanged absence keeps outcome');
+    assert.equal(await markAbsentCall(classId,id,today,'no_answer',actorId,now),true,'correct the outcome');
+    rows=await absentCallList(classId,today,now);assert.equal(rows[0].outcome,'no_answer');
+    const corrected=await saveRoll({actorId,role:'staff',classId,day:today,revision:3,now,marks:[{student:id,status:'present'}]});
+    assert(corrected.ok);assert.deepEqual(await absentCallList(classId,today,now),[]);
+    const absentAgain=await saveRoll({actorId,role:'staff',classId,day:today,revision:4,now,marks:[{student:id,status:'absent'}]});
+    assert(absentAgain.ok);assert.deepEqual(absentAgain.alertAbsent,[id]);
+    assert.equal((await absentCallList(classId,today,now))[0].outcome,null,'new absence has no old call outcome');
+    assert.deepEqual(await absentCallList(classId,dhakaDay(new Date(now.getTime()-86400000)),now),[],'old date invisible');
+    console.log('Absent call DB passed: saved-only, active absence, by/time, concurrent roll revision, correction clears, unchanged retains, new absence re-alerts.');
+  }finally{await mongoose.disconnect();await mongo.stop()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
