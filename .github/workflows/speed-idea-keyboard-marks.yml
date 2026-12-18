@@ -42,7 +42,16 @@ jobs:
         env:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
-        run: npx tsx --conditions=react-server tests/keyboard-marks-browser.integration.ts
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/keyboard-marks-browser.integration.ts > /tmp/marks-browser.txt 2>&1
+          result=$?
+          cat /tmp/marks-browser.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Keyboard marks browser failed:)' /tmp/marks-browser.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Keyboard marks test::$detail"
+          fi
+          exit "$result"
       - name: Upload screenshot
         if: always()
         uses: actions/upload-artifact@v4
