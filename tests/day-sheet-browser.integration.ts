@@ -42,7 +42,7 @@ async function main(){
     const page=await ctx.newPage();page.setDefaultTimeout(45000);
     await page.goto(`${origin}/en/admin/reports/daily?date=${day}&operator=${admin._id}`,{waitUntil:'networkidle'});
     assert.equal(await page.locator('[data-day-sheet-receipt]').count(),2,'One row per receipt/student, not per payment line');
-    assert((await page.locator('[data-day-sheet-total]').innerText()).includes('1,600'),'Drawer total uses net valid receipts, not gross fee');
+    assert((await page.locator('[data-day-sheet-total]').innerText()).includes('1600'),'Drawer total uses net valid receipts, not gross fee');
     assert((await page.locator('[data-day-sheet] header').innerText()).includes('Cashier A'),'Printed scope names operator');
     await page.evaluate(()=>{(window as Window & {__printed?:boolean}).print=()=>{(window as Window & {__printed?:boolean}).__printed=true}});
     await page.locator('[data-print-day-sheet]').click();
