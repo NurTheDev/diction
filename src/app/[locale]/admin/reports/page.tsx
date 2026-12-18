@@ -55,6 +55,10 @@ export default async function ReportsHub() {
       desc: t("year.desc"),
       Icon: BarChart3,
     },
+    /* Owner's month-end report has the same admin-only guard as the profit page. */
+    ...(user.role === "superadmin" || user.role === "admin"
+      ? [{ key: "monthEnd", href: "/admin/reports/month-end", title: t("hub.monthEnd"), desc: t("monthEnd.hubDesc"), Icon: CalendarRange }]
+      : []),
     /* Roadmap #7: money paid out is for admins only, the same guard as the profit page. */
     ...(user.role === "superadmin" || user.role === "admin"
       ? [{ key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet },

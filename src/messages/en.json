@@ -2131,6 +2131,7 @@
       "routineDaily": "Daily working sheet",
       "attendance": "Attendance",
       "classes": "Classes and batches",
+      "reportsMonthEnd": "Month-end money summary",
       "reportsProfit": "Profit",
       "alumni": "Alumni wall",
       "parentVideos": "Parent videos"
@@ -6389,6 +6390,33 @@
     }
   },
   "reports": {
+    "monthEnd": {
+          "hubDesc": "One printable page for a completed month: cash, expenses, saved dues and biggest owing families.",
+          "brand": "Diction Coaching Center · Owner report",
+          "title": "Month-end money summary",
+          "description": "Completed-month collections and expenses, with the separate saved month-end dues record.",
+          "back": "All reports",
+          "print": "Print / PDF",
+          "year": "Year",
+          "month": "Month",
+          "show": "Show",
+          "income": "Income received",
+          "expenses": "Expenses recorded",
+          "profit": "Profit",
+          "loss": "Loss",
+          "duesTitle": "Monthly fees and remaining dues",
+          "monthlyCash": "Monthly-fee cash collected",
+          "stillOwed": "Still owed at month end",
+          "captured": "Dues captured {time} (Asia/Dhaka).",
+          "missing": "No saved month-end dues record for this month. Remaining dues and family ranking cannot be reconstructed from today’s records.",
+          "comparisonNote": "Monthly-fee cash is valid payments received in this month after discounts (including old, current or advance fees). The saved balance is all overdue fees at capture time, including older years; these are different measures and do not add up to the month’s income.",
+          "familiesTitle": "Top 10 owing families at capture",
+          "familiesMissing": "Family ranking unavailable without the saved month-end record.",
+          "noDues": "No families owed in the saved record.",
+          "noPhone": "No valid guardian phone",
+          "footer": "Collections and expenses use current valid records for the selected month; later voids may change them. Saved dues remain fixed at the stated capture time.",
+          "firstDayShortcut": "Review last month’s money summary"
+    },
     "hub": {
       "title": "Reports",
       "desc": "Daily and monthly collection, the cashbook check, one student's ledger statement and the year's executive summary — in one place.",
@@ -6397,6 +6425,7 @@
       "audit": "Cashbook check (receipt audit)",
       "year": "Year summary",
       "open": "Open",
+      "monthEnd": "Month-end money summary",
       "profit": "Profit (income − expenses)",
       "visits": "Website visits"
     },

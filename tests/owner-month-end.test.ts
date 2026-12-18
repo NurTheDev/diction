@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {completedMonth,ownerMonthEndSummary,previousCompletedMonth} from '../src/lib/reports/owner-month-end';
+import {monthlyMatrix,type PaymentRow} from '../src/lib/reports/collections';
+import type {MonthEndRow} from '../src/lib/center/month-end-snapshot';
+const now=new Date('2027-01-01T00:00:00Z');
+assert.deepEqual(previousCompletedMonth(now),{year:2026,month:12},'January defaults to previous December');
+assert(completedMonth(2026,12,now));assert(!completedMonth(2027,1,now));assert(!completedMonth(2028,1,now));
+const payment=(id:string,type:string,amount:number):PaymentRow=>({id,studentId:id,studentName:id,classLabel:'Class',type,otherLabel:'',monthKey:null,amount,receiptNo:id,paidOn:'2026-12-08',operatorId:'admin',operatorName:'Admin',note:''});
+const matrix=monthlyMatrix([payment('old-fee','monthly',600),payment('advance-fee','monthly',900),payment('admission','admission',300)],2026,12);
+const expenses=[{category:'rent',amount:250,status:'valid',paidOn:'2026-12-10'},{category:'salary',amount:100,status:'void',paidOn:'2026-12-12'}];
+const missing=ownerMonthEndSummary(matrix,expenses,null,2026,12);
+assert.deepEqual([missing.money.income,missing.money.expenses,missing.money.profit,missing.monthlyCash,missing.stillOwed,missing.families.length],[1800,250,1550,1500,null,0]);
+const rows:MonthEndRow[]=Array.from({length:12},(_,i)=>({student:String(i),studentId:String(i),nameBn:'Learner',classGroup:'class',classNameBn:'Class',guardianPhone:'',amountDue:100+i}));
+rows[1].guardianPhone='01711111111';rows[2].guardianPhone='01711111111';
+const saved=ownerMonthEndSummary(matrix,expenses,{rows,total:rows.reduce((s,r)=>s+r.amountDue,0)},2026,12);
+assert.equal(saved.families.length,10,'only top ten families');assert.equal(saved.families[0].total,203,'two learners at the same valid guardian phone');
+assert.throws(()=>ownerMonthEndSummary(matrix,expenses,{rows,total:1},2026,12),/MISMATCH/,'never print an internally inconsistent historical figure');
+console.log('Owner month-end: previous Dhaka month, completed-only selection, existing profit math, monthly-fee cash, missing snapshot and ten saved families.');

@@ -1513,3 +1513,36 @@
   .day-sheet-total { border-top: 2px solid #000; padding-top: 8px; font-weight: 700; }
   .day-sheet-foot { font-size: 8pt; }
 }
+
+/* Owner's completed-month sheet: a compact financial summary, not a live dues screen. */
+.owner-month-end{max-width:920px;margin:20px auto 48px;padding:0 16px}
+.owner-month-end-tools{display:flex;justify-content:space-between;margin-bottom:12px;gap:12px}
+.owner-month-end-sheet{background:var(--surface,#fff);color:var(--text,#182337);border:1px solid var(--border,#dae0e8);border-radius:18px;padding:28px;display:grid;gap:18px}
+.owner-month-end-sheet h1{font-size:clamp(1.4rem,3vw,2rem);margin:6px 0}
+.owner-month-end-sheet h2{font-size:1.1rem;margin:0 0 10px}
+.owner-month-end-sheet p{margin:6px 0}
+.owner-month-end-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.owner-month-end-metrics>div{display:grid;gap:7px;padding:14px;border:1px solid var(--border,#dae0e8);border-radius:12px}
+.owner-month-end-metrics strong{font-size:1.25rem;overflow-wrap:anywhere}
+.owner-month-end-dues{border-block:1px solid var(--border,#dae0e8);padding-block:14px}
+.owner-month-end-note{font-size:.85rem;color:var(--text-muted,#546173)}
+.owner-month-end-missing{padding:10px;border:1px dashed var(--border,#dae0e8)}
+.owner-month-end-families{margin:0;padding-inline-start:24px}
+.owner-month-end-families li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border,#dae0e8);break-inside:avoid}
+.owner-month-end-families li>div{display:grid;gap:2px;min-width:0}
+.owner-month-end-families small{color:var(--text-muted,#546173);overflow-wrap:anywhere}
+@media(max-width:600px){.owner-month-end-metrics{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4 portrait;margin:11mm}
+ body:has(.owner-month-end) :is(.admin-sidebar,.admin-top,.admin-mobilebar,.admin-test-banner,.admin-preview-banner,.admin-nav,.sec-tabs,footer:not(.owner-month-end-note)){display:none!important}
+ body:has(.owner-month-end) :is(.admin-shell,.admin-main,.admin-content){display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+ .owner-month-end{max-width:none;margin:0;padding:0}
+ .owner-month-end-tools,.owner-month-end .report-filters{display:none!important}
+ .owner-month-end-sheet{display:grid!important;gap:10px!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;color:#000!important;background:#fff!important;font-size:11px}
+ .owner-month-end-sheet h1{font-size:19px}.owner-month-end-sheet h2{font-size:13px}
+ .owner-month-end-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+ .owner-month-end-metrics>div{padding:7px;border:1px solid #777;break-inside:avoid}
+ .owner-month-end-metrics strong{font-size:14px}
+ .owner-month-end-families li{padding:4px 0}
+ .owner-month-end-note,.owner-month-end-families small{color:#333!important}
+}

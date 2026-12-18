@@ -1,0 +1,65 @@
+name: speed-idea-owner-month-end
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-owner-month-end.yml'
+      - 'src/lib/reports/owner-month-end.ts'
+      - 'src/app/**/admin/reports/month-end/page.tsx'
+      - 'src/app/**/admin/reports/page.tsx'
+      - 'src/app/**/admin/page.tsx'
+      - 'src/components/admin/section-tabs.tsx'
+      - 'src/lib/admin/section-nav.ts'
+      - 'src/styles/admin/reports.css'
+      - 'src/messages/*.json'
+      - 'tests/owner-month-end*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  owner-month-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-owner-end-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-owner-end-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npm run test:report:math && npx tsx --conditions=react-server tests/owner-month-end.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify owner summary in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/owner-month-end-browser.integration.ts > /tmp/owner-end-browser.log 2>&1
+          result=$?
+          cat /tmp/owner-end-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Owner month-end browser failed:)' /tmp/owner-end-browser.log | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Owner month-end browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload month-end screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owner-month-end-screenshot
+          path: screenshots/speed-ideas/idea-13-*.png
+          if-no-files-found: ignore
