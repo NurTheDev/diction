@@ -7,6 +7,8 @@ import {purgeExpiredProofMilestones} from '@/lib/admin/proof-bin';
 import {flushQueuedSms} from '@/lib/center/sms-send';
 import {routineRetention} from '@/lib/routine/retention';
 import {runAutoDue} from '@/lib/center/sms-dialog';
+import {runDailySteps} from '@/lib/admin/daily-job-steps';
+import {runMorningSummary} from '@/lib/admin/morning-summary';
 
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -32,21 +34,36 @@ export async function GET(request:Request){
   if(!cronAuthorized(request.headers.get('authorization'),process.env.CRON_SECRET)){
     return NextResponse.json({error:'unauthorized'},{status:401});
   }
-  try{
-    const [purge,trim,proofMilestones,autoDue,routine,students,indexes]=await Promise.all([purgeExpired(),trimOldLogs(),purgeExpiredProofMilestones(),runAutoDue(),routineRetention(),purgeRemovedStudents(),syncClassIndexes()]);
-    // Flushed after the auto-send: a reminder queued by quiet hours is not due yet at this hour.
-    const flush=await flushQueuedSms();
-    const purged=purge.reduce((sum,report)=>sum+report.purged,0);
-    const assetFailures=purge.reduce((sum,report)=>sum+report.assetFailures,0);
-    if(assetFailures)console.error(`Daily job: ${assetFailures} Cloudinary asset(s) could not be destroyed; the records were still purged.`);
-    /* F-10 · the count is said out loud as well as returned: a nightly job that dropped a hundred
-       students' records and left the number only in a JSON body nobody reads is a job whose work cannot
-       be checked the next morning. */
-    if(students.purged||students.failed)console.log(`Daily job: ${students.purged} removed student(s) past their retention window were purged (${students.logged} activity row(s) written, ${students.failed} failure(s)).`);
-    if(indexes.dropped.length)console.log(`Daily job: ${indexes.dropped.length} class index(es) replaced to match the schema: ${indexes.dropped.join(', ')}.`);
-    return NextResponse.json({ok:true,purged,assetFailures,trim:{...trim,proofMilestones},sms:{autoDue,flush},routine,students,indexes});
-  }catch(error){
-    console.error('Daily job failed.',error);
-    return NextResponse.json({error:'unavailable'},{status:503});
+  // Work continues when one independent task fails. In particular, the SMS flush
+  // still runs *after* the reminder step even if that step rejected.
+  const {results,failures}=await runDailySteps({
+    purge:()=>purgeExpired(),
+    trim:()=>trimOldLogs(),
+    proofMilestones:()=>purgeExpiredProofMilestones(),
+    autoDue:()=>runAutoDue(),
+    routine:()=>routineRetention(),
+    students:()=>purgeRemovedStudents(),
+    indexes:()=>syncClassIndexes(),
+    morningSummary:()=>runMorningSummary(),
+  });
+  const flushed=await runDailySteps({flush:()=>flushQueuedSms()});
+  const failed:string[]=[...failures,...flushed.failures].map(String);
+  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,morningSummary}=results;
+  const purged=purge?.reduce((sum,report)=>sum+report.purged,0)??null;
+  const assetFailures=purge?.reduce((sum,report)=>sum+report.assetFailures,0)??null;
+  if(assetFailures){
+    failed.push('purge.assets');
+    console.error(`Daily job: ${assetFailures} Cloudinary asset(s) could not be destroyed; the records were still purged.`);
   }
+  if(students?.failed)failed.push('students.records');
+  /* F-10 · report the retention count even when another job failed. */
+  if(students&&(students.purged||students.failed))console.log(`Daily job: ${students.purged} removed student(s) past their retention window were purged (${students.logged} activity row(s) written, ${students.failed} failure(s)).`);
+  if(indexes?.dropped.length)console.log(`Daily job: ${indexes.dropped.length} class index(es) replaced to match the schema: ${indexes.dropped.join(', ')}.`);
+  return NextResponse.json({
+    ok:failed.length===0,
+    ...(failed.length ? {error:'partial_failure',failed} : {}),
+    purged,assetFailures,
+    trim:trim?{...trim,proofMilestones}:null,
+    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,
+  },{status:failed.length?503:200});
 }

@@ -162,6 +162,5 @@ cell.
 `tests/rsc-boundary.test.ts` (inside `npm run test:unit:core`, row R0.7) is the sweep that keeps a page
 from calling a value across the client border — see §2.
 
-`docs/R8-VISITORS-CHECKLIST.md` is the Visitors click checklist;
-`docs/G1-STUDENTS-CHECKLIST.md` is the Students one. Both are written to be clicked, in order, by a
-person — and every step in them is asserted by the suite beside it.
+The Visitors and Students click checklists (R8, G1) were retired on 2026-12-16 and live in git history;
+every step in them is still asserted by the suite beside it.

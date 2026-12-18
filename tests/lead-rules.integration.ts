@@ -43,6 +43,7 @@ const P1='01712817090';   // family one
 const P2='01911223344';   // family two, until one row bridges them
 const P3='01711223344';   // the quick-add of step 1, written in Bangla digits
 const P4='01711000041';   // a second number on the sibling
+const P5='01711000052';   // the class-nine quick-add's own number
 
 async function run(){
   await preflight({mongo:true,test:'tests/lead-rules.integration.ts — needs a MongoDB (or TEST_MONGO_URI from npm run test-mode)'});
@@ -79,21 +80,24 @@ async function run(){
     assert.equal(String(quickDoc.createdBy),actorId,'naming who wrote it');
     assert.ok(await AdminAudit.findOne({action:'lead.create',target:quick.leadId}),'and the audit row is keyed by the lead id');
     // A second quick-add, this time with a class the reader DOES hold, so the class filter has something
-    // to find. No number: a lead without one is a normal thing, and must not break the family or send paths.
-    const classNine=await createQuickLead({studentName:'নবমের ছাত্র',classLabel:'নবম শ্রেণি',followUp:'tomorrow'},actorId,now);
+    // to find. Quick-add needs a number (owner's rule); a number-less lead only arrives by sheet import (step 11).
+    const classNine=await createQuickLead({studentName:'নবমের ছাত্র',phone:P5,classLabel:'নবম শ্রেণি',followUp:'tomorrow'},actorId,now);
     assert.equal(classNine.ok,true);
     assert.equal((await read(classNine.id)).classGroup,9,'a class that was written legibly is read');
     assert.equal((await read(classNine.id)).nextFollowUp,nextFollowUpDay('tomorrow',now),'and a follow-up the operator DID choose is stored as a day');
-    assert.equal((await read(classNine.id)).familyKey,null,'with no number there is no family key, and none is invented');
+    assert.equal((await read(classNine.id)).familyKey,`fam:${P5}`,'a number nobody else holds starts its own family');
 
     // ---- 2. Refusals write nothing.
     const before=await Lead.countDocuments();
     const nameless=await createQuickLead({studentName:'   ',phone:P1},actorId,now);
     assert.equal(nameless.ok,false);assert.equal(nameless.code,'NO_NAME');
     assert.ok(nameless.messageBn.length>3,'every refusal carries words the operator can act on');
+    const numberless=await createQuickLead({studentName:'নাম আছে',phone:'  '},actorId,now);
+    assert.equal(numberless.ok,false);assert.equal(numberless.code,'NO_PHONE','a visitor needs a name AND a number');
+    assert.ok(numberless.messageBn.length>3&&numberless.messageEn.length>3,'and the refusal says so in both languages');
     const badPhone=await createQuickLead({studentName:'নাম আছে',phone:'১২৩'},actorId,now);
     assert.equal(badPhone.ok,false);assert.equal(badPhone.code,'BAD_PHONE');
-    const badDay=await createQuickLead({studentName:'নাম আছে',followUp:'custom',customDay:'2026-02-31'},actorId,now);
+    const badDay=await createQuickLead({studentName:'নাম আছে',phone:P5,followUp:'custom',customDay:'2026-02-31'},actorId,now);
     assert.equal(badDay.ok,false);assert.equal(badDay.code,'BAD_FOLLOW_UP','31 February is refused, not rolled into March');
     assert.equal(await Lead.countDocuments(),before,'so a refused quick-add leaves the collection exactly as it was');
 
@@ -221,7 +225,7 @@ async function run(){
 
     // ---- 9. Bulk SMS: the guard is not overridable, and what it excluded is reported.
     await updateLeadStatus(one.id,'do_not_contact',actorId,now);
-    const phoneless=await Lead.create({leadId:await nextLeadId(now),date:today,studentName:'নাম্বার ছাড়া লিড',phones:[]});
+    const phoneless=await Lead.create({leadId:await nextLeadId(now),date:today,studentName:'নাম্বার ছাড়া লিড',classGroup:9,phones:[]});
     const send=await contactableLeads({});
     assert.ok(!send.recipients.some(row=>row.leadId===oneLeadId),'a do-not-contact lead is not in the recipient list');
     assert.ok(send.excludedDoNotContact>=1,'and the dialog can say how many were left out, instead of dropping them silently');
@@ -230,8 +234,8 @@ async function run(){
     const override=await contactableLeads({doNotContact:true});
     assert.equal(override.recipients.length,0,'no caller-supplied filter can override the guard');
     const narrowed=await contactableLeads({classGroup:9});
-    assert.equal(narrowed.recipients.length,0,'an ordinary filter narrows the send to the leads that match it…');
-    assert.equal(narrowed.withoutPhone,1,'…and the one class-nine lead has no number, which is counted out loud rather than skipped in silence');
+    assert.deepEqual(narrowed.recipients.map(row=>row.leadId),[classNine.leadId],'an ordinary filter narrows the send to the leads that match it…');
+    assert.equal(narrowed.withoutPhone,1,'…and the class-nine lead with no number is counted out loud rather than skipped in silence');
     const byStatusSend=await contactableLeads({status:'new'});
     assert.ok(byStatusSend.recipients.length>=3,'a filter that does match leads with numbers returns them');
     assert.ok(byStatusSend.recipients.every(row=>row.status==='new'),'and only them');
@@ -273,6 +277,10 @@ async function run(){
     assert.equal(sheetDoc.importBatch,'batch-r3-1');
     assert.equal((await createSheetLead({date:'13/11/2026',studentName:'তারিখ ভুল'},actorId,now)).code,'BAD_DATE','a day the writer could not read is not written');
     assert.equal((await createSheetLead({date:today,studentName:'  '},actorId,now)).code,'NO_NAME');
+    // A sheet row with no number is still kept (the office's old sheets have them); it just has no family.
+    const sheetNoNumber=await createSheetLead({date:today,studentName:'নম্বরবিহীন সারি'},actorId,now);
+    assert.equal(sheetNoNumber.ok,true,'an imported row without a number is still a lead');
+    if(sheetNoNumber.ok)assert.equal((await read(sheetNoNumber.id)).familyKey,null,'with no number there is no family key, and none is invented');
     const firstSummary=await importBatchSummary('batch-r3-1');
     assert.equal(firstSummary.count,1,'a batch is countable the moment it lands');
     await createSheetLead({date:today,studentName:'দ্বিতীয় সারি',importBatch:'batch-r3-1',importSource:'visitor-sheet-2026.xlsx'},actorId,now);
@@ -285,10 +293,10 @@ async function run(){
 
     // ---- 12. Two operators saving at once: the unique index is the guard, the retry is behind it.
     const ids=new Set();
-    for(let i=0;i<5;i++){const made=await createQuickLead({studentName:`ধারাবাহিক লিড ${i+1}`},actorId,now);assert.equal(made.ok,true);ids.add(made.leadId)}
+    for(let i=0;i<5;i++){const made=await createQuickLead({studentName:`ধারাবাহিক লিড ${i+1}`,phone:`0171100007${i}`},actorId,now);assert.equal(made.ok,true);ids.add(made.leadId)}
     assert.equal(ids.size,5,'five leads, five distinct ids, no refusals');
 
-    console.log('Visitor-lead rules: quick-add stores what was typed and leaves group, medium, class and follow-up unknown rather than guessed; a nameless row, an unreadable number and 31 February are refused without writing; the family key is inherited from the lead that already holds the number and two families bridged by one row are merged instead of split; a phone-shaped search is refused in ASCII and Bangla digits while names stay shareable; today\'s follow-ups and the overdue count come from one range query with the oldest promise first; do-not-contact is sticky across a status change, is lifted only deliberately and cannot be overridden by a bulk-send filter; the duplicate-phone report and every audit row carry masked numbers and lead ids; and the importer keeps an unmapped cell as unknown with a flag quoting the sheet, makes the Bangla comment the first note and counts a repeated batch instead of writing it twice.');
+    console.log('Visitor-lead rules: quick-add stores what was typed and leaves group, medium, class and follow-up unknown rather than guessed; a nameless row, a missing or unreadable number and 31 February are refused without writing; the family key is inherited from the lead that already holds the number and two families bridged by one row are merged instead of split; a phone-shaped search is refused in ASCII and Bangla digits while names stay shareable; today\'s follow-ups and the overdue count come from one range query with the oldest promise first; do-not-contact is sticky across a status change, is lifted only deliberately and cannot be overridden by a bulk-send filter; the duplicate-phone report and every audit row carry masked numbers and lead ids; and the importer keeps an unmapped cell as unknown with a flag quoting the sheet, makes the Bangla comment the first note and counts a repeated batch instead of writing it twice.');
   }finally{
     await mongoose.disconnect();
     await mongo.stop();

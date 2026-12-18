@@ -2,14 +2,23 @@ import { RecycleToastHost } from "@/components/admin/recycle-toast-host";
 import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";
 import { getStaff } from "@/lib/admin/guard";
-import { dhakaToday } from "@/lib/admin/today";
+import { dhakaDay, dhakaToday } from "@/lib/admin/today";
 import { followUpBoard } from "@/lib/leads/leads";
+import { WorkTask } from "@/models/WorkTask";
+import {managerTaskBadgeQuery} from "@/lib/work-task-board";
 import { Admission, ContactMessage, Slot, TrialBooking } from "@/models/Intake";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
+/* Installed from any admin page, the home-screen app opens straight on the dashboard (not the public site). */
+export const metadata: Metadata = {
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "Diction", statusBarStyle: "default" },
+  icons: { icon: "/brand/icon-192.png", apple: "/brand/icon-192.png" },
+};
 export default async function Layout({
   children,
   params,
@@ -51,6 +60,18 @@ export default async function Layout({
       /* No badge is safer than a misleading zero. */
     }
   }
+  // The work badge belongs to the current role: managers see overdue, blocked and review-ready
+  // jobs; staff see only their own due/blocked jobs. A failed count never pretends to be zero.
+  try {
+    const day = dhakaDay();
+    const workTasks = await WorkTask.countDocuments({
+      ...(admin.role === "admin" || admin.role === "superadmin" ? {
+        ...managerTaskBadgeQuery(day),
+      } : { archivedAt: { $exists: false }, assignee: admin.id, status: { $in: ["open", "in_progress", "blocked"] },
+        $or: [{ dueDay: { $lte: day } }, { status: "blocked" }] }),
+    });
+    counts = { ...counts, workTasks };
+  } catch { /* No work badge is safer than a false zero. */ }
   return (
     <NextIntlClientProvider messages={messages}>
       <AdminShell
@@ -58,6 +79,7 @@ export default async function Layout({
         locale={locale}
         superadmin={admin.role === "superadmin"}
         staffRole={admin.role}
+        individualPermissions={admin.featurePermissions}
         counts={counts}
         userId={admin.id}
         digits={digits}>

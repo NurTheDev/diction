@@ -30,6 +30,7 @@ import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterSettings,CenterSt
 import {syncClassIndexes} from '../src/lib/admin/cron';
 import {purgeRemovedStudents,removalWindow,studentPurgeAt} from '../src/lib/center/student-purge';
 import {dhakaCalendar} from '../src/lib/center/month-status';
+import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {MasterRoutine} from '../src/models/Routine';
 import {routineClass,shiftsForClass} from '../src/lib/routine/read';
 
@@ -158,6 +159,7 @@ async function run(){
       startMonth:START,guardianPhone:'01711000301',feeHistory,status:'removed',
       removal:{removedAt:new Date(now.getTime()-40*DAY),removedBy:actor._id,reason:'S2DB পরীক্ষা',
         leaveDate:`${today.year}-01`,purgeAt:new Date(now.getTime()-10*DAY)}});
+    await CenterDueFollowUp.create({student:due._id,latest:{at:now,by:actor._id,outcome:'later',nextDay:'2099-01-01',note:'private',months:[]},nextDay:'2099-01-01'});
     await CenterPayment.create({student:due._id,classGroupAtPayment:first._id,type:'monthly',academicYear:START.year,
       month:START.month,amount:900,receiptNo:'S2DB-1',receiptKey:'s2db-1',paidOn:`${today.year}-01-05`,
       receivedBy:actor._id,groupId:'s2db',status:'valid'});
@@ -183,6 +185,8 @@ async function run(){
     assert.equal(report.failed,0,'with nothing the job could not do');
     assert.equal(await CenterStudent.countDocuments({studentId:'S2DB-DUE'}),0,
       'a removal past its own date is dropped');
+    assert.equal(await CenterDueFollowUp.countDocuments({student:due._id}),0,
+      'private contact notes are purged with the student, unlike immutable receipts');
     assert.equal(await CenterStudent.countDocuments({studentId:'S2DB-ORPHAN'}),0,
       'including one nobody attributed, which is still a record the centre agreed to stop keeping');
     assert.equal(await CenterStudent.countDocuments({studentId:'S2DB-FUTURE'}),1,

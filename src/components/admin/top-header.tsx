@@ -1,6 +1,7 @@
 "use client";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Digits } from "@/lib/admin/format";
+import type { PermissionOverrides } from "@/lib/admin/individual-permissions";
 import {
   ChevronDown,
   ExternalLink,
@@ -14,6 +15,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AdminHelp } from "./help";
 import { navGroups, permitted } from "./nav-items";
 export function TopHeader({
@@ -23,6 +25,7 @@ export function TopHeader({
   logout,
   userId,
   digits,
+  individualPermissions,
 }: {
   name: string;
   role: string;
@@ -30,6 +33,7 @@ export function TopHeader({
   logout: () => Promise<void>;
   userId: string;
   digits: Digits;
+  individualPermissions?: PermissionOverrides;
 }) {
   const t = useTranslations("adminRedesign"),
     locale = useLocale(),
@@ -68,7 +72,7 @@ export function TopHeader({
     for (const [href, k] of group.items) {
       const [p, q] = href.split("?");
       if (
-        permitted(k, role) &&
+        permitted(k, role, individualPermissions) &&
         (path === p || (p !== "/admin" && path.startsWith(p + "/"))) &&
         (!q ||
           q.split("&").every((pair) => {
@@ -111,6 +115,7 @@ export function TopHeader({
         </nav>
       </div>
       <div className="admin-top-right">
+        <ThemeToggle darkLabel={t("themeDark")} lightLabel={t("themeLight")} />
         <AdminHelp />
         <Link
           href="/"

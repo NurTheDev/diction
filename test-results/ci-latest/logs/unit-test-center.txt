@@ -18,6 +18,10 @@ Due CSV formula escaping, Unicode and quoting passed.
 Exam grading, per-subject pass, absent and tie ranking passed.
 
 
+--- tests/exam-only-fees.test.ts (exit 0) ---
+Exam-only fees: one-time, monthly, partial receipts, future payments, overpayment, stop and void rules passed.
+
+
 --- tests/center-import-compile.test.ts (exit 0) ---
 Review compiler rejects unresolved markers, red flags and missing data; explicit corrections preserved.
 

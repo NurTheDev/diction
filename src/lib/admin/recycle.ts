@@ -10,12 +10,18 @@
  * Authorization is NOT decided here: callers must hold requireAdmin() for delete/purge and
  * requireArchiver() for archive-style writes. This file only moves data and writes the audit row.
  */
-import type {Model, Types} from 'mongoose';
+import {Types,type Model} from 'mongoose';
 import {formatNumber,type Digits} from './format';
 import bnMessages from '@/messages/bn.json';
 import enMessages from '@/messages/en.json';
 import {Editorial} from '@/models/Editorial';
 import {Lead} from '@/models/Lead';
+import {CenterMeeting} from '@/models/CenterMeeting';
+import {Alumni} from '@/models/Alumni';
+import {ParentVideo} from '@/models/ParentVideo';
+import {CenterVoiceNote} from '@/models/CenterVoiceNote';
+import {CenterHomework} from '@/models/CenterHomework';
+import {LeadTrial} from '@/models/LeadTrial';
 import {Course} from '@/models/Course';
 import {LearningMaterial} from '@/models/LearningMaterial';
 import {MediaFile} from '@/models/MediaFile';
@@ -27,6 +33,7 @@ import {AchievementRecord} from '@/models/AchievementRecord';
 import {PracticeTest} from '@/models/PracticeTest';
 import {PublicSheet} from '@/models/PublicSheet';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
+import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {Admission,ContactMessage,Slot,TrialBooking} from '@/models/Intake';
 import {User} from '@/models/User';
 import {Exam,Result,Student as AcademicStudent} from '@/models/Academic';
@@ -99,19 +106,22 @@ export const recycleRegistry:RecycleKindDef[]=[
   {kind:'classGroup',labelKey:'kindNames.classGroup',model:()=>CenterClassGroup,nameOf:d=>`${localized(d,'name')||'class'} ${d.academicYear||''}`.trim(),
    archiveSet:{active:false},
    references:async id=>{
-     const [students,exams]=await Promise.all([
+     const [students,exams,trials]=await Promise.all([
        CenterStudent.countDocuments({classGroup:id,status:{$ne:'removed'}}),
        CenterExam.countDocuments({classGroups:id,...liveFilter}),
+       LeadTrial.countDocuments({classGroup:id}),
      ]);
      const refs:ReferenceCount[]=[];
      if(students)refs.push({count:students,messageKey:'recycleBin.kinds.classStudents'});
      if(exams)refs.push({count:exams,messageKey:'recycleBin.kinds.classExams'});
+     if(trials)refs.push({count:trials,messageKey:'recycleBin.kinds.classTrials'});
      return refs;
    }},
   {kind:'centerExam',labelKey:'kindNames.centerExam',model:()=>CenterExam,nameOf:d=>localized(d,'name'),
    references:async id=>{
-     const results=await CenterExamResult.countDocuments({exam:id});
-     return results?[{count:results,messageKey:'recycleBin.kinds.examResults'}]:[];
+     const [results,routines]=await Promise.all([CenterExamResult.countDocuments({exam:id}),CenterExamRoutine.countDocuments({exam:id})]);
+     return [...(results?[{count:results,messageKey:'recycleBin.kinds.examResults'}]:[]),
+       ...(routines?[{count:routines,messageKey:'recycleBin.kinds.examRoutineInUse'}]:[])];
    }},
   // ── second wave (§E6): the record types that had no destructive control at all ────────────
   {kind:'slot',labelKey:'kindNames.slot',model:()=>Slot,
@@ -161,9 +171,8 @@ export const recycleRegistry:RecycleKindDef[]=[
    references:async id=>{
      const doc=await Lead.findById(id).select('admission trialBooking student').lean<AnyDoc>();
      if(!doc)return [];
-     return doc.admission||doc.student||doc.trialBooking
-       ? [{count:1,messageKey:'recycleBin.kinds.leadConverted'}]
-       : [];
+     if(doc.admission||doc.student||doc.trialBooking)return [{count:1,messageKey:'recycleBin.kinds.leadConverted'}];
+     return await LeadTrial.exists({lead:id})?[{count:1,messageKey:'recycleBin.kinds.leadTrial'}]:[];
    }},
   /* R4 · A CV is a private record with no public route to revalidate and no archive state, so this
      entry carries only a name, the reference block (a CV that already made a Teacher profile is a
@@ -197,6 +206,19 @@ export const recycleRegistry:RecycleKindDef[]=[
   {kind:'teachingAssignment',labelKey:'kindNames.teachingAssignment',model:()=>TeachingAssignment,
    nameOf:d=>[d.teacherLabel,localized(d,'subject'),localized(d,'classLabel')].filter(Boolean).join(' · '),
    archiveSet:{active:false}},
+  /* #13 · homework is a class's own paper: no public route, nothing references it. */
+  {kind:'homework',labelKey:'kindNames.homework',model:()=>CenterHomework,
+   nameOf:d=>[d.title,d.dueDate].filter(Boolean).join(' · ')},
+  /* #21 · a teacher's meeting time: portal only, nothing references it. */
+  {kind:'meeting',labelKey:'kindNames.meeting',model:()=>CenterMeeting,
+   nameOf:d=>[d.teacherName,d.startAt instanceof Date?d.startAt.toISOString().slice(0,16).replace('T',' '):''].filter(Boolean).join(' · ')},
+  /* #34 · an alumni wall entry: public at /alumni. */
+  {kind:'alumni',labelKey:'kindNames.alumni',model:()=>Alumni,nameOf:d=>[d.name,d.batchYear].filter(Boolean).join(' · '),publicPaths:()=>['/alumni']},
+  /* #52 · a parent's-corner video: portal only. */
+  {kind:'parentVideo',labelKey:'kindNames.parentVideo',model:()=>ParentVideo,nameOf:d=>d.title||d.youtubeId},
+  /* #48 · a teacher's voice note: portal only; the purge destroys the Cloudinary audio (resource `video`). */
+  {kind:'voiceNote',labelKey:'kindNames.voiceNote',model:()=>CenterVoiceNote,nameOf:d=>[d.teacherName,d.createdAt instanceof Date?d.createdAt.toISOString().slice(0,10):''].filter(Boolean).join(' · '),
+   assets:d=>d.publicId?[{publicId:String(d.publicId),resource:'video' as const}]:[]},
 ];
 
 /**
@@ -251,8 +273,18 @@ export async function softDelete(kind:RecycleKind,id:string,actor:string,now:Dat
   if(blocking.length)return {status:'blocked',refs:blocking,message:blockedMessage(blocking,language),...blockedMessagePair(blocking)};
   const purgeAt=purgeAtFor(now);
   const doc=await def.model().findById(id).lean<AnyDoc>();
-  const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{deletedAt:now,deletedBy:actor,purgeAt}});
-  if(!updated.matchedCount)return {status:'missing'};
+  // Achievement records forbid query updates: their consent and draft lifecycle must pass
+  // document validation. Recycle them by saving a validated document instead of bypassing
+  // the model's write guard. All other registry types retain the generic atomic update.
+  if(kind==='achievementRecord'){
+    const record=await AchievementRecord.findById(id).select('+photo +png +draftConsentReference +consent.evidenceReference +consentHistory');
+    if(!record)return {status:'missing'};
+    record.set({deletedAt:now,deletedBy:new Types.ObjectId(actor),purgeAt});
+    await record.save();
+  }else{
+    const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{deletedAt:now,deletedBy:actor,purgeAt}});
+    if(!updated.matchedCount)return {status:'missing'};
+  }
   await audit(actor,`recycle.delete:${kind}`,id);
   revalidateKind(kind,doc);
   return {status:'ok',purgeAt,name:def.nameOf(doc||({} as AnyDoc))};
@@ -262,8 +294,18 @@ export type RestoreResult={status:'ok'}|{status:'missing'}|{status:'not-in-bin'}
 
 export async function restoreRecord(kind:RecycleKind,id:string,actor:string):Promise<RestoreResult>{
   const def=kindDef(kind);
-  const updated=await def.model().updateOne({_id:id,...binFilter},{$set:{deletedAt:null,deletedBy:null,purgeAt:null}});
-  if(!updated.matchedCount){
+  if(kind==='achievementRecord'){
+    const record=await AchievementRecord.findOne({_id:id,...binFilter}).select('+photo +png +draftConsentReference +consent.evidenceReference +consentHistory');
+    if(record){
+      record.set({deletedAt:null,deletedBy:null,purgeAt:null});
+      await record.save();
+      await audit(actor,`recycle.restore:${kind}`,id);
+      revalidateKind(kind,await def.model().findById(id).lean<AnyDoc>());
+      return {status:'ok'};
+    }
+  }
+  const updated=kind==='achievementRecord'?null:await def.model().updateOne({_id:id,...binFilter},{$set:{deletedAt:null,deletedBy:null,purgeAt:null}});
+  if(!updated?.matchedCount){
     const live=await def.model().exists({_id:id,...liveFilter});
     return live?{status:'not-in-bin'}:{status:'missing'};
   }

@@ -41,6 +41,12 @@ import {readAvailability,readSalary,readSubjectsText} from '../src/lib/teachers/
 import {CV_SHEET_FIELDS,mapCvHeader,unmappedCvHeaderQuestion} from '../src/lib/teachers/cv-columns';
 import {teacherListFilter} from '../src/lib/teachers/candidates';
 import {teacherCandidates,teacherSmsTally,teacherTemplateFits} from '../src/lib/teachers/cv-sms';
+import {candidatePhoneNumber} from '../src/lib/teachers/cv-ui';
+
+assert.equal(candidatePhoneNumber({masked:'01****44',tel:'tel:+881811223344',whatsapp:'https://wa.me/881811223344'}),'01811223344',
+  'an admin sees the full dialable phone instead of asterisks');
+assert.equal(candidatePhoneNumber({masked:'****',tel:'invalid',whatsapp:''}),'****',
+  'an unexpected phone destination never fabricates a number');
 
 /* Every catalog leaf a vocabulary value points at, in both languages. */
 const leaf=(catalog:Record<string,any>,group:string,key:string):string=>String(catalog[group]&&key.split('.').reduce((node,part)=>(node||{})[part],catalog[group])||'');

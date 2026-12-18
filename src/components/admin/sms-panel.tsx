@@ -155,6 +155,26 @@ export function SmsSettingsForm({
               />
               {ts("panel.autoDue")}
             </label>
+            <p className="admin-help" data-due-ladder>{ts("panel.dueLadderHelp")}</p>
+            <label className="smp-check">
+              <input
+                name="morningSummary"
+                type="checkbox"
+                defaultChecked={settings.morningSummary}
+              />
+              {ts("panel.morningSummary")}
+            </label>
+            <label className="smp-field">
+              <span>{ts("panel.ownerPhone")}</span>
+              <input
+                name="ownerPhone"
+                type="tel"
+                maxLength={20}
+                defaultValue={settings.ownerPhone}
+                placeholder="01XXXXXXXXX"
+              />
+            </label>
+            <small className="smp-note">{ts("panel.morningSummaryHint")}</small>
             <small className="smp-note">{ts("panel.autoSendWarning")}</small>
           </fieldset>
 
@@ -300,53 +320,59 @@ export function SmsTemplateEditor({
           <span className="smx-badge">{ts("panel.templateEdited")}</span>
         )}
       </h3>
-      <form action={action}>
-        <input type="hidden" name="key" value={template.key} />
-        <label className="smp-field">
-          <span>{ts("panel.templateName")}</span>
-          <input
-            name="name"
-            maxLength={120}
-            required
-            defaultValue={templateName(template.name)}
-          />
-        </label>
-        <label className="smp-field">
-          <span>{ts("panel.messageBangla")}</span>
-          <textarea
-            name="body"
-            maxLength={2000}
-            rows={3}
-            required
-            defaultValue={template.body}
-          />
-        </label>
-        <label className="smp-check">
-          <input
-            name="active"
-            type="checkbox"
-            defaultChecked={template.active}
-          />
-          {ts("panel.templateActive")}
-        </label>
-        {template.variables.length > 0 && (
-          <small>
-            {ts("panel.templateChips")}:{" "}
-            <code>{template.variables.map((v) => `{${v}}`).join(" ")}</code>
-          </small>
-        )}
-        {template.feeRelated && <small>{ts("panel.feeRelatedNote")}</small>}
-        <div className="smp-actions">
-          <button
-            type="submit"
-            className="smp-btn smp-btn-sm smp-btn-ghost"
-            data-pending={pending}
-            disabled={pending}>
-            {pending ? ts("panel.saving") : ts("panel.saveTemplate")}
-          </button>
-          <Feedback state={state} bn={bn} />
-        </div>
-      </form>
+      <p className="smp-tpl-preview" lang="bn">{template.body}</p>
+      <details className="smp-tpl-edit" open={state.status !== "idle" ? true : undefined}>
+        <summary aria-label={`${ts("panel.editTemplate")}: ${templateName(template.name)}`}>
+          {ts("panel.editTemplate")}
+        </summary>
+        <form action={action}>
+          <input type="hidden" name="key" value={template.key} />
+          <label className="smp-field">
+            <span>{ts("panel.templateName")}</span>
+            <input
+              name="name"
+              maxLength={120}
+              required
+              defaultValue={templateName(template.name)}
+            />
+          </label>
+          <label className="smp-field">
+            <span>{ts("panel.messageBangla")}</span>
+            <textarea
+              name="body"
+              maxLength={2000}
+              rows={3}
+              required
+              defaultValue={template.body}
+            />
+          </label>
+          <label className="smp-check">
+            <input
+              name="active"
+              type="checkbox"
+              defaultChecked={template.active}
+            />
+            {ts("panel.templateActive")}
+          </label>
+          {template.variables.length > 0 && (
+            <small>
+              {ts("panel.templateChips")}:{" "}
+              <code>{template.variables.map((v) => `{${v}}`).join(" ")}</code>
+            </small>
+          )}
+          {template.feeRelated && <small>{ts("panel.feeRelatedNote")}</small>}
+          <div className="smp-actions">
+            <button
+              type="submit"
+              className="smp-btn smp-btn-sm smp-btn-ghost"
+              data-pending={pending}
+              disabled={pending}>
+              {pending ? ts("panel.saving") : ts("panel.saveTemplate")}
+            </button>
+            <Feedback state={state} bn={bn} />
+          </div>
+        </form>
+      </details>
     </article>
   );
 }
@@ -394,5 +420,37 @@ export function SmsProblemRetry({
         </span>
       )}
     </form>
+  );
+}
+
+/** An operator can create a new named template, not just edit the built-in list. */
+export function SmsTemplateCreate() {
+  const ts = useTranslations("sms");
+  const [state, action, pending] = useActionState(saveSmsTemplate, { status: "idle" } as ActionState);
+  return (
+    <details className="smp-tpl smp-tpl-create" open={state.status !== "idle" ? true : undefined}>
+      <summary>{ts("panel.createTemplate")}</summary>
+      <form action={action}>
+        <input name="key" type="hidden" value="new" />
+        <label className="smp-field">
+          <span>{ts("panel.templateName")}</span>
+          <input name="name" maxLength={120} required />
+        </label>
+        <label className="smp-field">
+          <span>{ts("panel.messageBangla")}</span>
+          <textarea name="body" maxLength={2000} rows={3} required />
+        </label>
+        <label className="smp-check">
+          <input type="checkbox" name="active" defaultChecked />
+          {ts("panel.templateActive")}
+        </label>
+        <div className="smp-actions">
+          <button className="smp-btn smp-btn-primary" disabled={pending} type="submit">
+            {ts("panel.createTemplate")}
+          </button>
+          <Feedback state={state} />
+        </div>
+      </form>
+    </details>
   );
 }

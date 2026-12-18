@@ -2,12 +2,13 @@ import { CenterPrintButton } from "@/components/admin/center-print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatNumber } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { getCenterSheet } from "@/lib/center/sheet-view";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function Grid({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ class?: string; year?: string; owing?: string; page?: string }>;
 }) {
-  const actor = await requireAdminPage();
+  const actor = await requireFeaturePage('payments');
   const daily = await getTranslations("daily"),
     t = await getTranslations("center"),
     common = await getTranslations("common");
@@ -90,6 +91,8 @@ export default async function Grid({
   );
 
   return (
+    <>
+      <AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/fees-grid" search={q} />
     <div className="fg">
       <header className="fg-head">
         <h1>{t("grid.title")}</h1>
@@ -273,5 +276,6 @@ export default async function Grid({
         </section>
       )}
     </div>
+    </>
   );
 }

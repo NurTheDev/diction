@@ -28,6 +28,7 @@ import {
   type RoutineActionState,
 } from "@/actions/routine";
 import { formatDate, formatNumber, type Digits } from "@/lib/admin/format";
+import {Link} from "@/i18n/navigation";
 import type { RoutineClash } from "@/lib/routine/conflicts";
 import type {
   DailyPeriodView,

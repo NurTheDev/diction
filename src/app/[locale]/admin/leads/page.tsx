@@ -34,7 +34,8 @@ import {
 } from "@/lib/leads/vocab";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { CalendarClock, FileDown } from "lucide-react";
+import { FileDown } from "lucide-react";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 type Query = {
   q?: string | string[];
@@ -76,9 +77,10 @@ export default async function Leads({
   const language = locale === "bn" ? "bn" : "en";
 
   // Concurrent loading of translations, digits, and query params
-  const [digits, t, query] = await Promise.all([
+  const [digits, t, tx, query] = await Promise.all([
     dashboardDigits(user.id),
     getTranslations("leads"),
+    getTranslations("dataExports"),
     searchParams,
   ]);
 
@@ -211,7 +213,7 @@ export default async function Leads({
   const isAdmin = user.role === "admin" || user.role === "superadmin";
 
   return (
-    <>
+    <><AdminSectionTabs section="visitors" role={user.role} pathname="/admin/leads" search={query} />
       <div className="admin-heading">
         <div>
           <h1>
@@ -224,6 +226,10 @@ export default async function Leads({
           <p>{t("desc")}</p>
         </div>
         <div className="list-row-actions">
+          <Link className="admin-mini-button" href="/admin/leads/check-in" data-lead-check-in="">{t("checkIn.open")}</Link>
+          {isAdmin&&<Link className="admin-mini-button" href="/admin/exports" data-lead-all-export="">
+            <FileDown size={15} aria-hidden="true"/>{tx('link')}
+          </Link>}
           {/* The report carries numbers, so it is offered only to the roles the route accepts. */}
           {canArchive && (
             <a className="admin-mini-button" href={exportHref} data-lead-report="">
@@ -231,17 +237,13 @@ export default async function Leads({
               {t("report.download")}
             </a>
           )}
-          {isAdmin && (
-            <Link className="admin-mini-button" href="/admin/leads/schedules" data-lead-schedules="">
-              <CalendarClock size={15} aria-hidden="true" />
-              {t("schedules.link")}
-            </Link>
-          )}
         </div>
       </div>
 
       <div className="lead-tools">
-        <LeadQuickAdd open={openQuickAdd} language={language} digits={digits} />
+        {/* A confirmed move to a different list view discards the old quick-add draft,
+            even when Next preserves the surrounding page during a query-only move. */}
+        <LeadQuickAdd key={JSON.stringify({openQuickAdd, current})} open={openQuickAdd} language={language} digits={digits} />
         <LeadSearch language={language} digits={digits} current={current} />
       </div>
 

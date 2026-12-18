@@ -1,0 +1,431 @@
+/* ==========================================================================
+   Refresh · student, parent and teacher portals
+   The portal homes already use a calm light header and white door cards
+   (portals/home-pulse.css). Every other portal page still opened on a navy
+   banner with a thin 400-weight title and stacked solid-navy link bars, so
+   the same student saw two different products. This layer gives every
+   private page the home's header and doors, using the shared --rf tokens.
+   Visual only; layout areas mirror home-pulse.css.
+   ========================================================================== */
+
+/* ---------- Page header (every private page that is not a portal home) ---------- */
+.private-motion-disabled .portal-hero {
+  padding: 28px 0 24px;
+  background: var(--rf-surface);
+  border-bottom: 1px solid var(--rf-line);
+  color: var(--rf-ink);
+  overflow: visible;
+}
+.private-motion-disabled .portal-hero::before,
+.private-motion-disabled .portal-hero::after {
+  display: none;
+}
+.private-motion-disabled .portal-hero .wrap {
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "eyebrow actions"
+    "title actions"
+    "desc actions";
+  align-items: center;
+  column-gap: 28px;
+  row-gap: 2px;
+}
+.private-motion-disabled .portal-hero .portal-eyebrow {
+  grid-area: eyebrow;
+  gap: 6px;
+  color: var(--rf-brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.private-motion-disabled .portal-hero h1 {
+  grid-area: title;
+  margin: 4px 0 3px;
+  color: var(--rf-ink);
+  font-size: clamp(1.45rem, 1.15rem + 0.8vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.private-motion-disabled .portal-hero p {
+  grid-area: desc;
+  margin: 0;
+  color: var(--rf-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.private-motion-disabled .portal-hero .portal-anchor {
+  grid-area: actions;
+  justify-self: end;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0;
+}
+.private-motion-disabled .portal-hero .portal-anchor form {
+  margin: 0;
+}
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--rf-line);
+  border-radius: 9px;
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.private-motion-disabled .portal-hero .portal-signout {
+  background: var(--rf-surface-sunk);
+}
+.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout):hover {
+  background: var(--rf-brand-tint);
+  border-color: var(--rf-line-strong);
+}
+:lang(bn) .private-motion-disabled .portal-hero :is(.portal-eyebrow, h1) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 820px) {
+  .private-motion-disabled .portal-hero {
+    padding: 22px 0 18px;
+  }
+  .private-motion-disabled .portal-hero .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "eyebrow"
+      "title"
+      "desc"
+      "actions";
+  }
+  .private-motion-disabled .portal-hero .portal-anchor {
+    justify-self: start;
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+  .private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
+    min-height: 40px;
+  }
+}
+
+/* ---------- Door cards: white surfaces with a soft brand button, not navy slabs ---------- */
+.private-motion-disabled .study-entry {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  box-shadow: var(--rf-shadow-1);
+  gap: 16px;
+}
+.private-motion-disabled .study-entry > div {
+  display: grid;
+  gap: 3px;
+}
+.private-motion-disabled .study-entry strong {
+  color: var(--rf-ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.private-motion-disabled .study-entry span {
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.private-motion-disabled .study-entry .button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  box-shadow: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
+}
+.private-motion-disabled .study-entry .button:hover {
+  background: var(--rf-brand-tint-2);
+}
+@media (max-width: 700px) {
+  .private-motion-disabled .study-entry {
+    flex-wrap: wrap;
+  }
+  .private-motion-disabled .study-entry .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- Portal cards and section titles ---------- */
+.private-motion-disabled :is(.portal-card, .fee-panel) {
+  border-color: var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  box-shadow: var(--rf-shadow-1);
+}
+.private-motion-disabled .portal-area :is(h2, h3) {
+  color: var(--rf-ink);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+:lang(bn) .private-motion-disabled .portal-area :is(h2, h3) {
+  letter-spacing: 0;
+}
+
+/* ---------- Fees page: real title weight; a small tone dot replaces the 4px side stripe ---------- */
+.fee-heading h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:lang(bn) .fee-heading h1 {
+  letter-spacing: 0;
+}
+.fee-stat {
+  padding-inline-start: 16px;
+}
+.fee-stat::before {
+  display: none;
+}
+.fee-stat > span:first-child {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  text-align: start;
+}
+.fee-stat > span:first-child::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.fee-stat {
+  justify-items: start;
+  text-align: start;
+}
+.fee-panel-head h2 {
+  color: var(--rf-ink);
+  font-weight: 650;
+}
+
+/* Admin panels reused inside the portals: their help line and empty state sat flush on the card edge. */
+.portal-area .admin-panel > .admin-help {
+  margin: 12px 22px 0;
+}
+.portal-area .admin-panel > .portal-empty {
+  margin: 12px 22px 22px;
+}
+
+/* ==========================================================================
+   Metro Line · portals
+   The admin world, for students, parents and teachers: white planes on the
+   soft canvas, crest navy as the one line colour, quiet tinted icons.
+   ========================================================================== */
+.portal-home {
+  --pv-ink: var(--rf-ink);
+  --pv-ink-2: var(--rf-text);
+  --pv-muted: var(--rf-muted);
+  --pv-faint: var(--rf-faint);
+  --pv-line: var(--rf-line);
+  --pv-line-soft: var(--rf-line-soft);
+  --pv-soft: var(--rf-canvas);
+  --pv-brand: var(--rf-brand);
+  --pv-brand-soft: var(--rf-brand-tint);
+  --pv-brand-deep: var(--rf-brand-hover);
+  --pv-shadow: var(--rf-shadow-1);
+}
+
+/* The work sits on the canvas so its white planes read as planes. */
+.private-motion-disabled .portal-area,
+.private-motion-disabled .portal-home .portal-area {
+  background: var(--rf-canvas);
+}
+.private-motion-disabled .portal-hero h1 {
+  font-size: clamp(1.6rem, 1.25rem + 1vw, 2.05rem);
+}
+/* Kicker labels above titles: kept for screen readers, gone from the page. */
+.private-motion-disabled :is(.portal-hero .portal-eyebrow, .portal-shortcuts-overline) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.private-motion-disabled .portal-hero .portal-signout {
+  background: var(--rf-surface);
+}
+
+/* Section labels read as headings, not tracked capitals. */
+.private-motion-disabled .portal-home .ph-section-label {
+  margin: 30px 0 12px;
+  color: var(--rf-ink);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.private-motion-disabled .portal-home .ph-section-label::after {
+  display: none;
+}
+:lang(bn) .private-motion-disabled .portal-home .ph-section-label {
+  letter-spacing: 0;
+}
+
+/* Shortcut doors: white planes, a navy-tint icon circle, a clear hover. */
+.private-motion-disabled .portal-shortcuts {
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface);
+  box-shadow: var(--rf-shadow-1);
+}
+.private-motion-disabled .portal-shortcuts-head h2 {
+  font-size: 1.15rem;
+}
+.private-motion-disabled .portal-shortcut {
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  background: var(--rf-surface);
+  box-shadow: none;
+  transition:
+    border-color var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out);
+}
+.private-motion-disabled .portal-shortcut:hover {
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
+  background: var(--rf-surface);
+  box-shadow: var(--rf-shadow-2);
+}
+.private-motion-disabled .portal-shortcut .portal-shortcut-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  box-shadow: none;
+}
+.private-motion-disabled .portal-shortcut-copy strong {
+  color: var(--rf-ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.private-motion-disabled .portal-shortcut-arrow {
+  color: var(--rf-faint);
+}
+.private-motion-disabled .portal-shortcut:hover .portal-shortcut-arrow {
+  color: var(--rf-brand);
+}
+
+/* KPI strip, panels, doors: one plane language. */
+.private-motion-disabled :is(.ph-kpis, .ph-panel, .ph-id-strip, .study-entry, .portal-card, .fee-panel, .fee-stat) {
+  border-color: var(--rf-line);
+  box-shadow: var(--rf-shadow-1);
+}
+.private-motion-disabled .ph-kpi-icon {
+  border-radius: 50%;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.private-motion-disabled .ph-kpi-value {
+  color: var(--rf-ink);
+  font-weight: 700;
+}
+
+.private-motion-disabled:has(> .fee-page.plain) {
+  background: var(--rf-canvas);
+}
+/* Fee pages borrow the public `.plain` message class: drop its 100px top band and centred text. */
+.fee-page.plain {
+  padding-block: 28px 72px;
+}
+.fee-page.plain > .fee-heading {
+  text-align: start;
+}
+.fee-page.plain > .fee-heading .fee-tag {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.fee-page.plain > .fee-heading h1 {
+  font-size: clamp(1.6rem, 1.25rem + 1vw, 2.05rem);
+}
+
+/* One authored moment, shared with admin: the work settles in once. */
+@keyframes rf-portal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.private-motion-disabled .portal-area > .wrap,
+.fee-page.plain {
+  animation: rf-portal-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Crest colours back on the doors: each door and figure keeps its own tone
+   (navy, green, red, amber) so the home page reads at a glance, not as one blue. */
+.private-motion-disabled .portal-shortcut:nth-child(4n + 2) .portal-shortcut-icon,
+.private-motion-disabled .ph-kpi:nth-child(3n + 2) .ph-kpi-icon {
+  background: #e6f6ee;
+  color: #087a43;
+}
+.private-motion-disabled .portal-shortcut:nth-child(4n + 3) .portal-shortcut-icon,
+.private-motion-disabled .ph-kpi:nth-child(3n + 3) .ph-kpi-icon {
+  background: #fdecec;
+  color: #b0141c;
+}
+.private-motion-disabled .portal-shortcut:nth-child(4n + 4) .portal-shortcut-icon {
+  background: #fdf3e2;
+  color: #92400e;
+}
+
+/* Roadmap #1: the notification switch sits among the portal's study doors. */
+.push-entry .push-note { display: block; margin-top: 4px; font-weight: 600; color: var(--rf-ink-2, #44506a); }
+.push-entry .button svg { margin-inline-end: 6px; vertical-align: -3px; }
+
+
+/* Roadmap #39: two-step sign-in panel under the password form. */
+.two-factor { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rf-line, #e3e6ef); }
+.two-factor h2 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
+.two-factor-form { display: grid; gap: 12px; justify-items: start; }
+.two-factor-form label { display: grid; gap: 6px; width: 100%; font-weight: 600; }
+.two-factor-subtitle { margin: 4px 0 0; font-weight: 700; }
+.two-factor-key { display: inline-block; padding: 8px 12px; border-radius: 8px; background: var(--rf-brand-tint, #eef0fa); font-size: 1.05rem; letter-spacing: 0.06em; word-break: break-all; user-select: all; }
+.two-factor-codes { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 6px 18px; margin: 6px 0 0; padding: 0; list-style: none; }
+.two-factor-codes code { font-size: 1rem; letter-spacing: 0.04em; }
+.two-factor-error { margin: 0; color: var(--rf-due, #b0141c); font-weight: 600; }
+.two-factor-ok { margin: 0 0 8px; color: var(--rf-paid, #087a43); font-weight: 600; }
+
+/* Roadmap #40: recent sign-ins and "sign out on all devices". */
+.sign-ins { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rf-line, #e3e6ef); }
+.sign-ins h2 { font-size: 1.15rem; }
+.sign-ins-list { display: grid; gap: 8px; margin: 12px 0 18px; padding: 0; list-style: none; }
+.sign-ins-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--rf-line, #e3e6ef); border-radius: 10px; }
+.sign-ins-list small { flex-basis: 100%; color: var(--rf-muted, #5b6478); }
+.sign-ins-here { padding: 1px 8px; border-radius: 999px; background: var(--rf-brand-tint, #eef0fa); font-size: 0.8rem; font-weight: 700; }
+.sign-ins-out { display: grid; gap: 10px; justify-items: start; }
+
+/* Roadmap #8 · public receipt check */
+.verify-form{display:grid;gap:.75rem;margin:1rem 0}
+.verify-form label{display:grid;gap:.3rem}
+.verify-good{border-color:#12b76a;background:#ecfdf3}
+.verify-bad{border-color:#f04438;background:#fef3f2}

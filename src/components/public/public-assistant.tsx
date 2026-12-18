@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { AI_STARTER_EVENT } from "./assistant-starters";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -31,8 +32,33 @@ export function PublicAssistant({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const controller = useRef<AbortController | null>(null),
-    log = useRef<HTMLDivElement>(null);
+    log = useRef<HTMLDivElement>(null),
+    textarea = useRef<HTMLTextAreaElement>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  /* Sidebar starter chips fill the box for review; they never send on the visitor's behalf. */
+  useEffect(() => {
+    if (!enabled) return;
+    const onStarter = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail !== "string") return;
+      setInput(detail.slice(0, 1800));
+      setError("");
+      requestAnimationFrame(() => {
+        const el = textarea.current;
+        if (!el) return;
+        el.scrollIntoView({
+          block: "center",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "auto"
+            : "smooth",
+        });
+        el.focus();
+      });
+    };
+    window.addEventListener(AI_STARTER_EVENT, onStarter);
+    return () => window.removeEventListener(AI_STARTER_EVENT, onStarter);
+  }, [enabled]);
   /* Small addition: keep the newest message in view while the answer streams in. */
   useEffect(() => {
     const el = log.current;
@@ -171,6 +197,12 @@ export function PublicAssistant({
       </label>
 
       <div className="pas-log public-chat-log" ref={log} aria-live="polite">
+        {messages.length === 0 && (
+          <div className="pas-empty">
+            <Sparkles size={20} aria-hidden="true" />
+            <p>{pub("emptyChat")}</p>
+          </div>
+        )}
         {messages.map((m, i) => (
           <div
             className={`pas-msg chat-bubble ${m.role}`}
@@ -218,6 +250,7 @@ export function PublicAssistant({
         </label>
         <div className="pas-field">
           <textarea
+            ref={textarea}
             className="pas-textarea"
             id="public-ai-question"
             value={input}

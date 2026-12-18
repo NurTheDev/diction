@@ -24,9 +24,10 @@ const bothLabels=(key:string):boolean=>!!smsLabel(bnMessages.sms,key).trim()&&!!
 import {randomUUID} from 'node:crypto';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterClassGroup,CenterStudent,CenterSettings,CenterPayment,CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog} from '../src/models/CenterRecords';
+import {CenterClassGroup,CenterStudent,CenterSettings,CenterPayment,CenterExam,CenterExamResult,CenterSmsBatch,CenterSmsLog,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {runSmsDialog,autoSendReceipt,autoSendClassDues,autoSendClassResults,runAutoDue,autoRequestId} from '../src/lib/center/sms-dialog';
 import {flushQueuedSms} from '../src/lib/center/sms-send';
+import {runMorningSummary} from '../src/lib/admin/morning-summary';
 import {SMS_SKIP_REASONS} from '../src/lib/center/sms-recipients';
 import {estimateSms} from '../src/lib/center/sms-provider';
 
@@ -166,6 +167,10 @@ async function run(){
     assert.ok(incomplete.length>=4,'and the operator is told why: every number that would have been used is reported incomplete, one row per student');
     assert.ok(incomplete.some((item:{phone:string})=>item.phone==='01711000007'),'even the held student, whom a notice does reach, is incomplete without a subject');
     assert.ok(noSubject.body.preview.skipped.every((item:{labelKey:string})=>bothLabels(item.labelKey)),'each reason stated in both languages');
+    const noSubjectPreview=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',target:'guardian',requestId:randomUUID()}));
+    assert.equal(noSubjectPreview.phones,0,'step one previews no sendable numbers until the topic is supplied');
+    assert.ok(noSubjectPreview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the first step explains why rather than estimating the cost of a made-up topic');
     const withSubject=previewOf(await call({mode:'preview',source:'class',classGroup:classId,templateKey:'notice',subject:'বার্ষিক পরীক্ষার রুটিন',target:'guardian',requestId:randomUUID()}));
     assert.equal(withSubject.blocked,null,'the same notice with its subject is not blocked at all');
     assert.equal(withSubject.skipped.filter(item=>item.reason==='missing_value').length,0,'and nobody is incomplete any more');
@@ -311,6 +316,7 @@ async function run(){
     assert.equal(dueTwice.ran,true);
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue,'re-running the job on the same day sends nothing new');
 
+
     /* A result message is per child, so it needs a published exam with rows in it: `autoSendClassResults`
        reads what publishing wrote and attaches {exam}/{marks}/{total}/{rank} to the candidate they belong
        to. Seeded here rather than at the top so the fee phases above keep counting the class they were
@@ -388,10 +394,77 @@ async function run(){
     }
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue+1,'only the automatic result batch was added since; every refused request in this phase stored nothing');
 
+    // ---- Entered numbers: opt-out protection, consent, operator template, durable phone-only audit.
+    await CenterSmsTemplate.create({key:'operator_local_notice',name:'Exam day reminder',body:{bn:'পরীক্ষার খবর: {subject}'},variables:['subject'],active:true});
+    const f=fakeProvider();
+    const manual={source:'numbers',numbers:['01711000001','01711000001','01711000005','01711000004','01811000021'],
+      templateKey:'operator_local_notice',subject:'সোমবার',target:'guardian',consent:true,requestId:randomUUID()};
+    const invoke=(override,role='admin')=>runSmsDialog({...manual,...override},actorId,{now,provider:f.provider,role});
+    assert.equal((await invoke({consent:false})).status,400,'no entered-number send without an explicit consent attestation');
+    assert.equal((await invoke({numbers:['not-a-phone']})).status,400,'invalid input is refused as a whole, not silently cleaned');
+    assert.equal((await invoke({numbers:new Array(1001).fill('01711000001')})).status,400,'large sends are bounded before any lookup');
+    assert.equal((await invoke({},'staff')).status,403,'staff cannot use the entered-number source');
+    assert.equal(f.itemCount(),0,'validation and preview never spend credit');
+    const emptyTopic=await invoke({mode:'preview',subject:''});
+    assert.equal(emptyTopic.status,200,'the manual-number preview can explain a missing topic before step two');
+    assert.equal(emptyTopic.body.preview.phones,0,'a missing {subject} is not counted as a sendable message');
+    assert.ok(emptyTopic.body.preview.skipped.some((item:{reason:string})=>item.reason==='missing_value'),
+      'the preview identifies incomplete messages rather than borrowing a placeholder subject');
+    assert.equal((await invoke({mode:'send',subject:'',requestId:randomUUID()})).status,400,
+      'an entered-number send still refuses a missing topic');
+    const checked=await invoke({mode:'preview'});
+    assert.equal(checked.body.preview.phones,2,'repeated numbers merge, and opted-out/removed numbers are excluded');
+    assert.equal(checked.body.preview.skippedCount,2,'excluded numbers are visible in the plan');
+    assert.equal(checked.body.preview.cost>0,true);
+    const sentManual=await invoke({mode:'send'});
+    assert.equal(sentManual.status,200);
+    assert.equal(f.itemCount(),2);
+    assert.equal((await CenterSmsBatch.findById(sentManual.body.batchId).lean()).topic,'সোমবার');
+    const logManual=await CenterSmsLog.find({batch:sentManual.body.batchId}).lean();
+    assert.deepEqual(logManual.filter(row=>row.status==='sent').map(row=>row.phone).sort(),['01711000001','01811000021']);
+    assert.ok(logManual.filter(row=>row.status==='sent').every(row=>!row.student&&!row.lead),'typed phones never masquerade as student or visitor references');
+    assert.equal((await invoke({mode:'send'})).body.batchId,sentManual.body.batchId,'retries with the same UUID do not resubmit');
+    assert.equal(f.itemCount(),2);
+
+    // A complete free-text message to entered numbers does not need a duplicate Topic field.
+    // The first line names the batch in history, while {subject} still requires an explicit value.
+    const ownText='ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০';
+    const own={mode:'preview',templateKey:'custom',text:ownText,subject:'',numbers:['01711000001'],requestId:randomUUID()};
+    const ownPreview=await invoke(own);
+    assert.equal(ownPreview.status,200,'manual custom text can be previewed without an extra topic');
+    assert.equal(ownPreview.body.preview.phones,1);
+    assert.equal(ownPreview.body.preview.recipients[0].preview,ownText);
+    const ownSent=await invoke({...own,mode:'send'});
+    assert.equal(ownSent.status,200,'the same free-text message can be sent');
+    assert.equal((await CenterSmsBatch.findById(ownSent.body.batchId).lean()).topic,'ডিকশন কোচিং: পরীক্ষার ফলাফল',
+      'the batch retains a useful topic from the first line');
+    assert.equal((await invoke({...own,requestId:randomUUID(),text:'ডিকশন কোচিং: {subject}',mode:'send'})).status,400,
+      'a free-text {subject} chip still requires a typed subject');
+    const noChip=await invoke({...own,requestId:randomUUID(),templateKey:'visitor_thanks',text:'',mode:'preview'});
+    assert.equal(noChip.status,200,'a stored template without {subject} needs no separate topic either');
+    assert.equal(noChip.body.preview.phones,1);
+
     // ---- 11. Deterministic keys, and no credential anywhere.
     assert.match(autoRequestId('a','b'),/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,'an automatic requestId satisfies the batch schema');
     assert.equal(autoRequestId('receipt','x','1'),autoRequestId('receipt','x','1'),'and is stable, which is what makes an auto-send idempotent');
     assert.notEqual(autoRequestId('receipt','x','1'),autoRequestId('receipt','x','2'));
+    /* The owner's morning summary: OFF by default, refuses to run without a number, sends one plain
+       one-unit message through the normal pipeline, and never a second copy on the same Dhaka day. */
+    const summaryFake=fakeProvider();
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'off'},'the morning summary ships OFF');
+    await CenterSettings.updateOne({key:'main'},{$set:{morningSummary:true,ownerPhone:''}});
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'no_phone'});
+    await CenterSettings.updateOne({key:'main'},{$set:{ownerPhone:'01711000999',quietStart:'00:00',quietEnd:'00:00'}});
+    const summary=await runMorningSummary({now:later,provider:summaryFake.provider});
+    assert.equal(summary.ran,true);
+    assert.equal(summary.segments,1,'one SMS unit');
+    assert.equal(summaryFake.itemCount(),1,'exactly one message to the owner');
+    assert.match(summaryFake.calls[0].items[0].message,/^Diction 2026-03-22: /);
+    assert.equal((await CenterSmsBatch.findOne({requestId:autoRequestId('morning-summary','2026-03-22')}).lean()).trigger,'scheduled');
+    assert.deepEqual(await runMorningSummary({now:later,provider:summaryFake.provider}),{ran:false,reason:'already_sent'});
+    assert.equal(summaryFake.itemCount(),1,'a second run the same day sends nothing');
+    await CenterSettings.updateOne({key:'main'},{$set:{morningSummary:false}});
+
     const everything=bodies.join('\n');
     for(const needle of [API_KEY,SENDER_ID,'BULKSMSBD','api_key','apiKey']){
       assert.ok(!everything.includes(needle),`no response mentions ${needle}`);

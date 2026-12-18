@@ -12,6 +12,7 @@ import {
   FileText,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,7 @@ export default async function ReceiptAudit({
   );
 
   return (
-    <>
+    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/receipt-audit" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

@@ -21,12 +21,27 @@ import {
   unpublishExamAction,
   updateExamAction,
 } from "@/actions/center-exams";
+import { Link } from "@/i18n/navigation";
 import { formatNumber, type Digits } from "@/lib/admin/format";
+import { monthNames, type MonthTable } from "@/lib/admin/months";
+import {
+  defaultScaleId,
+  MARK_PRESETS,
+  marksNumber,
+  modelTestSubjectName,
+  markBandsForTotal,
+  passMarkFor,
+  SPLIT_PRESETS,
+  splitTotal,
+  suggestExamName,
+} from "@/lib/exams/exam-defaults";
 import type { ExamState } from "@/lib/exams/exam-state";
 import {
   DEFAULT_GRADING_RANGES,
+  EXAM_TYPE_LABEL_KEYS,
   EXAM_TYPES,
   MAX_EXAM_SUBJECTS,
+  type ExamType,
   type GradeRange,
 } from "@/lib/exams/vocab";
 import { useTranslations } from "next-intl";
@@ -34,6 +49,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { BanglaDate } from "./bangla-date";
 import { showRecycleToast } from "./recycle-toast-host";
 import { SubmitButton } from "./submit-button";
+import {ResultSmsSample} from "./result-sms-sample";
 
 const initial: ExamState = { status: "idle" };
 
@@ -137,26 +153,84 @@ function partSum(rows: { name: string; marks: string }[]): number {
  * `mode` decides which action it posts to and which button it shows; everything else is the same form,
  * because the two must never disagree about what an exam is made of.
  */
-export function ExamShapeForm({
+type SubjectRow = {
+  name: string;
+  full: string;
+  pass: string;
+  passEdited: boolean;
+};
+
+export function ExamShapeForm(props: {
+  mode: "create" | "edit";
+  groups: ClassOption[];
+  scales: ScaleOption[];
+  value: ExamShapeValue;
+  digits: Digits;
+  /** UX-D: a class filter (or class hub) can pre-check the class the exam belongs to. */
+  presetClassId?: string;
+}) {
+  /* Remounting on "Create another" clears every controlled field, chip and checkbox at once. */
+  const [epoch, setEpoch] = useState(0);
+  return (
+    <ExamShapeFormBody
+      key={epoch}
+      {...props}
+      onReset={() => setEpoch((n) => n + 1)}
+    />
+  );
+}
+
+function ExamShapeFormBody({
   mode,
   groups,
   scales,
   value,
   digits,
+  presetClassId,
+  onReset,
 }: {
   mode: "create" | "edit";
   groups: ClassOption[];
   scales: ScaleOption[];
   value: ExamShapeValue;
   digits: Digits;
+  presetClassId?: string;
+  onReset: () => void;
 }) {
   const t = useTranslations("exams");
+  const common = useTranslations("common");
+  const pagesT = useTranslations("pages");
+  const months = monthNames(common.raw("months") as MonthTable);
   const action = mode === "create" ? createExamAction : updateExamAction;
   const [state, submit, pending] = useActionState(action, initial);
   const [requestId, setRequestId] = useState("");
-  const [subjectCount, setSubjectCount] = useState(
-    Math.max(1, value.subjects.length),
+
+  const initialType = (EXAM_TYPES as readonly string[]).includes(value.type)
+    ? (value.type as ExamType)
+    : "monthly";
+  const [examType, setExamType] = useState<ExamType>(initialType);
+  const [examDate, setExamDate] = useState(value.date || "");
+  const suggestionFor = (type: ExamType, iso: string) =>
+    suggestExamName(
+      t(EXAM_TYPE_LABEL_KEYS[type]),
+      iso,
+      months,
+      /^\d{4}/.test(iso) ? formatNumber(Number(iso.slice(0, 4)), digits) : undefined,
+    );
+  const [nameEdited, setNameEdited] = useState(!!value.name);
+
+  const [rows, setRows] = useState<SubjectRow[]>(() =>
+    Array.from({ length: Math.max(1, value.subjects.length) }, (_, i) => ({
+      name: value.subjects[i]?.name || "",
+      full: value.subjects[i] ? String(value.subjects[i].full) : "",
+      pass: value.subjects[i] ? String(value.subjects[i].pass) : "",
+      passEdited: !!value.subjects[i],
+    })),
   );
+  // An untouched suggestion follows subject, type and date. A saved or typed name never changes.
+  const [name, setName] = useState(value.name || "");
+  const suggestedName=modelTestSubjectName(suggestionFor(examType,examDate),examType,rows.map(row=>row.name));
+  const shownName=mode === "create" && !nameEdited ? suggestedName : name;
   /* Group 3: a subject's components, as typed rows. They live in client state so the total can add
      itself up while the creator types, and they travel as positional form fields like the subjects. */
   const [parts, setParts] = useState<
@@ -193,37 +267,145 @@ export function ExamShapeForm({
       ...old,
       [index]: (old[index] || []).filter((_, i) => i !== slot),
     }));
+
   const savedScale = scales.find((scale) => scale.name === value.scaleName);
-  const [scaleChoice, setScaleChoice] = useState(
-    savedScale ? savedScale.id : value.bands.length ? CUSTOM : "",
+  const [scaleChoice, setScaleChoice] = useState(() =>
+    savedScale
+      ? savedScale.id
+      : value.bands.length
+        ? CUSTOM
+        : defaultScaleId(scales),
   );
-  const [classIds, setClassIds] = useState<string[]>(value.classIds);
+  const [classIds, setClassIds] = useState<string[]>(() =>
+    value.classIds.length
+      ? value.classIds
+      : presetClassId && groups.some((g) => g.id === presetClassId)
+        ? [presetClassId]
+        : [],
+  );
   useEffect(() => {
     if (mode === "create") setRequestId(crypto.randomUUID());
   }, [mode]);
-  const common = useTranslations("common");
   useWriteToast(
     state,
     () => (mode === "create" ? t("form.created") : t("form.saved")),
     () => common("saveFailed"),
   );
+
+  const updateRow = (index: number, patch: Partial<SubjectRow>) =>
+    setRows((list) =>
+      list.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
+
+  const onFullChange = (index: number, raw: string) => {
+    const row = rows[index];
+    const full = marksNumber(raw);
+    updateRow(index, {
+      full: raw,
+      ...(row.passEdited
+        ? {}
+        : { pass: full > 0 ? String(passMarkFor(full)) : "" }),
+    });
+  };
+
+  const applyMarksPreset = (index: number, full: number, pass: number) => {
+    /* Switching back to a single total clears any component split so two totals never disagree. */
+    setParts((old) => ({ ...old, [index]: [] }));
+    updateRow(index, {
+      full: String(full),
+      pass: String(pass),
+      passEdited: false,
+    });
+  };
+
+  const applySplitPreset = (
+    index: number,
+    written: number,
+    mcq: number,
+  ) => {
+    const { full, pass } = splitTotal(written, mcq);
+    setParts((old) => ({
+      ...old,
+      [index]: [
+        { name: t("form.partWritten"), marks: String(written) },
+        { name: t("form.partMcq"), marks: String(mcq) },
+      ],
+    }));
+    updateRow(index, {
+      full: String(full),
+      pass: String(pass),
+      passEdited: false,
+    });
+  };
+
+  /* Subject names already in the centre's public catalog ("other" is a fallback, not a subject chip). */
+  const subjectPresets = (
+    (pagesT.raw("subjects") as string[] | undefined) || []
+  ).slice(0, 4);
+  const pickSubject = (subjectName: string) => {
+    const emptyIndex = rows.findIndex((row) => !row.name.trim());
+    if (emptyIndex >= 0) {
+      updateRow(emptyIndex, { name: subjectName });
+      if (!rows[emptyIndex].full) applyMarksPreset(emptyIndex, 100, 33);
+      else updateRow(emptyIndex, { name: subjectName });
+    } else if (rows.length < MAX_EXAM_SUBJECTS) {
+      setRows((list) => [
+        ...list,
+        { name: subjectName, full: "100", pass: "33", passEdited: false },
+      ]);
+    }
+  };
+
   const typed = scaleChoice === CUSTOM;
-  const bandsText = typed
-    ? (value.bands.length
-        ? value.bands
-        : DEFAULT_GRADING_RANGES.map((range) => ({
-            min: range.min,
-            label: range.grade,
-            point: range.point,
-          }))
-      )
-        .map((band) => `${band.min}:${band.label}:${band.point}`)
-        .join("\n")
-    : "";
-  const preview =
-    scales.find((scale) => scale.id === scaleChoice)?.ranges ||
-    DEFAULT_GRADING_RANGES;
+  const [bandsText, setBandsText] = useState(() =>
+    (value.bands.length
+      ? value.bands
+      : DEFAULT_GRADING_RANGES.map((range) => ({
+          min: range.min,
+          label: range.grade,
+          point: range.point,
+        })))
+      .map((band) => `${band.min}:${band.label}:${band.point}`)
+      .join("\n"),
+  );
+  const customBands = typed
+    ? bandsText.split("\n").filter((line) => line.trim()).map((line) => {
+        const [floor, grade, point] = line.split(":");
+        const latin = (raw: string) => raw.replace(/[\u09e6-\u09ef]/g,
+          (c) => String(c.charCodeAt(0) - 0x09e6)).trim();
+        return {
+          min: Number(latin(floor)),
+          label: grade?.trim() || "",
+          point: Number(latin(point || "0")),
+        };
+      })
+    : [];
+  const customValid = customBands.length >= 2 &&
+    customBands.some((band) => band.min === 0) &&
+    customBands.every((band) =>
+      Number.isInteger(band.min) && band.min >= 0 && band.min <= 100 && !!band.label &&
+      Number.isFinite(band.point) && band.point >= 0 && band.point <= 5) &&
+    new Set(customBands.map((band) => band.min)).size === customBands.length &&
+    new Set(customBands.map((band) => band.label)).size === customBands.length;
+  const preview = typed
+    ? customValid ? rangesOf(customBands) : []
+    : scales.find((scale) => scale.id === scaleChoice)?.ranges || DEFAULT_GRADING_RANGES;
+  // A component split replaces its subject's full mark; the preview must follow the very same sum
+  // the form submits. A second subject adds to the exam total, not to any one subject's pass rule.
+  const examFull = rows.reduce((sum, row, index) =>
+    sum + (partRows(index).length ? partSum(partRows(index)) : marksNumber(row.full)), 0);
+  const markBands = markBandsForTotal(examFull, preview);
   const ready = (mode === "edit" || !!requestId) && classIds.length > 0;
+  const subjectsReady=rows.every((row,index)=>!!row.name.trim() && !!row.pass.trim() &&
+    (partRows(index).length
+      ? partRows(index).every(part=>!!part.name.trim()&&marksNumber(part.marks)>0)
+      : marksNumber(row.full)>0));
+  const steps=[
+    {id:'exam-basics',label:t('form.stepBasics'),done:!!shownName.trim()&&!!examDate},
+    {id:'exam-classes',label:t('form.stepClasses'),done:classIds.length>0},
+    {id:'exam-subjects',label:t('form.stepSubjects'),done:subjectsReady},
+    {id:'exam-grading',label:t('form.stepGrading'),done:subjectsReady&&examFull>0&&!!preview.length},
+  ];
 
   return (
     <form action={submit} className="exf" data-exam-form={mode}>
@@ -234,8 +416,19 @@ export function ExamShapeForm({
         <input name="requestId" type="hidden" value={requestId} />
       )}
 
+      {mode === "create" && <nav className="exf-steps" aria-label={t('form.stepsLabel')} data-exam-steps>
+        {steps.map((step,index)=><a key={step.id} href={`#${step.id}`}
+          className="exf-step" data-step-complete={step.done}>
+          <span className="exf-step-number" aria-hidden="true">{formatNumber(index+1,digits)}</span>
+          <span>{step.label}</span>
+          {step.done&&<span className="exf-step-check" aria-label={t('form.stepComplete')}>✓</span>}
+        </a>)}
+      </nav>}
+
       {/* Basics */}
-      <section className="exf-card">
+      <section className="exf-card" id="exam-basics" data-exam-step="basics">
+        <div className="exf-section-head"><span className="exf-section-number" aria-hidden="true">{formatNumber(1,digits)}</span>
+          <div><h2>{t('form.stepBasics')}</h2><p>{t('form.basicsHint')}</p></div></div>
         <div className="exf-grid">
           <label className="exf-field exf-span2">
             <span className="exf-label">{t("form.nameLabel")}</span>
@@ -243,16 +436,39 @@ export function ExamShapeForm({
               name="name"
               maxLength={120}
               required
-              defaultValue={value.name}
+              autoFocus={mode === "create"}
+              value={shownName}
+              onChange={(event) => {
+                setName(event.target.value);
+                setNameEdited(true);
+              }}
             />
+            {!nameEdited && mode === "create" && (
+              <small className="exf-hint-inline">
+                {t("form.suggestedNameHint")}
+              </small>
+            )}
           </label>
           <label className="exf-field">
             <span className="exf-label">{t("form.dateLabel")}</span>
-            <BanglaDate name="date" required defaultValue={value.date} />
+            <BanglaDate
+              name="date"
+              required
+              value={examDate}
+              onChange={(iso) => {
+                setExamDate(iso);
+              }}
+            />
           </label>
           <label className="exf-field">
             <span className="exf-label">{t("form.typeLabel")}</span>
-            <select name="type" defaultValue={value.type || "monthly"}>
+            <select
+              name="type"
+              value={examType}
+              onChange={(event) => {
+                const next = event.target.value as ExamType;
+                setExamType(next);
+              }}>
               {EXAM_TYPES.map((type) => (
                 <option value={type} key={type}>
                   {t(`typeLabels.${type}`)}
@@ -264,9 +480,12 @@ export function ExamShapeForm({
       </section>
 
       {/* Classes */}
-      <fieldset className="exf-card" data-exam-classes>
-        <legend className="exf-legend">{t("form.classLabel")}</legend>
+      <fieldset className="exf-card" id="exam-classes" data-exam-classes data-exam-step="classes">
+        <legend className="exf-legend"><span className="exf-section-number" aria-hidden="true">{formatNumber(2,digits)}</span>{t("form.classLabel")}</legend>
         <p className="exf-help">{t("form.classHelp")}</p>
+        <p className="exf-selection" aria-live="polite" data-exam-class-count>{classIds.length
+          ? t('form.classesSelected',{count:formatNumber(classIds.length,digits)})
+          : t('form.classesNeeded')}</p>
         <div className="exf-chips">
           {groups.map((group) => (
             <label className="exf-chip" key={group.id}>
@@ -293,10 +512,27 @@ export function ExamShapeForm({
       </fieldset>
 
       {/* Subjects */}
-      <fieldset className="exf-card">
-        <legend className="exf-legend">{t("form.subjectsLegend")}</legend>
-        {Array.from({ length: subjectCount }, (_, index) => (
-          <div className="exf-subject" key={index}>
+      <fieldset className="exf-card" id="exam-subjects" data-exam-step="subjects">
+        <legend className="exf-legend"><span className="exf-section-number" aria-hidden="true">{formatNumber(3,digits)}</span>{t("form.subjectsLegend")}</legend>
+        <p className="exf-help">{t('form.subjectsHint')}</p>
+        {mode === "create" && subjectPresets.length > 0 && (
+          <div className="exf-presets" role="group" aria-label={t("form.quickSubjectsLabel")}>
+            <span className="exf-presets-label">{t("form.quickSubjectsLabel")}</span>
+            {subjectPresets.map((subjectName) => (
+              <button
+                type="button"
+                key={subjectName}
+                className="exf-preset-chip"
+                onClick={() => pickSubject(subjectName)}>
+                + {subjectName}
+              </button>
+            ))}
+          </div>
+        )}
+        {rows.map((row, index) => (
+          <div className="exf-subject" key={index} data-exam-subject-card={index}>
+            <div className="exf-subject-title"><span className="exf-subject-index">{formatNumber(index+1,digits)}</span>
+              <strong>{row.name.trim()||t('form.subjectUntitled',{number:formatNumber(index+1,digits)})}</strong></div>
             <div className="exf-grid3">
               <label className="exf-field">
                 <span className="exf-label">
@@ -306,7 +542,10 @@ export function ExamShapeForm({
                   name={`subject-${index}`}
                   required
                   maxLength={100}
-                  defaultValue={value.subjects[index]?.name || ""}
+                  value={row.name}
+                  onChange={(event) =>
+                    updateRow(index, { name: event.target.value })
+                  }
                 />
               </label>
               {partRows(index).length > 0 ? (
@@ -330,7 +569,10 @@ export function ExamShapeForm({
                     name={`full-${index}`}
                     inputMode="numeric"
                     required
-                    defaultValue={value.subjects[index]?.full ?? ""}
+                    value={row.full}
+                    onChange={(event) =>
+                      onFullChange(index, event.target.value)
+                    }
                   />
                 </label>
               )}
@@ -340,10 +582,48 @@ export function ExamShapeForm({
                   name={`pass-${index}`}
                   inputMode="numeric"
                   required
-                  defaultValue={value.subjects[index]?.pass ?? ""}
+                  value={row.pass}
+                  onChange={(event) =>
+                    updateRow(index, {
+                      pass: event.target.value,
+                      passEdited: true,
+                    })
+                  }
                 />
               </label>
             </div>
+
+            {mode === "create" && (
+              <div className="exf-presets exf-presets-marks">
+                <span className="exf-presets-label">{t("form.presetMarksLabel")}</span>
+                {MARK_PRESETS.map((preset) => (
+                  <button
+                    type="button"
+                    key={preset.full}
+                    className="exf-preset-chip"
+                    onClick={() =>
+                      applyMarksPreset(index, preset.full, preset.pass)
+                    }>
+                    {formatNumber(preset.full, digits)} / {formatNumber(preset.pass, digits)}
+                  </button>
+                ))}
+                <span className="exf-presets-label exf-presets-split">
+                  {t("form.splitPresetLabel")}
+                </span>
+                {SPLIT_PRESETS.map((preset) => (
+                  <button
+                    type="button"
+                    key={`${preset.written}-${preset.mcq}`}
+                    className="exf-preset-chip exf-preset-split"
+                    onClick={() =>
+                      applySplitPreset(index, preset.written, preset.mcq)
+                    }>
+                    {t("form.partWritten")} {formatNumber(preset.written, digits)} +{" "}
+                    {t("form.partMcq")} {formatNumber(preset.mcq, digits)}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="exf-parts" data-exam-parts={index}>
               <p className="exf-help">{t("form.partsHelp")}</p>
@@ -400,15 +680,20 @@ export function ExamShapeForm({
           <button
             type="button"
             className="exf-mini exf-mini-add"
-            disabled={subjectCount >= MAX_EXAM_SUBJECTS}
-            onClick={() => setSubjectCount((count) => count + 1)}>
+            disabled={rows.length >= MAX_EXAM_SUBJECTS}
+            onClick={() =>
+              setRows((list) => [
+                ...list,
+                { name: "", full: "", pass: "", passEdited: false },
+              ])
+            }>
             {t("form.addSubject")}
           </button>
-          {subjectCount > 1 && (
+          {rows.length > 1 && (
             <button
               type="button"
               className="exf-mini exf-mini-danger"
-              onClick={() => setSubjectCount((count) => count - 1)}>
+              onClick={() => setRows((list) => list.slice(0, -1))}>
               {t("form.removeLast")}
             </button>
           )}
@@ -419,7 +704,9 @@ export function ExamShapeForm({
       </fieldset>
 
       {/* Scale */}
-      <section className="exf-card">
+      <section className="exf-card" id="exam-grading" data-exam-step="grading">
+        <div className="exf-section-head"><span className="exf-section-number" aria-hidden="true">{formatNumber(4,digits)}</span>
+          <div><h2>{t('form.stepGrading')}</h2><p>{t('form.gradingHint')}</p></div></div>
         <label className="exf-field">
           <span className="exf-label">{t("form.scaleLabel")}</span>
           <select
@@ -438,30 +725,52 @@ export function ExamShapeForm({
           </select>
         </label>
 
-        {!typed && (
+        {preview.length > 0 && (
+          <>
+            <p className="exf-scale-summary" aria-live="polite" data-exam-full-marks>
+            {examFull ? t("form.totalMarks", { total: formatNumber(examFull, digits) }) : t("form.totalPending")}
+          </p>
+          <details className="exf-grade-details" data-exam-grade-details>
+            <summary>{t('form.gradeDetailsToggle')}<span aria-hidden="true">⌄</span></summary>
+            <div className="exf-grade-content">
+            <p className="exf-help">{t("form.gradeExplainer")}</p>
           <div className="exf-scroll">
             <table className="exf-table" data-scale-preview>
               <caption>{t("form.scalePreview")}</caption>
               <thead>
                 <tr>
                   <th>{t("scale.col.grade")}</th>
-                  <th>{t("scale.col.from")}</th>
-                  <th>{t("scale.col.to")}</th>
+                  <th>{t("form.percentFrom")}</th>
+                  <th>{t("form.percentTo")}</th>
+                  <th>{t("form.marksBand")}</th>
                   <th>{t("scale.col.point")}</th>
                 </tr>
               </thead>
               <tbody>
-                {preview.map((range) => (
+                {preview.map((range, index) => (
                   <tr key={range.grade}>
                     <td>{range.grade}</td>
                     <td>{formatNumber(range.min, digits)}</td>
                     <td>{formatNumber(range.max, digits)}</td>
+                    <td data-exam-mark-band={range.grade}>
+                      {markBands && markBands[index].from <= markBands[index].to
+                        ? t("form.marksRange", {
+                            from: formatNumber(markBands[index].from, digits),
+                            to: formatNumber(markBands[index].to, digits),
+                          })
+                        : t("form.noReachableMarks")}
+                    </td>
                     <td>{formatNumber(range.point, digits)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+            <p className="exf-help">{t("form.passOverrides")}</p>
+            <p className="exf-help">{t("form.noReachableHelp")}</p>
+            </div>
+          </details>
+          </>
         )}
 
         {typed && (
@@ -472,10 +781,12 @@ export function ExamShapeForm({
                 name="bands"
                 rows={8}
                 required
-                defaultValue={bandsText}
+                value={bandsText}
+                onChange={(event) => setBandsText(event.target.value)}
               />
             </label>
             <p className="exf-help">{t("form.bandsHelp")}</p>
+            {!customValid && <p className="exf-help">{t("form.customPreviewPending")}</p>}
             <label className="exf-field">
               <span className="exf-label">{t("form.scaleNameLabel")}</span>
               <input
@@ -490,25 +801,53 @@ export function ExamShapeForm({
         )}
       </section>
 
+      <div className="exf-review" data-exam-review>
+        <strong>{t('form.reviewHeading')}</strong>
+        <p>{t('form.reviewSummary',{classes:formatNumber(classIds.length,digits),
+          subjects:formatNumber(rows.filter(row=>row.name.trim()).length,digits),
+          marks:formatNumber(examFull,digits)})}</p>
+        <small>{t('form.reviewNext')}</small>
+      </div>
       <label className="exf-confirm">
         <input name="confirm" type="checkbox" value="YES" required />
         <span>{t("form.confirmReview")}</span>
       </label>
 
       <div className="exf-actions">
-        <SubmitButton
-          pending={pending || state.status === "ok"}
-          disabled={!ready}
-          data-exam-submit
-          busyLabel={t("grid.saving")}
-          label={
-            mode === "create" ? t("form.createButton") : t("form.saveButton")
-          }
-        />
+        {state.status !== "ok" && (
+          <SubmitButton
+            pending={pending}
+            disabled={!ready}
+            data-exam-submit
+            busyLabel={t("grid.saving")}
+            label={
+              mode === "create" ? t("form.createButton") : t("form.saveButton")
+            }
+          />
+        )}
         {state.status === "ok" && (
-          <p role="status" className="exf-msg exf-msg-ok" data-exam-saved>
-            {mode === "create" ? t("form.created") : t("form.saved")}
-          </p>
+          <div className="exf-saved-block">
+            <p role="status" className="exf-msg exf-msg-ok" data-exam-saved>
+              {mode === "create" ? t("form.created") : t("form.saved")}
+            </p>
+            <div className="exf-next-actions">
+              {state.id && (
+                <Link
+                  href={`/admin/center-exams/${state.id}`}
+                  className="button button-navy">
+                  {t("form.openCreatedExam")} →
+                </Link>
+              )}
+              {mode === "create" && (
+                <button
+                  type="button"
+                  className="admin-mini-button"
+                  onClick={onReset}>
+                  {t("form.createAnother")}
+                </button>
+              )}
+            </div>
+          </div>
         )}
         <ExamError state={state} />
       </div>
@@ -516,7 +855,7 @@ export function ExamShapeForm({
   );
 }
 
-/** What the publish prompt is allowed to know about the result SMS: a count and how the box starts. It is
+/** What the publish prompt may show: the audience, one rendered sample and the checkbox default. It is
     computed on the server by `src/lib/center/exam-result-audience.ts` and passed down as plain data, so
     this client component reads no ledger, no settings document and no provider. */
 export interface PublishSmsPrompt {
@@ -526,6 +865,7 @@ export interface PublishSmsPrompt {
   possible: boolean;
   reason: string | null;
   defaultOn: boolean;
+  sample: {studentName:string;message:string}|null;
 }
 
 /**
@@ -559,23 +899,23 @@ export function PublishCenterExam({
     initial,
   );
   const dialog = useRef<HTMLDialogElement | null>(null);
-  const [send, setSend] = useState(!!sms?.defaultOn);
+  const [send, setSend] = useState(!!sms?.defaultOn && sms.possible);
   /* The answer has to outlive the branch it was given in: a successful publish swaps this component into
      its unpublish form, and an operator who has just consented to a class's worth of messages is exactly
      the person who must still be told whether they went. It is cleared when they take the publish back. */
-  const [note, setNote] = useState<"sent" | "skipped" | null>(null);
+  const [note, setNote] = useState<"sent" | "queued" | "issue" | "none" | null>(null);
   /* Two effects, each keyed on its own action's state object rather than on its status string: a second
      publish answers 'ok' again, and a string that does not change would not re-run anything, so the note
      from the first publish would be the last word the operator ever read. */
   useEffect(() => {
-    if (state.status === "ok") setNote(send ? "sent" : "skipped");
-  }, [state, send]);
+    if (state.status === "ok") setNote(state.smsOutcome || "none");
+  }, [state]);
   useEffect(() => {
     if (backState.status === "ok") setNote(null);
   }, [backState]);
   const outcome = note ? (
-    <p role="status" className="exf-msg exf-msg-ok" data-publish-status>
-      {note === "sent" ? t("publish.smsSent") : t("publish.smsSkipped")}
+    <p role="status" className={`exf-msg ${note === "issue" ? "exf-msg-err" : "exf-msg-ok"}`} data-publish-status>
+      {t(note === "sent" ? "publish.smsSent" : note === "queued" ? "publish.smsQueued" : note === "issue" ? "publish.smsIssue" : "publish.smsSkipped")}
     </p>
   ) : null;
   // The question closes when it has an answer, whichever way it went: an error has to be readable.
@@ -662,6 +1002,7 @@ export function PublishCenterExam({
               name="sendResults"
               value="on"
               checked={send}
+              disabled={!!sms && !sms.possible}
               data-publish-sms
               onChange={(event) => setSend(event.target.checked)}
             />
@@ -676,6 +1017,7 @@ export function PublishCenterExam({
               : ""}
           </p>
           <p className="exf-help">{t("publish.smsHelp")}</p>
+          <ResultSmsSample sample={sms?.sample} />
           {sms && !sms.possible && (
             <p className="exf-help" data-publish-blocked>
               {sms.reason === "NO_TEMPLATE"

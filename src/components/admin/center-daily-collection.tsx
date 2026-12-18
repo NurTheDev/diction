@@ -5,10 +5,15 @@ import {
   type CashState,
 } from "@/actions/center-cash";
 import {
+  collectDueStudents,
   loadCashStudent,
   setCenterDueDay,
+  setSiblingDiscountPercent,
   todayCenterCash,
 } from "@/actions/center-daily";
+import { siblingSuggestion } from "@/lib/center/discount-rules";
+import { matchesDue, nextReceipt, type CollectDueRow } from "@/lib/center/collect-list";
+const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
   type CenterSearchItem,
@@ -126,12 +131,26 @@ export function DailyCollection({
     [today, setToday] = useState(initialToday),
     [receiptOpen, setReceiptOpen] = useState(false),
     [dueDay, setDueDay] = useState(String(initialToday.dueDay)),
+    [siblingPct, setSiblingPct] = useState(String(initialToday.siblingPercent ?? 0)),
     [settingMessage, setSettingMessage] = useState(""),
-    [smsOpen, setSmsOpen] = useState(false);
+    [smsOpen, setSmsOpen] = useState(false),
+    [dueList, setDueList] = useState<{ rows: CollectDueRow[]; partial: boolean } | null>(null),
+    [dueClass, setDueClass] = useState(""),
+    [dueFilter, setDueFilter] = useState("");
   const searchRef = useRef<HTMLInputElement>(null),
     receiptRef = useRef<HTMLInputElement>(null),
     seq = useRef(0),
     saving = useRef(false);
+  async function loadDues() {
+    try {
+      setDueList(await collectDueStudents());
+    } catch {
+      setDueList({ rows: [], partial: true });
+    }
+  }
+  useEffect(() => {
+    void loadDues();
+  }, []);
   useEffect(() => {
     try {
       const raw = JSON.parse(
@@ -167,14 +186,31 @@ export function DailyCollection({
     return () => clearTimeout(t);
   }, [query]);
   useEffect(() => {
-    if (Object.keys(selected).length) receiptRef.current?.focus();
+    if (Object.keys(selected).length) {
+      receiptRef.current?.focus();
+      receiptRef.current?.select();
+    }
   }, [Object.keys(selected).length]);
-  async function choose(id: string, nextYear = year) {
+  async function choose(id: string, nextYear = year, month?: number) {
     try {
       const s = await loadCashStudent(id, nextYear);
       setStudent(s);
-      setSelected({});
-      setReceipt("");
+      setYear(nextYear);
+      /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
+         types the receipt number. The operator still sees and can change every chip before saving. */
+      const first = month ? s.months[month - 1] : undefined;
+      /* This desk's receipt book counts up: offer the number after the last one saved here. It is shown
+         selected, so typing replaces it and Enter accepts it; nothing is saved without the operator. */
+      let suggested = "";
+      try {
+        suggested = nextReceipt(localStorage.getItem(LAST_RECEIPT_KEY));
+      } catch {}
+      setReceipt(suggested ? dg(suggested) : "");
+      setSelected(
+        first && first.due > 0 && !["HELD", "WAIVED", "NOT_APPLICABLE"].includes(first.status)
+          ? { [first.month]: String(first.due) }
+          : {},
+      );
       setNote("");
       setDiscount("");
       setExtra(false);
@@ -216,6 +252,14 @@ export function DailyCollection({
        the fee on the chip above; the discount is the part the centre did not ask for. */
     discountAmount = Number(num(discount)) || 0,
     cashTaken = Math.max(0, total - discountAmount),
+    siblingRaw = student && student.siblings > 0 && student.siblingPercent > 0
+      ? siblingSuggestion({
+          percent: student.siblingPercent,
+          siblings: student.siblings,
+          monthlyLines: Object.entries(selected).sort(([a], [b]) => Number(a) - Number(b)).map(([, v]) => Number(num(v)) || 0).filter((v) => v > 0),
+        })
+      : null,
+    siblingHint = siblingRaw && siblingRaw.amount > 0 ? siblingRaw : null,
     same = amounts.length > 0 && amounts.every((x) => x === amounts[0]),
     oldest = student?.months.find(
       (m) => m.due > 0 && ["DUE", "PARTIAL", "PENDING"].includes(m.status),
@@ -319,6 +363,9 @@ export function DailyCollection({
       const r = await collectCenterCash({ status: "idle" }, f);
       setState(r);
       if (r.status === "ok") {
+        try {
+          localStorage.setItem(LAST_RECEIPT_KEY, num(receipt));
+        } catch {}
         setReceiptOpen(true);
         setToday(await todayCenterCash());
         setStudent(await loadCashStudent(student.id, year));
@@ -343,6 +390,7 @@ export function DailyCollection({
     setExtraTypes({});
     setExtra(false);
     setQuery("");
+    void loadDues();
     setTimeout(() => searchRef.current?.focus(), 0);
   }
   async function voidReceipt(id: string, sid: string) {
@@ -366,7 +414,8 @@ export function DailyCollection({
       <section className="admin-panel daily-entry">
         <div className="admin-panel-body">
           <h1>{t("title")}</h1>
-          <details>
+          <p className="daily-intro">{t("deskHelp")}</p>
+          <details className="daily-settings">
             <summary>
               {t("dueDaySummary", { dueDay: dg(today.dueDay) })}
             </summary>
@@ -397,6 +446,34 @@ export function DailyCollection({
               }}>
               {t("saveDayButton")}
             </button>
+            {/* #10 · the sibling rule: an admin sets the percent; 0 is off. It is only ever suggested below. */}
+            <label>
+              {t("siblingLabel")}
+              <input
+                className="admin-input daily-year"
+                inputMode="numeric"
+                value={siblingPct}
+                data-sibling-percent
+                onChange={(e) => setSiblingPct(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="admin-mini-button"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const r = await setSiblingDiscountPercent(siblingPct);
+                    setSettingMessage(r.ok ? t("settingSaved") : t(r.errorKey || "settingFailed"));
+                    if (r.ok && student) setStudent(await loadCashStudent(student.id, year));
+                  } catch {
+                    setSettingMessage(t("siblingAdminOnly"));
+                  }
+                })();
+              }}>
+              {t("saveSiblingButton")}
+            </button>
+            <small>{t("siblingHelp")}</small>
             {settingMessage && <p role="status">{settingMessage}</p>}
           </details>
           <label className="daily-search-label">
@@ -435,6 +512,77 @@ export function DailyCollection({
               ))}
             </div>
           )}
+          {!student && query.trim().length < 2 && dueList && (() => {
+            const classes = [...new Map(dueList.rows.map((r) => [r.classId, r.className])).entries()],
+              rows = dueList.rows.filter(
+                (r) => (!dueClass || r.classId === dueClass) && matchesDue(r, dueFilter),
+              ),
+              owed = rows.reduce((a, r) => a + r.total, 0);
+            return (
+              <section className="daily-due-list" aria-labelledby="daily-due-title">
+                <div className="daily-due-head">
+                  <h2 id="daily-due-title">
+                    {t("dueListTitle", { count: dg(rows.length) })}
+                    <small> · {currency}{money(owed)}</small>
+                  </h2>
+                  <input
+                    type="search"
+                    className="admin-input daily-due-filter"
+                    value={dueFilter}
+                    onChange={(e) => setDueFilter(e.target.value)}
+                    placeholder={t("dueListFilter")}
+                    aria-label={t("dueListFilter")}
+                    autoComplete="off"
+                  />
+                  {classes.length > 1 && (
+                    <select
+                      className="admin-input"
+                      value={dueClass}
+                      aria-label={t("dueListClass")}
+                      onChange={(e) => setDueClass(e.target.value)}>
+                      <option value="">{t("dueListAllClasses")}</option>
+                      {classes.map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {en ? name.en || name.bn : name.bn}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <p className="daily-due-help">{t("dueListHelp")}</p>
+                {rows.length ? (
+                  <ul>
+                    {rows.map((r) => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          data-due-student={r.id}
+                          onClick={() => void choose(r.id, r.oldest.year, r.oldest.month)}>
+                          <strong>{en ? r.name.en || r.name.bn : r.name.bn}</strong>
+                          <span>
+                            {en ? r.className.en || r.className.bn : r.className.bn} · {dg(r.studentId)}
+                          </span>
+                          <span>
+                            {t("dueListMonths", {
+                              count: dg(r.months),
+                              from: `${months[r.oldest.month - 1]} ${dg(r.oldest.year)}`,
+                            })}
+                          </span>
+                          <b>
+                            {currency}
+                            {money(r.total)}
+                          </b>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="daily-due-empty">{t(dueFilter.trim() ? "dueListNoMatch" : "dueListEmpty")}</p>
+                )}
+                {dueList.partial && <p className="daily-due-note">{t("dueListPartial")}</p>}
+              </section>
+            );
+          })()}
           {student && (
             <>
               <div className="daily-student">
@@ -544,22 +692,24 @@ export function DailyCollection({
                   )}
                 </p>
               )}
-              <form onSubmit={(e) => void submit(e)} noValidate>
-                <label>
-                  {t("receiptLabel")}
-                  <input
-                    ref={receiptRef}
-                    className="admin-input"
-                    value={receipt}
-                    onChange={(e) => setReceipt(e.target.value)}
-                    inputMode="numeric"
-                    aria-label={t("receiptLabel")}
-                  />
-                </label>
-                <label>
-                  {t("dateLabel")}{" "}
-                  <BanglaDate value={date} onChange={setDate} required />
-                </label>
+              <form className="daily-payment-form" onSubmit={(e) => void submit(e)} noValidate>
+                <div className="daily-payment-details">
+                  <label>
+                    {t("receiptLabel")}
+                    <input
+                      ref={receiptRef}
+                      className="admin-input"
+                      value={receipt}
+                      onChange={(e) => setReceipt(e.target.value)}
+                      inputMode="numeric"
+                      aria-label={t("receiptLabel")}
+                    />
+                  </label>
+                  <label>
+                    {t("dateLabel")}
+                    <BanglaDate value={date} onChange={setDate} required />
+                  </label>
+                </div>
                 <div className="daily-chips">
                   {(["admission", "exam_fee", "other"] as const).map((k, i) => (
                     <button
@@ -650,6 +800,18 @@ export function DailyCollection({
                   />
                   <small>{t("discountHelp")}</small>
                 </label>
+                {siblingHint && (
+                  <p className="daily-sibling-hint" data-sibling-hint>
+                    {t("siblingSuggest", { amount: `${currency}${money(siblingHint.amount)}`, percent: dg(student!.siblingPercent), siblings: dg(student!.siblings) })}{" "}
+                    {siblingHint.usable ? (
+                      <button type="button" className="admin-mini-button" onClick={() => { setDiscount(String(siblingHint.amount)); setState({ status: "idle" }); }}>
+                        {t("siblingUse")}
+                      </button>
+                    ) : (
+                      <small>{t("siblingTooHigh")}</small>
+                    )}
+                  </p>
+                )}
                 {state.message === "SHARED_RECEIPT_NEEDS_CONFIRMATION" && (
                   <div role="alert">
                     <strong>{t("sharedReceiptHeading")}</strong>
@@ -708,6 +870,7 @@ export function DailyCollection({
                 {t("receiptWord")}
                 {dg(num(receipt))} {state.replayed ? t("replayedSuffix") : ""}
               </p>
+              {state.checkCode && <p data-receipt-code>{t("checkCodeLine", { code: state.checkCode })}</p>}
               <button type="button" onClick={() => window.print()}>
                 {t("printButton")}
               </button>
@@ -786,6 +949,11 @@ export function DailyCollection({
                   {currency}
                   {money(cashTaken)}
                 </strong>
+              )}
+              {state.status === "ok" && state.checkCode && (
+                <p className="daily-print-check" data-print-check>
+                  {t("printCheck", { url: `${typeof window === "undefined" ? "" : window.location.host}/${en ? "en" : "bn"}/verify`, code: state.checkCode })}
+                </p>
               )}
             </div>
           )}

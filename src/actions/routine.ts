@@ -18,7 +18,7 @@
  */
 'use server';
 import {getTranslations} from 'next-intl/server';
-import {requireAdmin} from '@/lib/admin/guard';
+import {requireFeaturePermission} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {inDigits} from '@/lib/admin/format';
 import {assignmentSchema,bulkEditSchema,dayOpSchema,dispatchSchema,replaceTeacherSchema,
@@ -88,7 +88,7 @@ function stateFor(outcome:RoutineOutcome,message?:string):RoutineActionState{
 export async function saveMasterPeriodAction(_previous:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let savedMessage='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     savedMessage=t('period.saved');
     const classId=text(form,'classId'),shift=text(form,'shift');
@@ -111,7 +111,7 @@ export async function saveMasterPeriodAction(_previous:RoutineActionState,form:F
 export async function deleteMasterPeriodAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('period.deleted');
     const outcome=await deleteMasterPeriod({classId:text(form,'classId'),shift:text(form,'shift'),
       periodId:text(form,'periodId'),actor:admin.id});
@@ -123,7 +123,7 @@ export async function deleteMasterPeriodAction(_:RoutineActionState,form:FormDat
 export async function restoreMasterPeriodAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('period.restored');
     const outcome=await restoreMasterPeriod({classId:text(form,'classId'),shift:text(form,'shift'),
       periodId:text(form,'periodId'),actor:admin.id});
@@ -135,7 +135,7 @@ export async function restoreMasterPeriodAction(_:RoutineActionState,form:FormDa
 export async function saveMasterDayAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('day.saved');
     const shift=text(form,'shift');
     if(!shift)return {status:'invalid',fields:['shift']};
@@ -148,7 +148,7 @@ export async function saveMasterDayAction(_:RoutineActionState,form:FormData):Pr
 export async function setMasterDayTypeAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('day.typeSaved');
     const input=masterDayTypeSchema.safeParse({classId:text(form,'classId'),shift:text(form,'shift'),
       weekday:text(form,'weekday'),dayType:text(form,'dayType')});
@@ -165,7 +165,7 @@ export async function setMasterDayTypeAction(_:RoutineActionState,form:FormData)
 export async function saveDailySheetAction(_previous:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let savedMessage='',copyMessage='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     savedMessage=t('daily.saved');
     copyMessage=t('daily.savedCopy');
@@ -190,7 +190,7 @@ export async function saveDailySheetAction(_previous:RoutineActionState,form:For
 export async function resetDailySheetAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     /* The sentence is the one that says what happened, not the label of the button that was pressed. */
     message=(await getTranslations('routine'))('daily.resetDone');
     const outcome=await resetDailySheet({classId:text(form,'classId'),shift:text(form,'shift'),
@@ -203,7 +203,7 @@ export async function resetDailySheetAction(_:RoutineActionState,form:FormData):
 export async function saveAssignmentAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('assignment.saved');
     const parsed=assignmentSchema.safeParse({
       id:text(form,'assignmentId'),teacherId:text(form,'teacherId'),classId:text(form,'classId'),
@@ -226,7 +226,7 @@ export async function saveAssignmentAction(_:RoutineActionState,form:FormData):P
 export async function bulkEditPeriodsAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=bulkEditSchema.safeParse({
       classId:text(form,'classId'),shift:text(form,'shift'),weekday:text(form,'weekday'),
@@ -251,7 +251,7 @@ export async function bulkEditPeriodsAction(_:RoutineActionState,form:FormData):
  */
 export async function previewReplaceTeacherAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   try{
-    await requireAdmin();
+    await requireFeaturePermission('schedule');
     const parsed=replaceTeacherSchema.safeParse({
       from:text(form,'from'),to:text(form,'to'),
       fromDate:text(form,'fromDate'),toDate:text(form,'toDate'),
@@ -271,7 +271,7 @@ export async function previewReplaceTeacherAction(_:RoutineActionState,form:Form
 export async function applyReplaceTeacherAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=replaceTeacherSchema.safeParse({
       from:text(form,'from'),to:text(form,'to'),
@@ -292,7 +292,7 @@ export async function applyReplaceTeacherAction(_:RoutineActionState,form:FormDa
 export async function moveDayAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=dayOpSchema.safeParse({classId:text(form,'classId'),shift:text(form,'shift'),
       from:text(form,'from'),to:text(form,'to')});
@@ -308,7 +308,7 @@ export async function moveDayAction(_:RoutineActionState,form:FormData):Promise<
 export async function duplicateDayAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=dayOpSchema.safeParse({classId:text(form,'classId'),shift:text(form,'shift'),
       from:text(form,'from'),to:text(form,'to')});
@@ -325,7 +325,7 @@ export async function duplicateDayAction(_:RoutineActionState,form:FormData):Pro
 export async function restoreHistoryAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=restoreHistorySchema.safeParse({kind:text(form,'kind'),id:text(form,'id'),
       entryId:text(form,'entryId')});
@@ -343,7 +343,7 @@ export async function restoreHistoryAction(_:RoutineActionState,form:FormData):P
 export async function markDispatchSentAction(_:RoutineActionState,form:FormData):Promise<RoutineActionState>{
   let message='';
   try{
-    const admin=await requireAdmin();
+    const admin=await requireFeaturePermission('schedule');
     const t=await getTranslations('routine');
     const parsed=dispatchSchema.safeParse({classId:text(form,'classId'),shift:text(form,'shift'),
       date:text(form,'date')});

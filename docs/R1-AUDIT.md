@@ -126,7 +126,7 @@ participating kinds.** On branch `arena/c33e6ed1-diction`:
   Restore, Super-Admin-only Delete forever behind a typed name), named ConfirmDialogs that state the
   30-day rule instead of claiming permanence, 10-second Undo for single and bulk deletes, bulk select
   on the blog/notice/video/gallery and course lists, Archive offered when a delete is blocked
-  (`R1.4`; click list in `docs/R1-START-HERE.md`).
+  (`R1.4`; click list in `docs/R1-START-HERE.md` (retired 2026-12-16, in git history)).
 - **Step 5** — `/api/admin/jobs/daily` with `CRON_SECRET` bearer auth, `vercel.json` cron at 01:00
   Asia/Dhaka, 30-day purge with Cloudinary cleanup and a 12-month log trim (`R1.5`, plus the live
   job proof inside `R1.1`).

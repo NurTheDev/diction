@@ -1,4 +1,4 @@
-import {getTranslations} from 'next-intl/server';
+import bn from '@/messages/bn.json';
 import {CLASS_SHIFT_KEYS} from './class-shared';
 
 /**
@@ -10,8 +10,9 @@ import {CLASS_SHIFT_KEYS} from './class-shared';
  * and by the routine read, so the two cannot drift apart.
  */
 export async function classShiftWords():Promise<string[]>{
-  const t=await getTranslations({locale:'bn',namespace:'classAdmin'});
+  // The canonical shift labels must also be readable from background jobs and database tests,
+  // where next-intl has no request/config context. Keep the words in the same Bangla catalog.
   return CLASS_SHIFT_KEYS.map(key=>String(
-    t(key==='morning'?'shiftMorning':key==='day'?'shiftDay':'shiftEvening')||''
+    bn.classAdmin[key==='morning'?'shiftMorning':key==='day'?'shiftDay':'shiftEvening']||''
   ));
 }

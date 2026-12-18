@@ -13,8 +13,7 @@ import {
 } from "./card";
 import { AchievementManager, type EditableDraft } from "./manager";
 
-/* The 5 classic templates use translated labels (t(x)).
-   The 10 new ones come from extraTemplates and carry their own label. */
+/* Poster IDs and palette live with the card; interface labels come from the locale catalog. */
 const templates: Template[] = [
   "champion",
   "bright-star",
@@ -93,7 +92,7 @@ export function AchievementEditor({
     caption: sample ? t("sampleCard.caption") : "",
     date: sample ? "2026-01-01" : "",
     rank: "1st",
-    template: "champion",
+    template: "royal-indigo",
     aspect: "1:1",
     photo: sample ? "/brand/students-illustration.jpg" : "",
     siteUrl: settings.website,
@@ -727,35 +726,33 @@ export function AchievementEditor({
             <fieldset className="ae-chipset">
               <legend>{t("template")}</legend>
 
-              {/* classic 5 */}
-              {templates.map((x) => (
-                <button
-                  type="button"
-                  className="ae-chip"
-                  key={x}
-                  aria-pressed={data.template === x}
-                  onClick={() => update("template", x)}>
-                  {t(x)}
-                </button>
-              ))}
-
-              {/* new 10 */}
-              {extraTemplates.map((tpl) => (
-                <button
-                  type="button"
-                  className="ae-chip"
-                  key={tpl.id}
-                  aria-pressed={data.template === tpl.id}
-                  onClick={() => update("template", tpl.id)}>
-                  <i
-                    className="tpl-dot"
-                    style={{
-                      background: `linear-gradient(135deg, ${tpl.from} 50%, ${tpl.to} 50%)`,
-                    }}
-                  />
-                  {tpl.label}
-                </button>
-              ))}
+              <span className="ae-design-label">{t("modernDesigns")}</span>
+              <div className="ae-template-grid">
+                {extraTemplates.map((tpl) => (
+                  <button
+                    type="button"
+                    className="ae-chip ae-template-chip"
+                    key={tpl.id}
+                    aria-pressed={data.template === tpl.id}
+                    onClick={() => update("template", tpl.id)}>
+                    <i className="tpl-dot" style={{ background: `linear-gradient(135deg, ${tpl.from} 50%, ${tpl.to} 50%)` }} />
+                    <span>{t(`modern.${tpl.id}`)}</span>
+                  </button>
+                ))}
+              </div>
+              <span className="ae-design-label">{t("classicDesigns")}</span>
+              <div className="ae-legacy-templates">
+                {templates.map((x) => (
+                  <button
+                    type="button"
+                    className="ae-chip"
+                    key={x}
+                    aria-pressed={data.template === x}
+                    onClick={() => update("template", x)}>
+                    {t(x)}
+                  </button>
+                ))}
+              </div>
             </fieldset>
             <fieldset className="ae-chipset">
               <legend>{t("aspect")}</legend>

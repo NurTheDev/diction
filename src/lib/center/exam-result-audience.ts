@@ -13,16 +13,19 @@
 import 'server-only';
 import mongoose from 'mongoose';
 import {CenterExam,CenterSettings} from '@/models/CenterRecords';
-import {resultMessagesIgnoringStatus} from '@/lib/exams/exam-view';
+import {resultMessagesForExam,resultMessagesIgnoringStatus} from '@/lib/exams/exam-view';
 import {resolveSmsSource} from './sms-source';
+import {examGuestSmsCandidates} from './exam-guests';
 import {resolveRecipients} from './sms-recipients';
 import {smsTemplateBody} from './sms-send';
 import {createSmsProvider} from './sms-provider';
-import {templateVariablesOf} from './sms-templates';
+import {renderSmsTemplate,templateVariablesOf,hasUnknownChip} from './sms-templates';
 
 export interface ResultSmsAudience{
   /** Messages that would go out, counted the way `buildSmsPlan` counts recipients. */
   messages:number;
+  /** One real guardian message, rendered for a single eligible student. No phone is exposed to the client. */
+  sample:{studentName:string;message:string}|null;
   /** Children whose own result would be quoted — one per message, since siblings are never merged. */
   students:number;
   classes:number;
@@ -34,14 +37,14 @@ export interface ResultSmsAudience{
 }
 
 const empty=(over:Partial<ResultSmsAudience>={}):ResultSmsAudience=>({
-  messages:0,students:0,classes:0,possible:false,reason:null,defaultOn:false,...over,
+  messages:0,sample:null,students:0,classes:0,possible:false,reason:null,defaultOn:false,...over,
 });
 
-export async function resultSmsAudience(examId:string,now=new Date()):Promise<ResultSmsAudience>{
+export async function resultSmsAudience(examId:string,now=new Date(),published=false):Promise<ResultSmsAudience>{
   if(!mongoose.isValidObjectId(examId))return empty({reason:null});
   const exam=await CenterExam.findById(examId).select('classGroups status').lean<{classGroups:mongoose.Types.ObjectId[];status:string}>();
   if(!exam)return empty();
-  const settings=await CenterSettings.findOne({key:'main'}).lean<{autoResult?:boolean}|null>();
+  const settings=await CenterSettings.findOne({key:'main'}).lean<{autoResult?:boolean;institutePhone?:string}|null>();
   const defaultOn=!!settings?.autoResult;
   const template=await smsTemplateBody('exam_result');
   if(!template)return empty({defaultOn,reason:'NO_TEMPLATE'});
@@ -51,32 +54,38 @@ export async function resultSmsAudience(examId:string,now=new Date()):Promise<Re
   const provider=createSmsProvider();
   const gateOpen=process.env.CENTER_SMS_WRITE_ENABLED==='true';
   const possible=provider.configured&&(provider.name!=='bulksmsbd'||gateOpen);
-  const rows=await resultMessagesIgnoringStatus(examId);
+  const rows=published?await resultMessagesForExam(examId):await resultMessagesIgnoringStatus(examId);
+  // A blank body or unknown chip blocks the actual plan for every recipient, so never promise a send.
+  const validBody=!!template.body.trim()&&!hasUnknownChip(template.body);
   const required=templateVariablesOf(template.body);
   const classGroups=exam.classGroups||[];
   let messages=0,students=0;
+  let sample:ResultSmsAudience['sample']=null;
   for(const classGroup of classGroups){
     const resolved=await resolveSmsSource({source:'class',classGroup:String(classGroup)},now);
-    if(!resolved.candidates.length)continue;
+    const guests=await examGuestSmsCandidates(examId,String(classGroup));
+    if(!resolved.candidates.length&&!guests.length)continue;
     const valuesBy=new Map(rows.filter(row=>row.classId===String(classGroup)).map(row=>[row.studentId,row.values]));
-    const candidates=resolved.candidates.map(candidate=>{
+    const candidates=[...resolved.candidates,...guests].map(candidate=>{
       const values=valuesBy.get(candidate.id);
       return values?{...candidate,values:{...candidate.values,...values}}:candidate;
     });
-    const {recipients}=resolveRecipients(candidates,{audience:'guardian',feeMessage:false,onePerPhone:true,now});
+    const {recipients}=resolveRecipients(candidates,{audience:'guardian',feeMessage:false,onePerPhone:true,now,
+      globalValues:{institute_phone:settings?.institutePhone||''}});
     for(const recipient of recipients){
       // The same rule the plan applies: a chip with no value behind it means this family gets nothing.
       const missing=required.filter(chip=>{
         const raw=recipient.values[chip];
         return raw===undefined||raw===null||String(raw).trim()==='';
       });
-      if(missing.length)continue;
+      if(missing.length||!validBody)continue;
+      if(!sample)sample={studentName:recipient.studentName,message:renderSmsTemplate(template.body,recipient.values)};
       messages++;
       students+=recipient.studentIds.length;
     }
   }
   return {
-    messages,students,classes:classGroups.length,possible,
+    messages,sample,students,classes:classGroups.length,possible,
     reason:!provider.configured?'NO_PROVIDER':possible?null:'SMS_DISABLED',
     defaultOn,
   };

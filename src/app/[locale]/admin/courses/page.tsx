@@ -1,3 +1,4 @@
+import { CenterClassGroup } from "@/models/CenterRecords";
 import {
   BulkDeleteBar,
   BulkSelectAll,
@@ -12,6 +13,7 @@ import { literalSearch } from "@/lib/admin/literal-search";
 import { Course } from "@/models/Course";
 import { idSchema } from "@/schemas/admin";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export default async function CoursesAdmin({
   params,
@@ -82,12 +84,16 @@ export default async function CoursesAdmin({
         feeEn: editing.fee?.en || "",
         order: editing.order,
         published: editing.published,
+        seats: editing.seats || 0,
+        classGroup: editing.classGroup ? String(editing.classGroup) : "",
       }
     : undefined;
 
   const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
 
   return (
+    <>
+      <AdminSectionTabs section="learning" role={user.role} pathname="/admin/courses" />
     <div className="crs">
       <header className="crs-head">
         <div className="crs-head-text">
@@ -114,7 +120,7 @@ export default async function CoursesAdmin({
       </header>
 
       {formOpen ? (
-        <CourseForm item={value} />
+        <CourseForm item={value} classes={formOpen ? (await CenterClassGroup.find({ active: true }).select("name").sort({ order: 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en?: string } }[]>()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []} />
       ) : (
         <>
           <form className="crs-filter">
@@ -259,5 +265,6 @@ export default async function CoursesAdmin({
         </>
       )}
     </div>
+    </>
   );
 }

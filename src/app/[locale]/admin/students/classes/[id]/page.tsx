@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {requireAdminPage} from '@/lib/admin/guard';
+import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {CenterStudentForm} from '@/components/admin/center-forms';
 import {CenterStudentList} from '@/components/admin/center-student-list';
@@ -34,8 +34,13 @@ type RollRow={feeHistory:{amount:number;effectiveFrom:{year:number;month:number}
  * engine the dues screen reads.
  */
 export default async function ClassHub({params}:{params:Promise<{locale:string;id:string}>}){
-  const admin=await requireAdminPage(),{locale,id}=await params,bn=locale==='bn',digits=await dashboardDigits(admin.id);
+  const admin=await requireFeaturePage('classes'),{locale,id}=await params,bn=locale==='bn',digits=await dashboardDigits(admin.id);
+  await requireFeaturePage('students');
+  await requireFeaturePage('payments'); // This hub includes per-student dues and fee histories.
+  const canPayWrite=!!await getFeaturePermission('payments','write');
+  const canExams=!!await getFeaturePermission('centerExams','read');
   const t=await getTranslations('center');
+  const tx=await getTranslations('dataExports');
   /* F-15 · an address that names no class is a wrong turn, not a dead end. A hard 404 tells an operator
      who followed a stale link — or typed an id from a printed list — that the centre has nothing, when
      what it has is every other class. So the page falls back to the roll it can always read, says which
@@ -49,7 +54,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
     return <>
       <div className="admin-heading">
         <div>
-          <Link href="/admin/students/classes" className="text-link">← {t('hub.crumb')}</Link>
+          <Link href="/admin/classes" className="text-link">← {t('hub.crumb')}</Link>
           <h1 data-class-unknown>{t('hub.unknownClass')}</h1>
           <p className="admin-help" data-class-unknown-note>{t('hub.unknownNote')}</p>
         </div>
@@ -93,20 +98,22 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   return <>
     <div className="admin-heading" data-class-hub={String(group._id)}>
       <div>
-        <Link href="/admin/students/classes" className="text-link">← {t('hub.crumb')}</Link>
+        <Link href="/admin/classes" className="text-link">← {t('hub.crumb')}</Link>
         <h1 data-class-name>{name}</h1>
         <p className="admin-help" data-class-meta>
           {group.shift||t('hub.noShift')} · {formatNumber(group.academicYear,digits)} · {group.active?t('hub.active'):t('hub.archived')}
         </p>
       </div>
       <div className="center-student-actions">
-        <Link href={`/admin/students/collect`} className="button button-navy" data-class-collect>{t('hub.collectFee')}</Link>
+        {canManage&&<a href={`/${locale}/admin/exports/students?class=${String(group._id)}`}
+          className="admin-mini-button" data-class-export="">{tx('download')}</a>}
+        {canPayWrite&&<Link href={`/admin/students/collect`} className="button button-navy" data-class-collect>{t('hub.collectFee')}</Link>}
         <details className="admin-more admin-page-more" data-class-more>
           <summary>{t('hub.more')}</summary>
           <div className="admin-more-body">
             <Link href={`/admin/students/dues?class=${String(group._id)}`}>{t('hub.dueList')}</Link>
-            <Link href="/admin/center-exams">{t('hub.exams')}</Link>
-            <Link href={`/admin/center-exams/marksheet?class=${String(group._id)}`}>{t('hub.marksheet')}</Link>
+            {canExams&&<Link href="/admin/center-exams">{t('hub.exams')}</Link>}
+            {canExams&&<Link href={`/admin/center-exams/marksheet?class=${String(group._id)}`}>{t('hub.marksheet')}</Link>}
             <Link href="/admin/students">{t('hub.allStudents')}</Link>
           </div>
         </details>
@@ -128,7 +135,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
         on a class the centre has stopped counting. So an archived class says what it is, what is still
         readable here, and the two ways out: open the class again from the list, or read the history the
         class already has. */}
-    {group.active
+    {group.active&&canManage
       ? <details className="admin-panel center-class-box" data-class-enroll>
           <summary><strong>+ {t('hub.addStudent')}</strong></summary>
           <div className="admin-panel-body">
@@ -136,18 +143,18 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
             <CenterStudentForm classes={[choice]} presetClassId={String(group._id)} year={year} month={month} today={today} digits={digits}/>
           </div>
         </details>
-      : <section className="admin-panel" data-class-archived>
+      : !group.active?<section className="admin-panel" data-class-archived>
           <div className="admin-panel-head"><h2 data-class-archived-title>{t('hub.archivedBanner')}</h2></div>
           <div className="admin-panel-body">
             <p className="admin-help" data-class-archived-note>{t('hub.archivedNote')}</p>
             <div className="center-student-actions">
-              <Link className="admin-mini-button" href="/admin/students/classes" data-class-archived-open>
+              <Link className="admin-mini-button" href="/admin/classes" data-class-archived-open>
                 {t('hub.archivedEdit')}</Link>
               <Link className="admin-mini-button" href={`/admin/students/dues?class=${String(group._id)}`}
                 data-class-archived-records>{t('hub.archivedRecords')}</Link>
             </div>
           </div>
-        </section>}
+        </section>:null}
 
     <CenterStudentList initial={list} classes={[choice]} digits={digits} sms={sms}
       canManage={canManage} maySendSms={canManage} lockClassId={String(group._id)}/>

@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/header";
 import { PublicEnhancements } from "@/components/layout/public-enhancements";
 import { PwaRegister } from "@/components/layout/pwa-register";
 import { SessionSplash } from "@/components/public/session-splash";
+import { NumericDigitInputs } from "@/components/forms/numeric-digit-inputs";
 import { PUBLIC_NAMESPACES, pickedMessages } from "@/i18n/client-namespaces";
 import { routing } from "@/i18n/routing";
 import { getPublicSettings } from "@/lib/content/settings";
@@ -16,6 +17,8 @@ import {
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import "../globals.css";
+/* Hind Siliguri carries Bangla letters; `--font-bengali` (src/styles/refresh/base.css) puts the clearer
+   Noto Sans Bengali digits in front of it, so the one, six and seven read at any size. */
 const bengali = localFont({
   src: [
     {
@@ -31,14 +34,14 @@ const bengali = localFont({
       weight: "600",
     },
   ],
-  variable: "--font-bengali",
+  variable: "--font-hind",
   display: "swap",
   preload: false,
 });
 const bengaliDisplay = localFont({
   src: "../../fonts/hind-siliguri-bengali-700-normal.woff2",
   weight: "700",
-  variable: "--font-bengali-display",
+  variable: "--font-hind-display",
   display: "swap",
 });
 const inter = localFont({
@@ -72,6 +75,9 @@ export async function generateMetadata({
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
+const THEME_BOOT =
+  'try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}';
+
 export default async function LocaleLayout({
   children,
   params,
@@ -88,6 +94,7 @@ export default async function LocaleLayout({
   const site = await getPublicSettings(locale);
   return (
     <html
+      suppressHydrationWarning
       lang={locale}
       data-scroll-behavior="smooth"
       className={`${bengali.variable} ${bengaliDisplay.variable} ${inter.variable}`}
@@ -97,6 +104,10 @@ export default async function LocaleLayout({
           "--brand-action": site.themeAction,
         } as React.CSSProperties
       }>
+      <head>
+        {/* #36 · apply the saved theme before first paint (static string, no user input). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         <NextIntlClientProvider messages={clientMessages}>
           <a className="skip-link" href="#main-content">
@@ -108,6 +119,7 @@ export default async function LocaleLayout({
             </div>
           </noscript>
           <PwaRegister />
+          <NumericDigitInputs />
           <SessionSplash logo={site.logoUrl} />
           <Header site={site} />
           <main id="main-content" tabIndex={-1}>

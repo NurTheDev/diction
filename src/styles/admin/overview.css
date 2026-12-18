@@ -1,0 +1,2512 @@
+/* ── Dashboard Overview · the heading, compact KPI strip, panels, admissions table and today's trials. ── */
+.ov,
+.ov-heading,
+.db-page {
+  --ov-ink: var(--ink);
+  --ov-muted: var(--muted);
+  --ov-line: #e5e9f2;
+  --ov-surface: #fff;
+  --ov-soft: #f6f8fc;
+  --ov-brand: #4f46e5;
+  --ov-radius: 16px;
+  --ov-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.04);
+}
+
+.ov-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Heading ---------- */
+.ov-heading {
+  margin-block-end: 20px;
+}
+.ov-heading h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  line-height: 1.25;
+  color: var(--ov-ink);
+}
+.ov-heading p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--ov-muted);
+  font-size: 0.95rem;
+}
+.ov-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* ---------- KPI strip (compact) ---------- */
+.ov-kpis {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin-block-end: 20px;
+}
+.ov-kpi {
+  --tone: var(--ov-brand);
+  --tone-bg: #eef2ff;
+  position: relative;
+  display: grid;
+  align-items: center;
+  column-gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon label arrow" "icon value arrow" "hint hint hint";
+  padding: 14px 16px;
+  background: var(--ov-surface);
+  border: 1px solid var(--ov-line);
+  border-radius: var(--ov-radius);
+  box-shadow: var(--ov-shadow);
+  color: var(--ov-ink);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.ov-kpi::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--tone);
+  opacity: 0.85;
+}
+.ov-kpi[data-tone="amber"] {
+  --tone: #d97706;
+  --tone-bg: #fef3c7;
+}
+.ov-kpi[data-tone="blue"] {
+  --tone: #2563eb;
+  --tone-bg: #dbeafe;
+}
+.ov-kpi[data-tone="rose"] {
+  --tone: #e11d48;
+  --tone-bg: #ffe4e6;
+}
+.ov-kpi[data-tone="green"] {
+  --tone: var(--success);
+  --tone-bg: #d1fae5;
+}
+.ov-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--tone);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.09);
+}
+.ov-kpi:focus-visible,
+.ov-link:focus-visible,
+.ov-phone:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ov-brand) 45%, transparent);
+  outline-offset: 2px;
+}
+.ov-kpi-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.ov-kpi-label {
+  grid-area: label;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ov-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ov-kpi-value {
+  grid-area: value;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+/* A zero is a calm state, not a headline: quieter so cards with real work stand out. */
+.ov-kpi-value[data-zero] {
+  color: var(--muted);
+}
+.ov-kpi-view {
+  grid-area: arrow;
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+  opacity: 0.55;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+.ov-kpi:hover .ov-kpi-view {
+  opacity: 1;
+  transform: translateX(3px);
+}
+.ov-kpi-hint {
+  grid-area: hint;
+  margin-block-start: 10px;
+  padding: 4px 10px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--ov-soft);
+  color: var(--ov-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Panels (equal height) ---------- */
+.ov-columns {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.ov-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ov-surface);
+  border: 1px solid var(--ov-line);
+  border-radius: var(--ov-radius);
+  box-shadow: var(--ov-shadow);
+  overflow: hidden;
+}
+.ov-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--ov-line);
+}
+.ov-panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--ov-ink);
+}
+.ov-count {
+  min-width: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-align: center;
+  background: #eef2ff;
+  color: var(--ov-brand);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.ov-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ov-brand);
+  text-decoration: none;
+}
+.ov-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Admissions table ---------- */
+.ov-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.ov-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.ov-table th {
+  padding: 10px 16px;
+  text-align: start;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ov-muted);
+  background: var(--ov-soft);
+}
+.ov-table td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-block-end: 1px solid var(--ov-line);
+}
+.ov-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.ov-table tbody tr {
+  transition: background 0.12s ease;
+}
+.ov-table tbody tr:hover {
+  background: var(--ov-soft);
+}
+.ov-cell-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 190px;
+}
+.ov-person {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ov-person strong {
+  color: var(--ov-ink);
+  overflow-wrap: anywhere;
+}
+.ov-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+.ov-phone {
+  color: var(--ov-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.ov-phone:hover {
+  color: var(--ov-brand);
+  text-decoration: underline;
+}
+.ov-cell-action {
+  text-align: end;
+}
+
+/* ---------- Today's trials ---------- */
+.ov-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px 12px;
+  display: grid;
+  gap: 4px;
+}
+.ov-booking {
+  display: grid;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "time main badge" "time actions actions";
+  transition: background 0.12s ease;
+}
+.ov-booking:hover {
+  background: var(--ov-soft);
+}
+.ov-time {
+  grid-area: time;
+  align-self: start;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ov-booking-main {
+  grid-area: main;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ov-booking-main strong {
+  color: var(--ov-ink);
+  overflow-wrap: anywhere;
+}
+.ov-booking-main span {
+  color: var(--ov-muted);
+  font-size: 0.85rem;
+}
+.ov-booking > .admin-badge {
+  grid-area: badge;
+  justify-self: end;
+}
+.ov-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+
+/* ---------- Empty states (centred in whatever height the panel has) ---------- */
+.ov-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--ov-muted);
+}
+.ov-empty svg {
+  opacity: 0.55;
+}
+.ov-empty strong {
+  color: var(--ov-ink);
+}
+.ov-empty p {
+  margin: 0;
+  font-size: 0.9rem;
+  max-width: 36ch;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .ov-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ov-kpi {
+    padding: 12px;
+    column-gap: 10px;
+  }
+  .ov-kpi-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .ov-kpi-value {
+    font-size: 1.45rem;
+  }
+  .ov-kpi-view,
+  .ov-kpi-hint {
+    display: none;
+  }
+
+  .ov-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    -webkit-clip-path: inset(50%);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ov-table,
+  .ov-table tbody {
+    display: block;
+  }
+  .ov-table tbody {
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+  }
+  .ov-table tr {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--ov-line);
+    border-radius: 14px;
+  }
+  .ov-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ov-table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--ov-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .ov-table td.ov-cell-main {
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .ov-table td.ov-cell-main::before,
+  .ov-table td.ov-cell-action::before {
+    display: none;
+  }
+  .ov-table td.ov-cell-action {
+    justify-content: flex-end;
+    padding-block-start: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-kpi,
+  .ov-kpi-view,
+  .ov-table tbody tr,
+  .ov-booking {
+    transition: none;
+  }
+  .ov-kpi:hover,
+  .ov-kpi:hover .ov-kpi-view {
+    transform: none;
+  }
+}
+
+/* ── Dashboard Overview · the page's vertical rhythm, each block owning its spacing. ── */
+/* One vertical rhythm for the whole Overview page. Each block owns its spacing, so a component
+   changing its own margins can never open or close a gap between sections. */
+.ov-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 100%;
+}
+
+/* Blocks that render nothing (BackupReminder with no reminder, SmsAutoProblems with no problem)
+   must not leave an empty gap behind. */
+.ov-block:empty {
+  display: none;
+}
+.ov-block {
+  min-width: 0; /* lets wide tables scroll inside the block instead of stretching the page */
+}
+
+/* Cancel each component's own outer margins; the gap above is the only spacing between blocks. */
+.ov-page .ov-block > :first-child {
+  margin-block-start: 0;
+}
+.ov-page .ov-block > :last-child {
+  margin-block-end: 0;
+}
+
+/* The heading belongs to the content under it, not to the block above. */
+.ov-page .ov-heading {
+  margin-block-end: 0;
+}
+
+@media (max-width: 720px) {
+  .ov-page {
+    gap: 18px;
+  }
+}
+
+/* ── Dashboard Overview · today's follow-ups widget and its responsive rows. ── */
+.lf {
+  --lf-ink: var(--ink);
+  --lf-muted: var(--muted);
+  --lf-line: #e5e9f2;
+  --lf-surface: #fff;
+  --lf-soft: #f6f8fc;
+  --lf-brand: #4f46e5;
+  container-type: inline-size;
+  background: var(--lf-surface);
+  border: 1px solid var(--lf-line);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 16px rgb(15 23 42 / 0.04);
+  overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+.lf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+}
+.lf-head-text h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--lf-ink);
+}
+.lf-head-text p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--lf-muted);
+  max-width: 60ch;
+}
+.lf-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--lf-brand);
+  text-decoration: none;
+}
+.lf-link:hover {
+  text-decoration: underline;
+}
+.lf-link:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lf-brand) 45%, transparent);
+  outline-offset: 2px;
+}
+.lf-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 14px;
+  border-block-end: 1px solid var(--lf-line);
+}
+
+/* ---------- Rows ---------- */
+.lf-list {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.lf-row {
+  --accent: transparent;
+  display: grid;
+  gap: 12px 16px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "who when" "contact contact" "controls controls";
+  padding: 14px 16px;
+  background: var(--lf-surface);
+  border: 1px solid var(--lf-line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 14px;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+.lf-row:hover {
+  background: var(--lf-soft);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.06);
+}
+.lf-row[data-followup~="rejected"] {
+  --accent: #e11d48;
+}
+.lf-row[data-followup~="pending"] {
+  --accent: #d97706;
+}
+
+.lf-who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.lf-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+.lf-who-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lf-who-text strong {
+  color: var(--lf-ink);
+  overflow-wrap: anywhere;
+}
+.lf-who-text span {
+  color: var(--lf-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.lf-contact {
+  grid-area: contact;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.lf-phone {
+  flex-wrap: wrap;
+}
+.lf-muted {
+  color: var(--lf-muted);
+  font-size: 0.85rem;
+}
+
+.lf-when {
+  grid-area: when;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.lf-controls {
+  grid-area: controls;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--lf-line);
+}
+
+/* Wide panel: visitor | contact | follow-up on one line, controls underneath. */
+@container (min-width: 760px) {
+  .lf-row {
+    grid-template-columns: minmax(180px, 1.1fr) minmax(240px, 1.4fr) auto;
+    grid-template-areas: "who contact when" "controls controls controls";
+  }
+}
+
+/* ---------- Empty state ---------- */
+.lf-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--success);
+}
+.lf-empty p {
+  margin: 0;
+  color: var(--lf-muted);
+  font-size: 0.92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-row {
+    transition: none;
+  }
+}
+
+/* ── Dashboard Overview · today's work: the four operations cards and the four quick actions. ── */
+.dops {
+  --d-ink: var(--ink);
+  --d-muted: var(--muted);
+  --d-line: #e5e9f2;
+  --d-navy: #1e1b4b;
+  display: grid;
+  gap: 16px;
+}
+
+.dops-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--d-ink);
+}
+.dops-head p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--d-muted);
+}
+
+/* ---------- Cards ---------- */
+.dops-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.dops-card {
+  --tone: var(--muted);
+  --tone-bg: #eef1f6;
+  --tint: #fff;
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 18px 18px 14px;
+  background: linear-gradient(180deg, var(--tint) 0%, #fff 70%);
+  border: 1px solid var(--d-line);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 16px rgb(15 23 42 / 0.04);
+  color: var(--d-ink);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.dops-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 3px;
+  background: var(--tone);
+}
+.dops-card[data-tone="good"] {
+  --tone: var(--success);
+  --tone-bg: #d1fae5;
+  --tint: #f0fdf7;
+}
+.dops-card[data-tone="warn"] {
+  --tone: #d97706;
+  --tone-bg: #fef3c7;
+  --tint: #fffbeb;
+}
+.dops-card[data-tone="alert"] {
+  --tone: #e11d48;
+  --tone-bg: #ffe4e6;
+  --tint: #fff1f3;
+}
+.dops-card[data-tone="idle"] {
+  --tone: var(--muted);
+  --tone-bg: #eef1f6;
+  --tint: var(--background);
+}
+
+.dops-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--tone);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.09);
+}
+.dops-card:focus-visible,
+.dops-action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tone, #4f46e5) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.dops-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone);
+  margin-block-end: 6px;
+}
+.dops-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--d-muted);
+}
+.dops-value {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+/* A failed read or an unreadable balance is words, not a number: smaller and quieter. */
+.dops-value[data-textual] {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--tone);
+}
+.dops-sub {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--d-muted);
+}
+.dops-overdue {
+  width: fit-content;
+  margin-block-start: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffe4e6;
+  color: #be123c;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.dops-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--tone);
+}
+.dops-view svg {
+  transition: transform 0.18s ease;
+}
+.dops-card:hover .dops-view svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Quick actions ---------- */
+.dops-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dops-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--d-navy);
+  border: 1px solid #c7cbe6;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.dops-action:hover {
+  background: var(--palette-indigo-tint);
+  border-color: var(--d-navy);
+  transform: translateY(-1px);
+}
+.dops-action[data-primary] {
+  background: var(--d-navy);
+  color: #fff;
+  border-color: var(--d-navy);
+  box-shadow: 0 4px 12px rgb(30 27 75 / 0.25);
+}
+.dops-action[data-primary]:hover {
+  background: #312e81;
+  border-color: #312e81;
+}
+
+@media (max-width: 720px) {
+  .dops-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dops-card {
+    padding: 14px 14px 12px;
+  }
+  .dops-value {
+    font-size: 1.55rem;
+  }
+  .dops-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dops-action {
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dops-card,
+  .dops-action,
+  .dops-view svg {
+    transition: none;
+  }
+  .dops-card:hover,
+  .dops-action:hover {
+    transform: none;
+  }
+}
+
+/* ── Dashboard Overview · the center database usage card, its level tones and its meter. ── */
+.cdu {
+  --cdu-ink: var(--ink);
+  --cdu-muted: var(--muted);
+  --cdu-line: #e5e9f2;
+  --cdu-soft: #f6f8fc;
+  --lvl: var(--success);
+  --lvl-bg: #d1fae5;
+  background: #fff;
+  border: 1px solid var(--cdu-line);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 16px rgb(15 23 42 / 0.04);
+  overflow: hidden;
+}
+.cdu[data-level="caution"] {
+  --lvl: #d97706;
+  --lvl-bg: #fef3c7;
+}
+.cdu[data-level="danger"] {
+  --lvl: #e11d48;
+  --lvl-bg: #ffe4e6;
+}
+
+.cdu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--cdu-line);
+}
+.cdu-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--cdu-ink);
+}
+.cdu-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--lvl-bg);
+  color: var(--lvl);
+}
+
+.cdu-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.cdu-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cdu-usage strong {
+  color: var(--cdu-ink);
+  font-size: 1.05rem;
+}
+.cdu-percent {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--lvl-bg);
+  color: var(--lvl);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cdu-bar {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e8ecf4;
+}
+.cdu-bar::-webkit-progress-bar {
+  background: #e8ecf4;
+  border-radius: 999px;
+}
+.cdu-bar::-webkit-progress-value {
+  background: var(--lvl);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.cdu-bar::-moz-progress-bar {
+  background: var(--lvl);
+  border-radius: 999px;
+}
+
+.cdu-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--lvl-bg);
+  color: var(--lvl);
+  border: 1px solid color-mix(in srgb, var(--lvl) 30%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.cdu-alert svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+.cdu-help {
+  margin: 4px 0 -4px;
+  color: var(--cdu-muted);
+  font-size: 0.85rem;
+}
+
+.cdu-counts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.cdu-counts li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--cdu-soft);
+  border: 1px solid var(--cdu-line);
+  border-radius: 12px;
+}
+.cdu-counts span {
+  color: var(--cdu-muted);
+  font-size: 0.8rem;
+}
+.cdu-counts strong {
+  color: var(--cdu-ink);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.cdu-foot {
+  margin: 0;
+  padding-block-start: 14px;
+  border-block-start: 1px dashed var(--cdu-line);
+  color: var(--cdu-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.cdu-unavailable {
+  margin: 0;
+  color: var(--cdu-muted);
+}
+
+@media (max-width: 480px) {
+  .cdu-body {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cdu-bar::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+/* ── Dashboard Overview · the site management fold: summary row, its doors and its checklist. ── */
+.sm {
+  --sm-ink: var(--ink);
+  --sm-muted: var(--muted);
+  --sm-line: #e5e9f2;
+  --sm-soft: #f6f8fc;
+  --sm-brand: #4f46e5;
+  background: #fff;
+  border: 1px solid var(--sm-line);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 16px rgb(15 23 42 / 0.04);
+  overflow: hidden;
+}
+
+/* ---------- Summary row ---------- */
+.sm-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.12s ease;
+}
+.sm-summary::-webkit-details-marker {
+  display: none;
+}
+.sm-summary::marker {
+  content: "";
+}
+.sm-summary:hover {
+  background: var(--sm-soft);
+}
+.sm-summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--sm-brand) 45%, transparent);
+  outline-offset: -3px;
+}
+.sm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: var(--sm-brand);
+}
+.sm-titles {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.sm-titles h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--sm-ink);
+}
+.sm-titles span {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--sm-muted);
+}
+.sm-chevron {
+  flex: none;
+  color: var(--sm-muted);
+  transition: transform 0.2s ease;
+}
+.sm-fold[open] .sm-chevron {
+  transform: rotate(180deg);
+}
+.sm-fold[open] .sm-summary {
+  border-block-end: 1px solid var(--sm-line);
+}
+
+/* ---------- Body ---------- */
+.sm-body {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+}
+.sm-fold[open] .sm-body {
+  animation: sm-in 0.22s ease both;
+}
+@keyframes sm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sm-links {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.sm-link {
+  --tone: #4f46e5;
+  --tone-bg: #eef2ff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--sm-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--sm-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.sm-link:nth-child(4n + 2) {
+  --tone: #d97706;
+  --tone-bg: #fef3c7;
+}
+.sm-link:nth-child(4n + 3) {
+  --tone: var(--success);
+  --tone-bg: #d1fae5;
+}
+.sm-link:nth-child(4n + 4) {
+  --tone: #e11d48;
+  --tone-bg: #ffe4e6;
+}
+.sm-link:hover {
+  border-color: var(--tone);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(15 23 42 / 0.08);
+}
+.sm-link:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  outline-offset: 2px;
+}
+.sm-link-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.sm-link-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sm-link-arrow {
+  flex: none;
+  color: var(--tone);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.sm-link:hover .sm-link-arrow,
+.sm-link:focus-visible .sm-link-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.sm-checklist {
+  padding-block-start: 20px;
+  border-block-start: 1px dashed var(--sm-line);
+}
+
+@media (max-width: 560px) {
+  .sm-summary {
+    padding: 14px 16px;
+  }
+  .sm-body {
+    padding: 16px;
+  }
+  .sm-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sm-link {
+    padding: 10px;
+    gap: 10px;
+  }
+  .sm-link-arrow {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-chevron,
+  .sm-link,
+  .sm-link-arrow,
+  .sm-summary {
+    transition: none;
+  }
+  .sm-fold[open] .sm-body {
+    animation: none;
+  }
+  .sm-link:hover {
+    transform: none;
+  }
+}
+
+/* The standalone cards inherit the exact same surface tokens as the older .ov panels above. */
+.db-page {
+  --db-pad: 20px;
+  gap: 18px;
+  padding-block-end: 24px;
+}
+.db-page .ov-heading {
+  margin: 0;
+}
+.db-page .ov-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.db-page .dops {
+  gap: 0;
+}
+.db-page .dops-actions {
+  display: grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+.db-page .dops-action {
+  padding: 11px 16px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+  min-height: 48px;
+}
+.db-page .ov-panel {
+  min-width: 0;
+}
+.db-exams {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.db-exams > .oxp,.db-exams > .mec {align-self:start;height:auto}
+.db-exams > * {
+  min-width: 0;
+}
+/* Reuse the previous panel's padded header and unpadded card shell. */
+.db-focus,
+.mec {
+  padding: 0;
+}
+.db-focus .ov-panel-head,.mec .ov-panel-head {
+  margin: 0;
+}
+.db-focus .db-rows {
+  padding: 8px var(--db-pad) 12px;
+}
+.db-focus .db-dues {
+  padding: 16px var(--db-pad) 12px;
+}
+.db-focus .db-mini {
+  margin-inline: var(--db-pad);
+}
+.db-focus > .ov-link {
+  margin: 0 var(--db-pad) 14px;
+}
+.db-focus .db-state,
+.mec .mec-state {
+  padding: 14px var(--db-pad);
+  margin: 0;
+}
+.db-rows,
+.mec-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.db-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid #e5e9f2;
+  padding: 9px 0;
+  font-size: 0.86rem;
+}
+.db-rows li:first-child {
+  border-top: 0;
+}
+.db-rows strong,
+.db-rows small {
+  display: block;
+}
+.db-rows small,
+.db-rows li > span:not(:first-child) {
+  color: var(--muted);
+}
+.db-state,
+.mec-state {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.db-dues {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+}
+.db-dues strong {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  color: #1e1b4b;
+}
+.db-dues span,
+.db-mini {
+  font-size: 0.85rem;
+  color: #475569;
+}
+.db-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 9px;
+  border-top: 1px solid #e5e9f2;
+}
+.db-mini strong {
+  margin-inline-start: auto;
+  color: var(--ink);
+}
+.db-mini[data-tone="warn"] strong {
+  color: #92400e;
+}
+.db-work {
+  min-width: 0;
+}
+.db-work > h2 {
+  font-size: 1.15rem;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+.db-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e5e9f2;
+}
+.db-tabs button {
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  color: #475569;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+.db-tabs button[aria-selected="true"] {
+  color: #3730a3;
+  border-bottom-color: #4f46e5;
+}
+.db-tabs button:focus-visible,
+.db-page a:focus-visible,
+.mec button:focus-visible {
+  outline: 3px solid #6366f1;
+  outline-offset: 2px;
+}
+.db-work [hidden] {
+  display: none !important;
+}
+.db-work .lf-head-text p {
+  display: none;
+}
+.db-work .lf-empty {
+  padding: 18px;
+}
+.db-work .task-board {
+  margin: 0;
+}
+.db-task-history {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+.db-more {
+  border: 1px solid #e5e9f2;
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px 16px;
+}
+.db-more > h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0 0 16px;
+}
+.db-more > .ov-block + .ov-block {
+  margin-top: 16px;
+}
+.mec {
+  border-color: #e5e9f2;
+}
+.mec[data-tone="warn"] {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.mec[data-tone="good"] {
+  border-color: #34d399;
+  background: #f0fdf4;
+}
+.mec-summary {
+  padding: 16px var(--db-pad) 0;
+}
+.mec-progress {
+  width: calc(100% - 2 * var(--db-pad));
+  margin: 12px var(--db-pad);
+}
+.mec-chips {
+  padding: 0 var(--db-pad) 12px;
+}
+.mec-list {
+  margin: 0 var(--db-pad) 8px;
+}
+.mec > .mec-skeleton {
+  width: calc(100% - 2 * var(--db-pad));
+  margin: var(--db-pad);
+}
+.mec-summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.mec-done {
+  color: #047857;
+  font-weight: 700;
+}
+.mec-progress {
+  display: block;
+  height: 7px;
+  accent-color: #4f46e5;
+}
+.mec-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #475569;
+}
+.mec-chips span {
+  background: #eef2ff;
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+.mec-list {
+  list-style: none;
+}
+.mec-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #e5e9f2;
+  padding: 8px 0;
+  font-size: 0.84rem;
+}
+.mec-list li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mec-list a {
+  white-space: nowrap;
+}
+.mec-skeleton {
+  height: 120px;
+  border-radius: 12px;
+  background: linear-gradient(
+    100deg,
+    #eef2f7 25%,
+    var(--background) 50%,
+    #eef2f7 75%
+  );
+  background-size: 200% 100%;
+  animation: mec-shimmer 1.5s linear infinite;
+}
+@keyframes mec-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mec-skeleton {
+    animation: none;
+  }
+}
+@media (max-width: 1050px) {
+  .db-page .ov-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .db-page {
+    --db-pad: 15px;
+    gap: 14px;
+  }
+  .db-page .dops-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-exams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .db-rows li {
+    gap: 8px;
+  }
+  .db-page .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.db-page .ov-kpis {
+  margin-block-end: 0;
+}
+
+/* ── Final accessibility, resilience and reduced-motion refinements ── */
+
+/* Keep all dashboard grid/flex children shrinkable, preventing long names and URLs
+   from forcing horizontal page overflow. */
+.ov-page,
+.ov-page > *,
+.db-page,
+.db-page > *,
+.ov-columns > *,
+.db-exams > *,
+.dops-cards > *,
+.ov-kpis > * {
+  min-width: 0;
+}
+
+/* Use a visible, consistent keyboard focus ring for dashboard controls. */
+.ov-page
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.db-page
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.lf :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.dops
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.cdu :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.sm :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #6366f1;
+  outline-offset: 3px;
+}
+
+/* Disabled controls should not retain active hover affordances. */
+.db-page :is(button, [role="button"]):disabled,
+.ov-page :is(button, [role="button"]):disabled,
+.db-page :is(button, [role="button"])[aria-disabled="true"],
+.ov-page :is(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+/* Let tables and dense card content remain usable at narrow container widths. */
+.db-page .db-rows li > :first-child,
+.db-page .mec-list li > :first-child,
+.ov-booking-main,
+.ov-person {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .ov-panel-head {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  .lf-head {
+    flex-wrap: wrap;
+    padding-inline: 16px;
+  }
+
+  .lf-link {
+    min-height: 40px;
+  }
+
+  .db-page .db-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .db-page .db-rows li > :last-child {
+    grid-column: 2;
+  }
+
+  .db-task-history {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-page *,
+  .ov-page *::before,
+  .ov-page *::after,
+  .db-page *,
+  .db-page *::before,
+  .db-page *::after,
+  .lf,
+  .lf *,
+  .lf *::before,
+  .lf *::after,
+  .dops,
+  .dops *,
+  .dops *::before,
+  .dops *::after,
+  .cdu,
+  .cdu *,
+  .cdu *::before,
+  .cdu *::after,
+  .sm,
+  .sm *,
+  .sm *::before,
+  .sm *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+
+  .ov-kpi:hover,
+  .ov-kpi:hover .ov-kpi-view,
+  .dops-card:hover,
+  .dops-action:hover,
+  .dops-card:hover .dops-view svg,
+  .sm-link:hover,
+  .sm-link:hover .sm-link-arrow {
+    transform: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ov-kpi,
+  .dops-card,
+  .dops-action,
+  .sm-link,
+  .ov-panel,
+  .lf,
+  .cdu,
+  .sm {
+    border: 1px solid CanvasText;
+  }
+
+  .ov-kpi:focus-visible,
+  .ov-link:focus-visible,
+  .ov-phone:focus-visible,
+  .db-page
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .lf
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .dops
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .cdu
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .sm
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .ov-kpi::before,
+  .dops-card::before {
+    background: Highlight;
+  }
+}
+
+@media print {
+  .ov-page,
+  .db-page {
+    gap: 12px;
+  }
+
+  .ov-kpi,
+  .dops-card,
+  .ov-panel,
+  .lf,
+  .cdu,
+  .sm {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .ov-table-wrap {
+    overflow: visible;
+  }
+
+  .ov-kpi,
+  .dops-card,
+  .sm-link {
+    color: #000;
+    text-decoration: none;
+  }
+
+  .ov-page *,
+  .ov-page *::before,
+  .ov-page *::after,
+  .db-page *,
+  .db-page *::before,
+  .db-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   Dashboard UI/UX refinement · one calm operations surface.
+
+   The Overview grew panel by panel; this layer gives it a single hierarchy instead of a stack of
+   equally loud cards:
+
+     1. the page header carries the greeting, the date and workspace search on one line;
+     2. the four headline numbers form one segmented rail instead of four competing cards;
+     3. the six morning verbs read as a toolbar under them, not six large buttons;
+     4. operational panels sit in pairs (classes beside money, exams beside monthly review);
+     5. today’s work reads as a titled section with a segmented tab switch;
+     6. the public-site work closes the page under a rule, not inside another card.
+
+   Layout and paint only: every number, link, tab, hook and workflow on the page is unchanged.
+   Scoped to `.db-page`, so the shared `.ov` Overview used elsewhere keeps its existing look.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+.db-page {
+  --db-ink: #101828;
+  --db-ink-2: #344054;
+  --db-muted: #667085;
+  --db-faint: #6b7587;
+  --db-line: #e4e7ec;
+  --db-line-soft: #f0f2f5;
+  --db-surface: #ffffff;
+  --db-soft: #f7f8fc;
+  --db-brand: #25287e;
+  --db-brand-soft: #eef0fb;
+  --db-brand-deep: #1c1f63;
+  --db-ring: 0 0 0 3px rgb(79 70 229 / 0.18);
+  --db-red: #b42318;
+  --db-radius: 14px;
+  --db-radius-sm: 10px;
+  --db-shadow:
+    0 1px 2px rgb(16 24 40 / 0.04),
+    0 1px 3px rgb(16 24 40 / 0.03);
+  gap: 18px;
+}
+
+/* ---------- 1 · Page header: greeting, date and search on one baseline ---------- */
+.db-page .db-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  align-items: end;
+  gap: 16px 32px;
+}
+.db-page .db-top > * {
+  min-width: 0;
+}
+.db-page .ov-heading h1 {
+  margin: 0;
+  color: var(--db-ink);
+  font-size: clamp(1.45rem, 1.15rem + 0.8vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.db-page .ov-heading p {
+  gap: 10px;
+  margin-block-start: 8px;
+  color: var(--db-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.db-page .ov-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--db-line);
+  border-radius: 999px;
+  background: var(--db-surface);
+  color: var(--db-ink-2);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-dot {
+  display: none;
+}
+.db-page .db-search {
+  justify-self: end;
+  width: 100%;
+}
+.db-page .db-search .wcb {
+  --wcb-ink: var(--db-ink);
+  --wcb-muted: var(--db-muted);
+  --wcb-line: var(--db-line);
+  --wcb-brand: var(--db-brand);
+}
+.db-page .db-search .wcb-box {
+  min-height: 44px;
+  border-radius: var(--db-radius-sm);
+  background: var(--db-soft);
+  box-shadow: none;
+}
+.db-page .db-search .wcb-box:focus-within {
+  background: var(--db-surface);
+  border-color: var(--db-brand);
+  box-shadow: var(--db-ring);
+}
+.db-page .db-search .wcb-input {
+  font-size: 0.88rem;
+}
+.db-page .db-search .wcb-kbd {
+  border-color: var(--db-line);
+  background: var(--db-surface);
+  color: var(--db-muted);
+}
+.db-page .db-search .wcb-hint {
+  margin-block-start: 6px;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+}
+
+/* ---------- 2 · The morning verbs read as one toolbar ---------- */
+.db-page .dops-actions {
+  max-width: 720px;
+  gap: 8px;
+}
+.db-page .dops-action {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius-sm);
+  background: var(--db-surface);
+  color: var(--db-ink-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: none;
+}
+.db-page .dops-action:hover {
+  background: var(--db-soft);
+  border-color: #cbd2e1;
+  transform: none;
+}
+.db-page .dops-action[data-primary] {
+  background: var(--db-brand);
+  border-color: var(--db-brand);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.14);
+}
+.db-page .dops-action[data-primary]:hover {
+  background: var(--db-brand-deep);
+  border-color: var(--db-brand-deep);
+}
+
+/* ---------- 3 · The four headline numbers: one segmented rail ---------- */
+.db-page .db-kpis {
+  min-width: 0;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius);
+  background: var(--db-line);
+  box-shadow: var(--db-shadow);
+  overflow: hidden;
+}
+.db-page .db-kpis .ov-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--db-line);
+}
+.db-page .db-kpis .ov-kpi {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "icon label"
+    "icon value"
+    "hint hint";
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--db-surface);
+  box-shadow: none;
+  color: var(--db-ink);
+}
+.db-page .db-kpis .ov-kpi::before {
+  display: none;
+}
+.db-page .db-kpis .ov-kpi:hover {
+  transform: none;
+  border-color: transparent;
+  background: #fbfcff;
+  box-shadow: none;
+}
+.db-page .db-kpis .ov-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.db-page .db-kpis .ov-kpi-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.db-page .db-kpis .ov-kpi-label {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+}
+.db-page .db-kpis .ov-kpi-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-kpis .ov-kpi-view {
+  display: none;
+}
+.db-page .db-kpis .ov-kpi:focus-visible {
+  outline-offset: -3px;
+}
+.db-page .db-kpis .ov-kpi-hint {
+  max-width: 100%;
+  margin-block-start: 3px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 4 · Panels: one surface, one header rhythm ---------- */
+.db-page .ov-panel {
+  border-color: var(--db-line);
+  border-radius: var(--db-radius);
+  box-shadow: var(--db-shadow);
+}
+.db-page .ov-panel-head {
+  padding: 14px 18px;
+  border-block-end-color: var(--db-line);
+}
+.db-page .ov-panel-head h2 {
+  color: var(--db-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.db-page .ov-link {
+  border-radius: 6px;
+  color: var(--db-brand);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.db-page .ov-link:hover {
+  color: var(--db-brand-deep);
+}
+.db-page .ov-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--db-line);
+  background: var(--db-soft);
+  color: var(--db-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Today's classes beside today's money: equal height, one row of the page. */
+.db-page .db-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.db-page .db-duo > .ov-block {
+  display: flex;
+  min-width: 0;
+}
+.db-page .db-duo > .ov-block > * {
+  flex: 1;
+  min-width: 0;
+}
+.db-page .db-focus .db-rows {
+  padding: 6px 18px 10px;
+}
+.db-page .db-rows li {
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 0.8rem;
+}
+.db-page .db-rows li:first-child {
+  padding-block-start: 6px;
+}
+.db-page .db-rows strong {
+  color: var(--db-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.db-page .db-rows small {
+  margin-block-start: 1px;
+  color: var(--db-faint);
+  font-size: 0.7rem;
+}
+.db-page .db-rows li > span:not(:first-child) {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-focus .db-rows li > span:nth-child(2) {
+  white-space: nowrap;
+}
+.db-page .db-focus .db-rows li > span:last-child {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--db-soft);
+  color: var(--db-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.db-page .db-focus .db-dues {
+  gap: 4px;
+  padding: 16px 18px 10px;
+}
+.db-page .db-dues strong {
+  color: var(--db-ink);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-dues span {
+  color: var(--db-muted);
+  font-size: 0.74rem;
+}
+.db-page .db-focus .db-mini {
+  margin-inline: 18px;
+  gap: 8px;
+  padding-block: 10px;
+  border-block-start-color: var(--db-line-soft);
+  color: var(--db-muted);
+  font-size: 0.74rem;
+}
+.db-page .db-focus .db-mini strong {
+  color: var(--db-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .db-focus .db-mini .ov-link {
+  font-size: 0.72rem;
+}
+.db-page .db-focus > .ov-link {
+  align-self: flex-start;
+  margin: 0 18px 14px;
+}
+.db-page .db-state {
+  margin: 0;
+  padding: 16px 18px;
+  color: var(--db-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Monthly evaluation card shares the panel rhythm. */
+.db-page .mec-summary {
+  padding: 14px 18px 0;
+  font-size: 0.82rem;
+}
+.db-page .mec-progress {
+  width: calc(100% - 36px);
+  margin: 10px 18px;
+  accent-color: var(--db-brand);
+}
+.db-page .mec-chips {
+  gap: 6px;
+  padding: 0 18px 10px;
+  font-size: 0.7rem;
+}
+.db-page .mec-chips span {
+  padding: 2px 8px;
+  border: 1px solid var(--db-line);
+  background: var(--db-soft);
+  color: var(--db-muted);
+}
+.db-page .mec-list {
+  margin: 0 18px 8px;
+}
+.db-page .mec-list li {
+  padding-block: 8px;
+  border-block-start-color: var(--db-line-soft);
+  font-size: 0.78rem;
+}
+.db-page .mec-state {
+  padding: 14px 18px;
+  font-size: 0.8rem;
+}
+.db-page .mec > .mec-skeleton {
+  width: calc(100% - 36px);
+  margin: 18px;
+}
+
+/* ---------- 5 · Today's work: title left, segmented tabs right ---------- */
+.db-page .db-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+}
+.db-page .db-work > h2 {
+  margin: 0;
+  color: var(--db-ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+.db-page .db-tabs {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--db-line);
+  border-radius: var(--db-radius-sm);
+  background: var(--db-soft);
+}
+.db-page .db-tabs button {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--db-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.db-page .db-tabs button:hover {
+  color: var(--db-ink);
+}
+.db-page .db-tabs button[aria-selected="true"] {
+  border-bottom-color: transparent;
+  background: var(--db-surface);
+  color: var(--db-brand);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+.db-page .db-work > [role="tabpanel"] {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* ---------- 6 · Intake panels: a quieter table and a brand-tinted time chip ---------- */
+.db-page .ov-columns {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.db-page .ov-table th {
+  padding: 9px 16px;
+  border-block-end: 1px solid var(--db-line);
+  background: #fbfcfe;
+  color: var(--db-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+:lang(bn) .db-page .ov-table th {
+  letter-spacing: 0;
+}
+.db-page .ov-table td {
+  padding: 12px 16px;
+  border-block-end-color: var(--db-line-soft);
+  color: var(--db-ink-2);
+  font-size: 0.82rem;
+}
+.db-page .ov-table tbody tr:hover {
+  background: #fafbff;
+}
+.db-page .ov-person strong {
+  color: var(--db-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.db-page .ov-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.db-page .ov-phone {
+  color: var(--db-ink-2);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-time {
+  padding: 4px 8px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.db-page .ov-booking {
+  padding: 10px 8px;
+}
+.db-page .ov-booking-main strong {
+  color: var(--db-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.db-page .ov-booking-main span {
+  font-size: 0.74rem;
+}
+.db-page .lf-avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--db-brand-soft);
+  color: var(--db-brand);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.db-page .ov-empty {
+  padding: 32px 20px;
+}
+.db-page .ov-empty svg {
+  opacity: 0.4;
+}
+
+/* ---------- 7 · Other management closes the page under a rule ---------- */
+.db-page .db-more {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.db-page .db-more > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 0;
+  color: var(--db-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.db-page .db-more > h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--db-line);
+}
+:lang(bn) .db-page .db-more > h2 {
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.db-page .db-more > .ov-block + .ov-block {
+  margin-block-start: 14px;
+}
+
+@media (min-width: 1280px) {
+  .db-page .dops-actions {
+    max-width: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Responsive: pair, then stack, never overflow ---------- */
+@media (max-width: 1050px) {
+  .db-page .db-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .db-page .db-search {
+    justify-self: stretch;
+  }
+  .db-page .db-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .db-page .db-kpis .ov-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .db-page {
+    gap: 14px;
+  }
+  .db-page .ov-heading h1 {
+    font-size: 1.4rem;
+  }
+  .db-page .dops-actions {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-page .db-kpis .ov-kpi {
+    column-gap: 8px;
+    padding: 12px 14px;
+  }
+  .db-page .db-kpis .ov-kpi-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .db-page .db-kpis .ov-kpi-value {
+    font-size: 1.2rem;
+  }
+  .db-page .db-kpis .ov-kpi-hint {
+    font-size: 0.66rem;
+  }
+  .db-page .db-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .db-page .db-tabs {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .db-page .db-tabs button {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+  .db-page .db-work > [role="tabpanel"] {
+    grid-column: 1;
+  }
+  .db-page .ov-panel-head {
+    padding: 12px 14px;
+  }
+  .db-page .ov-table th {
+    padding: 8px 12px;
+  }
+  /* Phones turn each row into a card: keep the card's own padding and remove the desktop cell padding. */
+  .db-page .ov-table tbody {
+    padding: 10px;
+    gap: 10px;
+  }
+  .db-page .ov-table tr {
+    padding: 12px;
+  }
+  .db-page .ov-table td {
+    padding: 0;
+    border: 0;
+  }
+  .db-page .db-focus .db-rows {
+    padding-inline: 14px;
+  }
+  .db-page .db-focus .db-dues {
+    padding-inline: 14px;
+  }
+  .db-page .db-focus .db-mini {
+    margin-inline: 14px;
+  }
+  .db-page .db-focus > .ov-link {
+    margin-inline: 14px;
+  }
+  .db-page .db-dues strong {
+    font-size: 1.35rem;
+  }
+  .db-page .mec-summary,
+  .db-page .mec-chips {
+    padding-inline: 14px;
+  }
+  .db-page .mec-progress {
+    width: calc(100% - 28px);
+    margin-inline: 14px;
+  }
+  .db-page .mec-list {
+    margin-inline: 14px;
+  }
+  .db-page .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .db-page .ov-panel,
+  .db-page .db-kpis {
+    box-shadow: none;
+  }
+}

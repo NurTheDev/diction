@@ -107,8 +107,8 @@ const ACTION='src/actions/class-admin.ts';
 const SHIFT_WORDS='src/lib/classes/shift-words.ts';
 assert.ok(existsSync(ACTION),'the class screen has its own write side');
 const action=read(ACTION);
-assert.ok(action.includes("requireAdmin()")&&action.includes("admin.role!=='admin'"),
-  'a class is written by an administrator, and the action refuses anybody else rather than trusting the menu');
+assert.ok((action.match(/requireFeaturePermission\('classes'\)/g)||[]).length>=2,
+  'both class and batch writes check the server-side classes permission, not just the menu');
 assert.ok(/current\.updatedAt\.toISOString\(\)!==revision/.test(action),
   'an edit is refused when the class moved while the form was open — a stale write is a conflict, not an overwrite');
 assert.ok(/Number\(value\.academicYear\)!==Number\(current\.academicYear\)/.test(action),
@@ -116,9 +116,9 @@ assert.ok(/Number\(value\.academicYear\)!==Number\(current\.academicYear\)/.test
 assert.ok(action.includes('code===11000')&&action.includes("'duplicate'"),
   'a second class with a name the centre already has is answered as a duplicate, which is a sentence the operator can act on');
 const shiftWords=read(SHIFT_WORDS);
-assert.ok(shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmin'})")
-  &&action.includes('classShiftWords()'),
-  'the shift a routine will read is fetched from the catalog rather than written as a literal in the action');
+assert.ok(shiftWords.includes("import bn from '@/messages/bn.json'")
+  &&shiftWords.includes('CLASS_SHIFT_KEYS.map')&&action.includes('classShiftWords()'),
+  'the shift a routine will read is fetched from the shared Bangla catalog rather than written as a literal in the action');
 assert.ok(action.includes('class.batches')&&action.includes('class.create')&&action.includes('class.update'),
   'every write leaves an activity row naming what happened');
 assert.ok(/Batch\.updateMany\(\{_id:\{\$in:picked\}\}/.test(action)
@@ -150,7 +150,7 @@ for(const hook of ['data-class-add','data-class-card','data-class-name','data-cl
   assert.ok(view.includes(hook),`the screen carries ${hook}`);
 assert.ok(view.includes('/admin/students/classes/${card.id}')&&view.includes('/admin/routine/master?classId=${card.id}'),
   'a card leads to the class roll and to the class timetable, one tap each');
-assert.ok(/t\('studentsCount',\{count:/.test(view)&&/t\('batchesCount',\{count:/.test(view),
+assert.ok(/t\(['"]studentsCount['"],\s*\{\s*count:/.test(view)&&/t\(['"]batchesCount['"],\s*\{\s*count:/.test(view),
   'and it says how many children and how many batches in the operator\'s own words, in their own digits');
 assert.ok(/useState<ClassDraft>/.test(view)&&/value=\{value\.nameBn\}/.test(view),
   'what was typed is held in state, so a refused write cannot empty the form the operator has to fill again');

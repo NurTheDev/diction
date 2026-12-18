@@ -1,12 +1,1 @@
-AssertionError [ERR_ASSERTION]: the walk’s last line and the summary’s outstanding are the same number
-
-'23000' !== '11000'
-
-    at run (/home/runner/work/diction/diction/tests/reports-browser.integration.ts:212:12) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: '23000',
-  expected: '11000',
-  operator: 'strictEqual',
-  diff: 'simple'
-}
+ReportsBrowser: day, month, year, cashbook check, statement, print, exports, the role wall and both languages all hold

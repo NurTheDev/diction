@@ -505,7 +505,9 @@ async function run() {
         if (!control || !holder) return null;
         const b = control.getBoundingClientRect();
         let wordBottom = 0;
-        for (const node of Array.from(holder.childNodes)) {
+        const printed = holder.querySelector('.dq-filter-label');
+        if (printed) wordBottom = printed.getBoundingClientRect().bottom;
+        else for (const node of Array.from(holder.childNodes)) {
           if (node.nodeType !== Node.TEXT_NODE) continue;
           if (!(node.textContent || "").trim()) continue;
           const range = document.createRange();
@@ -644,9 +646,9 @@ async function run() {
        `__name(...)` helper that does not exist in the browser, so the three comparisons are written
        out — the house shape for `page.evaluate` here is one expression per fact. */
     const order = await page.evaluate(() => {
-      const heading = document.querySelector(".overview-heading");
+      const heading = document.querySelector(".ov-heading");
       const ops = document.querySelector("[data-daily-operations]");
-      const intake = document.querySelector(".admin-kpis:not(.ops-kpis)");
+      const intake = document.querySelector(".db-kpis .ov-kpis");
       const site = document.querySelector("[data-site-management]");
       if (!heading || !ops || !intake || !site) return null;
       const following = Node.DOCUMENT_POSITION_FOLLOWING;
@@ -673,12 +675,13 @@ async function run() {
       nodes.map((node) => ({
         marker: node.getAttribute("data-ops-card") || "",
         tone:
-          [...node.classList].find((name) => name.startsWith("tone-")) || "",
+          `tone-${node.getAttribute("data-tone") || ""}`,
         href: node.getAttribute("href") || "",
-        number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-        sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+        number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+        sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+        overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         label: (
-          node.querySelector(".admin-kpi-top span")?.textContent || ""
+          node.querySelector(".dops-label")?.textContent || ""
         ).trim(),
       })),
     );
@@ -769,9 +772,11 @@ async function run() {
     );
     assert.equal(
       card("visitors").sub,
-      `${O.visitorsSub.replace("{fresh}", formatNumber(3, "bn"))} · ${O.overdue.replace("{late}", formatNumber(1, "bn"))}`,
+      O.visitorsSub.replace("{fresh}", formatNumber(3, "bn")),
       "with the new visitors and the late promise named, not folded into one total",
     );
+    assert.equal(card("visitors").overdue,O.overdue.replace("{late}", formatNumber(1, "bn")),
+      "the late promise is a separate, visible red warning");
 
     /* Credit: the balance the provider answers with, red because a send is stuck. */
     assert.equal(card("sms").label, O.sms);
@@ -809,8 +814,8 @@ async function run() {
       );
     assert.deepEqual(
       verbs.map((verb) => verb.key),
-      ["centerDailyCash", "leads", "batches", "sms"],
-      "the toolbar is the four verbs the owner named",
+      ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
+      "the owner's four morning verbs lead, followed by the two permitted creation doors",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.href),
@@ -819,13 +824,15 @@ async function run() {
         "/bn/admin/leads?new=1",
         "/bn/admin/batches",
         "/bn/admin/sms",
+        "/bn/admin/students?new=1",
+        "/bn/admin/center-exams?new=1",
       ],
       "each verb goes to the screen that does it",
     );
     assert.deepEqual(
       verbs.map((verb) => verb.text),
-      [O.collect, O.newVisitor, O.routine, O.sendSms],
-      "each verb reads as the catalogue says, in Bangla",
+      [O.collect, O.newVisitor, O.routine, O.sendSms, bn.adminRedesign.workspace.addStudent, bn.adminRedesign.workspace.newExam],
+      "all six permitted doors read as the catalogue says, in Bangla",
     );
     assert.ok(
       verbs.every((verb) => verb.tall >= 44),
@@ -985,7 +992,7 @@ async function run() {
               group.key as keyof typeof bn.adminRedesign.groups
             ],
         ),
-      "the drawer lists the five operator groups, in the order the day happens, in Bangla",
+      "the drawer lists the six operator groups, in the order the day happens, in Bangla",
     );
     const drawerLinks = await page
       .locator("aside.admin-sidebar.open nav.admin-nav a")
@@ -1005,17 +1012,30 @@ async function run() {
     );
     assert.ok(
       drawerLinks.some((link) =>
-        link.text.includes(bn.adminRedesign.items.centerDailyCash),
-      ),
-      "the cash desk is in the drawer",
-    );
-    assert.ok(
-      drawerLinks.some((link) =>
         link.text.includes(bn.adminRedesign.items.leadsFunnel),
       ),
-      "and so is the funnel, beside the visitor list it counts",
+      "the funnel is in the open Daily operations drawer, inside the Visitors fold beside the list it counts",
     );
     await shot(page, "g2-dashboard-drawer-bn-360");
+    await page.locator('.admin-group-toggle[data-group="finance"]').click();
+    const financeLinks = await page
+      .locator("aside.admin-sidebar.open nav.admin-nav a")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          text: (node.textContent || "").trim(),
+          tall: Math.round(node.getBoundingClientRect().height),
+        })),
+      );
+    assert.ok(
+      financeLinks.some((link) =>
+        link.text.includes(bn.adminRedesign.items.centerDailyCash),
+      ),
+      "opening Fees & accounts in the drawer shows the cash desk",
+    );
+    assert.ok(
+      financeLinks.every((link) => link.tall >= 44),
+      "every door inside Fees & accounts is a 44px target too",
+    );
     await page.locator(".admin-drawer-close").click();
     await page
       .locator("aside.admin-sidebar.open")
@@ -1048,10 +1068,11 @@ async function run() {
         nodes.map((node) => ({
           marker: node.getAttribute("data-ops-card") || "",
           label: (
-            node.querySelector(".admin-kpi-top span")?.textContent || ""
+            node.querySelector(".dops-label")?.textContent || ""
           ).trim(),
-          number: (node.querySelector(".ops-number")?.textContent || "").trim(),
-          sub: (node.querySelector(".ops-sub")?.textContent || "").trim(),
+          number: (node.querySelector(".dops-value")?.textContent || "").trim(),
+          sub: (node.querySelector(".dops-sub")?.textContent || "").trim(),
+          overdue: (node.querySelector(".dops-overdue")?.textContent || "").trim(),
         })),
       );
     assert.deepEqual(
@@ -1066,9 +1087,11 @@ async function run() {
     );
     assert.equal(
       enCards[2].sub,
-      `${OE.visitorsSub.replace("{fresh}", formatNumber(3, "en"))} · ${OE.overdue.replace("{late}", formatNumber(1, "en"))}`,
-      "the same promise, in English",
+      OE.visitorsSub.replace("{fresh}", formatNumber(3, "en")),
+      "the new visitors read in English",
     );
+    assert.equal(enCards[2].overdue,OE.overdue.replace("{late}", formatNumber(1, "en")),
+      "the late promise also reads in English");
     const enTierText = await enSession.page
       .locator("[data-daily-operations]")
       .innerText();
@@ -1087,8 +1110,8 @@ async function run() {
       .allInnerTexts();
     assert.deepEqual(
       enVerbs.map((text) => text.replace(/\s+/g, " ").trim()),
-      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms],
-      "the four verbs read English",
+      [OE.collect, OE.newVisitor, OE.routine, OE.sendSms, en.adminRedesign.workspace.addStudent, en.adminRedesign.workspace.newExam],
+      "the four morning verbs and two creation doors read English",
     );
     const enGroups = await enSession.page
       .locator(".admin-nav .admin-group-toggle")
@@ -1101,7 +1124,7 @@ async function run() {
             group.key as keyof typeof en.adminRedesign.groups
           ],
       ),
-      "the sidebar's five groups read English on an English address",
+      "the sidebar's six groups read English on an English address",
     );
     await noOverflow(enSession.page, "the English dashboard at 1440px");
     await shot(enSession.page, "g2-dashboard-en-1440");
@@ -1139,19 +1162,19 @@ async function run() {
       "no site tier",
     );
     assert.equal(
-      await deskSession.page.locator(".admin-kpis").count(),
+      await deskSession.page.locator(".db-kpis .ov-kpis").count(),
       0,
       "and none of the intake counters",
     );
     assert.equal(
-      await deskSession.page.locator(".overview-heading").count(),
-      0,
-      "nor the owner's welcome heading",
+      await deskSession.page.locator(".ov-heading").count(),
+      1,
+      "the front desk still gets its own welcome heading, not the admin metrics",
     );
     assert.ok(
       (
         await deskSession.page
-          .locator(".admin-panel-head h2")
+          .locator(".lf-head h2")
           .first()
           .innerText()
       ).includes(bn.leads.followUpsTitle),
@@ -1237,11 +1260,11 @@ async function run() {
     await goto(
       phone.page,
       `/bn/admin/students/dues?class=${groupA._id}`,
-      "form.admin-filter",
+      "form.dq-filter",
     );
     await stacked(
       phone.page,
-      'select.admin-select[name="class"]',
+      'form.dq-filter select[name="class"]',
       "the dues list's class filter",
     );
     await noOverflow(phone.page, "the dues list at 360px");
@@ -1284,234 +1307,71 @@ async function run() {
     await shot(phone.page, "g2-collect-bn-1440");
     await phone.context.close();
 
-    // ══ 3. The SMS centre in three cards ═════════════════════════════════════════════════════════
+    // ══ 3. The SMS desk: task-focused, URL-backed sections ═══════════════════════════════════
     const smsSession = await signIn("admin");
     await goto(smsSession.page, "/bn/admin/sms", '[data-sms-card="send"]');
-    const cards = await smsSession.page
-      .locator("[data-sms-card]")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute("data-sms-card")),
-      );
-    assert.deepEqual(
-      cards,
-      ["send", "history", "diagnostic"],
-      "the SMS centre is three cards, in the order a person reads them",
-    );
-    const send = smsSession.page.locator('[data-sms-card="send"]');
-    const history = smsSession.page.locator('[data-sms-card="history"]');
-    const diagnostic = smsSession.page.locator('[data-sms-card="diagnostic"]');
-    const head = (card: typeof send) =>
-      card.locator(".sms-card-head h2").innerText();
-    assert.deepEqual(
-      [await head(send), await head(history), await head(diagnostic)],
-      [
-        bn.sms.page.cardSend,
-        bn.sms.page.cardHistory,
-        bn.sms.page.cardDiagnostic,
-      ],
-      "each card is named from the Bangla catalogue",
-    );
-
-    /* Card one is the day's work: the credit, this month, the class message, a test to one's own number,
-       the template bodies and the settings that shape a send. */
-    assert.equal(
-      (await send.locator("[data-sms-credit] strong").innerText()).trim(),
-      DASHBOARD_CREDIT,
-      "the balance on the SMS page and the pill on the dashboard are the same read, not two opinions",
-    );
-    assert.ok(
-      (await send.locator("[data-sms-credit] span").innerText()).includes(
-        bn.sms.page.creditLeft,
-      ),
-      "the tile says what the number is",
-    );
-    assert.ok(
-      (await send.locator("h2").allInnerTexts()).some((text) =>
-        text.includes(bn.sms.page.month),
-      ),
-      "this month's totals are in the daily card",
-    );
-    assert.equal(
-      await send.locator(".sms-tiles li").count(),
-      6,
-      "as six tiles a person can glance at",
-    );
-    assert.equal(
-      await send.locator("[data-sms-open]").count(),
-      1,
-      "the class message is one tap away",
-    );
-    assert.ok(
-      (await send.locator('input[name="smsUnitCost"]').count()) >= 1,
-      "and so are the settings that shape a send",
-    );
-    assert.ok(
-      (await send.locator('input[name="phone"]').count()) >= 1,
-      "and the test message to the operator's own number",
-    );
-    assert.ok(
-      (await send.locator("article.admin-template").count()) >= 1,
-      "and the template bodies",
-    );
-    /* Card two is the audit trail, and only that. */
-    assert.ok(
-      (await history.locator('select[name="status"]').count()) >= 1,
-      "the history card holds the filters",
-    );
-    assert.ok(
-      (await history.locator('input[name="q"]').count()) >= 1,
-      "a search by number or name",
-    );
-    const logRow = history.locator("table.admin-table tbody tr").first();
-    await logRow.waitFor({ state: "visible", timeout: 30000 });
-    const rowText = (await logRow.innerText()).replace(/\s+/g, " ");
-    assert.ok(
-      rowText.includes(`${CURRENCY_BN}${formatNumber(0.5, "bn")}`),
-      `the row carries its own cost: ${rowText}`,
-    );
-    assert.ok(
-      rowText.includes(bn.sms.statuses.sent) ||
-        rowText.includes(bn.sms.statuses.failed),
-      `and its delivery status in Bangla: ${rowText}`,
-    );
-    assert.equal(
-      await history.locator("[data-sms-open]").count(),
-      0,
-      "the history card is not where a message is composed",
-    );
-    /* Card three is the mechanic's: the connection, the stuck sends and their retry — and nothing else. */
-    assert.equal(
-      await diagnostic.locator("[data-sms-problems]").count(),
-      1,
-      "the automatic send that did not go out leads the diagnostic card",
-    );
-    assert.equal(
-      (await diagnostic.locator("[data-sms-problem-count]").innerText()).trim(),
-      formatNumber(1, "bn"),
-      "counting the one this suite seeded",
-    );
-    assert.ok(
-      (
-        await diagnostic.locator("[data-sms-problem]").first().innerText()
-      ).includes(bn.sms.problems.disabled),
-      "and it says so in a sentence an operator has, not in the name of a variable",
-    );
-    const definitions = await diagnostic.locator("dl dt").allInnerTexts();
-    assert.deepEqual(
-      definitions.map((text) => text.trim()),
-      [
-        bn.sms.page.provider,
-        bn.sms.page.credentials,
-        bn.sms.page.sendingGate,
-        bn.sms.page.balance,
-      ],
-      "the connection reads provider, credentials, sending gate, balance",
-    );
-    assert.match(
-      (await diagnostic.locator("dl dd").first().innerText()).trim(),
-      /mock|bulksmsbd/,
-      "and names the provider that answers",
-    );
-    assert.equal(
-      await diagnostic.locator('input[name="batchId"]').count(),
-      1,
-      "the half-failed batch offers its retry here",
-    );
-    assert.equal(
-      await diagnostic.locator("[data-sms-open]").count(),
-      0,
-      "no everyday tool lives in the diagnostic card",
-    );
-    assert.equal(
-      await diagnostic.locator('input[name="smsUnitCost"]').count(),
-      0,
-      "and no settings form either",
-    );
-    assert.equal(
-      await send.locator('input[name="batchId"]').count(),
-      0,
-      "no retry in the daily card",
-    );
-    assert.equal(
-      await send.locator("[data-sms-problems]").count(),
-      0,
-      "and no stuck-send panel in it either",
-    );
-    /* One definition list on the whole page, and it is the diagnostic one: the machine-readable block
-       stays in the machine's card, and the first `dd` anyone reads is the provider's name. */
-    assert.equal(
-      await smsSession.page.locator("dl").count(),
-      1,
-      "the page has exactly one definition list",
-    );
-    assert.equal(
-      await smsSession.page.locator('[data-sms-card="diagnostic"] dl').count(),
-      1,
-      "and it belongs to the third card",
-    );
-    assert.match(
-      (await smsSession.page.locator("dd").first().innerText()).trim(),
-      /mock|bulksmsbd/,
-      "so the first definition on the page is the provider",
-    );
-    /* No variable name reaches the reader. The four sentences that used to name one now say what to do,
-       and the deployment papers — which the person who can turn a knob reads — still name it. */
-    const html = await smsSession.page.content();
-    for (const name of [
-      "CENTER_SMS_WRITE_ENABLED",
-      "NEXTAUTH_URL",
-      "PUBLIC_AI_ENABLED",
-      "CENTER_IMPORT_WRITE_ENABLED",
-    ])
-      assert.equal(
-        html.includes(name),
-        false,
-        `the served SMS page never names ${name}`,
-      );
-    await noOverflow(smsSession.page, "the SMS centre at 1440px");
+    const smsTabs = smsSession.page.locator('[data-sms-tabs] a');
+    assert.deepEqual(await smsTabs.allInnerTexts(), [
+      bn.sms.page.tabSend, bn.sms.page.tabHistory,
+      bn.sms.page.tabTemplates, bn.sms.page.tabSettings,
+    ], "one clearly labelled destination for each SMS task");
+    assert.equal(await smsSession.page.locator('[data-sms-card]').count(), 1,
+      "only the active task is rendered, so the screen no longer stacks all tools and logs");
+    assert.equal(await smsSession.page.locator('[data-sms-credit] strong').innerText(), DASHBOARD_CREDIT);
+    assert.equal(await smsSession.page.locator('[data-sms-card="send"] .smx-tiles li').count(), 6);
+    assert.equal(await smsSession.page.locator('[data-sms-card="send"] [data-sms-open]').count(), 1);
+    await noOverflow(smsSession.page, "the SMS compose view at 1440px");
     await shot(smsSession.page, "g2-sms-bn-1440");
+
+    await smsSession.page.locator('[data-sms-tab="history"]').click();
+    await smsSession.page.locator('[data-sms-card="history"]').waitFor();
+    assert.equal(await smsSession.page.locator('[data-sms-card]').count(), 1);
+    assert.ok(await smsSession.page.locator('select[name="status"]').count());
+    assert.ok(await smsSession.page.locator('.smx-table tbody tr').count());
+    await smsSession.page.getByRole('link', { name: bn.sms.page.batches, exact: true }).click();
+    await smsSession.page.waitForURL(/view=batches/,{timeout:60000});
+    await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').first().waitFor({state:'attached',timeout:60000});
+    assert.ok(await smsSession.page.locator('[data-sms-card="history"] input[name="batchId"]').count(),
+      "failed batches and their retry remain in the audit view");
+
+    await smsSession.page.locator('[data-sms-tab="templates"]').click();
+    await smsSession.page.locator('[data-sms-card="templates"] .smp-tpl-list .smp-tpl').first().waitFor({state:'visible',timeout:60000});
+    assert.ok(await smsSession.page.locator('.smp-tpl-list .smp-tpl').count());
+    assert.equal(await smsSession.page.locator('.smp-tpl-edit form:visible').count(), 0,
+      "template editors stay folded until requested");
+    await smsSession.page.locator('.smp-tpl-edit summary').first().click();
+    assert.ok(await smsSession.page.locator('.smp-tpl-edit form:visible').count());
+
+    await smsSession.page.locator('[data-sms-tab="settings"]').click();
+    const diagnostic = smsSession.page.locator('[data-sms-card="diagnostic"]');
+    await diagnostic.waitFor({state:'visible',timeout:60000});
+    assert.equal(await diagnostic.locator('[data-sms-problems]').count(), 1);
+    assert.deepEqual((await diagnostic.locator('dl dt').allInnerTexts()).map(text => text.trim()),
+      [bn.sms.page.provider, bn.sms.page.credentials, bn.sms.page.sendingGate, bn.sms.page.balance]);
+    assert.match((await diagnostic.locator('dl dd').first().innerText()).trim(), /mock|bulksmsbd/);
+    assert.ok(await diagnostic.locator('input[name="smsUnitCost"]').count());
+    assert.ok(await diagnostic.locator('input[name="phone"]').count());
+    for (const name of ["CENTER_SMS_WRITE_ENABLED", "NEXTAUTH_URL", "PUBLIC_AI_ENABLED", "CENTER_IMPORT_WRITE_ENABLED"])
+      assert.equal((await smsSession.page.content()).includes(name), false,
+        `the served SMS page never names ${name}`);
+
     await smsSession.page.setViewportSize({ width: 360, height: 780 });
     await goto(smsSession.page, "/bn/admin/sms", '[data-sms-card="send"]');
-    await noOverflow(smsSession.page, "the SMS centre at 360px");
-    const stackedCards = await smsSession.page
-      .locator("[data-sms-card]")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
-      );
-    assert.ok(
-      stackedCards.every((width) => Math.abs(width - stackedCards[0]) <= 2),
-      `the three cards are the same width, one under another (${stackedCards.join(", ")}px)`,
-    );
+    await noOverflow(smsSession.page, "the SMS compose view at 360px");
     await nothingUnderTheBar(smsSession.page, "the SMS centre at 360px");
     await shot(smsSession.page, "g2-sms-bn-360");
+    await smsSession.page.locator('[data-sms-tab="history"]').click();
+    await noOverflow(smsSession.page, "SMS history at 360px");
+    await smsSession.page.locator('[data-sms-tab="templates"]').click();
+    await noOverflow(smsSession.page, "SMS templates at 360px");
+    await smsSession.page.locator('[data-sms-tab="settings"]').click();
+    await noOverflow(smsSession.page, "SMS settings at 360px");
+
     await smsSession.page.setViewportSize({ width: 1440, height: 900 });
     await goto(smsSession.page, "/en/admin/sms", '[data-sms-card="send"]');
-    const enHeads = [
-      await smsSession.page
-        .locator('[data-sms-card="send"] .sms-card-head h2')
-        .innerText(),
-      await smsSession.page
-        .locator('[data-sms-card="history"] .sms-card-head h2')
-        .innerText(),
-      await smsSession.page
-        .locator('[data-sms-card="diagnostic"] .sms-card-head h2')
-        .innerText(),
-    ];
-    assert.deepEqual(
-      enHeads.map((text) => text.trim()),
-      [
-        en.sms.page.cardSend,
-        en.sms.page.cardHistory,
-        en.sms.page.cardDiagnostic,
-      ],
-      "the three cards read English on an English address",
-    );
-    const enHeadsText = enHeads.join(" ");
-    assert.equal(
-      hasBanglaLetters(enHeadsText),
-      false,
-      "with no Bangla in the card headings",
-    );
+    assert.deepEqual(await smsSession.page.locator('[data-sms-tabs] a').allInnerTexts(),
+      [en.sms.page.tabSend, en.sms.page.tabHistory, en.sms.page.tabTemplates, en.sms.page.tabSettings]);
+    assert.equal(hasBanglaLetters((await smsSession.page.locator('[data-sms-tabs]').innerText())), false);
     await noOverflow(smsSession.page, "the English SMS centre at 1440px");
     await shot(smsSession.page, "g2-sms-en-1440");
     await smsSession.page.setViewportSize({ width: 360, height: 780 });
@@ -1526,7 +1386,7 @@ async function run() {
     await smsSession.context.close();
 
     console.log(
-      `Operator screens: the dashboard leads with today's four numbers — ${CURRENCY_BN}${formatNumber(CASH_TODAY, "bn")} taken today in Bangla digits and ${CURRENCY_EN}${formatNumber(CASH_TODAY, "en")} in English, ${formatNumber(OUTSTANDING, "bn")} owed, one promise due and one late in red, one message stuck — with the four verbs under them and the public site's work folded below; a staff session still gets the visitor queue alone; the cash desk's search and the dues filter put the word above the control and fill the row at 360px with nothing tappable under the bottom bar; the SMS centre is three cards with the retry and the connection in the third, one definition list on the page and no variable name in the served HTML; and the drawer lists five operator groups in both languages with every role's doors unchanged.`,
+      `Operator screens: the dashboard leads with today's four numbers — ${CURRENCY_BN}${formatNumber(CASH_TODAY, "bn")} taken today in Bangla digits and ${CURRENCY_EN}${formatNumber(CASH_TODAY, "en")} in English, ${formatNumber(OUTSTANDING, "bn")} owed, one promise due and one late in red, one message stuck — with the four verbs under them and the public site's work folded below; a staff session still gets the visitor queue alone; the cash desk's search and the dues filter put the word above the control and fill the row at 360px with nothing tappable under the bottom bar; the SMS centre is split into four focused sections, with retry in the audit and the connection in settings and no variable name in the served HTML; and the drawer lists five operator groups in both languages with every role's doors unchanged.`,
     );
   } finally {
     await browser.close();

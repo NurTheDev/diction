@@ -1,10 +1,1 @@
-locator.waitFor: Timeout 90000ms exceeded.
-Call log:
-  - waiting for locator('section.admin-panel').filter({ has: getByRole('heading', { name: 'বকেয়া', exact: true }) }).locator('table.admin-table tbody tr').first() to be visible
-
-    at run (/home/runner/work/diction/diction/tests/student-money-browser.integration.ts:341:68) {
-  log: [
-    "  - waiting for locator('section.admin-panel').filter({ has: getByRole('heading', { name: 'বকেয়া', exact: true }) }).locator('table.admin-table tbody tr').first() to be visible"
-  ],
-  name: 'TimeoutError'
-}
+Student money doors: a pause asks its month and leaves the arrears before it on the row, on the class due list and on the all-class summary; lifting one asks a resume month it cannot pick inside the pause and back-bills nothing; a move writes the class timeline and moves the roll with the money; a price is refused over a settled month with that month named and writes a line for a month nobody has reached; and all three doors read the same in Bangla and English at 360px and 1440px.

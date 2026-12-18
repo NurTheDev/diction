@@ -204,3 +204,17 @@ export function hasUnknownChip(body: string): boolean {
     (m) => !(SMS_VARIABLES as readonly string[]).includes(m[1]),
   );
 }
+
+/** Entered phones have no linked student/lead values: only topic and centre number are available. */
+export function numberTemplateFits(body:string):boolean{
+  return !hasUnknownChip(body) && templateVariablesOf(body).every(chip=>chip==='subject'||chip==='institute_phone');
+}
+
+/** A manual number send needs a batch topic for its history. If the chosen
+ * message has no {subject} chip, its first line can name the batch. */
+export function enteredNumberTopic(body:string,subject:string):string{
+  const written=subject.trim().slice(0,120);
+  if(written)return written;
+  if(/\{subject\}/.test(body))return '';
+  return body.trim().split(/\r?\n/,1)[0]?.trim().slice(0,120)||'';
+}

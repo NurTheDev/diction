@@ -3,12 +3,13 @@ import { normalizePhone } from "@/lib/center/phone";
 import { connectDB } from "@/lib/db";
 import { safeImage } from "@/lib/safe-image";
 import { SiteSettingsContent } from "@/models/PublicContent";
-import { validSocial, validWebsite } from "@/schemas/site-settings";
+import { validSocial, validWebsite, validGoogleReviews } from "@/schemas/site-settings";
 import { socialProofSchema, type SocialProof } from "@/schemas/social-proof";
 import { DEFAULT_THEME, safeThemeColor } from "@/schemas/theme";
 import { cache } from "react";
 export type PublicSettings = {
   website: string;
+  googleReviews: string;
   taglineBn: string;
   phone: string;
   name: string;
@@ -27,6 +28,7 @@ export const getPublicSettings = cache(
     const lang = locale === "bn" ? "bn" : "en";
     const fallback = {
       website: "",
+      googleReviews: "",
       taglineBn:
         "পড়ালেখার প্রিয় প্রাঙ্গণ" /* i18n-scan-allow: stored default tagline seeded into the database on first run, not interface text*/,
       phone: siteSettings.phone,
@@ -62,6 +64,7 @@ export const getPublicSettings = cache(
       const proof = socialProofSchema.safeParse(liveProof);
       return {
         website: data.website && validWebsite(data.website) ? data.website : "",
+        googleReviews: data.googleReviews && validGoogleReviews(data.googleReviews) ? data.googleReviews : "",
         taglineBn: data.taglineBn || fallback.taglineBn,
         proof: proof.success && proof.data.published ? proof.data : null,
         phone: normalizePhone(data.phone || "") || fallback.phone,

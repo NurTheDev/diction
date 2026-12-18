@@ -31,6 +31,7 @@ import {rangesToBands,bandsToRanges,DEFAULT_GRADING_RANGES,MAX_EXAM_SUBJECTS,MAX
 import {validateRanges} from '@/lib/exams/grading';
 import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState} from '@/lib/exams/exam-state';
 import {asciiDigits} from '@/lib/admin/format';
+import {publishSmsOutcome} from '@/lib/exams/exam-defaults';
 
 /** A sheet may be up to 5 MB: a class of 500 with eight subjects is nowhere near that. */
 const MAX_SHEET_BYTES=5*1024*1024;
@@ -195,7 +196,7 @@ export async function updateExamAction(_:ExamState,form:FormData):Promise<ExamSt
  * second person is marking the same class and the teacher has to know their own edit did not land.
  */
 export async function saveMarksBatchAction(_:ExamState,form:FormData):Promise<ExamState>{
-  const actor=await scope(scope_=>true);
+  const actor=await scope(scope_=>scope_.write===true);
   if('state' in actor)return actor.state;
   const examId=String(form.get('exam')||'').trim();
   let rows:GridRow[]=[];
@@ -241,17 +242,30 @@ export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamS
   if(!scopeCovers(actor.scope,exam.classGroups))return refused('UNAUTHORIZED');
   try{
     await publishCenterExam(id,actor.scope.userId);
+    let sent=0,queued=false,issue=false;
     if(sendResults)for(const group of exam.classGroups){
-      try{await autoSendClassResults({exam:id,classGroup:String(group)},{ignoreToggle:true})}
-      catch(error){console.error('Result SMS failed',(error as Error).message)}
+      try{
+        const outcome=await autoSendClassResults({exam:id,classGroup:String(group)},{ignoreToggle:true});
+        if(outcome.failed)issue=true;
+        if(outcome.batchId){
+          const counts=await batchCounts(outcome.batchId);
+          sent+=counts?.sent||0;
+          if(counts?.status==='queued')queued=true;
+          if(counts?.failed)issue=true;
+        }
+      }catch(error){
+        issue=true;
+        console.error('Result SMS failed',(error as Error).message);
+      }
     }
+    const smsOutcome=publishSmsOutcome({requested:sendResults,sent,queued,issue});
     refresh(id);
-    return {status:'ok',id};
+    return {status:'ok',id,smsOutcome};
   }catch(error){return refused((error as Error).message)}
 }
 
 /** One class's answer to a result send, as the exam page is allowed to see it. */
-export interface ExamResultSend{classId:string;className:string;batchId:string;sent:number;failed:number;skipped:number;reason:string}
+export interface ExamResultSend{classId:string;className:string;batchId:string;sent:number;failed:number;skipped:number;reason:string;queued:boolean}
 export interface ResultSendState{status:'idle'|'ok'|'error';messageKey?:string;messageParams?:Record<string,string|number>;sends?:ExamResultSend[]}
 
 /**
@@ -284,9 +298,9 @@ export async function sendExamResultsAction(_:ResultSendState,form:FormData):Pro
       const outcome=await autoSendClassResults({exam:id,classGroup:classId},{ignoreToggle:true});
       const counts=outcome.batchId?await batchCounts(outcome.batchId):null;
       sends.push({classId,className,batchId:outcome.batchId||'',sent:counts?.sent||0,failed:counts?.failed||0,
-        skipped:counts?.skipped||0,reason:outcome.reason||''});
+        skipped:counts?.skipped||0,reason:outcome.reason||'',queued:counts?.status==='queued'});
     }catch(error){
-      sends.push({classId,className,batchId:'',sent:0,failed:0,skipped:0,reason:(error as Error).message||'SEND_FAILED'});
+      sends.push({classId,className,batchId:'',sent:0,failed:0,skipped:0,reason:(error as Error).message||'SEND_FAILED',queued:false});
     }
   }
   await audit(actor.scope.userId,'exam.results-sms',id);
@@ -348,14 +362,14 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups').lean<{subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift').lean<{examShift?:string;subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active'}).select('studentId name roll classGroup').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown}[]>();
+  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown}[]>();
   return {
     // The slice travels back with the roster, so a commit narrows its write by the same answer that
     // narrowed the match — one question, asked once, used for both.
@@ -425,7 +439,7 @@ export async function previewMarksAction(_:MarksImportState,form:FormData):Promi
  * overwrite a mark a second teacher saved while the file was being read.
  */
 export async function commitMarksAction(_:MarksImportState,form:FormData):Promise<MarksImportState>{
-  const actor=await scope(scope_=>true);
+  const actor=await scope(scope_=>scope_.write===true);
   if('state' in actor)return actor.state;
   const examId=String(form.get('exam')||'').trim();
   const roster=await rosterFor(examId,actor.scope);

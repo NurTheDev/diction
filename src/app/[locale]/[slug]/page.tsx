@@ -467,9 +467,10 @@ export default async function PublicPage({
         </section>
       )}
       {slug === "results" && achievementWorkflowEnabled() && (
-        <div className="wrap">
+        <div className="wrap results-cta">
           <Link className="button button-navy" href="/achievements">
             {pub("achievementsCta")}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       )}

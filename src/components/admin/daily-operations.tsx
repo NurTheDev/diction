@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarRange,
   Contact,
-  FileText,
   MessageSquare,
   MessageSquareQuote,
   Plus,
@@ -37,7 +36,13 @@ export async function DailyOperations({
   digits,
   role,
   currency,
+  part = "all",
+  canAddStudent = false,
+  canCreateExam = false,
 }: {
+  part?: "all" | "actions";
+  canAddStudent?: boolean;
+  canCreateExam?: boolean;
   data: Operations;
   digits: Digits;
   role: string;
@@ -134,19 +139,14 @@ export async function DailyOperations({
     },
   ] as const;
 
-  /* The verbs of a morning: collect a fee, check dues, register a visitor, the class routine, send an SMS, message a parent. */
+  /* Preserve the four morning verbs. On the admin dashboard, creation links join this single
+     action bar instead of appearing again beside search; the original variant stays unchanged. */
   const verbs = [
     {
       key: "centerDailyCash",
       href: "/admin/students/collect",
       icon: Wallet,
       label: t("operations.collect"),
-    },
-    {
-      key: "centerDues",
-      href: "/admin/students/dues",
-      icon: FileText,
-      label: t("operations.viewDues"),
     },
     {
       key: "leads",
@@ -166,22 +166,18 @@ export async function DailyOperations({
       icon: MessageSquareQuote,
       label: t("operations.sendSms"),
     },
-    {
-      key: "messages",
-      href: "/admin/messages",
-      icon: MessageSquare,
-      label: t("operations.messageParents"),
-    },
+    ...(canAddStudent ? [{key:"centerStudents",href:"/admin/students?new=1",icon:Plus,label:t("workspace.addStudent")}] : []),
+    ...(canCreateExam ? [{key:"centerExams",href:"/admin/center-exams?new=1",icon:CalendarRange,label:t("workspace.newExam")}] : []),
   ].filter((verb) => permitted(verb.key, role));
 
   return (
     <section className="dops" data-daily-operations="">
-      <div className="dops-head">
+      {part === "all" && <div className="dops-head">
         <h2>{t("operations.title")}</h2>
         <p>{t("operations.lede")}</p>
-      </div>
+      </div>}
 
-      <div className="dops-cards">
+      {part === "all" && <div className="dops-cards">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -211,7 +207,7 @@ export async function DailyOperations({
             </Link>
           );
         })}
-      </div>
+      </div>}
 
       {verbs.length > 0 && (
         <nav

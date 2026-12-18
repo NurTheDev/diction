@@ -7,6 +7,7 @@ import 'server-only';
 import {CenterClassGroup,CenterFeeWaiver,CenterPayment,CenterSettings,CenterStudent} from '@/models/CenterRecords';
 import {ledgerStatement,type LedgerStatement} from './ledger';
 import {classLabelOf} from './report-rows';
+import {engineLeaveDate} from '@/lib/center/month-status';
 
 export type StatementStudent={
   id:string;studentId:string;name:string;roll:string;classLabel:string;
@@ -48,7 +49,7 @@ export async function loadStudentStatement(studentId:string,locale:string,now=ne
       monthKey:p.type==='monthly'&&p.month?`${p.academicYear}-${String(p.month).padStart(2,'0')}`:null,
       note:p.note||'',
     })),
-    leaveDate:student.removal?.leaveDate||null,
+    leaveDate:engineLeaveDate(student.removal?.leaveDate),
     now,
     dueDay:settings?.dueDay??10,
   });

@@ -1,25 +1,2 @@
---- tests/class-workflow-core.test.ts (exit 1) ---
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-AssertionError [ERR_ASSERTION]: the name rule binds only the classes that are live and running, so an archived or binned class gives its name back (F-09)
-    at assert (/home/runner/work/diction/diction/tests/class-workflow-core.test.ts:169:8)
-    at Object.<anonymous> (/home/runner/work/diction/diction/tests/class-workflow-core.test.ts:355:53)
-    at Module._compile (node:internal/modules/cjs/loader:1781:14)
-    at Object.transformer (/home/runner/work/diction/diction/node_modules/tsx/dist/register-B1c7OH6V.cjs:22:2188)
-    at Module.load (node:internal/modules/cjs/loader:1505:32)
-    at Function._load (node:internal/modules/cjs/loader:1309:12)
-    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
-    at loadCJSModuleWithModuleLoad (node:internal/modules/esm/translators:335:3)
-    at ModuleWrap.<anonymous> (node:internal/modules/esm/translators:235:7)
-    at ModuleJob.run (node:internal/modules/esm/module_job:343:25) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
-}
-
-Node.js v22.23.5
+--- tests/class-workflow-core.test.ts (exit 0) ---
+Class workflow core: a fee says which of two things it is and clears only on purpose, a shift word is derived from the keys a class runs, a removal is filed with the date it stops being kept and the window is the centre’s own, a class with children on it is refused in the brief’s own two sentences, one editor owns every field a class has and all three surfaces render it, the name rule binds only the classes that are live, a closed class says so instead of offering enrolment, a wrong address lists every class instead of dead-ending, a restore offers only the months the door would take, and the two doors that used to write half a class are gone.

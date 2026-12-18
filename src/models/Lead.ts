@@ -69,6 +69,8 @@ const leadSchema=new Schema({
   medium:{type:String,enum:[...LEAD_MEDIUMS],default:'unknown'},
   source:{type:String,enum:[...LEAD_SOURCES],default:'walk_in'},
   interestedIn:{type:String,default:'',trim:true,maxlength:200},
+  /** #24 · who sent this visitor: a phone (01XXXXXXXXX) or a centre student ID, from `normalizeReferrer`. */
+  referredBy:{type:String,default:'',trim:true,maxlength:40},
   status:{type:String,enum:[...LEAD_STATUSES],default:'new'},
   /**
    * Sticky on purpose: setting the status to "Do not contact" sets this, and moving the status back
@@ -87,6 +89,7 @@ const leadSchema=new Schema({
   // the Recycle Bin can refuse to delete something an admission or a student now depends on.
   admission:{type:Schema.Types.ObjectId,ref:'Admission',default:null},
   trialBooking:{type:Schema.Types.ObjectId,ref:'TrialBooking',default:null},
+  trialProgram:{type:Schema.Types.ObjectId,ref:'LeadTrial',default:null},
   student:{type:Schema.Types.ObjectId,ref:'CenterStudent',default:null},
   convertedAt:{type:Date,default:null},
   /** Where an imported row came from: the file name, and the batch that made it idempotent. */

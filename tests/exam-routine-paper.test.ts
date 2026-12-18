@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {routinePaperDensity} from '../src/lib/exam-routine/paper';
+const rows=(count:number,syllabus:string)=>Array.from({length:count},()=>({subject:'Math',syllabus}));
+assert.equal(routinePaperDensity(rows(1,'Chapter 10')),'four','a short routine gets four handouts on one sheet');
+assert.equal(routinePaperDensity(rows(12,'Chapter 10, MCQ')),'four','a normal month still fits four copies');
+assert.equal(routinePaperDensity(rows(13,'Chapter 10, MCQ')),'two','a fuller month gets two legible copies');
+assert.equal(routinePaperDensity(rows(21,'Chapter 10, MCQ')),'one','a long month cannot be squeezed into narrow columns');
+assert.equal(routinePaperDensity(rows(1,'X'.repeat(151))),'one','one exceptionally long syllabus has room to wrap');
+assert.equal(routinePaperDensity([]),'one','an empty schedule prints one honest blank notice');
+console.log('Exam routine print density: four, two and one-copy decisions passed.');

@@ -151,7 +151,7 @@ async function run(){
 
     // 1. The due list offers "Send reminder", and step one counts exactly the numbers it will use.
     const duesUrl=`/bn/admin/students/dues?class=${group._id}`;
-    await openDialog(duesUrl,'স্মারক পাঠান');
+    await openDialog(duesUrl,'রিমাইন্ডার পাঠান');
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the due list counts two numbers: the payer and the two siblings sharing one phone');
     const skippedText=await page.locator('[data-sms-skipped]').innerText();
     assert.match(skippedText,/৩টি নম্বর বাদ পড়েছে/,'three numbers are skipped and the operator is told');
@@ -204,7 +204,7 @@ async function run(){
     const previewText=await page.locator('[data-sms-previews]').innerText();
     assert.match(previewText,/ডিকশন কোচিং/,'every message is the shipped Bangla body');
     assert.match(previewText,/প্রদানকারী শিক্ষার্থী/,'the student name was substituted');
-    assert.match(previewText,/01733333332/,'and the shared number is previewed once, for both siblings');
+    assert.match(ascii(previewText),/01733333332/,'and the shared number is previewed in the operator’s digit preference, once for both siblings');
     assert.ok(!previewText.includes('{'),'no chip survived into any message');
     const characters=Number(ascii(await page.locator('[data-sms-characters]').innerText()));
     const messages=Number(ascii(await page.locator('[data-sms-messages]').innerText()));
@@ -277,7 +277,7 @@ async function run(){
     await tick('বোন শিক্ষার্থী');
     const bulk=page.locator('[data-sms-open]').first();
     await bulk.waitFor({state:'visible',timeout:30000});
-    assert.match(ascii(await bulk.innerText()),/নির্বাচিত 2 জনকে এসএমএস/,'the button says how many were chosen');
+    assert.match(ascii(await bulk.innerText()),/বেছে নেওয়া 2 জনকে এসএমএস/,'the button says how many were chosen');
     await bulk.click();
     await dialog.waitFor({state:'visible',timeout:60000});
     await expectSummary(/মোট 2 নম্বর · 2 বার্তা/,'the selection, and only the selection, is counted');
@@ -293,7 +293,7 @@ async function run(){
     const dueMonth=page.locator('.daily-months button.daily-due').first();
     await dueMonth.waitFor({state:'visible',timeout:60000});
     await dueMonth.click();
-    await page.locator('input[aria-label="ক্যাশবুক পৃষ্ঠা নম্বর"]').fill('9001');
+    await page.locator('input[aria-label="রসিদ নম্বর (ক্যাশবুক পৃষ্ঠা)"]').fill('9001');
     await page.locator('.daily-save').click();
     await page.locator('.daily-success').waitFor({state:'visible',timeout:120000});
     const receiptTrigger=page.locator('.daily-success [data-sms-open]');
@@ -341,6 +341,31 @@ async function run(){
     await toStep(3);
     for(let i=0;i<40&&!(await page.locator('[data-sms-preview]').first().innerText()).includes('বার্ষিক পরীক্ষার রুটিন');i++)await new Promise(resolve=>setTimeout(resolve,500));
     assert.match(await page.locator('[data-sms-preview]').first().innerText(),/বার্ষিক পরীক্ষার রুটিন/,'the subject the operator typed is in the preview');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden',timeout:30000});
+
+    // Entered numbers: switching from Notice to one's own complete text must not keep the
+    // previous template's topic requirement. No send is performed in this browser check.
+    await page.goto(`${origin}/bn/admin/sms`,{waitUntil:'domcontentloaded',timeout:180000});
+    await page.locator('.smp-manual textarea').fill('01733333331');
+    await page.locator('.smp-manual input[type="checkbox"]').check();
+    await page.locator('.smp-manual button.smp-btn-primary').click();
+    await dialog.waitFor({state:'visible',timeout:60000});
+    await toStep(2);
+    assert.equal(await page.locator('[data-sms-next]').isDisabled(),true,
+      'a Notice with {subject} still requires a topic for entered numbers');
+    await page.locator('input[name="smsTemplate"][value="custom"]').check();
+    await page.locator('#sms-custom-text').fill('ডিকশন কোচিং: পরীক্ষার ফলাফল\nমোট নম্বর ৪২/৬০');
+    assert.match(await page.locator('label[for="sms-subject"]').innerText(),/চাইলে দিন/,
+      'the separate topic is clearly optional for a complete custom message');
+    assert.equal(await page.locator('#sms-subject').inputValue(),'');
+    assert.equal(await page.locator('[data-sms-next]').isDisabled(),false,
+      'custom text alone enables the next step');
+    await toStep(3);
+    await page.locator('[data-sms-preview]').first().getByText('মোট নম্বর ৪২/৬০',{exact:false}).waitFor({timeout:30000});
+    await toStep(4);
+    assert.equal(await page.locator('[data-sms-send]').isDisabled(),false,
+      'the reviewed custom message may be sent without a duplicate topic');
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden',timeout:30000});
 

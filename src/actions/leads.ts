@@ -115,7 +115,7 @@ export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<L
       classLabel:text(form,'classLabel'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
       source:text(form,'source'),status:text(form,'status'),
       followUp:(followUp&&followUp!==FOLLOW_UP_CLEAR?followUp as FollowUpKey:followUp===FOLLOW_UP_CLEAR?'clear':undefined),
-      customDay:text(form,'customDay')||undefined,note:text(form,'note'),
+      customDay:text(form,'customDay')||undefined,note:text(form,'note'),referredBy:text(form,'referredBy'),
       dupChoice:dupMerge?'merge':dupChoice==='sibling'||dupChoice==='separate'?dupChoice:undefined,
       dupTarget:dupMerge||undefined,
     },String(staff.id));

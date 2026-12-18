@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { CourseExplorer } from "@/components/public/course-explorer";
+import { JsonLd } from "@/components/public/json-ld";
+import { getPublicCourses } from "@/lib/content/course";
+import { classPageJsonLd, gradeFromParam, gradeParam } from "@/lib/content/class-pages";
+
+/* Course edits refresh it at once; otherwise at most ten minutes old. */
+export const revalidate = 600;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; grade: string }> }): Promise<Metadata> {
+  const { locale, grade: param } = await params;
+  const grade = gradeFromParam(param);
+  if (!grade) return { robots: { index: false } };
+  const t = await getTranslations({ locale, namespace: "classPages" });
+  return {
+    title: t("title", { grade }),
+    description: t("desc", { grade }),
+    alternates: { canonical: `/${locale}/courses/${gradeParam(grade)}`, languages: { bn: `/bn/courses/${gradeParam(grade)}`, en: `/en/courses/${gradeParam(grade)}` } },
+  };
+}
+
+/** #27 · "Class 8 at Diction": the published courses for one class, seats left, and the trial-class door. */
+export default async function ClassPage({ params }: { params: Promise<{ locale: string; grade: string }> }) {
+  const { locale, grade: param } = await params;
+  const grade = gradeFromParam(param);
+  if (!grade) notFound();
+  const [t, data] = await Promise.all([getTranslations({ locale, namespace: "classPages" }), getPublicCourses(locale)]);
+  const courses = data.courses.filter((c) => c.grade === grade);
+  if (data.status === "ready" && !courses.length) notFound();
+  const origin = process.env.NEXTAUTH_URL || "";
+  return <>
+    {origin && courses.length > 0 && <JsonLd data={classPageJsonLd({ origin, locale, grade, name: t("title", { grade }), courses })} />}
+    <section className="page-hero">
+      <div className="wrap">
+        <div className="page-hero-copy">
+          <span className="section-tag">✦ &nbsp; {t("tag", { grade })}</span>
+          <h1>{t("title", { grade })}</h1>
+          <p>{t("desc", { grade })}</p>
+          <div className="class-page-actions">
+            <Link className="button button-navy" href="/trial-class">{t("trial")}</Link>
+            <Link className="button" href="/admission">{t("admission")}</Link>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section className="content-section" data-class-page={grade}>
+      <div className="wrap">
+        <CourseExplorer status={data.status} courses={courses} initialGrade={grade} />
+        <p className="class-page-all"><Link className="text-link" href={`/courses?grade=${grade}`}>{t("all")}</Link></p>
+      </div>
+    </section>
+  </>;
+}

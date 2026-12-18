@@ -24,15 +24,15 @@
 import {formatNumber} from '@/lib/admin/format';
 
 export type ResultMessageSubject={id:string;name:string};
-export type ResultMessageMark={subject:string;obtained:number|null;absent:boolean};
+export type ResultMessageMark={subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]};
 export type ResultMessageValues={exam:string;marks:string;total:string;rank:string};
 
 /**
- * A subject with no mark reads as a dash rather than as a zero or as a word: a zero would claim the child
+ * An absent subject or component reads as A rather than as a zero: a zero would claim the child
  * sat and scored nothing. The subject names around it are data the owner typed, which is why no catalog
  * string is read here and none is needed — the marks list is assembled from the exam itself.
  */
-const NO_MARK='—';
+const NO_MARK='A';
 
 /** A result row, the exam's shape, and the position publishing wrote — or `null` when there is nothing to say. */
 export function resultMessage(input:{
@@ -56,7 +56,9 @@ export function resultMessage(input:{
   const marks=input.subjects.map(subject=>{
     const mark=input.marks.find(entry=>entry.subject===subject.id);
     if(!mark||mark.absent||mark.obtained===null)return `${subject.name} ${NO_MARK}`;
-    return `${subject.name} ${formatNumber(mark.obtained,'bn')}`;
+    const partNote=mark.parts?.some(part=>part.absent)
+      ?` (${mark.parts.map(part=>`${part.name} ${part.absent?NO_MARK:part.obtained===null?'—':formatNumber(part.obtained,'bn')}`).join(', ')})`:'';
+    return `${subject.name} ${formatNumber(mark.obtained,'bn')}${partNote}`;
   }).join(', ');
   return {
     exam:input.examName.trim(),

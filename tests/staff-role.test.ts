@@ -17,7 +17,10 @@ for(const key of ['overview','blog','courses','students','fees','media','slots',
   assert.equal(permitted(key,'staff'),true,`staff can open ${key}`);
   assert.equal(permitted(key,'admin'),true);
 }
-for(const key of ['roles','audit','ai']){
+assert.equal(permitted('roles','staff'),false);
+assert.equal(permitted('roles','admin'),true,'admins can manage individual permissions');
+assert.equal(permitted('roles','superadmin'),true);
+for(const key of ['audit','ai']){
   assert.equal(permitted(key,'staff'),false,`staff cannot open ${key}`);
   assert.equal(permitted(key,'admin'),false);
   assert.equal(permitted(key,'superadmin'),true);

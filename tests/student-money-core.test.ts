@@ -315,7 +315,7 @@ assert.ok(engine.includes("if(s.status==='removed')")&&!engine.includes("if(s.st
 assert.ok(engine.includes("if(s.status==='on_hold'&&!s.holds.some("),
   'and the one pause it still counts for nothing is the flag this replaced, which has no month to bill up to');
 const search=readFileSync('src/actions/center-students.ts','utf8');
-assert.ok(search.includes('heldNoMonth')&&search.includes("dues:s.status==='removed'||heldNoMonth"),
+assert.ok(search.includes('heldNoMonth')&&search.includes("s.status==='removed'||heldNoMonth")&&search.includes('!paymentAccess'),
   'a row the fee run cannot place reads "not counted" rather than "no dues", because the second reads as settled');
 const rowSource=readFileSync('src/components/admin/students-row.tsx','utf8');
 assert.ok(rowSource.includes("'row.holdNoMonth'"),

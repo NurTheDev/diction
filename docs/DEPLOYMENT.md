@@ -72,6 +72,9 @@ Gemini/OpenAI-compatible key (Study Buddy and the public assistant). All three s
    `mongodump --uri="mongodb+srv://diction_app:<password>@cluster0.xxxxx.mongodb.net/dictioncoaching"`.
    Restore with `mongorestore --uri="…/dictioncoaching" dump/`. Free tier storage is 512 MB, which
    is far more than a staging site of synthetic records needs.
+   **Weekly off-site copy (free):** a GitHub Actions job dumps the live database every Monday, restores it
+   into a throwaway database to prove it works, encrypts it and keeps it for 90 days. Setup (two GitHub
+   secrets, a read-only Atlas user) and the quarterly restore drill are in `docs/RESTORE-DRILL.md`.
 
 ---
 
@@ -96,7 +99,7 @@ you need it. The short version:
 
 `DATA_COLLECTION_ENABLED=false`, `SMS_PROVIDER=mock`, `CENTER_SMS_WRITE_ENABLED=false`,
 `PASSWORD_RESET_ENABLED=false`, `ACHIEVEMENTS_ENABLED=false`, `PUBLIC_AI_ENABLED=false`,
-`AI_STUDY_BUDDY_ENABLED=false`, `CENTER_LEGACY_LINK_ENABLED=false`,
+`AI_STUDY_BUDDY_ENABLED=false`, `AI_HELPERS_ENABLED=false`, `CENTER_LEGACY_LINK_ENABLED=false`,
 `CENTER_DUE_SNAPSHOT_WRITE_ENABLED=false`. Each one is a gate that a person opens deliberately, in
 writing, after the review named beside it in `.env.example`.
 
@@ -105,12 +108,36 @@ question "may this person write?" is answered by role and by the class groups a 
 (`src/lib/exams/exam-scope.ts`), which is an answer a flag cannot give — a flag that is off in production
 and on in CI protects nothing and hides a real refusal. An old `.env` may still name it; it does nothing.
 
+**Optional: error monitoring (Sentry).** Leave both empty and Sentry stays fully off.
+
+| Variable | Value | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SENTRY_DSN` | the DSN from Sentry → *Project settings → Client Keys* | reports browser crashes; a DSN is an address, not a secret, so the `NEXT_PUBLIC_` prefix is fine |
+| `SENTRY_DSN` | the same DSN | reports server errors (pages, actions, route handlers); falls back to the public one |
+
+Errors only: no performance tracing, no session replay, no cookies, headers, query strings or user
+details are sent, so the free Sentry plan is enough. In Sentry, turn on *Alerts → issue alerts* to get an
+email the first time a new error appears.
+
+**Optional: phone notifications (free web push).** Leave all three empty and push stays off (no
+*Notifications* card appears). See §8c.
+
+| Variable | Value | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | public key from `npx web-push generate-vapid-keys` | safe to show; the browser needs it |
+| `VAPID_PRIVATE_KEY` | private key from the same command | **secret**; never `NEXT_PUBLIC_` |
+| `VAPID_SUBJECT` | `mailto:` + an office address | how a push service contacts you |
+
 **Only used by the seed, not by the deployed site:** `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`
 (12–72 bytes). Set them in your local `.env.local`, run the seed (§7), and do not add them to Vercel.
 
 **Never set on Vercel** (test harness only): `VERIFY_STRICT`, `DICTION_TEST_BUILD`,
 `TEST_MODE_PORT`, `INTEGRATION_TEST_ROOT`, `PREVIEW_WITHOUT_SERVICES`, `SMS_MOCK_BALANCE`,
 `MONGOMS_DOWNLOAD_IGNORE_MISSING_HEADER`.
+
+**Two-step sign-in depends on `NEXTAUTH_SECRET`.** Office accounts that turned on two-step sign-in have their
+authenticator secret sealed with a key derived from it. Rotating it logs everyone out *and* stops their app codes;
+they sign in with a backup code and set two-step sign-in up again.
 
 Rules that apply to every value: no secret is ever prefixed `NEXT_PUBLIC_`, no secret is committed,
 pasted into an issue, or typed into chat. Preview and Production get **different** secrets and
@@ -165,7 +192,7 @@ Vercel's schedules are **UTC**. In Dhaka time (UTC+6) that is:
 
 | Job | UTC | Asia/Dhaka | What it does |
 | --- | --- | --- | --- |
-| `/api/admin/jobs/daily` | 19:00 | **01:00** | Purges Recycle Bin rows whose 30 days are up (Cloudinary assets first), trims SMS and activity logs older than 12 months, sends the automatic due reminder when that toggle is on, and flushes queued SMS |
+| `/api/admin/jobs/daily` | 19:00 | **01:00** | Purges Recycle Bin rows whose 30 days are up (Cloudinary assets first), trims SMS and activity logs older than 12 months, sends the automatic due reminder when that toggle is on, queues the owner's morning summary SMS when that toggle is on (one message a day, held by quiet hours until the 07:05 flush), and flushes queued SMS |
 | `/api/admin/jobs/sms-flush` | 01:05 | **07:05** | Sends the batches that quiet hours queued, once the quiet window has closed |
 
 Both are `force-dynamic` with `maxDuration = 60`, so they are never cached and have room to destroy
@@ -320,6 +347,54 @@ Work through these once after the first deploy, in a desktop browser:
 9. The service worker installs over HTTPS and the public pages still work offline, without caching
    any signed-in page.
 10. `/bn/admin/audit` shows the sign-in, the seed-time writes and the job runs.
+
+---
+
+## 8b. Monitoring: is the site up, and did a page crash?
+
+**Health check.** `GET /api/health` answers `200 {"ok":true}` when the app runs and the database
+replies to a ping, and `503 {"ok":false}` otherwise. It is public and says nothing else.
+
+**Uptime alert (free).** Create a free account at UptimeRobot (or any uptime service), add an
+*HTTP(s)* monitor for `https://<your-domain>/api/health` every 5 minutes, and add your email or phone as
+the alert contact. You then get a message within minutes when the site or its database goes down, and
+another when it comes back. Nothing in the app sends this alert, so it costs no SMS balance.
+
+**Crashes.** With the Sentry variables from §2 set, every server error and every browser crash that
+reaches an error screen is reported to Sentry with its page. The error screens themselves are
+`src/app/[locale]/**/error.tsx` and, when the root layout fails, `src/app/global-error.tsx` (both
+languages, no stylesheet needed).
+
+**Content-Security-Policy.** Set in `next.config.ts`: scripts only from this site, frames only from
+YouTube and Google Maps, browser connections only to this site and Sentry's intake. If you embed a new
+outside service (a chat widget, a payment page, analytics), add its origin there or the browser blocks it.
+
+---
+
+## 8c. Phone notifications (free web push)
+
+Free: the browser makers carry the messages, so there is no per-message cost and no SMS balance is used.
+1. On your own computer run `npx web-push generate-vapid-keys` once and put the pair and `VAPID_SUBJECT`
+   in Vercel (§2). **Keep the pair forever**: a new pair silently stops every phone already switched on.
+2. Redeploy. Parent, student and teacher home pages now show *Notifications on this phone* with a
+   *Turn on* button. The browser asks for permission only when the person taps it.
+3. Android Chrome works straight away. On an iPhone (iOS 16.4+) the person must first *Add to Home
+   Screen* and open the site from that icon; Safari in a tab cannot receive push.
+4. What is sent today: a parent gets one alert when their child is newly marked **absent** on today's roll
+   call (a correction of an older day, or saving the same roll again, sends nothing). Parents are matched
+   by the child's guardian or alternate number, the same match the parent portal uses.
+   Every **Friday at 07:05** (inside the existing SMS-window job, so no extra cron is needed) each
+   student and parent with a phone switched on gets one summary per child: this week's roll call, months of
+   fees due and exams in the next seven days. It goes once per person per week even if the job runs twice.
+   The morning after the fee due day, at 07:05, families with fees unpaid get a free dues reminder (the
+   first step before the paid SMS; see SMS settings).
+   Every morning at 07:05, students whose date of birth (optional, on the student form) is today, and
+   their parents, get a birthday wish, once a year.
+   Office accounts get the same switch on **/account/security**. It sends new-device sign-in alerts and, for
+   super admins, unusual-activity alerts (a big payment void or correction, a delete after hours, a very
+   large SMS send).
+5. A phone that uninstalls the site or blocks notifications is switched off automatically after its push
+   service reports it gone; nothing is deleted.
 
 ---
 

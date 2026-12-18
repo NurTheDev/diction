@@ -1,22 +1,39 @@
 import { searchCenterStudents } from "@/actions/center-students";
+import { EnrollmentForm } from "@/components/admin/academic-forms";
 import {
   CenterClassForm,
   CenterStudentForm,
 } from "@/components/admin/center-forms";
 import { CenterStudentList } from "@/components/admin/center-student-list";
+import { StudentCountStrip } from "@/components/admin/student-count-strip";
+import { readStudentCounts } from "@/lib/center/student-counts";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link } from "@/i18n/navigation";
+import {
+  activeBatchOptions,
+  enrollmentAccountOptions,
+} from "@/lib/academic/setup-options";
 import { dashboardDigits } from "@/lib/admin/digits";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
+import { getExamScope } from "@/lib/exams/exam-actor";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { smsDialogData } from "@/lib/center/sms-dialog-data";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
+import { FileDown } from "lucide-react";
+import mongoose from 'mongoose';
+import {notFound} from 'next/navigation';
+import {Lead} from '@/models/Lead';
+import {LeadTrial} from '@/models/LeadTrial';
+import { Admission } from "@/models/Intake";
+import { normalizePhone } from "@/lib/center/phone";
 export const dynamic = "force-dynamic";
 type Group = {
   _id: unknown;
   name: { bn: string; en: string };
   academicYear: number;
   shift: string;
+  shifts?: string[];
   monthlyFee?: number;
   feeFree?: boolean;
 };
@@ -27,17 +44,26 @@ export default async function Students({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     new?: string;
+    enroll?: string;
+    lead?: string;
+    admission?: string;
+    name?: string;
     q?: string;
     class?: string;
     status?: string;
+    includeRemoved?: string;
     page?: string;
   }>;
 }) {
-  const admin = await requireAdminPage(),
+  const admin = await requireFeaturePage('students'),
     { locale } = await params,
     digits = await dashboardDigits(admin.id),
     query = await searchParams,
-    t = await getTranslations("center");
+    t = await getTranslations("center"),
+    tx = await getTranslations("dataExports"),
+    te = await getTranslations("exams"),
+    ta = await getTranslations("academic"),
+    progress = await getTranslations("progress");
   const { year, month, day } = dhakaCalendar(new Date());
   const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const tMore =
@@ -45,8 +71,9 @@ export default async function Students({
       "nav",
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
+  const canPay=!!await getFeaturePermission('payments','read');
   const groups = await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift monthlyFee feeFree")
+    .select("name academicYear shift shifts monthlyFee feeFree")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
     .lean<Group[]>();
@@ -55,12 +82,77 @@ export default async function Students({
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,
     year: g.academicYear,
     shift: g.shift || "",
-    monthlyFee: Number(g.monthlyFee) || 0,
+    shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
+    monthlyFee: canPay ? Number(g.monthlyFee) || 0 : 0,
     feeFree: g.feeFree === true,
   }));
-  if (query.new === "1")
+  const canManage=!!await getFeaturePermission('students','write');
+  const canClass=!!await getFeaturePermission('classes','read');
+  const canSms=!!await getFeaturePermission('sms','write');
+  const examScope=canPay?await getExamScope():null;
+  const canExamOnly=!!examScope?.publish&&!!await getFeaturePermission('payments','write');
+  if (query.enroll === "1" && ['admin','superadmin'].includes(admin.role)) {
+    const [batchOptions, accounts] = await Promise.all([
+      activeBatchOptions(locale, ta("class")),
+      enrollmentAccountOptions(),
+    ]);
     return (
       <>
+        <AdminSectionTabs
+          section="academics"
+          role={admin.role}
+          pathname="/admin/students"
+        />
+        <div className="admin-heading">
+          <div>
+            <span className="section-tag">✦ &nbsp; {ta("academic")}</span>
+            <h1>{ta("linkStudent")}</h1>
+            <p>{t("enrollHelp")}</p>
+          </div>
+          <Link href="/admin/students" className="admin-mini-button">
+            {t("back")}
+          </Link>
+        </div>
+        <section className="admin-panel" data-create-panel="enrollment">
+          <div className="admin-panel-head">
+            <h2>{ta("linkStudent")}</h2>
+          </div>
+          <div className="admin-panel-body">
+            <EnrollmentForm
+              students={accounts.students}
+              parents={accounts.parents}
+              batches={batchOptions}
+            />
+          </div>
+        </section>
+      </>
+    );
+  }
+  let sourceLead:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;classGroup:string}|undefined;
+  if(query.new==='1'&&query.lead&&canManage&&['admin','superadmin','staff'].includes(admin.role)){
+    if(!mongoose.isValidObjectId(query.lead))notFound();
+    const [lead,trial]=await Promise.all([
+      Lead.findOne({_id:query.lead,student:null}).select('studentName guardianName phones school trialProgram').lean<{studentName:string;guardianName:string;phones:{normalized:string}[];school:string;trialProgram:unknown}|null>(),
+      LeadTrial.findOne({lead:query.lead,status:'ready',student:null}).select('classGroup').lean<{_id:unknown;classGroup:unknown}|null>(),
+    ]);
+    if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
+    sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
+  }
+  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string}|undefined;
+  if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
+    if(!mongoose.isValidObjectId(query.admission))notFound();
+    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string}|null>();
+    if(!form)notFound();
+    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||''};
+  }
+  if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
+    return (
+      <>
+        <AdminSectionTabs
+          section="academics"
+          role={admin.role}
+          pathname="/admin/students"
+        />
         <div className="admin-heading">
           <div>
             <h1>{t("new")}</h1>
@@ -70,6 +162,14 @@ export default async function Students({
             {t("back")}
           </Link>
         </div>
+        {canExamOnly&&<section className="admin-panel" data-student-admission-types>
+          <div className="admin-panel-head"><h2>{te('guest.chooseAdmissionType')}</h2></div>
+          <div className="admin-panel-body">
+            <strong>{te('guest.coachingAdmission')}</strong>
+            <p className="admin-help">{te('guest.examOnlyChoiceHelp')}</p>
+            <Link className="button button-navy" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')} →</Link>
+          </div>
+        </section>}
         <p className="notice-box">{t("newDataNotice")}</p>
         {!choices.length && (
           <p className="admin-feedback error">{t("noClass")}</p>
@@ -83,52 +183,78 @@ export default async function Students({
               month={month}
               today={today}
               digits={digits}
+              initialName={(query.name || "").trim().slice(0, 120) || undefined}
+              sourceLead={sourceLead}
+              sourceAdmission={sourceAdmission}
+              presetClassId={sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
+                query.class && choices.some((c) => c.id === query.class)
+                  ? query.class
+                  : undefined
+              }
             />
           </div>
         </section>
       </>
     );
-  const [initial, sms] = await Promise.all([
-    searchCenterStudents({ q: "", classId: "", status: "", page: 1 }),
+  const showAll = query.includeRemoved === '1';
+  const [initial, sms, counts] = await Promise.all([
+    searchCenterStudents({ q: "", classId: "", status: "", page: 1, removed: showAll }),
     smsDialogData(),
+    readStudentCounts(),
   ]);
   return (
     <>
+      <AdminSectionTabs
+        section="academics"
+        role={admin.role}
+        pathname="/admin/students"
+      />
       <div className="admin-heading">
         <div>
           <h1>{t("title")}</h1>
           <p>{t("desc")}</p>
         </div>
         <div className="center-student-actions">
+          {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/exports" className="admin-mini-button" data-student-export="">
+            <FileDown size={16} aria-hidden="true"/>{tx('link')}
+          </Link>}
           <details className="admin-more admin-page-more">
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
-              <Link href="/admin/students/removed">{t("links.removed")}</Link>
-              <Link href="/admin/students/classes">{t("links.classes")}</Link>
-              <Link href="/admin/center-exams">{t("links.exams")}</Link>
-              <Link href="/admin/students/legacy-review">
+              {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
+              <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
+              {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
+              {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
+                {t("links.enrollPortal")}
+              </Link>}
+              <Link href="/admin/students/progress">{progress("entry")}</Link>
+              {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/legacy-review">
                 {t("links.legacyReview")}
-              </Link>
-              <Link href="/admin/students/dues">{t("links.dues")}</Link>
-              <Link href="/admin/students/fees-grid">{t("links.feeGrid")}</Link>
-              <Link href="/admin/students/import">
+              </Link>}
+              {canPay&&examScope?.publish&&<Link href="/admin/center-exams/exam-only" data-exam-only-directory>{te('guest.directory')}</Link>}
+              {canPay&&<Link href="/admin/students/dues">{t("links.dues")}</Link>}
+              {canPay&&<Link href="/admin/students/fees-grid">{t("links.feeGrid")}</Link>}
+              {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/import">
                 {t("links.sheetPreview")}
-              </Link>
+              </Link>}
             </div>
           </details>
-          <Link href="/admin/students?new=1" className="button button-navy">
+          {canExamOnly&&<Link href="/admin/center-exams/exam-only/new" className="admin-mini-button" data-create-exam-only-student>+ {te('guest.createStandalone')}</Link>}
+          {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?new=1" className="button button-navy">
             + {t("new")}
-          </Link>
+          </Link>}
         </div>
       </div>
+      <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
       <p className="notice-box">{t("newDataNotice")}</p>
       <CenterStudentList
+        key={showAll ? 'all-records' : 'current-records'}
         initial={initial}
         classes={choices}
         digits={digits}
         sms={sms}
-        canManage={admin.role === "admin" || admin.role === "superadmin"}
-        maySendSms={admin.role === "admin" || admin.role === "superadmin"}
+        canManage={canManage}
+        maySendSms={canSms}
       />
     </>
   );

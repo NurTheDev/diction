@@ -1,0 +1,71 @@
+# Focused browser acceptance for the shared teacher-application candidate drawer.
+name: teacher-cv-ui
+on:
+  push:
+    branches: [arena/850663b4-diction]
+    paths:
+      - '.github/workflows/teacher-cv-ui.yml'
+      - 'src/components/admin/teacher-cvs-ui.tsx'
+      - 'src/components/admin/send-sms-dialog.tsx'
+      - 'src/components/admin/teacher-directory-note.tsx'
+      - 'src/app/[locale]/admin/teacher-cvs/page.tsx'
+      - 'src/app/[locale]/admin/teacher-cvs/find/page.tsx'
+      - 'src/lib/teachers/cv-ui.ts'
+      - 'src/styles/admin/teacher-cvs-find.css'
+      - 'src/messages/bn.json'
+      - 'src/messages/en.json'
+      - 'tests/teacher-cv-screens-browser.integration.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-drawer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: teacher-cv-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: teacher-cv-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/css-architecture.test.ts
+      - name: Run teacher CV screens against a disposable database and real browser
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -e
+          npm run test-mode > /tmp/teacher-cv-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q '^TEST_MONGO_URI=' /tmp/teacher-cv-server.log && curl -fsS http://localhost:3000/api/auth/csrf -o /dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then cat /tmp/teacher-cv-server.log; exit 1; fi
+            sleep 2
+          done
+          if ! grep -q '^TEST_MONGO_URI=' /tmp/teacher-cv-server.log; then cat /tmp/teacher-cv-server.log; exit 1; fi
+          export TEST_ORIGIN=http://localhost:3000
+          export TEST_MONGO_URI="$(sed -n 's/^TEST_MONGO_URI=//p' /tmp/teacher-cv-server.log | tail -1)"
+          export TEST_MONGO_DB="$(sed -n 's/^TEST_MONGO_DB=//p' /tmp/teacher-cv-server.log | tail -1)"
+          set +e
+          npm run test:teacher:screens > /tmp/teacher-cv-browser.log 2>&1
+          result=$?
+          cat /tmp/teacher-cv-browser.log
+          if [ "$result" -ne 0 ]; then
+            tail -n 80 /tmp/teacher-cv-server.log
+            detail=$(tail -n 45 /tmp/teacher-cv-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Teacher CV browser failure::$detail"
+          fi
+          exit "$result"

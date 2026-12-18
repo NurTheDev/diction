@@ -17,6 +17,7 @@ export function RowControls({
   canDelete,
   canArchive,
   onDone,
+  mode = "responsive",
 }: {
   kind: RecycleKind;
   id: string;
@@ -24,6 +25,8 @@ export function RowControls({
   canDelete: boolean;
   canArchive: boolean;
   onDone?: () => void;
+  /** `inline` mounts one flat pair inside a parent row menu (no nested More summary, no duplicate tree). */
+  mode?: "responsive" | "inline";
 }) {
   const t = useTranslations("nav");
   const archivable = canArchive && canArchiveKind(kind);
@@ -73,6 +76,10 @@ export function RowControls({
       )}
     </>
   );
+
+  if (mode === "inline") {
+    return <div className="rc row-controls rc-inline">{controls}</div>;
+  }
 
   /* Desk widths show the destructive pair outright; a phone row is a card, and a card keeps its
      Edit button visible and folds the rest into one labelled More menu. */

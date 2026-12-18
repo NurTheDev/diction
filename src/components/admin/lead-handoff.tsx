@@ -75,7 +75,7 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone}:{
   const blockedTitle=(code:string)=>code==='ALREADY_CONVERTED'
     ?t('handoff.alreadyAdmission')
     :code==='ALREADY_BOOKED'?t('handoff.alreadyBooked')
-    :code==='NO_PHONE'?t('handoff.noPhone'):'';
+    :code==='NO_PHONE'?t('handoff.noPhone'):code==='TRIAL_PROGRAM'?t('errors.TRIAL_PROGRAM'):'';
 
   return <>
     <div className="lead-handoff" data-lead-handoff="true">
@@ -95,6 +95,7 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone}:{
           <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}
         </button>
         <button type="button" className="admin-mini-button" data-handoff-open="not-interested"
+          disabled={handoff.hasTrialProgram} title={handoff.hasTrialProgram?t('errors.TRIAL_PROGRAM'):undefined}
           onClick={()=>show('not-interested')}>
           <XCircle size={15} aria-hidden="true"/>{t('handoffNotInterested')}
         </button>

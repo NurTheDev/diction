@@ -1,9 +1,11 @@
+import {Fragment} from "react";
 import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
 import SmsNewMessage from "@/components/admin/sms-new-message";
 import {
   SmsRetryButton,
   SmsSettingsForm,
   SmsTemplateEditor,
+  SmsTemplateCreate,
   SmsTestForm,
 } from "@/components/admin/sms-panel";
 import { Link } from "@/i18n/navigation";
@@ -14,12 +16,13 @@ import {
   formatNumber,
   formatTime,
 } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import {
   createSmsProvider,
   smsProviderName,
   validateSmsCredentials,
 } from "@/lib/center/sms-provider";
+import { smsHistoryPage, smsPageTabs } from "@/lib/center/sms-page-tabs";
 import {
   loadSmsSettings,
   loadSmsTemplates,
@@ -27,12 +30,16 @@ import {
 } from "@/lib/center/sms-send";
 import {
   classTemplateFits,
+  hasUnknownChip,
+  numberTemplateFits,
   SMS_VARIABLES,
   smsTemplateName,
   templateVariablesOf,
 } from "@/lib/center/sms-templates";
 import {
   CenterClassGroup,
+  CenterExam,
+  CenterExamResult,
   CenterSmsBatch,
   CenterSmsLog,
 } from "@/models/CenterRecords";
@@ -45,6 +52,7 @@ export const dynamic = "force-dynamic";
 type BatchRow = {
   _id: mongoose.Types.ObjectId;
   purpose: string;
+  topic?: string;
   templateKey?: string;
   status: string;
   recipientCount: number;
@@ -55,6 +63,7 @@ type BatchRow = {
   quiet: boolean;
   scheduledFor?: Date;
   createdAt: Date;
+  exam?: mongoose.Types.ObjectId;
 };
 type LogRow = {
   _id: mongoose.Types.ObjectId;
@@ -70,28 +79,16 @@ type LogRow = {
   templateKey?: string;
   sentAt?: Date;
   createdAt: Date;
-  student?: { name: { bn: string; en?: string }; studentId: string };
+  examParticipant?: { _id:mongoose.Types.ObjectId; name:string };
+  student?: { _id:mongoose.Types.ObjectId; name: { bn: string; en?: string }; studentId: string };
 };
 
 const STATUSES = ["sent", "failed", "skipped", "queued"] as const;
 
 /**
- * The SMS centre (R2), in three cards — and the split is by *who is reading*, not by topic.
- *
- * **Send & balance** is the daily card: what is left to send with, what this month cost, the message to
- * a class, a test to the operator's own number, the template bodies and the settings that shape a send.
- * **History** is the audit card: who was sent what, whether it arrived, and what each one cost.
- * **Connection** is the mechanic's card: which provider answers, whether its credentials are present,
- * whether sending is switched on at all, the automatic sends that did not go out and the retry for them.
- *
- * Two rules the cards obey:
- * · **They are cards, not hidden tabs.** Every panel stays painted, because the credential check and the
- *   connection proof (R2.6, R2.7) read these headings and definitions from the served page.
- * · **The only `dl` on the page is the diagnostic one.** The balance in the daily card is a number a
- *   person reads, not a definition row.
- *
- * Nothing here exposes a credential — only the provider's NAME and whether it is configured. The balance
- * is fetched server-side and rendered as a number.
+ * Task-focused SMS desk. URL-backed sections keep bookmarked audit links working,
+ * allow keyboard navigation without client-side tab state, and fetch audit rows only
+ * when requested. Credentials remain on the server; only provider status is shown.
  */
 export default async function SmsPage({
   params,
@@ -103,11 +100,17 @@ export default async function SmsPage({
     template?: string;
     q?: string;
     batch?: string;
+    tab?: string;
+    view?: string;
+    page?: string;
   }>;
 }) {
-  const actor = await requireAdminPage();
+  const actor = await requireFeaturePage('sms');
+  const canWrite=!!await getFeaturePermission('sms','write');
+  const canConfigure=['admin','superadmin'].includes(actor.role);
   const { locale } = await params;
   const query = await searchParams;
+  const { allowedTabs, tab, historyView } = smsPageTabs(query, canWrite, canConfigure);
   const bn = locale !== "en";
   const digits = await dashboardDigits(actor.id);
 
@@ -116,15 +119,19 @@ export default async function SmsPage({
   const [settings, templates, totals, me, groups] = await Promise.all([
     loadSmsSettings(),
     loadSmsTemplates(),
-    monthSmsTotals(),
-    User.findById(actor.id).select("phone").lean<{ phone?: string } | null>(),
-    CenterClassGroup.find({ active: true })
-      .select("name")
-      .sort({ academicYear: -1, order: 1 })
-      .limit(200)
-      .lean<
-        { _id: mongoose.Types.ObjectId; name: { bn: string; en?: string } }[]
-      >(),
+    tab === "send" ? monthSmsTotals() : null,
+    tab === "settings"
+      ? User.findById(actor.id).select("phone").lean<{ phone?: string } | null>()
+      : null,
+    tab === "send"
+      ? CenterClassGroup.find({ active: true })
+          .select("name")
+          .sort({ academicYear: -1, order: 1 })
+          .limit(200)
+          .lean<
+            { _id: mongoose.Types.ObjectId; name: { bn: string; en?: string } }[]
+          >()
+      : [],
   ]);
 
   // Live balance. The mock provider answers instantly and without a network call, so this is safe
@@ -136,10 +143,12 @@ export default async function SmsPage({
   let balance: { ok: true; balance: number } | { ok: false; code?: string } = {
     ok: false,
   };
-  try {
-    balance = await createSmsProvider().balance();
-  } catch {
-    balance = { ok: false };
+  if (tab === "send" || tab === "settings") {
+    try {
+      balance = await createSmsProvider().balance();
+    } catch {
+      balance = { ok: false };
+    }
   }
 
   const status = STATUSES.includes(query.status as (typeof STATUSES)[number])
@@ -173,19 +182,55 @@ export default async function SmsPage({
       },
     ];
 
-  const [logs, batches] = await Promise.all([
-    CenterSmsLog.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .populate("student", "name studentId")
-      .lean<LogRow[]>(),
-    CenterSmsBatch.find({})
-      .sort({ createdAt: -1 })
-      .limit(30)
-      .lean<BatchRow[]>(),
-  ]);
+  const logPage = smsHistoryPage(query.page);
+  const pageSize = 25;
+  // Only load the active audit view; the compose page should not fetch 100 logs
+  // and 30 batches merely to draw its balance and message form.
+  const logs = tab === "history" && historyView === "messages"
+    ? await CenterSmsLog.find(filter).sort({ createdAt: -1, _id: -1 })
+        .skip((logPage - 1) * pageSize).limit(pageSize + 1)
+        .populate("student", "name studentId")
+        .populate("examParticipant", "name").lean<LogRow[]>()
+    : [];
+  const hasNextLogPage = logs.length > pageSize;
+  if (hasNextLogPage) logs.pop();
+  const batches = tab === "history" && historyView === "batches"
+    ? await CenterSmsBatch.find({}).sort({ createdAt: -1, _id: -1 })
+        .skip((logPage - 1) * pageSize).limit(pageSize + 1).lean<BatchRow[]>()
+    : [];
+  const hasNextBatchPage = batches.length > pageSize;
+  if (hasNextBatchPage) batches.pop();
+  const pageLink = (page: number) => {
+    const params = new URLSearchParams({ tab: "history", view: historyView, page: String(page) });
+    if (historyView === "messages") {
+      if (batch) params.set("batch", batch);
+      if (status) params.set("status", status);
+      if (template) params.set("template", template);
+      if (search) params.set("q", search);
+    }
+    return `/admin/sms?${params.toString()}`;
+  };
+  const batchTotal = batch && historyView === "messages"
+    ? await CenterSmsLog.countDocuments(filter) : null;
 
+  // A blocked result row needs a route back to its own published result, not another class-wide send.
+  // Old batches did not record the exam: offer only exams actually holding this student's result.
+  const batchIds=[...new Set(logs.map(log=>String(log.batch||'')).filter(id=>mongoose.isValidObjectId(id)))];
+  const logBatches=await CenterSmsBatch.find({_id:{$in:batchIds}}).select('_id exam').lean<{_id:mongoose.Types.ObjectId;exam?:mongoose.Types.ObjectId}[]>();
+  const examByBatch=new Map(logBatches.filter(row=>row.exam).map(row=>[String(row._id),String(row.exam)]));
+  const oldStudents=logs.filter(log=>log.templateKey==='exam_result'&&log.student&& !examByBatch.has(String(log.batch))).map(log=>log.student!._id);
+  const oldResults=oldStudents.length?await CenterExamResult.find({student:{$in:oldStudents}}).select('student exam').limit(500).lean<{student:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId}[]>():[];
+  const possibleIds=[...new Set([...examByBatch.values(),...oldResults.map(row=>String(row.exam))])];
+  const publishedExams=await CenterExam.find({_id:{$in:possibleIds},status:'published'}).select('_id name').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>();
+  const examNames=new Map(publishedExams.map(row=>[String(row._id),locale==='en'?row.name.en||row.name.bn:row.name.bn]));
+  const publishedIds=new Set(publishedExams.map(row=>String(row._id)));
+  const resultExamOptions=(log:LogRow):string[]=>{
+    const direct=examByBatch.get(String(log.batch));
+    if(direct)return publishedIds.has(direct)?[direct]:[];
+    return [...new Set(oldResults.filter(row=>String(row.student)===String(log.student?._id)&&publishedIds.has(String(row.exam))).map(row=>String(row.exam)))];
+  };
   const ts = await getTranslations("sms");
+  const te = await getTranslations("exams");
   /* A stored enum value is data, but the operator reads a word: every status and every template name
      goes through the catalog, and a value this build does not know is shown as itself rather than as a
      key path (B.3: no raw "partial" or "payment_receipt" on a Bangla page). */
@@ -208,14 +253,14 @@ export default async function SmsPage({
     `${currency}${formatNumber(Math.round(value * 100) / 100, digits)}`;
   /* This month's totals, as six tiles rather than six definition rows: they are a summary a person
      glances at, and the page's one `dl` belongs to the connection card that reads it aloud. */
-  const monthTiles: [string, string][] = [
+  const monthTiles: [string, string][] = totals ? [
     [ts("page.sent"), formatNumber(totals.sent, digits)],
     [ts("page.failed"), formatNumber(totals.failed, digits)],
     [ts("page.queued"), formatNumber(totals.queued, digits)],
     [ts("page.skipped"), formatNumber(totals.skipped, digits)],
     [ts("page.segments"), formatNumber(totals.segments, digits)],
     [ts("page.cost"), cost(totals.cost)],
-  ];
+  ] : [];
 
   return (
     <div className="smx">
@@ -224,8 +269,16 @@ export default async function SmsPage({
         <p className="smx-lede">{ts("page.lede")}</p>
       </header>
 
-      {/* ── Card 1 · the daily work: what is left to send with, and the sending itself ── */}
-      <section className="smx-card" data-sms-card="send">
+      <nav className="smx-nav" aria-label={ts("page.sections")} data-sms-tabs="">
+        {allowedTabs.map((key) => (
+          <Link key={key} href={`/admin/sms?tab=${key}`}
+            aria-current={tab === key ? "page" : undefined} data-sms-tab={key}>
+            {ts(`page.tab${key[0].toUpperCase()}${key.slice(1)}`)}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "send" && canWrite && <section className="smx-card" data-sms-card="send">
         <div className="smx-card-head">
           <h2>{ts("page.cardSend")}</h2>
           <p className="smx-help">{ts("page.cardSendNote")}</p>
@@ -243,6 +296,13 @@ export default async function SmsPage({
             </strong>
             <small>{ts("page.creditNote")}</small>
           </div>
+
+          {(!writeGate || !credentials.ok) && (
+            <p className="smx-send-warning" role="status">
+              {ts("page.sendingPaused")}{" "}
+              {canConfigure && <Link href="/admin/sms?tab=settings">{ts("page.checkSettings")}</Link>}
+            </p>
+          )}
 
           <section className="smx-sec">
             <div className="smx-sec-head">
@@ -268,61 +328,39 @@ export default async function SmsPage({
             <div className="smx-sec-body">
               <SmsNewMessage
                 en={!bn}
+                digits={digits}
                 institutePhone={settings.institutePhone}
                 classes={groups.map((group) => ({
                   id: String(group._id),
                   name: (bn ? group.name.bn : group.name.en) || group.name.bn,
                 }))}
+                numberTemplates={templates.filter(row =>
+                  (row.active || row.key === "custom") && numberTemplateFits(row.body)
+                )}
                 templates={templates.filter(
                   (row) =>
                     (row.active || row.key === "custom") &&
-                    classTemplateFits(templateVariablesOf(row.body)),
+                    classTemplateFits(templateVariablesOf(row.body)) && !hasUnknownChip(row.body),
                 )}
               />
             </div>
           </section>
 
-          <SmsTestForm locale={locale} ownPhone={me?.phone || ""} />
-
-          <section className="smx-sec">
-            <div className="smx-sec-head">
-              <h2>{ts("page.templates")}</h2>
-            </div>
-            <div className="smx-sec-body">
-              <p className="smx-help">
-                {ts("page.chipsNote")}{" "}
-                <code>{[...SMS_VARIABLES].map((v) => `{${v}}`).join(" ")}</code>
-              </p>
-              <div className="smp-tpl-list">
-                {templates.map((template) => (
-                  <SmsTemplateEditor
-                    key={template.key}
-                    locale={locale}
-                    template={template}
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <SmsSettingsForm
-            locale={locale}
-            settings={settings}
-            providerName={providerName}
-            balanceOk={balance.ok}
-            balance={balance.ok ? balance.balance : null}
-          />
         </div>
-      </section>
+      </section>}
 
-      {/* ── Card 2 · what went out, to whom, and whether it arrived ── */}
-      <section className="smx-card" data-sms-card="history">
+      {/* Filtered audit links from other screens open this view directly. */}
+      {tab === "history" && <section className="smx-card" data-sms-card="history">
         <div className="smx-card-head">
           <h2>{ts("page.cardHistory")}</h2>
           <p className="smx-help">{ts("page.cardHistoryNote")}</p>
         </div>
         <div className="smx-card-body">
-          <section className="smx-sec">
+          <nav className="smx-subnav" aria-label={ts("page.historyViews")}>
+            <Link href="/admin/sms?tab=history&view=messages" aria-current={historyView === "messages" ? "page" : undefined}>{ts("page.history")}</Link>
+            <Link href="/admin/sms?tab=history&view=batches" aria-current={historyView === "batches" ? "page" : undefined}>{ts("page.batches")}</Link>
+          </nav>
+          {historyView === "messages" ? <section className="smx-sec">
             <div className="smx-sec-head">
               <h2>{ts("page.history")}</h2>
             </div>
@@ -332,14 +370,16 @@ export default async function SmsPage({
               {batch && (
                 <p className="smx-scope" data-sms-batch-filter>
                   {ts("page.batchFilter", {
-                    count: formatNumber(logs.length, digits),
+                    count: formatNumber(batchTotal ?? logs.length, digits),
                   })}{" "}
-                  <Link className="smx-link" href="/admin/sms">
+                  <Link className="smx-link" href="/admin/sms?tab=history">
                     {ts("page.batchFilterClear")}
                   </Link>
                 </p>
               )}
               <form method="get" className="smx-filter">
+                <input type="hidden" name="tab" value="history" />
+                {batch && <input type="hidden" name="batch" value={batch} />}
                 <label className="smp-field">
                   <span>{ts("page.status")}</span>
                   <select name="status" defaultValue={status || ""}>
@@ -419,7 +459,8 @@ export default async function SmsPage({
                           <td data-label={ts("page.student")}>
                             {log.student
                               ? `${log.student.name.bn} · ${log.student.studentId}`
-                              : "—"}
+                              : log.examParticipant?.name||"—"}
+                            {log.examParticipant&&<small className="exam-only-badge">{te("guest.badge")}</small>}
                           </td>
                           <td data-label={ts("page.number")}>
                             {formatDigits(log.phone, digits)}
@@ -435,6 +476,12 @@ export default async function SmsPage({
                               {log.providerMessage && (
                                 <small>{log.providerMessage}</small>
                               )}
+                              {log.templateKey==='exam_result'&&['skipped','failed'].includes(log.status)&&<div className="smx-retry" data-result-retry={String(log._id)}>
+                                {resultExamOptions(log).map(examId=><Link key={examId} className="admin-mini-button" href={`/admin/center-exams/${examId}?student=${log.examParticipant?._id||log.student?._id||''}`}>
+                                  {ts('page.retryResult')} · {examNames.get(examId)||''}
+                                </Link>)}
+                                {!resultExamOptions(log).length&&<Link className="text-link" href="/admin/center-exams">{ts('page.findResult')}</Link>}
+                              </div>}
                               {log.reason && (
                                 <small>
                                   {ts("page.reason")}: {reasonLabel(log.reason)}
@@ -460,21 +507,161 @@ export default async function SmsPage({
                 </div>
               )}
             </div>
-          </section>
-        </div>
-      </section>
+          </section> : <section className="smx-sec">
+            <div className="smx-sec-head"><h2>{ts("page.batches")}</h2></div>
+            <div className="smx-sec-body">
 
-      {/* ── Card 3 · the mechanic's card: the connection, the sends that did not go out, the retry ──
-          An automatic send that did not go out leads this card on purpose: it is the one thing here the
-          operator must act on, and the retry beside it is the action. */}
-      <section className="smx-card" data-sms-card="diagnostic">
+              {batches.length === 0 && (
+                <p className="smx-empty">{ts("page.noBatches")}</p>
+              )}
+              {batches.length > 0 && (
+                <div className="smx-table-wrap">
+                  <table className="smx-table">
+                    <thead>
+                      <tr>
+                        <th>{ts("page.when")}</th>
+                        <th>{ts("page.purpose")}</th>
+                        <th>{ts("page.status")}</th>
+                        <th>{ts("page.recipients")}</th>
+                        <th>{ts("page.sentFailed")}</th>
+                        <th>{ts("page.cost")}</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {batches.map((batch, index) => (
+                        <Fragment key={String(batch._id)}>
+                          {(index === 0 || formatDate(batches[index-1].createdAt,digits,language) !== formatDate(batch.createdAt,digits,language)) &&
+                            <tr className="smx-day-group"><th scope="rowgroup" colSpan={7}>{formatDate(batch.createdAt,digits,language)}</th></tr>}
+                        <tr>
+                          <td data-label={ts("page.when")}>
+                            <div>
+                              {formatDate(batch.createdAt, digits, language)}
+                              <br />
+                              <small>
+                                {formatTime(batch.createdAt, digits, language)}
+                              </small>
+                              {batch.quiet && (
+                                <>
+                                  <br />
+                                  <small>{ts("page.queuedByQuietHours")}</small>
+                                </>
+                              )}
+                              {batch.scheduledFor && (
+                                <>
+                                  <br />
+                                  <small>
+                                    {ts("page.scheduled")}:{" "}
+                                    {formatTime(
+                                      batch.scheduledFor,
+                                      digits,
+                                      language,
+                                    )}
+                                  </small>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                          <td data-label={ts("page.purpose")}>
+                            <Link className="smx-link" href={`/admin/sms?batch=${String(batch._id)}`}>
+                              {batch.topic ? `${batch.topic} · ` : ""}{purposeLabel(batch.templateKey || batch.purpose)}
+                            </Link>
+                          </td>
+                          <td data-label={ts("page.status")}>
+                            <span
+                              className="smx-badge"
+                              data-status={batch.status}>
+                              {statusLabel(BATCH_STATUS_NAMES, batch.status)}
+                            </span>
+                          </td>
+                          <td data-label={ts("page.recipients")}>
+                            {formatNumber(batch.recipientCount, digits)}
+                          </td>
+                          <td data-label={ts("page.sentFailed")}>
+                            {formatNumber(batch.sentCount, digits)} /{" "}
+                            {formatNumber(batch.failedCount, digits)}
+                            {batch.skippedCount > 0 && (
+                              <small>
+                                {" "}
+                                · {formatNumber(
+                                  batch.skippedCount,
+                                  digits,
+                                )}{" "}
+                                {ts("page.skippedUnit")}
+                              </small>
+                            )}
+                          </td>
+                          <td data-label={ts("page.cost")}>
+                            {cost(batch.estimatedCost)}
+                          </td>
+                          <td>
+                            {canConfigure && batch.failedCount > 0 && (
+                              <SmsRetryButton
+                                locale={locale}
+                                batchId={String(batch._id)}
+                                failed={batch.failedCount}
+                              />
+                            )}
+                          </td>
+                        </tr>
+                        </Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+            </div>
+          </section>}
+          {(logPage > 1 || (historyView === "messages" ? hasNextLogPage : hasNextBatchPage)) && (
+            <nav className="smx-pagination" aria-label={ts("page.pages")}>
+              {logPage > 1 && <Link href={pageLink(logPage - 1)}>{ts("page.previous")}</Link>}
+              <span>{ts("page.pageNumber", {count: formatNumber(logPage, digits)})}</span>
+              {logPage < 10000 && (historyView === "messages" ? hasNextLogPage : hasNextBatchPage) &&
+                <Link href={pageLink(logPage + 1)}>{ts("page.next")}</Link>}
+            </nav>
+          )}
+        </div>
+      </section>}
+
+      {tab === "templates" && canWrite && canConfigure && <section className="smx-card" data-sms-card="templates">
+        <div className="smx-card-head">
+          <h2>{ts("page.templates")}</h2>
+          <p className="smx-help">{ts("page.templatesNote")}</p>
+        </div>
+        <div className="smx-card-body">
+          <section className="smx-sec">
+            <div className="smx-sec-head">
+              <h2>{ts("page.templates")}</h2>
+            </div>
+            <div className="smx-sec-body">
+              <p className="smx-help">
+                {ts("page.chipsNote")}{" "}
+                <code>{[...SMS_VARIABLES].map((v) => `{${v}}`).join(" ")}</code>
+              </p>
+              <SmsTemplateCreate />
+              <div className="smp-tpl-list">
+                {templates.map((template) => (
+                  <SmsTemplateEditor
+                    key={template.key}
+                    locale={locale}
+                    template={template}
+                  />
+                ))}
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </section>}
+
+      {tab === "settings" && canWrite && canConfigure && <section className="smx-card" data-sms-card="diagnostic">
         <div className="smx-card-head">
           <h2>{ts("page.cardDiagnostic")}</h2>
           <p className="smx-help">{ts("page.cardDiagnosticNote")}</p>
         </div>
         <div className="smx-card-body">
           <SmsAutoProblems digits={digits} />
-
           <section className="smx-sec">
             <div className="smx-sec-head">
               <h2>{ts("page.connection")}</h2>
@@ -536,108 +723,17 @@ export default async function SmsPage({
             </div>
           </section>
 
-          <section className="smx-sec">
-            <div className="smx-sec-head">
-              <h2>{ts("page.batches")}</h2>
-            </div>
-            <div className="smx-sec-body">
-              {batches.length === 0 && (
-                <p className="smx-empty">{ts("page.noBatches")}</p>
-              )}
-              {batches.length > 0 && (
-                <div className="smx-table-wrap">
-                  <table className="smx-table">
-                    <thead>
-                      <tr>
-                        <th>{ts("page.when")}</th>
-                        <th>{ts("page.purpose")}</th>
-                        <th>{ts("page.status")}</th>
-                        <th>{ts("page.recipients")}</th>
-                        <th>{ts("page.sentFailed")}</th>
-                        <th>{ts("page.cost")}</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {batches.map((batch) => (
-                        <tr key={String(batch._id)}>
-                          <td data-label={ts("page.when")}>
-                            <div>
-                              {formatDate(batch.createdAt, digits, language)}
-                              <br />
-                              <small>
-                                {formatTime(batch.createdAt, digits, language)}
-                              </small>
-                              {batch.quiet && (
-                                <>
-                                  <br />
-                                  <small>{ts("page.queuedByQuietHours")}</small>
-                                </>
-                              )}
-                              {batch.scheduledFor && (
-                                <>
-                                  <br />
-                                  <small>
-                                    {ts("page.scheduled")}:{" "}
-                                    {formatTime(
-                                      batch.scheduledFor,
-                                      digits,
-                                      language,
-                                    )}
-                                  </small>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                          <td data-label={ts("page.purpose")}>
-                            {purposeLabel(batch.templateKey || batch.purpose)}
-                          </td>
-                          <td data-label={ts("page.status")}>
-                            <span
-                              className="smx-badge"
-                              data-status={batch.status}>
-                              {statusLabel(BATCH_STATUS_NAMES, batch.status)}
-                            </span>
-                          </td>
-                          <td data-label={ts("page.recipients")}>
-                            {formatNumber(batch.recipientCount, digits)}
-                          </td>
-                          <td data-label={ts("page.sentFailed")}>
-                            {formatNumber(batch.sentCount, digits)} /{" "}
-                            {formatNumber(batch.failedCount, digits)}
-                            {batch.skippedCount > 0 && (
-                              <small>
-                                {" "}
-                                · {formatNumber(
-                                  batch.skippedCount,
-                                  digits,
-                                )}{" "}
-                                {ts("page.skippedUnit")}
-                              </small>
-                            )}
-                          </td>
-                          <td data-label={ts("page.cost")}>
-                            {cost(batch.estimatedCost)}
-                          </td>
-                          <td>
-                            {batch.failedCount > 0 && (
-                              <SmsRetryButton
-                                locale={locale}
-                                batchId={String(batch._id)}
-                                failed={batch.failedCount}
-                              />
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </section>
+          <SmsTestForm locale={locale} ownPhone={me?.phone || ""} />
+          <SmsSettingsForm
+            locale={locale}
+            settings={settings}
+            providerName={providerName}
+            balanceOk={balance.ok}
+            balance={balance.ok ? balance.balance : null}
+          />
         </div>
-      </section>
+      </section>}
+
     </div>
   );
 }

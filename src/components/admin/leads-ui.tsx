@@ -28,6 +28,7 @@ import {
   writeLeadNote,
 } from "@/actions/leads";
 import { Link, useRouter } from "@/i18n/navigation";
+import { requestAdminNavigation } from '@/lib/admin/guarded-navigation';
 import {
   formatClass,
   formatDate,
@@ -187,6 +188,7 @@ export function LeadQuickAdd({
             name="phone"
             type="text"
             inputMode="tel"
+            required
             autoComplete="off"
             aria-describedby="lead-quick-phone"
           />
@@ -240,6 +242,15 @@ export function LeadQuickAdd({
                 className="admin-input"
                 name="interestedIn"
                 maxLength={200}
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              {t("referredBy")}
+              <input
+                className="admin-input"
+                name="referredBy"
+                maxLength={40}
                 autoComplete="off"
               />
             </label>
@@ -463,8 +474,10 @@ export function LeadSearch({
     const there = new URL(target.href, here.origin);
     if (here.pathname === there.pathname && here.search === there.search)
       return;
-    setOpen(false);
-    router.push(target.href.replace(/^\/bn/, ""));
+    requestAdminNavigation(() => {
+      setOpen(false);
+      router.push(target.href.replace(/^\/bn/, ""));
+    });
   }
   if (!open) {
     return (
@@ -496,6 +509,7 @@ export function LeadSearch({
       <form
         action={action}
         onSubmit={onSubmit}
+        role="search"
         className="admin-panel-body list-filter">
         <label>
           {t("filterText")}
@@ -611,9 +625,11 @@ export function LeadSearch({
 export function LeadRowControls({
   row,
   language = "bn",
+  profile = false,
 }: {
   row: LeadRowView;
   language?: "bn" | "en";
+  profile?: boolean;
 }) {
   const t = useTranslations("leads");
   const [statusState, statusAction, statusPending] = useActionState(
@@ -660,6 +676,7 @@ export function LeadRowControls({
       </form>
       <form action={followAction} className="list-row-actions">
         <input type="hidden" name="id" value={row.id} />
+        {profile && <span className="admin-help visitor-profile-follow-label">{t("nextFollowUp")}</span>}
         {FOLLOW_UP_KEYS.filter((key) => key !== "custom").map((key) => (
           <button
             key={key}
@@ -728,6 +745,7 @@ function LeadDetailBody({
   language,
   digits,
   sms = null,
+  page = false,
 }: {
   seed: LeadDrawerSeed;
   detail: LeadDetailView | null;
@@ -744,8 +762,17 @@ function LeadDetailBody({
    * start a send, and it does not carry the catalog.
    */
   sms?: LeadSmsKit | null;
+  page?: boolean;
 }) {
   const t = useTranslations("leads");
+  const noteForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (noteState.status !== 'ok') return;
+    // The drawer stays mounted when closed. A saved note must not remain an
+    // unsaved draft in its hidden form on the next list/search navigation.
+    noteForm.current?.reset();
+    noteForm.current?.dispatchEvent(new Event('admin:form-saved', {bubbles:true}));
+  }, [noteState]);
   const [mergeState, mergeAction, mergePending] = useActionState(
     mergeTwoLeads,
     idleLeadForm,
@@ -811,9 +838,9 @@ function LeadDetailBody({
         ) : (
           <span className="admin-help">{t("noPhone")}</span>
         )}
-        <Link className="admin-mini-button" href={`/admin/leads/${seed.id}`}>
+        {!page&&<Link className="admin-mini-button" href={`/admin/leads/${seed.id}`}>
           {t("fields")}
-        </Link>
+        </Link>}
         {/* Send SMS (R3.9), offered only for a visitor who may be contacted. The rule is not decided here:
           `canContact()` set `contactable` when the row was read and the send pipeline checks it again when
           the plan is built, so this button hiding is a courtesy, never the gate. */}
@@ -835,16 +862,32 @@ function LeadDetailBody({
           {t("doNotContact")} — {t("blockedHelp")}
         </p>
       )}
-      <dl>
-        {fields
-          .filter(([, value]) => value)
-          .map(([label, value], index) => (
-            <div key={index}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
+      {page ? (
+        <div className="visitor-profile-data">
+          {([
+            ["profileAbout", fields.slice(0, 5)],
+            ["profileJourney", fields.slice(5)],
+          ] as const).map(([heading, entries]) => (
+            <section className="visitor-profile-data-section" key={heading}>
+              <h3>{t(heading)}</h3>
+              <dl>
+                {entries.filter(([, value]) => value).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ))}
-      </dl>
+        </div>
+      ) : (
+        <dl>
+          {fields.filter(([, value]) => value).map(([label, value], index) => (
+            <div key={index}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      )}
       {!!(row?.flags || []).length && (
         <>
           <h3>{t("flags")}</h3>
@@ -856,6 +899,7 @@ function LeadDetailBody({
           ))}
         </>
       )}
+      {!page&&<p><Link href={`/admin/leads/${seed.id}/trial`} className="admin-mini-button" data-visitor-trial="">{t('multiDayTrial')}</Link></p>}
       {/* R3.13 · the three hand-offs. Loaded with the detail, because whether an admission or a trial is
         already open is a fact about this row, not something the list carries. */}
       {detail && (
@@ -896,7 +940,7 @@ function LeadDetailBody({
           )}
         </ul>
       )}
-      <form action={noteAction} className="list-filter">
+      <form ref={noteForm} action={noteAction} className="list-filter">
         <input type="hidden" name="id" value={seed.id} />
         <label>
           {t("noteText")}
@@ -1180,12 +1224,14 @@ export function LeadDetailInline({
   language = "bn",
   digits = "bn",
   sms = null,
+  page = false,
 }: {
   seed: LeadDrawerSeed;
   initial: LeadDetailView | null;
   language?: "bn" | "en";
   digits?: Digits;
   sms?: LeadSmsKit | null;
+  page?: boolean;
 }) {
   const { detail, loading, reload, noteState, noteAction, notePending } =
     useLeadDetail(seed, initial);
@@ -1201,6 +1247,7 @@ export function LeadDetailInline({
       language={language}
       digits={digits}
       sms={sms}
+      page={page}
     />
   );
 }

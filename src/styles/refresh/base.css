@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Refresh · shared foundation (all surfaces)
+   One calm set of values the admin, portal and public refresh layers share.
+   Browser surfaces (selection, caret, scrollbars, numerals) carry the brand
+   instead of browser defaults. Visual only: no layout, no motion.
+   ========================================================================== */
+:root {
+  /* Bangla type: Hind Siliguri letters with Noto Sans Bengali digits (AdminDigits is a digits-only
+     face, unicode-range U+09E6-09EF, declared in admin/clarity-typography.css). */
+  --font-bengali: AdminDigits, var(--font-hind);
+  --font-bengali-display: AdminDigits, var(--font-hind-display);
+  /* Metro Line: crest navy is the single "line colour"; red = money owed, green = paid. */
+  --rf-brand: #2e3192;
+  --rf-brand-hover: #23267a;
+  --rf-brand-tint: #eef0fb;
+  --rf-brand-tint-2: #e2e5f7;
+  --rf-ink: #171a33; /* headings */
+  --rf-text: #2f3352; /* body */
+  --rf-muted: #5b6082; /* secondary text, 6.2:1 on white */
+  --rf-faint: #6b7092; /* hints, 4.9:1 on white */
+  --rf-line: #e8eaf2;
+  --rf-line-soft: #f0f1f6;
+  --rf-line-strong: #dcdfea;
+  --rf-canvas: #f6f7fb;
+  --rf-surface: #fff;
+  --rf-surface-sunk: #f9fafc;
+  --rf-paid: #087a43;
+  --rf-paid-line: #07a957;
+  --rf-paid-tint: #e6f5ec;
+  --rf-due: #b0141c;
+  --rf-due-line: #d7262e;
+  --rf-due-tint: #fce9ea;
+  --rf-part: #92400e;
+  --rf-part-line: #e59a1a;
+  --rf-part-tint: #fdf3e1;
+  --rf-radius-lg: 14px;
+  --rf-radius: 10px;
+  --rf-radius-sm: 8px;
+  --rf-ring: 0 0 0 3px color-mix(in srgb, var(--rf-brand) 22%, transparent);
+  --rf-shadow-1: 0 1px 2px rgb(23 26 51 / 0.05);
+  --rf-shadow-2: 0 1px 2px rgb(23 26 51 / 0.04), 0 4px 12px -4px rgb(23 26 51 / 0.08);
+  --rf-shadow-3: 0 2px 6px rgb(23 26 51 / 0.06), 0 14px 32px -12px rgb(23 26 51 / 0.2);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--rf-brand) 18%, #fff);
+  color: var(--rf-ink);
+}
+html {
+  accent-color: var(--rf-brand);
+}
+:where(input, textarea, [contenteditable="true"]) {
+  caret-color: var(--rf-brand);
+}
+:where(a) {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: from-font;
+}
+/* Money, counts and times line up in columns. */
+:where(table, td, th, time, .tabular) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin, brand-tinted scrollbars on desktop pointers only. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-color: color-mix(in srgb, var(--rf-brand) 26%, #d9dceb) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--rf-brand) 24%, #d9dceb) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--rf-brand) 40%, #d9dceb);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Today's briefing: the ranked "do this next" list (admin dashboard and portal homes).
+   One calm panel: rows split by hairlines, a tone-tinted icon tile, a tag only when it is not routine. */
+.brf {
+  padding: 16px 20px 8px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface);
+  box-shadow: 0 1px 2px rgb(23 26 51 / 0.04);
+}
+.brf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brf-head h2 {
+  margin: 0;
+  color: var(--rf-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.brf-count {
+  min-width: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.brf-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.brf-list > li + li {
+  border-top: 1px solid var(--rf-line-soft);
+}
+.brf-row {
+  --brf-tone: var(--rf-brand);
+  --brf-tint: var(--rf-brand-tint);
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 6px;
+  margin: 0 -6px;
+  border-radius: var(--rf-radius);
+  color: var(--rf-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+[data-tone="urgent"] > .brf-row {
+  --brf-tone: var(--rf-due);
+  --brf-tint: var(--rf-due-tint);
+}
+[data-tone="warn"] > .brf-row {
+  --brf-tone: var(--rf-part);
+  --brf-tint: var(--rf-part-tint);
+}
+.brf-row:hover {
+  background: var(--rf-surface-sunk);
+}
+.brf-row:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.brf-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brf-tint);
+  color: var(--brf-tone);
+}
+.brf-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brf-tint);
+  color: var(--brf-tone);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brf-go {
+  color: var(--rf-faint);
+}
+.brf-row:hover .brf-go {
+  color: var(--brf-tone);
+}
+.brf-more {
+  margin-top: 4px;
+  border-top: 1px solid var(--rf-line-soft);
+}
+.brf-more summary {
+  cursor: pointer;
+  color: var(--rf-brand);
+  font-weight: 600;
+  padding: 10px 0 4px;
+}
+.brf-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding: 12px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .brf {
+    padding: 14px 14px 6px;
+  }
+  .brf-row {
+    grid-template-columns: auto 1fr auto;
+  }
+  .brf-tag {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: -6px;
+  }
+}
+.fam-dues {
+  margin-bottom: 18px;
+}
+.fam-dues-row {
+  grid-template-columns: 1fr;
+}
+.fam-dues .brf-text {
+  display: grid;
+  gap: 2px;
+}
+.fam-dues .brf-text small {
+  color: var(--brf-tone);
+  font-weight: 600;
+}
+.fam-dues-hint {
+  margin: 6px 0 8px;
+  color: var(--rf-faint);
+  font-size: 0.85rem;
+}
+
+/* ── Roll call (roadmap #2): one row per student, three big tap targets, shared by admin and teacher. ── */
+.roll-page { display: grid; gap: 14px; }
+.roll-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.roll-pick label { display: grid; gap: 4px; font-weight: 600; min-width: min(100%, 260px); }
+.roll-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.roll-days strong { font-size: 1.05rem; color: var(--rf-ink, #171a33); }
+.roll-days .admin-mini-button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.roll-state, .roll-note { margin: 0; color: var(--rf-muted, #5b6082); }
+.roll-form { display: grid; gap: 12px; }
+.roll-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.roll-summary { margin: 0; font-weight: 600; color: var(--rf-text, #2f3352); }
+.roll-list { list-style: none; margin: 0; padding: 0; background: var(--rf-surface, #fff); border: 1px solid var(--rf-line, #e8eaf2); border-radius: var(--rf-radius-lg, 14px); }
+.roll-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-top: 1px solid var(--rf-line-soft, #f0f1f6); }
+.roll-row:first-child { border-top: 0; }
+.roll-row.is-hold { opacity: 0.7; }
+.roll-name { display: flex; align-items: baseline; gap: 8px; font-weight: 600; color: var(--rf-ink, #171a33); }
+.roll-name small { color: var(--rf-faint, #6b7092); font-weight: 500; font-variant-numeric: tabular-nums; }
+.roll-hold { color: var(--rf-faint, #6b7092); font-size: 0.9rem; }
+.roll-choices { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.roll-choice { position: relative; }
+.roll-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.roll-choice span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 76px; padding: 0 12px; border: 1px solid var(--rf-line-strong, #dcdfea); border-radius: var(--rf-radius, 10px); background: var(--rf-surface, #fff); color: var(--rf-text, #2f3352); font-weight: 600; }
+.roll-choice input:focus-visible + span { box-shadow: var(--rf-ring, 0 0 0 3px #2e319238); }
+.roll-present input:checked + span { background: var(--rf-paid-tint, #e6f5ec); border-color: var(--rf-paid-line, #07a957); color: var(--rf-paid, #087a43); }
+.roll-absent input:checked + span { background: var(--rf-due-tint, #fce9ea); border-color: var(--rf-due-line, #d7262e); color: var(--rf-due, #b0141c); }
+.roll-late input:checked + span { background: var(--rf-part-tint, #fdf3e1); border-color: var(--rf-part-line, #e59a1a); color: var(--rf-part, #92400e); }
+.roll-choices:disabled .roll-choice span { opacity: 0.6; }
+.roll-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.roll-ok { margin: 0; color: var(--rf-paid, #087a43); font-weight: 600; }
+.roll-error { margin: 0; color: var(--rf-due, #b0141c); font-weight: 600; }
+@media (max-width: 560px) {
+  .roll-row { padding: 10px; }
+  .roll-choices { width: 100%; }
+  .roll-choice { flex: 1; }
+  .roll-choice span { width: 100%; min-width: 0; padding: 0 6px; }
+}
+.progress-roll-hint { margin: 6px 0 0; color: var(--rf-muted, #5b6082); font-size: 0.9rem; }

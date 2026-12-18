@@ -182,10 +182,16 @@ const studentSchema = new Schema(
     classGroup: ref("CenterClassGroup"),
     roll: { type: String, trim: true, maxlength: 40, default: "" },
     school: { type: String, trim: true, maxlength: 160, default: "" },
+    /* Optional (roadmap #51): only for a birthday wish. `YYYY-MM-DD` or empty. */
+    dob: { type: String, default: "", match: /^(?:|\d{4}-\d{2}-\d{2})$/ },
     guardianName: { type: String, default: "", trim: true, maxlength: 120 },
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     altPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
+    /* Optional contact/sign-in email, and the portal login issued with the enrolment. Both are
+       additive: students imported or enrolled before portal auto-provisioning have neither. */
+    email: { type: String, default: "", trim: true, lowercase: true, maxlength: 254 },
+    portalAccount: { type: Schema.Types.ObjectId, ref: "User" },
     address: { type: String, default: "", trim: true, maxlength: 500 },
     photo: {
       type: String,
@@ -199,6 +205,7 @@ const studentSchema = new Schema(
       default: "",
       match: /^(?:|\d{4}-\d{2}-\d{2})$/,
     },
+    examShift: { type: String, trim: true, maxlength: 100, default: '' },
     startMonth: { type: ym(), required: true },
     feeHistory: {
       type: [history],
@@ -233,6 +240,7 @@ const studentSchema = new Schema(
 );
 studentSchema.index({ classGroup: 1, status: 1, "name.bn": 1 });
 studentSchema.index({ guardianPhone: 1 });
+studentSchema.index({ portalAccount: 1 }, { sparse: true });
 studentSchema.index({ "name.bn": 1 });
 studentSchema.index({ "name.en": 1 });
 studentSchema.index({ "removal.purgeAt": 1 }, { sparse: true });
@@ -394,6 +402,8 @@ const examSchema = new Schema(
     date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
     classGroups: [ref("CenterClassGroup")],
     subjects: [subject],
+    // Only routine-created exams have a shift. Existing class-wide exams remain unchanged.
+    examShift: { type: String, trim: true, maxlength: 100, default: "" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },
   },
   { timestamps: true },
@@ -404,6 +414,59 @@ examSchema.index(
   { unique: true, partialFilterExpression: { requestId: { $type: "string" } } },
 );
 addRecycleFields(examSchema);
+// Exam-only admissions are separate from CenterStudent. They have no class attendance and never enter
+// coaching dues. A monthly exam-program fee is tracked in its own ledger, not feeHistory.
+const examAdmissionSchema = new Schema({
+  requestId: {type:String,required:true,match:/^[0-9a-f-]{36}$/},
+  name: {type:String,required:true,trim:true,maxlength:200},
+  guardianPhone: {type:String,required:true,match:/^01[3-9]\d{8}$/},
+  // Assigned exam cohort; legacy admissions remain unassigned until the operator chooses one.
+  classGroup: {type:Schema.Types.ObjectId,ref:'CenterClassGroup'},
+  examShift: {type:String,trim:true,maxlength:100,default:''},
+  smsOptOut: {type:Boolean,default:false},
+  plan: {type:String,required:true,enum:['one_time','monthly']},
+  amount: {...money,min:1,required:true},
+  startMonth: {type:String,required:true,match:/^\d{4}-(0[1-9]|1[0-2])$/},
+  status: {type:String,enum:['active','closed'],default:'active'},
+  endMonth: {type:String,match:/^\d{4}-(0[1-9]|1[0-2])$/},
+  admittedBy: ref('User'),
+}, {timestamps:true});
+examAdmissionSchema.index({requestId:1},{unique:true});
+examAdmissionSchema.index({guardianPhone:1,name:1,status:1});
+examAdmissionSchema.index({classGroup:1,examShift:1,status:1});
+const examFeePaymentSchema = new Schema({
+  requestId: {type:String,required:true,match:/^[0-9a-f-]{36}$/},
+  admission: ref('CenterExamAdmission'),
+  month: {type:String,default:'',match:/^(?:|\d{4}-(0[1-9]|1[0-2]))$/},
+  amount: {...money,min:1,required:true},
+  receiptNo: {type:String,required:true,unique:true,maxlength:40},
+  // Normalized receipt identifiers are unique even across letter case and Bangla/English digits.
+  // Legacy auto-issued EO receipts have no key, so only new operator-entered receipts are indexed.
+  receiptKey: {type:String,maxlength:40},
+  paidOn: {type:String,required:true,match:/^\d{4}-\d{2}-\d{2}$/},
+  receivedBy: ref('User'),
+  status: {type:String,enum:['valid','void'],default:'valid'},
+  voidReason: {type:String,trim:true,maxlength:500},
+  voidedBy: {type:Schema.Types.ObjectId,ref:'User'},
+  voidedAt: Date,
+}, {timestamps:true});
+examFeePaymentSchema.index({receiptKey:1},{unique:true,partialFilterExpression:{receiptKey:{$type:'string'}}});
+examFeePaymentSchema.index({requestId:1},{unique:true});
+examFeePaymentSchema.index({admission:1,month:1,status:1});
+// An exam registration snapshots the name and contact for its result. The admission is the reusable
+// exam-only membership: several exams must not create several monthly fee obligations.
+const examParticipantSchema = new Schema({
+  exam: ref("CenterExam"), classGroup: ref("CenterClassGroup"),
+  admission: {type:Schema.Types.ObjectId,ref:'CenterExamAdmission'},
+  name: {type:String,required:true,trim:true,maxlength:200},
+  guardianPhone: {type:String,required:true,match:/^01[3-9]\d{8}$/},
+  smsOptOut: {type:Boolean,default:false},
+  roll: {type:String,trim:true,maxlength:40,default:""},
+}, {timestamps:true});
+examParticipantSchema.index({exam:1,classGroup:1});
+examParticipantSchema.index({exam:1,classGroup:1,name:1,guardianPhone:1},{unique:true});
+examParticipantSchema.index({exam:1,admission:1},{unique:true,partialFilterExpression:{admission:{$type:'objectId'}}});
+
 const resultSchema = new Schema(
   {
     revision: {
@@ -427,6 +490,7 @@ const resultSchema = new Schema(
             {
               name: { type: String, required: true, maxlength: 200 },
               obtained: { type: Number, default: null },
+              absent: { type: Boolean, default: false },
             },
           ],
           default: [],
@@ -487,6 +551,8 @@ const smsBatchSchema = new Schema(
       ],
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    exam: { type: Schema.Types.ObjectId, ref: "CenterExam" },
+    topic: { type: String, trim: true, maxlength: 120, default: "" },
     trigger: {
       type: String,
       enum: ["manual", "auto_receipt", "auto_due", "auto_result", "scheduled"],
@@ -530,6 +596,7 @@ const smsLogSchema = new Schema(
     batch: { type: Schema.Types.ObjectId, ref: "CenterSmsBatch" },
     student: { type: Schema.Types.ObjectId, ref: "CenterStudent" },
     lead: { type: Schema.Types.ObjectId, ref: "Lead" },
+    examParticipant: { type: Schema.Types.ObjectId, ref: "CenterExamParticipant" },
     phone: { type: String, required: true },
     message: { type: String, required: true, maxlength: 2000 },
     segments: { type: Number, required: true, min: 1 },
@@ -554,6 +621,8 @@ const smsLogSchema = new Schema(
 smsLogSchema.index({ student: 1, createdAt: -1 });
 smsLogSchema.index({ batch: 1, status: 1 });
 smsLogSchema.index({ createdAt: 1 });
+// Entered-number batches warn about earlier sends without scanning every historical message.
+smsLogSchema.index({ phone: 1, templateKey: 1, createdAt: -1 });
 // R2: the 24-hour "same template/student/month was already sent" warning reads this index.
 smsLogSchema.index({ templateKey: 1, student: 1, month: 1, createdAt: -1 });
 // R3.9: the same warning for a visitor send, which points at the lead and never at a student. One row
@@ -658,6 +727,8 @@ const settingsSchema = new Schema(
   {
     key: { type: String, default: "main", unique: true },
     dueDay: { type: Number, min: 1, max: 31, default: 10 },
+    /* #10 · the sibling discount the collect screen SUGGESTS (never applies). 0 = off, the default. */
+    siblingDiscountPercent: { type: Number, min: 0, max: 50, default: 0, validate: Number.isInteger },
     smsUnitCost: { type: Number, min: 0, default: 0 },
     quietStart: { type: String, default: "21:00" },
     quietEnd: { type: String, default: "07:00" },
@@ -665,6 +736,9 @@ const settingsSchema = new Schema(
     autoResult: { type: Boolean, default: false },
     autoDue: { type: Boolean, default: false },
     autoDueDay: { type: Number, min: 1, max: 31, default: 10 },
+    /* The owner's morning summary SMS: off unless ticked, because each one costs money. */
+    morningSummary: { type: Boolean, default: false },
+    ownerPhone: { type: String, default: "" },
     disabledRoles: { type: [String], default: [] },
     institutePhone: { type: String, default: "" },
     dailySmsLimitPerUser: { type: Number, min: 0, default: 30 },
@@ -821,6 +895,9 @@ export const CenterPayment =
 export const CenterFeeWaiver =
   models.CenterFeeWaiver || model("CenterFeeWaiver", waiverSchema);
 export const CenterExam = models.CenterExam || model("CenterExam", examSchema);
+export const CenterExamAdmission = models.CenterExamAdmission || model('CenterExamAdmission',examAdmissionSchema);
+export const CenterExamFeePayment = models.CenterExamFeePayment || model('CenterExamFeePayment',examFeePaymentSchema);
+export const CenterExamParticipant = models.CenterExamParticipant || model("CenterExamParticipant", examParticipantSchema);
 export const CenterExamResult =
   models.CenterExamResult || model("CenterExamResult", resultSchema);
 export const CenterGradingScale =

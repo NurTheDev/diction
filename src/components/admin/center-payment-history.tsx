@@ -30,10 +30,12 @@ const emptyDialog:Dialog={
 
 export function PaymentHistory({
   student,
+  canWrite=true,
   digits='en',
   language='en',
 }:{
   student:Student;
+  canWrite?:boolean;
   digits?:'bn'|'en';
   language?:'bn'|'en';
 }) {
@@ -135,7 +137,7 @@ export function PaymentHistory({
                           :h('status.valid')}
                       </td>
                       <td>
-                        {p.status==='valid'&&(
+                        {canWrite&&p.status==='valid'&&(
                           <>
                             <button
                               className="pay-btn pay-btn-edit"

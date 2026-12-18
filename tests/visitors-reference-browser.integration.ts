@@ -36,7 +36,8 @@ import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
 import {CenterSettings,CenterSmsTemplate} from '../src/models/CenterRecords';
-import {createQuickLead,updateLeadStatus} from '../src/lib/leads/leads';
+import {createQuickLead,createSheetLead,updateLeadStatus} from '../src/lib/leads/leads';
+import {nextFollowUpDay} from '../src/lib/leads/vocab';
 import {dhakaDay} from '../src/lib/admin/today';
 import {statusLabel} from '../src/lib/leads/lead-ui';
 import bn from '../src/messages/bn.json';
@@ -95,7 +96,10 @@ async function run(){
 
   // Seeded through the rule layer: what this page reads is what quick-add really writes.
   for(const fixture of FIXTURES){
-    const made=await createQuickLead({studentName:fixture.name,phone:'phone'in fixture?fixture.phone:undefined,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,followUp:'followUp'in fixture?fixture.followUp:undefined,customDay:'customDay'in fixture?fixture.customDay:undefined,note:'note'in fixture?fixture.note:undefined},bossId);
+    // Quick-add needs a number (owner, 2026-12-16), so the number-less visitor arrives the way it still can: a sheet import.
+    const made='phone'in fixture?await createQuickLead({studentName:fixture.name,phone:fixture.phone,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,followUp:'followUp'in fixture?fixture.followUp:undefined,customDay:'customDay'in fixture?fixture.customDay:undefined,note:'note'in fixture?fixture.note:undefined},bossId)
+      :await createSheetLead({date:day(0),studentName:fixture.name,classLabel:fixture.classLabel,school:fixture.school,status:fixture.status,
+        nextFollowUp:'followUp'in fixture&&fixture.followUp?nextFollowUpDay(fixture.followUp):null,notes:'note'in fixture?fixture.note:undefined},bossId);
     assert.equal(made.ok,true,`the fixture visitor ${fixture.name} is written`);
   }
   assert.equal(await Lead.countDocuments(),8,'eight visitors, one per status, and nothing else in the collection');
@@ -247,6 +251,7 @@ async function run(){
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
     await until(async()=>await rowCount()===5,'unticking show-closed to file the closed three away again');
     const longRow=rowOf(boss.page,LONG_NAME);
+    await longRow.locator('.visitor-who').waitFor({state:'visible',timeout:90000});
     const longBox=await longRow.locator('.visitor-who').boundingBox();
     assert.ok(longBox&&longBox.width<420,`the long Bangla name truncates inside its cell instead of widening the row (${Math.round(longBox?longBox.width:0)}px)`);
     assert.ok((await rowOf(boss.page,OVERDUE).locator('[data-follow-chip="overdue"]').count())===1,'an overdue follow-up says so on the row');
@@ -257,8 +262,8 @@ async function run(){
     assert.equal(await boss.page.locator('input[type="date"]').count(),0,'no native date input anywhere on the page');
     assert.equal(await boss.page.locator('th.visitor-check').innerText().then(text=>text.trim()),'','the tick column has no heading');
     // The number is printed for the signed-in role that calls, and travels nowhere else.
-    assert.ok((await boss.page.locator('body').innerText()).includes(P1),`the list prints the number for a signed-in admin (${P1})`);
-    assert.ok(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]',{hasText:P1}).count()>0,'inside the row\'s number cell');
+    assert.ok(ascii(await boss.page.locator('body').innerText()).includes(P1),`the list prints the number in the signed-in admin’s digit preference (${P1})`);
+    assert.ok(ascii(await rowOf(boss.page,FIRST).locator('[data-visitor-phone]').innerText()).includes(P1),'inside the row\'s number cell');
     const hrefs=await boss.page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs)assert.ok(!href.includes(P1)||href.startsWith('tel:')||href.startsWith('https://wa.me/'),`no link carries the number except the two destinations (${href})`);
     assert.ok(!boss.page.url().includes(P1),'the number is not in the address bar');
@@ -331,9 +336,8 @@ async function run(){
     /* The menu item keeps its own confirmation inside itself, so it holds three buttons: the verb, and
        the dialog's no and yes. The verb is the one on screen, and it is named. */
     await more.locator('[data-row-delete] button',{hasText:w.deleteAction}).first().click();
-    /* The confirmation belongs to the menu item that opened it, so it is read from there: a page-wide
-       `dialog.admin-confirm` would also match the dialogs of any other row's menu that is in the document. */
-    const confirm=more.locator('dialog.admin-confirm');
+    /* The confirmation belongs to this row's Delete control, not another row's dialog. */
+    const confirm=more.locator('[data-row-delete] dialog.dr-dialog');
     await confirm.waitFor({state:'visible',timeout:60000});
     const confirmText=(await confirm.innerText()).replace(/\s+/g,' ');
     assert.ok(confirmText.includes(FIRST),`the dialog names the visitor it is about to move (${confirmText})`);
@@ -454,6 +458,22 @@ async function run(){
         const card=rowOf(boss.page,LONG_NAME);
         for(const part of ['[data-visitor-open]','[data-visitor-edit]','.pop-more .pop-anchor','[data-visitor-call]','[data-status-badge]','[data-follow-chip]'])
           assert.equal(await card.locator(part).count(),1,`the 360px card keeps ${part}`);
+        const layout=await card.evaluate(row=>{
+          // Keep the browser callback self-contained: tsx's named nested functions rely on a
+          // Node-only __name helper that page.evaluate cannot see.
+          const who=row.querySelector('.visitor-who')!.getBoundingClientRect();
+          const check=row.querySelector('.visitor-check')!.getBoundingClientRect();
+          const call=row.querySelector('.visitor-call')!.getBoundingClientRect();
+          const status=row.querySelector('.visitor-status')!.getBoundingClientRect();
+          const note=row.querySelector('.visitor-note')!.getBoundingClientRect();
+          const act=row.querySelector('.visitor-act')!.getBoundingClientRect();
+          return {whoTop:who.top,checkTop:check.top,callTop:call.top,statusTop:status.top,
+            noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width};
+        });
+        assert.equal(layout.whoTop,layout.checkTop,'the checkbox sits beside the visitor name');
+        assert.ok(layout.statusTop<layout.callTop && layout.callTop<layout.noteTop && layout.noteTop<layout.actTop,
+          'the card keeps status, contact, note and actions in a readable order');
+        assert.ok(layout.cardWidth>250,'the visitor card uses the phone width instead of a narrow table cell');
         const dial=await card.locator('.visitor-dial').first().boundingBox();
         assert.ok(dial&&dial.height>=44,`Call is a big target on a phone (${Math.round(dial?dial.height:0)}px)`);
         await shot(boss.page,'r8-visitors-card-360');
@@ -467,7 +487,7 @@ async function run(){
     await desk.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     await desk.page.locator('tr[data-visitor-row]').first().waitFor({timeout:90000});
     assert.equal(await desk.page.locator('section.list-panel tr[data-visitor-row]').count(),5,'a staff account sees the same five open visitors — this is their screen');
-    assert.ok((await desk.page.locator('body').innerText()).includes(P2),'and the same printed number, because staff are the ones who call');
+    assert.ok(ascii(await desk.page.locator('body').innerText()).includes(P2),'and the same printed number in the staff digit preference, because staff are the ones who call');
     for(const name of [FIRST,LONG_NAME]){
       const row=rowOf(desk.page,name);
       assert.equal(await row.locator('[data-visitor-edit]').count(),1,`${name}: a staff row has a visible Edit too`);

@@ -1,0 +1,26 @@
+import {getLocale,getTranslations} from 'next-intl/server';
+import {dashboardDigits} from '@/lib/admin/digits';
+import {formatMonth,formatNumber} from '@/lib/admin/format';
+import {familyBriefingData} from '@/lib/portal/family-briefing';
+
+/** The centre's monthly-fee dues for the signed-in student or parent's children, from the same ledger as the office statement. */
+export async function FamilyDues({user}:{user:{id:string;role:string}}){
+  const locale=await getLocale();
+  const [data,t,c,digits]=await Promise.all([
+    familyBriefingData(user,locale).catch(()=>null),
+    getTranslations('portalBriefing'),getTranslations('common'),dashboardDigits(user.id),
+  ]);
+  if(!data?.children.length)return null;
+  const language=locale==='en'?'en':'bn';
+  return <section className="brf fam-dues" aria-labelledby="fam-dues-title" data-family-dues>
+    <div className="brf-head"><h2 id="fam-dues-title">{t('duesTitle')}</h2></div>
+    <ul className="brf-list">{data.children.map(child=><li key={child.id} data-tone={child.outstanding>0?'warn':'info'}>
+      <div className="brf-row fam-dues-row">
+        <span className="brf-text"><strong>{child.name}</strong><small>{child.outstanding>0
+          ?t('duesOwed',{amount:`${c('currency')}${formatNumber(child.outstanding,digits)}`,months:child.dueMonths.map(m=>formatMonth(m,digits,language)).join(', ')})
+          :t('duesClear')}</small></span>
+      </div>
+    </li>)}</ul>
+    <p className="fam-dues-hint">{t('duesHint')}</p>
+  </section>;
+}

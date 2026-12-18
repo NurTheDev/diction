@@ -1,6 +1,7 @@
 'use client';
 import {useActionState,useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
+import {useRouter as useLocaleRouter} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
 import {removeCenterStudent,type CenterActionState} from '@/actions/center-students';
 import {MonthField} from './month-popover';
@@ -37,11 +38,13 @@ export function StudentStatusChip({kit,status,holdFrom}:{kit:DoorKit;status:'act
 
 /** The profile header's Remove door: a leave month and a reason, typed by a person, before anything moves. */
 export function StudentRemoveButton({id,digits,language}:{id:string;digits:Digits;language:'bn'|'en'}){
-  const t=useTranslations('center'),dialog=useRef<HTMLDialogElement>(null),[state,action,pending]=useActionState(removeWrite,idle),router=useRouter();
+  const t=useTranslations('center'),dialog=useRef<HTMLDialogElement>(null),[state,action,pending]=useActionState(removeWrite,idle),localeRouter=useLocaleRouter();
   /* Until a month is picked the verb is a dead button: the field that carries it is hidden, and a hidden
      input is barred from constraint validation, so `required` cannot hold the submit back. */
   const [leave,setLeave]=useState('');
-  useEffect(()=>{if(state.status==='ok'){dialog.current?.close();router.refresh()}},[state,router]);
+  /* A removed student has no live profile (the page answers 404), so a refresh here would replace the whole
+     admin screen — and the confirmation toast with it. Go where the student now is: the removed list. */
+  useEffect(()=>{if(state.status==='ok'){dialog.current?.close();localeRouter.replace('/admin/students/removed')}},[state,localeRouter]);
   return <><button type="button" className="admin-mini-button" data-student-remove onClick={()=>dialog.current?.showModal()}>{t('remove')}</button>
     <dialog ref={dialog} className="admin-dialog" aria-label={t('remove')}><form action={action}>
       <h2>{t('remove')}</h2>

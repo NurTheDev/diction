@@ -14,7 +14,9 @@ import assert from 'node:assert/strict';
 import {dailyBreakdown,monthlyMatrix,operatorOptions,type PaymentRow} from '../src/lib/reports/collections';
 import {auditReceipts,type ReceiptRow} from '../src/lib/reports/receipt-audit';
 import {ledgerStatement} from '../src/lib/reports/ledger';
+import {calculateStudentDues} from '../src/lib/center/dues';
 import {yearSummary} from '../src/lib/reports/year-summary';
+import {engineLeaveDate} from '../src/lib/center/month-status';
 import {csvOf,xlsxOf,crc32} from '../src/lib/reports/export';
 
 const NOW=new Date('2026-03-05T06:00:00Z'); // 5 March 2026 in Dhaka, before the tenth: this month is pending, not due
@@ -141,6 +143,70 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   assert.equal(held.summary.outstanding,0,'and it owes nothing while held');
 }
 
+// ── December and the year boundary: the month index must round-trip exactly ───────────────────────
+{
+  const now=new Date('2026-12-15T00:00:00Z');
+  const startMonth={year:2026,month:1},feeHistory=[{effectiveFrom:startMonth,amount:1000}];
+  const statement=ledgerStatement({startMonth,feeHistory,holds:[],waivers:[],dueDay:10,now,payments:[
+    {id:'feb',paidOn:'2026-02-10',createdAt:'2026-02-10T00:00:00Z',amount:1000,
+      receiptNo:'101',type:'monthly',otherLabel:'',monthKey:'2026-02',note:''},
+    {id:'extra',paidOn:'2026-02-10',createdAt:'2026-02-10T00:00:00Z',amount:300,
+      receiptNo:'103',type:'admission',otherLabel:'',monthKey:null,note:''},
+  ]});
+  assert.equal(statement.entries.filter(row=>row.kind==='assessment').length,12,
+    'January through December have exactly twelve assessments');
+  assert.equal(statement.entries.at(-1)?.monthKey,'2026-12',
+    'December remains in its own year rather than becoming next year’s December');
+  assert.equal(statement.entries.at(-1)?.date,'2026-12-01');
+  assert.equal(statement.entries.at(-1)?.runningDue,11000,
+    'the last running balance reflects twelve fees less the valid February receipt');
+  assert.equal(statement.summary.assessed,12000);
+  assert.equal(statement.summary.outstanding,statement.entries.at(-1)?.runningDue);
+  assert.deepEqual(statement.summary.dueMonths.at(-1),{monthKey:'2026-12',due:1000});
+  const live=calculateStudentDues({status:'active',startMonth,feeHistory,holds:[],
+    payments:{'2026-02':1000},waivers:new Set()},now,10);
+  assert.equal(statement.summary.outstanding,live.total,'statement and live dues agree after the due day');
+  assert.deepEqual(live.months.at(-1),{year:2026,month:12,due:1000,status:'DUE'});
+
+  const boundary=ledgerStatement({startMonth:{year:2025,month:12},
+    feeHistory:[{effectiveFrom:{year:2025,month:12},amount:1000}],holds:[],
+    waivers:['2025-12'],payments:[],now:new Date('2026-01-15T00:00:00Z'),dueDay:10});
+  assert.deepEqual(boundary.entries.map(row=>`${row.date}:${row.kind}`),[
+    '2025-12-01:assessment','2025-12-01:waiver','2026-01-01:assessment',
+  ],'waived December and January remain in chronological order across New Year');
+  assert.equal(boundary.entries.at(-1)?.runningDue,boundary.summary.outstanding);
+  assert.equal(boundary.summary.outstanding,1000);
+
+  const paused=ledgerStatement({startMonth:{year:2025,month:11},
+    feeHistory:[{effectiveFrom:{year:2025,month:11},amount:1000}],
+    holds:[{start:{year:2025,month:12},end:{year:2026,month:1}}],
+    waivers:[],payments:[],now:new Date('2026-02-15T00:00:00Z'),dueDay:10});
+  assert.deepEqual(paused.entries.map(row=>`${row.date}:${row.kind}`),[
+    '2025-11-01:assessment','2025-12-01:hold','2026-01-01:hold','2026-02-01:assessment',
+  ],'a hold across December and January never creates an extra assessment');
+  assert.equal(paused.entries.at(-1)?.runningDue,paused.summary.outstanding);
+  assert.equal(paused.summary.outstanding,2000,'pre-hold arrears and post-hold dues survive; held months do not');
+}
+
+// ── a removal's leave date: the remove door files a month, an import files a day ─────────────────────
+{
+  assert.equal(engineLeaveDate('2026-02'),'2026-02-01','a month from the remove door reads as that month');
+  assert.equal(engineLeaveDate('2026-02-20'),'2026-02-20','a day from an import is kept');
+  assert.equal(engineLeaveDate('২০২৬-০২'),'2026-02-01','Bangla digits read the same');
+  assert.equal(engineLeaveDate(''),null);
+  assert.equal(engineLeaveDate(undefined),null);
+  assert.equal(engineLeaveDate('Feb 2026'),'Feb 2026','an unknown shape is passed on, so the engine still refuses it');
+  const left=(leaveDate:string)=>yearSummary([{classLabel:'নমুনা খ',startMonth:{year:2026,month:1},
+    feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],holds:[],waivers:[],paymentsByMonth:{},extraPaid:0,
+    leaveDate:engineLeaveDate(leaveDate)}],2026,NOW,10);
+  for(const shape of ['2026-02','2026-02-20']){
+    const year=left(shape);
+    assert.equal(year.totals.expected,2000,`left in February (${shape}): January and February only`);
+    assert.equal(year.months[2].expected,0,'nothing is assessed after the leave month');
+  }
+  assert.throws(()=>left('Feb 2026'),/Invalid leave date/);
+}
+
 // ── the year: five columns that reconcile per class ────────────────────────────────────────────────
 {
   const summary=yearSummary([{
@@ -161,6 +227,17 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   assert.equal(row.extras,500);
   assert.equal(summary.totals.expected,3000);
   assert.equal(summary.totals.collected,2500);
+  // The per-month split (dashboard fee-year line) is the same sums, month by month.
+  const m=summary.months;
+  assert.equal(m.length,12);
+  assert.deepEqual(m.map(x=>x.reached),[true,true,true,false,false,false,false,false,false,false,false,false]);
+  assert.deepEqual([m[0].expected,m[0].collected,m[0].outstanding],[1000,1000,0],'January: assessed and paid');
+  assert.deepEqual([m[1].expected,m[1].waived,m[1].outstanding],[1000,1000,0],'February: waived');
+  assert.deepEqual([m[2].outstanding,m[2].pending],[1000,1000],'March: waiting for its due day');
+  assert.deepEqual([m[3].expected,m[3].collected],[0,1000],'April: not reached, the advance still counts as collected');
+  for(const key of ['expected','outstanding','pending','waived'] as const)
+    assert.equal(m.reduce((s,x)=>s+x[key],0),summary.totals[key],`months add up to the year total: ${key}`);
+  assert.equal(m.reduce((s,x)=>s+x.collected,0)+row.extras,summary.totals.collected,'months plus extras are the year collected');
 }
 
 // ── the export engine: nothing a spreadsheet could execute, and a zip that verifies ────────────────

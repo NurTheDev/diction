@@ -15,6 +15,7 @@ import { followUpBoard } from "@/lib/leads/leads";
 import { ArrowRight, CheckCircle2, MessageCircle, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { LeadDetailDrawer, LeadRowControls } from "./leads-ui";
+import { CardRetry } from "./card-retry";
 /** First letter of the name for the avatar; Array.from keeps Bangla characters whole. */
 const initial = (name: string) => Array.from((name || "").trim())[0] ?? "?";
 
@@ -39,10 +40,9 @@ export async function LeadFollowUps({
   language?: "bn" | "en";
   limit?: number;
 }) {
-  const [t, board] = await Promise.all([
-    getTranslations("leads"),
-    followUpBoard(new Date(), limit),
-  ]);
+  const t = await getTranslations("leads");
+  const board = await followUpBoard(new Date(), limit).catch(()=>null);
+  if (!board) return <section className="lf db-state" role="alert">{t("readError")} <CardRetry label={t("retry")}/></section>;
   return (
     <section className="lf" aria-labelledby="lf-title">
       <div className="lf-head">

@@ -18,6 +18,7 @@
  * error message, or a `console` line, and the duplicate-phone report hands out MASKED numbers only —
  * an aggregate result is the kind of thing that ends up pasted into a log.
  */
+import {normalizeReferrer} from './referral';
 import mongoose,{isValidObjectId,type FilterQuery} from 'mongoose';
 import {Lead,nextLeadId} from '@/models/Lead';
 import type {LeadPhoneRow,LeadFlagRow} from '@/models/Lead';
@@ -61,7 +62,7 @@ interface LeadDoc{
   medium:LeadMedium;source:LeadSource;interestedIn:string;status:LeadStatus;doNotContact:boolean;
   nextFollowUp:string|null;familyKey:string|null;flags:LeadFlagRow[];
   notes:{at:Date;text:string;outcome:string;by:unknown}[];
-  admission:unknown;trialBooking:unknown;student:unknown;createdAt:Date;
+  admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;createdAt:Date;
 }
 
 /** Every refusal this module can return. Nothing throws for an operator's input. */
@@ -118,7 +119,7 @@ export function toRow(doc:LeadDoc,now:Date=new Date()):LeadRow{
     medium:doc.medium,source:doc.source,interestedIn:doc.interestedIn||'',status:doc.status,
     doNotContact:!!doc.doNotContact,contactable:canContactRow(doc),nextFollowUp:doc.nextFollowUp||null,
     followUp:followUpState(doc.nextFollowUp,now),familyKey:doc.familyKey||null,flags:doc.flags||[],
-    noteCount:(doc.notes||[]).length,lastNote:lastNoteOf(doc),converted:!!(doc.admission||doc.trialBooking||doc.student),
+    noteCount:(doc.notes||[]).length,lastNote:lastNoteOf(doc),converted:!!(doc.admission||doc.trialBooking||doc.trialProgram||doc.student),
     createdAt:doc.createdAt,
   };
 }
@@ -198,7 +199,7 @@ interface LeadFullDoc{
   _id:unknown;leadId:string;studentName:string;guardianName:string;school:string;classLabel:string;
   classGroup:number|null;newSession:boolean;exam:'ssc'|'hsc'|null;examYear:number|null;interestedIn:string;
   phones:{normalized:string;original:string}[];notes:{at:Date;text:string;outcome:string;by:unknown}[];
-  flags:LeadFlagRow[];familyKey:string|null;admission:unknown;trialBooking:unknown;student:unknown;deletedAt:Date|null;
+  flags:LeadFlagRow[];familyKey:string|null;admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null;
 }
 function toDupDoc(doc:LeadFullDoc):LeadDupDoc{
   return {
@@ -209,7 +210,7 @@ function toDupDoc(doc:LeadFullDoc):LeadDupDoc{
     notes:(doc.notes||[]).map(note=>({at:note.at instanceof Date?note.at:new Date(note.at),text:String(note.text||''),outcome:String(note.outcome||''),by:String(note.by||'')})),
     flags:(doc.flags||[]).map(flag=>({field:String(flag.field||''),code:String(flag.code||''),original:String(flag.original||''),messageBn:String(flag.messageBn||''),messageEn:String(flag.messageEn||''),suggested:String(flag.suggested||'')})),
     familyKey:doc.familyKey?String(doc.familyKey):null,
-    converted:!!(doc.admission||doc.trialBooking||doc.student),binned:!!doc.deletedAt,
+    converted:!!(doc.admission||doc.trialBooking||doc.trialProgram||doc.student),binned:!!doc.deletedAt,
   };
 }
 async function findFull(id:string):Promise<LeadDupDoc|null>{
@@ -295,12 +296,14 @@ export interface QuickLeadInput{
   studentName:string;guardianName?:string;phone?:string;classLabel?:string;school?:string;
   interestedIn?:string;source?:string;group?:string;shift?:string;medium?:string;status?:string;
   followUp?:FollowUpKey|'clear';customDay?:string;note?:string;
+  /** #24 · a phone or student ID; anything else is dropped by `normalizeReferrer`. */
+  referredBy?:string;
   /** R3.10: the operator's answer to "this number is already here". Absent means ASK, never guess. */
   dupChoice?:'sibling'|'merge'|'separate';dupTarget?:string;
 }
 
 /**
- * Quick-add: four fields is a complete lead. Anything the operator did not fill in stays UNKNOWN —
+ * Quick-add: a name and a number are required; with them, four fields is a complete lead. Anything else left empty stays UNKNOWN —
  * group and medium keep their `unknown` value, class stays null and no follow-up is invented — because
  * a guessed class puts the lead in the wrong funnel and a guessed follow-up makes somebody call a
  * parent who was never asked.
@@ -309,8 +312,10 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
   const studentName=String(input.studentName||'').trim();
   if(!studentName)return refuse('NO_NAME','errors.NO_NAME');
   const phoneText=String(input.phone||'').trim();
+  // Owner's rule: a visitor is a name AND a number to call. Only a sheet import may arrive without one.
+  if(!phoneText)return refuse('NO_PHONE','errors.NO_PHONE_QUICK');
   const read=parsePhoneCell(phoneText);
-  if(phoneText&&!read.phones.length){
+  if(!read.phones.length){
     const flag=read.flags[0];
     return refuse('BAD_PHONE',flag?flag.messageKey:'errors.BAD_PHONE',flag?.messageParams||{});
   }
@@ -364,6 +369,7 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
     group,shift,medium,source,interestedIn:String(input.interestedIn||'').trim().slice(0,200),
     status,...statusToFlags(status,{}),nextFollowUp,familyKey:family.familyKey,flags,
     notes:noteText?[{at:now,by:actorId,text:noteText.slice(0,1000),outcome:''}]:[],
+    referredBy:normalizeReferrer(input.referredBy),
     importSource:'quick-add',createdBy:actorId,
   };
   return finishCreate(doc,family,flags,actorId,now);
@@ -600,7 +606,7 @@ export interface LeadDetail{
    * R3.13 · Which intake rows this lead already points at. Deliberately beside the row and not inside
    * it: a Mongo id is neither a mask nor a label, and no list screen has any use for one.
    */
-  handoffSource:{admission:string|null;trialBooking:string|null};
+  handoffSource:{admission:string|null;trialBooking:string|null;trialProgram:string|null};
 }
 export async function leadDetail(id:string,now:Date=new Date()):Promise<LeadDetail|null>{
   const doc=await Lead.findById(id).lean<LeadDoc>();
@@ -619,7 +625,7 @@ export async function leadDetail(id:string,now:Date=new Date()):Promise<LeadDeta
   // R3.13 · The two pointers that decide whether a hand-off is still open. They ride beside the row
   // rather than inside it, so no list screen has to carry an id it does not print.
   return {row:toRow(doc,now),notes,family,dupMates,
-    handoffSource:{admission:doc.admission?String(doc.admission):null,trialBooking:doc.trialBooking?String(doc.trialBooking):null}};
+    handoffSource:{admission:doc.admission?String(doc.admission):null,trialBooking:doc.trialBooking?String(doc.trialBooking):null,trialProgram:doc.trialProgram?String(doc.trialProgram):null}};
 }
 
 /**
@@ -653,10 +659,10 @@ export type LeadUpdateResult={ok:true;id:string;status:LeadStatus;doNotContact:b
    one number must keep the rest of the list — the edit path replaces the first entry and re-attaches
    whatever else the family was reached on. When this projection did not name `phones`, that read threw on
    every Edit → Save, and the operator got a generic "did not go through" with the reason hidden. */
-type LiveLead=Pick<LeadDoc,'leadId'|'phones'|'status'|'doNotContact'|'nextFollowUp'|'familyKey'>;
+type LiveLead=Pick<LeadDoc,'leadId'|'phones'|'status'|'doNotContact'|'nextFollowUp'|'familyKey'|'trialProgram'|'student'>;
 async function findLive(id:string):Promise<LiveLead|null>{
   if(!id)return null;
-  return Lead.findById(id).select('leadId phones status doNotContact nextFollowUp familyKey').lean<LiveLead>()||null;
+  return Lead.findById(id).select('leadId phones status doNotContact nextFollowUp familyKey trialProgram student').lean<LiveLead>()||null;
 }
 
 /**
@@ -668,11 +674,14 @@ export async function updateLeadStatus(id:string,status:string,actorId:string,no
   if(!(LEAD_STATUSES as readonly string[]).includes(status))return refuse('BAD_STATUS','errors.BAD_STATUS');
   const current=await findLive(id);
   if(!current)return refuse('MISSING','errors.MISSING');
+  if(current.trialProgram&&!current.student&&['admitted','not_interested'].includes(status))return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   const flags=statusToFlags(status as LeadStatus,{doNotContact:current.doNotContact});
   const text=String(note||'').trim();
   const update:FilterQuery<unknown>={$set:{status,doNotContact:flags.doNotContact}};
   if(text)update.$push={notes:{at:now,by:actorId,text:text.slice(0,1000),outcome:''}};
-  await Lead.updateOne({_id:id},update,{runValidators:true});
+  const protectedStage=['admitted','not_interested'].includes(status);
+  const moved=await Lead.updateOne({_id:id,...(protectedStage?{$or:[{trialProgram:null},{student:{$ne:null}}]}:{})},update,{runValidators:true});
+  if(protectedStage&&moved.matchedCount!==1)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   await audit(actorId,'lead.status',current.leadId);
   return {ok:true,id,status:status as LeadStatus,doNotContact:flags.doNotContact,nextFollowUp:current.nextFollowUp||null};
 }
@@ -857,8 +866,8 @@ async function handoffLead(id:string){
   if(!id||!mongoose.isValidObjectId(id))return null;
   // `recycleAny` on purpose: a binned lead must be refused AS binned, not vanish into "not found",
   // because the operator's next move is the Recycle Bin, not a second click.
-  return Lead.findById(id).select('leadId status phones admission trialBooking deletedAt').setOptions({recycleAny:true})
-    .lean<{leadId:string;status:string;phones:{normalized:string;original:string}[];admission:unknown;trialBooking:unknown;deletedAt:Date|null}|null>();
+  return Lead.findById(id).select('leadId status phones admission trialBooking trialProgram deletedAt').setOptions({recycleAny:true})
+    .lean<{leadId:string;status:string;phones:{normalized:string;original:string}[];admission:unknown;trialBooking:unknown;trialProgram:unknown;deletedAt:Date|null}|null>();
 }
 
 export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissionInput,actorId:string,now:Date=new Date(),language:'bn'|'en'='bn'):Promise<HandoffWriteOk|Refusal|HandoffRefusal>{
@@ -866,7 +875,7 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
   const lead=await handoffLead(leadId);
   if(!lead)return refuse('MISSING','errors.MISSING');
   if(lead.deletedAt)return refuse('BINNED','errors.BINNED_ADMISSION');
-  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,phones:lead.phones||[]},'admission');
+  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,trialProgram:lead.trialProgram?String(lead.trialProgram):null,phones:lead.phones||[]},'admission');
   if(block)return block;
   const reference=handoffReference('ADM',now);
   const phone=(lead.phones||[])[0]?.normalized||'';
@@ -881,14 +890,15 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
         phone,whatsapp:'',email:String(input.email||''),status:'pending',notes:'',
       }],{session});
       admissionId=String(row[0]._id);
-      await Lead.updateOne({_id:leadId},{
+      const moved=await Lead.updateOne({_id:leadId,trialProgram:null,admission:null,student:null},{
         $set:{admission:row[0]._id,status:HANDOFF_STATUS.admission,convertedAt:now},
         $push:{notes:{at:now,by:actorId,text:renderLeadText(language,'noteTemplates.admissionOpened',{reference}),outcome:'interested'}},
       },{runValidators:true,session});
+      if(moved.matchedCount!==1)throw Error('TRIAL_PROGRAM');
     });
     await audit(actorId,'lead.admission',lead.leadId);
     return {ok:true,id:admissionId,leadId:lead.leadId,reference};
-  }catch(error){return writeRefusal(error)}finally{await session.endSession()}
+  }catch(error){return (error as Error).message==='TRIAL_PROGRAM'?refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM'):writeRefusal(error)}finally{await session.endSession()}
 }
 
 export interface HandoffTrialInput{
@@ -900,7 +910,7 @@ export async function bookLeadTrial(leadId:string,input:HandoffTrialInput,actorI
   const lead=await handoffLead(leadId);
   if(!lead)return refuse('MISSING','errors.MISSING');
   if(lead.deletedAt)return refuse('BINNED','errors.BINNED_TRIAL');
-  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,phones:lead.phones||[]},'trial');
+  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,trialProgram:lead.trialProgram?String(lead.trialProgram):null,phones:lead.phones||[]},'trial');
   if(block)return block;
   const slot=await Slot.findById(input.slotId).select('enabled startAt endAt booked capacity grade subject').lean<{enabled:boolean;startAt:Date;endAt:Date;booked:number;capacity:number;grade:string;subject:string}|null>();
   if(!slot||slot.enabled===false||new Date(slot.startAt).getTime()<=now.getTime())
@@ -924,16 +934,18 @@ export async function bookLeadTrial(leadId:string,input:HandoffTrialInput,actorI
         email:String(input.email||''),consent:true,status:'booked',
       }],{session});
       bookingId=String(row[0]._id);
-      await Lead.updateOne({_id:leadId},{
+      const moved=await Lead.updateOne({_id:leadId,trialProgram:null,trialBooking:null,student:null},{
         $set:{trialBooking:row[0]._id,status:HANDOFF_STATUS.trial},
         $push:{notes:{at:now,by:actorId,text:renderLeadText(language,'noteTemplates.trialBooked',{reference}),outcome:'interested'}},
       },{runValidators:true,session});
+      if(moved.matchedCount!==1)throw Error('TRIAL_PROGRAM');
     });
     await audit(actorId,'lead.trial',lead.leadId);
     return {ok:true,id:bookingId,leadId:lead.leadId,reference};
   }catch(error){
     if((error as {message?:string}).message==='SLOT_FULL')
       return refuse('SLOT_FULL','errors.SLOT_FULL');
+    if((error as Error).message==='TRIAL_PROGRAM')return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
     return writeRefusal(error);
   }finally{await session.endSession()}
 }
@@ -944,11 +956,12 @@ export async function markLeadNotInterested(leadId:string,rawReason:unknown,acto
   const lead=await handoffLead(leadId);
   if(!lead)return refuse('MISSING','errors.MISSING');
   if(lead.deletedAt)return refuse('BINNED','errors.BINNED_STATUS');
-  const updated=await Lead.findByIdAndUpdate(leadId,{
+  if(lead.trialProgram)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  const updated=await Lead.findOneAndUpdate({_id:leadId,trialProgram:null},{
     $set:{status:HANDOFF_STATUS.notInterested},
     $push:{notes:{at:now,by:actorId,text:reason.reason,outcome:'not_interested'}},
   },{new:true,runValidators:true}).select('notes leadId').lean<{notes:unknown[];leadId:string}|null>();
-  if(!updated)return refuse('MISSING','errors.MISSING');
+  if(!updated)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   await audit(actorId,'lead.not_interested',updated.leadId);
   return {ok:true,leadId:updated.leadId,noteCount:(updated.notes||[]).length};
 }
@@ -1000,9 +1013,12 @@ export async function updateLeadBasics(input:{id:string;studentName:string;guard
     source:(LEAD_SOURCES as readonly string[]).includes(input.source)?input.source:'walk_in',
   };
   delete set.name;
+  if(current.trialProgram&&!current.student&&['admitted','not_interested'].includes(input.status))return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   if((LEAD_STATUSES as readonly string[]).includes(input.status))set.status=input.status;
   if(phone)set.phones=[{normalized:phone,original:phone},...(current.phones||[]).slice(1)];
-  await Lead.updateOne({_id:input.id},{$set:set},{runValidators:true});
+  const protectedStage=['admitted','not_interested'].includes(input.status);
+  const saved=await Lead.updateOne({_id:input.id,...(protectedStage?{$or:[{trialProgram:null},{student:{$ne:null}}]}:{})},{$set:set},{runValidators:true});
+  if(protectedStage&&saved.matchedCount!==1)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   await audit(actorId,'lead.update',current.leadId);
   return {ok:true};
 }

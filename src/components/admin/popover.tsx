@@ -76,11 +76,15 @@ export function Popover({label,className='',bodyClass='',children,title}:{label:
     };
     place();
     const frame=requestAnimationFrame(place);
+    /* Menu forms can grow after opening (validation hints, month pickers, translated copy).
+       Reposition when the actual surface changes size, not only when the viewport scrolls. */
+    const observer=new ResizeObserver(place);
+    if(surface.current)observer.observe(surface.current);
     window.addEventListener('scroll',place,true);window.addEventListener('resize',place);
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',place,true);window.removeEventListener('resize',place)};
+    return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('scroll',place,true);window.removeEventListener('resize',place)};
   },[open]);
   return <div className={`pop ${className}`} ref={ref}>
-    <button type="button" className="pop-anchor" ref={anchor} aria-expanded={open} aria-label={title} onClick={()=>setOpen(value=>!value)}>{label}</button>
+    <button type="button" className="pop-anchor" ref={anchor} aria-expanded={open} aria-label={title} title={title} onClick={()=>setOpen(value=>!value)}>{label}</button>
     {open&&<div className={`pop-body ${bodyClass}`} ref={surface} style={box?{top:box.top,left:box.left}:undefined}>
       {typeof children==='function'?children(()=>setOpen(false)):children}</div>}
   </div>;

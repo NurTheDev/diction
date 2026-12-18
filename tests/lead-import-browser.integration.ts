@@ -85,7 +85,7 @@ async function run(){
       await radios.nth(2).check();
       assert.equal(await page.getByRole('button',{name:ti.commitButton}).isDisabled(),false);
       await page.getByRole('button',{name:ti.commitButton}).click();
-      await page.getByText('8 নতুন লিড').waitFor({timeout:180000});
+      await page.getByRole('status').filter({hasText:'8 নতুন ভিজিটর'}).waitFor({timeout:180000});
       assert.equal(await Lead.countDocuments({importSource:'wizard:Visitor-Import-FAKE-SAMPLE.xlsx'}),8);
       const first=await Lead.findOne({studentName:'FAKE Visitor One'}).lean();
       assert.equal(first.notes.length,1);
@@ -93,7 +93,7 @@ async function run(){
       // undo the batch with a reason
       await page.locator('input[maxlength="300"]').fill('ব্রাউজার স্যুটের undo');
       await page.getByRole('button',{name:ti.undoButton}).click();
-      await page.getByText('undo হয়েছে').waitFor({timeout:180000});
+      await page.getByRole('status').filter({hasText:'বাতিল হয়েছে'}).waitFor({timeout:180000});
       assert.equal(await Lead.countDocuments({importSource:'wizard:Visitor-Import-FAKE-SAMPLE.xlsx',deletedAt:null}),0);
       await context.close();
     }

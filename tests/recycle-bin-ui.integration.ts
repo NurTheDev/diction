@@ -119,7 +119,7 @@ async function run(){
       page.on('dialog',dialog=>dialog.accept());
       return {context,page,errors};
     }
-    const row=(page,title)=>page.locator('table.admin-table tbody tr').filter({hasText:title});
+    const row=(page,title)=>page.locator('table.cnt-table tbody tr').filter({hasText:title});
     const toast=page=>page.locator('.admin-toast');
 
     // ── 1+2. named ConfirmDialog, delete, public page goes away, Undo brings it back ─────────
@@ -154,19 +154,19 @@ async function run(){
     assert.equal((await publicBlog(SLUGS.undo)).status,200,'and the public page serves it again');
 
     // ── 3. bulk select + delete, then Undo for the whole selection ───────────────────────────
-    const bar=su.page.locator('.admin-bulk-bar');
+    const bar=su.page.locator('.cnt-bulk .bdb');
     // Counts render in the account's digit preference (Bangla by default), so match either set.
     const selectedCount=/([0-9]+|[\u09E6-\u09EF]+) selected/;
     const digitsOf=text=>Number(String(text.match(selectedCount)[1]).replace(/[\u09E6-\u09EF]/g,c=>String('\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF'.indexOf(c))));
     await bar.waitFor();
     assert.equal(digitsOf(await bar.innerText()),0,'nothing is selected to start with');
-    await su.page.locator('thead input.admin-checkbox').check();
-    await su.page.waitForFunction(()=>/[0-9\u09E6-\u09EF]+ selected/.test(document.querySelector('.admin-bulk-bar')?.textContent||''),{timeout:20000});
+    await su.page.locator('table.cnt-table thead input.bdb-check').check();
+    await su.page.waitForFunction(()=>/[0-9\u09E6-\u09EF]+ selected/.test(document.querySelector('.cnt-bulk .bdb')?.textContent||''),{timeout:20000});
     assert.equal(digitsOf(await bar.innerText()),6,'select-all picks up all six blog rows');
-    await su.page.locator('thead input.admin-checkbox').uncheck();
-    await su.page.waitForFunction(()=>/([0]|\u09E6) selected/.test(document.querySelector('.admin-bulk-bar')?.textContent||''),{timeout:20000});
+    await su.page.locator('table.cnt-table thead input.bdb-check').uncheck();
+    await su.page.waitForFunction(()=>/([0]|\u09E6) selected/.test(document.querySelector('.cnt-bulk .bdb')?.textContent||''),{timeout:20000});
     for(const title of [EN.bulkA,EN.bulkB])await row(su.page,title).locator('input.admin-checkbox').check();
-    await su.page.waitForFunction(()=>/([2]|\u09E8) selected/.test(document.querySelector('.admin-bulk-bar')?.textContent||''),{timeout:20000});
+    await su.page.waitForFunction(()=>/([2]|\u09E8) selected/.test(document.querySelector('.cnt-bulk .bdb')?.textContent||''),{timeout:20000});
     assert.equal(digitsOf(await bar.innerText()),2,'two rows are selected');
     await bar.getByRole('button',{name:'Delete selected'}).click();
     await toast(su.page).getByText('Moved to the Recycle Bin.').waitFor({timeout:60000});
@@ -250,7 +250,7 @@ async function run(){
     assert.equal(created.status(),201,await created.text());
     const sheetId=(await created.json()).id;
     await su.page.goto(`${origin}/en/admin/public-sheets`,{waitUntil:'domcontentloaded',timeout:180000});
-    const sheetCard=su.page.locator('article.sheet-admin-item').filter({hasText:sheetTitle});
+    const sheetCard=su.page.locator('article.psm-item').filter({hasText:sheetTitle});
     await sheetCard.waitFor({timeout:60000});
     await sheetCard.getByRole('button',{name:'Delete',exact:true}).click();
     const sheetDialog=su.page.getByRole('dialog');
@@ -271,8 +271,9 @@ async function run(){
     const slot=await Slot.create({grade:'6',subject:'math',startAt:slotStart,endAt:new Date(slotStart.getTime()+3600*1000),capacity:2});
     const slotName=`6 · math · ${slotStart.toISOString().slice(0,10)}`;
     await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    const slotRow=su.page.locator('table.admin-table tbody tr').first();
+    const slotRow=su.page.locator('table.sl-table tbody tr').first();
     await slotRow.waitFor({timeout:60000});
+    await slotRow.locator('.sl-more > summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     const slotDialog=su.page.getByRole('dialog');
     await slotDialog.waitFor();
@@ -284,6 +285,7 @@ async function run(){
     assert.equal((await Slot.findById(slot._id).lean())?.deletedAt,null,'Undo restored the trial slot');
 
     await TrialBooking.create({reference:'RCB-SECOND-WAVE',slot:slot._id,studentName:'Booked Blocker',phone:'01712345678',consent:true});
+    if(!(await slotRow.locator('details.sl-more').evaluate(el=>(el as HTMLDetailsElement).open)))await slotRow.locator('.sl-more > summary').click();
     await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
     await slotDialog.getByRole('button',{name:'Yes, delete'}).click();
     await toast(su.page).getByText('1 booking(s) are scheduled in this slot',{exact:false}).waitFor({timeout:60000});
@@ -293,7 +295,7 @@ async function run(){
 
     await ContactMessage.create({reference:'RCM-SECOND-WAVE',name:'Message Sender',message:'A second-wave contact message.',consent:true});
     await su.page.goto(`${origin}/en/admin/messages`,{waitUntil:'domcontentloaded',timeout:180000});
-    const messageCard=su.page.locator('article.admin-message').first();
+    const messageCard=su.page.locator('article.msg-item').first();
     await messageCard.waitFor({timeout:60000});
     await messageCard.getByRole('button',{name:'Delete',exact:true}).click();
     const messageDialog=su.page.getByRole('dialog');
@@ -333,10 +335,10 @@ async function run(){
     /* Staff's one verb sits inside the row's labelled More menu since R8 slice 1, and this session is a
        360px phone, where the direct pair is hidden and the More menu is what a thumb gets — so the wait
        starts by opening it. */
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.rc-menu summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete anywhere on the list');
-    assert.equal(await staff.page.locator('.admin-bulk-bar').count(),0,'staff gets no bulk delete bar');
+    assert.equal(await staff.page.locator('.cnt-bulk .bdb').count(),0,'staff gets no bulk delete bar');
     assert.ok(await staff.page.getByRole('button',{name:'Archive',exact:true}).first().isVisible(),'staff can archive');
     await staff.page.goto(`${origin}/en/admin/recycle-bin`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(staff.page.url().includes('/admin/recycle-bin'),`staff must reach the Recycle Bin; landed on ${staff.page.url()}`);
@@ -344,12 +346,21 @@ async function run(){
     assert.ok(await staff.page.getByRole('button',{name:'Restore',exact:true}).first().isVisible(),'staff can restore');
     assert.equal(await staff.page.getByRole('button',{name:'Delete forever',exact:true}).count(),0,'Delete forever is Super Admin only');
     await staff.page.goto(`${origin}/en/admin/students/classes`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.rc-menu summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on class management either');
     await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.admin-more-row summary').first().click();
+    await staff.page.locator('.sl-more > summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
+    const slotCard=await staff.page.locator('.sl-table tbody tr').first().evaluate(row=>{
+      const action=row.querySelector('.sl-td-act')!.getBoundingClientRect();
+      const menu=row.querySelector('.sl-more-body')!.getBoundingClientRect();
+      return {rowWidth:row.getBoundingClientRect().width,actionWidth:action.width,menuWidth:menu.width,
+        overflow:document.documentElement.scrollWidth>window.innerWidth};
+    });
+    assert.equal(slotCard.overflow,false,'the open slot card never scrolls the page sideways');
+    assert.ok(slotCard.actionWidth>=slotCard.rowWidth-32 && slotCard.menuWidth>=slotCard.actionWidth-2,
+      'the expanded More panel fills the mobile slot card, not the old 128px desktop column');
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots either');
     assert.deepEqual(staff.errors,[],`page errors as staff: ${staff.errors.join(' | ')}`);
     await staff.context.close();
@@ -357,7 +368,7 @@ async function run(){
     const editor=await signIn('content_editor',360);
     await editor.page.goto(`${origin}/en/admin/content?kind=blog`,{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(editor.page.url().includes('/admin/content'),`content_editor must reach the blog list; landed on ${editor.page.url()}`);
-    await editor.page.locator('table.admin-table tbody tr').first().waitFor({timeout:60000});
+    await editor.page.locator('table.cnt-table tbody tr').first().waitFor({timeout:60000});
     assert.equal(await editor.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'content_editor sees no Delete');
     assert.equal(await editor.page.getByRole('button',{name:'Archive',exact:true}).count(),0,'content_editor sees no Archive either — archiving is the staff floor');
     await editor.page.goto(`${origin}/en/admin/recycle-bin`,{waitUntil:'domcontentloaded',timeout:180000});

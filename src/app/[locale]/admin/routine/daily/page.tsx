@@ -8,9 +8,10 @@ import {
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { dhakaDay } from "@/lib/admin/today";
 import { classShiftWords } from "@/lib/classes/shift-words";
+import {examShiftForRoutine} from '@/lib/routine/linked-exams';
 import {
   classDispatchText,
   messengerHref,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/routine/read";
 import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,13 +63,14 @@ export default async function RoutineDailyPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ classId?: string; shift?: string; date?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('schedule');
   const { locale } = await params,
     query = await searchParams;
   const language: Language = locale === "en" ? "en" : "bn";
   const t = await getTranslations("routine");
+  const taskWords = await getTranslations("workTasks");
   const digits = await dashboardDigits(admin.id);
-  const canWrite = admin.role === "admin" || admin.role === "superadmin";
+  const canWrite = !!await getFeaturePermission('schedule','write');
   const classes = await routineClasses(language);
   const asked = String(query.classId || "");
   const chosen =
@@ -125,7 +128,7 @@ export default async function RoutineDailyPage({
             key={jump.key}
             className="admin-mini-button"
             data-daily-jump={jump.key}
-            href={`/admin/routine/daily?date=${dayAt(jump.offset)}${chosen ? `&classId=${chosen.id}` : ""}`}>
+            href={`/admin/routine/daily?date=${dayAt(jump.offset)}${chosen ? `&classId=${chosen.id}` : ""}${query.shift ? `&shift=${encodeURIComponent(query.shift)}` : ""}`}>
             {jump.label}
           </Link>
         ))}
@@ -144,7 +147,7 @@ export default async function RoutineDailyPage({
             {canWrite && (
               <Link
                 className="button button-navy"
-                href="/admin/students/classes">
+                href="/admin/classes">
                 {t("master.createClass")}
               </Link>
             )}
@@ -215,7 +218,7 @@ export default async function RoutineDailyPage({
             })),
             language,
             digits,
-            holiday: sheet.status === "holiday" ? sheet.holidayReason : "",
+            holiday: sheet.status === "holiday" ? sheet.holidayReason || t('daily.statusHoliday') : "",
             exam: sheet.dayType === "exam",
             examSubject:
               language === "en"
@@ -223,6 +226,7 @@ export default async function RoutineDailyPage({
                 : sheet.examSubjectBn,
             examOnly:
               sheet.dayType === "exam" && sheet.examMode === "exam",
+            linkedExams: sheet.linkedExams,
           },
           say,
         );
@@ -284,6 +288,7 @@ export default async function RoutineDailyPage({
 
   return (
     <>
+      <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/daily" search={query} />
       {heading}
       <section className="admin-panel" data-daily-filters>
         <div className="admin-panel-head">
@@ -353,11 +358,20 @@ export default async function RoutineDailyPage({
             </span>
           </div>
           <div className="admin-panel-body">
+            {canWrite && sheet.docId && <p className="admin-help" data-routine-task-reference>{taskWords("recordKey")}: <code>{sheet.docId}</code> · {taskWords("recordHints.routine")}</p>}
             {/* The shift inside the body rather than in the head: it is the owner's own word, often written
               in Bangla, and the panel head is read by the two-language sweep on an English address. */}
             <p className="admin-help" data-daily-shift-line>
               {t("daily.shiftLabel")}: {shift || t("master.noShift")}
             </p>
+            {sheet.dayType==='exam'&&sheet.status!=='holiday'&&<div className="routine-linked-exams" data-daily-linked-exams>
+              <strong>{t('linked.title')}</strong>
+              {sheet.linkedExams.length?<ul>{sheet.linkedExams.map(entry=><li key={entry.id} data-daily-linked-exam={entry.id}>
+                <strong>{entry.subject}</strong> · {entry.syllabus} · {t('linked.marks',{full:formatNumber(entry.fullMarks,digits),pass:formatNumber(entry.passMarks,digits)})}
+              </li>)}</ul>:<p>{t('linked.noneDate')}</p>}
+              <p className="admin-help">{t('linked.liveHelp')}</p>
+              <Link href={`/admin/students/exam-routine?class=${chosen.id}&shift=${encodeURIComponent(examShiftForRoutine(chosen,shift,shiftLabels))}&month=${date.slice(0,7)}`} className="admin-mini-button" data-linked-month-link>{t('linked.openMonth')}</Link>
+            </div>}
             <RoutineDailySheet
               sheet={sheet}
               teachers={teachers}
@@ -445,6 +459,11 @@ export default async function RoutineDailyPage({
                       : ""}
                   </p>
                 )}
+                {entry.linkedExams.length>0&&entry.status!=='holiday'&&<ul className="notice-linked-exams" data-notice-linked-exams>
+                  {entry.linkedExams.map(exam=><li key={exam.id}>
+                    <strong>{exam.subject}</strong> · {exam.syllabus} · {t('linked.marks',{full:formatNumber(exam.fullMarks,digits),pass:formatNumber(exam.passMarks,digits)})}
+                  </li>)}
+                </ul>}
                 {entry.status === "holiday" ? (
                   <p className="notice-holiday" data-notice-holiday>
                     {t("dispatch.holiday", {

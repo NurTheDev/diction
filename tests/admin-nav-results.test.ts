@@ -23,7 +23,7 @@
  */
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {navGroups,permitted} from '../src/components/admin/nav-items';
+import {NAV_FOLDS,navGroups,permitted} from '../src/components/admin/nav-items';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
 
@@ -34,7 +34,7 @@ const keys=items.map(item=>item.key);
 // ── 1. The legacy results door is gone, and one door is left ──────────────────────────────────────
 assert.equal(keys.includes('academics'),false,
   'the legacy "ফলাফল" item is no longer in the menu at all');
-const examDoors=items.filter(item=>['centerExams','modelTests','practice','gradingScale'].includes(item.key));
+const examDoors=items.filter(item=>['centerExams','examRoutine','modelTests','practice','gradingScale'].includes(item.key));
 const hub=items.filter(item=>item.key==='centerExams');
 assert.equal(hub.length,1,'exactly one menu item leads to the exam hub');
 assert.equal(hub[0].href,'/admin/center-exams','and it leads to the screen that holds every exam and its marks');
@@ -46,23 +46,25 @@ const bnItems=(bn as {adminRedesign:{items:Record<string,string>}}).adminRedesig
 const enItems=(en as {adminRedesign:{items:Record<string,string>}}).adminRedesign.items;
 assert.equal(bnItems.centerExams,'পরীক্ষা ও ফলাফল','the one door is named "পরীক্ষা ও ফলাফল" in Bangla');
 assert.equal(enItems.centerExams,'Exams & results','and "Exams & results" in English');
-const bnDescriptions=(bn as {adminRedesign:{examDesc:Record<string,string>}}).adminRedesign.examDesc;
-assert.equal(bnDescriptions.academics,'ফলাফল ও একাডেমিক তথ্য দেখুন',
-  'the description the brief names is the one the legacy item carried — it is the item that went, not the word');
+const bnDescriptions=(bn as unknown as {adminRedesign:{foldDesc:Record<string,string>}}).adminRedesign.foldDesc;
+assert.equal('academics' in bnDescriptions,false,
+  'the legacy academics description left with the retired hub');
+assert.ok(bnDescriptions.centerExams.length>0,'the exam hub keeps its fold description');
 
 // ── 2. The sidebar folds by one list ──────────────────────────────────────────────────────────────
 const sidebar=read('src/components/admin/sidebar.tsx');
-assert.ok(sidebar.includes("const EXAM_FOLD=['centerExams','modelTests','practice']"),
-  'the exam fold is one list, and the legacy item is not in it');
-assert.equal(/'academics'/.test(sidebar),false,
-  'no copy of the old array survives in the sidebar to fold an item that is no longer there');
-assert.equal((sidebar.match(/EXAM_FOLD\.includes\(key\)/g)||[]).length,4,
-  'every place the sidebar paints, opens or filters the fold reads the same list — the items beside it, '
-  +'the fold\'s own presence, whether it arrives open, and the items inside it');
+const examFold=NAV_FOLDS.find(f=>f.key==='exams');
+assert.deepEqual(examFold?.items,['centerExams','examRoutine','gradingScale','modelTests','practice'],
+  'the exam fold is one entry in NAV_FOLDS, and the legacy hub is not in it');
+assert.equal(/EXAM_FOLD|'academics'/.test(sidebar),false,
+  'no copy of the old exam array survives in the sidebar — it reads NAV_FOLDS from nav-items.ts');
+assert.ok(sidebar.includes('foldOfItem(key)')&&sidebar.includes('NAV_FOLDS.filter('),
+  'the one renderGroupItems reads the shared fold list for both expanded groups and rail flyouts');
 
 // ── 3. The old addresses forward rather than 404 ─────────────────────────────────────────────────
 const forwards:[file:string,from:string,to:string][]=[
   ['src/app/[locale]/admin/exams/page.tsx','/admin/exams','/admin/center-exams'],
+  ['src/app/[locale]/admin/academics/page.tsx','/admin/academics','/admin/classes'],
   ['src/app/[locale]/admin/overview/results/page.tsx','/admin/overview/results','/admin/exams'],
 ];
 for(const [file,from,to] of forwards){

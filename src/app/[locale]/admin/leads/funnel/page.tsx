@@ -11,6 +11,7 @@ import {sourceLabel} from '@/lib/leads/lead-ui';
 import {LEAD_SOURCES,type LeadSource} from '@/lib/leads/vocab';
 import {LeadFunnelExport} from '@/components/admin/lead-funnel-export';
 import {CalendarCheck,GraduationCap,TrendingUp,Users} from 'lucide-react';
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 type Query={breakdown?:string;from?:string;to?:string;source?:string;classGroup?:string};
 
@@ -88,7 +89,7 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
   ];
   const empty=result.totals.visitors===0;
   const activeFilters=[from,to,source,classGroup].filter(Boolean).length;
-  return <>
+  return <><AdminSectionTabs section="visitors" role={user.role} pathname="/admin/leads/funnel" search={query} />
     <div className="admin-heading">
       <div>
         <h1>{t('funnel.title')}</h1>
@@ -97,6 +98,7 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
       <div className="list-row-actions">
         <Link className="admin-mini-button" href="/admin/leads">{t('title')}</Link>
         <Link className="admin-mini-button" href="/admin/leads/import">{t('import.title')}</Link>
+        <Link className="admin-mini-button" href="/admin/leads/referrals">{t('referrals.title')}</Link>
       </div>
     </div>
 

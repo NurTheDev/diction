@@ -1,3 +1,15 @@
+--- tests/lead-trial.test.ts (exit 0) ---
+Trial program: teacher-chosen days, safe visitor-class matching, due reminders, daily feedback and transactional enrollment guards.
+
+
+--- tests/csv-import.test.ts (exit 0) ---
+CSV import: five isolated templates, strict headers, row checks, duplicate IDs and safe fields.
+
+
+--- tests/csv-import-token.test.ts (exit 0) ---
+CSV preview approval: bound to file, operator, dataset and plan; all five templates validate against their models.
+
+
 --- tests/intake.test.ts (exit 0) ---
 Intake schema and availability tests passed.
 
@@ -8,6 +20,10 @@ Admin validation tests passed.
 
 --- tests/academic.test.ts (exit 0) ---
 Academic validation tests passed.
+
+
+--- tests/retired-batch-exams.test.ts (exit 0) ---
+Retired batch exams: no duplicate admin form, write action or portal marks/results; attendance, main exams and historical data preserved.
 
 
 --- tests/study.test.ts (exit 0) ---
@@ -41,11 +57,17 @@ Course validation tests passed.
 
 
 --- tests/recovery.test.ts (exit 0) ---
-Password recovery validation tests passed.
+Notification delivery skipped: RESEND_API_KEY or RESEND_FROM_EMAIL is missing.
+Notification delivery failed: 403 {"message":"Domain not verified"}
+Password recovery validation and mail tests passed.
 
 
 --- tests/hero.test.ts (exit 0) ---
 Homepage banner validation tests passed.
+
+
+--- tests/screenshot-ui-polish.test.ts (exit 0) ---
+Screenshot UI: expanded subjects, responsive schedule controls and spaced cash-entry fields.
 
 
 --- tests/materials.test.ts (exit 0) ---
@@ -71,6 +93,10 @@ YouTube channel validation and cursor tests passed.
 --- tests/achievement.test.ts (exit 0) ---
 Achievement validation and model consent guard passed.
 Unsafe achievement query and bulk writes fail closed.
+
+
+--- tests/achievement-studio.test.ts (exit 0) ---
+All 10 contemporary designs are persistable; unknown templates are rejected.
 
 
 --- tests/staff-role.test.ts (exit 0) ---
@@ -114,12 +140,49 @@ Deployment guide: the proxy matcher leaves /api/*, /_next/* and file names out o
 
 
 --- tests/rsc-boundary.test.ts (exit 0) ---
-Client-boundary sweep passed: 578 modules read, 135 of them 'use client', no server module reaches a plain value across the border.
+Client-boundary sweep passed: 709 modules read, 158 of them 'use client', no server module reaches a plain value across the border.
 
 
 --- tests/nav-groups.test.ts (exit 0) ---
-Admin menu: five operator groups (daily, students, communication, reports, settings), 52 screens each in one place and pointing at a real route, both catalogues complete, and every role's visible set unchanged by the regrouping.
+Admin menu: six task-based groups (daily, students, finance, communication, website, system), 54 screens each in one place and pointing at a real route, both catalogues complete, and every role's visible set unchanged by the regrouping.
 
 
 --- tests/admin-format.test.ts (exit 0) ---
 Admin formatter tests passed.
+
+
+--- tests/student-account.test.ts (exit 0) ---
+Student account: 500 unique unambiguous CSPRNG temporary passwords (all three character classes, ≤72 bytes), email → phone → student-ID sign-in fallback (including shared family phones), duplicate-key field mapping, backwards-compatible optional email schema, single-transaction account creation with no secret in logs, and forced first-login password change across JWT, middleware, guards and change-password.
+
+
+--- tests/css-architecture.test.ts (exit 0) ---
+CSS architecture: globals.css is a 61-line manifest over 52 balanced domain partials, each imported once, single CSS entry (layout.tsx), root-absolute asset URLs intact, cascade anchors in order.
+
+
+--- tests/data-exports.test.ts (exit 0) ---
+Full-data CSV exports: safe quoting, full phone/note histories, stable columns, scoped class selection, admin gate and uncapped stream.
+
+
+--- tests/sidebar-rail.test.ts (exit 0) ---
+Sidebar rail: 6 groups mapped to icons, one open at a time, flyout clamped at 600/800/1080px, single canonical stylesheet, desktop-only 76px rail, 44px phone targets preserved.
+
+
+--- tests/admin-workspace-ux.test.ts (exit 0) ---
+Admin workspace UX: ⅓ pass defaults (10 full-mark cases), active scale & localized title suggestions, role-gated ReDoS-safe quick search, non-throwing exam pulse, stale-safe command bar states, single 6-action morning toolbar, and one-tap post-save next steps verified.
+
+
+--- tests/admin-section-tabs.test.ts (exit 0) ---
+Admin section tabs (UX-G): 6 tab families, deepest-path + query active matching, every offered tab accepted by its page guard across 5 roles, every family page mounting its bar, in-place batch/login/enrollment creation, three-list teacher guide on all 3 screens, and zero links left to /admin/academics or /admin/students/classes.
+
+
+--- tests/sheet-meta.test.ts (exit 0) ---
+Sheet metadata localization tests passed.
+
+
+--- tests/screen-polish.test.ts (exit 0) ---
+Nine-screen polish guards passed.
+
+
+--- tests/student-progress.test.ts (exit 0) ---
+Student progress: month math, partial coverage, missing/absent exams, comparison boundaries, attendance validation and scope/portal isolation guards passed.
+Progress A-Z: monthly totals, dated observations, component differences, concern cues, historical membership, changed exam evidence and privacy projections passed.

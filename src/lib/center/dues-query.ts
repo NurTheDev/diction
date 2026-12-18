@@ -3,6 +3,7 @@ import {CenterClassGroup,CenterStudent,CenterPayment,CenterFeeWaiver,CenterSetti
 import {calculateStudentDues,monthKey,type DueInput,type DueMonth} from './dues';
 import {dhakaCalendar} from './month-status';
 import {feeInMonth} from './student-changes';
+import {collectRow,type CollectDueRow} from './collect-list';
 type Student={_id:mongoose.Types.ObjectId;name:{bn:string;en:string};studentId:string;guardianPhone:string;startMonth:DueInput['startMonth'];feeHistory:DueInput['feeHistory'];holds:DueInput['holds'];status:'active'|'on_hold'};
 /**
  * Whose arrears a read counts. `held:true` — the default, and what every dues screen wants — reads the
@@ -97,4 +98,23 @@ export async function liveClassDueSummary(now=new Date(),session?:mongoose.Clien
   const total=rows.reduce((sum,row)=>sum+row.total,0);
   if(!Number.isSafeInteger(total))throw Error('DUE_TOTAL_UNSAFE');
   return {rows,total,asOf:now};
+}
+
+/**
+ * Everyone who owes, class by class, for the collect screen's starting list. Same `liveClassDues` engine
+ * as the Dues screen, so the list and the Dues page can never disagree. A class the engine refuses
+ * (too many students, bad records) is skipped and reported as `partial` rather than guessed at.
+ */
+// shortcut: one liveClassDues call per class (3 queries each); fine for a coaching centre's few dozen classes, batch it like liveClassDueSummary if classes run into the hundreds.
+export async function liveCollectList(now=new Date()):Promise<{rows:CollectDueRow[];partial:boolean}>{
+  const groups=await CenterClassGroup.find({active:true}).select('name academicYear order')
+    .sort({academicYear:-1,order:1,'name.bn':1,_id:1}).limit(200).lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>();
+  const rows:CollectDueRow[]=[];let partial=false;
+  for(const group of groups){
+    try{
+      const due=await liveClassDues(String(group._id),now);
+      for(const row of due.rows){const line=collectRow(row,{id:String(group._id),name:group.name});if(line)rows.push(line)}
+    }catch{partial=true}
+  }
+  return {rows,partial};
 }

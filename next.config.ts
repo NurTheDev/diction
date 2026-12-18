@@ -1,5 +1,24 @@
 import type {NextConfig} from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
-const config: NextConfig = {...(process.env.DICTION_TEST_BUILD==='1'&&process.env.CENTER_DATA_MODE==='test'?{typescript:{ignoreBuildErrors:true}}:{}),devIndicators:false,experimental:{...(process.env.DICTION_TEST_BUILD==='1'?{cpus:1,webpackMemoryOptimizations:true,webpackBuildWorker:false}:{}),serverActions:{bodySizeLimit:"3mb"}},allowedDevOrigins:['*.e2b.app','127.0.0.1','localhost'],...(process.env.INTEGRATION_TEST_ROOT?{turbopack:{root:process.env.INTEGRATION_TEST_ROOT}}:{}),images:{remotePatterns:[{protocol:'https',hostname:'res.cloudinary.com'}]}, poweredByHeader:false,async headers(){return [{source:'/:path*',headers:[{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},{key:'Permissions-Policy',value:'camera=(self), microphone=(), geolocation=()'},...(process.env.NODE_ENV==='production'&&process.env.CENTER_DATA_MODE!=='test'?[{key:'X-Frame-Options',value:'SAMEORIGIN'}]:[])]}]}};
+const prod=process.env.NODE_ENV==='production'&&process.env.CENTER_DATA_MODE!=='test';
+/* Content-Security-Policy: only this site's own scripts run. 'unsafe-inline' stays because Next.js writes
+   inline bootstrap scripts (removing it needs a per-request nonce, which would make every page dynamic);
+   'wasm-unsafe-eval' is for the PDF viewer. Frames: YouTube and Google Maps. Connect: Sentry's intake. */
+const csp=[
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${prod?'':" 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' blob: https:",
+  `connect-src 'self' https://*.sentry.io${prod?'':' ws: wss:'}`,
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://maps.google.com https://www.google.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(prod?["frame-ancestors 'self'","upgrade-insecure-requests"]:[]),
+].join('; ');
+const config: NextConfig = {...(process.env.DICTION_TEST_BUILD==='1'&&process.env.CENTER_DATA_MODE==='test'?{typescript:{ignoreBuildErrors:true}}:{}),devIndicators:false,experimental:{...(process.env.DICTION_TEST_BUILD==='1'?{cpus:1,webpackMemoryOptimizations:true,webpackBuildWorker:false}:{}),serverActions:{bodySizeLimit:"3mb"}},allowedDevOrigins:['*.e2b.app','127.0.0.1','localhost'],...(process.env.INTEGRATION_TEST_ROOT?{turbopack:{root:process.env.INTEGRATION_TEST_ROOT}}:{}),images:{remotePatterns:[{protocol:'https',hostname:'res.cloudinary.com'}]}, poweredByHeader:false,async headers(){return [{source:'/:path*',headers:[{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},{key:'Permissions-Policy',value:'camera=(self), microphone=(self), geolocation=()'},{key:'Content-Security-Policy',value:csp},...(prod?[{key:'X-Frame-Options',value:'SAMEORIGIN'}]:[])]}]}};
 export default withNextIntl(config);

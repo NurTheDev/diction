@@ -53,7 +53,7 @@ export default async function TeacherExams({params,searchParams}:{params:Promise
             <td>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
             <td data-teacher-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as ExamStatus]||'status.draft')}</td>
             <td><Link className="admin-mini-button" href={`/teacher/exams/${exam.id}`} data-teacher-open={exam.id}>
-              {exam.status==='draft'?t('teacher.enterMarks'):t('teacher.viewMarks')}
+              {exam.status==='draft'&&scope.write?t('teacher.enterMarks'):t('teacher.viewMarks')}
             </Link></td>
           </tr>)}</tbody>
         </table></div>

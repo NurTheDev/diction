@@ -1,0 +1,55 @@
+@theme inline {
+  --color-primary: #25287e;
+  --color-action: #d91a21;
+  --color-success: #059669;
+  --color-info: #0284c7;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-background: #f8fafc;
+  --font-sans: var(--font-inter), var(--font-bengali), sans-serif;
+}
+:root {
+  --brand-primary: #25287e;
+  --brand-action: #dc2626;
+  --primary: #25287e;
+  --action: #dc2626;
+  --success: #059669;
+  --info: #0284c7;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --background: #f8fafc;
+  --surface: #fff;
+  --radius: 12px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow:
+    0 10px 30px -4px rgba(37, 40, 126, 0.08),
+    0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  --shadow-hover:
+    0 20px 40px -8px rgba(37, 40, 126, 0.16),
+    0 8px 16px -4px rgba(15, 23, 42, 0.06);
+  /* UX-F · Shared motion cadence: fast enough for dense back-office work, never layout-shifting. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Shared palette: exact colours that were repeated as raw hex across the
+     stylesheets. Change a value here to retheme every screen that uses it. */
+  --palette-indigo: #2e3192; /* admin brand indigo: links, active states */
+  --palette-indigo-deep: #27317f;
+  --palette-indigo-tint: #eef0ff; /* selected / hover backgrounds */
+  --palette-navy: #1b245c;
+  --palette-ink-navy: #1a1d3a; /* headings and strong text */
+  --palette-slate-700: #4a5072; /* body text */
+  --palette-slate-600: #5b6180; /* secondary text */
+  --palette-line: #d9deee; /* default borders */
+  --palette-line-soft: #e3e6f2; /* subtle dividers */
+  --palette-mist: #f7f8fc; /* page and panel tint */
+  --palette-red: #d91a21; /* brand red */
+  --palette-green: #007a3d; /* paid / success text */
+  --palette-green-deep: #006b34;
+  --palette-sky: #0090c8;
+  --palette-cyan: #00aeef;
+  --palette-amber: #e8a317;
+}

@@ -43,9 +43,10 @@ export interface HandoffLead{
   phones:{normalized:string;original:string}[];
   admission:string|null;
   trialBooking:string|null;
+  trialProgram?:string|null;
 }
 
-export type HandoffRefusalCode='MISSING'|'BINNED'|'ALREADY_CONVERTED'|'ALREADY_BOOKED'|'NO_PHONE'|'NO_REASON'|'REASON_TOO_SHORT'|'REASON_TOO_LONG'|'SLOT_FULL'|'SLOT_GONE'|'NO_CONSENT';
+export type HandoffRefusalCode='MISSING'|'BINNED'|'TRIAL_PROGRAM'|'ALREADY_CONVERTED'|'ALREADY_BOOKED'|'NO_PHONE'|'NO_REASON'|'REASON_TOO_SHORT'|'REASON_TOO_LONG'|'SLOT_FULL'|'SLOT_GONE'|'NO_CONSENT';
 export interface HandoffRefusal{ok:false;code:HandoffRefusalCode;messageKey:string;messageParams:Record<string,string|number>;messageBn:string;messageEn:string}
 const refusal=(code:HandoffRefusalCode,messageKey:string,messageParams:Record<string,string|number>={}):HandoffRefusal=>({ok:false,code,messageKey,messageParams,...renderLeadPair(messageKey,messageParams)});
 
@@ -108,7 +109,8 @@ export function handoffReference(prefix:'ADM'|'TRI',now:Date=new Date()):string{
 }
 
 /** What stops a hand-off, read off the lead alone — the checks a screen can show before any write. */
-export function handoffBlock(lead:Pick<HandoffLead,'admission'|'trialBooking'|'phones'>,kind:'admission'|'trial'):HandoffRefusal|null{
+export function handoffBlock(lead:Pick<HandoffLead,'admission'|'trialBooking'|'phones'|'trialProgram'>,kind:'admission'|'trial'):HandoffRefusal|null{
+  if(lead.trialProgram)return refusal('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   if(kind==='admission'&&lead.admission)return refusal('ALREADY_CONVERTED','errors.ALREADY_CONVERTED');
   if(kind==='trial'&&lead.trialBooking)return refusal('ALREADY_BOOKED','errors.ALREADY_BOOKED');
   if(!lead.phones.length)return refusal('NO_PHONE','errors.NO_PHONE');

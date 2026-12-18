@@ -1,6 +1,6 @@
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {requireArchiverPage} from '@/lib/admin/guard';
+import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {dayHeaders,type Language} from '@/components/admin/list-dates';
@@ -9,9 +9,12 @@ import {assignments,centreWeek,jointOptionsForWeek,knownRooms,knownShifts,master
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {shiftDate} from '@/lib/routine/time';
 import {dhakaDay} from '@/lib/admin/today';
+import {validMonth} from '@/lib/exam-routine/rules';
+import {examShiftForRoutine,linkedExamsForMonth} from '@/lib/routine/linked-exams';
 import {dayTotals,scanSlots,type RoutineSlot} from '@/lib/routine/conflicts';
 import {RoutineMasterBoard} from '@/components/admin/routine-master';
 import {RoutineAssignments} from '@/components/admin/routine-assignments';
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic='force-dynamic';
 
 /**
@@ -35,18 +38,18 @@ export const dynamic='force-dynamic';
  *     admin panel uses.
  */
 export default async function RoutineMasterPage({params,searchParams}:{
-  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string}>;}){
-  const admin=await requireArchiverPage();
+  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string;examMonth?:string}>;}){
+  const admin=await requireFeaturePage('schedule');
   const {locale}=await params,query=await searchParams;
   const language:Language=locale==='en'?'en':'bn';
   const t=await getTranslations('routine');
   const digits=await dashboardDigits(admin.id);
-  const canWrite=admin.role==='admin'||admin.role==='superadmin';
+  const canWrite=!!await getFeaturePermission('schedule','write');
   const classes=await routineClasses(language);
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;
 
-  if(!chosen)return <>
+  if(!chosen)return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
     <div className="admin-heading"><div>
       <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
       <h1>{t('master.title')}</h1><p className="admin-help">{t('master.sub')}</p>
@@ -55,7 +58,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       <div className="admin-panel-body">
         <strong>{t('master.noClasses')}</strong>
         <p className="admin-help">{t('master.noClassesHelp')}</p>
-        {canWrite&&<Link className="button button-navy" href="/admin/students/classes">{t('master.createClass')}</Link>}
+        {canWrite&&<Link className="button button-navy" href="/admin/classes">{t('master.createClass')}</Link>}
       </div>
     </section>
   </>;
@@ -64,13 +67,15 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const shifts=await shiftsForClass(chosen,shiftLabels);
   const askedShift=String(query.shift||'');
   const shift=shifts.includes(askedShift)?askedShift:(shifts[0]||chosen.shift||'');
-  const [days,slots,teachers,rooms,assignmentRows,everyShift]=await Promise.all([
+  const today=dhakaDay();
+  const examMonth=query.examMonth&&validMonth(query.examMonth)?query.examMonth:today.slice(0,7);
+  const [days,slots,teachers,rooms,assignmentRows,everyShift,linkedExams]=await Promise.all([
     masterWeek(chosen.id,shift,language),centreWeek(),teacherOptions(),knownRooms(),
     assignments(language,chosen.id),knownShifts(),
+    linkedExamsForMonth(chosen.id,examShiftForRoutine(chosen,shift,shiftLabels),examMonth),
   ]);
   /* The replacement tool's own range, decided here rather than in the browser: Dhaka's today, and a
      fortnight on, which is as long as a sick leave usually is and as far as it is worth offering. */
-  const today=dhakaDay();
   const until=shiftDate(today,13);
   const joints=jointOptionsForWeek(slots);
   /* Only the clashes this class is a party to: a page about one class does not lecture about two others. */
@@ -84,7 +89,8 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const involved=new Set(own.filter(slot=>slot.teacher).map(slot=>String(slot.teacher))).size;
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
-  return <>
+  return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
+    <div className="routine-master-overview">
     <div className="admin-heading" data-routine-master={chosen.id}>
       <div>
         <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
@@ -109,6 +115,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       <div><dt>{t('master.kpiDaysOn')}</dt><dd data-kpi-days>{formatNumber(teachingDays,digits)}</dd></div>
       <div><dt>{t('master.kpiClashes')}</dt><dd data-kpi-clashes>{formatNumber(clashes.length,digits)}</dd></div>
     </dl>
+    </div>
 
     <section className="admin-panel" data-master-filters>
       <div className="admin-panel-head"><h2>{t('master.title')}</h2></div>
@@ -124,6 +131,9 @@ export default async function RoutineMasterPage({params,searchParams}:{
               {(shifts.length?shifts:[shift]).filter(Boolean).map(value=><option key={value} value={value}>{value}</option>)}
               {!shifts.length&&<option value="">{t('master.noShift')}</option>}
             </select></label>
+          <label><span>{t('linked.month')}</span>
+            <input className="admin-input" type="month" name="examMonth" defaultValue={examMonth} data-master-exam-month/>
+          </label>
           <button type="submit" className="button button-navy" data-master-show>{t('master.show')}</button>
         </form>
       </div>
@@ -136,7 +146,8 @@ export default async function RoutineMasterPage({params,searchParams}:{
         <p className="admin-help" data-master-week-help>{t('master.weekHelp')}</p>
         <RoutineMasterBoard classId={chosen.id} className={chosen.name} shift={shift} days={days}
           classes={classes.map(group=>({id:group.id,name:group.name}))} shifts={everyShift}
-          today={today} until={until}
+          today={today} until={until} examMonth={examMonth} linkedExams={linkedExams} language={language}
+          examShift={examShiftForRoutine(chosen,shift,shiftLabels)}
           weekdays={dayHeaders(language)} teachers={teachers} rooms={rooms} joints={joints} clashes={clashes}
           digits={digits} canEdit={canWrite} canDelete={canWrite}/>
       </div>

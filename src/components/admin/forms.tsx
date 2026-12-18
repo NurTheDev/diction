@@ -13,9 +13,10 @@ import {
 import { statuses } from "@/schemas/admin";
 import { subjectValues } from "@/schemas/intake";
 import { useTranslations } from "next-intl";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { ActionFeedback } from "./action-feedback";
 import { BanglaDate } from "./bangla-date";
+import { RowControls } from "./row-controls";
 
 const initial: ActionState = { status: "idle" };
 
@@ -393,6 +394,7 @@ export function SlotControls({
 
       <form action={capacityAction} className="sl-ctl-row">
         <input type="hidden" name="id" value={id} />
+        <span className="sl-cap-label">{t("capacity")}</span>
         <input
           aria-label={t("capacity")}
           className="sl-num"
@@ -408,6 +410,108 @@ export function SlotControls({
         <Feedback state={capacityState} variant="slot" />
       </form>
     </div>
+  );
+}
+
+/**
+ * One compact More menu per slot row: booking toggle + capacity, schedule editor, and (separated at
+ * the bottom) role-gated Archive / Delete. Closes on outside pointerdown or Escape, but stays open
+ * while a Delete confirmation dialog inside it is modal.
+ */
+export function SlotRowActions({
+  id,
+  grade,
+  subject,
+  start,
+  end,
+  capacity,
+  enabled,
+  name,
+  canDelete,
+  canArchive,
+}: {
+  id: string;
+  grade: string;
+  subject: string;
+  start: string;
+  end: string;
+  capacity: number;
+  enabled: boolean;
+  name: string;
+  canDelete: boolean;
+  canArchive: boolean;
+}) {
+  const t = useTranslations("admin"),
+    nav = useTranslations("nav");
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const dialogOpen = () => !!menu.current?.querySelector("dialog[open]");
+    const onPointer = (event: PointerEvent) => {
+      if (dialogOpen()) return;
+      if (menu.current && !menu.current.contains(event.target as Node)) {
+        menu.current.open = false;
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || dialogOpen()) return;
+      if (menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <details
+      ref={menu}
+      className="sl-more"
+      data-slot-more={id}
+      onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="sl-more-sum">
+        <span>{nav("more")}</span>
+      </summary>
+      <div className="sl-more-body" role="group" aria-label={t("slotManage")}>
+        <div className="sl-more-section">
+          <p className="sl-more-label">{t("slotBookingControls")}</p>
+          <SlotControls id={id} enabled={enabled} capacity={capacity} />
+        </div>
+        <div className="sl-more-section">
+          <SlotEditor
+            id={id}
+            grade={grade}
+            subject={subject}
+            start={start}
+            end={end}
+            capacity={capacity}
+          />
+        </div>
+        {(canArchive || canDelete) && (
+          <div className="sl-more-section sl-more-danger">
+            <p className="sl-more-label">{t("slotDangerZone")}</p>
+            <RowControls
+              kind="slot"
+              id={id}
+              name={name}
+              canDelete={canDelete}
+              canArchive={canArchive}
+              mode="inline"
+              onDone={() => {
+                if (menu.current) menu.current.open = false;
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </details>
   );
 }
 

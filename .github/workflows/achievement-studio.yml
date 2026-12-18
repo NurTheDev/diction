@@ -1,0 +1,77 @@
+# Disposable acceptance: posters, downloaded PNGs and consent-protected draft publication.
+name: achievement-studio
+on:
+  push:
+    branches:
+      - arena/850663b4-diction
+    paths:
+      - '.github/workflows/achievement-studio.yml'
+      - 'src/**'
+      - 'tests/achievement*'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  posters-and-consent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: achievement-studio-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: achievement-studio-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/achievement-studio.test.ts
+      - name: Build for the authenticated workflow
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Test private draft, modern poster, consent, publish and withdrawal
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npm run test:achievement-workflow > /tmp/achievement-workflow.log 2>&1
+          result=$?
+          cat /tmp/achievement-workflow.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(tail -n 45 /tmp/achievement-workflow.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Achievement workflow failure::$detail"
+          fi
+          exit "$result"
+      - name: Export actual PNGs in square, portrait and wide formats
+        if: ${{ !cancelled() }}
+        env:
+          PREVIEW_WITHOUT_SERVICES: '1'
+        run: |
+          set +e
+          npm run dev > /tmp/achievement-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            curl -fsS http://127.0.0.1:3000/bn/achievement-preview -o /dev/null && break
+            sleep 2
+          done
+          node tests/achievement-browser.cjs > /tmp/achievement-browser.log 2>&1
+          result=$?
+          cat /tmp/achievement-browser.log
+          if [ "$result" -ne 0 ]; then
+            tail -n 40 /tmp/achievement-preview.log
+            detail=$(tail -n 45 /tmp/achievement-browser.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Achievement PNG export failure::$detail"
+          fi
+          exit "$result"

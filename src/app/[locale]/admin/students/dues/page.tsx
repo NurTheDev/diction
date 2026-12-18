@@ -1,11 +1,18 @@
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
+import { DueFollowUpControl } from "@/components/admin/due-follow-up-control";
+import { DueCallingCards } from "@/components/admin/due-calling-cards";
+import { DuePhoneCorrections } from "@/components/admin/due-phone-corrections";
+import { dueFollowUpPerson, groupDueFollowUps, partitionDueCallingFamilies, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
+import { dhakaDay } from "@/lib/admin/today";
+import { getFeaturePermission } from "@/lib/admin/guard";
 import SmsDialogHost from "@/components/admin/sms-dialog-host";
 import { attr } from "@/components/admin/list-class";
 import { Link } from "@/i18n/navigation";
 import { monthWord } from "@/components/admin/list-dates";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDigits, formatNumber } from "@/lib/admin/format";
-import { requireAdminPage } from "@/lib/admin/guard";
+import { phoneContactLinks } from "@/lib/center/phone";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import {
   liveClassDues,
   liveClassDueSummary,
@@ -15,6 +22,7 @@ import {
 import { CenterClassGroup, CenterDueSnapshot } from "@/models/CenterRecords";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
+import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -40,22 +48,28 @@ export default async function Dues({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ class?: string }>;
+  searchParams: Promise<{ class?: string; followUp?: string }>;
 }) {
   const ts = await getTranslations("sms"),
-    t = await getTranslations("dues");
-  const actor = await requireAdminPage();
+    t = await getTranslations("dues"), followWord=await getTranslations("dues.followUp");
+  const actor = await requireFeaturePage('payments');
   const { locale } = await params,
     q = await searchParams,
     bn = locale === "bn",
     language = bn ? "bn" : "en",
     digits = await dashboardDigits(actor.id);
+  const now=new Date(),today=dhakaDay(now);
+  const canRecord=!!await getFeaturePermission('payments','write');
+  const onlyFollowUps=q.followUp==='due';
+  const canEditStudents=onlyFollowUps&&!!await getFeaturePermission('students','write');
+  const canViewStudents=canEditStudents||(onlyFollowUps&&!!await getFeaturePermission('students','read'));
 
   const groups = await CenterClassGroup.find({ active: true })
     .select("name academicYear shift monthlyFee order")
     .sort({ academicYear: -1, order: 1, "name.bn": 1, _id: 1 })
-    .limit(200)
+    .limit(201)
     .lean<Group[]>();
+  const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
 
   let snapshots: {
@@ -64,10 +78,10 @@ export default async function Dues({
     rows: { amountDue: number }[];
   }[] = [];
   let data: Awaited<ReturnType<typeof liveClassDues>> | undefined,
-    error = false;
+    error = tooManyGroups;
   if (selected)
     try {
-      data = await liveClassDues(String(selected._id));
+      data = await liveClassDues(String(selected._id),now);
       snapshots = await CenterDueSnapshot.find({ classGroup: selected._id })
         .select("takenAt rows.amountDue")
         .sort({ takenAt: -1 })
@@ -86,7 +100,7 @@ export default async function Dues({
   } | null = null,
     summaryFailed = false;
   try {
-    summary = await liveClassDueSummary();
+    summary = await liveClassDueSummary(now);
   } catch {
     summaryFailed = true;
   }
@@ -108,9 +122,9 @@ export default async function Dues({
       error = true;
     }
   } else {
-    for (const g of groups) {
+    for (const g of tooManyGroups?[]:groups) {
       try {
-        const d = await liveClassDues(String(g._id));
+        const d = await liveClassDues(String(g._id),now);
         rows.push(
           ...d.rows.map((r) => ({
             student: r.student,
@@ -122,7 +136,8 @@ export default async function Dues({
           }))
         );
       } catch {
-        /* One class the engine cannot read must not blank the whole centre. */
+        /* Do not silently present an incomplete centre-wide worklist as complete. */
+        error = true;
       }
     }
     rows.sort(
@@ -131,8 +146,23 @@ export default async function Dues({
         (a.student.name.bn || "").localeCompare(b.student.name.bn || "")
     );
   }
+  let contacts = new Map<string,DueFollowUpView>();
+  let families:DueFollowUpFamily[]=[];
+  if(!error)try {
+    contacts=await followUpsForDueRows(rows,today);
+    if(onlyFollowUps){
+      families=groupDueFollowUps(rows.map(row=>dueFollowUpPerson(row,contacts.get(String(row.student._id))||null)));
+      rows=rows.filter(row=>{
+      const state=contacts.get(String(row.student._id))?.state;
+      return !state||state==='new'||state==='today'||state==='overdue';
+      }).sort((a,b)=>(contacts.get(String(a.student._id))?.nextDay||today).localeCompare(contacts.get(String(b.student._id))?.nextDay||today));
+    }
+  }catch{error=true;rows=[];families=[]}
+  const {callable,needsPhone}=partitionDueCallingFamilies(families);
 
   return (
+    <>
+      <AdminSectionTabs section="finance" role={actor.role} pathname="/admin/students/dues" search={q} />
     <div className="dq-page">
       <header className="dq-head">
         <Link href="/admin/students" className="dq-back">
@@ -296,11 +326,16 @@ export default async function Dues({
                 )}`
               : t("list.centreWide")}
           </h2>
+          <Link className="admin-mini-button" data-due-followup-filter
+            href={onlyFollowUps?`/admin/students/dues${selected?`?class=${selected._id}`:''}`:
+              `/admin/students/dues?${selected?`class=${selected._id}&`:''}followUp=due`}>
+            {onlyFollowUps?followWord('allDues'):followWord('viewDue')}
+          </Link>
           {selected && data && (
             <div className="dq-tools">
               <span className="dq-stat">
-                {formatNumber(data.rows.length, digits)}{" "}
-                {t("list.studentsUnit")} · {formatNumber(data.total, digits)}{" "}
+                {formatNumber(rows.length, digits)}{" "}
+                {t("list.studentsUnit")} · {formatNumber(rows.reduce((sum,row)=>sum+row.total,0), digits)}{" "}
                 {t("list.takaUnit")}
               </span>
               <a
@@ -308,7 +343,7 @@ export default async function Dues({
                 href={`/api/admin/center/dues-export?class=${selected._id}`}>
                 {t("list.downloadCsv")}
               </a>
-              {data.rows.length > 0 && (
+              {!error && !onlyFollowUps && data.rows.length > 0 && (
                 <SmsDialogHost
                   request={{
                     source: "dues",
@@ -330,7 +365,22 @@ export default async function Dues({
           </div>
         ) : (
           <>
-            {rows.length > 0 ? (
+            {onlyFollowUps ? (families.length ? (
+              <div className="due-followup-notice dq-followup-worklist" data-dues-followup-worklist>
+                <p className="dq-help dq-followup-intro">{followWord('worklistCount',{
+                  cards:formatNumber(callable.length,digits),students:formatNumber(rows.length,digits),
+                  needsPhone:formatNumber(needsPhone.length,digits)})}</p>
+                <DuePhoneCorrections families={needsPhone} digits={digits} language={language}
+                  canViewStudents={canViewStudents} canEditStudents={canEditStudents}/>
+                <div className="due-followup-work">
+                  {callable.length?<h3 className="due-followup-callable-title">{followWord('callableHeading')}</h3>
+                    :<p className="dq-help">{followWord('noCallable')}</p>}
+                  <DueCallingCards families={callable} digits={digits} language={language}
+                    today={today} canWrite={canRecord}/>
+                </div>
+              </div>
+            ) : <div className="dq-card-body"><p className="dq-empty">{followWord('noneDue')}</p></div>)
+            : rows.length > 0 ? (
               <div className="dq-table-wrap">
                 <table
                   className="admin-table list-table student-table"
@@ -349,16 +399,7 @@ export default async function Dues({
                   <tbody>
                     {rows.map((r) => {
                       const guardian = r.student.guardianPhone || "";
-                      const destination =
-                        guardian
-                          ? {
-                              tel: `tel:${formatDigits(guardian, "en")}`,
-                              whatsapp: `https://wa.me/${formatDigits(
-                                guardian,
-                                "en"
-                              )}`,
-                            }
-                          : null;
+                      const destination = phoneContactLinks(guardian);
                       const name = bn
                         ? r.student.name.bn
                         : r.student.name.en || r.student.name.bn;
@@ -377,6 +418,7 @@ export default async function Dues({
                       return (
                         <tr
                           key={String(r.student._id)}
+                          id={`due-student-${r.student._id}`}
                           data-dues-row={String(r.student._id)}
                           className="student-row">
                           <td className="list-who" data-label={t("list.studentColumn")}>
@@ -413,6 +455,8 @@ export default async function Dues({
                                   {t("list.whatsapp")}
                                 </a>
                               </span>
+                            ) : guardian ? (
+                              <span className="list-number" {...attr("data-dues-phone")}>{formatDigits(guardian,digits)}</span>
                             ) : (
                               <span className="admin-help">
                                 {t("list.noPhone")}
@@ -450,6 +494,9 @@ export default async function Dues({
                               {...attr("data-dues-edit")}>
                               {t("list.edit")}
                             </Link>
+                            <DueFollowUpControl studentId={String(r.student._id)}
+                              contact={contacts.get(String(r.student._id))||null} canWrite={canRecord}
+                              digits={digits} language={language} today={today}/>
                           </td>
                         </tr>
                       );
@@ -504,5 +551,6 @@ export default async function Dues({
         </section>
       )}
     </div>
+    </>
   );
 }

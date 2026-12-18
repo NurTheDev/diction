@@ -34,9 +34,11 @@ function PdfIcon() {
 export function PublicSheetManager({
   canDelete = true,
   canArchive = true,
+  canWrite = true,
 }: {
   canDelete?: boolean;
   canArchive?: boolean;
+  canWrite?: boolean;
 }) {
   const locale = useLocale(),
     t = useTranslations("sheets");
@@ -123,7 +125,7 @@ export function PublicSheetManager({
         </p>
       </div>
 
-      <form onSubmit={upload} className="psm-card">
+      {canWrite && <form onSubmit={upload} className="psm-card">
         <h2>{t("form.newDraft")}</h2>
         <div className="psm-grid">
           <label className="psm-field psm-span-2">
@@ -170,7 +172,7 @@ export function PublicSheetManager({
             {busy ? t("msg.pleaseWait") : t("form.saveDraft")}
           </button>
         </div>
-      </form>
+      </form>}
 
       <p role="status" aria-live="polite" className="psm-status">
         {message}
@@ -242,13 +244,13 @@ export function PublicSheetManager({
             </div>
 
             <div className="psm-actions">
-              <button
+              {canWrite && <button
                 type="button"
                 className="psm-btn psm-btn-ghost"
                 disabled={busy}
                 onClick={() => void change(i)}>
                 {i.published ? t("sheet.withdraw") : t("sheet.publish")}
-              </button>
+              </button>}
               {canDelete && (
                 <DeleteRow
                   kind="publicSheet"

@@ -29,10 +29,36 @@ export interface RecycleToast{
 export const RECYCLE_TOAST_EVENT='recycle:toast';
 
 let sequence=0;
+// A server action can revalidate the admin layout while its client-side answer is
+// arriving. Keep the most recent answer briefly so a remounted host can pick it up;
+// the DOM event alone is lost if no host is subscribed at that instant.
+let latest:{toast:RecycleToast;expiresAt:number}|null=null;
+const retentionMs=15000;
+
+export function currentRecycleToast():RecycleToast|null{
+  if(latest&&latest.expiresAt>Date.now())return latest.toast;
+  latest=null;
+  return null;
+}
+
+/** React reads the snapshot again after subscribing, closing the render/subscribe gap. */
+export function subscribeRecycleToast(listener:()=>void):()=>void{
+  document.addEventListener(RECYCLE_TOAST_EVENT,listener);
+  return ()=>document.removeEventListener(RECYCLE_TOAST_EVENT,listener);
+}
+
+/** Dismissing an old toast must never erase a newer answer. */
+export function dismissRecycleToast(id:number):void{
+  if(latest?.toast.id!==id)return;
+  latest=null;
+  if(typeof document!=='undefined')document.dispatchEvent(new Event(RECYCLE_TOAST_EVENT));
+}
 
 /** Raise a toast. Safe from a server render (where there is no document) and from a page with no host. */
 export function showRecycleToast(toast:Omit<RecycleToast,'id'>):void{
   if(typeof document==='undefined')return;
   sequence+=1;
-  document.dispatchEvent(new CustomEvent<RecycleToast>(RECYCLE_TOAST_EVENT,{detail:{...toast,id:sequence}}));
+  const answer={...toast,id:sequence};
+  latest={toast:answer,expiresAt:Date.now()+retentionMs};
+  document.dispatchEvent(new CustomEvent<RecycleToast>(RECYCLE_TOAST_EVENT,{detail:answer}));
 }

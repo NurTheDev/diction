@@ -30,22 +30,26 @@ function smsPair(key:string,params:Record<string,string|number>={}):{bn:string;e
 
 import {createHash} from 'node:crypto';
 import mongoose from 'mongoose';
-import {CenterClassGroup,CenterSmsBatch,CenterSmsLog} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterSmsBatch,CenterSmsLog,CenterStudent} from '@/models/CenterRecords';
+import {Lead} from '@/models/Lead';
+import {normalizePhone} from './phone';
+import {loadSmsTemplates} from './sms-send';
 import {audit} from '@/lib/admin/helpers';
 import {createSmsProvider,type SmsProvider} from './sms-provider';
 import {dhakaCalendar} from './month-status';
 import {buildSmsPlan,executeSmsPlan,loadSmsSettings,monthSmsTotals,retryFailedSms,sentMessagesToday,smsBatchExists} from './sms-send';
 import {dailyLimitApplies,dailySmsLimitOf,dailyLimitReachedMessage} from './sms-staff';
 import {resolveSmsSource} from './sms-source';
-import {isSmsTemplateKey} from './sms-templates';
+import {enteredNumberTopic,isSmsTemplateKey,numberTemplateFits} from './sms-templates';
 import {resultMessagesForExam} from '@/lib/exams/exam-view';
+import {examGuestSmsCandidates} from './exam-guests';
 import {
   autoProblemText,findAutoSmsProblem,noteAutoSmsRetryFailed,recordAutoSmsProblem,resolveAutoSmsProblem,
   type AutoSmsCause,type AutoSmsContext,type AutoSmsTrigger,
 } from './sms-auto-problems';
 
 export type SmsDialogMode='preview'|'send'|'retry';
-export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads';
+export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads'|'numbers';
 
 /** CenterSmsBatch.requestId is constrained to a 36-character UUID; anything else cannot be stored. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,6 +62,8 @@ export interface SmsDialogInput{
   source?:string;
   classGroup?:string;
   ids?:unknown;
+  numbers?:unknown;
+  consent?:unknown;
   id?:string;
   batchId?:string;
   receipt?:{student?:string;amount?:unknown;month?:string;receiptNo?:string;dueDate?:string};
@@ -164,16 +170,23 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   }
 
   const source=String(input.source||'');
-  if(source!=='dues'&&source!=='class'&&source!=='students'&&source!=='student'&&source!=='receipt'&&source!=='lead'&&source!=='leads'&&source!=='teacherCandidates')return bad('source');
+  if(source!=='dues'&&source!=='class'&&source!=='students'&&source!=='student'&&source!=='receipt'&&source!=='lead'&&source!=='leads'&&source!=='teacherCandidates'&&source!=='numbers')return bad('source');
   const templateKey=String(input.templateKey||'');
-  if(!isSmsTemplateKey(templateKey))return bad('templateKey');
+  if(!isSmsTemplateKey(templateKey)&&!(await loadSmsTemplates()).some(row=>row.key===templateKey&&row.active))return bad('templateKey');
   const target=String(input.target||'guardian');
   if(target!=='guardian'&&target!=='student'&&target!=='both')return bad('target');
   const requestId=String(input.requestId||'');
   if(!UUID.test(requestId))return bad('requestId');
   const text=String(input.text||'').slice(0,MAX_TEXT);
-  /** {subject} is the one value no source can know: a notice topic, or the subject a teacher is needed for. */
+  /** Only a {subject} chip requires an explicit topic. Otherwise the first line of the
+   * chosen message names the manual batch (unless the operator supplied a topic). */
   const subject=String(input.subject||'').slice(0,120);
+  const chosenBody=source==='numbers'&&templateKey!=='custom'
+    ?(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active)?.body||'':text;
+  const topic=source==='numbers'?enteredNumberTopic(chosenBody,subject):undefined;
+  // A missing {subject} has to be previewable as zero sendable recipients with an incomplete
+  // reason, so step one can still lead to the editor. Sending still requires a real topic.
+  if(source==='numbers'&&!topic&&mode==='send')return bad('topic');
   const groupSiblings=input.groupSiblings!==false;
   const force=input.force===true;
   const skipDuplicates=input.skipDuplicates===true;
@@ -197,8 +210,33 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     ||!Number.isInteger(receipt.month.year)||receipt.month.year<1900||receipt.month.year>2200
     ||!Number.isInteger(receipt.month.month)||receipt.month.month<1||receipt.month.month>12))return bad('receipt');
 
-  const resolved=await resolveSmsSource({
-    source:source as SmsDialogSource,
+  // Entered numbers have no student/lead identity. Never infer one from a typed phone.
+  // Consent must be attested, and a known opt-out/do-not-contact number is always excluded.
+  let manual:string[]=[];
+  let manualExcluded=new Set<string>();
+  if(source==='numbers'){
+    if(options.role!=='admin'&&options.role!=='superadmin')return bad('role',403);
+    if(input.consent!==true)return bad('consent');
+    if(!Array.isArray(input.numbers)||!input.numbers.length||input.numbers.length>1000||
+      input.numbers.some(value=>typeof value!=='string'||value.length>30||!normalizePhone(value)))return bad('numbers');
+    manual=[...new Set(input.numbers.map(value=>normalizePhone(value as string)!))];
+    const [students,leads]=await Promise.all([
+      CenterStudent.find({$or:[{guardianPhone:{$in:manual}},{studentPhone:{$in:manual}},{altPhone:{$in:manual}}]}).select('guardianPhone studentPhone altPhone smsOptOut status').limit(5001).lean(),
+      Lead.find({'phones.normalized':{$in:manual},$or:[{doNotContact:true},{status:'do_not_contact'}]}).select('phones.normalized').limit(5001).lean(),
+    ]);
+    if(students.length>5000||leads.length>5000)return blocked('AUDIENCE_TOO_LARGE');
+    const excluded=new Set<string>();
+    for(const row of students)if(row.smsOptOut||row.status==='removed')for(const phone of [row.guardianPhone,row.studentPhone,row.altPhone])if(phone)excluded.add(phone);
+    for(const row of leads)for(const phone of row.phones||[])excluded.add(phone.normalized);
+    manualExcluded=excluded;
+    const allowed=(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active);
+    if(templateKey!=='custom'&&allowed&&!numberTemplateFits(allowed.body))return bad('template variables');
+  }
+  const resolved=source==='numbers'?{
+    candidates:manual.map(phone=>({id:phone,nameBn:phone,status:'active' as const,smsOptOut:manualExcluded.has(phone),guardianPhone:phone,studentPhone:'',altPhone:'',holds:[],values:{}})),
+    className:'',monthKey:'',monthLabel:'',subjectKind:'numbers' as const,
+  }:await resolveSmsSource({
+    source:source as Exclude<SmsDialogSource,'numbers'>,
     classGroup:String(input.classGroup||''),
     ids:idList(input.ids),
     id:String(input.id||''),
@@ -220,6 +258,14 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
       now,
     },provider),
   ]);
+  if(source==='numbers'&&plan.items.length>0){
+    const rows=await CenterSmsLog.find({phone:{$in:manual},templateKey:plan.templateKey,status:{$in:['sent','queued']},createdAt:{$gte:new Date(now.getTime()-24*60*60*1000)}}).select('phone').limit(3000).lean<{phone:string}[]>();
+    plan.duplicates=[...new Set(rows.map(row=>row.phone))];
+  }
+  // Use rendered text for the history label when another chip (e.g. institute_phone)
+  // was filled in by the plan; do not store a raw placeholder as the topic.
+  plan.topic=source==='numbers'
+    ?enteredNumberTopic(plan.items[0]?.message||chosenBody,subject):undefined;
   const preview=previewOf(plan,names);
   // R3.11: the per-user daily ceiling, read here and not in the route so EVERY caller of the dialog —
   // the HTTP door, a test — spends the same allowance. Zero means the owner turned it off, and an
@@ -409,14 +455,15 @@ export async function autoSendClassResults(input:{exam:string;classGroup:string}
     const provider=options.provider||createSmsProvider();
     const resolved=await resolveSmsSource({source:'class',classGroup:input.classGroup},now);
     who=resolved.className||smsPair('who.classFallback').bn;
-    if(!resolved.candidates.length)return {attempted:true,reason:'no students'};
+    const guests=await examGuestSmsCandidates(input.exam,input.classGroup);
+    if(!resolved.candidates.length&&!guests.length)return {attempted:true,reason:'no students'};
     /* Four of the sentence's five chips belong to one child each, so they are attached per candidate here
        rather than sent as class-wide values: a parent reading a total and a position has to be reading
        their own child's, and one result row per exam-and-student makes the id unambiguous. A candidate
        with no published row keeps no values and the plan skips them as `missing_value`, so an absent child
        is counted in the batch summary instead of being texted a result they do not have. */
     const valuesByStudent=new Map((await resultMessagesForExam(input.exam)).map(entry=>[entry.studentId,entry.values]));
-    const students=resolved.candidates.map(candidate=>{
+    const students=[...resolved.candidates,...guests].map(candidate=>{
       const values=valuesByStudent.get(candidate.id);
       return values?{...candidate,values:{...candidate.values,...values}}:candidate;
     });
@@ -426,7 +473,7 @@ export async function autoSendClassResults(input:{exam:string;classGroup:string}
     if(!students.some(candidate=>valuesByStudent.has(candidate.id)))return {attempted:true,reason:'no results'};
     const plan=await buildSmsPlan({
       requestId:autoKey(['result',input.exam,input.classGroup],options),
-      students,
+      students,examId:input.exam,examGuestIds:guests.map(guest=>guest.id),
       templateKey:'exam_result',
       audience:'guardian',
       onePerPhone:true,

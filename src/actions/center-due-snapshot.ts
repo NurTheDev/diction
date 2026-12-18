@@ -1,5 +1,5 @@
 "use server";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireFeaturePermission } from "@/lib/admin/guard";
 import { takeDueSnapshot } from "@/lib/center/due-snapshot";
 import { revalidatePath } from "next/cache";
 export type SnapshotState = {
@@ -11,7 +11,7 @@ export async function createDueSnapshot(
   _: SnapshotState,
   form: FormData,
 ): Promise<SnapshotState> {
-  const actor = await requireAdmin();
+  const actor = await requireFeaturePermission('payments');
   if (process.env.CENTER_DUE_SNAPSHOT_WRITE_ENABLED !== "true")
     return { status: "error", message: "DISABLED" };
   if (form.get("confirm") !== "YES")

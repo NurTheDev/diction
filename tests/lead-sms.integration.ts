@@ -44,7 +44,7 @@ import {AdminAudit} from '../src/models/AdminAudit';
 import {CenterSettings,CenterSmsBatch,CenterSmsLog} from '../src/models/CenterRecords';
 import {softDelete} from '../src/lib/admin/recycle';
 import {
-  contactableLeadSelection,createQuickLead,leadsForSms,listLeads,setContactPermission,updateLeadStatus,
+  contactableLeadSelection,createQuickLead,createSheetLead,leadsForSms,listLeads,setContactPermission,updateLeadStatus,
 } from '../src/lib/leads/leads';
 import {resolveSmsSource} from '../src/lib/center/sms-source';
 import {
@@ -107,7 +107,9 @@ async function run(){
     };
     const rahul=await made('রাহুল',`${P1}, ${P2}`,{classLabel:'দশম শ্রেণি'});
     const sister=await made('রাহুলের বোন',P1,{classLabel:'অষ্টম শ্রেণি',dupChoice:'sibling'});
-    const noPhone=await made('নাম্বারহীন ভিজিটর','');
+    // Quick-add needs a number; a number-less visitor still arrives by sheet import.
+    const noPhone=await createSheetLead({date:now.toISOString().slice(0,10),studentName:'নাম্বারহীন ভিজিটর'},actorId,now);
+    assert.equal(noPhone.ok,true,'the number-less visitor is imported');
     const marked=await made('যোগাযোগ করবেন না',P3);
     const byStatus=await made('অবস্থায় বন্ধ',P4);
     const binned=await made('বিনে যাওয়া ভিজিটর',P5);

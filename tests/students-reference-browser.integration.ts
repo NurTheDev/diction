@@ -277,6 +277,15 @@ async function run(){
 
     // ── 1. the reference row: eight seeded, seven on the list the centre works from ───────────────
     assert.equal(await rowCount(boss.page),7,'the removed student is filed away, not deleted: seven rows by default');
+    const studentCounts=boss.page.locator('[data-student-counts]');
+    await studentCounts.waitFor({state:'visible'});
+    assert.equal(ascii(await studentCounts.locator('.student-count-total strong').innerText()),'8','the total includes the retained removed student');
+    await studentCounts.locator('.student-count-total').click();
+    await boss.page.waitForURL(/includeRemoved=1/);
+    await until(async()=>await rowCount(boss.page)===8,'Total opens the list containing all eight counted students');
+    const allFilters=await filters(boss.page);
+    assert.equal(await allFilters.locator('input[name="removed"]').isChecked(),true,'the show-removed filter reflects the Total link');
+    await gotoList(boss);
     const heights=await boss.page.locator('section.list-panel tr[data-student-row]').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
     assert.ok(heights.every(height=>height<=72),`every row is inside the 72px budget (${Math.max(...heights)}px tallest)`);
     for(const name of Object.values(FIXTURES)){
@@ -492,8 +501,17 @@ async function run(){
 
     // ── 7. Remove → Restore: the destructive verb, with a month picked and a reason typed ─────────
     await openMore(boss.page,FIXTURES.dues);
+    const menuTrigger=rowOf(boss.page,FIXTURES.dues).locator('.student-act .pop-more > .pop-anchor');
+    assert.equal((await menuTrigger.innerText()).trim(),'','the menu button stays icon-only');
+    assert.equal(await menuTrigger.getAttribute('aria-label'),row.menuTitle,'the icon has a meaningful accessible name');
+    assert.equal(await menuTrigger.getAttribute('title'),row.menuTitle,'hover shows what the icon opens');
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'),'true','the icon announces the open menu');
     const more=rowOf(boss.page,FIXTURES.dues).locator('[data-more-menu]');
     await more.waitFor({state:'visible',timeout:60000});
+    assert.ok((await more.locator('[data-student-menu-header]').innerText()).includes(FIXTURES.dues),'the action card names the student');
+    assert.equal(await more.locator('.student-menu-group').count(),2,'profile and account actions are separated into clear groups');
+    assert.equal(await more.locator('[data-more-remove-section]').getAttribute('open'),null,'the consequential remove form is closed by default');
+    assert.equal(await more.locator('[data-more-remove]').isVisible(),false,'the long removal form does not fill the initial menu card');
     for(const [marker,label] of [['view',c.view],['sms',row.sendSms],['payment',row.payment],['hold',c.hold],
       ['transfer',row.transfer],['fee',row.fee]] as const)
       assert.ok((await more.locator(`[data-more-${marker}]`).innerText()).includes(label),`the ⋯ menu offers ${label}`);
@@ -503,7 +521,24 @@ async function run(){
     assert.ok(await removeForm.locator('button[type="submit"]').isDisabled(),
       'and the verb is a dead button until a month is picked: a hidden input cannot be required');
     await shot(boss.page,'g1-students-more-menu-1440',false);
+    const menuBounds=await more.evaluate(node=>{
+      const surface=node.closest('.pop-body')!;
+      const box=surface.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,height:box.height,
+        viewportWidth:innerWidth,viewportHeight:innerHeight,scroll:surface.scrollHeight};
+    });
+    assert.ok(menuBounds.left>=0&&menuBounds.right<=menuBounds.viewportWidth&&menuBounds.top>=0&&menuBounds.bottom<=menuBounds.viewportHeight,
+      `the entire student action menu remains within the viewport: ${JSON.stringify(menuBounds)}`);
+    assert.ok(menuBounds.height<menuBounds.viewportHeight,'the menu scrolls internally rather than disappearing past the bottom');
+    await more.locator('[data-more-remove-toggle]').click();
+    await removeForm.waitFor({state:'visible'});
     await pickMonth(removeForm,'leave',ym(lastMonth.year,lastMonth.month));
+    const afterPick=await more.evaluate(node=>{
+      const box=node.closest('.pop-body')!.getBoundingClientRect();
+      return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:innerWidth,height:innerHeight};
+    });
+    assert.ok(afterPick.left>=0&&afterPick.right<=afterPick.width&&afterPick.top>=0&&afterPick.bottom<=afterPick.height,
+      `the expanded student action menu is still reachable: ${JSON.stringify(afterPick)}`);
     await shot(boss.page,'g1-students-month-picker-1440',false);
     assert.ok(await removeForm.locator('button[type="submit"]').isEnabled(),'picking the month is what arms the verb');
     await removeForm.locator('[name="reason"]').fill('পরিবার চট্টগ্রামে চলে গেছে');
@@ -521,6 +556,7 @@ async function run(){
     await rowOf(boss.page,FIXTURES.dues).waitFor({timeout:90000});
     await openMore(boss.page,FIXTURES.dues);
     const restoreForm=rowOf(boss.page,FIXTURES.dues).locator('[data-more-restore]');
+    await rowOf(boss.page,FIXTURES.dues).locator('[data-more-restore-toggle]').click();
     await restoreForm.waitFor({state:'visible',timeout:60000});
     assert.equal(await rowOf(boss.page,FIXTURES.dues).locator('[data-more-remove]').count(),0,
       'a removed row offers Restore, not Remove — the verb follows the state the row is in');
@@ -573,6 +609,16 @@ async function run(){
     const profileId=String((await stored(FIXTURES.paid))!._id);
     await boss.page.goto(`${origin}/bn/admin/students/${profileId}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('[data-profile-actions]').waitFor({timeout:60000});
+    assert.equal(await boss.page.locator('[data-profile-overview] dl > div').count(),4,
+      'the key enrollment facts form a compact, accessible definition list');
+    assert.equal(await boss.page.locator('[data-profile-contact] dl > div').count(),2,
+      'blank optional contact details do not stretch the page into empty rows');
+    assert.equal(await boss.page.locator('[data-profile-fees]').count(),1,'the current fee and its history remain visible');
+    await noOverflow(boss.page,'the student profile at 1440px');
+    await boss.page.setViewportSize({width:360,height:900});
+    await noOverflow(boss.page,'the student profile at 360px');
+    await shot(boss.page,'g1-student-profile-360');
+    await boss.page.setViewportSize({width:1440,height:900});
     assert.equal(await boss.page.locator('[data-profile-edit]').count(),1,'the profile keeps its visible Edit');
     assert.equal(await boss.page.locator('[data-profile-payment]').count(),1,'and its cash door');
     assert.equal(await boss.page.locator('[data-profile-status] [data-status-badge]').count(),1,
@@ -597,16 +643,55 @@ async function run(){
     await profileLift.locator('[data-hold-submit]').click();
     await until(async()=>(await stored(FIXTURES.paid))?.status==='active','and lifts the hold the same way');
     await shot(boss.page,'g1-student-profile-1440');
-    // The profile's own Remove door asks for a picked month too.
+    // The profile's own Remove door asks for a picked month too. Run its
+    // confirmation at phone width so the toast is checked against the actual
+    // fixed bottom navigation, not just an expected CSS spelling.
+    await boss.page.setViewportSize({width:360,height:900});
     await boss.page.locator('[data-student-remove]').click();
     const dialog=boss.page.locator('dialog:has([data-student-remove-submit])');
     await dialog.waitFor({state:'visible',timeout:60000});
     assert.ok(await dialog.locator('[data-student-remove-submit]').isDisabled(),'the dialog\'s verb waits for a month as well');
     await pickMonth(dialog,'leave',ym(lastMonth.year,lastMonth.month));
     await dialog.locator('[name="reason"]').fill('প্রোফাইল থেকে সরানো');
-    await dialog.locator('[data-student-remove-submit]').click();
+    // Record whether the client action raised its answer. If the confirmation
+    // vanishes during layout revalidation, separate a lost bus event from a
+    // host that missed or discarded an event it did receive.
+    await boss.page.evaluate(()=>{
+      const probe=window as Window & {studentRemovalToasts?:string[];studentRemovalPaints?:string[]};
+      probe.studentRemovalToasts=[];
+      probe.studentRemovalPaints=[];
+      document.addEventListener('recycle:toast',event=>{
+        const message=(event as CustomEvent<{success?:string}>).detail?.success;
+        if(message)probe.studentRemovalToasts?.push(`${Date.now()}: ${message}`);
+      });
+      new MutationObserver(()=>{
+        const text=[...document.querySelectorAll('.admin-toast')].map(node=>node.textContent||'').join(' | ');
+        if(text&&probe.studentRemovalPaints?.at(-1)!==text)probe.studentRemovalPaints?.push(`${Date.now()}: ${text}`);
+      }).observe(document.documentElement,{subtree:true,childList:true});
+    });
+    // The action refreshes the profile's server layout. Playwright's locator.click can wait for that
+    // navigation to finish after the 6.5-second toast has already appeared and dismissed; initiate
+    // the real button click without waiting for navigation, then observe the live confirmation.
+    await dialog.locator('[data-student-remove-submit]').evaluate(button=>(button as HTMLButtonElement).click());
+    let mobileToast;
     try{
-      await toast(boss.page,row.removeOk).waitFor({state:'visible',timeout:TOAST_MS});
+      // Measure in the SAME browser task that sees the live toast. A server refresh may detach
+      // the transient node between Playwright's visible wait and a second evaluate call.
+      mobileToast=await boss.page.waitForFunction((message)=>{
+        const node=[...document.querySelectorAll('.admin-toast[role="status"]')].find(el=>el.textContent?.includes(message));
+        if(!node||!node.getBoundingClientRect().width)return false;
+        const box=node.getBoundingClientRect();
+        const nav=document.querySelector('.admin-bottom-nav');
+        const navBox=nav?.getBoundingClientRect();
+        return {
+          position:getComputedStyle(node).position,
+          zIndex:Number(getComputedStyle(node).zIndex),
+          left:box.left,right:box.right,top:box.top,bottom:box.bottom,
+          width:innerWidth,height:innerHeight,
+          navTop:navBox?.top??-1,navVisible:nav?getComputedStyle(nav).display!=='none':false,
+          navZIndex:nav?Number(getComputedStyle(nav).zIndex):-1,
+        };
+      },row.removeOk,{timeout:TOAST_MS,polling:50}).then(handle=>handle.jsonValue());
     }catch(error){
       /* A missing toast has two meanings — the write was refused, or it landed and the answer was lost —
          and the dialog is what tells them apart. Name both halves rather than leaving a bare timeout. */
@@ -615,9 +700,18 @@ async function run(){
       const now=await stored(FIXTURES.paid);
       console.error(`DIAG the profile's Remove answered with no toast: dialog said ${JSON.stringify(said)} `+
         `toasts on the page ${JSON.stringify(painted)} `+
-        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision}`);
+        `dialogOpen=${await dialog.isVisible().catch(()=>false)} status=${now?.status} revision=${now?.revision} `+
+        `clientEvents=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalToasts?:string[]}).studentRemovalToasts).catch(()=>[]))} `+
+        `painted=${JSON.stringify(await boss.page.evaluate(()=>(window as Window & {studentRemovalPaints?:string[]}).studentRemovalPaints).catch(()=>[]))} url=${boss.page.url()}`);
       throw error;
     }
+    assert.ok(mobileToast && typeof mobileToast==='object','the removal confirmation was measured while it was visible');
+    assert.equal(mobileToast.position,'fixed','the 360px confirmation stays fixed while the student page scrolls');
+    assert.ok(mobileToast.top>=0&&mobileToast.top<=32&&mobileToast.left>=0&&mobileToast.right<=mobileToast.width,
+      `the 360px confirmation is fully inside the top of the screen: ${JSON.stringify(mobileToast)}`);
+    assert.ok(mobileToast.navVisible&&mobileToast.bottom+8<=mobileToast.navTop&&mobileToast.zIndex>mobileToast.navZIndex,
+      `the 360px confirmation stays visible and clear of the bottom navigation: ${JSON.stringify(mobileToast)}`);
+    await boss.page.setViewportSize({width:1440,height:900});
     await until(async()=>(await stored(FIXTURES.paid))?.status==='removed','the profile can remove a student');
     // …and the removed list restores one, with the same picker.
     await boss.page.goto(`${origin}/bn/admin/students/removed`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -637,6 +731,7 @@ async function run(){
     assert.equal(await rowCount(owner.page),7,'the owner reads the same seven');
     await openMore(owner.page,FIXTURES.held);
     const ownerRemove=rowOf(owner.page,FIXTURES.held).locator('[data-more-remove]');
+    await rowOf(owner.page,FIXTURES.held).locator('[data-more-remove-toggle]').click();
     await ownerRemove.waitFor({state:'visible',timeout:60000});
     await pickMonth(ownerRemove,'leave',ym(lastMonth.year,lastMonth.month));
     await ownerRemove.locator('[name="reason"]').fill('মালিক সরিয়েছেন');
@@ -671,6 +766,16 @@ async function run(){
       const desk=await signIn('admin',width);
       await gotoList(desk);
       await noOverflow(desk.page,`the students list at ${width}`);
+      if(width===360){
+        const cards=await desk.page.locator('[data-student-counts] .student-count-item').evaluateAll(nodes=>nodes.map(node=>{
+          const box=node.getBoundingClientRect();
+          return {left:box.left,right:box.right,width:box.width};
+        }));
+        assert.equal(cards.length,4,'all four count cards appear on a phone');
+        assert.ok(cards.every(card=>card.width>0&&card.left>=0&&card.right<=360),'count cards stay inside the phone viewport');
+        assert.ok(cards[0].right<=cards[1].left&&cards[2].right<=cards[3].left&&cards[0].left===cards[2].left,
+          'the count strip forms two readable columns instead of four narrow cards');
+      }
       await shot(desk.page,`g1-students-list-${width}`);
       /* The controls an operator reaches for, measured the way the reference suite measures them. The
          status badge is deliberately not in this list on a desk width: two badges stacked owe the row
@@ -680,6 +785,14 @@ async function run(){
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       assert.ok(targets.length>0&&targets.every(size=>size>=44),
         `every row target at ${width}px is at least 44px tall (smallest ${Math.min(...targets)}px of ${targets.length})`);
+      const actionLayout=await rowOf(desk.page,FIXTURES.long).locator('.student-act').evaluate(cell=>{
+        const edit=cell.querySelector('[data-student-edit]')!.getBoundingClientRect();
+        const menu=cell.querySelector('.pop-more > .pop-anchor')!.getBoundingClientRect();
+        const bounds=cell.getBoundingClientRect();
+        return {gap:menu.left-edit.right,right:menu.right-bounds.right};
+      });
+      assert.ok(actionLayout.gap>=-1&&actionLayout.gap<=15&&actionLayout.right<=1,
+        `edit and icon form one aligned action group at ${width}px (${JSON.stringify(actionLayout)})`);
       const badge=await desk.page.locator('tr[data-student-row] .student-status .pop-anchor')
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       if(width<=760)assert.ok(badge.every(size=>size>=44),`and on a phone the status badge is a thumb target too (smallest ${Math.min(...badge)}px)`);
@@ -695,6 +808,7 @@ async function run(){
       const deskMore=rowOf(desk.page,FIXTURES.heldBack).locator('[data-more-menu]');
       await deskMore.waitFor({state:'visible',timeout:60000});
       await shot(desk.page,`g1-students-more-${width}`,false);
+      await deskMore.locator('[data-more-remove-toggle]').click();
       await pickMonth(deskMore.locator('[data-more-remove]'),'leave',ym(lastMonth.year,lastMonth.month));
       await shot(desk.page,`g1-students-month-${width}`,false);
       await desk.page.keyboard.press('Escape');

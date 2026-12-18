@@ -1,39 +1,314 @@
 'use server';
 import {randomInt} from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
-import {requireAdmin} from '@/lib/admin/guard';
+import {getTranslations} from 'next-intl/server';
+import {getFeaturePermission,requireAdmin,requireFeaturePermission} from '@/lib/admin/guard';
 import {acquireCenterLocks,identityLock,studentLock,normalizeIdentityName} from '@/lib/center/import-locks';
-import {centerStudentSchema,centerStudentEditSchema,
+import {centerStudentSchema,centerStudentEditSchema,optEmail,
   centerStudentFeeSchema,centerStudentHoldSchema,centerStudentTransferSchema} from '@/schemas/center';
 import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
-import {getTranslations} from 'next-intl/server';
+import {Lead} from '@/models/Lead';
+import {LeadTrial} from '@/models/LeadTrial';
+import {Admission} from '@/models/Intake';
+import {readyForEnrollment} from '@/lib/leads/trial-program-rules';
+import {checkRateLimit} from '@/lib/rate-limit';
+import {duplicateAccountField,generateTemporaryPassword,preferredIdentifier,studentLoginId,
+  type IssuedStudentCredentials} from '@/lib/center/student-account';
 /* S1 · the rules a pause, a move and a price change are made of. They live in a module of their own and
    take plain records, so what a change means is proved without a database and without this door. */
 import {monthIndexOf,monthWordOf,planClassTransfer,planFeeChange,planHold,planLift,readMonthWord,
   settledMonthInRange} from '@/lib/center/student-changes';
+import {shiftsOf as examShiftsOf} from '@/lib/exam-routine/rules';
 import {dhakaCalendar} from '@/lib/center/month-status';
+import {dhakaDay} from '@/lib/admin/today';
 import {monthKey} from '@/lib/center/dues';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 /* S2 · F-10: a removal is filed with the date it stops being kept, and the nightly job is what drops it. */
 import {removalWindow,studentPurgeAt} from '@/lib/center/student-purge';
-export type CenterActionState={status:'idle'|'ok'|'invalid'|'duplicate'|'conflict'|'error';studentId?:string;fields?:string[];/** The operator's own sentence for what the write did, in the language they are reading. */message?:string};
-const refresh=()=>{for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`)}};
+import {studentDirectoryStatusFilter} from '@/lib/center/student-counts';
+
+export type CenterActionState={
+  status:'idle'|'ok'|'invalid'|'duplicate'|'conflict'|'error';
+  studentId?:string;
+  fields?:string[];
+  /** The operator's own sentence for what the write did, in the language they are reading. */
+  message?:string;
+  /** One-time login credentials, present only on the reply that created or reset the portal account. */
+  credentials?:IssuedStudentCredentials;
+};
+const refresh=()=>{for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`);revalidatePath(`/${lang}/admin/classes`)}};
 /** Group 3: a class has its own page, so a write to a student re-reads the class that student is on. */
 const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/classes/${classId}`)};
-export async function createCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin(),v=centerStudentSchema.safeParse(Object.fromEntries(form));if(!v.success)return {status:'invalid',fields:v.error.issues.map(i=>String(i.path[0]))};const p=v.data;await CenterStudent.init();if(!await CenterClassGroup.exists({_id:p.classGroup,active:true}))return {status:'invalid',fields:['classGroup']};if(form.get('acceptDuplicate')!=='on'&&await CenterStudent.exists({'name.bn':p.nameBn,classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}))return {status:'duplicate'};
- for(let attempt=0;attempt<3;attempt++){const code=`DC-${randomInt(10000000,100000000)}`,session=await mongoose.startSession();try{let id='';await session.withTransaction(async()=>{await acquireCenterLocks([identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);const current=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('name').session(session).lean<{name:{bn:string;en:string}}|null>();if(!current)throw new Error('Class unavailable');if(form.get('acceptDuplicate')!=='on'){const candidates=await CenterStudent.find({classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();if(candidates.some(c=>normalizeIdentityName(c.name.bn)===normalizeIdentityName(p.nameBn)))throw new Error('DUPLICATE')}const start={year:p.startYear,month:p.startMonth};const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},classGroup:p.classGroup,roll:p.roll,school:p.school,guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes}],{session});id=String(created._id);await CenterActivityLog.create([{actor:admin.id,action:'student.create',target:created._id,after:created.toObject()}],{session})});refresh();refreshClass(p.classGroup);return {status:'ok',studentId:id}}catch(e){if((e as Error).message==='DUPLICATE')return {status:'duplicate'};if((e as {code?:number}).code!==11000)return {status:'error'}}finally{await session.endSession()}}return {status:'error'}
+
+/**
+ * Enrolling a student now ALSO creates their student login, in the SAME transaction.
+ *
+ * If account creation fails for any reason (duplicate email, validation, outage), the whole transaction
+ * aborts — there is never a half-written `CenterStudent` without its account. Each student gets a unique
+ * CSPRNG temporary password hashed with bcrypt(12) and `mustChangePassword:true`. The plaintext password
+ * is returned once in this action's reply and is never stored or logged.
+ */
+export async function createCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
+  const sourceLead=String(form.get('sourceLead')||'');
+  // An admission form becoming a student: admin-only (the generic path below), and claimed in the same transaction.
+  const sourceAdmission=sourceLead?'':String(form.get('sourceAdmission')||'');
+  // Generic enrollment stays admin-only. A staff member explicitly granted Students write access
+  // may admit ONLY from a ready trial; the transaction below rechecks that link before any write.
+  const admin=sourceLead?await getFeaturePermission('students','write'):await requireAdmin();
+  if(!admin||!['admin','superadmin','staff'].includes(admin.role))throw Error('UNAUTHORIZED');
+  const v=centerStudentSchema.safeParse(Object.fromEntries(form));
+  if(!v.success)return {status:'invalid',fields:v.error.issues.map(i=>String(i.path[0]))};
+  const p=v.data;
+  const trialNote=sourceLead?(await getTranslations('trialProgram'))('enrolledNote'):'';
+  if(sourceLead&&!mongoose.isValidObjectId(sourceLead))return {status:'invalid',fields:['sourceLead']};
+  if(sourceAdmission&&!mongoose.isValidObjectId(sourceAdmission))return {status:'invalid',fields:['sourceAdmission']};
+  await CenterStudent.init();
+  await User.init();
+  const shiftClass=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
+  if(!shiftClass)return {status:'invalid',fields:['classGroup']};
+  const allowedShifts=examShiftsOf(shiftClass);
+  if((allowedShifts.length>1&&!p.examShift)||(p.examShift&&!allowedShifts.includes(p.examShift)))return {status:'invalid',fields:['examShift']};
+  if(form.get('acceptDuplicate')!=='on'&&await CenterStudent.exists({'name.bn':p.nameBn,classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}))return {status:'duplicate'};
+  /* Fast pre-check for a friendly field error; re-checked inside the transaction for races. */
+  if(p.email&&await User.exists({email:p.email}))return {status:'conflict',fields:['email']};
+  /* Hashing outside the transaction keeps the write window short; a retry reuses the same issued secret
+     unless a student-ID collision forced a new code (in which case the new code is what's returned). */
+  const temporaryPassword=generateTemporaryPassword();
+  const passwordHash=await bcrypt.hash(temporaryPassword,12);
+  for(let attempt=0;attempt<3;attempt++){
+    const code=`DC-${randomInt(10000000,100000000)}`,session=await mongoose.startSession();
+    try{
+      let id='',phoneShared=false;
+      const pref=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:true,studentId:code});
+      await session.withTransaction(async()=>{
+        await acquireCenterLocks([identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);
+        const current=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('name').session(session).lean<{name:{bn:string;en:string}}|null>();
+        if(!current)throw new Error('Class unavailable');
+        let trialId:unknown=null;
+        if(sourceLead){
+          const lead=await Lead.findOne({_id:sourceLead,student:null}).select('phones trialProgram').session(session).lean<{phones:{normalized:string}[];trialProgram:unknown}|null>();
+          const trial=await LeadTrial.findOne({lead:sourceLead,status:'ready',student:null}).select('days').session(session).lean<{_id:unknown;days:{date:string;present:boolean|null;staffFeedback?:{liked:boolean}|null;selfFeedback?:{liked:boolean}|null}[]}|null>();
+          if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||lead.phones?.[0]?.normalized!==p.guardianPhone||!readyForEnrollment(trial.days,dhakaDay()))throw new Error('TRIAL_CHANGED');
+          trialId=trial._id;
+        }
+        if(form.get('acceptDuplicate')!=='on'){
+          const candidates=await CenterStudent.find({classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();
+          if(candidates.some(c=>normalizeIdentityName(c.name.bn)===normalizeIdentityName(p.nameBn)))throw new Error('DUPLICATE');
+        }
+        if(p.email&&await User.exists({email:p.email}).session(session))throw new Error('EMAIL_TAKEN');
+        /* Siblings often share a family number. A phone already on another login is left off `User.phone`
+           rather than blocking the admission: the student signs in with email or their DC code, and the
+           direct `centerStudent` ref still links their results. */
+        const phoneTaken=p.studentPhone?Boolean(await User.exists({phone:p.studentPhone}).session(session)):false;
+        phoneShared=Boolean(p.studentPhone&&phoneTaken);
+        const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
+        pref.kind=resolved.kind;pref.value=resolved.value;
+        const start={year:p.startYear,month:p.startMonth};
+        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes}],{session});
+        const [account]=await User.create([{
+          name:(p.nameEn||p.nameBn).slice(0,120),
+          role:'student',
+          active:true,
+          passwordHash,
+          mustChangePassword:true,
+          centerStudent:created._id,
+          loginId:studentLoginId(code),
+          ...(p.email?{email:p.email}:{}),
+          ...(p.studentPhone&&!phoneShared?{phone:p.studentPhone}:{}),
+        }],{session});
+        created.portalAccount=account._id as typeof created.portalAccount;
+        await created.save({session});
+        id=String(created._id);
+        if(sourceLead){
+          const moved=await Lead.updateOne({_id:sourceLead,student:null,trialProgram:trialId},{$set:{student:created._id,status:'admitted',convertedAt:new Date()},$push:{notes:{at:new Date(),by:admin.id,text:`${trialNote} ${code}`,outcome:'interested'}}},{session,runValidators:true});
+          const finished=await LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null},{$set:{student:created._id,status:'enrolled'}},{session});
+          if(moved.matchedCount!==1||finished.matchedCount!==1)throw new Error('TRIAL_CHANGED');
+        }
+        if(sourceAdmission){
+          /* Claim the admission in the same transaction: a second enrolment of it (another tab, a double
+             click) finds it already enrolled and writes nothing, so one form never becomes two students. */
+          const claimed=await Admission.updateOne({_id:sourceAdmission,status:{$in:['pending','contacted','approved']}},{$set:{status:'enrolled'}},{session});
+          if(claimed.matchedCount!==1)throw new Error('ADMISSION_CHANGED');
+          await CenterActivityLog.create([{actor:admin.id,action:'admission.enrol',target:sourceAdmission,after:{student:created._id,studentId:code}}],{session});
+        }
+        await CenterActivityLog.create([{actor:admin.id,action:'student.create',target:created._id,after:created.toObject()}],{session});
+        await CenterActivityLog.create([{actor:admin.id,action:'student.account.create',target:account._id,
+          after:{student:created._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
+      });
+      refresh();refreshClass(p.classGroup);
+      if(sourceAdmission)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/admissions`);revalidatePath(`/${lang}/admin/admissions/${sourceAdmission}`)}
+      if(sourceLead)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/leads`);revalidatePath(`/${lang}/admin/leads/${sourceLead}`);revalidatePath(`/${lang}/admin/leads/${sourceLead}/trial`)}
+      return {status:'ok',studentId:id,credentials:{...pref,studentCode:code,temporaryPassword,phoneShared}};
+    }catch(e){
+      const message=(e as Error).message;
+      if(message==='DUPLICATE')return {status:'duplicate'};
+      if(message==='TRIAL_CHANGED')return {status:'conflict',fields:['sourceLead']};
+      if(message==='ADMISSION_CHANGED')return {status:'conflict',fields:['sourceAdmission']};
+      if(message==='EMAIL_TAKEN')return {status:'conflict',fields:['email']};
+      const dupField=duplicateAccountField(e);
+      if(dupField&&dupField!=='portalAccount')return {status:'conflict',fields:[dupField]};
+      if((e as {code?:number}).code!==11000){
+        if(process.env.CENTER_DATA_MODE==='test')console.error('Create student error:',e);
+        return {status:'error'};
+      }
+    }finally{await session.endSession()}
+  }
+  return {status:'error'};
 }
 
-export async function updateCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin();const id=String(form.get('id')||''),revision=String(form.get('revision')||''),versionRaw=String(form.get('version')||'');const version=Number(versionRaw);if(!mongoose.isValidObjectId(id)||!/^\d{4}-\d{2}-\d{2}T/.test(revision)||!/^\d+$/.test(versionRaw)||!Number.isSafeInteger(version))return {status:'invalid'};const parsed=centerStudentEditSchema.safeParse(Object.fromEntries(form));if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(i=>String(i.path[0]))};const p=parsed.data;
+export async function updateCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
+  const admin=await requireFeaturePermission('students');
+  const id=String(form.get('id')||''),revision=String(form.get('revision')||''),versionRaw=String(form.get('version')||'');
+  const version=Number(versionRaw);
+  if(!mongoose.isValidObjectId(id)||!/^\d{4}-\d{2}-\d{2}T/.test(revision)||!/^\d+$/.test(versionRaw)||!Number.isSafeInteger(version))return {status:'invalid'};
+  const parsed=centerStudentEditSchema.safeParse(Object.fromEntries(form));
+  if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(i=>String(i.path[0]))};
+  const p=parsed.data;
   const savedMessage=(await getTranslations('center'))('editSaved');
   /* The class this student is on, lifted out of the transaction so the class's own page can be
      re-read after the write commits. */
   let classGroup='';
-  const session=await mongoose.startSession();try{await session.withTransaction(async()=>{const before=await CenterStudent.findOne({_id:id,status:{$ne:'removed'}}).session(session).lean<{_id:mongoose.Types.ObjectId;updatedAt:Date;revision?:number;classGroup:mongoose.Types.ObjectId;[key:string]:unknown}>();if(!before||before.updatedAt.toISOString()!==revision||(before.revision??0)!==version)throw new Error('STALE');classGroup=String(before.classGroup);await acquireCenterLocks([studentLock(id),identityLock(String(before.classGroup),p.nameBn,p.guardianPhone)],session);if(form.get('acceptDuplicate')!=='on'){const candidates=await CenterStudent.find({_id:{$ne:id},classGroup:before.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();if(candidates.some(c=>normalizeIdentityName(c.name.bn)===normalizeIdentityName(p.nameBn)))throw new Error('DUPLICATE')}const result=await CenterStudent.findOneAndUpdate({_id:id,updatedAt:before.updatedAt,...(version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:version})},{$set:{name:{bn:p.nameBn,en:p.nameEn},roll:p.roll,school:p.school,guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes},$inc:{revision:1}},{new:true,runValidators:true,session}).lean();if(!result)throw new Error('STALE');await CenterActivityLog.create([{actor:admin.id,action:'student.update',target:before._id,before,after:result}],{session})});refresh();refreshClass(classGroup);for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/${id}`);
- return {status:'ok',studentId:id,message:savedMessage}}catch(e){const message=(e as Error).message;return {status:message==='STALE'?'conflict':message==='DUPLICATE'?'duplicate':'error'}}finally{await session.endSession()}}
+  const session=await mongoose.startSession();
+  try{
+    await session.withTransaction(async()=>{
+      const before=await CenterStudent.findOne({_id:id,status:{$ne:'removed'}}).session(session)
+        .lean<{_id:mongoose.Types.ObjectId;updatedAt:Date;revision?:number;classGroup:mongoose.Types.ObjectId;portalAccount?:mongoose.Types.ObjectId;[key:string]:unknown}|null>();
+      if(!before||before.updatedAt.toISOString()!==revision||(before.revision??0)!==version)throw new Error('STALE');
+      classGroup=String(before.classGroup);
+      await acquireCenterLocks([studentLock(id),identityLock(String(before.classGroup),p.nameBn,p.guardianPhone)],session);
+      if(form.get('acceptDuplicate')!=='on'){
+        const candidates=await CenterStudent.find({_id:{$ne:id},classGroup:before.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();
+        if(candidates.some(c=>normalizeIdentityName(c.name.bn)===normalizeIdentityName(p.nameBn)))throw new Error('DUPLICATE');
+      }
+      if(before.portalAccount){
+        /* Keep an already-issued login's contact fields in step with the record, without stealing an
+           email or phone that belongs to somebody else. */
+        if(p.email&&await User.exists({email:p.email,_id:{$ne:before.portalAccount}}).session(session))throw new Error('EMAIL_TAKEN');
+        const phoneTaken=p.studentPhone?await User.exists({phone:p.studentPhone,_id:{$ne:before.portalAccount}}).session(session):null;
+        await User.updateOne({_id:before.portalAccount,role:'student'},{
+          $set:{name:(p.nameEn||p.nameBn).slice(0,120),...(p.email?{email:p.email}:{}),...(p.studentPhone&&!phoneTaken?{phone:p.studentPhone}:{})},
+          ...((!p.email||!p.studentPhone||phoneTaken)?{$unset:{...(!p.email?{email:1}:{}),...(!p.studentPhone||phoneTaken?{phone:1}:{})}}:{}),
+        },{session});
+      }else if(p.email&&await User.exists({email:p.email}).session(session)){
+        throw new Error('EMAIL_TAKEN');
+      }
+      const groupShift=await CenterClassGroup.findById(before.classGroup).select('shift shifts').session(session).lean<{shift?:string;shifts?:string[]}|null>();
+      const choices=groupShift?examShiftsOf(groupShift):[];
+      const selectedShift=p.examShift||((choices.length===1)?choices[0]:'');
+      if(!selectedShift||!choices.includes(selectedShift))throw new Error('INVALID_SHIFT');
+      const result=await CenterStudent.findOneAndUpdate(
+        {_id:id,updatedAt:before.updatedAt,...(version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:version})},
+        /* `dob` is written only when the form carried it, so an edit that never showed the field cannot clear it. */
+        {$set:{name:{bn:p.nameBn,en:p.nameEn},email:p.email,examShift:selectedShift,roll:p.roll,school:p.school,...(p.dob===undefined?{}:{dob:p.dob}),guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes},$inc:{revision:1}},
+        {new:true,runValidators:true,session},
+      ).lean();
+      if(!result)throw new Error('STALE');
+      await CenterActivityLog.create([{actor:admin.id,action:'student.update',target:before._id,before,after:result}],{session});
+    });
+    refresh();refreshClass(classGroup);
+    for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/${id}`);
+    return {status:'ok',studentId:id,message:savedMessage};
+  }catch(e){
+    const message=(e as Error).message;
+    const dupField=duplicateAccountField(e);
+    if(message==='EMAIL_TAKEN'||dupField==='email')return {status:'conflict',fields:['email']};
+    return {status:message==='STALE'?'conflict':message==='DUPLICATE'?'duplicate':'error'};
+  }finally{await session.endSession()}
+}
+
+/**
+ * For students enrolled before automatic accounts existed — and for an explicit password reset.
+ *
+ * Creating a missing account happens in one transaction with linking it onto the student. Resetting an
+ * existing account requires `reset=1`, issues a fresh temporary password, sets `mustChangePassword:true`
+ * and bumps `sessionVersion` so every previous session and reset link dies immediately.
+ */
+export async function provisionStudentAccount(_:CenterActionState,form:FormData):Promise<CenterActionState>{
+  const admin=await requireAdmin();
+  const id=String(form.get('id')||''),reset=form.get('reset')==='1';
+  if(!mongoose.isValidObjectId(id))return {status:'invalid'};
+  if(!await checkRateLimit(`student-account-provision:${admin.id}`,20))return {status:'error'};
+  const emailParsed=optEmail.safeParse(form.get('email'));
+  if(!emailParsed.success)return {status:'invalid',fields:['email']};
+  const email=emailParsed.data;
+  await User.init();
+  const temporaryPassword=generateTemporaryPassword();
+  const passwordHash=await bcrypt.hash(temporaryPassword,12);
+  let credentials:IssuedStudentCredentials|undefined;
+  const session=await mongoose.startSession();
+  try{
+    await session.withTransaction(async()=>{
+      await acquireCenterLocks([studentLock(id)],session);
+      const student=await CenterStudent.findOne({_id:id,status:{$ne:'removed'}}).session(session);
+      if(!student)throw new Error('NOT_FOUND');
+      const code=String(student.studentId);
+      const effectiveEmail=email||String(student.email||'').trim().toLowerCase();
+      const existing=student.portalAccount
+        ?await User.findOne({_id:student.portalAccount,role:'student'}).select('_id').session(session).lean<{_id:mongoose.Types.ObjectId}|null>()
+        :await User.findOne({centerStudent:student._id,role:'student'}).select('_id').session(session).lean<{_id:mongoose.Types.ObjectId}|null>();
+      if(existing&&!reset)throw new Error('ACCOUNT_EXISTS');
+      if(effectiveEmail&&await User.exists({email:effectiveEmail,...(existing?{_id:{$ne:existing._id}}:{})}).session(session))
+        throw new Error('EMAIL_TAKEN');
+      const phone=String(student.studentPhone||'');
+      const phoneTaken=phone?await User.exists({phone,...(existing?{_id:{$ne:existing._id}}:{})}).session(session):null;
+      const phoneShared=Boolean(phone&&phoneTaken);
+      const pref=preferredIdentifier({email:effectiveEmail,studentPhone:phone,phoneUsable:!phoneShared,studentId:code});
+      let accountId:mongoose.Types.ObjectId;
+      if(existing){
+        accountId=existing._id;
+        await User.updateOne({_id:existing._id,role:'student'},{
+          $set:{
+            name:(student.name.en||student.name.bn).slice(0,120),
+            active:true,
+            passwordHash,
+            mustChangePassword:true,
+            centerStudent:student._id,
+            ...(effectiveEmail?{email:effectiveEmail}:{}),
+            ...(phone&&!phoneShared?{phone}:{}),
+          },
+          $unset:{resetTokenHash:1,resetExpiresAt:1,...(!effectiveEmail?{email:1}:{}),...(!phone||phoneShared?{phone:1}:{})},
+          $inc:{sessionVersion:1},
+        },{session});
+      }else{
+        const [created]=await User.create([{
+          name:(student.name.en||student.name.bn).slice(0,120),
+          role:'student',
+          active:true,
+          passwordHash,
+          mustChangePassword:true,
+          centerStudent:student._id,
+          loginId:studentLoginId(code),
+          ...(effectiveEmail?{email:effectiveEmail}:{}),
+          ...(phone&&!phoneShared?{phone}:{}),
+        }],{session});
+        accountId=created._id as mongoose.Types.ObjectId;
+      }
+      student.portalAccount=accountId as typeof student.portalAccount;
+      if(effectiveEmail)student.email=effectiveEmail;
+      await student.save({session});
+      await CenterActivityLog.create([{actor:admin.id,action:existing?'student.account.reset':'student.account.create',
+        target:accountId,after:{student:student._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
+      credentials={...pref,studentCode:code,temporaryPassword,phoneShared};
+    });
+    refresh();
+    for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/${id}`);
+    return {status:'ok',studentId:id,credentials};
+  }catch(e){
+    const message=(e as Error).message;
+    if(process.env.CENTER_DATA_MODE==='test'&&!['ACCOUNT_EXISTS','EMAIL_TAKEN'].includes(message))
+      console.error('Provision account error:',e);
+    if(message==='ACCOUNT_EXISTS')return {status:'conflict',fields:['portalAccount']};
+    if(message==='EMAIL_TAKEN')return {status:'conflict',fields:['email']};
+    const dupField=duplicateAccountField(e);
+    if(dupField)return {status:'conflict',fields:[dupField]};
+    return {status:'error'};
+  }finally{await session.endSession()}
+}
+
 export type CenterSearchItem={id:string;studentId:string;nameBn:string;nameEn:string;classId:string;classBn:string;classEn:string;
   guardianPhone:string;guardianName:string;studentPhone:string;altPhone:string;roll:string;school:string;notes:string;address:string;admissionDate:string;
   status:'active'|'on_hold'|'removed';fee:number|null;
@@ -78,7 +353,8 @@ async function classScopeOf(classId:string):Promise<string>{
 }
 
 export async function searchCenterStudents(input:{q:string;classId:string;status:string;page:number;removed?:boolean}):Promise<CenterSearchResult>{
-  await requireAdmin();
+  await requireFeaturePermission('students','read');
+  const paymentAccess=!!await getFeaturePermission('payments','read');
   const {literalSearch}=await import('@/lib/admin/literal-search');
   const {formatDigits}=await import('@/lib/admin/format');
   const {dhakaCalendar}=await import('@/lib/center/month-status');
@@ -97,9 +373,18 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
      only job was to list children. It now answers with every class, which is the list they were reaching
      for, and says nothing was wrong with the question. */
   const scoped=await classScopeOf(classId);
-  const filter:Record<string,unknown>={status:status||(removed?{$in:['active','on_hold','removed']}:{$ne:'removed'})};
+  const filter:Record<string,unknown>=studentDirectoryStatusFilter(status,removed);
   if(scoped)filter.classGroup=scoped;
-  if(q){const re=literalSearch(q),digits=literalSearch(formatDigits(q,'en'));filter.$or=[{'name.bn':re},{'name.en':re},{guardianPhone:digits},{studentId:digits}]}
+  if(q){
+    const re=literalSearch(q),digits=literalSearch(formatDigits(q,'en'));
+    const matches=[{'name.bn':re},{'name.en':re},{guardianPhone:digits},{studentId:digits}];
+    // The all-records view already has a status $or. Keep that condition when
+    // searching instead of replacing it with the name/number $or.
+    if(filter.$or){
+      filter.$and=[{$or:filter.$or},{$or:matches}];
+      delete filter.$or;
+    }else filter.$or=matches;
+  }
   try{
     type Row={_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en:string};classGroup:mongoose.Types.ObjectId;
       guardianPhone:string;guardianName:string;studentPhone:string;altPhone:string;roll:string;school:string;notes:string;address:string;
@@ -117,11 +402,11 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
     const groups=await CenterClassGroup.find({_id:{$in:students.map(s=>s.classGroup)}}).select('name active').lean<Group[]>();
     const byId=new Map(groups.map(g=>[String(g._id),g]));
     const now=new Date(),today=dhakaCalendar(now),current=today.year*12+today.month;
-    const owed=await duesForStudents(students.map(s=>String(s.classGroup)),now);
+    const owed=paymentAccess?await duesForStudents(students.map(s=>String(s.classGroup)),now):null;
     return {page,total,removed,items:students.map(s=>{
       const group=byId.get(String(s.classGroup));
       const history=[...s.feeHistory].sort((a,b)=>(b.effectiveFrom.year*12+b.effectiveFrom.month)-(a.effectiveFrom.year*12+a.effectiveFrom.month));
-      const due=owed.byStudent.get(String(s._id));
+      const due=owed?.byStudent.get(String(s._id));
       /* The hold a student is inside is the one with no end, or the last one written: its reason is what
          the row owes the operator, because a held student looks idle and is not. */
       const holds=[...(s.holds||[])].reverse();
@@ -139,11 +424,11 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
         guardianPhone:s.guardianPhone,guardianName:s.guardianName||'',studentPhone:s.studentPhone||'',altPhone:s.altPhone||'',
         roll:s.roll||'',school:s.school||'',notes:s.notes||'',address:s.address||'',admissionDate:s.admissionDate||'',
         status:s.status,
-        fee:history.find(f=>f.effectiveFrom.year*12+f.effectiveFrom.month<=current)?.amount??history[history.length-1]?.amount??null,
+        fee:paymentAccess?(history.find(f=>f.effectiveFrom.year*12+f.effectiveFrom.month<=current)?.amount??history[history.length-1]?.amount??null):null,
         revision:s.updatedAt.toISOString(),version:s.revision??0,
         leaveMonth:s.removal?.leaveDate||'',removalReason:s.removal?.reason||'',holdReason:hold?.reason||'',
-        dues:s.status==='removed'||heldNoMonth||owed.failed.has(String(s.classGroup))?null:(due?.total??0),
-        dueMonths:due?.months??[],holdFrom};
+        dues:!paymentAccess||s.status==='removed'||heldNoMonth||owed?.failed.has(String(s.classGroup))?null:(due?.total??0),
+        dueMonths:paymentAccess?(due?.months??[]):[],holdFrom};
     })};
   }catch{return {items:[],total:0,page,error:true,removed}}
 }
@@ -173,7 +458,7 @@ type FeeStepLike={amount?:number;reason?:string;changedBy?:unknown;changedAt?:Da
    good. Nothing here touches what the student owed before the pause, which is why a paused student's
    arrears are still on the class's due list: a pause stops the meter, it does not forgive the run. */
 export async function setStudentHold(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentHoldSchema.safeParse(Object.fromEntries(form));
+  const admin=await requireFeaturePermission('students'),v=centerStudentHoldSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,reason}=v.data,hold=v.data.hold==='1',month=readMonthWord(hold?v.data.fromMonth:v.data.resume);
   if(!month)return {status:'invalid',fields:[hold?'fromMonth':'resume']};
@@ -238,7 +523,7 @@ export async function setStudentHold(_:CenterActionState,form:FormData):Promise<
    fact somebody can print rather than a memory. Both class pages are re-read: the one the student left
    loses a row and the one they arrived on gains one. */
 export async function transferStudentClass(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentTransferSchema.safeParse(Object.fromEntries(form));
+  const admin=await requireFeaturePermission('students'),v=centerStudentTransferSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,classGroup:targetId,reason}=v.data,month=readMonthWord(v.data.month);
   if(!month)return {status:'invalid',fields:['month']};
@@ -269,7 +554,7 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
         {targetClassId:targetId,targetClassName:{bn:target.name.bn,en:target.name.en||''},
           from:{id:from,name:{bn:current?.name.bn||'',en:current?.name.en||''}},
           effectiveMonth:month,reason,actorId:admin.id,now:new Date()});
-      student.classGroup=new mongoose.Types.ObjectId(targetId);
+      student.classGroup=new mongoose.Types.ObjectId(targetId);student.examShift='';
       student.set('classHistory',planned.classHistory);
       student.revision+=1;
       await student.save({session});
@@ -295,7 +580,8 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
    refuses is reaching back over money the centre has taken: a month that was settled at a price was
    settled at that price, and the refusal names the month that stopped it. */
 export async function updateStudentMonthlyFee(_:CenterActionState,form:FormData):Promise<CenterActionState>{
-  const admin=await requireAdmin(),v=centerStudentFeeSchema.safeParse(Object.fromEntries(form));
+  await requireFeaturePermission('payments');
+  const admin=await requireFeaturePermission('students'),v=centerStudentFeeSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(issue=>String(issue.path[0]||''))};
   const {id,fee,reason}=v.data,month=readMonthWord(v.data.month);
   if(!month)return {status:'invalid',fields:['month']};
@@ -351,16 +637,16 @@ export async function updateStudentMonthlyFee(_:CenterActionState,form:FormData)
       :{status:'error',message:words.failed};
   }finally{await session.endSession()}
 }
-export async function removeCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin();if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};const id=String(form.get('id')||''),leave=String(form.get('leave')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(leave)||reason.length<3||reason.length>500)return {status:'invalid'};
+export async function removeCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireFeaturePermission('students');if(admin.role!=='admin'&&admin.role!=='superadmin')return {status:'error'};const id=String(form.get('id')||''),leave=String(form.get('leave')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(leave)||reason.length<3||reason.length>500)return {status:'invalid'};
   const removeMessage=(await getTranslations('center'))('row.removeOk');
   /* F-10 · read before the write, the way every sentence this action answers with is: a removal is filed
      with the date it stops being kept, so the nightly job can drop it without guessing what the centre
      meant by "removed". The window is the centre's own setting, and thirty days when it has chosen none. */
   const purgeAt=studentPurgeAt(new Date(),await removalWindow());
   let classGroup='';
-  const session=await mongoose.startSession();try{await session.withTransaction(async()=>{await acquireCenterLocks([studentLock(id)],session);const student=await CenterStudent.findById(id).session(session);if(!student||student.status==='removed')throw Error('NOT_REMOVABLE');classGroup=String(student.classGroup);student.status='removed';student.removal={removedAt:new Date(),removedBy:new mongoose.Types.ObjectId(admin.id),reason,leaveDate:leave,purgeAt};student.revision+=1;await student.save({session});await CenterActivityLog.create([{actor:admin.id,action:'student.remove',target:student._id,after:{leaveDate:leave,reason,purgeAt:purgeAt.toISOString()}}],{session})});refresh();refreshClass(classGroup);for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/removed`);
+  const session=await mongoose.startSession();try{await session.withTransaction(async()=>{await acquireCenterLocks([studentLock(id)],session);const student=await CenterStudent.findById(id).session(session);if(!student||student.status==='removed')throw Error('NOT_REMOVABLE');classGroup=String(student.classGroup);student.status='removed';student.removal={removedAt:new Date(),removedBy:new mongoose.Types.ObjectId(admin.id),reason,leaveDate:leave,purgeAt};student.revision+=1;await student.save({session});if(student.portalAccount)await User.updateOne({_id:student.portalAccount,role:'student'},{$set:{active:false},$unset:{resetTokenHash:1,resetExpiresAt:1},$inc:{sessionVersion:1}},{session});await CenterActivityLog.create([{actor:admin.id,action:'student.remove',target:student._id,after:{leaveDate:leave,reason,purgeAt:purgeAt.toISOString()}}],{session})});refresh();refreshClass(classGroup);for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/removed`);
   return {status:'ok',message:removeMessage}}catch(error){if(process.env.CENTER_DATA_MODE==='test')console.error('Remove test error:',error);return {status:'error'}}finally{await session.endSession()}}
-export async function restoreCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireAdmin(),id=String(form.get('id')||''),resume=String(form.get('resume')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(resume)||reason.length<3||reason.length>500)return {status:'invalid'};
+export async function restoreCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{const admin=await requireFeaturePermission('students'),id=String(form.get('id')||''),resume=String(form.get('resume')||''),reason=String(form.get('reason')||'').trim();if(!mongoose.isValidObjectId(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(resume)||reason.length<3||reason.length>500)return {status:'invalid'};
   /* F-12 · a student whose class has been closed, or filed in the Recycle Bin, has nowhere to be put
      back to: restoring them onto it would seat a child on a roll nobody opens and bill them on a class
      the centre has stopped running. So the sheet that restores such a student offers the classes that
@@ -393,10 +679,10 @@ export async function restoreCenterStudent(_:CenterActionState,form:FormData):Pr
             from:{id:classGroup,name:{bn:from?.name.bn||'',en:from?.name.en||''}},
             effectiveMonth:{year:Number(resume.slice(0,4)),month:Number(resume.slice(5,7))},
             reason,actorId:admin.id,now:new Date()});
-        student.classGroup=new mongoose.Types.ObjectId(target);
+        student.classGroup=new mongoose.Types.ObjectId(target);student.examShift='';
         student.set('classHistory',planned.classHistory);
         movedTo=target;
-      }const history=student.removal.toObject?student.removal.toObject():student.removal;student.removalHistory.push({...history,restoredAt:new Date(),restoredBy:admin.id,restoreReason:reason,resumeMonth:resume});if(resumeN>leaveN+1){const start=leaveN+1,end=resumeN-1;student.holds.push({start:{year:Math.floor((start-1)/12),month:(start-1)%12+1},end:{year:Math.floor((end-1)/12),month:(end-1)%12+1},reason:`Removed interval: ${reason}`,recordedBy:admin.id})}student.status='active';student.removal=undefined;student.revision+=1;await student.save({session});await CenterActivityLog.create([{actor:admin.id,action:'student.restore',target:student._id,before:history,after:{resumeMonth:resume,reason,...(movedTo?{classGroup:movedTo}:{})}}],{session})});refresh();refreshClass(classGroup);refreshClass(movedTo);for(const l of ['bn','en'])revalidatePath(`/${l}/admin/students/removed`);
+      }const history=student.removal.toObject?student.removal.toObject():student.removal;student.removalHistory.push({...history,restoredAt:new Date(),restoredBy:admin.id,restoreReason:reason,resumeMonth:resume});if(resumeN>leaveN+1){const start=leaveN+1,end=resumeN-1;student.holds.push({start:{year:Math.floor((start-1)/12),month:(start-1)%12+1},end:{year:Math.floor((end-1)/12),month:(end-1)%12+1},reason:`Removed interval: ${reason}`,recordedBy:admin.id})}student.status='active';student.removal=undefined;student.revision+=1;await student.save({session});if(student.portalAccount)await User.updateOne({_id:student.portalAccount,role:'student'},{$set:{active:true}},{session});await CenterActivityLog.create([{actor:admin.id,action:'student.restore',target:student._id,before:history,after:{resumeMonth:resume,reason,...(movedTo?{classGroup:movedTo}:{})}}],{session})});refresh();refreshClass(classGroup);refreshClass(movedTo);for(const l of ['bn','en'])revalidatePath(`/${l}/admin/students/removed`);
   return {status:'ok',message:words.ok}}catch(e){const code=(e as Error).message;
   if(process.env.CENTER_DATA_MODE==='test')console.error('Restore test error:',e);
   return code==='DUPLICATE'?{status:'duplicate',message:words.duplicate}

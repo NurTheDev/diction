@@ -15,6 +15,9 @@ import {
   CenterSmsTemplate,CenterStudent,
 } from '@/models/CenterRecords';
 import {User} from '@/models/User';
+import {CenterDueFollowUp} from '@/models/CenterDueFollowUp';
+import {CenterProgress,CenterProgressObservation,CenterProgressMeeting} from '@/models/CenterProgress';
+import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import type {WorkbookSheet} from '@/lib/reports/export';
 
 export type BackupCollection={name:string;rows:Record<string,unknown>[]};
@@ -22,7 +25,7 @@ export type BackupCollection={name:string;rows:Record<string,unknown>[]};
 const plain=(value:unknown):unknown=>JSON.parse(JSON.stringify(value)) as unknown;
 
 export async function collectBackup():Promise<{generatedAt:string;collections:BackupCollection[]}>{
-  const [users,students,classes,payments,cashBatches,waivers,exams,results,scales,templates,smsBatches,smsLogs,settings,activity,dueSnapshots]=
+  const [users,students,classes,payments,cashBatches,waivers,exams,results,scales,templates,smsBatches,smsLogs,settings,activity,dueSnapshots,dueFollowUps,progressReports,progressObservations,progressMeetings,examRoutines]=
     await Promise.all([
       User.find({}).select('-passwordHash').sort({_id:1}).lean(),
       CenterStudent.find({}).sort({_id:1}).lean(),
@@ -39,13 +42,22 @@ export async function collectBackup():Promise<{generatedAt:string;collections:Ba
       CenterSettings.find({}).sort({_id:1}).lean(),
       CenterActivityLog.find({}).sort({_id:1}).lean(),
       CenterDueSnapshot.find({}).sort({_id:1}).lean(),
+      CenterDueFollowUp.find({}).sort({_id:1}).lean(),
+      CenterProgress.find({}).sort({_id:1}).lean(),
+      CenterProgressObservation.find({}).sort({_id:1}).lean(),
+      CenterProgressMeeting.find({}).sort({_id:1}).lean(),
+      CenterExamRoutine.find({}).sort({_id:1}).lean(),
     ]);
   const collections:BackupCollection[]=[
     {name:'users',rows:users},{name:'students',rows:students},{name:'classGroups',rows:classes},
     {name:'payments',rows:payments},{name:'cashBatches',rows:cashBatches},{name:'feeWaivers',rows:waivers},
     {name:'exams',rows:exams},{name:'examResults',rows:results},{name:'gradingScales',rows:scales},
     {name:'smsTemplates',rows:templates},{name:'smsBatches',rows:smsBatches},{name:'smsLogs',rows:smsLogs},
-    {name:'settings',rows:settings},{name:'activityLogs',rows:activity},{name:'dueSnapshots',rows:dueSnapshots},
+    {name:'settings',rows:settings},{name:'activityLogs',rows:activity},{name:'dueSnapshots',rows:dueSnapshots},{name:'dueFollowUps',rows:dueFollowUps},
+    {name:'progressReports',rows:progressReports},
+    {name:'progressObservations',rows:progressObservations},
+    {name:'progressMeetings',rows:progressMeetings},
+    {name:'examRoutines',rows:examRoutines},
   ].map(collection=>({name:collection.name,rows:collection.rows.map(row=>plain(row) as Record<string,unknown>)}));
   return {generatedAt:new Date().toISOString(),collections};
 }

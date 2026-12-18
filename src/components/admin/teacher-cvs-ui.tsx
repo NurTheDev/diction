@@ -10,9 +10,9 @@
  *     component may import it) and prints the chips it suggests beside the sentence as written. Nothing is
  *     replaced: the form posts `subjectsText` exactly as typed plus the suggested subjects and classes, and
  *     a word the parser could not settle is printed as a tag suggestion rather than dropped.
- *  2. **A number is printed as a mask and exists only as a dial destination.** Rows hold
- *     `{masked,tel,whatsapp}` — see `lib/teachers/cv-ui.ts` — so this file could not paint a full number
- *     even by accident. The `tel:` and `wa.me` hrefs are the brief's own requirement.
+ *  2. **An authorised admin can read the phone number and contact the candidate.** The dial
+ *     destination supplies the displayed digits without adding the phone to search URLs or audit logs;
+ *     duplicate suggestions still use masks.
  *  3. **The drawer writes through the actions, then re-reads.** Every write answers with one sentence in
  *     the operator's language; a timeline note, a hire or an interview change re-reads the CV so what is on
  *     screen is what is stored, not what the form hoped for.
@@ -20,13 +20,13 @@
 import {createContext,useActionState,useCallback,useContext,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
-import {Download,FileText,MessageCircle,Phone,Plus,UserPlus} from 'lucide-react';
+import {ChevronDown,Download,FileText,MessageCircle,Phone,Plus,UserPlus,X} from 'lucide-react';
 import {
   addCvNote,hireCv,quickAddCv,reloadCvDetail,removeTeachingNeed,saveCvFields,saveTeachingNeed,
   setCvInterview,setTeachingNeedFilled,
 } from '@/actions/teacher-cvs';
 import {
-  idleCvFormState,outcomeLabel,ratingBadge,ratingLabel,sourceLabel,statusBadge,statusLabel,subjectLabel,
+  candidatePhoneNumber,idleCvFormState,outcomeLabel,ratingLabel,sourceLabel,statusLabel,subjectLabel,
   shiftLabel,type CandidateDetailView,type CandidateRowView,type CvFormState,
 } from '@/lib/teachers/cv-ui';
 import {readAvailability,readSalary,readSubjectsText} from '@/lib/teachers/subjects';
@@ -216,7 +216,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
 /** The picker's context: which CVs are ticked, and the tally the bar reads out loud. */
 interface CvSmsContextValue{
   picked:string[];toggle:(id:string,on:boolean)=>void;selectPage:(on:boolean)=>void;allPicked:boolean;
-  tally:{sendable:number;withoutPhone:number};kit:TeacherSmsKit;
+  tally:{sendable:number;withoutPhone:number};kit:TeacherSmsKit;language:'bn'|'en';
 }
 const CvSmsContext=createContext<CvSmsContextValue|null>(null);
 
@@ -226,10 +226,9 @@ const CvSmsContext=createContext<CvSmsContextValue|null>(null);
  * on screen drops out of the send rather than riding along invisibly — the button counts the ids it will
  * actually hand over, so the number the operator reads is the number that goes.
  */
-export function CvSmsPicker({rows,kit,digits='bn',language='bn',children}:{
-  rows:{id:string;name:string;hasPhone:boolean}[];kit:TeacherSmsKit|null;digits?:Digits;language?:'bn'|'en';children:ReactNode;
+export function CvSmsPicker({rows,kit,language='bn',children}:{
+  rows:{id:string;name:string;hasPhone:boolean}[];kit:TeacherSmsKit|null;language?:'bn'|'en';children:ReactNode;
 }){
-  const t=useTranslations('teacherCvs');
   const [picked,setPicked]=useState<string[]>([]);
   const ids=useMemo(()=>rows.filter(row=>row.hasPhone).map(row=>row.id),[rows]);
   const live=useMemo(()=>new Set(ids),[ids]);
@@ -244,26 +243,11 @@ export function CvSmsPicker({rows,kit,digits='bn',language='bn',children}:{
     for(const row of rows){if(row.hasPhone)sendable+=1;else withoutPhone+=1}
     return {sendable,withoutPhone};
   },[rows]);
-  const value=useMemo<CvSmsContextValue>(()=>({picked:sendIds,toggle,selectPage,allPicked,tally,kit:kit!}),
-    [sendIds,toggle,selectPage,allPicked,tally,kit]);
+  const value=useMemo<CvSmsContextValue>(()=>({picked:sendIds,toggle,selectPage,allPicked,tally,kit:kit!,language}),
+    [sendIds,toggle,selectPage,allPicked,tally,kit,language]);
   // No kit, no picker: a screen that cannot load the catalog must not offer a send.
   if(!kit)return <>{children}</>;
-  return <CvSmsContext.Provider value={value}>
-    {children}
-    <div className="cv-sms-host" data-cv-sms-host="">
-      <SmsDialogTrigger
-        request={{source:'teacherCandidates',ids:sendIds}}
-        templates={kit.templates}
-        institutePhone={kit.institutePhone}
-        title={t('sms.title')}
-        label={`${t('sms.contactSelected')} · ${formatNumber(sendIds.length,digits)}`}
-        defaultTemplateKey="teacher_opening"
-        en={language==='en'}
-        variant="navy"
-        disabled={!sendIds.length}
-      />
-    </div>
-  </CvSmsContext.Provider>;
+  return <CvSmsContext.Provider value={value}>{children}</CvSmsContext.Provider>;
 }
 
 /** The bar above the list: pick the page, read what is excluded. */
@@ -278,6 +262,18 @@ export function CvSmsBar({digits='bn'}:{digits?:Digits}){
     </label>
     <span className="admin-help">{t('sms.selected',{count:formatNumber(sms.picked.length,digits)})}</span>
     {sms.tally.withoutPhone>0&&<span className="admin-help cv-sms-excluded">{t('sms.noPhone',{count:formatNumber(sms.tally.withoutPhone,digits)})}</span>}
+    {sms.picked.length>0&&<div className="cv-sms-host" data-cv-sms-host="">
+      <SmsDialogTrigger
+        request={{source:'teacherCandidates',ids:sms.picked}}
+        templates={sms.kit.templates}
+        institutePhone={sms.kit.institutePhone}
+        title={t('sms.title')}
+        label={`${t('sms.contactSelected')} · ${formatNumber(sms.picked.length,digits)}`}
+        defaultTemplateKey="teacher_opening"
+        en={sms.language==='en'}
+        variant="navy"
+      />
+    </div>}
   </div>;
 }
 
@@ -290,21 +286,13 @@ export function CvSmsCheck({row,noPhone}:{row:{id:string;name:string;hasPhone:bo
     checked={sms.picked.includes(row.id)} onChange={event=>sms.toggle(row.id,event.target.checked)}/>;
 }
 
-/** One row's three ways to reach a candidate: dial, WhatsApp, or the shared SMS dialog. */
-export function CvRowControls({row,kit,language='bn'}:{row:CandidateRowView;kit:TeacherSmsKit|null;language?:'bn'|'en'}){
+/** Individual SMS lives beside the candidate's number, never in the bulk-selection toolbar. */
+export function CvRowSms({id,kit,language='bn'}:{id:string;kit:TeacherSmsKit|null;language?:'bn'|'en'}){
   const t=useTranslations('teacherCvs');
-  const phone=row.phones[0];
-  return <div className="list-row-actions">
-    {phone
-      ?<>
-        <a className="admin-mini-button" href={phone.tel} data-cv-call=""><Phone size={15} aria-hidden="true"/>{t('call')}</a>
-        <a className="admin-mini-button" href={phone.whatsapp} target="_blank" rel="noreferrer" data-cv-whatsapp=""><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>
-        {kit&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[row.id]}} templates={kit.templates}
-          institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactSelected')}
-          defaultTemplateKey="teacher_opening" en={language==='en'}/>}
-      </>
-      :<span className="admin-help">{t('noPhone')}</span>}
-  </div>;
+  if(!kit)return null;
+  return <SmsDialogTrigger request={{source:'teacherCandidates',ids:[id]}} templates={kit.templates}
+    institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactOne')}
+    defaultTemplateKey="teacher_opening" en={language==='en'}/>;
 }
 
 /** The drawer: fields, rating and status, the timeline, the interview, the file, the duplicates, the hire. */
@@ -321,16 +309,17 @@ export function CvDetailDrawer({seed,initial=null,autoOpen=false,language='bn',d
     if(answer.ok)setDetail(answer.detail);
     setLoading(false);
   },[seed.id]);
-  const open=useCallback(()=>{dialog.current?.showModal();if(!detail)void load()},[detail,load]);
+  const open=useCallback(()=>{dialog.current?.showModal();dialog.current?.scrollTo(0,0);if(!detail)void load()},[detail,load]);
   useEffect(()=>{if(autoOpen)open()},[]);// eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <button ref={trigger} type="button" className="admin-mini-button" onClick={open} data-cv-detail="">{t('detail')}</button>
     <dialog className="overview-drawer cv-drawer" ref={dialog} aria-label={t('drawer.title')} onClose={()=>trigger.current?.focus()} data-cv-drawer="">
-      <header>
-        <h2>{seed.name}</h2>
-        <button type="button" className="admin-mini-button" onClick={()=>dialog.current?.close()}>{t('close')}</button>
+      <header className="cv-drawer-header">
+        <div><span className="cv-drawer-eyebrow">{t('drawer.title')}</span><h2>{seed.name}</h2>
+          <span className="cv-drawer-id">{t('drawer.idLabel')} {seed.candidateId}</span></div>
+        <button type="button" className="admin-mini-button" onClick={()=>dialog.current?.close()} aria-label={t('close')}>
+          <X size={18} aria-hidden="true"/></button>
       </header>
-      <p className="admin-help">{t('drawer.idLabel')} {seed.candidateId}</p>
       {loading&&<p className="admin-help" role="status">{t('loading')}</p>}
       <CvDetailBody seed={seed} detail={detail} reload={load} language={language} digits={digits} kit={kit} close={()=>dialog.current?.close()}/>
     </dialog>
@@ -357,18 +346,23 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
   }
   return <>
     {message&&<p role="status" className={`admin-feedback ${message.status==='ok'?'':'error'}`} data-cv-drawer-message="">{message.message}</p>}
-    <p className="admin-help">{t('drawer.hint')}</p>
-
-    <div className="cv-drawer-badges">
-      <span className={`admin-badge ${statusBadge(row.status)}`}>{statusLabel(t,row.status)}</span>
-      <span className={`admin-badge ${ratingBadge(row.rating)}`}>{ratingLabel(t,row.rating)}</span>
-      <span className="admin-badge">{sourceLabel(t,row.source)}</span>
-      {row.hired&&<span className="admin-badge enabled">{t('drawer.hiredAs')}</span>}
-      {row.review&&<span className="admin-badge pending">{t('reviewBadge')}</span>}
-    </div>
+    <div className="cv-drawer-overview">
+      {(row.hired||row.review)&&<div className="cv-drawer-badges">
+        {row.hired&&<span className="admin-badge enabled">{t('drawer.hiredAs')}</span>}
+        {row.review&&<span className="admin-badge pending">{t('reviewBadge')}</span>}
+      </div>}
+      <div className="cv-drawer-contact">
+        {row.phones[0]?<>
+          <span className="cv-drawer-phone" data-cv-number="">{candidatePhoneNumber(row.phones[0])}</span>
+          <a className="admin-mini-button" href={row.phones[0].tel}><Phone size={15} aria-hidden="true"/>{t('call')}</a>
+          <a className="admin-mini-button" href={row.phones[0].whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>
+          {kit&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[seed.id]}} templates={kit.templates}
+            institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactOne')} defaultTemplateKey="teacher_opening" en={language==='en'}/>}
+        </>:<span className="admin-help">{t('noPhone')}</span>}
+      </div>
 
     <h3>{t('drawer.ratingTitle')}</h3>
-    <form action={fieldAction} className="list-filter cv-drawer-form">
+    <form key={`${row.status}:${row.rating}:${row.source}`} action={fieldAction} className="list-filter cv-drawer-form cv-review-form">
       <input type="hidden" name="id" value={seed.id}/>
       <label>{t('fields.status')}
         <select className="admin-select" name="status" defaultValue={row.status} data-cv-status="">
@@ -388,7 +382,10 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <div className="cv-form-foot"><button type="submit" className="button button-navy" disabled={fieldPending} data-cv-save-status="">{t('save')}</button></div>
     </form>
 
-    <h3>{t('drawer.fieldsTitle')}</h3>
+    </div>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.fieldsTitle')}>
+    <div className="cv-drawer-section-heading"><h3>{t('drawer.fieldsTitle')}</h3></div>
     <dl className="cv-fields">
       <div><dt>{t('fields.university')}</dt><dd>{row.university||'—'}</dd></div>
       <div><dt>{t('fields.department')}</dt><dd>{row.department||'—'}</dd></div>
@@ -403,7 +400,8 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <div><dt>{t('fields.tags')}</dt><dd>{row.tags.length?row.tags.join(' · '):'—'}</dd></div>
       <div><dt>{t('fields.receivedDate')}</dt><dd>{formatDate(row.receivedDate,digits,language)}</dd></div>
     </dl>
-    <form action={fieldAction} className="list-filter cv-drawer-form">
+    <details className="cv-edit-details" data-cv-edit-details=""><summary>{t('drawer.editFields')}<ChevronDown size={17} aria-hidden="true"/></summary>
+    <form action={fieldAction} className="list-filter cv-drawer-form cv-edit-form">
       <input type="hidden" name="id" value={seed.id}/>
       <label>{t('fields.university')}<input className="admin-input" name="university" defaultValue={row.university} maxLength={160}/></label>
       <label>{t('fields.department')}<input className="admin-input" name="department" defaultValue={row.department} maxLength={120}/></label>
@@ -417,24 +415,28 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <label>{t('fields.expectedSalary')}<input className="admin-input" name="expectedSalary" inputMode="numeric"
         defaultValue={row.expectedSalary===null?'':String(row.expectedSalary)}/></label>
       <label>{t('fields.tags')}<input className="admin-input" name="tags" defaultValue={row.tags.join(', ')} maxLength={400}/></label>
-      <div className="cv-chips">
+      <fieldset className="cv-edit-options"><legend>{t('fields.subjects')}</legend><div className="cv-chips">
         {TEACHER_SUBJECTS.map(subject=><label key={subject} className="admin-check">
           <input type="checkbox" name="subjects" value={subject} defaultChecked={row.subjects.includes(subject)}/><span>{subjectLabel(t,subject)}</span>
         </label>)}
-      </div>
-      <div className="cv-chips">
+      </div></fieldset>
+      <fieldset className="cv-edit-options"><legend>{t('fields.classLevels')}</legend><div className="cv-chips">
         {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
           <input type="checkbox" name="classLevels" value={level} defaultChecked={row.classLevels.includes(level)}/><span>{formatNumber(Number(level),digits)}</span>
         </label>)}
-      </div>
-      <div className="cv-chips">
+      </div></fieldset>
+      <fieldset className="cv-edit-options"><legend>{t('fields.shifts')}</legend><div className="cv-chips">
         {TEACHER_SHIFTS.map(shift=><label key={shift} className="admin-check">
           <input type="checkbox" name="shifts" value={shift} defaultChecked={row.shifts.includes(shift)}/><span>{shiftLabel(t,shift)}</span>
         </label>)}
-      </div>
+      </div></fieldset>
       <div className="cv-form-foot"><button type="submit" className="button button-navy" disabled={fieldPending} data-cv-save-fields="">{t('save')}</button></div>
     </form>
 
+    </details>
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.cvTitle')}>
     <h3>{t('drawer.cvTitle')}</h3>
     {row.cvFile
       ?<p className="list-row-actions">
@@ -444,6 +446,9 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       :<p className="admin-help">{t('noCv')}</p>}
     {row.photo&&<p><img className="cv-photo" src={row.photo} alt={t('drawer.photoAlt')}/></p>}
 
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.interviewTitle')}>
     <h3>{t('drawer.interviewTitle')}</h3>
     <form action={whenAction} className="list-filter cv-drawer-form">
       <input type="hidden" name="id" value={seed.id}/>
@@ -459,6 +464,9 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
         :<p className="admin-help">{t('drawer.interviewNone')}</p>}
     </form>
 
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.notesTitle')}>
     <h3>{t('drawer.notesTitle')}</h3>
     {detail.notes.length
       ?<ol className="cv-notes" data-cv-notes="">{detail.notes.map((note,index)=>(
@@ -482,6 +490,9 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <div className="cv-form-foot"><button type="submit" className="button button-navy" disabled={notePending} data-cv-add-note="">{t('drawer.addNote')}</button></div>
     </form>
 
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.duplicatesTitle')}>
     <h3>{t('drawer.duplicatesTitle')}</h3>
     <p className="admin-help">{t('drawer.dupHint')}</p>
     {detail.duplicates.length
@@ -494,6 +505,9 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       </li>)}</ul>
       :<p className="admin-help">{t('drawer.dupNone')}</p>}
 
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.hireTitle')}>
     <h3>{t('drawer.hireTitle')}</h3>
     {row.hired
       ?<div className="cv-hired" data-cv-hired="">
@@ -512,14 +526,16 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
         <div className="cv-form-foot"><button type="submit" className="button button-navy" disabled={hirePending} data-cv-hire="">{t('drawer.hire')}</button></div>
       </form>}
 
+    </section>
+
+    <section className="cv-drawer-section" aria-label={t('drawer.binTitle')}>
     <h3>{t('drawer.binTitle')}</h3>
     <p className="admin-help">{t('drawer.binHint')}</p>
     <div className="overview-drawer-actions">
       <DeleteRow kind="teacherCandidate" id={seed.id} name={seed.name} onDone={close}/>
-      {kit&&row.phones.length>0&&<SmsDialogTrigger request={{source:'teacherCandidates',ids:[seed.id]}} templates={kit.templates}
-        institutePhone={kit.institutePhone} title={t('sms.title')} label={t('sms.contactSelected')} defaultTemplateKey="teacher_opening" en={language==='en'}/>}
       <span className="admin-help">{t('drawer.savedAt')} {formatDate(row.receivedDate,digits,language)}</span>
     </div>
+    </section>
   </>;
 }
 
@@ -544,7 +560,8 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
         </select>
       </label>
       <label>{t('needs.note')}<input className="admin-input" name="note" maxLength={300} placeholder={t('needs.notePlaceholder')}/></label>
-      <div className="cv-chips">
+      <div className="cvf-class-group" role="group" aria-labelledby="cvf-need-classes">
+        <p id="cvf-need-classes" className="cvf-class-title">{t('needs.chooseClasses')}</p>
         {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
           <input type="checkbox" name="classLevels" value={level}/><span>{formatNumber(Number(level),digits)}</span>
         </label>)}
@@ -558,15 +575,15 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
 }
 
 /** One saved need, with the buttons that fill it, open its matches or remove it. */
-export function CvNeedRow({need,matchesHref,digits='bn'}:{
+export function CvNeedRow({need,matchesHref,active=false,digits='bn'}:{
   need:{id:string;subject:string;classLevels:string[];shift:string;note:string;filled:boolean;matches:number};
-  matchesHref:string;digits?:Digits;
+  matchesHref:string;active?:boolean;digits?:Digits;
 }){
   const t=useTranslations('teacherCvs');
   const [filledState,filledAction,filledPending]=useActionState(setTeachingNeedFilled,idleCvFormState());
   const [removedState,removedAction,removedPending]=useActionState(removeTeachingNeed,idleCvFormState());
   const message=[filledState,removedState].filter(entry=>entry.status!=='idle').slice(-1)[0];
-  return <li className="cv-need" data-cv-need="">
+  return <li className={`cv-need${active?' is-active':''}`} data-cv-need="">
     <div>
       <strong>{need.subject?subjectLabel(t,need.subject):t('filters.all')}</strong>
       {need.classLevels.length>0&&<span className="admin-help"> · {need.classLevels.map(level=>formatNumber(Number(level),digits)).join(', ')}</span>}
@@ -577,7 +594,7 @@ export function CvNeedRow({need,matchesHref,digits='bn'}:{
       {message&&<p role="status" className={`admin-feedback ${message.status==='ok'?'':'error'}`}>{message.message}</p>}
     </div>
     <div className="list-row-actions">
-      {need.matches>0&&<Link className="admin-mini-button" href={matchesHref} data-cv-need-open="">{t('needs.showMatches')}</Link>}
+      {need.matches>0&&<Link className="admin-mini-button" href={matchesHref} aria-current={active?'page':undefined} data-cv-need-open="">{t('needs.showMatches')}</Link>}
       <form action={filledAction}>
         <input type="hidden" name="needId" value={need.id}/>
         <input type="hidden" name="filled" value={need.filled?'false':'true'}/>

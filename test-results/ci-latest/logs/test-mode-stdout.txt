@@ -3,7 +3,7 @@ STARTING TEST MODE: checking TypeScript — first startup may take several minut
 
 STARTING TEST MODE: building the test application — first startup may take several minutes. Please wait.
 ▲ Next.js 16.4.5 (webpack)
-✓ Running next.config.ts took 79ms
+✓ Running next.config.ts took 49ms
 ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
 Attention: Next.js now collects completely anonymous telemetry regarding usage.
 This information is used to shape Next.js' roadmap and prioritize features.
@@ -17,26 +17,26 @@ https://nextjs.org/telemetry
   ✓ webpackMemoryOptimizations
 
   Creating an optimized production build ...
-✓ Compiled successfully in 51s
+✓ Compiled successfully in 39.0s
   Skipping validation of types
-  Finished TypeScript config validation in 4ms ...
+  Finished TypeScript config validation in 3ms ...
   Collecting page data using 1 worker ...
-  Generating static pages using 1 worker (0/225) ...
-  Generating static pages using 1 worker (56/225) 
-  Generating static pages using 1 worker (112/225) 
-  Generating static pages using 1 worker (168/225) 
-✓ Generating static pages using 1 worker (225/225) in 1849ms
+  Generating static pages using 1 worker (0/255) ...
+  Generating static pages using 1 worker (63/255) 
+  Generating static pages using 1 worker (127/255) 
+  Generating static pages using 1 worker (191/255) 
+✓ Generating static pages using 1 worker (255/255) in 1189ms
   Finalizing page optimization ...
   Collecting build traces ...
 
-Route (app)                                        Revalidate  Expire
+Route (app)                                              Revalidate  Expire
 ┌ ○ /_not-found
 ├ ƒ /[locale]
-├ ƒ /[locale]/[slug]                                       1h      1y
-├   /[locale]/[slug]                                       1h      1y
-│ ├ ● /bn/teachers                                         1h      1y
-│ ├ ● /bn/facilities                                       1h      1y
-│ ├ ● /bn/contact                                          1h      1y
+├ ƒ /[locale]/[slug]                                             1h      1y
+├   /[locale]/[slug]                                             1h      1y
+│ ├ ● /bn/teachers                                               1h      1y
+│ ├ ● /bn/facilities                                             1h      1y
+│ ├ ● /bn/contact                                                1h      1y
 │ └ ● [+17 more paths]
 ├ ƒ /[locale]/account/security
 ├ ƒ /[locale]/achievement-preview
@@ -58,11 +58,15 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/admin/bookings
 ├ ƒ /[locale]/admin/center-exams
 ├ ƒ /[locale]/admin/center-exams/[id]
+├ ƒ /[locale]/admin/center-exams/exam-only
+├ ƒ /[locale]/admin/center-exams/exam-only/new
 ├ ƒ /[locale]/admin/center-exams/marksheet
 ├ ƒ /[locale]/admin/classes
 ├ ƒ /[locale]/admin/content
 ├ ƒ /[locale]/admin/courses
 ├ ƒ /[locale]/admin/exams
+├ ƒ /[locale]/admin/exports
+├ ƒ /[locale]/admin/exports/[kind]
 ├ ƒ /[locale]/admin/faculty
 ├ ƒ /[locale]/admin/fees
 ├ ƒ /[locale]/admin/fees/[id]
@@ -71,6 +75,7 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/admin/intake-setup
 ├ ƒ /[locale]/admin/leads
 ├ ƒ /[locale]/admin/leads/[id]
+├ ƒ /[locale]/admin/leads/[id]/trial
 ├ ƒ /[locale]/admin/leads/export
 ├ ƒ /[locale]/admin/leads/funnel
 ├ ƒ /[locale]/admin/leads/import
@@ -80,6 +85,7 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/admin/messages
 ├ ƒ /[locale]/admin/model-tests
 ├ ƒ /[locale]/admin/overview/results
+├ ƒ /[locale]/admin/permissions
 ├ ƒ /[locale]/admin/portal-notices
 ├ ƒ /[locale]/admin/practice-tests
 ├ ƒ /[locale]/admin/public-sheets
@@ -101,16 +107,22 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/admin/students
 ├ ƒ /[locale]/admin/students/[id]
 ├ ƒ /[locale]/admin/students/[id]/collect
+├ ƒ /[locale]/admin/students/[id]/progress/print
 ├ ƒ /[locale]/admin/students/classes
 ├ ƒ /[locale]/admin/students/classes/[id]
 ├ ƒ /[locale]/admin/students/collect
 ├ ƒ /[locale]/admin/students/dues
 ├ ƒ /[locale]/admin/students/dues/snapshot/[id]
+├ ƒ /[locale]/admin/students/exam-routine
 ├ ƒ /[locale]/admin/students/fees-grid
 ├ ƒ /[locale]/admin/students/fees-grid/export
 ├ ƒ /[locale]/admin/students/import
 ├ ƒ /[locale]/admin/students/legacy-review
+├ ƒ /[locale]/admin/students/progress
+├ ƒ /[locale]/admin/students/progress/meetings/[id]
+├ ƒ /[locale]/admin/students/progress/observations/[id]
 ├ ƒ /[locale]/admin/students/removed
+├ ƒ /[locale]/admin/tasks
 ├ ƒ /[locale]/admin/teacher-cvs
 ├ ƒ /[locale]/admin/teacher-cvs/find
 ├ ƒ /[locale]/admin/teacher-cvs/import
@@ -122,6 +134,7 @@ Route (app)                                        Revalidate  Expire
 │ └ ● /en/admission/track
 ├ ● /[locale]/blog/[slug]
 ├ ƒ /[locale]/dashboard
+├ ƒ /[locale]/dashboard/exam-routine
 ├ ƒ /[locale]/dashboard/fees
 ├ ƒ /[locale]/dashboard/fees/[id]
 ├ ƒ /[locale]/dashboard/history
@@ -131,6 +144,7 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/dashboard/model-tests/mistakes
 ├ ƒ /[locale]/dashboard/notices
 ├ ƒ /[locale]/dashboard/practice-history
+├ ƒ /[locale]/dashboard/progress
 ├ ƒ /[locale]/dashboard/results
 ├ ƒ /[locale]/dashboard/study
 ├ ƒ /[locale]/forgot-password
@@ -138,11 +152,13 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/lecture-sheets/[slug]
 ├ ƒ /[locale]/login
 ├ ƒ /[locale]/parent
+├ ƒ /[locale]/parent/exam-routine
 ├ ƒ /[locale]/parent/fees
 ├ ƒ /[locale]/parent/fees/[id]
 ├ ƒ /[locale]/parent/history
 ├ ƒ /[locale]/parent/materials
 ├ ƒ /[locale]/parent/notices
+├ ƒ /[locale]/parent/progress
 ├ ƒ /[locale]/parent/results
 ├ ƒ /[locale]/portal
 ├ ƒ /[locale]/portal-preview
@@ -152,20 +168,28 @@ Route (app)                                        Revalidate  Expire
 ├ ƒ /[locale]/study-buddy
 ├ ƒ /[locale]/study-preview
 ├ ƒ /[locale]/teacher
+├ ƒ /[locale]/teacher/exam-routine
 ├ ƒ /[locale]/teacher/exams
 ├ ƒ /[locale]/teacher/exams/[id]
 ├ ƒ /[locale]/teacher/materials
 ├ ƒ /[locale]/teacher/notices
+├ ƒ /[locale]/teacher/progress
+├ ƒ /[locale]/teacher/progress/observations/[id]
+├ ƒ /[locale]/teacher/records
 ├ ƒ /[locale]/teacher/routine
+├ ƒ /[locale]/teacher/tasks
 ├   /[locale]/trial-class
 │ ├ ● /bn/trial-class
 │ └ ● /en/trial-class
+├ ƒ /[locale]/trial-feedback/[token]
 ├ ƒ /api/achievement-image/[slug]
 ├ ƒ /api/admin/achievement-records
 ├ ƒ /api/admin/achievement-records/[id]
 ├ ƒ /api/admin/admissions/export
 ├ ƒ /api/admin/ai-test
 ├ ƒ /api/admin/center/dues-export
+├ ƒ /api/admin/csv-import
+├ ƒ /api/admin/csv-import/template/[kind]
 ├ ƒ /api/admin/jobs/daily
 ├ ƒ /api/admin/jobs/sms-flush
 ├ ƒ /api/admin/media
@@ -202,7 +226,7 @@ Route (app)                                        Revalidate  Expire
 
 Starting disposable test database… first startup may download MongoDB.
 TEST_ORIGIN=http://localhost:3111
-TEST_MONGO_URI=mongodb://127.0.0.1:39315/?replicaSet=testset
+TEST_MONGO_URI=mongodb://127.0.0.1:45303/?replicaSet=testset
 TEST_MONGO_DB=dictioncoaching_test
 
 DISPOSABLE TEST MODE — all data disappears when stopped.
@@ -215,5 +239,5 @@ Database is an in-memory replica set; real MONGODB_URI is ignored. Ctrl+C to sto
 ▲ Next.js 16.4.5
 - Local:         http://localhost:3111
 - Network:       http://0.0.0.0:3111
-✓ Ready in 150ms
-✓ Running next.config.ts took 77ms
+✓ Ready in 93ms
+✓ Running next.config.ts took 63ms
