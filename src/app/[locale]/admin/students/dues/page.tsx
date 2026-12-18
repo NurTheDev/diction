@@ -6,6 +6,7 @@ import { DueCallingCards } from "@/components/admin/due-calling-cards";
 import { DuePhoneCorrections } from "@/components/admin/due-phone-corrections";
 import { dueFollowUpPerson, groupDueFollowUps, partitionDueCallingFamilies, followUpsForDueRows,type DueFollowUpView,type DueFollowUpFamily } from "@/lib/center/due-follow-ups";
 import { dhakaDay } from "@/lib/admin/today";
+import { sortPartlyPaidFirst } from "@/lib/center/partial-dues";
 import { getFeaturePermission } from "@/lib/admin/guard";
 import SmsDialogHost from "@/components/admin/sms-dialog-host";
 import { attr } from "@/components/admin/list-class";
@@ -39,6 +40,7 @@ type Group = {
 type DuesRowView = {
   student: DueRow["student"];
   months: DueRow["months"];
+  partialMonths: DueRow["partialMonths"];
   total: number;
   classId: string;
   classBn: string;
@@ -121,6 +123,7 @@ export default async function Dues({
       rows = (data?.rows ?? []).map((r) => ({
         student: r.student,
         months: r.months,
+        partialMonths: r.partialMonths,
         total: r.total,
         classId: String(selected._id),
         classBn: selected.name.bn,
@@ -137,6 +140,7 @@ export default async function Dues({
           ...d.rows.map((r) => ({
             student: r.student,
             months: r.months,
+            partialMonths: r.partialMonths,
             total: r.total,
             classId: String(g._id),
             classBn: g.name.bn,
@@ -148,12 +152,11 @@ export default async function Dues({
         error = true;
       }
     }
-    rows.sort(
-      (a, b) =>
-        b.total - a.total ||
-        (a.student.name.bn || "").localeCompare(b.student.name.bn || "")
-    );
+
   }
+  // The normal class and whole-centre worklists prioritize partial cash; the promised-call view
+  // below retains its own follow-up-date ordering.
+  if(!onlyFollowUps)sortPartlyPaidFirst(rows);
   let contacts = new Map<string,DueFollowUpView>();
   let families:DueFollowUpFamily[]=[];
   if(!error)try {
@@ -484,6 +487,10 @@ export default async function Dues({
                               {formatNumber(r.total, digits)}
                               {` × ${r.months.length} ${t("list.months")}`}
                             </span>
+                            {!!r.partialMonths.length&&<span className="dq-partly-paid" data-partly-paid
+                              title={r.partialMonths.map(m=>monthWord(m.year,m.month,digits,language)).join(' · ')}>
+                              {t('list.partlyPaid')}
+                            </span>}
                           </td>
                           <td className="list-status" data-label={t("list.status")}>
                             <span

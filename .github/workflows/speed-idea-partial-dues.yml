@@ -1,0 +1,63 @@
+# Idea #12: live partial-payment badges and due-list order.
+name: speed-idea-partial-dues
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-partial-dues.yml'
+      - 'src/lib/center/dues-query.ts'
+      - 'src/lib/center/partial-dues.ts'
+      - 'src/app/**/admin/students/dues/page.tsx'
+      - 'src/styles/admin/dues-snapshots-fees-grid.css'
+      - 'src/messages/*.json'
+      - 'tests/partial-dues*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  partial-dues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-partial-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-partial-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/partial-dues.test.ts
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify live partly-paid dues in Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/partial-dues-browser.integration.ts > /tmp/partial-dues-browser.txt 2>&1
+          result=$?
+          cat /tmp/partial-dues-browser.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Partial dues browser failed:)' /tmp/partial-dues-browser.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Partial dues browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload dues list screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: partial-dues-screenshot
+          path: screenshots/speed-ideas/idea-12-*.png
+          if-no-files-found: ignore

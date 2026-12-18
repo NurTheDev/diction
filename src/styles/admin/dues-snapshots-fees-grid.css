@@ -379,6 +379,20 @@
   vertical-align: middle;
 }
 
+/* #12: a partial receipt on an outstanding month is actionable, distinct from an incomplete read. */
+.dq-partly-paid {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--dq-primary) 36%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dq-primary) 10%, var(--dq-surface));
+  color: var(--dq-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
 /* overdue months as chips */
 .dq-months {
   display: flex;

@@ -776,3 +776,9 @@ On **Students → Collect fee**, an active student's **Pay ahead** buttons selec
 The current cash desk records one academic year on a receipt. Accordingly, these buttons only prepare months **within the displayed current year**: a shorter range ends in December, and in December no future months are offered. The screen explains both cases; for a different year staff use the existing year selector and manual month picker. No cross-year receipt or new fee rule has been introduced.
 
 Tests: `npx tsx tests/pay-ahead.test.ts` (2/3/6-month selection, partial balance, paid and held skips, December and held-student guards); hosted `speed-idea-pay-ahead` runs `tests/pay-ahead-browser.integration.ts` with disposable MongoDB and Chromium.
+
+### Speed idea #12 — Partly-paid dues first
+
+On **Students → Dues**, both the whole-centre list and an individual class's list put students with **any valid partial monthly payment on a month still owing** first. The small *Partly paid* badge names the affected month(s) on hover. This includes old years: an overdue month may have the ordinary `DUE` status even after some cash was received, so the list checks the existing valid-payment sums against months with remaining dues instead of relying on a status word. Void payments, fully paid and waived months never earn a badge. Within both the partly-paid and other groups, the largest remaining total comes first. The separate promised-call follow-up view retains its existing date order; no amounts or payment records are changed.
+
+Tests: `npx tsx tests/partial-dues.test.ts` (money and ordering); hosted `speed-idea-partial-dues` checks live MongoDB aggregation and class/whole-centre Chromium lists in `tests/partial-dues-browser.integration.ts`.
