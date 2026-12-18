@@ -450,8 +450,11 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
    */
   const rowStatus=(student:GridStudent,row?:GridLive['rows'][number]):{value:string;key:string}=>{
     if(stale[student.id])return {value:'stale',key:'grid.rowStale'};
-    if(row?.absent)return {value:'absent',key:'grid.rowAbsent'};
+    // An invalid component can leave a previously stored subject total intact. Never show its old
+    // saved tick while the operator has a red, unsaved number in that component.
+    if(Object.keys(errors).some(key=>key.startsWith(`${student.id}::`)))return {value:'invalid',key:'grid.rowInvalid'};
     if(dirty[student.id])return {value:'unsaved',key:'grid.rowUnsaved'};
+    if(row?.absent)return {value:'absent',key:'grid.rowAbsent'};
     if(row?.complete)return {value:'saved',key:'grid.rowSaved'};
     const typed=subjects.some(subject=>String((cells[student.id]||{})[subject.id]||'').trim()!=='');
     return typed?{value:'incomplete',key:'grid.rowIncomplete'}:{value:'empty',key:'grid.rowEmpty'};
@@ -541,7 +544,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
           {editable&&<td><button type="button" className="admin-mini-button" data-absent-row={student.id} aria-pressed={subjects.every(subject=>isAbsentToken((cells[student.id]||{})[subject.id]||''))} onClick={()=>toggleRowAbsent(student.id)}>{t('grid.absentToggle')}</button></td>}
           {/* Where this row stands, said in one word: the grid autosaves, so "not saved yet" and "saved"
               are facts an operator has to be able to read without watching the bar above the table. */}
-          <td data-cell-status={rowStatus(student,row).value}>{t(rowStatus(student,row).key)}</td>
+          <td data-cell-status={rowStatus(student,row).value}>{['saved','absent'].includes(rowStatus(student,row).value)&&<span className="center-exam-saved-tick" data-row-saved-tick aria-hidden="true">✓ </span>}{t(rowStatus(student,row).key)}</td>
         </tr>;
       })}</tbody>
       <tfoot><tr>

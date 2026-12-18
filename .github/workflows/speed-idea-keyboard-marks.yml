@@ -1,0 +1,52 @@
+# Idea #2: synthetic exam and students, disposable replica-set database and Chromium.
+name: speed-idea-keyboard-marks
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-keyboard-marks.yml'
+      - 'src/components/exams/marks-grid.tsx'
+      - 'src/styles/admin/exams-results-core.css'
+      - 'tests/keyboard-marks-browser.integration.ts'
+      - 'tests/marks-grid-entry.test.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  marks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-marks-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-marks-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/exam-grid.test.ts && npx tsx tests/marks-grid-entry.test.ts
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify keyboard marks and saved ticks in Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npx tsx --conditions=react-server tests/keyboard-marks-browser.integration.ts
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyboard-marks-screenshot
+          path: screenshots/speed-ideas/idea-2-*.png
+          if-no-files-found: ignore

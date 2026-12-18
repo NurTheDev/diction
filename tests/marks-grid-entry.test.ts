@@ -97,6 +97,12 @@ assert.ok(/Tab follows the browser's own order \(across a row\)/.test(grid),
 assert.ok(/key==='ArrowDown'/.test(grid)&&/key==='ArrowRight'/.test(grid),
   'the arrows move too, so a hand never has to leave the keyboard');
 assert.ok(grid.includes('AUTO_SAVE_MS'),'the grid saves itself on a debounce');
+assert.ok(grid.includes('data-row-saved-tick')&&grid.includes("['saved','absent'].includes(rowStatus(student,row).value)"),
+  'a stored complete mark or absence has a visible tick, not a premature tick while typing');
+assert.ok(grid.indexOf('if(dirty[student.id])return')<grid.indexOf('if(row?.absent)return'),
+  'an absence waits for autosave before its row gets a saved tick');
+assert.ok(grid.includes('key.startsWith(`${student.id}::`)'),
+  'an invalid component hides any old saved tick even if its prior subject total remains');
 assert.ok(grid.includes('data-grid-save')&&grid.includes('SubmitButton'),
   'and the save it offers says it is saving while it saves');
 

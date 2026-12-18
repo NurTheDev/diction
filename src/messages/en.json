@@ -5206,7 +5206,8 @@
       "rowIncomplete": "Incomplete",
       "rowEmpty": "Not marked",
       "sortHelp": "Sorted by roll",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "rowInvalid": "Needs correction"
     },
     "summary": {
       "title": "Summary",
