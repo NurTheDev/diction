@@ -1,0 +1,64 @@
+# Idea #6: synthetic visitors and phone links, no real calls or SMS.
+name: speed-idea-visitor-calls
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-visitor-calls.yml'
+      - 'src/lib/leads/leads.ts'
+      - 'src/actions/leads.ts'
+      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/app/**/admin/leads/page.tsx'
+      - 'tests/visitor-call-queue*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-visitor-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-visitor-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:leads && npx tsx --conditions=react-server tests/visitor-call-queue.test.ts
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify queue and outcomes with disposable MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          for test in "--conditions=react-server tests/visitor-call-queue.integration.ts" "tests/visitor-call-queue-browser.integration.ts"; do
+            set +e
+            npx tsx $test > /tmp/visitor-call-test.txt 2>&1
+            result=$?
+            cat /tmp/visitor-call-test.txt
+            if [ "$result" -ne 0 ]; then
+              detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Visitor call browser failed:)' /tmp/visitor-call-test.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+              echo "::error title=Visitor call test::$detail"
+              exit "$result"
+            fi
+          done
+      - name: Upload desktop and phone review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visitor-call-screenshots
+          path: screenshots/speed-ideas/idea-06-*.png
+          if-no-files-found: ignore

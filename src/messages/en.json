@@ -3109,6 +3109,25 @@
   "leads": {
     "title": "Visitors",
     "desc": "Everyone who asked about admission — and who to call next.",
+    "callQueue": {
+      "title": "Call today ({count})",
+      "help": "Due today and missed promises, oldest promised day first. Call, then record one outcome. No SMS is sent.",
+      "empty": "No visitors to call today.",
+      "failed": "The complete call list could not be loaded. Try again.",
+      "call": "Call",
+      "noPhone": "No number recorded — open the visitor to correct it.",
+      "promised": "Promised: {date}",
+      "coming": "Coming for admission",
+      "again": "Call again on …",
+      "notInterested": "Not interested",
+      "reason": "Reason (required)",
+      "confirm": "Confirm",
+      "success": {
+        "interested": "Marked interested. Follow-up cleared; admission is not recorded.",
+        "again": "Next call date saved.",
+        "not_interested": "Marked not interested."
+      }
+    },
     "followUpsTitle": "Today’s follow-ups",
     "followUpsDesc": "Due today, plus the promises whose day has passed.",
     "dueToday": "Due today",

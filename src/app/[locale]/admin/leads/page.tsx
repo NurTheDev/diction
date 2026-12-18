@@ -7,6 +7,7 @@ import {
   FilterDayField,
   LeadFilters,
 } from "@/components/admin/visitors-filters";
+import { VisitorCallQueue } from "@/components/admin/visitor-call-queue";
 import { LeadBulkBar, VisitorRows } from "@/components/admin/visitors-row";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -23,7 +24,7 @@ import {
   statusLabel,
   type LeadListFiltersShape,
 } from "@/lib/leads/lead-ui";
-import { leadStatusCounts, listLeads } from "@/lib/leads/leads";
+import { leadStatusCounts, listLeads, visitorCallQueue, type LeadRow } from "@/lib/leads/leads";
 import {
   LEAD_GROUPS,
   LEAD_MEDIUMS,
@@ -148,6 +149,9 @@ export default async function Leads({
     maySendSms ? visitorSmsDialogData(user.role) : Promise.resolve(null),
   ]);
 
+  let calls:LeadRow[]=[];let callsFailed=false;
+  try{calls=await visitorCallQueue(now)}catch{callsFailed=true}
+
   const canDelete = user.role === "admin" || user.role === "superadmin";
   const canArchive = ["superadmin", "admin", "staff"].includes(user.role);
   const seesNumbers = canArchive;
@@ -239,6 +243,9 @@ export default async function Leads({
           )}
         </div>
       </div>
+
+      {callsFailed?<p className="admin-feedback error" role="alert">{t('callQueue.failed')}</p>
+        :<VisitorCallQueue rows={calls} digits={digits} language={language}/>}
 
       <div className="lead-tools">
         {/* A confirmed move to a different list view discards the old quick-add draft,

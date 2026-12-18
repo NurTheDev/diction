@@ -1013,3 +1013,19 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
   background: #fdecec;
   color: var(--palette-red);
 }
+
+/* Idea #6: actionable calls above the general visitor book. */
+.vc-queue { margin: 18px 0; padding: 18px; border: 1px solid #cbd5e1; border-radius: 14px; background: var(--surface, #fff); color: var(--foreground, #172033); }
+.vc-queue h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }
+.vc-queue p { margin: 0 0 12px; }
+.vc-queue ol { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow: auto; }
+.vc-card { padding: 12px 0; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vc-card>div:first-child { display: grid; gap: 3px; }
+.vc-card small { color: #526076; }
+.vc-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.vc-actions .pop-anchor { min-height: 44px; border: 1px solid #aab6cc; border-radius: 6px; padding: 8px; font-weight: 600; }
+.vc-actions summary { cursor: pointer; list-style: none; }
+.vc-actions details { position: relative; }
+.vc-actions details form { position: absolute; z-index: 10; right: 0; top: 100%; width: min(280px, 85vw); padding: 12px; border: 1px solid #aab6cc; border-radius: 8px; background: var(--surface, #fff); box-shadow: 0 10px 24px #1113; }
+.vc-actions details form input { width: 100%; padding: 8px; border: 1px solid #aab6cc; border-radius: 6px; margin: 6px 0; }
+@media (max-width:600px) { .vc-queue { padding: 12px; } .vc-queue ol { max-height: 540px; } .vc-actions { width: 100%; } .vc-actions .admin-mini-button, .vc-actions .pop-anchor { min-height: 44px; } }

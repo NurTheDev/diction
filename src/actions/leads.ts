@@ -26,7 +26,7 @@ import {revalidatePath} from 'next/cache';
 import {requireArchiver} from '@/lib/admin/guard';
 import {
   addLeadNote,bookLeadTrial,convertLeadToAdmission,createQuickLead,leadDetailByKey,markLeadNotInterested,
-  mergeLeads,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,trialSlotsForLead,
+  mergeLeads,recordVisitorCall,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,trialSlotsForLead,
   updateLeadBasics,updateLeadStatus,
 } from '@/lib/leads/leads';
 import {archiveItem,softDeleteItem} from '@/actions/recycle';
@@ -158,6 +158,20 @@ export async function tieLeadFamilies(_:LeadFormState|null,form:FormData):Promis
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();refreshLeadPage(text(form,'id'));refreshLeadPage(text(form,'otherId'));
     return {status:'ok',message:await leadMsg({messageKey:'success.FAMILY_TIED',messageParams:{}},digits)};
+  }catch(error){return await refused(error)}
+}
+
+/** #6 · One atomic outcome for an actionable due visitor. Never an SMS or an admission. */
+export async function saveVisitorCall(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
+  try{
+    const staff=await requireArchiver();
+    const outcome=text(form,'outcome');
+    if(!['interested','again','not_interested'].includes(outcome))return {status:'error',message:await leadMsg({messageKey:'actionErrors.DID_NOT_GO_THROUGH'})};
+    const result=await recordVisitorCall(text(form,'id'),outcome as 'interested'|'again'|'not_interested',String(staff.id),new Date(),text(form,'day'),text(form,'reason'));
+    if(result.ok===false)return {status:'error',message:await leadMsg(result,await leadDigits(String(staff.id))),field:result.code};
+    refreshLeads();
+    const key=outcome==='interested'?'callQueue.success.interested':outcome==='again'?'callQueue.success.again':'callQueue.success.not_interested';
+    return {status:'ok',message:await leadMsg({messageKey:key})};
   }catch(error){return await refused(error)}
 }
 

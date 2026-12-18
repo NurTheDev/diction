@@ -583,6 +583,38 @@ export async function listLeads(params:LeadListParams,now:Date=new Date()):Promi
   return {rows:docs.map(doc=>toRow(doc,now)),total,page,pages,perPage,refusedPhone};
 }
 
+/** Actionable visitor calls due by Dhaka today, including missed promises, earliest promise first. */
+export function visitorCallFilter(now:Date=new Date()){
+  return {...leadListFilter({},now),doNotContact:CONTACTABLE_LEAD_FILTER.doNotContact,nextFollowUp:{$ne:null,$lte:dhakaDay(now)}};
+}
+export async function visitorCallQueue(now:Date=new Date()):Promise<LeadRow[]>{
+  const docs=await Lead.find(visitorCallFilter(now)).sort({nextFollowUp:1,date:1,_id:1})
+    .limit(1001).lean<LeadDoc[]>();
+  if(docs.length>1000)throw Error('TOO_MANY_VISITOR_CALLS');
+  return docs.map(doc=>toRow(doc,now));
+}
+
+/** One outcome, one atomic change. A stale tab cannot change a moved, closed or blocked lead. */
+export async function recordVisitorCall(id:string,outcome:'interested'|'again'|'not_interested',actorId:string,now:Date=new Date(),day?:string,reason?:string):Promise<{ok:true}|Refusal|HandoffRefusal>{
+  if(!mongoose.isValidObjectId(id))return refuse('MISSING','errors.MISSING');
+  const today=dhakaDay(now);
+  let nextFollowUp:string|null=null;
+  if(outcome==='again'){
+    nextFollowUp=nextFollowUpDay('custom',now,day);
+    if(!nextFollowUp||nextFollowUp<=today)return refuse('BAD_FOLLOW_UP','errors.BAD_FOLLOW_UP');
+  }
+  const note=outcome==='not_interested'?notInterestedReason(reason):null;
+  if(note&&note.ok===false)return note;
+  if(outcome==='not_interested'&&(await findLive(id))?.trialProgram)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  const update:FilterQuery<unknown>={$set:{nextFollowUp,...(outcome==='again'?{}:{status:outcome})}};
+  if(note?.ok)update.$push={notes:{at:now,by:actorId,text:note.reason,outcome:'not_interested'}};
+  const filter={_id:id,...visitorCallFilter(now),...(outcome==='not_interested'?{trialProgram:null}:{})};
+  const prior=await Lead.findOneAndUpdate(filter,update,{runValidators:true}).select('leadId').lean<{leadId:string}|null>();
+  if(!prior)return refuse('MISSING','errors.MISSING');
+  await audit(actorId,`lead.call.${outcome}`,prior.leadId);
+  return {ok:true};
+}
+
 export interface FollowUpBoard{today:number;overdue:number;rows:LeadRow[]}
 /**
  * "Today's follow-ups" for the Overview, with the overdue count beside it. Overdue is its own number and
