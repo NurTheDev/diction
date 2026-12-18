@@ -32,7 +32,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  await first.fill('২৫');await rows.nth(0).locator('[data-cell-status="saved"] [data-row-saved-tick]').waitFor();
  const stored=await CenterExamResult.findOne({exam:exam._id,student:a._id}).lean<{total:number}|null>();assert.equal(stored?.total,25,'Bangla digits autosave without clicking save');
  await second.fill('A');await rows.nth(1).locator('[data-cell-status="absent"] [data-row-saved-tick]').waitFor();
- const absence=await CenterExamResult.findOne({exam:exam._id,student:b._id}).lean<{absent:boolean}|null>();assert.equal(absence?.absent,true,'one key saves absence');
+ const absence=await CenterExamResult.findOne({exam:exam._id,student:b._id}).lean<{grade:string;marks:{absent:boolean;obtained:number|null}[]}|null>();assert.equal(absence?.grade,'ABSENT','one key saves absence');assert.equal(absence?.marks[0]?.absent,true);assert.equal(absence?.marks[0]?.obtained,null);
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-2-keyboard-marks.png',fullPage:true});
  await ctx.close();console.log('Keyboard marks: Enter and arrow navigation, Bangla digits, overfull red correction, autosaved tick and A-absence tick.');
  }catch(e){console.error('Keyboard marks browser failed:',e,'server:',logs);throw e}finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
