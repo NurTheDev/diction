@@ -46,7 +46,9 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal(await page.locator('.owner-month-end-sheet').evaluate(el=>getComputedStyle(el).display),'grid');
  const pdf=await page.pdf({format:'A4',printBackground:true});assert(pdf.length>5000,'printable PDF is generated');
  const document=getDocument({data:new Uint8Array(pdf)});assert.equal((await document.promise).numPages,1,'owner summary fits one A4 page');await document.destroy();
- await page.emulateMedia({media:'screen'});await page.goto(`${origin}/bn/admin/reports/month-end`,{waitUntil:'domcontentloaded'});assert(await page.locator('[data-month-end-owed]').isVisible(),'Bangla page uses same saved record');
+ await page.emulateMedia({media:'screen'});await page.goto(`${origin}/bn/admin/reports/month-end`,{waitUntil:'networkidle',timeout:180000});
+ await page.locator('[data-owner-month-end]').waitFor({state:'visible'});
+ assert.equal(await page.locator('[data-month-end-owed]').getAttribute('data-month-end-owed'),'1500','Bangla page uses same saved record');
  await context.close();console.log('Owner month-end browser: guarded report, default previous month, profit/monthly cash, explicit missing snapshot, saved family and print layout in English and Bangla.');
  }catch(error){console.error('Owner month-end browser failed:',error,'server:',logs);throw error}
  finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
