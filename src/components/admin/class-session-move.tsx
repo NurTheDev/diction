@@ -67,10 +67,11 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
 }
 
 export function UndoSessionButton({id}:{id:string}){
- const t=useTranslations('center.sessionMove'),router=useRouter();const [busy,start]=useTransition(),[message,setMessage]=useState('');
- return <div data-session-undo><button className="button button-navy" disabled={busy} onClick={()=>start(async()=>{
+ const t=useTranslations('center.sessionMove'),router=useRouter();const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ return <div data-session-undo><button className="button button-navy" disabled={busy} onClick={async()=>{
+  setBusy(true);setMessage('');
   try{const result=await undoSessionMove(id);setMessage(t(result.status==='ok'?'undone':result.status==='expired'?'expired':result.status==='review'?'reviewNeeded':'error'));
    if(result.status==='ok')router.refresh();
-  }catch{setMessage(t('error'))}
- })}>{t('undo')}</button>{message&&<p role="status" data-session-undo-message>{message}</p>}</div>;
+  }catch{setMessage(t('error'))}finally{setBusy(false)}
+ }}>{t('undo')}</button>{message&&<p role="status" data-session-undo-message>{message}</p>}</div>;
 }
