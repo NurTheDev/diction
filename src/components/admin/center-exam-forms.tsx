@@ -886,11 +886,15 @@ export function PublishCenterExam({
   published,
   sms,
   digits,
+  ready,
+  pushAvailable,
 }: {
   exam: string;
   published: boolean;
   sms?: PublishSmsPrompt;
   digits: Digits;
+  ready:boolean;
+  pushAvailable:boolean;
 }) {
   const t = useTranslations("exams");
   const [state, submit, pending] = useActionState(publishExamAction, initial);
@@ -899,19 +903,24 @@ export function PublishCenterExam({
     initial,
   );
   const dialog = useRef<HTMLDialogElement | null>(null);
-  const [send, setSend] = useState(!!sms?.defaultOn && sms.possible);
+  // Push is free and offered by default only when the entire saved roster is ready.
+  // SMS costs money and must always be an explicit tick on this dialog.
+  const [send, setSend] = useState(false);
+  const [push,setPush]=useState(ready&&pushAvailable);
+  useEffect(()=>setPush(ready&&pushAvailable),[ready,pushAvailable,exam]);
   /* The answer has to outlive the branch it was given in: a successful publish swaps this component into
      its unpublish form, and an operator who has just consented to a class's worth of messages is exactly
      the person who must still be told whether they went. It is cleared when they take the publish back. */
   const [note, setNote] = useState<"sent" | "queued" | "issue" | "none" | null>(null);
+  const [pushNote,setPushNote]=useState<ExamState['pushOutcome']>(undefined);
   /* Two effects, each keyed on its own action's state object rather than on its status string: a second
      publish answers 'ok' again, and a string that does not change would not re-run anything, so the note
      from the first publish would be the last word the operator ever read. */
   useEffect(() => {
-    if (state.status === "ok") setNote(state.smsOutcome || "none");
+    if (state.status === "ok") {setNote(state.smsOutcome || "none");setPushNote(state.pushOutcome || 'none')}
   }, [state]);
   useEffect(() => {
-    if (backState.status === "ok") setNote(null);
+    if (backState.status === "ok") {setNote(null);setPushNote(undefined)}
   }, [backState]);
   const outcome = note ? (
     <p role="status" className={`exf-msg ${note === "issue" ? "exf-msg-err" : "exf-msg-ok"}`} data-publish-status>
@@ -957,6 +966,7 @@ export function PublishCenterExam({
           />
         </div>
         {outcome}
+        {pushNote&&pushNote!=='none'&&<p role="status" className="exf-msg" data-publish-push-status>{t(`publish.push.${pushNote}`)}</p>}
         {backState.status === "ok" && (
           <p role="status" className="exf-msg exf-msg-ok">
             {t("publish.unpublished")}
@@ -981,6 +991,7 @@ export function PublishCenterExam({
         </button>
       </div>
       {outcome}
+      {pushNote&&pushNote!=='none'&&<p role="status" className="exf-msg" data-publish-push-status>{t(`publish.push.${pushNote}`)}</p>}
       <ExamError state={state} />
       <dialog ref={dialog} className="exf-dialog" data-publish-dialog>
         <form action={submit} className="exf-dialog-form" data-publish-form>
@@ -996,6 +1007,12 @@ export function PublishCenterExam({
             />
             <span>{t("publish.confirmReview")}</span>
           </label>
+          <label className="exf-confirm" data-publish-push-option>
+            <input type="checkbox" name="sendPush" value="on" checked={push}
+              disabled={!ready||!pushAvailable} data-publish-push onChange={event=>setPush(event.target.checked)}/>
+            <span>{t('publish.pushQuestion')}</span>
+          </label>
+          <p className="exf-help">{!pushAvailable?t('publish.pushUnavailable'):t('publish.pushHelp')}</p>
           <label className="exf-confirm">
             <input
               type="checkbox"

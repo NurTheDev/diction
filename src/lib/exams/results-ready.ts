@@ -1,0 +1,23 @@
+import type {ExamDetailView} from './exam-view';
+/** A publish prompt is 'ready' only when every currently eligible roster/guest row has
+ * a saved result with a mark (or explicit absence) for every subject and component. */
+export function resultsReadiness(view:Pick<ExamDetailView,'students'|'results'|'subjects'|'tooMany'>){
+ const saved=new Map(view.results.map(result=>[result.studentId,result]));
+ const complete=(student:ExamDetailView['students'][number])=>{
+  const result=saved.get(student.id);
+  if(!result||!result.grade)return false;
+  return view.subjects.every(subject=>{
+   const mark=result.marks[subject.id];
+   if(!mark||(!mark.absent&&mark.obtained===null))return false;
+   if(mark.absent)return true;
+   // Saved component labels may be in the exam's original language while the view is localized.
+   // The marks engine stores them in subject-part order, so compare positions, not translated names.
+   return mark.parts?.length===subject.parts.length&&subject.parts.every((_,index)=>{
+    const part=mark.parts[index];return part.absent||part.obtained!==null;
+   });
+  });
+ };
+ const missing=view.students.filter(student=>!complete(student)).length;
+ return {ready:!view.tooMany&&view.students.length>0&&view.subjects.length>0&&missing===0,
+  missing,students:view.students.length};
+}

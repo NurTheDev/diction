@@ -19,6 +19,11 @@
  */
 import {createHash} from 'node:crypto';
 import {revalidatePath} from 'next/cache';
+import {after} from 'next/server';
+import {examDetailView} from '@/lib/exams/exam-view';
+import {resultsReadiness} from '@/lib/exams/results-ready';
+import {notifyPublishedResults,resultPublicationId} from '@/lib/exams/result-push';
+import {pushConfigured} from '@/lib/push/send';
 import {scopeClasses,scopeCovers,type ExamScope} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch} from '@/lib/center/exam-batch';
@@ -237,11 +242,25 @@ export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamS
   if(form.get('confirm')!=='YES')return refused('CONFIRM');
   const id=String(form.get('exam')||'').trim();
   const sendResults=form.get('sendResults')==='on';
+  const sendPush=form.get('sendPush')==='on';
   const exam=await CenterExam.findById(id).select('classGroups').lean<{classGroups:unknown[]}|null>();
   if(!exam)return refused('EXAM_UNAVAILABLE');
   if(!scopeCovers(actor.scope,exam.classGroups))return refused('UNAUTHORIZED');
   try{
-    await publishCenterExam(id,actor.scope.userId);
+    const publication=await publishCenterExam(id,actor.scope.userId);
+    // A concurrent/double submit did not create a new publication. Do not send SMS or push twice.
+    if(!publication.published)return {status:'ok',id,smsOutcome:'none',pushOutcome:'none'};
+    let pushOutcome:ExamState['pushOutcome']='none';
+    if(sendPush){
+      if(!pushConfigured())pushOutcome='unavailable';
+      else try{
+        const view=await examDetailView(id,actor.scope,'bn');
+        const cycle=await resultPublicationId(id);
+        if(!view||!resultsReadiness(view).ready)pushOutcome='notReady';
+        else if(!cycle)pushOutcome='unavailable';
+        else {pushOutcome='scheduled';after(async()=>{await notifyPublishedResults(id,cycle)})}
+      }catch(error){console.error('Result push planning failed',(error as Error).message);pushOutcome='unavailable'}
+    }
     let sent=0,queued=false,issue=false;
     if(sendResults)for(const group of exam.classGroups){
       try{
@@ -260,7 +279,7 @@ export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamS
     }
     const smsOutcome=publishSmsOutcome({requested:sendResults,sent,queued,issue});
     refresh(id);
-    return {status:'ok',id,smsOutcome};
+    return {status:'ok',id,smsOutcome,pushOutcome};
   }catch(error){return refused((error as Error).message)}
 }
 

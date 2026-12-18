@@ -1,0 +1,64 @@
+name: speed-idea-results-ready
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-results-ready.yml'
+      - 'src/lib/exams/results-ready.ts'
+      - 'src/lib/exams/result-push.ts'
+      - 'src/lib/exams/exam-state.ts'
+      - 'src/actions/center-exams.ts'
+      - 'src/components/admin/center-exam-forms.tsx'
+      - 'src/app/**/admin/center-exams/**/page.tsx'
+      - 'src/messages/*.json'
+      - 'tests/results-ready*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  results-ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-results-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-results-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/results-ready.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify ready prompt and push claims in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/results-ready-browser.integration.ts > /tmp/results-ready-browser.log 2>&1
+          result=$?
+          cat /tmp/results-ready-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Results ready browser failed:)' /tmp/results-ready-browser.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Results ready browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload prompt screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-ready-screenshot
+          path: screenshots/speed-ideas/idea-18-*.png
+          if-no-files-found: ignore

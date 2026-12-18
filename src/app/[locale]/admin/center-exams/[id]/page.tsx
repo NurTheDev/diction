@@ -17,6 +17,8 @@ import {examAdmissionsForExam,currentExamMonth} from '@/lib/center/exam-admissio
 import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {smsTemplateBody} from '@/lib/center/sms-send';
+import {resultsReadiness} from '@/lib/exams/results-ready';
+import {pushConfigured} from '@/lib/push/send';
 import {ExamResultsTable,ExamSummaryPanel} from '@/components/exams/exam-result-table';
 
 export const dynamic='force-dynamic';
@@ -46,6 +48,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
   if(!view)notFound();
   const [digits,scales]=await Promise.all([dashboardDigits(scope.userId),gradingScales()]);
   const published=view.status==='published';
+  const readiness=resultsReadiness(view);
   /* Before publication, preview the draft values that would be sent. Afterwards, read only stored
      published values for the separate send action. Both use the same effective SMS template. */
   const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
@@ -118,7 +121,14 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
     {scope.publish&&<section className="admin-panel exam-detail-publish" data-exam-publish-step>
       <div className="admin-panel-head"><h2>{published?t('detail.publishedHeading'):t('detail.publishHeading')}</h2></div>
       {!published&&<p className="admin-help exam-detail-section-help">{t('results.publishStepHelp')}</p>}
-      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}/></div>
+      {!published&&readiness.ready&&<p className="notice-box" data-results-ready>
+        {t('publish.readyBanner',{classes:view.classes.map(group=>group.name).join(', ')})}
+      </p>}
+      {!published&&!readiness.ready&&<p className="admin-help" data-results-incomplete>
+        {t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}
+      </p>}
+      <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}
+        ready={readiness.ready} pushAvailable={pushConfigured()}/></div>
     </section>}
     {/* Only published results have a separate send-again action. The initial SMS decision is made
         in the publish prompt above, not in a disabled form for an unfinished draft. */}

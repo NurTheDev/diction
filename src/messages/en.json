@@ -5173,6 +5173,12 @@
       "emptyCreateHelp": "Create the first exam to start entering marks and publishing results."
     },
     "publish": {
+      "readyBanner": "Results ready for {classes} — publish and send a free push to students and parents?",
+      "incompleteBanner": "{count} participant(s) still need complete saved marks or an explicit absent mark. The free result push is not offered yet. Publishing still follows the existing review process.",
+      "pushQuestion": "Send free push to students and parents when publishing",
+      "pushHelp": "On by default when every eligible result is complete. Only linked accounts with an active browser subscription receive a free push; there is no automatic SMS fallback.",
+      "pushUnavailable": "Free push is not configured. You may still publish without it.",
+      "push": {"scheduled": "Published; free push was queued for eligible student and parent accounts. Delivery depends on browser subscriptions.", "unavailable": "Published, but free push could not be scheduled. No SMS was sent automatically.", "notReady": "Published, but the free push was not scheduled because the saved roster was no longer complete."},
       "note": "Publishing locks marks. Only saved results are published; unentered students are not automatically included.",
       "confirmReview": "I reviewed marks and participants",
       "button": "Publish results",
@@ -5186,7 +5192,7 @@
       "smsHelp": "Each child gets their own subject marks, total and position. A child who was absent or holds no position gets no message.",
       "smsCount": "{count} messages will go out",
       "smsCountNone": "There is no result to send",
-      "smsDefault": "The box starts as your automatic-result setting on the SMS page; the decision is made here.",
+      "smsDefault": "SMS starts off. Tick it only if you want to send a paid guardian message.",
       "smsSent": "Published, and the result messages went out.",
       "smsQueued": "Published; messages are queued for delivery. Check SMS history before sending again.",
       "smsIssue": "Published, but some messages could not be delivered. Check SMS history or SMS problems before retrying.",
@@ -7678,6 +7684,8 @@
     "working": "Please wait…"
   },
   "push": {
+    "resultTitle": "Results ready: {exam}",
+    "resultBody": "{name}'s result is published. Open the app to see it.",
     "title": "Notifications on this phone",
     "help": {
       "parent": "A free alert when your child is marked absent, straight to this phone. No SMS cost.",

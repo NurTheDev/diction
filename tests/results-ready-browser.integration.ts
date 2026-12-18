@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {createServer} from 'node:net';
+import {spawn,type ChildProcess} from 'node:child_process';
+import {mkdir} from 'node:fs/promises';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import webpush from 'web-push';
+import {chromium} from 'playwright';
+import {User} from '../src/models/User';
+import {CenterClassGroup,CenterStudent,CenterExam,CenterExamResult,CenterSmsBatch} from '../src/models/CenterRecords';
+import {PushLedger} from '../src/models/PushLedger';
+import {dhakaCalendar} from '../src/lib/center/month-status';
+async function port(){return new Promise<number>((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const a=s.address();if(!a||typeof a==='string')return reject(Error('NO_PORT'));s.close(()=>resolve(a.port))})})}
+async function main(){const browser=await chromium.launch();let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='';
+ try{mongo=await MongoMemoryReplSet.create({replSet:{count:1}});const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
+ const d=dhakaCalendar(new Date()),day=`${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`,password='Test-Only-Results-2026!';
+ const admin=await User.create({name:'Exam owner',email:`exam-${randomBytes(4).toString('hex')}@example.test`,passwordHash:await bcrypt.hash(password,12),role:'superadmin',active:true});
+ const group=await CenterClassGroup.create({name:{bn:'ফল শ্রেণি',en:'Result class'},academicYear:d.year,active:true});
+ const make=async(code:string)=>CenterStudent.create({studentId:code,name:{bn:code,en:code},classGroup:group._id,guardianPhone:'01711111111',startMonth:{year:d.year,month:1},feeHistory:[{effectiveFrom:{year:d.year,month:1},amount:1000}],status:'active'});
+ const first=await make('RESULT-A'),second=await make('RESULT-B');
+ await User.create({name:'Student account',loginId:`result-${randomBytes(4).toString('hex')}`,role:'student',active:true,centerStudent:first._id,passwordHash:await bcrypt.hash(password,12)});
+ await User.create({name:'Guardian',phone:'01711111111',role:'parent',active:true,passwordHash:await bcrypt.hash(password,12)});
+ const exam=await CenterExam.create({requestId:randomUUID(),createdBy:admin._id,name:{bn:'ফল পরীক্ষা',en:'Result exam'},type:'monthly',date:day,status:'draft',classGroups:[group._id],subjects:[{name:{bn:'গণিত',en:'Math'},fullMarks:100,passMarks:33,parts:[]}],gradeBands:[{min:0,label:'F',point:0},{min:33,label:'PASS',point:4}]});
+ const subject=exam.subjects[0]._id;
+ const mark=async(student:typeof first,grade:string,absent:boolean)=>CenterExamResult.create({exam:exam._id,student:student._id,classGroup:group._id,marks:[{subject,obtained:absent?null:80,absent}],total:absent?0:80,fullTotal:100,percentage:absent?0:80,grade,point:absent?0:4,recordedBy:admin._id});
+ await mark(first,'PASS',false);
+ const origin=`http://127.0.0.1:${await port()}`,keys=(webpush as typeof webpush & {generateVAPIDKeys:()=>{publicKey:string;privateKey:string}}).generateVAPIDKeys();
+ server=spawn('./node_modules/.bin/next',['start','-H','127.0.0.1','-p',new URL(origin).port],{env:{...process.env,MONGODB_URI:uri,NEXTAUTH_SECRET:randomBytes(32).toString('base64'),NEXTAUTH_URL:origin,AUTH_URL:origin,AUTH_TRUST_HOST:'true',CENTER_DATA_MODE:'test',PREVIEW_WITHOUT_SERVICES:'0',NEXT_PUBLIC_VAPID_PUBLIC_KEY:keys.publicKey,VAPID_PRIVATE_KEY:keys.privateKey,VAPID_SUBJECT:'mailto:sample@example.test'},stdio:['ignore','pipe','pipe']});
+ server.stdout?.on('data',data=>logs=(logs+data.toString()).slice(-4000));server.stderr?.on('data',data=>logs=(logs+data.toString()).slice(-4000));
+ await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('STARTUP_TIMEOUT '+logs)),60000);const ready=(data:Buffer)=>{if(data.toString().includes('Ready in')){clearTimeout(timer);resolve()}};server!.stdout!.on('data',ready);server!.stderr!.on('data',ready);server!.once('exit',()=>reject(Error('SERVER_EXITED '+logs)))});
+ const context=await browser.newContext();const csrf=await (await context.request.get(`${origin}/api/auth/csrf`)).json() as {csrfToken:string};await context.request.post(`${origin}/api/auth/callback/credentials`,{headers:{origin},form:{csrfToken:csrf.csrfToken,identifier:String(admin.email),password,callbackUrl:`${origin}/en/admin/center-exams/${exam._id}`}});
+ const page=await context.newPage();page.setDefaultTimeout(60000);const url=`${origin}/en/admin/center-exams/${exam._id}`;
+ await page.goto(url,{waitUntil:'networkidle',timeout:180000});await page.locator('[data-results-incomplete]').waitFor({state:'visible'});assert.equal(await page.locator('[data-results-ready]').count(),0);
+ await page.locator('[data-publish-open]').click();assert.equal(await page.locator('[data-publish-push]').isDisabled(),true);assert.equal(await page.locator('[data-publish-sms]').isChecked(),false,'paid SMS starts off');await page.locator('[data-publish-cancel]').click();
+ await mark(second,'ABSENT',true);await page.reload({waitUntil:'networkidle'});await page.locator('[data-results-ready]').waitFor({state:'visible'});
+ await page.locator('[data-publish-open]').click();assert.equal(await page.locator('[data-publish-push]').isChecked(),true,'free push starts on');assert.equal(await page.locator('[data-publish-sms]').isChecked(),false);
+ await page.locator('[data-publish-confirm]').check();await page.locator('[data-publish-submit]').click();
+ await page.locator('[data-exam-status="published"]').waitFor({state:'visible',timeout:90000});
+ const deadline=Date.now()+60000;while(await PushLedger.countDocuments({kind:'result'})<3&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,500));
+ assert.equal(await PushLedger.countDocuments({kind:'result'}),3,'two student results and one shared parent account; no push subscription means no network delivery');
+ assert.equal(await CenterSmsBatch.countDocuments(),0,'unchecked SMS never charges');
+ await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-18-results-ready.png',fullPage:true});
+ await context.close();console.log('Results ready browser: missing result hides banner, all saved/absent results reveal it, push defaults on, paid SMS off, publication claims student/parent notices once.');
+ }catch(error){console.error('Results ready browser failed:',error,'server:',logs);throw error}
+ finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
+main().catch(()=>{process.exitCode=1});

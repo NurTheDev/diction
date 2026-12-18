@@ -23,6 +23,7 @@ export interface ExamState{
   id?:string;
   /** Publish and guardian-message delivery are independent: never call a failed/queued send "sent". */
   smsOutcome?:'sent'|'queued'|'issue'|'none';
+  pushOutcome?:'scheduled'|'unavailable'|'notReady'|'none';
   /** How many rows a batch actually wrote. */
   saved?:number;
   /** The students whose row had moved on since the grid read it. */
