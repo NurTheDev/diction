@@ -42,6 +42,7 @@ import {getLocale,getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,shiftsOf} from '@/schemas/center';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
+import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {Batch} from '@/models/Academic';
 import {User} from '@/models/User';
 import {appendFileSync,mkdirSync} from 'node:fs';
@@ -228,6 +229,8 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
             monthlyFee:created.monthlyFee,feeFree:created.feeFree,teachers:teacherIds}}],{session:tx});
         return;
       }
+      // The session mover and bulk fee editor also guard this class's fee and active roster.
+      await acquireCenterLocks([`class:${id.toLowerCase()}`],tx);
       /* Somebody else's write is refused rather than overwritten: the form posts the class's own
          `updatedAt`, and a class that has moved since is a conflict the operator is told about. */
       const revision=String(form.get('revision')||'');

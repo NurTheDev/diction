@@ -6,6 +6,8 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
+import {ClassSessionMove} from '@/components/admin/class-session-move';
+import {CenterSessionMove} from '@/models/CenterSessionMove';
 import {AdminSectionTabs} from '@/components/admin/section-tabs';
 
 export const dynamic='force-dynamic';
@@ -35,6 +37,11 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
     classBoard(locale).then(board=>({board,failure:''})).catch(error=>
       ({board:null,failure:String((error as Error)?.message||error)}))]);
   const board=read.board,canEdit=!!await getFeaturePermission('classes','write');
+  const canMove=canEdit&&!!await getFeaturePermission('students','write')&&!!await getFeaturePermission('payments','write');
+  const recent=canMove?await CenterSessionMove.find({createdAt:{$gt:new Date(Date.now()-24*60*60*1000)}})
+    .select('_id createdAt status source target').sort({createdAt:-1}).limit(10)
+    .lean<{_id:unknown;createdAt:Date;status:string;source:unknown;target:unknown}[]>():[];
+  const sessionText=await getTranslations('center.sessionMove');
   return <>
     <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/classes"/>
     <div className="admin-heading">
@@ -49,6 +56,16 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
       title={read.failure}>
       {t('readFailed')} <span className="admin-help" data-class-error-why>{read.failure}</span>
     </p>}
+    {canMove&&board&&<>
+      <ClassSessionMove classes={board.cards.map(c=>({id:c.id,name:c.name,year:c.academicYear,
+        active:c.active,fee:c.monthlyFee,free:c.feeFree}))} today={(() => {const d=dhakaCalendar(new Date());return `${d.year}-${String(d.month).padStart(2,'0')}`})()} digits={digits}/>
+      {!!recent.length&&<section className="admin-panel" data-session-history>
+        <div className="admin-panel-head"><h2>{sessionText('historyTitle')}</h2></div>
+        <div className="admin-panel-body">{recent.map(item=><p key={String(item._id)}>
+          <Link href={`/admin/classes/session/${String(item._id)}`}>{board.cards.find(c=>c.id===String(item.source))?.name||String(item.source)} → {board.cards.find(c=>c.id===String(item.target))?.name||String(item.target)} · {item.createdAt.toLocaleString(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka'})} · {item.status==='undone'?sessionText('undoAlready'):sessionText('viewUndo')}</Link>
+        </p>)}</div>
+      </section>}
+    </>}
     <ClassManagement cards={board?.cards||[]} batchOptions={board?.batchOptions||[]}
       teacherOptions={board?.teacherOptions||[]}
       year={dhakaCalendar(new Date()).year} digits={digits} canEdit={canEdit}
