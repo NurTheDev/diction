@@ -143,8 +143,10 @@ assert.ok(txBody.includes("Admission.updateOne({_id:sourceAdmission,status:{$in:
 assert.ok(txBody.indexOf('CenterStudent.create(') < txBody.indexOf('Admission.updateOne('), 'after the student exists, so a failed claim rolls the student back');
 assert.ok(txBody.includes("throw new Error('ADMISSION_CHANGED')") && createDoor.includes("if(message==='ADMISSION_CHANGED')return {status:'conflict',fields:['sourceAdmission']}"), 'a second enrolment of the same form is refused, not doubled');
 const studentsPage = read('src/app/[locale]/admin/students/page.tsx');
-assert.ok(studentsPage.includes("query.admission&&['admin','superadmin'].includes(admin.role)") && studentsPage.includes("status:{$in:['pending','contacted','approved']}"), 'the prefill opens only for admins and only for an open admission');
+assert.ok(studentsPage.includes("query.admission&&['admin','superadmin'].includes(admin.role)") && studentsPage.includes("status:{$in:['pending','contacted','approved','enrolled']}"), 'the handoff is admin-only; an enrolled source remains readable so a post-save refresh does not erase one-time credentials');
 const formSource = read('src/components/admin/center-forms.tsx');
+assert.ok(formSource.includes("sourceAdmission?.status==='enrolled'") && formSource.includes('data-admission-already-enrolled'),
+  'a reopened enrolled source clearly cannot be submitted again; only the action claims open admissions');
 assert.ok(formSource.includes('name="sourceAdmission"') && formSource.includes('{!sourceLead&&!sourceAdmission&&<'), 'the form carries the admission and hides "add another" so one form cannot claim it twice');
 assert.ok(formSource.includes('StudentCredentialsCard') && formSource.includes('state.credentials'), 'credentials are shown once after creation');
 
