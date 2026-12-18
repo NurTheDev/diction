@@ -7,6 +7,10 @@
     {
       "path": "/api/admin/jobs/sms-flush",
       "schedule": "5 1 * * *"
+    },
+    {
+      "path": "/api/admin/jobs/month-end-dues",
+      "schedule": "55 17 28-31 * *"
     }
   ]
 }

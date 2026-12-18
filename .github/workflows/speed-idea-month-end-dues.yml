@@ -1,0 +1,49 @@
+name: speed-idea-month-end-dues
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-month-end-dues.yml'
+      - 'vercel.json'
+      - 'src/lib/center/month-end-snapshot.ts'
+      - 'src/models/CenterMonthEndDue.ts'
+      - 'src/app/api/admin/jobs/month-end-dues/route.ts'
+      - 'tests/month-end-dues*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  month-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-monthend-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run typecheck && npx tsx --conditions=react-server tests/month-end-dues.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify disposable month-end snapshot in MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/month-end-dues.integration.ts > /tmp/month-end-test.log 2>&1
+          result=$?
+          cat /tmp/month-end-test.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|MONTH_END_)' /tmp/month-end-test.log | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Month-end database test::$detail"
+          fi
+          exit "$result"
