@@ -39,6 +39,8 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal(await form.locator('[data-enroll-class-select]').inputValue(),String(preferred._id));
  assert.equal(await form.locator('[data-enroll-fee]').inputValue(),'1400','selected class fee is a reviewed preset');
  await form.locator('[data-enroll-fee]').fill('1450');
+ const invalid=await form.evaluate((element:HTMLFormElement)=>[...element.elements].filter(el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement||el instanceof HTMLTextAreaElement).filter(el=>!(el as HTMLInputElement).checkValidity()).map(el=>`${el.getAttribute('name')}:${(el as HTMLInputElement).validationMessage}`));
+ assert.deepEqual(invalid,[],`native form fields must be valid before save: ${invalid.join(', ')}`);
  await form.getByRole('button',{name:'Save student',exact:true}).click();
  await form.locator('.admin-feedback').waitFor({state:'visible',timeout:90000});
  assert((await form.locator('.admin-feedback').getAttribute('class'))?.includes('csf-full')&&!((await form.locator('.admin-feedback').getAttribute('class'))||'').includes('error'),
