@@ -99,6 +99,7 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
         <Link className="admin-mini-button" href="/admin/leads">{t('title')}</Link>
         <Link className="admin-mini-button" href="/admin/leads/import">{t('import.title')}</Link>
         <Link className="admin-mini-button" href="/admin/leads/referrals">{t('referrals.title')}</Link>
+        {['admin','superadmin'].includes(user.role)&&<Link className="admin-mini-button" href="/admin/leads/weekly">{t('weekly.title')}</Link>}
       </div>
     </div>
 

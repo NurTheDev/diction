@@ -1,0 +1,62 @@
+name: speed-idea-weekly-visitors
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-weekly-visitors.yml'
+      - 'src/lib/leads/weekly-report.ts'
+      - 'src/app/**/admin/leads/weekly/page.tsx'
+      - 'src/app/**/admin/leads/funnel/page.tsx'
+      - 'src/app/**/admin/page.tsx'
+      - 'src/messages/*.json'
+      - 'tests/weekly-visitors*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  weekly-visitors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-weekly-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-weekly-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx --conditions=react-server tests/weekly-visitors.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify owner weekly report in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/weekly-visitors-browser.integration.ts > /tmp/weekly-browser.log 2>&1
+          result=$?
+          cat /tmp/weekly-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Weekly visitors browser failed:)' /tmp/weekly-browser.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Weekly visitors browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload weekly report screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-visitors-screenshot
+          path: screenshots/speed-ideas/idea-21-*.png
+          if-no-files-found: ignore

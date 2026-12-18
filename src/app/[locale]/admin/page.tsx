@@ -266,6 +266,9 @@ export default async function AdminHome({
           canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false} initialQuery={findQuery}/></div>
       </div>
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><MorningJobs read={morningRead} digits={digits}/></Suspense></div>
+      {new Date(`${dhakaDay()}T00:00:00Z`).getUTCDay()===6&&<div className="ov-block" data-weekly-visitors-shortcut>
+        <Link className="admin-mini-button" href="/admin/leads/weekly">{(await getTranslations('leads.weekly'))('shortcut')}</Link>
+      </div>}
       {dhakaDay().endsWith('-01')&&<div className="ov-block" data-month-end-shortcut>
         <Link className="admin-mini-button" href="/admin/reports/month-end">{(await getTranslations('reports.monthEnd'))('firstDayShortcut')}</Link>
       </div>}

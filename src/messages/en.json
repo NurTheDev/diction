@@ -3180,6 +3180,7 @@
     }
   },
   "leads": {
+    "weekly": {"title": "Weekly visitors", "desc": "Last completed Saturday–Friday, with actual admissions recorded in that week and sources ranked by admitted count.", "shortcut": "Review last week’s visitors", "back": "Visitor funnel", "previous": "Previous week", "next": "Next week", "rangeNote": "A full completed Dhaka week only: Saturday through Friday. This report is recalculated when opened.", "newVisitors": "New visitors", "admitted": "Admitted this week", "sources": "By source", "sourceHeading": "How they heard", "best": "Most admissions: {source}", "noneBest": "No confirmed admissions this week.", "definitions": "New visitors use their recorded visit date. Admitted counts confirmed admission/student handoffs by conversion timestamp, including earlier visitors; a manually labelled “Admitted” row without a recorded handoff is excluded. The source ranking is by admitted count, not conversion rate, so admissions may exceed this week’s new visitors. Binned leads are excluded.", "source": {"walk_in": "Walk-in", "phone": "Phone", "facebook": "Facebook", "referral": "Referral", "other": "Other"}},
     "title": "Visitors",
     "desc": "Everyone who asked about admission — and who to call next.",
     "callQueue": {
