@@ -18,13 +18,17 @@ export function sessionRows(students:SessionStudent[],selected:string[],payments
     paidMonth:paid,selected:chosen.has(s.id)};
  });
 }
-export function promotedHistories(s:SessionStudent,from:YearMonth,target:string,targetName:{bn:string;en?:string},
- amount:number,reason:string,actor:string,now:Date){
+export function promotedHistories(s:SessionStudent,from:YearMonth,source:string,sourceName:{bn:string;en?:string},
+ target:string,targetName:{bn:string;en?:string},amount:number,reason:string,actor:string,now:Date){
  const before=monthIndexOf(from);
+ // Legacy student records may have no class timeline. Backfill the source so the old months do not
+ // disappear from the history when this move writes its first dated step.
+ const history=s.classHistory.length?s.classHistory:monthIndexOf(s.startMonth)<before
+   ?[{classGroup:source,name:sourceName,effectiveFrom:s.startMonth}]:[];
  return {
   feeHistory:[...s.feeHistory.filter(step=>monthIndexOf(step.effectiveFrom)<before),
     {effectiveFrom:from,amount,reason,changedBy:actor,changedAt:now}],
-  classHistory:[...s.classHistory.filter(step=>monthIndexOf(step.effectiveFrom)<before),
+  classHistory:[...history.filter(step=>monthIndexOf(step.effectiveFrom)<before),
     {classGroup:target,name:targetName,effectiveFrom:from,reason,changedBy:actor,changedAt:now}],
  };
 }

@@ -45,7 +45,7 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
    {message&&<p role="status" data-session-message>{message}</p>}
    {batch&&<p data-session-saved><Link href={`/admin/classes/session/${batch}`}>{t('viewUndo')}</Link></p>}
    {preview?.rows&&<div data-session-results>
-    <p><strong>{t('count',{count:formatNumber(preview.rows.filter(r=>r.selected).length,digits)})}</strong> · {t('targetFee',{fee:formatNumber(to?.free?0:to?.fee||0,digits)})}</p>
+    <p><strong>{t('count',{count:formatNumber(selected?.length||0,digits)})}</strong> · {t('targetFee',{fee:formatNumber(to?.free?0:to?.fee||0,digits)})}</p>
     <p className="admin-help">{t('scope')}</p>
     <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{t('include')}</th><th>{t('student')}</th><th>{t('before')}</th><th>{t('after')}</th><th>{t('effective')}</th><th>{t('review')}</th></tr></thead><tbody>
      {preview.rows.map(r=><tr key={r.id} data-session-student={r.studentId}>

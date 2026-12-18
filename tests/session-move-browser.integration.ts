@@ -20,7 +20,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const password='Session-Move-Test-2026!',boss=await User.create({name:'Session owner',email:`session-${randomBytes(4).toString('hex')}@example.test`,passwordHash:await bcrypt.hash(password,12),role:'admin',active:true});
   const source=await CenterClassGroup.create({name:{bn:'অষ্টম শ্রেণি',en:'Class Eight'},academicYear:d.year,active:true,monthlyFee:1000});
   const target=await CenterClassGroup.create({name:{bn:'নবম শ্রেণি',en:'Class Nine'},academicYear:d.year+1,active:true,monthlyFee:1400});
-  const make=async(code:string,status:'active'|'on_hold',amount:number)=>CenterStudent.create({studentId:code,name:{bn:code,en:code},classGroup:source._id,guardianPhone:'01711000999',startMonth:old,status,feeHistory:[{effectiveFrom:old,amount}]});
+  const make=async(code:string,status:'active'|'on_hold',amount:number)=>CenterStudent.create({studentId:code,name:{bn:code,en:code},classGroup:source._id,guardianPhone:'01711000999',startMonth:old,status,feeHistory:[{effectiveFrom:old,amount}],classHistory:[{classGroup:source._id,name:source.name,effectiveFrom:old}]});
   const a=await make('SESSION-A','active',800),held=await make('SESSION-HELD','on_hold',500),excluded=await make('SESSION-EXCLUDED','active',900);
   const origin=`http://127.0.0.1:${await port()}`;
   server=spawn('./node_modules/.bin/next',['start','-H','127.0.0.1','-p',new URL(origin).port],{env:{...process.env,MONGODB_URI:uri,NEXTAUTH_SECRET:randomBytes(32).toString('base64'),NEXTAUTH_URL:origin,AUTH_URL:origin,AUTH_TRUST_HOST:'true',CENTER_DATA_MODE:'test',PREVIEW_WITHOUT_SERVICES:'0'},stdio:['ignore','pipe','pipe']});

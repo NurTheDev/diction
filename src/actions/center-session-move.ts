@@ -89,7 +89,7 @@ export async function saveSessionMove(form:FormData):Promise<SessionReply>{
    const before=plan.found.find(s=>String(s._id)===row.id)!,plain=plan.students.find(s=>s.id===row.id)!;
    const student=await CenterStudent.findOne({_id:before._id,classGroup:source,status:before.status,revision:before.revision}).session(session);
    if(!student)throw Error('STALE');
-   const histories=promotedHistories(plain,row.from,target,plan.target.name,plan.target.feeFree?0:Number(plan.target.monthlyFee),reason,actor.id,now);
+   const histories=promotedHistories(plain,row.from,source,plan.source.name,target,plan.target.name,plan.target.feeFree?0:Number(plan.target.monthlyFee),reason,actor.id,now);
    student.classGroup=new mongoose.Types.ObjectId(target);student.examShift='';
    student.set('feeHistory',histories.feeHistory);student.set('classHistory',histories.classHistory);
    student.revision+=1;await student.save({session});

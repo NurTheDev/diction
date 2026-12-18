@@ -13,11 +13,13 @@ const rows=sessionRows(students,['a','held'],[{student:'held',year:2027,month:5}
 assert.equal(rows.length,3);assert.equal(rows[0].before,800);assert.equal(rows[0].after,1200);
 assert.deepEqual(rows[0].replacedFees,[future]);assert.equal(rows[1].status,'on_hold');
 assert.equal(rows[1].paidMonth,'2027-05');assert.equal(rows[2].selected,false);
-const histories=promotedHistories(a,next,'target',{bn:'Nine'},1200,'Session starts','507f1f77bcf86cd799439011',now);
+const histories=promotedHistories(a,next,'old',{bn:'Eight'},'target',{bn:'Nine'},1200,'Session starts','507f1f77bcf86cd799439011',now);
 assert.equal(feeInMonth(histories.feeHistory,old),800,'earlier months retain their fee');
 assert.equal(feeInMonth(histories.feeHistory,future),1200,'future fee plan replaced');
 assert.equal(histories.classHistory.length,2);assert.equal(histories.classHistory[0].classGroup,'old');
 assert.equal(histories.classHistory[1].classGroup,'target');assert.deepEqual(histories.classHistory[1].effectiveFrom,next);
+const legacy=promotedHistories({...a,classHistory:[]},next,'old',{bn:'Eight'},'target',{bn:'Nine'},1200,'Session starts','507f1f77bcf86cd799439011',now);
+assert.deepEqual(legacy.classHistory.map(x=>x.classGroup),['old','target'],'legacy source history is backfilled for earlier months');
 const plan={source:{active:true},target:{fee:1200}};
 const fingerprint=sessionFingerprint(plan,students,['a','held'],[],next);
 assert.notEqual(fingerprint,sessionFingerprint(plan,students,['a'],[],next),'unselecting a student invalidates preview');
