@@ -5,21 +5,22 @@ import { useTranslations } from 'next-intl';
 import { saveRollAction, type RollState } from '@/actions/center-attendance';
 import type { RollSheet } from '@/lib/attendance/data';
 import type { RollStatus } from '@/lib/attendance/rules';
+import {initialRollMarks} from '@/lib/attendance/roll-draft';
 
 const STATUSES: RollStatus[] = ['present', 'absent', 'late'];
 const idle: RollState = { status: 'idle' };
 
 /**
  * One class, one day. Each student is three real radio buttons (works with a keyboard and a screen reader,
- * and posts as an ordinary form); "Mark all present" fills the unmarked, so a normal day is one tap and
- * then only the absent are changed.
+ * and posts as an ordinary form). A new editable roll starts present for eligible students; on a saved
+ * roll every recorded mark stays unchanged. "Mark all present" only fills unmarked additions.
  */
 export function RollCallForm({ sheet, section, editable, locale }: { sheet: RollSheet; section: 'admin' | 'teacher'; editable: boolean; locale: string }) {
   const t = useTranslations('attendance');
   const router=useRouter();
   const [state, action, pending] = useActionState(saveRollAction, idle);
   useEffect(()=>{if(state.status==='ok')router.refresh()},[state,router]);
-  const [marks, setMarks] = useState<Record<string, RollStatus | null>>(() => Object.fromEntries(sheet.students.map((s) => [s.id, s.mark])));
+  const [marks, setMarks] = useState<Record<string, RollStatus | null>>(() => initialRollMarks(sheet.students,sheet.revision,editable));
   const markable = sheet.students.filter((s) => !s.onHold);
   const count = (status: RollStatus) => markable.filter((s) => marks[s.id] === status).length;
   const unmarked = markable.filter((s) => !marks[s.id]).length;
@@ -36,6 +37,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
       <input type="hidden" name="day" value={sheet.day} />
       <input type="hidden" name="revision" value={revision} />
       <input type="hidden" name="section" value={section} />
+      {editable&&sheet.revision<0&&<p className="roll-note" data-roll-exception-help>{t('exceptionHelp')}</p>}
       <div className="roll-head">
         <p className="roll-summary" aria-live="polite">
           {t('summary', { present: count('present'), absent: count('absent'), late: count('late'), unmarked })}

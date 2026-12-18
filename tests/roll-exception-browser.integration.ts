@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {createServer} from 'node:net';
+import {spawn,type ChildProcess} from 'node:child_process';
+import {mkdir} from 'node:fs/promises';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import {chromium} from 'playwright';
+import {User} from '../src/models/User';
+import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {CenterAttendance} from '../src/models/CenterAttendance';
+import {dhakaCalendar} from '../src/lib/center/month-status';
+async function port(){return new Promise<number>((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const a=s.address();if(!a||typeof a==='string')return reject(Error('NO_PORT'));s.close(()=>resolve(a.port))})})}
+async function main(){const browser=await chromium.launch();let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='';
+ try{mongo=await MongoMemoryReplSet.create({replSet:{count:1}});const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
+ const d=dhakaCalendar(new Date()),day=`${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`,password='Test-Only-Roll-2026!';
+ const admin=await User.create({name:'Roll admin',email:`roll-${randomBytes(4).toString('hex')}@example.test`,passwordHash:await bcrypt.hash(password,12),role:'superadmin',active:true});
+ const group=await CenterClassGroup.create({name:{bn:'হাজিরার শ্রেণি',en:'Roll class'},academicYear:d.year,active:true});
+ const make=async(id:string,status:'active'|'on_hold'='active')=>CenterStudent.create({studentId:id,name:{bn:id,en:id},classGroup:group._id,guardianPhone:'01711111111',startMonth:{year:d.year,month:1},feeHistory:[{effectiveFrom:{year:d.year,month:1},amount:1000}],status});
+ const a=await make('ROLL-A'),b=await make('ROLL-B'),held=await make('ROLL-HELD','on_hold');
+ const origin=`http://127.0.0.1:${await port()}`;
+ server=spawn('./node_modules/.bin/next',['start','-H','127.0.0.1','-p',new URL(origin).port],{env:{...process.env,MONGODB_URI:uri,NEXTAUTH_SECRET:randomBytes(32).toString('base64'),NEXTAUTH_URL:origin,AUTH_URL:origin,AUTH_TRUST_HOST:'true',CENTER_DATA_MODE:'test',PREVIEW_WITHOUT_SERVICES:'0'},stdio:['ignore','pipe','pipe']});
+ server.stdout?.on('data',data=>logs=(logs+data.toString()).slice(-4000));server.stderr?.on('data',data=>logs=(logs+data.toString()).slice(-4000));
+ await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('STARTUP_TIMEOUT '+logs)),60000);const ready=(data:Buffer)=>{if(data.toString().includes('Ready in')){clearTimeout(timer);resolve()}};server!.stdout!.on('data',ready);server!.stderr!.on('data',ready);server!.once('exit',()=>reject(Error('SERVER_EXITED '+logs)))});
+ const cookies=new Map<string,string>();async function req(path:string,init:RequestInit={}){const headers=new Headers(init.headers);if(cookies.size)headers.set('cookie',[...cookies].map(([k,v])=>`${k}=${v}`).join('; '));const response=await fetch(origin+path,{...init,headers,redirect:'manual'});for(const c of response.headers.getSetCookie()){const pair=c.split(';')[0],i=pair.indexOf('=');if(i>0)cookies.set(pair.slice(0,i),pair.slice(i+1))}return response}
+ const csrf=await (await req('/api/auth/csrf')).json() as {csrfToken:string};const auth=await req('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:String(admin.email),password,callbackUrl:origin+'/en/admin/students/attendance'})});assert([200,302,303].includes(auth.status));
+ const context=await browser.newContext({viewport:{width:360,height:700}});await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
+ const page=await context.newPage();page.setDefaultTimeout(60000);const url=`${origin}/en/admin/students/attendance?class=${group._id}&day=${day}`;
+ await page.goto(url,{waitUntil:'networkidle',timeout:180000});await page.locator('[data-roll-form]').waitFor();
+ const row=(id:unknown)=>page.locator(`[data-roll-row="${id}"]`);
+ assert(await row(a._id).locator('input[value="present"]').isChecked());assert(await row(b._id).locator('input[value="present"]').isChecked());
+ assert.equal(await row(held._id).locator('input[type="radio"]').count(),0);
+ assert.equal(await CenterAttendance.countDocuments(),0,'draft does not record attendance');
+ await row(b._id).locator('input[value="absent"]').check();
+ assert(await row(a._id).locator('input[value="present"]').isChecked());
+ assert.equal(await page.locator('.roll-foot').evaluate(el=>getComputedStyle(el).position),'sticky');
+ await page.locator('[data-roll-save]').scrollIntoViewIfNeeded();const footer=await page.locator('.roll-foot').boundingBox();assert(footer&&footer.y+footer.height<=700,'Save remains inside the phone viewport');
+ await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-16-roll-phone.png',fullPage:true});
+ await page.locator('[data-roll-save]').click();await page.locator('.roll-ok').waitFor({state:'visible'});
+ let saved=await CenterAttendance.findOne({classGroup:group._id,day}).lean<{marks:{student:mongoose.Types.ObjectId;status:string}[]} | null>();assert(saved);
+ assert.deepEqual(saved.marks.map(m=>m.status).sort(),['absent','present']);
+ assert(!saved.marks.some(m=>String(m.student)===String(held._id)));
+ await make('ROLL-NEW');await page.reload({waitUntil:'networkidle'});
+ assert(await row(b._id).locator('input[value="absent"]').isChecked(),'saved absence survives reopen');
+ assert.equal(await row(a._id).locator('input[value="present"]').isChecked(),true);
+ const newer=await CenterStudent.findOne({studentId:'ROLL-NEW'}).select('_id').lean<{_id:mongoose.Types.ObjectId}>();assert(newer);
+ assert.equal(await row(newer._id).locator('input:checked').count(),0,'new addition to a saved roll remains unmarked');
+ await context.close();console.log('Roll-by-exception browser: new present draft, absent tap, held exclusion, sticky phone Save, saved marks and unmarked new enrolment.');
+ }catch(error){console.error('Roll-by-exception browser failed:',error,'server:',logs);throw error}
+ finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
+main().catch(()=>{process.exitCode=1});

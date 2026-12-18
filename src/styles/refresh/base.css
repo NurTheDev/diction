@@ -280,3 +280,19 @@ html {
 .roll-call-outcomes button { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--rf-line-strong, #dcdfea); background: var(--rf-surface, #fff); }
 .roll-call-outcomes button[aria-pressed="true"] { border-color: var(--rf-paid, #087a43); background: var(--rf-paid-tint, #e6f5ec); color: var(--rf-paid, #087a43); font-weight: 700; }
 .roll-call-outcomes button:disabled { opacity: .6; }
+
+/* #16: the phone desk can save without scrolling past the last student. Sticky stays
+   inside its form (not a fixed overlay on the following call list), and takes layout space. */
+@media (max-width: 560px) {
+  .roll-form:has([data-roll-save]) .roll-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border: 1px solid var(--rf-line, #e8eaf2);
+    border-radius: var(--rf-radius, 10px);
+    background: var(--rf-surface, #fff);
+    box-shadow: 0 -5px 16px color-mix(in srgb, var(--rf-ink, #171a33) 12%, transparent);
+  }
+  .roll-foot [data-roll-save] { flex: 1; min-height: 48px; }
+}

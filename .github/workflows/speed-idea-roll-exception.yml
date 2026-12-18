@@ -1,0 +1,61 @@
+name: speed-idea-roll-exception
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-roll-exception.yml'
+      - 'src/lib/attendance/roll-draft.ts'
+      - 'src/components/attendance/roll-call.tsx'
+      - 'src/styles/refresh/base.css'
+      - 'src/messages/*.json'
+      - 'tests/roll-exception*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  roll-exception:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-roll-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-roll-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/roll-exception.test.ts && npx tsx tests/attendance-rules.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify roll-by-exception in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/roll-exception-browser.integration.ts > /tmp/roll-browser.log 2>&1
+          result=$?
+          cat /tmp/roll-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Roll-by-exception browser failed:)' /tmp/roll-browser.log | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Roll by exception browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload phone screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roll-exception-screenshot
+          path: screenshots/speed-ideas/idea-16-*.png
+          if-no-files-found: ignore

@@ -7731,6 +7731,7 @@
     "absent": "Absent",
     "late": "Late",
     "onHold": "On hold",
+    "exceptionHelp": "Everyone eligible starts marked present on a new roll. Tap only absent or late students, then Save. Nothing is recorded until you save.",
     "allPresent": "Mark all present",
     "save": "Save roll call",
     "saving": "Saving…",
