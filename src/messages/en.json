@@ -6315,6 +6315,16 @@
       "visits": "Website visits"
     },
     "daily": {
+      "daySheet": {
+        "print": "Print day sheet",
+        "title": "Cash-book day sheet",
+        "monthsAndFees": "Months / other fees",
+        "cash": "Cash received",
+        "noNumber": "No receipt number",
+        "unknownOperator": "Selected operator",
+        "total": "{count} receipts · Recorded cash received: {total}",
+        "note": "Valid receipts only, after discounts. Recorded cash, not a physical drawer count."
+      },
       "title": "Daily collection",
       "desc": "Every valid receipt of one day, grouped by the person who took the money.",
       "dateLabel": "Date",

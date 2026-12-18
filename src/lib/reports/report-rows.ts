@@ -10,7 +10,7 @@ import type {PaymentRow} from './collections';
 export type LeanPayment={
   _id:unknown;student:unknown;classGroupAtPayment:unknown;type:string;otherLabel?:string;
   academicYear:number;month?:number|null;amount:number;discount?:number;receiptNo?:string;paidOn?:string;
-  receivedBy?:unknown;note?:string;createdAt:Date;
+  receivedBy?:unknown;note?:string;groupId?:string;createdAt:Date;
 };
 
 export function classLabelOf(name:{bn:string;en?:string}|undefined,shift:string|undefined,locale:string):string{
@@ -35,7 +35,7 @@ export async function joinPaymentRows(payments:LeanPayment[],locale:string):Prom
     const group=groupById.get(String(p.classGroupAtPayment));
     const operator=p.receivedBy?userById.get(String(p.receivedBy)):undefined;
     return {
-      id:String(p._id),
+      id:String(p._id),studentKey:String(p.student),groupId:p.groupId||'',
       studentId:student?student.studentId:'',
       studentName:student?(locale==='en'&&student.name.en?student.name.en:student.name.bn):'',
       classLabel:classLabelOf(group?.name,group?.shift,locale),

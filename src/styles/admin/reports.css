@@ -1492,3 +1492,24 @@
 .visits-days strong {
   text-align: right;
 }
+
+/* #10 · a compact receipt-level sheet, selected independently of the detailed report print. */
+.day-sheet { display: none; }
+@page receiptDay { size: A4 portrait; margin: 12mm; }
+@media print {
+  body.print-day-sheet .daily-sheet { display: none !important; }
+  body.print-day-sheet .day-sheet { display: block !important; page: receiptDay; position: static !important; overflow: visible !important; background: white !important; color: black !important; font-size: 10pt; }
+  body.print-day-sheet .day-sheet, body.print-day-sheet .day-sheet * { visibility: visible !important; }
+  .day-sheet header { display: block !important; margin-bottom: 10px; }
+  .day-sheet header h2 { margin: 3px 0; font-size: 15pt; }
+  .day-sheet header p { margin: 0; }
+  .day-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .day-sheet thead { display: table-header-group; }
+  .day-sheet th, .day-sheet td { padding: 5px 4px; border-bottom: 1px solid #888; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .day-sheet th:first-child { width: 13%; } .day-sheet th:nth-child(2) { width: 25%; }
+  .day-sheet th:nth-child(3) { width: 30%; } .day-sheet th:nth-child(4) { width: 18%; }
+  .day-sheet td.num { text-align: right; white-space: nowrap; }
+  .day-sheet tbody tr { break-inside: avoid; page-break-inside: avoid; }
+  .day-sheet-total { border-top: 2px solid #000; padding-top: 8px; font-weight: 700; }
+  .day-sheet-foot { font-size: 8pt; }
+}

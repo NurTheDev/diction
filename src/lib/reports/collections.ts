@@ -5,6 +5,8 @@
  */
 export type PaymentRow={
   id:string;studentId:string;studentName:string;classLabel:string;
+  /** Internal receipt grouping only; never printed. */
+  studentKey?:string;groupId?:string;
   /** `monthly` | `admission` | `exam_fee` | `other` — the stored code; the screen reads a word. */
   type:string;otherLabel:string;monthKey:string|null;amount:number;receiptNo:string;
   paidOn:string;operatorId:string;operatorName:string;note:string;

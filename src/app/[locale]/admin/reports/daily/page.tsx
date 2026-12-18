@@ -1,3 +1,6 @@
+import { PrintDaySheet } from "@/components/reports/print-day-sheet";
+import { daySheetReceipts } from "@/lib/reports/day-sheet";
+import { User } from "@/models/User";
 import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -60,6 +63,9 @@ export default async function DailyReport({
     locale,
   });
 
+  const sheet=daySheetReceipts(breakdown.rows);
+  const scopeOperator=operator?(options.find(option=>option.id===operator)?.name||
+    (await User.findById(operator).select('name').lean<{name:string}|null>())?.name||t('daily.daySheet.unknownOperator')):t('daily.operatorAll');
   const money = (value: number) => `${currency}${formatNumber(value, digits)}`;
   const exportQuery = `kind=daily&date=${date}${operator ? `&operator=${operator}` : ""}`;
 
@@ -110,6 +116,7 @@ export default async function DailyReport({
         isToday={date === `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`} />
 
       <div className="report-toolbar daily-toolbar no-print">
+        <PrintDaySheet label={t('daily.daySheet.print')}/>
         <PrintButton label={t("export.print")} />
         <Link
           className="admin-mini-button"
@@ -215,6 +222,30 @@ export default async function DailyReport({
         ) : (
           <div className="admin-empty daily-empty">{t("daily.empty")}</div>
         )}
+      </section>
+      <section className="report-print day-sheet" data-day-sheet>
+        <header><strong>{common('brand')}</strong><h2>{t('daily.daySheet.title')}</h2>
+          <p>{formatDate(date,digits,locale==='en'?'en':'bn')} · {t('daily.operatorLabel')}: {scopeOperator}</p>
+        </header>
+        <table><thead><tr>
+          <th scope="col">{t('daily.receipt')}</th><th scope="col">{t('daily.student')}</th>
+          <th scope="col">{t('daily.daySheet.monthsAndFees')}</th><th scope="col">{t('daily.operator')}</th>
+          <th scope="col">{t('daily.daySheet.cash')}</th>
+        </tr></thead><tbody>
+          {sheet.receipts.map(receipt=><tr key={receipt.id} data-day-sheet-receipt>
+            <td>{formatDigits(receipt.receiptNo,digits)||t('daily.daySheet.noNumber')}</td>
+            <td>{receipt.studentName||'—'}{receipt.studentId&&<small> · {formatDigits(receipt.studentId,digits)}</small>}</td>
+            <td>{[
+              ...receipt.months.map(key=>`${months[Number(key.slice(5,7))-1]} ${formatDigits(key.slice(0,4),digits)}`),
+              ...receipt.extras.map(extra=>extra.otherLabel||t(typeLabelKey(extra.type))),
+            ].join(' · ')||'—'}</td>
+            <td>{receipt.operatorName||'—'}</td><td className="num">{money(receipt.amount)}</td>
+          </tr>)}
+        </tbody></table>
+        {!sheet.receipts.length&&<p>{t('daily.empty')}</p>}
+        <p className="day-sheet-total" data-day-sheet-total>{t('daily.daySheet.total',{
+          count:formatNumber(sheet.receipts.length,digits),total:money(sheet.total)})}</p>
+        <p className="day-sheet-foot">{t('daily.daySheet.note')}</p>
       </section>
     </>
   );

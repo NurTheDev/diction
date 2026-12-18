@@ -1,0 +1,63 @@
+# Idea #10: synthetic valid/void payments; no production money or paid service.
+name: speed-idea-day-sheet
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-day-sheet.yml'
+      - 'src/lib/reports/day-sheet.ts'
+      - 'src/lib/reports/report-rows.ts'
+      - 'src/lib/reports/collections.ts'
+      - 'src/app/**/reports/daily/page.tsx'
+      - 'src/components/reports/print-day-sheet.tsx'
+      - 'tests/day-sheet*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-day-sheet-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-day-sheet-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:report:math && npx tsx tests/day-sheet.test.ts && npm run test:css
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify receipt grouping and print with disposable MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx tests/day-sheet-browser.integration.ts > /tmp/day-sheet-test.txt 2>&1
+          result=$?
+          cat /tmp/day-sheet-test.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Day sheet browser failed:)' /tmp/day-sheet-test.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Day sheet test::$detail"
+          fi
+          exit "$result"
+      - name: Upload A4 print review screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-sheet-print-screenshot
+          path: screenshots/speed-ideas/idea-10-*.png
+          if-no-files-found: ignore
