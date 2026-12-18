@@ -12,7 +12,7 @@ import {
   todayCenterCash,
 } from "@/actions/center-daily";
 import { siblingSuggestion } from "@/lib/center/discount-rules";
-import { matchesDue, nextReceipt, repeatMonthlyOffer, type CollectDueRow } from "@/lib/center/collect-list";
+import { advanceMonthlyOffer, matchesDue, nextReceipt, repeatMonthlyOffer, type CollectDueRow } from "@/lib/center/collect-list";
 const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
@@ -280,7 +280,9 @@ export function DailyCollection({
     oldest = student?.months.find(
       (m) => m.due > 0 && ["DUE", "PARTIAL", "PENDING"].includes(m.status),
     )?.month,
-    repeatOffer = student ? repeatMonthlyOffer(student) : null;
+    repeatOffer = student ? repeatMonthlyOffer(student) : null,
+    advanceToday = {year:Number(today.today.slice(0,4)),month:Number(today.today.slice(5,7))},
+    advanceOffers = student ? ([2,3,6] as const).map(count=>advanceMonthlyOffer(student,advanceToday,count)) : [];
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (saving.current || !student) return;
@@ -658,6 +660,25 @@ export function DailyCollection({
                       due: `${currency}${money(repeatOffer.due)}`,
                     })}</p>
                   )}
+                </div>
+              )}
+              {student.status === "active" && student.year === advanceToday.year && !receiptOpen && (
+                <div className="daily-repeat-offer" data-pay-ahead>
+                  <strong>{t("payAheadTitle")}</strong>
+                  <div className="center-student-actions">
+                    {([2,3,6] as const).map((count,i)=>{
+                      const offer=advanceOffers[i];
+                      return <button key={count} type="button" className="admin-mini-button" data-pay-ahead-count={count}
+                        disabled={!offer?.available} onClick={()=>{
+                          if(!offer?.available)return;
+                          setSelected(offer.selected);setEdit(null);setState({status:"idle"});
+                        }}>{t("payAheadButton",{count:dg(count)})}</button>;
+                    })}
+                  </div>
+                  <p className="admin-help">{t("payAheadHelp")}</p>
+                  {!advanceOffers[0]?.available&&<p className="admin-help" data-pay-ahead-empty>{t("payAheadEmpty")}</p>}
+                  {!!advanceOffers[2]?.available&&advanceOffers[2].available<6&&<p className="admin-help" data-pay-ahead-short>
+                    {t("payAheadShort",{count:dg(advanceOffers[2].available)})}</p>}
                 </div>
               )}
               <div className="daily-months">

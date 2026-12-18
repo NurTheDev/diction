@@ -768,3 +768,11 @@ Classes → **Start new session** chooses an existing active destination class i
 The move is an atomic transaction and a durable batch record stores the original histories and exam shifts for each selected student. **Recent session moves** on the Classes page opens the detail and **Undo** button for 24 hours. Undo restores all selected students and reopens a class archived by the move, also atomically. After the deadline or if a class, promoted student, payment, attendance, exam mark, homework submission, progress entry, or other audited student record has since changed, undo refuses the entire batch and tells staff to review it manually. No partial undo or silent skip.
 
 Tests: `npx tsx tests/session-move-rules.test.ts`, plus the `speed-idea-session-move` hosted MongoDB/Chromium workflow (`tests/session-move-browser.integration.ts`).
+
+### Speed idea #11 — Pay ahead within the current year
+
+On **Students → Collect fee**, an active student's **Pay ahead** buttons select the next **2, 3 or 6 eligible future months** starting after the current Dhaka month. The shortcut replaces the current draft selection; it does not quietly add old arrears or save anything. Fully paid, waived and held months are skipped; partly paid months contribute only their remaining balance. It follows the existing dated fee history so a future fee change is reflected. Staff may still edit the selected amounts before confirming the normal receipt. The existing cash transaction rechecks monthly eligibility and payment status on save.
+
+The current cash desk records one academic year on a receipt. Accordingly, these buttons only prepare months **within the displayed current year**: a shorter range ends in December, and in December no future months are offered. The screen explains both cases; for a different year staff use the existing year selector and manual month picker. No cross-year receipt or new fee rule has been introduced.
+
+Tests: `npx tsx tests/pay-ahead.test.ts` (2/3/6-month selection, partial balance, paid and held skips, December and held-student guards); hosted `speed-idea-pay-ahead` runs `tests/pay-ahead-browser.integration.ts` with disposable MongoDB and Chromium.

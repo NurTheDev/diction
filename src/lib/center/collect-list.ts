@@ -25,6 +25,19 @@ export function repeatMonthlyOffer(student:RepeatSource){
   return last?{year:target.year,month:target.month,due:target.due,amount:last.amount}:null;
 }
 
+/** #11 · one-year advance draft. The cash batch records a single academicYear, so this shortcut
+ * never pretends January is in December's receipt. Paid/held/waived months are skipped; a partly
+ * paid month contributes just its remaining balance. No older/current months are selected. */
+export function advanceMonthlyOffer(student:{status:string;year:number;months:readonly {
+  month:number;status:string;due:number;paid:number;fee:number}[]},today:{year:number;month:number},count:2|3|6){
+ if(student.status!=='active'||student.year!==today.year||!Number.isInteger(today.month)||today.month<1||today.month>12)return null;
+ const eligible=student.months.filter(m=>m.month>today.month&&m.month<=12&&m.due>0&&Number.isSafeInteger(m.due)
+  &&['UPCOMING','PARTIAL','PENDING','DUE'].includes(m.status)).sort((a,b)=>a.month-b.month);
+ const picked=eligible.slice(0,count);
+ return {selected:Object.fromEntries(picked.map(m=>[m.month,String(m.due)])) as Record<number,string>,
+  available:picked.length,requested:count,months:picked.map(m=>m.month)};
+}
+
 /** A student who owes nothing is not on the list; the oldest owed month is the one the desk collects first. */
 export function collectRow(row:Row,cls:{id:string;name:{bn:string;en?:string}}):CollectDueRow|null{
   const owed=row.months.filter(m=>m.due>0).sort((a,b)=>a.year-b.year||a.month-b.month);

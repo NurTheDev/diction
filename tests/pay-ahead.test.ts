@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {advanceMonthlyOffer} from '../src/lib/center/collect-list';
+import {monthStatus} from '../src/lib/center/month-status';
+const start={year:2026,month:1},feeHistory=[{effectiveFrom:start,amount:1000}],now=new Date('2026-03-06T01:00:00Z');
+const months=Array.from({length:12},(_,i)=>{
+ const month=i+1,paid=month===5?1000:month===6?400:0;
+ return {...monthStatus({month:{year:2026,month},startMonth:start,feeHistory,holds:[{start:{year:2026,month:4},end:{year:2026,month:4}}],paid,now}),month};
+});
+const student={status:'active',year:2026,months};
+const two=advanceMonthlyOffer(student,{year:2026,month:3},2);
+assert.deepEqual(two?.months,[6,7],'skip held April and paid May, take partly paid June');
+assert.deepEqual(two?.selected,{6:'600',7:'1000'},'use the remaining balance for a partially paid future month');
+assert.deepEqual(advanceMonthlyOffer(student,{year:2026,month:3},3)?.months,[6,7,8]);
+assert.deepEqual(advanceMonthlyOffer(student,{year:2026,month:3},6)?.months,[6,7,8,9,10,11]);
+assert.deepEqual(advanceMonthlyOffer(student,{year:2026,month:10},6)?.months,[11,12],'December stops a six-month draft without crossing the year');
+assert.deepEqual(advanceMonthlyOffer(student,{year:2026,month:12},2)?.selected,{},'December has no future months in this receipt year');
+assert.equal(advanceMonthlyOffer({...student,status:'on_hold'},{year:2026,month:3},2),null,'held student cannot advance under existing cash rules');
+assert.equal(advanceMonthlyOffer({...student,year:2027},{year:2026,month:3},3),null,'a manually selected other year cannot disguise the one-year receipt');
+assert.equal(advanceMonthlyOffer(student,{year:2026,month:0},3),null);
+console.log('Pay ahead: future-only 2/3/6-month drafts, skipped paid/held months, partial balance, December cutoff, and no held or cross-year receipts.');
