@@ -1,0 +1,63 @@
+# Idea #5: test-only MongoDB + Chromium; no real student, receipt, SMS or paid service.
+name: speed-idea-repeat
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-repeat.yml'
+      - 'src/actions/center-daily.ts'
+      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/lib/center/collect-list.ts'
+      - 'tests/collect-list.test.ts'
+      - 'tests/repeat-monthly-browser.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-repeat-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-repeat-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npx tsx tests/collect-list.test.ts && npm run test:s1:money
+      - name: Build disposable app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Test repeat suggestion and actual receipt with synthetic money
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx tests/repeat-monthly-browser.integration.ts > /tmp/repeat-browser.txt 2>&1
+          result=$?
+          cat /tmp/repeat-browser.txt
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -m1 'Repeat monthly browser failed:' /tmp/repeat-browser.txt | sed 's/%/%25/g')
+            if [ -z "$detail" ]; then detail=$(tail -c 700 /tmp/repeat-browser.txt | tr '\n' ' ' | sed 's/%/%25/g'); fi
+            echo "::error title=Repeat monthly browser::$detail"
+          fi
+          exit "$result"
+      - name: Upload desktop and phone review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repeat-monthly-screenshots
+          path: screenshots/speed-ideas/
+          if-no-files-found: ignore

@@ -131,12 +131,18 @@ export async function loadCashStudent(id: string, year: number) {
         })),
       };
     });
-  const dues = calculateStudentDues(
+  const now = new Date(),
+    dues = calculateStudentDues(
       { ...student, payments: paid, waivers: waived },
-      new Date(),
+      now,
       dueDay,
     ),
-    current = dhakaCalendar(new Date()),
+    current = dhakaCalendar(now),
+    currentMonth = {year:current.year,month:current.month},
+    currentStatus = monthStatus({month:currentMonth,startMonth:student.startMonth,
+      feeHistory:student.feeHistory,holds:student.holds||[],paid:paid[monthKey(current.year,current.month)]||0,
+      waived:waived.has(monthKey(current.year,current.month)),dueDay,now}),
+    nextUnpaid = dues.months[0] || (currentStatus.due>0?{...currentMonth,due:currentStatus.due}:null),
     applicable = student.feeHistory
       .filter(
         (f) =>
@@ -159,6 +165,7 @@ export async function loadCashStudent(id: string, year: number) {
     status: student.status,
     monthlyFee: applicable?.amount ?? null,
     totalDue: dues.total,
+    nextUnpaid,
     /* #10 · evidence for the suggested sibling discount; the screen only suggests it. */
     siblingPercent,
     siblings,

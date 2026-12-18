@@ -37,3 +37,21 @@ assert.equal(nextReceipt('0099'),'0100','the book width is kept');
 assert.equal(nextReceipt('999'),'1000');
 assert.equal(nextReceipt(''),'');assert.equal(nextReceipt(null),'');assert.equal(nextReceipt('12A'),'','a receipt that is not a number gets no suggestion');
 console.log('Collect list filter and receipt suggestion: name/ID/phone filter in either script; next receipt keeps the book width.');
+
+import {repeatMonthlyOffer} from '../src/lib/center/collect-list';
+const unpaid={year:2026,month:10,due:1200};
+const monthly=(amount:number,status='valid',discount=0)=>({type:'monthly',status,amount,discount});
+const source={status:'active',nextUnpaid:unpaid,ledger:[monthly(1000,'valid',100)]};
+assert.deepEqual(repeatMonthlyOffer(source),{year:2026,month:10,due:1200,amount:1000},
+  'draft copies the previous monthly line before discount, even when the current due differs');
+assert.deepEqual(repeatMonthlyOffer({...source,ledger:[{type:'other',status:'valid',amount:8000},monthly(1600,'void'),monthly(900)]}),
+  {year:2026,month:10,due:1200,amount:900},'skip extras and voids; use newest valid monthly line');
+assert.deepEqual(repeatMonthlyOffer({...source,nextUnpaid:{year:2025,month:12,due:200}}),
+  {year:2025,month:12,due:200,amount:1000},'old arrears take precedence across years');
+for(const empty of [
+  {...source,status:'on_hold'}, {...source,nextUnpaid:null},
+  {...source,ledger:[{type:'admission',status:'valid',amount:500}]},
+  {...source,ledger:[monthly(600,'void')]}, {...source,ledger:[monthly(0)]},
+  {...source,nextUnpaid:{year:2026,month:10,due:0}},
+])assert.equal(repeatMonthlyOffer(empty),null,'no valid monthly amount or eligible unpaid month => no shortcut');
+console.log('Repeat monthly payment: last valid face amount, oldest outstanding month, no copied extras or discount, no unsafe offer.');

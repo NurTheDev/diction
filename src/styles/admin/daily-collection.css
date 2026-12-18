@@ -470,3 +470,15 @@ p[data-daily-discount] {
     grid-row: 1;
   }
 }
+
+/* #5 · A draft-only repeat, never a payment or an automatic discount. */
+.daily-repeat-offer {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #c9d7ef;
+  border-radius: 10px;
+  background: #f4f7ff;
+}
+.daily-repeat-offer .admin-mini-button { min-height: 44px; }
+.daily-repeat-offer p { margin: 8px 0 0; line-height: 1.5; }
+.daily-repeat-offer .daily-repeat-difference { color: #9b2c25; font-weight: 650; }

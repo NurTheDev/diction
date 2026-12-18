@@ -12,7 +12,7 @@ import {
   todayCenterCash,
 } from "@/actions/center-daily";
 import { siblingSuggestion } from "@/lib/center/discount-rules";
-import { matchesDue, nextReceipt, type CollectDueRow } from "@/lib/center/collect-list";
+import { matchesDue, nextReceipt, repeatMonthlyOffer, type CollectDueRow } from "@/lib/center/collect-list";
 const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
@@ -191,11 +191,16 @@ export function DailyCollection({
       receiptRef.current?.select();
     }
   }, [Object.keys(selected).length]);
-  async function choose(id: string, nextYear = year, month?: number) {
+  async function choose(id: string, nextYear = year, month?: number, repeat = false) {
     try {
-      const s = await loadCashStudent(id, nextYear);
+      let s = await loadCashStudent(id, nextYear);
+      const offer = repeat ? repeatMonthlyOffer(s) : null;
+      if (repeat && offer && offer.year !== nextYear) {
+        s = await loadCashStudent(id, offer.year);
+      }
+      const currentOffer = repeat ? repeatMonthlyOffer(s) : null;
       setStudent(s);
-      setYear(nextYear);
+      setYear(s.year);
       /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
          types the receipt number. The operator still sees and can change every chip before saving. */
       const first = month ? s.months[month - 1] : undefined;
@@ -207,14 +212,22 @@ export function DailyCollection({
       } catch {}
       setReceipt(suggested ? dg(suggested) : "");
       setSelected(
-        first && first.due > 0 && !["HELD", "WAIVED", "NOT_APPLICABLE"].includes(first.status)
-          ? { [first.month]: String(first.due) }
-          : {},
+        repeat
+          ? currentOffer && currentOffer.year === s.year
+            ? { [currentOffer.month]: String(currentOffer.amount) }
+            : {}
+          : first && first.due > 0 && !["HELD", "WAIVED", "NOT_APPLICABLE"].includes(first.status)
+            ? { [first.month]: String(first.due) }
+            : {},
       );
+      setEdit(null);
       setNote("");
       setDiscount("");
       setExtra(false);
       setExtraTypes({});
+      setOtherLabel("");
+      setShowNote(false);
+      setSharedReason("");
       setState({ status: "idle" });
       setQuery("");
       setResults([]);
@@ -263,7 +276,8 @@ export function DailyCollection({
     same = amounts.length > 0 && amounts.every((x) => x === amounts[0]),
     oldest = student?.months.find(
       (m) => m.due > 0 && ["DUE", "PARTIAL", "PENDING"].includes(m.status),
-    )?.month;
+    )?.month,
+    repeatOffer = student ? repeatMonthlyOffer(student) : null;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (saving.current || !student) return;
@@ -618,6 +632,24 @@ export function DailyCollection({
               </label>
               {student.status === "on_hold" && (
                 <p className="admin-feedback">{t("heldNote")}</p>
+              )}
+              {repeatOffer && !receiptOpen && (
+                <div className="daily-repeat-offer" data-repeat-monthly>
+                  <button type="button" className="admin-mini-button"
+                    onClick={() => void choose(student.id, repeatOffer.year, undefined, true)}>
+                    {t("repeatLastButton", {amount: `${currency}${money(repeatOffer.amount)}`})}
+                  </button>
+                  <p>{t("repeatLastHelp", {
+                    month: months[repeatOffer.month - 1], year: dg(repeatOffer.year),
+                    due: `${currency}${money(repeatOffer.due)}`,
+                  })}</p>
+                  {repeatOffer.amount !== repeatOffer.due && (
+                    <p className="daily-repeat-difference" role="note">{t("repeatLastDifferent", {
+                      amount: `${currency}${money(repeatOffer.amount)}`,
+                      due: `${currency}${money(repeatOffer.due)}`,
+                    })}</p>
+                  )}
+                </div>
               )}
               <div className="daily-months">
                 {student.months.map((m) => (

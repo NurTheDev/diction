@@ -304,6 +304,10 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Search is unchanged.** Picking a student from search ticks nothing, exactly as before. After a save, *Next student* reloads the list so the paid student drops off or shows less.
 - Read-only action `collectDueStudents` (`payments` read permission). Test: `tests/collect-list.test.ts` (in `npm test`).
 
+### Repeat the last monthly amount (speed idea #5)
+
+With a student open on **Collect fee**, **Same as last time** is offered only if the student is active, has an unpaid month, and has a valid monthly payment line. It uses the most recently recorded valid monthly line's **face amount, before any discount**, even if that differs from the month currently owed. It selects the **oldest outstanding month**, including one in a previous year; if none is overdue but the current month is unpaid, it selects the current month. The desk shows the current outstanding amount and explicitly warns when the two amounts differ. Nothing is saved by clicking the shortcut: the operator reviews the month, amount and receipt and uses the existing Save action. Extra fees, discounts, notes and voided lines are never copied. A paused student has no shortcut. No fee calculation or payment write rule is changed. Pure selection tests: `tests/collect-list.test.ts`.
+
 ## Sibling discount (suggested) (roadmap #10)
 
 - **Off by default.** An admin sets the sibling discount on the collect screen (`/admin/students/collect`, settings fold beside the due day): a whole percent from 0 to 50. The change is logged (`center.sibling-discount`). Staff cannot change it.

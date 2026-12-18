@@ -10,6 +10,21 @@ export type CollectDueRow={
 
 type Row={student:{_id:unknown;name:{bn:string;en:string};studentId:string;guardianPhone:string};months:DueMonth[];total:number};
 
+type RepeatSource={
+  status:string;
+  nextUnpaid:{year:number;month:number;due:number}|null;
+  /** The collect screen's ledger is ordered newest first by createdAt and _id. */
+  ledger:{type:string;status:string;amount:number;discount?:number}[];
+};
+/** A shortcut is a draft, never a payment. Take one valid monthly line's face amount
+ * (not its discount or another fee), and target the oldest still-unpaid month. */
+export function repeatMonthlyOffer(student:RepeatSource){
+  const target=student.nextUnpaid;
+  if(student.status!=='active'||!target||target.due<=0||!Number.isInteger(target.year)||!Number.isInteger(target.month)||target.month<1||target.month>12)return null;
+  const last=student.ledger.find(line=>line.type==='monthly'&&line.status==='valid'&&Number.isSafeInteger(line.amount)&&line.amount>0);
+  return last?{year:target.year,month:target.month,due:target.due,amount:last.amount}:null;
+}
+
 /** A student who owes nothing is not on the list; the oldest owed month is the one the desk collects first. */
 export function collectRow(row:Row,cls:{id:string;name:{bn:string;en?:string}}):CollectDueRow|null{
   const owed=row.months.filter(m=>m.due>0).sort((a,b)=>a.year-b.year||a.month-b.month);
