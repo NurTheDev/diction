@@ -21,7 +21,7 @@ async function main(){
       make('OLD'),make('PART'),make('FULL'),make('VOID'),make('WAIVER'),make('HELD','on_hold',[{start:{year:today.year,month:today.month},recordedBy:new mongoose.Types.ObjectId()}]),make('REMOVED','removed'),
     ]);
     const actor=new mongoose.Types.ObjectId();
-    const payment=async(student:mongoose.Types.ObjectId,month:{year:number;month:number},amount:number,status='valid')=>CenterPayment.create({student,classGroupAtPayment:g._id,receivedBy:actor,type:'monthly',academicYear:month.year,month:month.month,amount,status,receiptNo:`${id}-${student}-${month.month}-${amount}`,paidOn:`${month.year}-${String(month.month).padStart(2,'0')}-05`});
+    const payment=async(student:mongoose.Types.ObjectId,month:{year:number;month:number},amount:number,status='valid')=>CenterPayment.create({student,classGroupAtPayment:g._id,receivedBy:actor,groupId:'month-check',type:'monthly',academicYear:month.year,month:month.month,amount,status,receiptNo:`${id}-${student}-${month.month}-${amount}`,paidOn:`${month.year}-${String(month.month).padStart(2,'0')}-05`});
     await payment(oldOnly._id,prior,800);
     await payment(part._id,{year:today.year,month:today.month},300);
     await payment(part._id,{year:today.year,month:today.month},100);

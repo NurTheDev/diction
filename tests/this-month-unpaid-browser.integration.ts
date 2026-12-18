@@ -27,7 +27,7 @@ async function main(){
     const other=await CenterClassGroup.create({name:{bn:'শ্রেণি খ',en:'Class B'},academicYear:today.year});
     const create=async(name:string,classGroup:mongoose.Types.ObjectId)=>CenterStudent.create({studentId:`CHECK-${random()}`,name:{bn:name,en:name},classGroup,startMonth:prior,feeHistory:[{effectiveFrom:prior,amount:1000}],status:'active'});
     const a=await create('Due student',group._id),b=await create('Partial student',group._id),c=await create('Settled student',group._id),foreign=await create('Other class student',other._id);
-    const payment=async(student:mongoose.Types.ObjectId,month:number,year:number,amount:number)=>CenterPayment.create({student,classGroupAtPayment:group._id,receivedBy:admin._id,type:'monthly',academicYear:year,month,amount,receiptNo:`CHECK-${random()}`,paidOn:`${year}-${String(month).padStart(2,'0')}-05`});
+    const payment=async(student:mongoose.Types.ObjectId,month:number,year:number,amount:number)=>CenterPayment.create({student,classGroupAtPayment:group._id,receivedBy:admin._id,groupId:'month-browser',type:'monthly',academicYear:year,month,amount,receiptNo:`CHECK-${random()}`,paidOn:`${year}-${String(month).padStart(2,'0')}-05`});
     await payment(a._id,prior.month,prior.year,1000);await payment(b._id,today.month,today.year,400);await payment(c._id,today.month,today.year,1000);
     const origin=`http://127.0.0.1:${await port()}`;
     server=spawn('./node_modules/.bin/next',['start','-H','127.0.0.1','-p',new URL(origin).port],{env:{...process.env,MONGODB_URI:uri,NEXTAUTH_SECRET:randomBytes(32).toString('base64'),NEXTAUTH_URL:origin,AUTH_URL:origin,AUTH_TRUST_HOST:'true',CENTER_DATA_MODE:'test',PREVIEW_WITHOUT_SERVICES:'0'},stdio:['ignore','pipe','pipe']});
