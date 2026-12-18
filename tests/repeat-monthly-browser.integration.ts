@@ -47,7 +47,7 @@ async function main(){
     await offer.getByRole('button',{name:/Same as last time/}).click();
     await page.getByRole('button',{name:/December/}).filter({hasText:'December'}).first().waitFor({state:'visible'});
     await page.waitForFunction((target)=>{
-      const input=document.querySelector<HTMLInputElement>('.daily-year');
+      const input=document.querySelector<HTMLInputElement>('.daily-student + label input.daily-year');
       return input?.value===target;
     },String(prior));
     const chip=page.locator('.daily-chips .chip-selected');await chip.filter({hasText:'December'}).waitFor({state:'visible'});
@@ -68,7 +68,7 @@ async function main(){
     console.log('Repeat monthly browser passed: old-year selection, gross amount, mismatch warning, no auto-save, no copied extra/discount and normal receipt save.');
   }catch(error){
     if(activePage){
-      console.error('Page state:',{url:activePage.url(),year:await activePage.locator('.daily-year').inputValue().catch(()=>'?'),offer:await activePage.locator('[data-repeat-monthly]').innerText().catch(()=>'?'),alert:await activePage.locator('[role="alert"]').allTextContents().catch(()=>[]),chips:await activePage.locator('.chip-selected').allTextContents().catch(()=>[])});
+      console.error('Page state:',{url:activePage.url(),year:await activePage.locator('.daily-student + label input.daily-year').inputValue().catch(()=>'?'),offer:await activePage.locator('[data-repeat-monthly]').innerText().catch(()=>'?'),alert:await activePage.locator('[role="alert"]').allTextContents().catch(()=>[]),chips:await activePage.locator('.chip-selected').allTextContents().catch(()=>[])});
       await mkdir('screenshots/speed-ideas',{recursive:true});await activePage.screenshot({path:'screenshots/speed-ideas/idea-05-failure.png',fullPage:true}).catch(()=>{});
     }
     console.error('Repeat monthly browser failed:',error instanceof Error?error.message:error,'Server:',logs);throw error
