@@ -1,6 +1,7 @@
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
-import {CenterClassGroup} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterExam} from '@/models/CenterRecords';
+import {copiedExamSetup,type ExamSetupSource} from '@/lib/exams/copy-setup';
 import {scopeFilter} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {getFeaturePermission} from '@/lib/admin/guard';
@@ -24,7 +25,7 @@ export const dynamic='force-dynamic';
  * never reaches this screen — theirs is `/teacher/exams`) would see only their own. Writing needs
  * `scope.manage`, and deleting stays where the Recycle Bin puts it: admin and super admin only.
  */
-export default async function Exams({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;type?:string;status?:string;classId?:string;new?:string}>}){
+export default async function Exams({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;type?:string;status?:string;classId?:string;new?:string;copy?:string}>}){
   const t=await getTranslations('exams');
   const routine=await getTranslations('examRoutine');
   const scope=await getExamScope();
@@ -50,6 +51,12 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     id:String(group._id),
     name:`${(locale==='en'?group.name.en||group.name.bn:group.name.bn)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,digits)}`,
   }));
+  // The last *dated* exam, not a future draft or the newest file created out of order.
+  const latest=creating?await CenterExam.findOne({date:{$lte:todayIso},deletedAt:null})
+    .select('name type date classGroups subjects gradeBands').sort({date:-1,createdAt:-1,_id:-1}).lean<ExamSetupSource|null>():null;
+  const copying=!!latest&&query.copy==='last';
+  const fresh={id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]};
+  const copied=latest&&copying?copiedExamSetup(latest,choices.map(choice=>choice.id),todayIso,locale):null;
   const canSeeExamFees=scope.publish&&!!await getFeaturePermission('payments','read');
   const canDelete=scope.role==='admin'||scope.role==='superadmin';
   const newExamQuery=new URLSearchParams({new:'1'});
@@ -101,7 +108,16 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
       </nav>}
     </div>
     {creating?<section className="admin-panel exam-create-panel" data-exam-create-panel>
-      <div className="admin-panel-body"><ExamShapeForm mode="create" groups={choices} scales={scales} value={{id:'',name:'',type:initialType,date:todayIso,scaleName:'',classIds:[],subjects:[],bands:[]}} presetClassId={query.classId} digits={digits}/></div>
+      {latest&&<div className="admin-panel-head" data-copy-last-exam>
+        <div><strong>{t('copyLast.source',{name:(locale==='en'&&latest.name.en)||latest.name.bn})}</strong>
+          <p className="admin-help">{t('copyLast.date',{date:formatDate(latest.date,digits,locale==='en'?'en':'bn')})}</p></div>
+        {copying?<Link className="admin-mini-button" href="/admin/center-exams?new=1">{t('copyLast.startBlank')}</Link>
+          :<Link className="admin-mini-button" href="/admin/center-exams?new=1&copy=last" data-copy-last-button>{t('copyLast.button')}</Link>}
+      </div>}
+      {copying&&copied&&<p className="admin-help" data-copy-last-note>{t('copyLast.help')}
+        {copied.classIds.length<latest!.classGroups.length?` ${t('copyLast.unavailableClasses')}`:''}</p>}
+      <div className="admin-panel-body"><ExamShapeForm key={copying?'copied':'blank'} mode="create" groups={choices} scales={scales}
+        value={copied||fresh} presetClassId={copying?undefined:query.classId} digits={digits}/></div>
     </section>:<>
     <section className="admin-panel exam-list-panel">
       <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span className="exam-list-count" data-exam-total>{formatNumber(list.total,digits)}</span></div>

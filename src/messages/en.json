@@ -5045,6 +5045,7 @@
     "familyBack": "Back to one student"
   },
   "exams": {
+    "copyLast": {"source": "Most recent exam: {name}", "date": "Exam date: {date}", "button": "Copy from last exam", "startBlank": "Start blank instead", "help": "Classes, type, subjects, pass marks, components and the exact grading bands are copied for review. Date starts today; the title is regenerated. No marks or results are copied.", "unavailableClasses": "An archived or unavailable class was not copied; choose an active class."},
     "list": {
       "title": "Exams & results",
       "desc": "Exams, marks and results for the centre's students. Guardians are texted only when you publish and send.",
