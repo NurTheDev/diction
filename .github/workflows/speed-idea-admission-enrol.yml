@@ -52,6 +52,8 @@ jobs:
           if [ "$result" -ne 0 ]; then
             detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Admission enrolment browser failed:)' /tmp/admission-enrol-browser.log | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
             echo "::error title=Admission enrol browser test::$detail"
+            debug=$(grep -m1 'Browser state:' /tmp/admission-enrol-browser.log | cut -c1-1500 | sed 's/%/%25/g')
+            if [ -n "$debug" ]; then echo "::error title=Admission debug::$debug"; fi
           fi
           exit "$result"
       - name: Upload handoff screenshot

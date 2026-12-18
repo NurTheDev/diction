@@ -27,7 +27,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  const cookies=new Map<string,string>();async function req(path:string,init:RequestInit={}){const headers=new Headers(init.headers);if(cookies.size)headers.set('cookie',[...cookies].map(([k,v])=>`${k}=${v}`).join('; '));const response=await fetch(origin+path,{...init,headers,redirect:'manual'});for(const c of response.headers.getSetCookie()){const pair=c.split(';')[0],i=pair.indexOf('=');if(i>0)cookies.set(pair.slice(0,i),pair.slice(i+1))}return response}
  const csrf=await (await req('/api/auth/csrf')).json() as {csrfToken:string};const auth=await req('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:String(admin.email),password,callbackUrl:origin+'/en/admin/students'})});assert([200,302,303].includes(auth.status));
  const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
- const page=await context.newPage();activePage=page;page.setDefaultTimeout(60000);
+ const page=await context.newPage();activePage=page;page.setDefaultTimeout(60000);const pageErrors:string[]=[];page.on('pageerror',error=>pageErrors.push(error.message));
  await page.goto(`${origin}/en/admin/admissions/${admission._id}`,{waitUntil:'networkidle',timeout:180000});
  await page.locator('[data-enrol-admission]').click();
  const form=page.locator('form.center-student-form');await form.locator('[data-admission-class-suggestions]').waitFor({state:'visible'});
@@ -42,7 +42,10 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  const invalid=await form.evaluate((element:HTMLFormElement)=>[...element.elements].filter(el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement||el instanceof HTMLTextAreaElement).filter(el=>!(el as HTMLInputElement).checkValidity()).map(el=>`${el.getAttribute('name')}:${(el as HTMLInputElement).validationMessage}`));
  assert.deepEqual(invalid,[],`native form fields must be valid before save: ${invalid.join(', ')}`);
  await form.getByRole('button',{name:'Save student',exact:true}).click();
- await form.locator('.admin-feedback').waitFor({state:'visible',timeout:90000});
+ await form.locator('.admin-feedback').waitFor({state:'visible',timeout:20000}).catch(async(error)=>{
+  console.error('Browser state:',JSON.stringify({url:page.url(),errors:pageErrors,feedback:await form.locator('[role="alert"], [role="status"]').allTextContents().catch(()=>[]),
+   button:await form.getByRole('button',{name:'Save student',exact:true}).count(),invalid:await form.evaluate((element:HTMLFormElement)=>[...element.elements].filter(el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement).filter(el=>!(el as HTMLInputElement).checkValidity()).map(el=>el.getAttribute('name'))).catch(()=>[]),server:logs.slice(-1200)}));throw error;
+ });
  assert((await form.locator('.admin-feedback').getAttribute('class'))?.includes('csf-full')&&!((await form.locator('.admin-feedback').getAttribute('class'))||'').includes('error'),
   `Enrolment did not succeed: ${await form.locator('.admin-feedback').innerText()}`);
  await form.locator('[data-print-enrolled-id-card]').waitFor({state:'visible',timeout:30000});
