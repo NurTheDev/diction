@@ -48,7 +48,8 @@ async function main(){
   assert((await panel.locator('[data-class-fee-message]').innerText()).includes('No fees were changed'));
   await CenterPayment.deleteMany({receiptNo:'CF-1'});
   await preview();await CenterStudent.updateOne({_id:a._id},{$inc:{revision:1}});
-  await panel.locator('[data-class-fee-save]').click();await panel.locator('[data-class-fee-message]').filter({hasText:/Preview again/}).waitFor();
+  await panel.locator('[data-class-fee-save]').click();await panel.locator('[data-class-fee-message]').waitFor();
+  assert.match(await panel.locator('[data-class-fee-message]').innerText(),/Preview again/,'a changed row must reject the save, not fail generically');
   assert.equal((await CenterStudent.findById(b._id).lean<{feeHistory:{amount:number}[]}>())?.feeHistory.length,1,'stale preview writes nothing');
   await preview();await panel.locator('[data-class-fee-save]').click();await panel.locator('[data-class-fee-message]').filter({hasText:/changed for every student/}).waitFor();
   const first=await CenterStudent.findById(a._id).lean<{feeHistory:{effectiveFrom:{year:number;month:number};amount:number;reason:string;changedAt:Date}[]}>();
