@@ -43,7 +43,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.deepEqual(invalid,[],`native form fields must be valid before save: ${invalid.join(', ')}`);
  await form.getByRole('button',{name:'Save student',exact:true}).click();
  await form.locator('.admin-feedback').waitFor({state:'visible',timeout:20000}).catch(async(error)=>{
-  console.error('Browser state:',JSON.stringify({url:page.url(),errors:pageErrors,feedback:await form.locator('[role="alert"], [role="status"]').allTextContents().catch(()=>[]),
+  console.error('Browser state:',JSON.stringify({url:page.url(),errors:pageErrors,feedback:await form.locator('[role="alert"], [role="status"]').allTextContents().catch(()=>[]),body:await page.locator('body').innerText().then(x=>x.slice(-300)).catch(()=>''),
    button:await form.getByRole('button',{name:'Save student',exact:true}).count(),invalid:await form.evaluate((element:HTMLFormElement)=>[...element.elements].filter(el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement).filter(el=>!(el as HTMLInputElement).checkValidity()).map(el=>el.getAttribute('name'))).catch(()=>[]),server:logs.slice(-1200)}));throw error;
  });
  assert((await form.locator('.admin-feedback').getAttribute('class'))?.includes('csf-full')&&!((await form.locator('.admin-feedback').getAttribute('class'))||'').includes('error'),

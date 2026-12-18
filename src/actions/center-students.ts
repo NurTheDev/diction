@@ -40,7 +40,12 @@ export type CenterActionState={
   /** One-time login credentials, present only on the reply that created or reset the portal account. */
   credentials?:IssuedStudentCredentials;
 };
-const refresh=()=>{for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`);revalidatePath(`/${lang}/admin/classes`)}};
+const refresh=(keepSourceForm=false)=>{for(const lang of ['bn','en']){
+  // Source admission/trial has just been claimed in this transaction. Refreshing the current
+  // /students?new=1&admission=… route would re-read its now-closed source, render 404 and erase
+  // the one-time credentials and newly offered ID-card link before staff can use them.
+  if(!keepSourceForm)revalidatePath(`/${lang}/admin/students`);
+  revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`);revalidatePath(`/${lang}/admin/classes`)}};
 /** Group 3: a class has its own page, so a write to a student re-reads the class that student is on. */
 const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/classes/${classId}`)};
 
@@ -139,7 +144,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         await CenterActivityLog.create([{actor:admin.id,action:'student.account.create',target:account._id,
           after:{student:created._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
       });
-      refresh();refreshClass(p.classGroup);
+      refresh(!!sourceAdmission||!!sourceLead);refreshClass(p.classGroup);
       if(sourceAdmission)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/admissions`);revalidatePath(`/${lang}/admin/admissions/${sourceAdmission}`)}
       if(sourceLead)for(const lang of ['bn','en']){revalidatePath(`/${lang}/admin/leads`);revalidatePath(`/${lang}/admin/leads/${sourceLead}`);revalidatePath(`/${lang}/admin/leads/${sourceLead}/trial`)}
       return {status:'ok',studentId:id,credentials:{...pref,studentCode:code,temporaryPassword,phoneShared}};
