@@ -45,8 +45,17 @@ jobs:
           CENTER_DATA_MODE: test
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
-          npx tsx --conditions=react-server tests/this-month-unpaid.integration.ts
-          npx tsx tests/this-month-unpaid-browser.integration.ts
+          for test in "--conditions=react-server tests/this-month-unpaid.integration.ts" "tests/this-month-unpaid-browser.integration.ts"; do
+            set +e
+            npx tsx $test > /tmp/monthly-checklist-test.txt 2>&1
+            result=$?
+            cat /tmp/monthly-checklist-test.txt
+            if [ "$result" -ne 0 ]; then
+              detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Current-month browser failed:)' /tmp/monthly-checklist-test.txt | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+              echo "::error title=Monthly checklist test::$detail"
+              exit "$result"
+            fi
+          done
       - name: Upload classroom checklist screenshots
         if: always()
         uses: actions/upload-artifact@v4
