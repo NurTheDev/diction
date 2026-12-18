@@ -46,8 +46,10 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  const page=await adminContext.newPage();page.setDefaultTimeout(60000);await page.goto(`${origin}/en/admin/students/dues?class=${group._id}`,{waitUntil:'networkidle',timeout:180000});
  const anchor=page.locator(`[data-dues-row="${student._id}"] [data-student-quick-anchor]`);await anchor.waitFor();await anchor.hover();
  await page.locator('[data-student-quick-card]').waitFor({state:'visible'});
- assert((await page.locator('[data-student-quick-card]').innerText()).includes('01711111111'));
- assert((await page.locator('[data-student-quick-card]').innerText()).includes('Absent'));
+ await page.locator('[data-student-quick-card] [data-quick-dues]').waitFor({state:'visible'});
+ const cardText=(await page.locator('[data-student-quick-card]').innerText()).replace(/[\u09e6-\u09ef]/g,ch=>String(ch.charCodeAt(0)-0x09e6));
+ assert(cardText.includes('01711111111'));
+ assert(cardText.includes('Absent'));
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-17-quick-card.png',fullPage:true});
  await page.keyboard.press('Escape');await page.locator('[data-student-quick-card]').waitFor({state:'hidden'});
  await page.goto(`${origin}/en/admin/students/attendance?class=${group._id}`,{waitUntil:'networkidle'});
