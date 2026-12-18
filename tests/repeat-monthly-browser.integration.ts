@@ -21,13 +21,13 @@ async function main(){
     const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
     const current=dhakaCalendar(new Date()),prior=current.year-1;
     const hash=await bcrypt.hash('Test-Only-Repeat-2026!',12),email=`repeat-${randomBytes(6).toString('hex')}@example.test`;
-    await User.create({name:'Test collector',email,passwordHash:hash,role:'superadmin',active:true});
+    const admin=await User.create({name:'Test collector',email,passwordHash:hash,role:'superadmin',active:true});
     const group=await CenterClassGroup.create({name:{bn:'পরীক্ষার শ্রেণি',en:'Test class'},academicYear:current.year});
     const student=await CenterStudent.create({studentId:`TEST-${randomBytes(5).toString('hex')}`,name:{bn:'পরীক্ষার শিক্ষার্থী',en:'Test learner'},classGroup:group._id,guardianName:'Guardian',guardianPhone:'',startMonth:{year:prior,month:11},feeHistory:[{effectiveFrom:{year:prior,month:11},amount:1000},{effectiveFrom:{year:prior,month:12},amount:1200}],status:'active'});
     await CenterPayment.insertMany([
-      {student:student._id,classGroupAtPayment:group._id,type:'monthly',academicYear:prior,month:11,amount:1000,discount:100,receiptNo:'550',paidOn:`${prior}-11-05`,groupId:'last-receipt',status:'valid'},
-      {student:student._id,classGroupAtPayment:group._id,type:'other',otherLabel:'Books',academicYear:prior,amount:500,receiptNo:'550',paidOn:`${prior}-11-05`,groupId:'last-receipt',status:'valid'},
-      {student:student._id,classGroupAtPayment:group._id,type:'monthly',academicYear:prior,month:11,amount:2000,receiptNo:'549',paidOn:`${prior}-11-01`,groupId:'voided-receipt',status:'void'},
+      {student:student._id,classGroupAtPayment:group._id,receivedBy:admin._id,type:'monthly',academicYear:prior,month:11,amount:1000,discount:100,receiptNo:'550',paidOn:`${prior}-11-05`,groupId:'last-receipt',status:'valid'},
+      {student:student._id,classGroupAtPayment:group._id,receivedBy:admin._id,type:'other',otherLabel:'Books',academicYear:prior,amount:500,receiptNo:'550',paidOn:`${prior}-11-05`,groupId:'last-receipt',status:'valid'},
+      {student:student._id,classGroupAtPayment:group._id,receivedBy:admin._id,type:'monthly',academicYear:prior,month:11,amount:2000,receiptNo:'549',paidOn:`${prior}-11-01`,groupId:'voided-receipt',status:'void'},
     ]);
     const origin=`http://127.0.0.1:${await port()}`;
     server=spawn('./node_modules/.bin/next',['start','-H','127.0.0.1','-p',new URL(origin).port],{env:{...process.env,MONGODB_URI:uri,NEXTAUTH_SECRET:randomBytes(32).toString('base64'),NEXTAUTH_URL:origin,AUTH_URL:origin,AUTH_TRUST_HOST:'true',CENTER_DATA_MODE:'test',PREVIEW_WITHOUT_SERVICES:'0'},stdio:['ignore','pipe','pipe']});
