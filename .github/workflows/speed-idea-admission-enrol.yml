@@ -1,0 +1,63 @@
+name: speed-idea-admission-enrol
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-admission-enrol.yml'
+      - 'src/lib/center/admission-class-suggestions.ts'
+      - 'src/components/admin/center-forms.tsx'
+      - 'src/app/**/admin/students/page.tsx'
+      - 'src/styles/admin/student-detail.css'
+      - 'src/messages/*.json'
+      - 'tests/admission-class-suggestions.test.ts'
+      - 'tests/admission-enrol-browser.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  admission-enrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-admission-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: speed-admission-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/admission-class-suggestions.test.ts && npx tsx tests/student-account.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify admission handoff in Chromium and MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/admission-enrol-browser.integration.ts > /tmp/admission-enrol-browser.log 2>&1
+          result=$?
+          cat /tmp/admission-enrol-browser.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Admission enrolment browser failed:)' /tmp/admission-enrol-browser.log | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')
+            echo "::error title=Admission enrol browser test::$detail"
+          fi
+          exit "$result"
+      - name: Upload handoff screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admission-enrol-screenshot
+          path: screenshots/speed-ideas/idea-15-*.png
+          if-no-files-found: ignore

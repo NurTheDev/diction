@@ -775,3 +775,9 @@
     left: 0;
   }
 }
+
+/* Admission handoff: explicit suggested grade matches, never an auto-enrolment. */
+.csf-admission-class{padding:12px;border:1px solid var(--border,#dae0e8);border-radius:12px;background:var(--surface,#fff)}
+.csf-admission-class>strong{display:block;margin-bottom:4px}
+.csf-admission-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.csf-admission-options [aria-pressed="true"]{outline:2px solid var(--action,#284c94);outline-offset:2px}

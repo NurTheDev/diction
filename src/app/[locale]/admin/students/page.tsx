@@ -27,6 +27,7 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import { Admission } from "@/models/Intake";
 import { normalizePhone } from "@/lib/center/phone";
+import { admissionClassSuggestions } from "@/lib/center/admission-class-suggestions";
 export const dynamic = "force-dynamic";
 type Group = {
   _id: unknown;
@@ -36,6 +37,7 @@ type Group = {
   shifts?: string[];
   monthlyFee?: number;
   feeFree?: boolean;
+  level?: string;
 };
 export default async function Students({
   params,
@@ -73,7 +75,7 @@ export default async function Students({
    centre already advertises instead of leaving the operator to remember it. */
   const canPay=!!await getFeaturePermission('payments','read');
   const groups = await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift shifts monthlyFee feeFree")
+    .select("name academicYear shift shifts monthlyFee feeFree level")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
     .lean<Group[]>();
@@ -138,12 +140,14 @@ export default async function Students({
     if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
     sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
   }
-  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string}|undefined;
+  let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]}|undefined;
   if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
     if(!mongoose.isValidObjectId(query.admission))notFound();
-    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string}|null>();
+    const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved']}}).select('studentName guardianName phone school dob grade').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string;grade:string}|null>();
     if(!form)notFound();
-    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||''};
+    const [bnLevels,enLevels]=await Promise.all([getTranslations({locale:'bn',namespace:'classAdmin'}),getTranslations({locale:'en',namespace:'classAdmin'})]);
+    sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,
+      suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name})),{bn:bnLevels.raw('levels') as string[],en:enLevels.raw('levels') as string[]})};
   }
   if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
     return (
@@ -186,7 +190,7 @@ export default async function Students({
               initialName={(query.name || "").trim().slice(0, 120) || undefined}
               sourceLead={sourceLead}
               sourceAdmission={sourceAdmission}
-              presetClassId={sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
+              presetClassId={sourceAdmission?undefined:sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
                 query.class && choices.some((c) => c.id === query.class)
                   ? query.class
                   : undefined

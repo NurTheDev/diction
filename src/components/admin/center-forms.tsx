@@ -105,7 +105,7 @@ export function CenterStudentForm(props: {
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]};
   shiftChoices?: string[];
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
@@ -149,13 +149,13 @@ function CenterStudentFormBody({
   presetClassId?: string;
   initialName?: string;
   sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
-  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string};
+  sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[]};
   shiftChoices?: string[];
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const onlyClass = !item && classes.length === 1 ? classes[0].id : '';
+  const onlyClass = !item && !sourceAdmission && classes.length === 1 ? classes[0].id : '';
   const firstClass = carry?.classGroup || presetClassId || onlyClass;
   const t = useTranslations('center'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
@@ -197,7 +197,7 @@ function CenterStudentFormBody({
       ...current,
       classGroup: id,
       examShift:'',
-      monthlyFee: feeOf(id) || current.monthlyFee,
+      monthlyFee: feeOf(id),
     }));
 
   /* The hub's own enrolment form opens with its class already chosen, so the price is in the box before
@@ -237,7 +237,17 @@ function CenterStudentFormBody({
       data-enroll-class={presetClassId || undefined}>
       <p className="admin-help csf-full">{t('required')}</p>
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t('trialPrefill')}</p></>}
-      {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p></>}
+      {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p>
+        <div className="csf-full csf-admission-class" data-admission-class-suggestions>
+          <strong>{t('admissionClassTitle',{grade:formatNumber(Number(sourceAdmission.grade),digits)})}</strong>
+          <p className="admin-help">{t('admissionClassHelp')}</p>
+          {sourceAdmission.suggestedClassIds.length?<div className="csf-admission-options">
+            {classes.filter(c=>sourceAdmission.suggestedClassIds.includes(c.id)).map(c=><button type="button" key={c.id}
+              className="admin-mini-button" data-suggested-class={c.id} aria-pressed={values.classGroup===c.id}
+              onClick={()=>pickClass(c.id)}>{c.name} {c.shift} · {formatNumber(c.year,digits)} · {classFee(classes,c.id)?`${t('monthlyFee')}: ${formatNumber(Number(classFee(classes,c.id)),digits)}`:t('feeNotSet')}</button>)}
+          </div>:<p className="admin-help" data-admission-no-class>{t('admissionNoMatch')}</p>}
+        </div>
+      </>}
       {item && (
         <>
           <input type="hidden" name="id" value={item.id} />
@@ -454,6 +464,8 @@ function CenterStudentFormBody({
                 {t('collectFirstFee')} →
               </Link>
             )}
+            {sourceAdmission&&state.studentId&&<Link className="admin-mini-button" data-print-enrolled-id-card
+              href={`/admin/students/${state.studentId}/id-card`}>{t('admissionPrintCard')} →</Link>}
             {!sourceLead&&!sourceAdmission&&<button
               type="button"
               className="admin-mini-button"
