@@ -37,10 +37,11 @@ async function main(){
   await page.goto(`${origin}/en/admin/students/classes/${group._id}`,{waitUntil:'domcontentloaded',timeout:180000});
   const panel=page.locator('[data-class-fee-change]');await panel.locator('summary').click();
   const fill=async(month:string,amount:string)=>{await panel.locator('[data-class-fee-month]').fill(month);await panel.locator('[data-class-fee-amount]').fill(amount);await panel.locator('[data-class-fee-reason]').fill('Annual price review')};
-  const preview=async()=>{await panel.locator('[data-class-fee-preview]').click();await panel.locator('[data-class-fee-results]').waitFor()};
+  const preview=async(expectSave=true)=>{await panel.locator('[data-class-fee-preview]').click();await panel.locator('[data-class-fee-results]').waitFor();
+    if(expectSave)await panel.locator('[data-class-fee-save]').waitFor()};
   const pay=async(student:typeof b,month:{year:number;month:number},receipt:string)=>CenterPayment.create({student:student._id,classGroupAtPayment:group._id,type:'monthly',academicYear:month.year,month:month.month,amount:800,receiptNo:receipt,paidOn:`${monthWordOf(today)}-01`,receivedBy:boss._id,groupId:receipt,status:'valid'});
   await pay(b,paidLater,'CF-1');
-  await fill(monthWordOf(future),'1200');await preview();
+  await fill(monthWordOf(future),'1200');await preview(false);
   assert.equal(await panel.locator('[data-class-fee-student]').count(),3,'all active students, individual exception included');
   assert((await panel.locator('[data-class-fee-student="BULK-B"]').innerText()).includes('800'));
   assert((await panel.locator('[data-class-fee-student="BULK-LATE"]').innerText()).includes(monthWordOf(later)));
