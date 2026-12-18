@@ -41,7 +41,11 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert((await form.locator('[name=bands]').inputValue()).includes('72:A:4'));
  assert.notEqual(await form.locator('[name=name]').inputValue(),'Old exam');
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-19-copy-exam.png',fullPage:true});
- await form.locator('[name=confirm]').check();await form.locator('[data-exam-submit]').click();await form.locator('[data-exam-saved]').waitFor({state:'visible',timeout:90000});
+ await form.locator('[name=confirm]').check();await form.locator('[data-exam-submit]').click();
+ await form.locator('[data-exam-saved]').waitFor({state:'visible',timeout:25000}).catch(async(error)=>{
+  console.error('Copy save state:',JSON.stringify({url:page.url(),form:await form.count(),errors:await page.locator('[data-exam-error]').allTextContents(),
+   created:await CenterExam.countDocuments({type:'term',date:today}),server:logs.slice(-800)}));throw error;
+ });
  const copied=await CenterExam.findOne({'name.bn':{$ne:'পুরোনো পরীক্ষা'},type:'term',date:today}).sort({createdAt:-1}).lean<{_id:mongoose.Types.ObjectId;classGroups:mongoose.Types.ObjectId[];subjects:{passMarks:number}[];gradeBands:{min:number}[];status:string}|null>();
  assert(copied);assert.equal(copied.status,'draft');assert.deepEqual(copied.classGroups.map(String),[String(active._id)]);
  assert.deepEqual(copied.subjects.map(s=>s.passMarks),[34,17]);assert(copied.gradeBands.some(b=>b.min===72));

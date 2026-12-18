@@ -125,7 +125,9 @@ function bandsFromForm(form:FormData):{bands:ExamShape['bands'];scaleName:string
 /** The scale an exam is created from: the chosen saved scale, or the standard Bangladeshi ranges. */
 async function rangesFor(form:FormData):Promise<{ranges:GradeRange[];scaleName:string;error?:string}>{
   const scaleId=String(form.get('scaleId')||'').trim();
-  if(scaleId){
+  // The form uses 'custom' as the selector value when copying a historic scale snapshot.
+  // It is not a grading-scale ObjectId: read the submitted bands below instead.
+  if(scaleId&&scaleId!=='custom'){
     const saved=await CenterGradingScale.findById(scaleId).lean<{name:string;ranges:GradeRange[]}|null>();
     if(!saved)return {ranges:[],scaleName:'',error:'SCALE_NOT_FOUND'};
     return {ranges:saved.ranges.map(range=>({min:range.min,max:range.max,grade:range.grade,point:range.point})),scaleName:saved.name};

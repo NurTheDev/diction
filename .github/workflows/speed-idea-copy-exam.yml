@@ -49,6 +49,8 @@ jobs:
           if [ "$result" -ne 0 ]; then
             detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Copy exam browser failed:)' /tmp/copy-exam-browser.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
             echo "::error title=Copy exam browser test::$detail"
+            debug=$(grep -m1 'Copy save state:' /tmp/copy-exam-browser.log | cut -c1-1300 | sed 's/%/%25/g')
+            if [ -n "$debug" ]; then echo "::error title=Copy save debug::$debug"; fi
           fi
           exit "$result"
       - name: Upload copy form screenshot
