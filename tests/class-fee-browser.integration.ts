@@ -32,7 +32,7 @@ async function main(){
   const cookies=new Map<string,string>();async function req(path:string,init:RequestInit={}){const headers=new Headers(init.headers);if(cookies.size)headers.set('cookie',[...cookies].map(([key,value])=>`${key}=${value}`).join('; '));const response=await fetch(origin+path,{...init,headers,redirect:'manual'});for(const cookie of response.headers.getSetCookie()){const pair=cookie.split(';')[0],split=pair.indexOf('=');if(split>0)cookies.set(pair.slice(0,split),pair.slice(split+1))}return response}
   const csrf=await (await req('/api/auth/csrf')).json() as {csrfToken:string};
   const auth=await req('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:String(boss.email),password,callbackUrl:origin+'/en/admin'})});assert([200,302,303].includes(auth.status));
-  const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
+  const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})).concat([{name:`diction_digits_${String(boss._id)}`,value:'en',url:origin}]));
   const page=await context.newPage();page.setDefaultTimeout(90000);
   await page.goto(`${origin}/en/admin/students/classes/${group._id}`,{waitUntil:'domcontentloaded',timeout:180000});
   const panel=page.locator('[data-class-fee-change]');await panel.locator('summary').click();
