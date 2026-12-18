@@ -476,6 +476,8 @@ export async function setStudentHold(_:CenterActionState,form:FormData):Promise<
       const student=await CenterStudent.findById(id).session(session);
       if(!student||student.status==='removed')throw Error('NOT_HOLDABLE');
       classGroup=String(student.classGroup||'');
+      // A lift can add an active student to the class-wide fee roll; serialize with its roster read.
+      if(mongoose.isValidObjectId(classGroup))await acquireCenterLocks([`class:${classGroup.toLowerCase()}`],session);
       /* Read as plain months, not spread out of Mongoose: a subdocument carries its fields behind
          getters, so spreading one copies its internals and the planner would read an empty record.
          Whole rows all the same. A pause the record already holds carries the name of whoever wrote it,

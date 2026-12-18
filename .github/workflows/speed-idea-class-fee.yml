@@ -9,6 +9,8 @@ on:
       - 'src/lib/center/class-fee-change.ts'
       - 'src/components/admin/class-fee-change.tsx'
       - 'src/actions/center-students.ts'
+      - 'src/lib/center/import-batch.ts'
+      - 'src/lib/center/workbook-batch.ts'
       - 'src/app/**/students/classes/**'
       - 'src/messages/*.json'
       - 'tests/class-fee*'
