@@ -7,14 +7,14 @@ import {mkdir} from 'node:fs/promises';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import {chromium} from 'playwright';
+import {chromium,type Page} from 'playwright';
 import {User} from '../src/models/User';
 import {CenterClassGroup,CenterStudent,CenterPayment,CenterCashBatch} from '../src/models/CenterRecords';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 
 function port():Promise<number>{return new Promise((resolve,reject)=>{const sock=createServer();sock.once('error',reject);sock.listen(0,'127.0.0.1',()=>{const address=sock.address();if(!address||typeof address==='string')return reject(Error('NO_PORT'));sock.close(()=>resolve(address.port))})})}
 async function main(){
-  let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='';
+  let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='',activePage:Page|undefined;
   const browser=await chromium.launch();
   try{
     mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
@@ -39,7 +39,7 @@ async function main(){
     const auth=await request('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:email,password:'Test-Only-Repeat-2026!',callbackUrl:origin+'/en/admin/students/collect'})});
     assert([200,302,303].includes(auth.status),'Login failed');
     const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
-    const page=await context.newPage();page.setDefaultTimeout(45000);
+    const page=await context.newPage();activePage=page;page.setDefaultTimeout(45000);
     await page.goto(`${origin}/en/admin/students/collect?student=${student._id}`,{waitUntil:'networkidle'});
     const offer=page.locator('[data-repeat-monthly]');await offer.waitFor({state:'visible'});
     assert((await offer.innerText()).includes('1,000'),'Uses valid monthly face amount, not net cash/void/extra');
@@ -66,7 +66,13 @@ async function main(){
     assert.equal(await CenterCashBatch.countDocuments(),1,'Existing save path wrote exactly one receipt');
     await context.close();
     console.log('Repeat monthly browser passed: old-year selection, gross amount, mismatch warning, no auto-save, no copied extra/discount and normal receipt save.');
-  }catch(error){console.error('Repeat monthly browser failed:',error instanceof Error?error.message:error,'Server:',logs);throw error}
+  }catch(error){
+    if(activePage){
+      console.error('Page state:',{url:activePage.url(),year:await activePage.locator('.daily-year').inputValue().catch(()=>'?'),offer:await activePage.locator('[data-repeat-monthly]').innerText().catch(()=>'?'),alert:await activePage.locator('[role="alert"]').allTextContents().catch(()=>[]),chips:await activePage.locator('.chip-selected').allTextContents().catch(()=>[])});
+      await mkdir('screenshots/speed-ideas',{recursive:true});await activePage.screenshot({path:'screenshots/speed-ideas/idea-05-failure.png',fullPage:true}).catch(()=>{});
+    }
+    console.error('Repeat monthly browser failed:',error instanceof Error?error.message:error,'Server:',logs);throw error
+  }
   finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}
 }
 main().catch(()=>{process.exitCode=1});
