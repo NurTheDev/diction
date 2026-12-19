@@ -35,7 +35,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   assert(!content.includes('Other learner')&&!content.includes('9,999'),'no unrelated child or balance');
   assert.equal(await card.locator('[data-office-phone]').getAttribute('href'),'tel:01712345678','public contact setting wins');
   await page.locator('[data-parent-callback] button').click();
-  await page.locator('[data-parent-callback] button:disabled').waitFor({state:'visible'});
+  await page.getByRole('button',{name:'Callback requested'}).waitFor({state:'visible'});
   assert.equal(await ParentCallback.countDocuments({parent:parent._id,open:true}),1);
   assert.equal(await Lead.countDocuments(),0,'parent callback is not a prospective visitor');
   const staffContext=await browser.newContext();
