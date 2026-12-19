@@ -49,7 +49,7 @@ import {CenterSettings} from '../src/models/CenterRecords';
 import {TeacherNeed} from '../src/models/TeacherNeed';
 import {TeacherImportBatch} from '../src/models/TeacherImportBatch';
 import {TeacherContent} from '../src/models/PublicContent';
-import {addCandidateNote,createCandidate,hireCandidate,scheduleInterview,updateCandidate} from '../src/lib/teachers/candidates';
+import {addCandidateNote,createCandidate,hireCandidate,scheduleInterview,updateCandidate,teacherListFilter} from '../src/lib/teachers/candidates';
 import {saveNeed} from '../src/lib/teachers/needs';
 import {dhakaDay} from '../src/lib/admin/today';
 import {phoneSearchMask} from '../src/lib/leads/lead-phone';
@@ -347,12 +347,12 @@ async function run(){
     assert.ok(await drawer.locator('.cv-fields').isVisible(),'the candidate information remains readable without opening the editor');
     assert.ok(await drawer.locator('.cv-drawer-contact').innerText().then(text=>text.includes(P2)),
       'the contact actions belong with the candidate and display the full dialable number');
-    await editDetails.locator('summary').click();
+    await editDetails.locator(':scope > summary').click();
     assert.ok(await editDetails.locator('input[name="university"]').isVisible(),
       'the edit control reveals the existing editable fields');
     assert.ok(await editDetails.getByRole('group',{name:t.fields.subjects}).isVisible(),
       'subject checkboxes have their own named group');
-    await editDetails.locator('summary').click();
+    await editDetails.locator(':scope > summary').click();
     await boss.page.setViewportSize({width:360,height:900});
     await noOverflow(boss.page,'candidate detail at 360');
     const drawerWidth=await drawer.evaluate(node=>({client:node.clientWidth,scroll:node.scrollWidth}));
@@ -642,6 +642,31 @@ async function run(){
       await noOverflow(boss.page,`${route} at 1440`);
       await shot(boss.page,name);
     }
+    // Confirm a real class–subject mapping and an operator's one-class adjustment end to end.
+    await boss.page.goto(`${origin}${LIST}?q=${encodeURIComponent(TYPED)}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const mappedRow=boss.page.locator('tr[data-cv-row]',{hasText:typedDoc.candidateId});
+    await mappedRow.locator('[data-cv-detail]').click();
+    const mappedDrawer=boss.page.locator('[data-cv-drawer][open]');
+    await mappedDrawer.locator('[data-cv-edit-details]').waitFor({state:'visible',timeout:60000});
+    await mappedDrawer.locator('[data-cv-edit-details] > summary').click();
+    const mapping=mappedDrawer.locator('[data-cv-teaching]');
+    await mapping.getByRole('button',{name:t.teaching.allMiddle}).click();
+    await mapping.getByRole('button',{name:t.teaching.science910}).click();
+    await mapping.getByRole('button',{name:t.teaching.chemistryHsc}).click();
+    const ninth=mapping.locator('.cv-teaching-class').nth(8);
+    await ninth.locator('summary').click();
+    await ninth.locator('label',{hasText:t.subjectLabels.physics}).locator('input').uncheck();
+    await mappedDrawer.locator('[data-cv-save-fields]').click();
+    await until(async()=>Boolean((await TeacherCandidate.findById(typedDoc._id).lean<Record<string,any>>())?.teachingAssignments?.length),
+      'confirmed class–subject pairs to be saved');
+    const savedPairs=(await TeacherCandidate.findById(typedDoc._id).lean<Record<string,any>>())!.teachingAssignments as {classLevel:string;subject:string}[];
+    assert.ok(savedPairs.some(pair=>pair.classLevel==='9'&&pair.subject==='higher_math'),'science preset includes Higher Mathematics');
+    assert.ok(savedPairs.some(pair=>pair.classLevel==='12'&&pair.subject==='chemistry'),'HSC chemistry is independent of 9–10');
+    assert.ok(!savedPairs.some(pair=>pair.classLevel==='9'&&pair.subject==='physics'),'one subject can be removed for just one class');
+    assert.equal(await TeacherCandidate.countDocuments({...teacherListFilter({subject:'physics',classLevel:'9'}),_id:typedDoc._id}),0,
+      'class 9 Physics does not match after its checkbox was cleared');
+    assert.equal(await TeacherCandidate.countDocuments({...teacherListFilter({subject:'chemistry',classLevel:'12'}),_id:typedDoc._id}),1,
+      'class 12 Chemistry matches its own confirmed pair');
     assert.deepEqual(boss.errors,[],'no page error was thrown on any screen this suite drove');
     assert.deepEqual(desk.errors,[],'and none on the staff account that was sent away');
 
