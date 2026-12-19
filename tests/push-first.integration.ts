@@ -20,7 +20,7 @@ async function run(){
   const previous=process.env.NEXTAUTH_SECRET;
   process.env.NEXTAUTH_SECRET='push-first-integration-secret-more-than-32-characters';
   try{
-    await CenterSmsBatch.init();await PushSubscription.init();
+    await CenterSmsBatch.init();await PushSubscription.init();await (await import('../src/models/CenterMessageDelivery')).CenterMessageDelivery.init();
     const group=await CenterClassGroup.create({name:{bn:'পুশ ক্লাস',en:'Push class'},academicYear:2026});
     await CenterSettings.create({key:'main',smsUnitCost:1,quietStart:'00:00',quietEnd:'00:00',institutePhone:'01711000000',autoReceipt:true,autoResult:true,autoDue:true});
     const base={classGroup:group._id,startMonth:{year:2026,month:1},feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],admissionDate:'2026-01-05',guardianName:'Guardian'};
@@ -34,6 +34,7 @@ async function run(){
     await PushSubscription.create([{user:parent._id,endpoint:'https://push.example.test/parent',keys:{p256dh:'abc',auth:'abc'},active:true},
       {user:student._id,endpoint:'https://push.example.test/student',keys:{p256dh:'abc',auth:'abc'},active:true}]);
     const actor=await User.create({name:'Operator',phone:'01711000399',passwordHash:'x',role:'admin',active:true});
+    Object.assign(process.env,{NEXT_PUBLIC_VAPID_PUBLIC_KEY:'test',VAPID_PRIVATE_KEY:'test',VAPID_SUBJECT:'mailto:test@example.test'});
     const now=new Date('2026-03-20T10:00:00+06:00');
     const calls=[];const provider={name:'mock',configured:true,balance:async()=>({ok:true,balance:1000}),sendMany:async items=>{calls.push(items);return {status:'submitted',code:'202'}},send:async()=>{throw Error('single SMS unexpected')}};
     const pushes=[];const pushDelivery=async split=>{pushes.push(...split.push);return {sent:split.push.length,failed:0}};
