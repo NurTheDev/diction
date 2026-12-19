@@ -48,7 +48,7 @@ function ParentCallCard({row,digits,language}:{row:CallbackRow;digits:Digits;lan
     <div><strong>{row.name}</strong> <span>{pc('officeBadge')}</span>
       <small>{pc('requested',{date:shortDate(row.nextFollowUp,digits,language)})}</small></div>
     <div className="vc-actions">
-      <a className="admin-mini-button" href={telHref(row.phone)} data-parent-callback-dial>{pc('call')}</a>
+      <a className="admin-mini-button" href={`tel:${row.phone}`} data-parent-callback-dial>{pc('call')}</a>
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>respond('done')}>{pc('done')}</button>
       <DatePopover digits={digits} language={language} label={pc('again')} onPick={day=>respond('again',day)}/>
       {error&&<span role="alert">{pc('stale')}</span>}
