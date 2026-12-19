@@ -50,6 +50,8 @@ const SUBJECT_WORDS:Record<string,TeacherSubject>={
 const CLASS_WORDS:Record<string,number>={ষষ্ঠ:6,সপ্তম:7,অষ্টম:8,নবম:9,দশম:10,একাদশ:11,একাদ্বশ:11,দ্বাদশ:12};
 /** Words that carry no subject and no class of their own, so they are neither read nor reported. */
 const NOISE=new Set(['class','classes','std','standard','grade','subject','subjects','to','and','shreni','ক্লাস','শ্রেণি','বিষয়','থেকে','হতে','until','upto','up']);
+const HIGHER_MATH_BN=/উচ্চতর\s+গণিত/g;
+const HIGHER_MATH_TOKEN_BN='উচ্চতরগণিত';
 /* i18n-scan-allow-end */
 
 const ROMAN:Record<string,number>={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
@@ -98,7 +100,7 @@ export function readSubjectsText(raw:unknown):SubjectRead{
     return whole;
   });
 
-  for(const token of tokenize(rangeText.replace(/higher\s+math(?:ematics)?/gi,'highermath').replace(/উচ্চতর\s+গণিত/g,'উচ্চতরগণিত'))){
+  for(const token of tokenize(rangeText.replace(/higher\s+math(?:ematics)?/gi,'highermath').replace(HIGHER_MATH_BN,HIGHER_MATH_TOKEN_BN))){
     const word=token.toLowerCase();
     if(!word||NOISE.has(word))continue;
     // A Bangla class word is a lookup into a fixed table.
