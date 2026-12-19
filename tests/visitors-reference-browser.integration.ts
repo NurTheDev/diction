@@ -516,6 +516,19 @@ async function run(){
     await pendingCall.getByRole('button',{name:bn.leads.callAppointments.done}).click();
     await until(async()=>Boolean((await stored(FIRST))?.callAppointments?.some((call:{status:string})=>call.status==='done')),
       'the manual call to be marked complete');
+    // The parent-video admin editor keeps a normal-sized checkbox and a readable form on both screens.
+    await boss.page.goto(`${origin}/bn/admin/parent-videos`,{waitUntil:'domcontentloaded',timeout:180000});
+    const videoForm=boss.page.locator('[data-parent-video-form]');
+    await videoForm.waitFor({state:'visible',timeout:60000});
+    const visibilityBox=await videoForm.locator('input[name="published"]').boundingBox();
+    assert.ok(visibilityBox&&visibilityBox.width>=16&&visibilityBox.width<=26&&visibilityBox.height<=26,
+      'the parent-video visibility checkbox is not stretched into a giant text field');
+    for(const width of [1440,360]){
+      await boss.page.setViewportSize({width,height:900});
+      await noOverflow(boss.page,`parent-video form at ${width}`);
+      await shot(boss.page,`r8-parent-video-form-${width}`,false);
+    }
+    await boss.page.setViewportSize({width:1440,height:900});
     await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
 
     // ---- 10. Staff at 360: the same row, Archive instead of Delete, and the number to dial from.

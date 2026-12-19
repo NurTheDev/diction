@@ -37,7 +37,13 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
    await panel.locator('[data-session-month]').fill(monthWordOf(next));await panel.locator('[data-session-reason]').fill('New academic session')};
   const preview=async(canSave=true)=>{await panel.locator('[data-session-preview]').click();await panel.locator('[data-session-results]').waitFor();if(canSave)await panel.locator('[data-session-save]').waitFor()};
   const payment=async(receipt:string)=>CenterPayment.create({student:held._id,classGroupAtPayment:source._id,type:'monthly',academicYear:future.year,month:future.month,amount:500,receiptNo:receipt,paidOn:day,receivedBy:boss._id,groupId:receipt,status:'valid'});
-  await goto();await choose();await payment('SESSION-PAID-1');await preview(false);
+  await goto();
+  assert.equal(await panel.locator('.center-form-grid').evaluate(el=>getComputedStyle(el).display),'grid',
+    'new-session fields have a real form grid, not inline text');
+  const sourceField=await panel.locator('[data-session-source]').boundingBox();
+  assert.ok(sourceField&&sourceField.height>=44&&sourceField.width>=160,
+    'class choice is a clearly visible, full-size dropdown');
+  await choose();await payment('SESSION-PAID-1');await preview(false);
   assert.equal(await panel.locator('[data-session-student]').count(),3);
   assert.equal(await panel.locator('[data-session-save]').count(),0,'held student prepaid later blocks the whole move');
   await CenterPayment.deleteMany({receiptNo:'SESSION-PAID-1'});

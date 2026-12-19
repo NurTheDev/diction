@@ -36,6 +36,11 @@ async function main(){
   const page=await context.newPage();page.setDefaultTimeout(90000);
   await page.goto(`${origin}/en/admin/students/classes/${group._id}`,{waitUntil:'domcontentloaded',timeout:180000});
   const panel=page.locator('[data-class-fee-change]');await panel.locator('summary').click();
+  assert.equal(await panel.locator('.center-form-grid').evaluate(el=>getComputedStyle(el).display),'grid',
+    'class fee fields are arranged as controls, not inline text');
+  const feeField=await panel.locator('[data-class-fee-amount]').boundingBox();
+  assert.ok(feeField&&feeField.height>=44&&feeField.width>=160,
+    'new monthly fee has a visible full-size input');
   const fill=async(month:string,amount:string)=>{await panel.locator('[data-class-fee-month]').fill(month);await panel.locator('[data-class-fee-amount]').fill(amount);await panel.locator('[data-class-fee-reason]').fill('Annual price review')};
   const preview=async(expectSave=true)=>{await panel.locator('[data-class-fee-preview]').click();await panel.locator('[data-class-fee-results]').waitFor();
     if(expectSave)await panel.locator('[data-class-fee-save]').waitFor()};
