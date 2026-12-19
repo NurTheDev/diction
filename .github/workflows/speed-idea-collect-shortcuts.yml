@@ -6,6 +6,8 @@ on:
       - '.github/workflows/speed-idea-collect-shortcuts.yml'
       - 'src/components/admin/center-daily-collection.tsx'
       - 'src/lib/center/collect-shortcuts.ts'
+      - 'src/lib/center/desk-keypad.ts'
+      - 'tests/desk-keypad.test.ts'
       - 'src/styles/admin/daily-collection.css'
       - 'src/messages/*.json'
       - 'tests/collect-shortcuts*'
@@ -32,7 +34,7 @@ jobs:
           key: collect-keys-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/collect-shortcuts.test.ts
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/collect-shortcuts.test.ts && npx tsx tests/desk-keypad.test.ts
       - name: Build app
         env:
           CENTER_DATA_MODE: test
@@ -57,5 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: collect-shortcuts-phone
-          path: screenshots/speed-ideas/idea-25-*.png
+          path: |
+            screenshots/speed-ideas/idea-25-*.png
+            screenshots/speed-ideas/idea-27-*.png
           if-no-files-found: ignore

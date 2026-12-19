@@ -15,6 +15,7 @@ import {
 import { siblingSuggestion } from "@/lib/center/discount-rules";
 import { advanceMonthlyOffer, matchesDue, nextReceipt, repeatMonthlyOffer, type CollectDueRow } from "@/lib/center/collect-list";
 import {nextDueIndex,typingTarget} from "@/lib/center/collect-shortcuts";
+import {keypadValue} from "@/lib/center/desk-keypad";
 const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
@@ -144,7 +145,9 @@ export function DailyCollection({
     [dueList, setDueList] = useState<{ rows: CollectDueRow[]; partial: boolean } | null>(null),
     [dueClass, setDueClass] = useState(""),
     [dueFilter, setDueFilter] = useState(""),
-    [dueActive,setDueActive]=useState(-1);
+    [dueActive,setDueActive]=useState(-1),
+    [deskMode,setDeskMode]=useState(false),
+    [keypadTarget,setKeypadTarget]=useState("receipt");
   const dueFilterRef=useRef<HTMLInputElement>(null),
     dueListRef=useRef<HTMLUListElement>(null),
     searchRef = useRef<HTMLInputElement>(null),
@@ -152,6 +155,15 @@ export function DailyCollection({
     seq = useRef(0),
     saving = useRef(false);
   useEffect(()=>{if(!state.undoUntil||state.status!=='ok')return;const timer=window.setInterval(()=>setUndoNow(Date.now()),250);return ()=>window.clearInterval(timer)},[state.undoUntil,state.status]);
+  useEffect(()=>{try{setDeskMode(localStorage.getItem("diction-collect-desk-mode")==="on")}catch{}},[]);
+  function toggleDesk(){setDeskMode(old=>{const next=!old;try{localStorage.setItem("diction-collect-desk-mode",next?"on":"off")}catch{}return next})}
+  function keyPress(key:string){
+    if(keypadTarget==="receipt")setReceipt(value=>keypadValue(value,key));
+    else if(keypadTarget==="discount"){setDiscount(value=>keypadValue(value,key));setState({status:"idle"})}
+    else if(keypadTarget.startsWith("month:")){const month=Number(keypadTarget.slice(6));if(month in selected)setSelected(old=>({...old,[month]:keypadValue(old[month],key)}))}
+    else if(keypadTarget.startsWith("extra:")){const kind=keypadTarget.slice(6);if(extraTypes[kind]!==undefined)setExtraTypes(old=>({...old,[kind]:keypadValue(old[kind],key)}))}
+    document.querySelector<HTMLInputElement>(`[data-desk-key-input="${keypadTarget}"]`)?.focus();
+  }
   async function loadDues() {
     try {
       setDueList(await collectDueStudents());
@@ -234,6 +246,7 @@ export function DailyCollection({
             : {},
       );
       setEdit(null);
+      setKeypadTarget("receipt");
       setNote("");
       setDiscount("");
       setExtra(false);
@@ -487,12 +500,12 @@ export function DailyCollection({
     if (student?.id === sid) setStudent(await loadCashStudent(sid, year));
   }
   return (
-    <div className="daily-layout">
+    <div className="daily-layout" data-desk-mode={deskMode}>
       <section className="admin-panel daily-entry">
         <div className="admin-panel-body">
-          <h1>{t("title")}</h1>
+          <div className="daily-desk-header"><h1>{t("title")}</h1><button type="button" className="admin-mini-button" aria-pressed={deskMode} data-desk-toggle="" onClick={toggleDesk}>{t(deskMode?"deskModeOff":"deskModeOn")}</button></div>
           <p className="daily-intro">{t("deskHelp")}</p>
-          <details className="daily-settings">
+          {!deskMode&&<details className="daily-settings">
             <summary>
               {t("dueDaySummary", { dueDay: dg(today.dueDay) })}
             </summary>
@@ -552,7 +565,7 @@ export function DailyCollection({
             </button>
             <small>{t("siblingHelp")}</small>
             {settingMessage && <p role="status">{settingMessage}</p>}
-          </details>
+          </details>}
           <label className="daily-search-label">
             {t("searchLabel")}
             <input
@@ -769,15 +782,17 @@ export function DailyCollection({
                   <span key={m} className="chip-selected">
                     {months[Number(m) - 1]} · {currency}
                     {money(Number(num(a)) || 0)}{" "}
-                    <button
+                    {!deskMode&&<button
                       type="button"
                       onClick={() =>
                         setEdit(edit === Number(m) ? null : Number(m))
                       }>
                       {t("editAmount")}
-                    </button>
-                    {edit === Number(m) && (
+                    </button>}
+                    {(deskMode||edit === Number(m)) && (
                       <input
+                        data-desk-key-input={`month:${m}`}
+                        onFocus={()=>setKeypadTarget(`month:${m}`)}
                         aria-label={`${months[Number(m) - 1]} ${t("takaUnit")}`}
                         value={a}
                         inputMode="numeric"
@@ -818,6 +833,8 @@ export function DailyCollection({
                     {t("receiptLabel")}
                     <input
                       ref={receiptRef}
+                      data-desk-key-input="receipt"
+                      onFocus={()=>setKeypadTarget("receipt")}
                       className="admin-input"
                       value={receipt}
                       onChange={(e) => setReceipt(e.target.value)}
@@ -859,6 +876,8 @@ export function DailyCollection({
                       <input
                         className="admin-input"
                         inputMode="numeric"
+                        data-desk-key-input={`extra:${k}`}
+                        onFocus={()=>setKeypadTarget(`extra:${k}`)}
                         value={v}
                         onChange={(e) =>
                           setExtraTypes((x) => ({ ...x, [k]: e.target.value }))
@@ -912,6 +931,8 @@ export function DailyCollection({
                     inputMode="numeric"
                     value={discount}
                     data-discount
+                    data-desk-key-input="discount"
+                    onFocus={()=>setKeypadTarget("discount")}
                     aria-label={t("discountLabel")}
                     onChange={(e) => {
                       setDiscount(e.target.value);
@@ -960,6 +981,9 @@ export function DailyCollection({
                       )}
                     </p>
                   )}
+                {deskMode&&<div className="daily-keypad" role="group" aria-label={t("keypadLabel")} data-desk-keypad="">
+                  {["1","2","3","4","5","6","7","8","9","clear","0","back"].map(key=><button type="button" key={key} onPointerDown={e=>e.preventDefault()} onClick={()=>keyPress(key)} aria-label={key==="back"?t("keypadBack"):key==="clear"?t("keypadClear"):key} data-keypad-key={key}>{key==="back"?"⌫":key==="clear"?"C":dg(key)}</button>)}
+                </div>}
                 <button
                   className="button daily-save"
                   disabled={busy || state.status === "ok"}>

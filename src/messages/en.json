@@ -4954,6 +4954,11 @@
     }
   },
   "daily": {
+    "deskModeOn": "Desk mode: off",
+    "deskModeOff": "Desk mode: on",
+    "keypadLabel": "Receipt and amount keypad",
+    "keypadBack": "Delete last digit",
+    "keypadClear": "Clear number",
     "quickUndo": "Undo payment ({seconds}s left)",
     "undoFailed": "Quick Undo is no longer available. Use Void in today’s list and provide a reason.",
     "dueKeyboardHelp": "Keyboard: / for dues filter; ↑/↓ choose a student; Enter opens; Esc returns to dues.",

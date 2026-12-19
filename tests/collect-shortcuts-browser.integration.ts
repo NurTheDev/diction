@@ -56,6 +56,17 @@ async function main(){
     await page.locator('.daily-search').press('/');assert((await page.locator('.daily-search').inputValue()).endsWith('/'),'slash remains text when typing in a different input');
     await mkdir('screenshots/speed-ideas',{recursive:true});await page.locator('.daily-search').fill('');
     await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-25-shortcuts.png',fullPage:true});
+    await page.locator('[data-desk-toggle]').click();assert.equal(await page.locator('[data-desk-keypad]').count(),1);
+    await rows.first().click();await page.locator('.daily-student').waitFor({state:'visible'});
+    const receipt=page.locator('[data-desk-key-input="receipt"]');await receipt.focus();
+    await page.locator('[data-keypad-key="clear"]').click();await page.locator('[data-keypad-key="7"]').click();
+    assert.equal(await receipt.inputValue(),'7','keypad edits receipt through existing form state');
+    const amount=page.locator('[data-desk-key-input^="month:"]').first();await amount.focus();
+    await page.locator('[data-keypad-key="clear"]').click();await page.locator('[data-keypad-key="4"]').click();
+    assert.equal(await amount.inputValue(),'4','keypad edits selected month amount');
+    await page.screenshot({path:'screenshots/speed-ideas/idea-27-desk.png',fullPage:true});
+    await page.reload({waitUntil:'networkidle'});await page.locator('[data-desk-toggle][aria-pressed="true"]').waitFor({state:'visible'});
+    await page.locator('[data-desk-toggle]').click();assert.equal(await page.locator('[data-desk-keypad]').count(),0);
     assert.equal(await CenterCashBatch.countDocuments(),0);
     await context.close();console.log('Collect keyboard: filter, arrows, Enter, Esc discard protection, no payment write: passed');
   }catch(error){console.error('Collect shortcuts browser failed:',error,'server:',logs);throw error}

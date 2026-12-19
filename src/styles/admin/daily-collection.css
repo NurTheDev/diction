@@ -483,3 +483,19 @@ p[data-daily-discount] {
 .daily-repeat-offer .admin-mini-button { min-height: 44px; }
 .daily-repeat-offer p { margin: 8px 0 0; line-height: 1.5; }
 .daily-repeat-offer .daily-repeat-difference { color: #9b2c25; font-weight: 650; }
+
+/* Per-device tablet desk mode; normal collection view and print stay unchanged. */
+.daily-desk-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.daily-layout[data-desk-mode="true"] .daily-due-list li button,
+.daily-layout[data-desk-mode="true"] .daily-month { min-height:76px; padding:14px 18px; font-size:1.05rem; }
+.daily-layout[data-desk-mode="true"] .daily-entry button,
+.daily-layout[data-desk-mode="true"] .daily-entry input,
+.daily-layout[data-desk-mode="true"] .daily-entry select,
+.daily-layout[data-desk-mode="true"] .daily-today button { min-height:54px; font-size:1.05rem; }
+.daily-layout[data-desk-mode="true"] .daily-payment-form .chip-selected input { width:130px; padding:8px; border-radius:8px; border:2px solid var(--palette-indigo); }
+.daily-layout[data-desk-mode="true"] .daily-payment-details { grid-template-columns:1fr 1fr; }
+.daily-keypad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:380px; }
+.daily-keypad button { min-height:58px; border:1px solid var(--palette-indigo); border-radius:12px; background:var(--background); color:var(--foreground); cursor:pointer; font-weight:700; font-size:1.25rem; }
+.daily-keypad button:focus-visible { outline:3px solid var(--palette-indigo); outline-offset:2px; }
+@media(max-width:760px){ .daily-layout[data-desk-mode="true"] .daily-payment-details { grid-template-columns:1fr; } }
+@media print { .daily-desk-header button, .daily-keypad { display:none!important; } }
