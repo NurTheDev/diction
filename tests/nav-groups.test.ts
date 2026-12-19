@@ -76,11 +76,11 @@ assert.equal(
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
    (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
-   (Communication, same roles as portal notices), so it now carries 57. */
+   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. */
 assert.equal(
   keys.length,
-  57,
-  `the menu now carries all 57 screens (found ${keys.length})`,
+  58,
+  `the menu now carries all 58 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -113,6 +113,7 @@ const groupOf = (key: string): string | undefined =>
 for (const key of [
   "leads",
   "followUps",
+  "leadCalls",
   "leadSchedules",
   "leadsFunnel",
   "importLeads",

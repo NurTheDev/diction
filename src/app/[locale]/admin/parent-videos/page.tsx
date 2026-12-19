@@ -27,15 +27,15 @@ export default async function ParentVideosAdmin({ searchParams }: { searchParams
     {q.error && <p className="notice-box notice-error" role="alert">{t('error')}</p>}
     <section className="admin-panel"><div className="admin-panel-body">
       <h2>{t(editing ? 'editTitle' : 'newTitle')}</h2>
-      <form action={saveParentVideo} className="homework-form" data-parent-video-form key={editing ? String(editing._id) : 'new'}>
+      <form action={saveParentVideo} className="parent-video-form" data-parent-video-form key={editing ? String(editing._id) : 'new'}>
         {editing && <input type="hidden" name="id" value={String(editing._id)} />}
         <label>{t('title')}<input className="admin-input" name="title" required minLength={2} maxLength={160} defaultValue={editing?.title || ''} /></label>
         <label>{t('url')}<input className="admin-input" name="url" required maxLength={300} placeholder="https://www.youtube.com/watch?v=…" defaultValue={editing ? `https://youtu.be/${editing.youtubeId}` : ''} /></label>
-        <label className="homework-wide">{t('note')}<input className="admin-input" name="note" maxLength={300} defaultValue={editing?.note || ''} /></label>
+        <label className="parent-video-wide">{t('note')}<input className="admin-input" name="note" maxLength={300} defaultValue={editing?.note || ''} /></label>
         <label>{t('order')}<input className="admin-input" type="number" name="order" min={0} max={10000} defaultValue={editing?.order ?? rows.length} /></label>
-        <label className="alumni-check"><input type="checkbox" name="published" defaultChecked={editing ? !!editing.published : true} /> {t('published')}</label>
-        <button type="submit" className="button button-navy">{t('save')}</button>
-        {editing && <Link className="admin-mini-button" href="/admin/parent-videos">{t('cancel')}</Link>}
+        <label className="parent-video-visibility"><input type="checkbox" name="published" defaultChecked={editing ? !!editing.published : true} /> {t('published')}</label>
+        <div className="parent-video-actions"><button type="submit" className="button button-navy">{t('save')}</button>
+          {editing && <Link className="admin-mini-button" href="/admin/parent-videos">{t('cancel')}</Link>}</div>
       </form>
     </div></section>
     <section className="admin-panel">{rows.length ? <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-parent-videos-admin>

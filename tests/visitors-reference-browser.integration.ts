@@ -37,6 +37,7 @@ import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
 import {CenterSettings,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {createQuickLead,createSheetLead,updateLeadStatus} from '../src/lib/leads/leads';
+import {scheduleCallAppointment} from '../src/lib/leads/call-appointments-db';
 import {nextFollowUpDay} from '../src/lib/leads/vocab';
 import {dhakaDay} from '../src/lib/admin/today';
 import {statusLabel} from '../src/lib/leads/lead-ui';
@@ -137,7 +138,8 @@ async function run(){
     }
     throw Error(`the calendar never showed ${iso}`);
   };
-  type Stored={_id:unknown;status:string;nextFollowUp:string|null;school:string;classGroup:number|null;phones:{normalized:string}[]};
+  type Stored={_id:unknown;status:string;nextFollowUp:string|null;school:string;classGroup:number|null;phones:{normalized:string}[];
+    callAppointments?:{status:string}[]};
   const stored=async(name:string)=>Lead.findOne({studentName:name}).lean<Stored|null>();
   /** The bin hides a record from every ordinary query, so a binned visitor is asked for by its filter. */
   const binned=async(name:string)=>Lead.findOne({studentName:name,deletedAt:{$type:'date'}},{recycleAny:true} as never).lean<Stored|null>();
@@ -487,6 +489,35 @@ async function run(){
     }
     await boss.page.setViewportSize({width:1440,height:900});
 
+    // ---- A call appointment is a manual visitor call, never the scheduled SMS page.
+    const firstId=String((await stored(FIRST))!._id);
+    await boss.page.goto(`${origin}/bn/admin/leads/calls?lead=${firstId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const callForm=boss.page.locator('[data-call-appointment-form]');
+    await callForm.waitFor({state:'visible',timeout:60000});
+    assert.ok((await boss.page.locator('h1').innerText()).includes(bn.leads.callAppointments.title));
+    await callForm.locator('input[name="day"]').fill(day(1));
+    await callForm.locator('input[name="time"]').fill('10:30');
+    await callForm.locator('select[name="staffId"]').selectOption(bossId);
+    await callForm.locator('textarea[name="note"]').fill('নমুনা কলের উদ্দেশ্য');
+    await callForm.locator('[data-call-appointment-save]').click();
+    await until(async()=>Boolean((await stored(FIRST))?.callAppointments?.some((call:{status:string})=>call.status==='scheduled')),
+      'the manual call to be scheduled');
+    const pendingCall=boss.page.locator('[data-call-appointment]').first();
+    await pendingCall.waitFor({state:'visible',timeout:60000});
+    assert.ok((await pendingCall.innerText()).includes('১০:৩০'),'the call shows its Dhaka time');
+    assert.ok((await pendingCall.innerText()).includes('নমুনা কলের উদ্দেশ্য'),'the assigned call keeps its note');
+    assert.ok(!boss.page.url().includes(P1),'no visitor phone appears in the call page URL');
+    const duplicateCall=await scheduleCallAppointment({leadId:firstId,staffId:bossId,day:day(2),time:'11:00',note:''},bossId);
+    assert.deepEqual(duplicateCall,{ok:false,code:'ALREADY_PENDING'},'a second appointment cannot quietly duplicate a pending call');
+    const blockedId=String((await stored(BLOCKED))!._id);
+    const blockedCall=await scheduleCallAppointment({leadId:blockedId,staffId:bossId,day:day(2),time:'11:00',note:''},bossId);
+    assert.deepEqual(blockedCall,{ok:false,code:'CONTACT_BLOCKED'},'do-not-contact visitors cannot be scheduled for calls');
+    await shot(boss.page,'r8-visitor-call-appointment');
+    await pendingCall.getByRole('button',{name:bn.leads.callAppointments.done}).click();
+    await until(async()=>Boolean((await stored(FIRST))?.callAppointments?.some((call:{status:string})=>call.status==='done')),
+      'the manual call to be marked complete');
+    await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
+
     // ---- 10. Staff at 360: the same row, Archive instead of Delete, and the number to dial from.
     const desk=await signIn('staff');
     await desk.page.setViewportSize({width:360,height:780});
@@ -541,6 +572,10 @@ async function run(){
     assert.equal(await teacher.page.locator('tr[data-visitor-row]').count(),0,'not one visitor row is in the document that role lands on');
     assert.ok(!refusedBody.includes(FIRST)&&!refusedBody.includes(P1)&&!refusedBody.includes(P2),'and neither a visitor nor a number, printed or masked');
     assert.equal(await teacher.page.locator('[data-visitor-edit]').count(),0,'no Edit, no ⋯, no bulk bar');
+    await teacher.page.goto(`${origin}/bn/admin/leads/calls?lead=${firstId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await teacher.page.waitForURL(url=>!url.pathname.includes('/admin/leads/calls'),{timeout:90000});
+    assert.equal(await teacher.page.locator('[data-call-appointment-form]').count(),0,
+      'a content editor cannot open manual visitor call appointments either');
 
     // ---- 12. What driving the page left behind: audited, and no number in any audit target.
     const audits=await AdminAudit.find({action:/^lead\./}).lean<{action:string;target:string}[]>();

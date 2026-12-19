@@ -51,6 +51,20 @@ const leadFlagSchema=new Schema({
   suggested:{type:String,default:'',maxlength:40},
 },{_id:false});
 
+const leadCallAppointmentSchema=new Schema({
+  /** One manual phone call, not an SMS send or the existing day-only follow-up. */
+  day:{type:String,required:true,match:/^\d{4}-\d{2}-\d{2}$/},
+  time:{type:String,required:true,match:/^([01]\d|2[0-3]):[0-5]\d$/},
+  scheduledAt:{type:Date,required:true},
+  assignedTo:{type:Schema.Types.ObjectId,ref:'User',required:true},
+  note:{type:String,default:'',trim:true,maxlength:500},
+  status:{type:String,enum:['scheduled','done','cancelled'],default:'scheduled'},
+  createdBy:{type:Schema.Types.ObjectId,ref:'User',required:true},
+  createdAt:{type:Date,default:Date.now},
+  completedBy:{type:Schema.Types.ObjectId,ref:'User',default:null},
+  completedAt:{type:Date,default:null},
+},{_id:true});
+
 const leadSchema=new Schema({
   leadId:{type:String,required:true,unique:true,trim:true,maxlength:24},
   /** The day the visitor came, in Dhaka, as YYYY-MM-DD. Defaults to today at write time. */
@@ -80,6 +94,8 @@ const leadSchema=new Schema({
   doNotContact:{type:Boolean,default:false},
   /** YYYY-MM-DD in Dhaka, or null for "no follow-up" — which is its own state, not an overdue one. */
   nextFollowUp:{type:String,default:null,match:/^\d{4}-\d{2}-\d{2}$/},
+  /** Appointments stay with the visitor and disappear when their record is purged. */
+  callAppointments:{type:[leadCallAppointmentSchema],default:[]},
   assignedTo:{type:Schema.Types.ObjectId,ref:'User',default:null},
   notes:{type:[leadNoteSchema],default:[]},
   flags:{type:[leadFlagSchema],default:[]},
@@ -103,6 +119,7 @@ leadSchema.index({date:-1});
 leadSchema.index({status:1,nextFollowUp:1});
 // Today's follow-ups and the overdue count are one range query over an ISO day string.
 leadSchema.index({nextFollowUp:1});
+leadSchema.index({'callAppointments.status':1,'callAppointments.scheduledAt':1});
 // Duplicate detection: "this number is already on a lead" is an indexed lookup, not a scan.
 leadSchema.index({'phones.normalized':1});
 leadSchema.index({familyKey:1});

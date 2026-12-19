@@ -1075,3 +1075,85 @@ body:has(dialog.cm-modal[open]) {
     transition: none !important;
   }
 }
+
+/* New-session move and class fee change are review-before-save workflows. Make their
+   entry fields look and behave like controls rather than an unstyled line of prose. */
+:is([data-session-move], [data-class-fee-change]) > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  margin: 0;
+  padding: 14px 20px;
+  list-style: none;
+  font-weight: 700;
+  background: var(--rf-surface-sunk, #f8f9fc);
+}
+:is([data-session-move], [data-class-fee-change]) > summary::-webkit-details-marker { display: none; }
+:is([data-session-move], [data-class-fee-change]) > summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin-inline-start: auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+:is([data-session-move], [data-class-fee-change])[open] > summary {
+  border-bottom: 1px solid var(--rf-line, #e8eaf2);
+}
+:is([data-session-move], [data-class-fee-change])[open] > summary::after { transform: rotate(225deg); }
+:is([data-session-move], [data-class-fee-change]) > .admin-panel-body {
+  padding: 20px 24px 24px;
+}
+:is([data-session-move], [data-class-fee-change]) > .admin-panel-body > .admin-help {
+  display: block;
+  max-width: 74ch;
+  margin: 0 0 18px;
+  line-height: 1.6;
+}
+:is([data-session-move], [data-class-fee-change]) .center-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 980px;
+}
+:is([data-session-move], [data-class-fee-change]) .center-form-grid label {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  color: var(--rf-text, #2f3352);
+  font-size: .9rem;
+  font-weight: 700;
+}
+:is([data-session-move], [data-class-fee-change]) .center-form-grid :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--rf-line-strong, #dcdfea);
+  border-radius: 10px;
+  background-color: var(--rf-surface, #fff);
+  color: var(--rf-ink, #171a33);
+  font: inherit;
+  font-weight: 500;
+  box-shadow: var(--rf-shadow-1);
+}
+:is([data-session-move], [data-class-fee-change]) .center-form-grid :is(input, select):focus-visible {
+  outline: 2px solid var(--rf-brand, #2e3192);
+  outline-offset: 2px;
+}
+:is([data-session-move], [data-class-fee-change]) form > .button {
+  margin-top: 18px;
+  min-height: 44px;
+}
+:is([data-session-move], [data-class-fee-change]) :is([data-session-results], [data-class-fee-results]) {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rf-line, #e8eaf2);
+}
+@media (max-width: 650px) {
+  :is([data-session-move], [data-class-fee-change]) > .admin-panel-body { padding: 16px; }
+  :is([data-session-move], [data-class-fee-change]) .center-form-grid { grid-template-columns: minmax(0, 1fr); }
+}

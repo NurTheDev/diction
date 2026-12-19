@@ -24,6 +24,7 @@ import {
   MessageSquare,
   Newspaper,
   PanelsTopLeft,
+  Phone,
   Scale,
   School,
   Settings,
@@ -61,9 +62,10 @@ export const navGroups = [
     items: [
       ["/admin", "overview", LayoutDashboard],
       ["/admin/tasks", "workTasks", ListChecks],
-      /* Visitors ▸ one subject: list, today's promises, call schedules, funnel, spreadsheet import. */
+      /* Manual calls and SMS sends have separate schedules; neither label promises the other. */
       ["/admin/leads", "leads", Contact],
       ["/admin/leads?followUp=today", "followUps", CalendarClock],
+      ["/admin/leads/calls", "leadCalls", Phone],
       ["/admin/leads/schedules", "leadSchedules", CalendarClock],
       ["/admin/leads/funnel", "leadsFunnel", TrendingUp],
       ["/admin/leads/import", "importLeads", FileUp],
@@ -165,6 +167,7 @@ export const NAV_FOLDS: readonly NavFold[] = [
     items: [
       "leads",
       "followUps",
+      "leadCalls",
       "leadSchedules",
       "leadsFunnel",
       "importLeads",

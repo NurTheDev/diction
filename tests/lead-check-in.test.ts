@@ -10,7 +10,8 @@ assert.ok(action.startsWith("'use server';"),'server action module');
 assert.ok(action.includes('await requireArchiver()'),'only a staff-signed session can check visitors in');
 assert.ok(page.includes('await requireArchiverPage()'),'page has the same guard');
 assert.ok(action.includes('createQuickLead(')&&action.includes("source:field(form,'referredBy',40)?'referral':'walk_in'"),'uses the one lead writer (name + phone rule) as a walk-in, or a referral when the visitor names who sent them (#24)');
-assert.ok(/'holders' in result[\s\S]*addLeadNote\(result\.holders\[0\]\.id/.test(action),'a known number gets a visit note, not a duplicate');
+assert.ok(/'holders' in result[\s\S]*addLeadNote\(result\.holders\[0\]\.id[\s\S]*\),'',String\(staff\.id\)\)/.test(action),
+  'a known number gets a visit note, not a duplicate or a guessed interest outcome');
 const returns=action.match(/return \{[^}]*\}/g)||[];
 assert.ok(returns.length>=4&&returns.every(r=>!/holders|leadId|masked|studentName/.test(r)),'the visitor is never shown another record');
 for(const m of [bn,en] as unknown as {leads:{checkIn:Record<string,string>}}[])

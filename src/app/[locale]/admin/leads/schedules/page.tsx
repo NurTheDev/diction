@@ -116,6 +116,7 @@ export default async function LeadSchedulesPage({params}:{params:Promise<{locale
         <p>{t('schedules.desc')}</p>
       </div>
       <div className="list-row-actions">
+        <Link className="admin-mini-button" href="/admin/leads/calls">{t('callAppointments.title')}</Link>
         <Link className="admin-mini-button" href="/admin/leads"><ArrowLeft size={16} aria-hidden="true"/>{t('title')}</Link>
       </div>
     </div>

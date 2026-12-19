@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { selfCheckIn, type CheckInState } from "@/actions/lead-check-in";
 
-/** #23 · the visitor-facing form: large fields, clears itself a few seconds after a success. */
+/** Staff-facing quick entry: the admin shell stays visible; the form resets after a save. */
 export function SelfCheckIn() {
   const t = useTranslations("leads.checkIn");
   const [state, action, pending] = useActionState<CheckInState, FormData>(selfCheckIn, { status: "idle", message: "", seq: 0 });
@@ -28,7 +28,7 @@ export function SelfCheckIn() {
       <label>{t("classLabel")}<input name="classLabel" maxLength={60} autoComplete="off" /></label>
       <label>{t("interestedIn")}<input name="interestedIn" maxLength={200} autoComplete="off" /></label>
       <label>{t("referredBy")}<input name="referredBy" maxLength={40} autoComplete="off" /></label>
-      <button type="submit" className="admin-button" disabled={pending}>{pending ? t("saving") : t("submit")}</button>
+      <button type="submit" className="button button-navy" disabled={pending}>{pending ? t("saving") : t("submit")}</button>
     </form>
   );
 }

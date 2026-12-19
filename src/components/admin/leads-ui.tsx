@@ -843,6 +843,9 @@ function LeadDetailBody({
         {!page&&<Link className="admin-mini-button" href={`/admin/leads/${seed.id}`}>
           {t("fields")}
         </Link>}
+        {seed.contactable&&seed.phones.length>0&&<Link className="admin-mini-button" href={`/admin/leads/calls?lead=${seed.id}`} data-lead-call-schedule>
+          {t('callAppointments.open')}
+        </Link>}
         {/* Send SMS (R3.9), offered only for a visitor who may be contacted. The rule is not decided here:
           `canContact()` set `contactable` when the row was read and the send pipeline checks it again when
           the plan is built, so this button hiding is a courtesy, never the gate. */}

@@ -1,8 +1,7 @@
 'use server';
 /**
- * #23 · Front-desk self check-in. A tablet at the desk, signed in by staff, shows a big form the visitor
- * fills in. A new number becomes a walk-in visitor; a number already on file gets a "visited again" note
- * on that visitor instead of a duplicate. The visitor is never shown anything about other records.
+ * Staff-only front-desk entry. A new number becomes a walk-in visitor; a known number gets
+ * a return-visit note instead of a duplicate. A return visit alone never guesses an interest outcome.
  */
 import {revalidatePath} from 'next/cache';
 import {getTranslations} from 'next-intl/server';
@@ -26,7 +25,7 @@ export async function selfCheckIn(prev:CheckInState,form:FormData):Promise<Check
     const result=await createQuickLead(input,String(staff.id));
     if(result.ok){refresh();return {status:'new',message:t('thanks'),seq};}
     if('holders' in result&&result.holders.length){
-      const note=await addLeadNote(result.holders[0].id,t('againNote',{name:input.studentName,interest:input.interestedIn||'—'}),'interested',String(staff.id));
+      const note=await addLeadNote(result.holders[0].id,t('againNote',{name:input.studentName,interest:input.interestedIn||'—'}),'',String(staff.id));
       if(note.ok){refresh();return {status:'again',message:t('welcomeBack'),seq};}
     }
     const code='code' in result?result.code:'';
