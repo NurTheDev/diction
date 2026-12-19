@@ -113,9 +113,9 @@ export async function saveSmsSettings(
           quietEnd: parsed.data.quietEnd,
           institutePhone: normalizePhone(phone) || "",
           dailySmsLimitPerUser: parsed.data.dailySmsLimitPerUser,
-          autoReceipt: checked(form.get("autoReceipt")),
-          autoResult: checked(form.get("autoResult")),
-          autoDue: checked(form.get("autoDue")),
+          autoReceipt: false,
+          autoResult: false,
+          autoDue: false,
           autoDueDay: parsed.data.autoDueDay,
           morningSummary,
           ownerPhone: normalizePhone(ownerPhone) || "",
@@ -135,42 +135,9 @@ export async function saveSmsSettings(
  * Send one test message to the operator's own number. Never to a student: the point is to prove the
  * credentials, sender id and IP whitelist without spending a family's patience.
  */
-export async function sendTestSmsAction(
-  _: ActionState,
-  form: FormData,
-): Promise<ActionState> {
-  try {
-    const admin = await requireAdmin();
-    const raw = String(form.get("phone") || "").trim();
-    const phone = normalizePhone(raw);
-    if (!phone)
-      return {
-        status: "error",
-        reason: "invalid",
-        message: (await getTranslations("sms"))(
-          "actionErrors.mobileNumberInvalid",
-        ),
-      };
-    const result = await sendTestSms(phone, admin.id);
-    refreshSms();
-    const en = await localeIsEn();
-    if (result.status !== "sent") {
-      const ts = await getTranslations("sms");
-      return {
-        status: "error",
-        reason: "unavailable",
-        message: ts("actionErrors.notSent", {
-          message: ts(result.messageKey, result.messageParams),
-        }),
-      };
-    }
-    return {
-      status: "ok",
-      message: (await getTranslations("sms"))("actionErrors.testSubmitted"),
-    };
-  } catch {
-    return { status: "error", reason: "unavailable" };
-  }
+export async function sendTestSmsAction(_:ActionState,_form:FormData):Promise<ActionState>{
+  await requireAdmin();
+  return {status:'error',reason:'invalid',message:(await getTranslations('sms'))('dialog.autoPaused')};
 }
 
 const batchIdSchema = z.string().regex(/^[a-f\d]{24}$/i);

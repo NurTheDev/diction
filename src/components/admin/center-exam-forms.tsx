@@ -1019,7 +1019,7 @@ export function PublishCenterExam({
               name="sendResults"
               value="on"
               checked={send}
-              disabled={!!sms && !sms.possible}
+              disabled
               data-publish-sms
               onChange={(event) => setSend(event.target.checked)}
             />
@@ -1033,7 +1033,7 @@ export function PublishCenterExam({
               ? ` · ${t("publish.audienceNote", { count: formatNumber(count, digits), students: formatNumber(sms.students, digits), classes: formatNumber(sms.classes, digits) })}`
               : ""}
           </p>
-          <p className="exf-help">{t("publish.smsHelp")}</p>
+          <p className="exf-help">{t("errors.smsPreviewRequired")}</p>
           <ResultSmsSample sample={sms?.sample} />
           {sms && !sms.possible && (
             <p className="exf-help" data-publish-blocked>

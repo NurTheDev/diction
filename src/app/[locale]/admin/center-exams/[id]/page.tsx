@@ -137,7 +137,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       <p className="admin-help exam-detail-section-help">{t('results.panelHelp')}</p>
       <div className="admin-panel-body">
         {view.results.some(row=>row.grade==='ABSENT'&&Object.values(row.marks).some(mark=>!mark.absent&&mark.obtained!==null))&&<p role="alert" className="admin-feedback error" data-old-partial-absence>{t('individual.oldPartial')}</p>}
-        <SendExamResults exam={view.id} published digits={digits} sample={sms?.sample}/>
+        <SendExamResults exam={view.id} published digits={digits} sample={sms?.sample} classes={view.classes} template={resultTemplate?.body} canSms={!!canSms}/>
         {canSms&&resultTemplate&&<IndividualResultSend exam={view.id} students={view.results.filter(row=>row.grade!=='ABSENT'&&!!row.position).map(row=>({id:row.studentId,name:row.name}))} body={resultTemplate.body} selectedStudent={view.results.some(row=>row.studentId===requestedStudent)?requestedStudent:undefined}/>}</div>
     </section>}
     <section className="admin-panel exam-detail-results">

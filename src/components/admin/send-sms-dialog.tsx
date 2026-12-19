@@ -36,12 +36,15 @@ export type SmsSendRequest = {
     | "lead"
     | "leads"
     | "teacherCandidates"
-    | "numbers";
+    | "numbers"
+    | "examResults"
+    | "examIndividual";
   numbers?: string[];
   consent?: boolean;
   classGroup?: string;
   ids?: string[];
   id?: string;
+  exam?: string;
   receipt?: {
     student: string;
     amount: number;
@@ -62,6 +65,11 @@ export type SmsTemplateOption = {
 export type SmsPreview = {
   phones: number;
   messages: number;
+  pushCount: number;
+  smsCount: number;
+  pushConfigured: boolean;
+  pushPhones: string[];
+  smsPhones: string[];
   segments: number;
   cost: number;
   unitCost: number;
@@ -79,6 +87,7 @@ export type SmsPreview = {
     preview: string;
     segments: number;
     cost: number;
+    channel?: string;
   }[];
   skipped: {
     reason: SmsSkipReason;
@@ -100,6 +109,9 @@ export type SmsSendResult = {
   status?: string;
   sent?: number;
   failed?: number;
+  pushSent?: number;
+  pushFailed?: number;
+  pushCount?: number;
   skipped?: number;
   queued?: number;
   quietUntil?: string;
@@ -117,6 +129,7 @@ export type SmsSendResult = {
 /** R3.11: the route also answers with the day's ceiling and, when it refuses, with the sentence to show. */
 export type SmsCallResult = SmsSendResult & {
   preview?: SmsPreview;
+  approval?: string;
   institutePhone?: string;
   className?: string;
   detail?: string;
@@ -197,6 +210,7 @@ export default function SendSmsDialog({
   const [showRecipients, setShowRecipients] = useState(false);
   const [rawPreview, setPreview] = useState<SmsPreview | null>(null);
   const [previewFor, setPreviewFor] = useState("");
+  const [approval, setApproval] = useState("");
   /** R3.11: what today's ceiling leaves for this operator, reported by every preview. */
   const [daily, setDaily] = useState<{
     limit: number;
@@ -219,7 +233,7 @@ export default function SendSmsDialog({
   // Never show or send a preview from the previous template/text while a new
   // preview is still loading. A stale response must not overwrite the newest one.
   const previewKey = JSON.stringify([
-    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings,
+    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates,
   ]);
   const latestPreviewKey = useRef(previewKey);
   latestPreviewKey.current = previewKey;
@@ -241,6 +255,7 @@ export default function SendSmsDialog({
     setShowRecipients(false);
     setPreview(null);
     setPreviewFor("");
+    setApproval("");
     setPreviewError("");
     setRequestId(newRequestId());
     setTemplateKey(defaultTemplateKey);
@@ -294,9 +309,11 @@ export default function SendSmsDialog({
       subject: subject.trim(),
       target: sendTarget,
       groupSiblings,
+      skipDuplicates,
     });
     if (latestPreviewKey.current !== key) return;
     setPreviewFor(key);
+    setApproval(status && data?.ok ? data.approval || "" : "");
     if (status && data?.ok && data.preview) {
       setPreview(data.preview);
       setDaily(data.daily || null);
@@ -315,7 +332,7 @@ export default function SendSmsDialog({
       );
     }
     setLoadingPreview(false);
-  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, previewKey]);
+  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, previewKey]);
 
   // Debounced, so typing a custom message does not fire a request per keystroke.
   useEffect(() => {
@@ -399,7 +416,7 @@ export default function SendSmsDialog({
         : planBlocked === "MISSING_INSTITUTE_PHONE"
           ? ts("dialog.noInstitutePhone")
           : planBlocked;
-  const quietBlocked = !!preview?.quiet && !force;
+  const quietBlocked = !!preview?.quiet && !force && !!preview?.smsCount;
   const subjectMissing = topicRequired && !subject.trim();
   const canSend =
     !!preview &&
@@ -407,7 +424,9 @@ export default function SendSmsDialog({
     !hardError &&
     !emptyMessage &&
     !subjectMissing &&
-    !preview.blocked;
+    !preview.blocked &&
+    !!approval &&
+    (!preview.pushCount || preview.pushConfigured);
 
   const insertChip = (chip: string) => {
     const token = `{${chip}}`;
@@ -444,6 +463,7 @@ export default function SendSmsDialog({
       groupSiblings,
       force,
       skipDuplicates,
+      approval,
     });
     if (data && (data.ok || data.blocked)) setResult(data);
     else
@@ -457,7 +477,8 @@ export default function SendSmsDialog({
           ts("dialog.couldSend"),
       });
     setSending(false);
-    if (data?.ok && data.batchId && data.status !== "queued") onSent?.();
+    if (data?.blocked === "PREVIEW_CHANGED" || data?.blocked === "PUSH_UNCONFIGURED" || data?.blocked === "REQUEST_SPLIT_CHANGED") void loadPreview();
+    if (data?.ok && data.status !== "queued" && (data.batchId || data.pushSent)) onSent?.();
     sendRef.current?.focus();
   };
 
@@ -826,6 +847,12 @@ export default function SendSmsDialog({
               </div>
             </dl>
 
+            {preview && <div className="admin-feedback" data-delivery-split="" role="status">
+              <strong>{ts("dialog.pushSplit", {count: formatNumber(preview.pushCount, digits)})}</strong> — {preview.pushPhones.join(", ") || ts("dialog.none")}<br/>
+              <strong>{ts("dialog.smsSplit", {count: formatNumber(preview.smsCount, digits)})}</strong> — {preview.smsPhones.join(", ") || ts("dialog.none")}<br/>
+              {ts("dialog.pushPrivacy")}
+              {!!preview.pushCount && !preview.pushConfigured && <p className="admin-feedback error" role="alert">{ts("dialog.pushUnavailable")}</p>}
+            </div>}
             {preview?.lowBalance && (
               <p
                 className="admin-feedback error"
@@ -868,6 +895,9 @@ export default function SendSmsDialog({
                   {preview?.skippedCount
                     ? ` ${ts("dialog.skippedDot", { count: formatNumber(preview.skippedCount, digits) })}`
                     : ""}
+                </p>
+                <p className="admin-feedback" data-delivery-confirm="">
+                  {ts("dialog.confirmSplit", {push:formatNumber(preview?.pushCount || 0,digits),sms:formatNumber(preview?.smsCount || 0,digits),cost:formatDigits((preview?.cost || 0).toFixed(2),digits)})}
                 </p>
                 {sending && (
                   <div
@@ -913,6 +943,7 @@ export default function SendSmsDialog({
                     {result.ok
                       ? result.status === "queued"
                         ? ts("dialog.resultQueued")
+                        : result.status === "failed" ? ts("dialog.notSent")
                         : result.status === "existing"
                           ? ts("dialog.countedFromEarlier")
                           : ts("dialog.sent")
@@ -922,7 +953,7 @@ export default function SendSmsDialog({
                     {result.ok
                       ? result.status === "queued"
                         ? `${ts("dialog.goOutWhen")} (${formatDigits(result.quietUntil || "", digits)}) · ${ts("dialog.skipped")}: ${formatNumber(result.skipped ?? 0, digits)}`
-                        : `${ts("dialog.resultSent")}: ${formatNumber(result.sent ?? 0, digits)} · ${ts("dialog.failed")}: ${formatNumber(result.failed ?? 0, digits)} · ${ts("dialog.skipped")}: ${formatNumber(result.skipped ?? 0, digits)}`
+                        : `${ts("dialog.pushDelivered", {count:formatNumber(result.pushSent ?? 0,digits)})} · ${ts("dialog.pushFailed", {count:formatNumber(result.pushFailed ?? 0,digits)})} · ${ts("dialog.smsDelivered", {count:formatNumber(result.sent ?? 0,digits)})} · ${ts("dialog.failed")}: ${formatNumber(result.failed ?? 0, digits)} · ${ts("dialog.skipped")}: ${formatNumber(result.skipped ?? 0, digits)}`
                       : // A sentence the server wrote for the operator outranks the code it filed the
                         // refusal under (R3.11): "DAILY_LIMIT" is a fact for a log, not an answer for a
                         // person who just pressed send and needs to know when they may press it again.
@@ -943,7 +974,7 @@ export default function SendSmsDialog({
                     </p>
                   )}
                 </div>
-                {result.ok && (result.failed ?? 0) > 0 && (
+                {result.ok && (result.failed ?? 0) > 0 && result.batchId && (
                   <button
                     type="button"
                     className="admin-mini-button"
@@ -1002,9 +1033,7 @@ export default function SendSmsDialog({
                   send: the button is already disabled, and the word is what the operator reads. */}
               {sending
                 ? ts("dialog.sending")
-                : ts("dialog.sendCount", {
-                    count: formatNumber(preview?.messages ?? 0, digits),
-                  })}
+                : ts("dialog.confirmSend")}
             </button>
           ) : (
             <button

@@ -86,9 +86,9 @@ export async function loadSmsSettings():Promise<SmsSettingsRow>{
     quietEnd:String(row?.quietEnd||'07:00'),
     institutePhone:String(row?.institutePhone||''),
     dailySmsLimitPerUser:row?.dailySmsLimitPerUser===undefined||row?.dailySmsLimitPerUser===null?null:Number(row?.dailySmsLimitPerUser),
-    autoReceipt:row?.autoReceipt===true,
-    autoResult:row?.autoResult===true,
-    autoDue:row?.autoDue===true,
+    autoReceipt:false, // Paused until each message has a staff-approved push/SMS split.
+    autoResult:false,
+    autoDue:false,
     autoDueDay:Number.isFinite(Number(row?.autoDueDay))?Number(row?.autoDueDay):10,
     morningSummary:row?.morningSummary===true,
     ownerPhone:String(row?.ownerPhone||''),

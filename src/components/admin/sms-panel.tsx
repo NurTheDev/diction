@@ -135,7 +135,7 @@ export function SmsSettingsForm({
               <input
                 name="autoReceipt"
                 type="checkbox"
-                defaultChecked={settings.autoReceipt}
+                disabled
               />
               {ts("panel.autoReceipt")}
             </label>
@@ -143,7 +143,7 @@ export function SmsSettingsForm({
               <input
                 name="autoResult"
                 type="checkbox"
-                defaultChecked={settings.autoResult}
+                disabled
               />
               {ts("panel.autoResult")}
             </label>
@@ -151,10 +151,11 @@ export function SmsSettingsForm({
               <input
                 name="autoDue"
                 type="checkbox"
-                defaultChecked={settings.autoDue}
+                disabled
               />
               {ts("panel.autoDue")}
             </label>
+            <p className="admin-feedback" role="status">{ts("dialog.autoPaused")}</p>
             <p className="admin-help" data-due-ladder>{ts("panel.dueLadderHelp")}</p>
             <label className="smp-check">
               <input
@@ -238,12 +239,12 @@ export function SmsTestForm({
             type="submit"
             className="smp-btn smp-btn-primary"
             data-pending={pending}
-            disabled={pending}>
+            disabled>
             {pending ? ts("panel.sending") : ts("panel.sendTest")}
           </button>
           <Feedback state={state} bn={bn} />
         </form>
-        <p className="smx-help">{ts("panel.testHint")}</p>
+        <p className="smx-help">{ts("dialog.autoPaused")}</p>
       </div>
     </section>
   );

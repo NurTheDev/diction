@@ -59,7 +59,7 @@ const ENGINE_KEYS:Record<string,string>={
   SCALE_NOT_FOUND:'errors.scaleNotFound',SCALE_NAME:'errors.scaleName',SCALE_INVALID:'errors.scaleInvalid',
   SCALE_DUPLICATE_GRADE:'errors.scaleDuplicateGrade',SCALE_MISSING_ZERO:'errors.scaleMissingZero',
   SCALE_MISSING_HUNDRED:'errors.scaleMissingHundred',SCALE_OVERLAP:'errors.scaleOverlap',SCALE_GAP:'errors.scaleGap',
-  FILE_CHANGED:'errors.fileChanged',
+  FILE_CHANGED:'errors.fileChanged',SMS_PREVIEW_REQUIRED:'errors.smsPreviewRequired',
 };
 const keyFor=(code:string):string=>ENGINE_KEYS[code]||'errors.failed';
 const refused=(code:string,params:Record<string,string|number>={}):ExamState=>({status:'error',messageKey:keyFor(code),messageParams:params});
@@ -244,6 +244,7 @@ export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamS
   if(form.get('confirm')!=='YES')return refused('CONFIRM');
   const id=String(form.get('exam')||'').trim();
   const sendResults=form.get('sendResults')==='on';
+  if(sendResults)return refused('SMS_PREVIEW_REQUIRED');
   const sendPush=form.get('sendPush')==='on';
   const exam=await CenterExam.findById(id).select('classGroups').lean<{classGroups:unknown[]}|null>();
   if(!exam)return refused('EXAM_UNAVAILABLE');
@@ -299,34 +300,10 @@ export interface ResultSendState{status:'idle'|'ok'|'error';messageKey?:string;m
  * skipped rather than texted an empty result — and the answer names the batch each class produced, so the
  * proof of what went out is one click away instead of a search through the whole SMS history.
  */
-export async function sendExamResultsAction(_:ResultSendState,form:FormData):Promise<ResultSendState>{
+export async function sendExamResultsAction(_:ResultSendState,_form:FormData):Promise<ResultSendState>{
   const actor=await scope(scope_=>scope_.publish);
   if('state' in actor)return {status:'error',messageKey:actor.state.messageKey,messageParams:actor.state.messageParams};
-  if(form.get('confirm')!=='YES')return {status:'error',messageKey:'errors.confirm'};
-  const id=String(form.get('exam')||'').trim();
-  const exam=await CenterExam.findById(id).select('classGroups status').lean<{classGroups:unknown[];status:string}|null>();
-  if(!exam)return {status:'error',messageKey:keyFor('EXAM_UNAVAILABLE')};
-  if(!scopeCovers(actor.scope,exam.classGroups))return {status:'error',messageKey:keyFor('UNAUTHORIZED')};
-  /* Results are only sent from a published exam: a draft has no positions in it, and a message quoting a
-     position that has not been frozen would be a message the centre cannot stand behind. */
-  if(exam.status!=='published')return {status:'error',messageKey:'results.publishFirst'};
-  const classIds=exam.classGroups.map(group=>String(group));
-  const names=await CenterClassGroup.find({_id:{$in:classIds}}).select('name').lean<{_id:unknown;name:{bn:string;en?:string}}[]>();
-  const sends:ExamResultSend[]=[];
-  for(const classId of classIds){
-    const className=names.find(entry=>String(entry._id)===classId)?.name.bn||'';
-    try{
-      const outcome=await autoSendClassResults({exam:id,classGroup:classId},{ignoreToggle:true});
-      const counts=outcome.batchId?await batchCounts(outcome.batchId):null;
-      sends.push({classId,className,batchId:outcome.batchId||'',sent:counts?.sent||0,failed:counts?.failed||0,
-        skipped:counts?.skipped||0,reason:outcome.reason||'',queued:counts?.status==='queued'});
-    }catch(error){
-      sends.push({classId,className,batchId:'',sent:0,failed:0,skipped:0,reason:(error as Error).message||'SEND_FAILED',queued:false});
-    }
-  }
-  await audit(actor.scope.userId,'exam.results-sms',id);
-  refresh(id);
-  return {status:'ok',sends};
+  return {status:'error',messageKey:'errors.smsPreviewRequired'};
 }
 
 /** Unpublish: the only way back into a published result, and the log says who took it and how many rows. */

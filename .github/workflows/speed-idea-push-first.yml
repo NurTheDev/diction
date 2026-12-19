@@ -1,0 +1,50 @@
+name: speed-idea-push-first
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-push-first.yml'
+      - 'src/lib/center/push-first.ts'
+      - 'src/lib/center/sms-dialog.ts'
+      - 'src/lib/center/sms-send.ts'
+      - 'src/components/admin/send-sms-dialog.tsx'
+      - 'src/components/admin/exam-result-send.tsx'
+      - 'src/components/admin/exam-participants.tsx'
+      - 'src/actions/center-exams.ts'
+      - 'src/actions/exam-participants.ts'
+      - 'src/actions/sms.ts'
+      - 'src/messages/*.json'
+      - 'tests/push-first.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  push-first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: speed-push-first-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run typecheck && npm run test:i18n && npm run test:sms
+      - name: Verify paid split and approval against disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/push-first.integration.ts > /tmp/push-first.log 2>&1
+          result=$?
+          cat /tmp/push-first.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|push-first)' /tmp/push-first.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Push-first integration test::$detail"
+          fi
+          exit "$result"

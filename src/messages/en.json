@@ -4237,6 +4237,17 @@
     "invalidTestNumber": "That is not a valid number (01XXXXXXXXX)",
     "testQueued": "Test SMS queued",
     "dialog": {
+      "pushDelivered": "Push submitted: {count}",
+      "pushFailed": "Push not submitted: {count} (no SMS fallback)",
+      "smsDelivered": "SMS submitted: {count}",
+      "autoPaused": "Automatic receipt, result and due SMS are paused. Use the previewed send dialog to confirm each split.",
+      "pushSplit": "Free push: {count}",
+      "smsSplit": "Paid SMS: {count}",
+      "none": "none",
+      "pushPrivacy": "Push shows a generic notice and account link, never the SMS text or private amounts. A failed push does not become SMS.",
+      "pushUnavailable": "Push is not configured. Sending is blocked for subscribed accounts; configure web push first.",
+      "confirmSplit": "Confirm: {push} free push + {sms} paid SMS (estimated Tk {cost}).",
+      "confirmSend": "Confirm and send",
       "back": "Back",
       "balance": "Balance",
       "both": "Both",
@@ -5343,6 +5354,7 @@
       }
     },
     "errors": {
+      "smsPreviewRequired": "SMS needs a recipient and cost preview before sending. Publish without SMS, then use the message dialog.",
       "unauthorized": "You do not have permission for this.",
       "invalidExam": "The exam details are not right.",
       "requestConflict": "The same request arrived earlier with different details. Open the page again.",
@@ -5630,6 +5642,8 @@
       "feeEditHelp": "The fee plan and amount are kept unchanged to preserve existing charges and receipts."
     },
     "individual": {
+      "smsSplit": "Paid SMS: {count}",
+      "pushSplit": "Free push: {count}",
       "heading": "Send one result SMS",
       "help": "Choose one published result. Edit the wording and reopen the preview as often as needed. Check the message before sending; failed or skipped messages can be sent again here.",
       "student": "Participant",
@@ -7687,6 +7701,8 @@
     "working": "Please wait…"
   },
   "push": {
+    "manualTitle": "Diction Coaching notice",
+    "manualBody": "A new message is available. Open your account for details.",
     "resultTitle": "Results ready: {exam}",
     "resultBody": "{name}'s result is published. Open the app to see it.",
     "title": "Notifications on this phone",

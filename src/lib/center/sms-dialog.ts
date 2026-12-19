@@ -29,8 +29,9 @@ function smsPair(key:string,params:Record<string,string|number>={}):{bn:string;e
 
 
 import {createHash} from 'node:crypto';
+import {splitDelivery,deliveryApproval,approvalValid,deliverPushChoices,pinDelivery} from './push-first';
 import mongoose from 'mongoose';
-import {CenterClassGroup,CenterSmsBatch,CenterSmsLog,CenterStudent} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterSmsBatch,CenterSmsLog,CenterStudent,CenterExam,CenterExamResult} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
 import {normalizePhone} from './phone';
 import {loadSmsTemplates} from './sms-send';
@@ -49,7 +50,7 @@ import {
 } from './sms-auto-problems';
 
 export type SmsDialogMode='preview'|'send'|'retry';
-export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads'|'numbers';
+export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads'|'numbers'|'examResults'|'examIndividual';
 
 /** CenterSmsBatch.requestId is constrained to a 36-character UUID; anything else cannot be stored. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,6 +66,7 @@ export interface SmsDialogInput{
   numbers?:unknown;
   consent?:unknown;
   id?:string;
+  exam?:string;
   batchId?:string;
   receipt?:{student?:string;amount?:unknown;month?:string;receiptNo?:string;dueDate?:string};
   templateKey?:string;
@@ -74,6 +76,7 @@ export interface SmsDialogInput{
   groupSiblings?:unknown;
   force?:unknown;
   skipDuplicates?:unknown;
+  approval?:unknown;
   requestId?:string;
 }
 
@@ -103,6 +106,8 @@ export interface SmsDialogOptions{
    * not an operator's — a cron must never be stopped by somebody's allowance.
    */
   role?:string;
+  /** Counting fake in integration tests; production always uses the push ledger. */
+  pushDelivery?:typeof deliverPushChoices;
 }
 
 /**
@@ -127,7 +132,7 @@ function idList(value:unknown):string[]{
 type Plan=Awaited<ReturnType<typeof buildSmsPlan>>;
 
 /** The plan reduced to what the dialog shows: figures, the first three messages, skips with reasons. */
-export function previewOf(plan:Plan,names:Map<string,string>){
+export function previewOf(plan:Plan,names:Map<string,string>,channels?:Map<string,string>){
   return {
     phones:plan.recipientCount,
     messages:plan.recipientCount,
@@ -142,7 +147,7 @@ export function previewOf(plan:Plan,names:Map<string,string>){
     blocked:plan.blocked,
     month:plan.month,
     body:plan.body,
-    recipients:plan.items.slice(0,3).map(item=>({phone:item.phone,studentName:item.studentName,preview:item.message,segments:item.segments,cost:item.cost})),
+    recipients:plan.items.slice(0,3).map(item=>({phone:item.phone,studentName:item.studentName,preview:item.message,segments:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.segments,cost:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.cost,channel:channels?.get(`${item.phone}\0${item.message}`)||'sms'})),
     skipped:plan.skipped.map(item=>({reason:item.reason,labelKey:item.labelKey,studentName:item.studentName,phone:item.phone})),
     skippedCount:plan.skipped.length,
     groupingRefused:plan.groupingRefused.map(item=>({phone:item.phone,reason:item.reason})),
@@ -170,7 +175,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   }
 
   const source=String(input.source||'');
-  if(source!=='dues'&&source!=='class'&&source!=='students'&&source!=='student'&&source!=='receipt'&&source!=='lead'&&source!=='leads'&&source!=='teacherCandidates'&&source!=='numbers')return bad('source');
+  if(source!=='dues'&&source!=='class'&&source!=='students'&&source!=='student'&&source!=='receipt'&&source!=='lead'&&source!=='leads'&&source!=='teacherCandidates'&&source!=='numbers'&&source!=='examResults'&&source!=='examIndividual')return bad('source');
   const templateKey=String(input.templateKey||'');
   if(!isSmsTemplateKey(templateKey)&&!(await loadSmsTemplates()).some(row=>row.key===templateKey&&row.active))return bad('templateKey');
   const target=String(input.target||'guardian');
@@ -190,7 +195,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   const groupSiblings=input.groupSiblings!==false;
   const force=input.force===true;
   const skipDuplicates=input.skipDuplicates===true;
-  if(source==='dues'||source==='class'){
+  if(source==='dues'||source==='class'||source==='examResults'){
     if(!mongoose.isValidObjectId(String(input.classGroup||'')))return bad('classGroup');
   }
   // One student or one visitor is an id; a selection of either is a list of ids. A visitor send with no
@@ -210,6 +215,23 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     ||!Number.isInteger(receipt.month.year)||receipt.month.year<1900||receipt.month.year>2200
     ||!Number.isInteger(receipt.month.month)||receipt.month.month<1||receipt.month.month>12))return bad('receipt');
 
+  const isExam=source==='examResults'||source==='examIndividual';
+  const examId=String(input.exam||'');
+  let examGuestIds:string[]=[];
+  let examClass='';
+  if(isExam){
+    if(!mongoose.isValidObjectId(examId)||templateKey!=='exam_result'||text.trim()||target!=='guardian'||options.role!=='admin')return bad('exam');
+    const exam=await CenterExam.findOne({_id:examId,status:'published'}).select('classGroups').lean<{classGroups:unknown[]}|null>();
+    if(!exam)return bad('exam');
+    if(source==='examResults')examClass=String(input.classGroup||'');
+    else {
+      if(!mongoose.isValidObjectId(String(input.id||'')))return bad('id');
+      const row=await CenterExamResult.findOne({exam:examId,student:input.id}).select('classGroup').lean<{classGroup:unknown}|null>();
+      if(!row)return bad('result');
+      examClass=String(row.classGroup);
+    }
+    if(!exam.classGroups.some(group=>String(group)===examClass))return bad('classGroup');
+  }
   // Entered numbers have no student/lead identity. Never infer one from a typed phone.
   // Consent must be attested, and a known opt-out/do-not-contact number is always excluded.
   let manual:string[]=[];
@@ -236,17 +258,27 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     candidates:manual.map(phone=>({id:phone,nameBn:phone,status:'active' as const,smsOptOut:manualExcluded.has(phone),guardianPhone:phone,studentPhone:'',altPhone:'',holds:[],values:{}})),
     className:'',monthKey:'',monthLabel:'',subjectKind:'numbers' as const,
   }:await resolveSmsSource({
-    source:source as Exclude<SmsDialogSource,'numbers'>,
-    classGroup:String(input.classGroup||''),
+    source:(isExam?'class':source) as Exclude<SmsDialogSource,'numbers'|'examResults'|'examIndividual'>,
+    classGroup:isExam?examClass:String(input.classGroup||''),
     ids:idList(input.ids),
     id:String(input.id||''),
     receipt,
   },now);
+  if(isExam){
+    const guests=await examGuestSmsCandidates(examId,examClass);
+    const values=new Map((await resultMessagesForExam(examId)).map(entry=>[entry.studentId,entry.values]));
+    examGuestIds=guests.map(guest=>guest.id);
+    const candidates=source==='examIndividual'
+      ?[...resolved.candidates,...guests].filter(candidate=>candidate.id===String(input.id))
+      :[...resolved.candidates,...guests];
+    resolved.candidates=candidates.map(candidate=>({...candidate,values:{...candidate.values,...values.get(candidate.id)}}));
+  }
   const names=new Map(resolved.candidates.map(candidate=>[candidate.id,candidate.nameBn]));
   const [settings,plan]=await Promise.all([
     loadSmsSettings(),
     buildSmsPlan({
       requestId,
+      examId:isExam?examId:undefined,examGuestIds,
       students:resolved.candidates,
       templateKey,
       customText:text,
@@ -266,39 +298,50 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   // was filled in by the plan; do not store a raw placeholder as the topic.
   plan.topic=source==='numbers'
     ?enteredNumberTopic(plan.items[0]?.message||chosenBody,subject):undefined;
-  const preview=previewOf(plan,names);
-  // R3.11: the per-user daily ceiling, read here and not in the route so EVERY caller of the dialog —
-  // the HTTP door, a test — spends the same allowance. Zero means the owner turned it off, and an
-  // automatic send (no role) is never counted against anybody's day.
+  // Drop duplicate items from the displayed and approved split when the operator opted out.
+  const visibleItems=skipDuplicates?plan.items.filter(item=>!item.studentIds.some(id=>plan.duplicates.includes(id))):plan.items;
+  const split=await splitDelivery({...plan,items:visibleItems});
+  const channels=new Map(split.push.map(({item})=>[`${item.phone}\0${item.message}`,'push']));
+  const preview=previewOf({...plan,items:visibleItems,recipientCount:visibleItems.length,
+    segmentCount:split.sms.segmentCount,
+    estimatedCost:split.sms.estimatedCost,lowBalance:split.sms.lowBalance} as Plan,names,channels);
+  preview.messages=split.sms.recipientCount;
+  preview.phones=visibleItems.length;
+  // Preview figures always represent paid SMS only, while the distinct split is shown alongside them.
+  const pushCount=split.push.length,smsCount=split.sms.recipientCount;
+  const splitPreview={...preview,pushCount,smsCount,pushConfigured:split.configured,
+    pushPhones:split.push.map(({item})=>item.phone),smsPhones:split.sms.items.map(item=>item.phone)};
   const limit=options.role&&dailyLimitApplies(options.role)?dailySmsLimitOf(settings):0;
   const sent=limit>0?await sentMessagesToday(actor,now):0;
   const remaining=Math.max(0,limit-sent);
   const daily=limit>0?{limit,sent,remaining}:null;
 
-  if(mode!=='send')return ok({mode:'preview',preview,institutePhone:settings.institutePhone,className:resolved.className,daily});
-  if(plan.blocked)return blocked(plan.blocked,{preview});
-  if(!plan.recipientCount)return blocked('NO_RECIPIENTS',{preview});
-  if(daily&&plan.recipientCount>remaining&&!(await smsBatchExists(plan.requestId))){
-    return blocked('DAILY_LIMIT',{preview,daily,
+  if(mode!=='send')return ok({mode:'preview',preview:splitPreview,
+    approval:deliveryApproval(split,actor,requestId,now.getTime()+5*60_000),
+    institutePhone:settings.institutePhone,className:resolved.className,daily});
+  if(!approvalValid(input.approval,split,actor,requestId,now))return blocked('PREVIEW_CHANGED',{preview:splitPreview});
+  if(pushCount&&!split.configured)return blocked('PUSH_UNCONFIGURED',{preview:splitPreview});
+  if(plan.blocked)return blocked(plan.blocked,{preview:splitPreview});
+  if(!visibleItems.length)return blocked('NO_RECIPIENTS',{preview:splitPreview});
+  if(daily&&smsCount>remaining&&!(await smsBatchExists(plan.requestId))){
+    return blocked('DAILY_LIMIT',{preview:splitPreview,daily,
       messageBn:dailyLimitReachedMessage(limit,'bn'),messageEn:dailyLimitReachedMessage(limit,'en')});
   }
-
-  const summary=await executeSmsPlan(plan,{actor,provider,force,skipDuplicates,now});
+  if(!await pinDelivery(split,actor,requestId))return blocked('REQUEST_SPLIT_CHANGED',{preview:splitPreview});
+  // SMS alone owns the paid batch. The push ledger claims each grouped message once per requestId.
+  // Push is not a fallback for SMS and SMS is never a fallback for a failed push.
+  const summary=smsCount?await executeSmsPlan({...plan,items:split.sms.items,recipientCount:smsCount,
+    segmentCount:split.sms.segmentCount,estimatedCost:split.sms.estimatedCost,
+    lowBalance:split.sms.lowBalance},{actor,provider,force,skipDuplicates:false,now}):null;
+  const pushed=await (options.pushDelivery||deliverPushChoices)(split,requestId);
   return ok({
-    mode:'send',
-    batchId:summary.batchId,
-    status:summary.status,
-    sent:summary.sent,
-    failed:summary.failed,
-    skipped:summary.skipped,
-    queued:summary.queued,
-    recipientCount:summary.recipientCount,
-    segmentCount:summary.segmentCount,
-    estimatedCost:summary.estimatedCost,
-    quietUntil:summary.quietUntil||'',
-    message:summary.message,
-    monthTotals:await monthSmsTotals(now),
-    preview,
+    mode:'send',batchId:summary?.batchId||'',status:summary?.status||(pushed.failed&&!pushed.sent?'failed':'done'),
+    sent:summary?.sent||0,failed:summary?.failed||0,skipped:summary?.skipped||plan.skipped.length,
+    queued:summary?.queued||0,recipientCount:smsCount+pushCount,
+    segmentCount:split.sms.segmentCount,estimatedCost:split.sms.estimatedCost,
+    pushSent:pushed.sent,pushFailed:pushed.failed,pushCount,
+    quietUntil:summary?.quietUntil||'',message:summary?.message||'push only',
+    monthTotals:await monthSmsTotals(now),preview:splitPreview,
   });
 }
 
