@@ -2,6 +2,7 @@
 import {
   collectCenterCash,
   voidCenterCashAction,
+  undoCenterCashAction,
   type CashState,
 } from "@/actions/center-cash";
 import {
@@ -131,6 +132,9 @@ export function DailyCollection({
     [sharedReason, setSharedReason] = useState(""),
     [state, setState] = useState<CashState>({ status: "idle" }),
     [busy, setBusy] = useState(false),
+    [undoNow,setUndoNow]=useState(()=>Date.now()),
+    [undoBusy,setUndoBusy]=useState(false),
+    [undoError,setUndoError]=useState(""),
     [today, setToday] = useState(initialToday),
     [receiptOpen, setReceiptOpen] = useState(false),
     [dueDay, setDueDay] = useState(String(initialToday.dueDay)),
@@ -147,6 +151,7 @@ export function DailyCollection({
     receiptRef = useRef<HTMLInputElement>(null),
     seq = useRef(0),
     saving = useRef(false);
+  useEffect(()=>{if(!state.undoUntil||state.status!=='ok')return;const timer=window.setInterval(()=>setUndoNow(Date.now()),250);return ()=>window.clearInterval(timer)},[state.undoUntil,state.status]);
   async function loadDues() {
     try {
       setDueList(await collectDueStudents());
@@ -386,6 +391,8 @@ export function DailyCollection({
     try {
       const r = await collectCenterCash({ status: "idle" }, f);
       setState(r);
+      setUndoNow(Date.now());
+      setUndoError("");
       if (r.status === "ok") {
         try {
           localStorage.setItem(LAST_RECEIPT_KEY, num(receipt));
@@ -401,6 +408,11 @@ export function DailyCollection({
       setBusy(false);
     }
   }
+  async function undoLast(){
+    if(!state.batchId||undoBusy||!state.undoUntil||Date.now()>=state.undoUntil)return;
+    setUndoBusy(true);setUndoError("");
+    try{const result=await undoCenterCashAction(state.batchId);if(!result.ok){setUndoError(result.message||"UNDO_EXPIRED");setUndoNow(Date.now());return}next("dues");setToday(await todayCenterCash())}catch{setUndoError("UNDO_EXPIRED")}finally{setUndoBusy(false)}
+  }
   function next(focus: "search"|"dues" = "search") {
     sessionStorage.removeItem("diction-center-cash-request");
     setStudent(null);
@@ -411,6 +423,7 @@ export function DailyCollection({
     setDiscount("");
     setSharedReason("");
     setState({ status: "idle" });
+    setUndoError("");
     setReceiptOpen(false);
     setExtraTypes({});
     setExtra(false);
@@ -979,6 +992,12 @@ export function DailyCollection({
                 {dg(num(receipt))} {state.replayed ? t("replayedSuffix") : ""}
               </p>
               {state.checkCode && <p data-receipt-code>{t("checkCodeLine", { code: state.checkCode })}</p>}
+              {state.batchId&&!state.replayed&&!!state.undoUntil&&undoNow<state.undoUntil&&(
+                <button type="button" data-quick-undo="" disabled={undoBusy} onClick={()=>void undoLast()}>
+                  {t("quickUndo",{seconds:Math.ceil((state.undoUntil-undoNow)/1000)})}
+                </button>
+              )}
+              {undoError&&<p role="alert">{t("undoFailed")}</p>}
               <button type="button" onClick={() => window.print()}>
                 {t("printButton")}
               </button>

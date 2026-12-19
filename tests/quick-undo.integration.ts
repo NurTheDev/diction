@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import mongoose from 'mongoose';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {CenterStudent,CenterClassGroup,CenterCashBatch,CenterPayment,CenterActivityLog} from '../src/models/CenterRecords';
+import {recordCenterCash,voidCenterCash,quickUndoAllowed} from '../src/lib/center/cash-batch';
+import {dhakaCalendar} from '../src/lib/center/month-status';
+
+const a=new mongoose.Types.ObjectId().toString(),b=new mongoose.Types.ObjectId().toString();
+const now=new Date();const batch={_id:'a',actor:a,status:'valid',createdAt:now};
+assert(quickUndoAllowed(batch,a,'a',new Date(now.getTime()+59_999)));
+assert(!quickUndoAllowed(batch,b,'a',now));
+assert(!quickUndoAllowed(batch,a,'b',now));
+assert(!quickUndoAllowed(batch,a,'a',new Date(now.getTime()+60_000)));
+assert(!quickUndoAllowed({...batch,status:'void'},a,'a',now));
+async function main(){const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});try{await mongoose.connect(mongo.getUri());const d=dhakaCalendar(new Date());
+  const group=await CenterClassGroup.create({name:{bn:'পরীক্ষা'},academicYear:d.year});const student=await CenterStudent.create({studentId:randomUUID(),name:{bn:'পরীক্ষা'},classGroup:group._id,guardianName:'Test',startMonth:{year:d.year,month:1},feeHistory:[{effectiveFrom:{year:d.year,month:1},amount:1000}],status:'active'});
+  const make=(month:number)=>({requestId:randomUUID(),student:String(student._id),academicYear:d.year,receiptNo:String(500+month),paidOn:`${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`,note:'',allowSharedReceipt:false,lines:[{type:'monthly' as const,month,amount:1000,otherLabel:''}]});
+  const first=await recordCenterCash(make(1),a);const second=await recordCenterCash(make(2),a);
+  await assert.rejects(()=>voidCenterCash(first.batchId,a,'entered by mistake',true),/UNDO_EXPIRED/,'older receipt cannot be quick-undone');
+  await assert.rejects(()=>voidCenterCash(second.batchId,b,'entered by mistake',true),/UNDO_EXPIRED/,'another collector cannot quick-undo');
+  assert.equal(await CenterPayment.countDocuments({status:'valid'}),2);
+  await voidCenterCash(second.batchId,a,'entered by mistake',true);
+  assert.equal(await CenterPayment.countDocuments({status:'void'}),1);
+  assert.equal((await CenterPayment.findOne({receiptNo:'502'}))?.voidReason,'entered by mistake');
+  await assert.rejects(()=>voidCenterCash(second.batchId,a,'entered by mistake',true),/UNDO_EXPIRED/,'cannot quick-undo twice');
+  await CenterCashBatch.updateOne({_id:first.batchId},{$set:{createdAt:new Date(Date.now()-61_000)}});
+  await assert.rejects(()=>voidCenterCash(first.batchId,a,'entered by mistake',true),/UNDO_EXPIRED/,'server rejects expired quick undo');
+  assert.equal(await CenterPayment.countDocuments({status:'valid'}),1);
+  await voidCenterCash(first.batchId,a,'reason after expiry');
+  assert.equal(await CenterPayment.countDocuments({status:'valid'}),0,'normal reasoned void remains possible');
+  assert.equal(await CenterActivityLog.countDocuments({action:'cash.void'}),2);
+  console.log('Quick undo: same collector, newest, server 60-second deadline, atomic void, audit, normal void after expiry: passed');
+}finally{await mongoose.disconnect();await mongo.stop()}}
+main().catch(error=>{console.error(error);process.exitCode=1});

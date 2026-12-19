@@ -1,0 +1,36 @@
+name: speed-idea-payment-undo
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-payment-undo.yml'
+      - 'src/lib/center/cash-batch.ts'
+      - 'src/actions/center-cash.ts'
+      - 'src/components/admin/center-daily-collection.tsx'
+      - 'tests/quick-undo.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quick-undo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: cash-undo-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run typecheck && npm run test:i18n
+      - name: Verify atomic undo and limits in disposable MongoDB
+        run: npx tsx --conditions=react-server tests/quick-undo.integration.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
