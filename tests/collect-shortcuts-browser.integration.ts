@@ -36,7 +36,7 @@ async function main(){
     const rows=page.locator('[data-due-student]');await rows.first().waitFor({state:'visible'});
     assert.equal(await rows.count(),2);
     await page.evaluate(()=>(document.activeElement as HTMLElement)?.blur());
-    await page.keyboard.press('/');assert.equal(await page.locator('.daily-due-filter:focus').count(),1,'slash focuses dues filter');
+    await page.keyboard.press('/');await page.locator('.daily-due-filter:focus').waitFor({state:'attached'});
     await page.keyboard.type('Keyboard learner');
     assert.equal(await rows.count(),2);
     await page.keyboard.press('ArrowDown');assert.equal(await page.locator('[data-due-student]:focus').count(),1);
@@ -50,7 +50,7 @@ async function main(){
     await page.keyboard.press('Escape');assert.equal(await page.locator('.daily-student').count(),1,'dismissing discard keeps draft');
     page.once('dialog',async dialog=>{assert(dialog.message().includes('Discard'));await dialog.accept()});
     await page.keyboard.press('Escape');await page.locator('.daily-student').waitFor({state:'hidden'});
-    assert.equal(await page.locator('.daily-due-filter:focus').count(),1,'Esc returns to the dues filter');
+    await page.locator('.daily-due-filter:focus').waitFor({state:'attached'});
     await page.keyboard.press('/');assert.equal(await page.locator('.daily-due-filter:focus').count(),1,'slash does not leave filter');
     await page.locator('.daily-search').fill('Keyboard learner');
     await page.locator('.daily-search').press('/');assert((await page.locator('.daily-search').inputValue()).endsWith('/'),'slash remains text when typing in a different input');
