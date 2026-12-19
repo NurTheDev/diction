@@ -325,3 +325,14 @@ html {
 .parent-callback-request button:disabled { cursor:default; opacity:.8; }
 .parent-callback-request small { color:var(--rf-faint); }
 .parent-callback-request [role="alert"] { color:#b42318; font-weight:700; }
+.weekly-report h1 { margin:0 0 6px; font-size:clamp(1.4rem,3vw,2rem); }
+.weekly-report > p { margin:10px 0; }
+.weekly-report-nav { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.weekly-report-nav a { display:inline-flex; align-items:center; min-height:44px; padding:8px 14px; border:1px solid var(--palette-indigo); border-radius:9px; }
+.weekly-report-nav a[aria-current="page"] { background:var(--palette-indigo); color:white; }
+.weekly-report-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; margin:20px 0; }
+.weekly-report-grid .portal-card { margin:0; }
+.weekly-report-grid h2 { font-size:1.2rem; }
+.weekly-report-grid ul { list-style:none; margin:0; padding:0; }
+.weekly-report-grid li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--palette-indigo); }
+.weekly-report-grid [data-weekly-dues] > strong { font-size:1.5rem; }

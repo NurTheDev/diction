@@ -7151,6 +7151,36 @@
     "teacherVoice": "Voice notes",
     "teacherVoiceHelp": "Record a short note for a student's parents."
   },
+  "weeklyReport": {
+    "title": "Weekly report card",
+    "back": "Back to home",
+    "unavailable": "This completed week or student is unavailable.",
+    "period": "Completed week: {range}",
+    "chooseWeek": "Choose a completed week",
+    "chooseChild": "Choose a child",
+    "previous": "Previous week",
+    "next": "Next week",
+    "correctedNote": "Attendance, homework and published results reflect the latest corrections for this week. Dues below are current, not a historical balance.",
+    "attendance": "Attendance",
+    "roll": {
+      "present": "Present",
+      "absent": "Absent",
+      "late": "Late"
+    },
+    "noAttendance": "No roll call recorded for this week.",
+    "homework": "Homework due this week",
+    "homeworkUnknown": "Class for this week could not be confirmed.",
+    "submitted": "Handed in",
+    "notSubmitted": "Not marked handed in",
+    "noHomework": "No homework due this week.",
+    "marks": "Published exam results this week",
+    "noMarks": "No published results for exams dated this week.",
+    "dues": "Monthly fees due now",
+    "duesAsOf": "Current balance as of {day}; it may differ from Sunday’s balance.",
+    "noDues": "No monthly fee dues.",
+    "duesUnknown": "Balance unavailable; check the fees page.",
+    "feeDetails": "Fee details"
+  },
   "parentCallback": {
     "button": "Call me back",
     "pending": "Callback requested",
@@ -7165,6 +7195,7 @@
     "stale": "This request changed. Refresh the list."
   },
   "parentDuesHome": {
+    "weeklyReport": "Weekly report card",
     "title": "How much do I owe?",
     "owed": "You owe {amount}",
     "clear": "No monthly fees due",
@@ -7766,10 +7797,10 @@
     "denied": "Notifications are blocked for this site. Allow them in the browser's site settings, then come back.",
     "unsupported": "This browser can't show notifications. On an iPhone, first add this site to the Home Screen and open it from there.",
     "failed": "Couldn't turn notifications on. Please try again.",
-    "weeklyTitle": "{name}: this week",
+    "weeklyTitle": "{name}: last completed week",
     "weeklyAttendance": "Present {present} of {held} class days ({absent} absent)",
-    "weeklyNoRoll": "No roll call this week",
-    "weeklyDues": "Months of fees due: {count}",
+    "weeklyNoRoll": "No roll call in the completed week",
+    "weeklyDues": "Months of fees due now: {count}",
     "weeklyNoDues": "No fees due",
     "weeklyExams": "Exams in the next 7 days: {count}",
     "birthdayTitle": "Happy birthday, {name}!",

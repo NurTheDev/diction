@@ -52,10 +52,10 @@ assert.equal(dhakaWeekday(new Date('2026-12-17T19:30:00Z')),5,'Thursday 19:30 UT
 assert.equal(dhakaWeekday(new Date('2026-12-18T01:05:00Z')),5,'the 07:05 Dhaka job on a Friday');
 assert.equal(isoWeek('2026-12-18'),'2026-W51');assert.equal(isoWeek('2027-01-01'),'2026-W53','a new-year Friday stays in the old ISO week');assert.equal(isoWeek('2026-01-01'),'2026-W01');
 const facts={name:'Rafi',held:5,present:4,absent:1,dueMonths:2,examsNextWeek:1};
-assert.deepEqual(weeklyMessage(facts,enMessages.push,'en'),{title:'Rafi: this week',body:'Present 4 of 5 class days (1 absent) · Months of fees due: 2 · Exams in the next 7 days: 1'});
+assert.deepEqual(weeklyMessage(facts,enMessages.push,'en'),{title:'Rafi: last completed week',body:'Present 4 of 5 class days (1 absent) · Months of fees due now: 2 · Exams in the next 7 days: 1'});
 const bnText=weeklyMessage({...facts,name:'রাফি'},bnMessages.push,'bn').body;
 assert.match(bnText,/৫ দিনের ক্লাসে উপস্থিত ৪ দিন/,'Bangla digits on a Bangla phone');assert.doesNotMatch(bnText,/[0-9]/,'no Latin digits');
-assert.equal(weeklyMessage({...facts,held:0,dueMonths:null,examsNextWeek:0},enMessages.push,'en').body,'No roll call this week','an unreadable fee figure is left out, never shown as 0');
+assert.equal(weeklyMessage({...facts,held:0,dueMonths:null,examsNextWeek:0},enMessages.push,'en').body,'No roll call in the completed week','an unreadable fee figure is left out, never shown as 0');
 assert.equal(weeklyMessage({...facts,dueMonths:0,examsNextWeek:0},enMessages.push,'en').body,'Present 4 of 5 class days (1 absent) · No fees due');
 // 8. Birthdays (roadmap #51): 29 February is wished on 28 February in a non-leap year; the date is optional and never in the future.
 assert.deepEqual(birthdaysOn('2026-12-16'),['12-16']);

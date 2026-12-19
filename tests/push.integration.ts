@@ -12,6 +12,7 @@ import {CenterClassGroup,CenterExam,CenterStudent} from '../src/models/CenterRec
 import {CenterAttendance} from '../src/models/CenterAttendance';
 import {PushLedger} from '../src/models/PushLedger';
 import {runWeeklySummary} from '../src/lib/push/weekly';
+import {lastCompletedWeek,weeklyReportPath,weekDay} from '../src/lib/portal/completed-week';
 import {runBirthdays} from '../src/lib/push/birthday';
 import {runDuePush} from '../src/lib/push/dues';
 import {dhakaDay} from '../src/lib/admin/today';
@@ -81,8 +82,8 @@ async function run(){
     assert.equal(sent[0].payload.url,'/','an outside address becomes the home page');
     // 5. Weekly summary (roadmap #19): once per person per week, the child's real week, nothing on other days.
     sent.length=0;
-    const now=new Date();const today=dhakaDay(now);const yesterday=dhakaDay(new Date(now.getTime()-86400000));
-    await CenterAttendance.create([{classGroup:group._id,day:today,marks:[{student:child._id,status:'present'}],recordedBy:mum._id},
+    const now=new Date();const today=dhakaDay(now);const completed=lastCompletedWeek(now);const yesterday=weekDay(completed.end,-1);
+    await CenterAttendance.create([{classGroup:group._id,day:completed.end,marks:[{student:child._id,status:'present'}],recordedBy:mum._id},
       {classGroup:group._id,day:yesterday,marks:[{student:child._id,status:'absent'}],recordedBy:mum._id}]);
     await CenterExam.create({requestId:randomUUID(),createdBy:mum._id,name:{bn:'সাপ্তাহিক'},date:dhakaDay(new Date(now.getTime()+3*86400000)),type:'monthly',status:'draft',
       classGroups:[group._id],examShift:'',subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES)});
@@ -91,9 +92,9 @@ async function run(){
     const first=await runWeeklySummary({now,force:true});
     assert.ok(first.ran&&first.people===3,'three subscribed family accounts considered');
     const weeklyEn=sent.find(s=>s.endpoint.endsWith('/dad'))!.payload,weeklyBn=sent.find(s=>s.endpoint.endsWith('/mum'))!.payload;
-    assert.equal(weeklyEn.title,'Push Kid: this week');
-    assert.match(weeklyEn.body,/^Present 1 of 2 class days \(1 absent\) · (Months of fees due: \d+|No fees due) · Exams in the next 7 days: 1$/);
-    assert.match(weeklyBn.body,/২ দিনের ক্লাসে উপস্থিত ১ দিন/);assert.equal(weeklyBn.url,'/bn/parent');
+    assert.equal(weeklyEn.title,'Push Kid: last completed week');
+    assert.match(weeklyEn.body,/^Present 1 of 2 class days \(1 absent\) · (Months of fees due now: \d+|No fees due) · Exams in the next 7 days: 1$/);
+    assert.match(weeklyBn.body,/২ দিনের ক্লাসে উপস্থিত ১ দিন/);assert.equal(weeklyBn.url,weeklyReportPath('bn','parent',String(child._id),completed.start));
     assert.equal(sent.some(s=>s.endpoint.endsWith('/other')),false,'a parent with no linked child gets nothing');
     const before=sent.length;
     const again=await runWeeklySummary({now,force:true});

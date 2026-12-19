@@ -1,0 +1,68 @@
+name: speed-idea-weekly-report
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-weekly-report.yml'
+      - 'src/lib/push/weekly.ts'
+      - 'src/lib/portal/completed-week.ts'
+      - 'src/lib/portal/weekly-report.ts'
+      - 'src/components/portal/weekly-report-screen.tsx'
+      - 'src/components/fees/parent-home-dues.tsx'
+      - 'src/app/[locale]/parent/weekly/page.tsx'
+      - 'src/app/[locale]/dashboard/weekly/page.tsx'
+      - 'src/messages/*.json'
+      - 'tests/completed-week.test.ts'
+      - 'tests/push-rules.test.ts'
+      - 'tests/push.integration.ts'
+      - 'tests/parent-home-dues-browser.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  weekly-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: weekly-report-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/completed-week.test.ts && npx tsx tests/push-rules.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify Friday push period and student-scoped report in disposable MongoDB and Chromium
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/push.integration.ts > /tmp/weekly-report.log 2>&1
+          result=$?
+          if [ "$result" -eq 0 ]; then
+            npx tsx --conditions=react-server tests/parent-home-dues-browser.integration.ts >> /tmp/weekly-report.log 2>&1
+            result=$?
+          fi
+          cat /tmp/weekly-report.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|browser failed|Push \(DB\))' /tmp/weekly-report.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Weekly report proof::$detail"
+          fi
+          exit "$result"
+      - name: Upload phone screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-report-phone
+          path: screenshots/speed-ideas/idea-30-*.png
+          if-no-files-found: ignore

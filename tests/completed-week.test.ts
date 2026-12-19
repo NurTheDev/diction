@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {lastCompletedWeek,completedWeek,weeklyReportPath} from '../src/lib/portal/completed-week';
+const friday=new Date('2026-12-11T01:05:00Z');
+assert.deepEqual(lastCompletedWeek(friday),{start:'2026-11-30',end:'2026-12-06'});
+assert.deepEqual(lastCompletedWeek(new Date('2026-12-07T00:00:00Z')),{start:'2026-11-30',end:'2026-12-06'});
+assert.equal(completedWeek('2026-12-07',friday),null,'incomplete week denied');
+assert.equal(completedWeek('2026-12-01',friday),null,'not a Monday');
+assert.equal(completedWeek('2026-02-30',friday),null,'invalid calendar day');
+assert.deepEqual(completedWeek('2026-11-23',friday),{start:'2026-11-23',end:'2026-11-29'});
+assert.equal(weeklyReportPath('en','parent','abc','2026-11-30'),'/en/parent/weekly?student=abc&week=2026-11-30');
+assert.equal(weeklyReportPath('bn','student','abc','2026-11-30'),'/bn/dashboard/weekly?student=abc&week=2026-11-30');
+console.log('Last completed Monday–Sunday week, push path and invalid/future week refusal passed.');

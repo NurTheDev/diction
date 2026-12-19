@@ -11,14 +11,14 @@ import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { claimPush, pushConfigured, pushToUsers } from './send';
 import { WEEKLY_DAY, dhakaWeekday, isoWeek, weeklyMessage, type WeeklyFacts } from './weekly-text';
+import {lastCompletedWeek,weeklyReportPath,weekDay} from '@/lib/portal/completed-week';
 
 export type WeeklyResult = { ran: false; reason: 'off' | 'not_today' } | { ran: true; people: number; sent: number; skipped: number; failed: number };
 
-const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
 
 /**
  * Roadmap #19 · Friday morning, every student and parent with a phone switched on gets one free push per
- * child: this week's roll call, months of fees due (read from the same ledger engine as the office statement,
+ * child: last completed Mon–Sun roll call, current months of fees due (read from the same ledger engine as the office statement,
  * nothing recalculated), and exams in the next seven days. Each person is claimed once per ISO week before
  * anything is sent, so a re-run never repeats it. Never SMS.
  */
@@ -27,7 +27,7 @@ export async function runWeeklySummary(options: { now?: Date; force?: boolean } 
   if (!pushConfigured()) return { ran: false, reason: 'off' };
   if (!options.force && dhakaWeekday(now) !== WEEKLY_DAY) return { ran: false, reason: 'not_today' };
   await connectDB();
-  const today = dhakaDay(now), weekStart = shift(today, -6), nextWeek = shift(today, 7), week = isoWeek(today);
+  const today = dhakaDay(now), completed = lastCompletedWeek(now), nextWeek = weekDay(today, 7), week = isoWeek(today);
   const subscribed = await PushSubscription.distinct('user', { active: true });
   const people = await User.find({ _id: { $in: subscribed }, role: { $in: ['parent', 'student'] }, active: true })
     .select('_id role').limit(2000).lean<{ _id: unknown; role: string }[]>();
@@ -43,7 +43,7 @@ export async function runWeeklySummary(options: { now?: Date; force?: boolean } 
       const ids = children.map((c) => c.id);
       const [family, rolls, profiles] = await Promise.all([
         familyBriefingData(user, 'bn', now).catch(() => null),
-        CenterAttendance.find({ 'marks.student': { $in: ids }, day: { $gte: weekStart, $lte: today } }).select('marks').lean(),
+        CenterAttendance.find({ 'marks.student': { $in: ids }, day: { $gte: completed.start, $lte: completed.end } }).select('marks').lean(),
         CenterStudent.find({ _id: { $in: ids } }).select('name classGroup examShift')
           .lean<{ _id: unknown; name: { bn: string; en?: string }; classGroup: unknown; examShift?: string }[]>(),
       ]);
@@ -57,9 +57,9 @@ export async function runWeeklySummary(options: { now?: Date; force?: boolean } 
           present: marks.filter((m) => m.status !== 'absent').length, absent: marks.filter((m) => m.status === 'absent').length,
           dueMonths: dues ? dues.dueMonths.length : null, examsNextWeek: exams,
         });
-        const home = user.role === 'parent' ? 'parent' : 'dashboard';
+        const role = user.role === 'parent' ? 'parent' : 'student';
         const result = await pushToUsers([user.id], (locale) => ({
-          ...weeklyMessage(facts(locale), (locale === 'en' ? en : bn).push, locale), url: `/${locale}/${home}`, tag: `weekly-${id}`,
+          ...weeklyMessage(facts(locale), (locale === 'en' ? en : bn).push, locale), url: weeklyReportPath(locale,role,id,completed.start), tag: `weekly-${id}`,
         }));
         sent += result.sent; failed += result.failed;
       }
