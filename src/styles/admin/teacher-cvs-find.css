@@ -1633,24 +1633,576 @@
   }
 }
 
-/* Confirmed teaching pairs: quick presets, compact per-class editors, no cross-product. */
+/* Confirmed teaching pairs: flexible class + subject builder with auto-grouped summary cards. */
 .cv-teaching {
   grid-column: 1 / -1;
   min-width: 0;
-  margin: 8px 0;
-  padding: 12px;
-  border: 1px solid var(--cv-border, #e1e5ef);
-  border-radius: 10px;
+  margin: 4px 0 6px;
+  padding: 14px;
+  border: 1px solid var(--palette-line);
+  border-radius: 12px;
+  background: #fff;
 }
-.cv-teaching legend {padding: 0 5px;font-weight: 700;}
-.cv-teaching .admin-help {margin: 4px 0 10px;}
-.cv-teaching-presets,.cv-teaching-tools {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
-.cv-teaching-classes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;}
-.cv-teaching-class {min-width:0;border:1px solid var(--cv-border,#e1e5ef);border-radius:8px;padding:8px;}
-.cv-teaching-class summary {cursor:pointer;font-weight:600;min-height:30px;}
-.cv-teaching-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px;}
-.cv-teaching-options .admin-check {display:flex;align-items:center;gap:6px;min-width:0;}
-.cv-drawer .cv-fields > .cv-teaching-summary {grid-column:1/-1;}
+.cv-teaching legend {
+  padding: 0 6px;
+  color: var(--palette-ink-navy);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.cv-teaching .cv-teaching-lead {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.cv-teaching .cv-teaching-legacy {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px solid #f0dfb0;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #7c5206;
+  line-height: 1.4;
+}
+
+/* Builder surface */
+.cv-teaching-builder {
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--palette-line-soft);
+  border-radius: 10px;
+  background: var(--palette-mist);
+}
+.cv-teaching-builder.is-editing {
+  border-color: var(--palette-indigo);
+  background: #f5f6ff;
+}
+.cv-teaching-editing-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.cv-teaching-step {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cv-teaching-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cv-teaching-step-label {
+  color: var(--palette-ink-navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.cv-teaching-quick-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cv-teaching-text-btn,
+.cv-teaching-link-btn {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--palette-indigo);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+}
+.cv-teaching-text-btn:hover,
+.cv-teaching-link-btn:hover {
+  background: var(--palette-indigo-tint);
+}
+.cv-teaching-text-btn.is-active {
+  background: var(--palette-indigo);
+  color: #fff;
+}
+.cv-teaching-text-btn.is-danger {
+  color: #b42318;
+}
+.cv-teaching-text-btn.is-danger:hover {
+  background: #fef3f2;
+}
+
+/* Stage shortcuts (1-5, 6-8, 9-10, 11-12) */
+.cv-teaching-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cv-teaching-stage {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--palette-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--palette-slate-700);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease-out), background var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+}
+.cv-teaching-stage:hover {
+  border-color: var(--palette-indigo);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-stage.is-partial {
+  border-style: dashed;
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-stage.is-active {
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo);
+  color: #fff;
+}
+
+/* Class number pills: 2 balanced rows of 6 on drawer/mobile */
+.cv-teaching-class-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.cv-teaching-class-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 38px;
+  padding: 4px;
+  border: 1px solid var(--palette-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--palette-ink-navy);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease-out), background var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+}
+.cv-teaching-class-pill:hover {
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo-tint);
+}
+.cv-teaching-class-pill.is-active {
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo);
+  color: #fff;
+}
+.cv-teaching-dot {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--palette-green);
+}
+.cv-teaching-class-pill.is-active .cv-teaching-dot {
+  background: #86efac;
+}
+
+/* Subject groups */
+.cv-teaching-subject-groups {
+  display: grid;
+  gap: 8px;
+}
+.cv-teaching-group-row {
+  display: grid;
+  grid-template-columns: minmax(98px, auto) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 8px;
+}
+.cv-teaching-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--palette-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--palette-slate-700);
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--motion-fast) var(--motion-ease-out), background var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+}
+.cv-teaching-group-toggle:hover {
+  border-color: var(--palette-indigo);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-group-toggle.is-partial {
+  border-style: dashed;
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-group-toggle.is-active {
+  border-color: var(--palette-indigo-deep);
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-subject-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.cv-teaching-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--palette-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--palette-slate-700);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: border-color var(--motion-fast) var(--motion-ease-out), background var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+}
+.cv-teaching-chip:hover {
+  border-color: var(--palette-indigo);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-chip.is-active {
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Preview + Add bar */
+.cv-teaching-apply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--palette-line-soft);
+}
+.cv-teaching-preview {
+  flex: 1 1 180px;
+  min-width: 0;
+  color: var(--palette-ink-navy);
+  font-size: 0.83rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cv-teaching-preview .admin-help {
+  margin: 0;
+}
+.cv-teaching-apply-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cv-teaching-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.84rem;
+}
+.cv-teaching-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Confirmed assignments summary list */
+.cv-teaching-summary-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.cv-teaching-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cv-teaching-summary-title {
+  color: var(--palette-ink-navy);
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+.cv-teaching-summary-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cv-teaching-view-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--palette-line);
+  border-radius: 8px;
+  background: var(--palette-mist);
+}
+.cv-teaching-view-toggle button {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--palette-slate-600);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cv-teaching-view-toggle button.is-active {
+  background: #fff;
+  color: var(--palette-indigo-deep);
+  box-shadow: var(--shadow-sm);
+}
+.cv-teaching-cards {
+  display: grid;
+  gap: 8px;
+}
+.cv-teaching-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--palette-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.cv-teaching-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cv-teaching-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--palette-ink-navy);
+  font-size: 0.88rem;
+}
+.cv-teaching-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--palette-mist);
+  border: 1px solid var(--palette-line-soft);
+  color: var(--palette-slate-600);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.cv-teaching-badge.is-bundle {
+  border-color: #c7cef5;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.cv-teaching-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--palette-slate-600);
+  cursor: pointer;
+}
+.cv-teaching-icon-btn:hover {
+  border-color: var(--palette-line);
+  background: var(--palette-mist);
+  color: var(--palette-indigo-deep);
+}
+.cv-teaching-icon-btn.is-danger:hover {
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: #b42318;
+}
+.cv-teaching-assigned-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.cv-teaching-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 6px 3px 9px;
+  border: 1px solid #d5daf0;
+  border-radius: 999px;
+  background: #f5f7ff;
+  color: var(--palette-indigo-deep);
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cv-teaching-pill-tag.is-compact {
+  padding: 2px 4px 2px 7px;
+  font-size: 0.73rem;
+}
+.cv-teaching-pill-tag button {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--palette-slate-600);
+  cursor: pointer;
+}
+.cv-teaching-pill-tag button:hover {
+  background: #dfe4fb;
+  color: #b42318;
+}
+.cv-teaching-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--palette-line-soft);
+}
+.cv-teaching-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--palette-indigo);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cv-teaching-expand-btn:hover {
+  background: var(--palette-indigo-tint);
+}
+.cv-teaching-expand-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.cv-teaching-split-list {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--palette-line);
+}
+.cv-teaching-split-row {
+  display: grid;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--palette-mist);
+}
+.cv-teaching-split-label {
+  color: var(--palette-ink-navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.cv-teaching button:focus-visible {
+  outline: 2px solid var(--palette-indigo);
+  outline-offset: 2px;
+}
+.cv-drawer .cv-fields > .cv-teaching-summary {
+  grid-column: 1 / -1;
+}
+.cv-teaching-summary-list {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-teaching-summary-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border: 1px solid var(--palette-line);
+  border-radius: 8px;
+  background: var(--palette-mist);
+  font-size: 0.85rem;
+}
+.cv-teaching-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-teaching-lines li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.cv-teaching-lines strong {
+  color: var(--palette-ink-navy);
+  font-weight: 700;
+}
+.cv-teaching-line-sep {
+  color: var(--palette-slate-600);
+}
+@media (max-width: 520px) {
+  .cv-teaching {
+    padding: 10px;
+  }
+  .cv-teaching-builder {
+    padding: 10px;
+  }
+  .cv-teaching-group-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cv-teaching-group-toggle {
+    justify-self: start;
+  }
+  .cv-teaching-add-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
 
 /* Candidate detail is shared by the CV bank and Find a Teacher. Keep the decision,
    contact and profile in view before the less frequent administrative actions. */
@@ -1836,6 +2388,11 @@
 }
 .cv-drawer .cv-edit-options .cv-chips {
   margin: 0;
+}
+.cv-drawer form.list-filter.cv-edit-form .cv-edit-options .cv-chips label.admin-check {
+  width: auto;
+  min-height: 36px;
+  padding: 5px 12px;
 }
 .cv-drawer .cv-edit-form .cv-form-foot {
   grid-column: 1 / -1;

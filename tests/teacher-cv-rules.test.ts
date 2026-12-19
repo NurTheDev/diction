@@ -37,7 +37,11 @@ import {
   TEACHER_SOURCE_LABEL_KEYS,TEACHER_SHIFT_LABEL_KEYS,TEACHER_SUBJECT_LABEL_KEYS,TEACHER_NOTE_OUTCOME_LABEL_KEYS,
   availabilityMatches,needsReview,teacherListQuery,
 } from '../src/lib/teachers/vocab';
-import {parseTeachingAssignments,assignmentFacets,SCIENCE_SUBJECTS} from '../src/lib/teachers/teaching-assignments';
+import {
+  parseTeachingAssignments,assignmentFacets,SCIENCE_SUBJECTS,ALL_SUBJECTS,
+  CORE_SUBJECTS,BUSINESS_SUBJECTS,HUMANITIES_SUBJECTS,CLASS_STAGES,
+  groupAssignments,formatClassRanges,matchSubjectBundle,
+} from '../src/lib/teachers/teaching-assignments';
 import {readAvailability,readSalary,readSubjectsText} from '../src/lib/teachers/subjects';
 import {CV_SHEET_FIELDS,mapCvHeader,unmappedCvHeaderQuestion} from '../src/lib/teachers/cv-columns';
 import {teacherListFilter} from '../src/lib/teachers/candidates';
@@ -134,6 +138,49 @@ assert.deepEqual(pairs,[{classLevel:'9',subject:'chemistry'},{classLevel:'12',su
 assert.deepEqual(assignmentFacets(pairs!),{subjects:['chemistry'],classLevels:['9','12']});
 assert.equal(parseTeachingAssignments([{classLevel:'13',subject:'chemistry'}]),null,'unknown classes are refused');
 assert.equal(parseTeachingAssignments([{classLevel:'9',subject:'unknown'}]),null,'unknown subjects are refused');
+
+// Universal subject bundles & auto-grouping helpers
+assert.deepEqual([...CORE_SUBJECTS],['bangla','english','math','ict','religion']);
+assert.deepEqual([...BUSINESS_SUBJECTS],['accounting','finance']);
+assert.deepEqual([...HUMANITIES_SUBJECTS],['civics','history','geography']);
+assert.equal(CLASS_STAGES.length,4,'standard Bangladesh stages primary/junior/ssc/hsc');
+assert.equal(matchSubjectBundle([...ALL_SUBJECTS]),'all');
+assert.equal(matchSubjectBundle([...SCIENCE_SUBJECTS]),'science');
+assert.equal(matchSubjectBundle([...BUSINESS_SUBJECTS]),'business');
+assert.equal(matchSubjectBundle([...HUMANITIES_SUBJECTS]),'humanities');
+assert.equal(matchSubjectBundle([...CORE_SUBJECTS]),'core');
+assert.equal(matchSubjectBundle(['chemistry']),null);
+assert.equal(formatClassRanges(['4','5','6','7','8']),'4–8');
+assert.equal(formatClassRanges(['4','5','7','9','10']),'4–5, 7, 9–10');
+assert.equal(formatClassRanges(['12']),'12');
+assert.equal(formatClassRanges([]),'');
+const complexPairs=[
+  ...['4','5','6','7','8'].flatMap(classLevel=>ALL_SUBJECTS.map(subject=>({classLevel,subject}))),
+  ...['9','10'].flatMap(classLevel=>SCIENCE_SUBJECTS.map(subject=>({classLevel,subject}))),
+  ...['11','12'].map(classLevel=>({classLevel,subject:'chemistry'})),
+];
+const grouped=groupAssignments(complexPairs);
+assert.deepEqual(grouped.map(g=>({levels:g.levels,bundleKey:g.bundleKey,count:g.subjects.length})),[
+  {levels:['4','5','6','7','8'],bundleKey:'all',count:ALL_SUBJECTS.length},
+  {levels:['9','10'],bundleKey:'science',count:SCIENCE_SUBJECTS.length},
+  {levels:['11','12'],bundleKey:null,count:1},
+],'identical classes group together into readable ranges');
+const withException=complexPairs.filter(pair=>!(pair.classLevel==='9'&&pair.subject==='physics'));
+const regrouped=groupAssignments(withException);
+assert.deepEqual(regrouped.map(g=>({levels:g.levels,bundleKey:g.bundleKey,count:g.subjects.length})),[
+  {levels:['4','5','6','7','8'],bundleKey:'all',count:ALL_SUBJECTS.length},
+  {levels:['9'],bundleKey:null,count:3},
+  {levels:['10'],bundleKey:'science',count:4},
+  {levels:['11','12'],bundleKey:null,count:1},
+],'removing one subject from class 9 splits only class 9 without touching class 10');
+const sameAcrossTiers=[
+  ...['4','5','6','7','8'].flatMap(classLevel=>ALL_SUBJECTS.map(subject=>({classLevel,subject}))),
+  ...['9','10'].flatMap(classLevel=>ALL_SUBJECTS.map(subject=>({classLevel,subject}))),
+  ...['11','12'].flatMap(classLevel=>ALL_SUBJECTS.map(subject=>({classLevel,subject}))),
+];
+assert.deepEqual(groupAssignments(sameAcrossTiers).map(g=>g.levels),[
+  ['4','5','6','7','8'],['9','10'],['11','12'],
+],'1–8, SSC (9–10), and HSC (11–12) never merge into one ambiguous range even when subjects match');
 // ── 5. The subject reader: best effort, words kept, never a hunch ──────────────────────────────────
 const first=readSubjectsText('6, 7, 8 (Math, Eng) 9-GS, Other');
 assert.equal(first.subjectsText,'6, 7, 8 (Math, Eng) 9-GS, Other','the cell is kept exactly as written');

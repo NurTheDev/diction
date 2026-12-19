@@ -12,10 +12,12 @@
  * This file imports no model and no `server-only` module, so a client component can import the types.
  */
 import type {CandidateDetail,CandidateDupHolder,CandidateRow,TeacherListResult} from './candidates';
+import {formatNumber,type Digits} from '../admin/format';
+import {formatClassRanges,groupAssignments,matchSubjectBundle,type TeachingAssignment} from './teaching-assignments';
 /* The vocabulary's own label keys, so a badge on the list and a chip in the drawer cannot drift. */
 import {
   TEACHER_NOTE_OUTCOME_LABEL_KEYS,TEACHER_RATING_LABEL_KEYS,TEACHER_SHIFT_LABEL_KEYS,
-  TEACHER_SOURCE_LABEL_KEYS,TEACHER_STATUS_LABEL_KEYS,TEACHER_SUBJECT_LABEL_KEYS,
+  TEACHER_SOURCE_LABEL_KEYS,TEACHER_STATUS_LABEL_KEYS,TEACHER_SUBJECTS,TEACHER_SUBJECT_LABEL_KEYS,
   type TeacherNoteOutcome,type TeacherRating,type TeacherShift,type TeacherSource,type TeacherStatus,type TeacherSubject,
 } from './vocab';
 
@@ -87,6 +89,7 @@ export type CvFormState={
 export const idleCvFormState=():CvFormState=>({status:'idle',message:''});
 
 export type CvTranslator=(key:string)=>string;
+export type CvRichTranslator=(key:string,values?:Record<string,string|number>)=>string;
 const label=(t:CvTranslator,key:string|undefined,fallback:string):string=>key?t(key):fallback;
 
 export function statusLabel(t:CvTranslator,status:TeacherStatus|string):string{
@@ -120,4 +123,32 @@ export function ratingBadge(rating:string):'enabled'|'pending'|'disabled'{
   if(rating==='good'||rating==='excellent')return 'enabled';
   if(rating==='unrated')return 'disabled';
   return 'pending';
+}
+
+export function formatTeachingClassesLabel(t:CvRichTranslator,levels:readonly string[],digits:Digits):string{
+  const sorted=[...new Set(levels)].sort((a,b)=>Number(a)-Number(b));
+  if(sorted.length===1)return t('teaching.classNumber',{level:formatNumber(Number(sorted[0]),digits)});
+  return t('teaching.classesRange',{range:formatClassRanges(sorted,value=>formatNumber(value,digits))});
+}
+
+export function formatTeachingSubjectsLabel(t:CvRichTranslator,subjects:readonly string[],digits:Digits):string{
+  const sorted=TEACHER_SUBJECTS.filter(subject=>subjects.includes(subject));
+  const bundle=matchSubjectBundle(sorted);
+  if(bundle==='all'||bundle==='science'||bundle==='business'||bundle==='humanities'||bundle==='core'){
+    return `${t(`teaching.bundles.${bundle}`)} (${formatNumber(sorted.length,digits)})`;
+  }
+  if(sorted.length<=3)return sorted.map(subject=>subjectLabel(t,subject)).join(', ');
+  return t('teaching.selected',{count:formatNumber(sorted.length,digits)});
+}
+
+/** Separated tier/group rows shared by the CV drawer, list table, and Find-a-Teacher table. */
+export function teachingAssignmentLines(t:CvRichTranslator,pairs:readonly TeachingAssignment[],digits:Digits):{
+  key:string;classesLabel:string;subjectsLabel:string;isBundle:boolean;
+}[]{
+  return groupAssignments(pairs).map(group=>({
+    key:`${group.levels.join(',')}:${group.subjects.join(',')}`,
+    classesLabel:formatTeachingClassesLabel(t,group.levels,digits),
+    subjectsLabel:formatTeachingSubjectsLabel(t,group.subjects,digits),
+    isBundle:group.bundleKey!==null,
+  }));
 }

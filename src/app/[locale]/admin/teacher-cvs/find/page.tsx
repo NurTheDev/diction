@@ -24,6 +24,7 @@ import {
   statusBadge,
   statusLabel,
   subjectLabel,
+  teachingAssignmentLines,
 } from "@/lib/teachers/cv-ui";
 import { listNeeds, needMatches } from "@/lib/teachers/needs";
 import {
@@ -397,34 +398,48 @@ export default async function FindTeacher({
                       {/* Subjects */}
                       <td data-label={t("columns.subjects")}>
                         <div className="cvf-stack">
-                          {row.subjects.length ? (
-                            <div className="cvf-chips">
-                              {row.subjects.map((subject) => (
-                                <span key={subject} className="cvf-chip">
-                                  {subjectLabel(t, subject)}
-                                </span>
+                          {row.teachingAssignments.length > 0 ? (
+                            <ul className="cv-teaching-lines" data-cv-teaching-lines="">
+                              {teachingAssignmentLines(t, row.teachingAssignments, digits).map((line) => (
+                                <li key={line.key}>
+                                  <strong>{line.classesLabel}</strong>
+                                  <span className="cv-teaching-line-sep" aria-hidden="true">·</span>
+                                  <span>{line.subjectsLabel}</span>
+                                </li>
                               ))}
-                            </div>
+                            </ul>
                           ) : (
-                            <span className="cvf-sub">
-                              {t("noSubjectRead")}
-                            </span>
-                          )}
-                          {row.subjectsText && (
-                            <span className="cvf-sub">{row.subjectsText}</span>
-                          )}
-                          {row.teachingAssignments.length===0&&<span className="cvf-sub" data-cv-unverified="">{t('teaching.unverified')}</span>}
-                          {row.classLevels.length > 0 && (
-                            <span className="cvf-sub">
-                              {t("columns.classes")}:{" "}
-                              <b>
-                                {row.classLevels
-                                  .map((level) =>
-                                    formatNumber(Number(level), digits),
-                                  )
-                                  .join(", ")}
-                              </b>
-                            </span>
+                            <>
+                              {row.subjects.length ? (
+                                <div className="cvf-chips">
+                                  {row.subjects.map((subject) => (
+                                    <span key={subject} className="cvf-chip">
+                                      {subjectLabel(t, subject)}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="cvf-sub">
+                                  {t("noSubjectRead")}
+                                </span>
+                              )}
+                              {row.subjectsText && (
+                                <span className="cvf-sub">{row.subjectsText}</span>
+                              )}
+                              <span className="cvf-sub" data-cv-unverified="">{t('teaching.unverified')}</span>
+                              {row.classLevels.length > 0 && (
+                                <span className="cvf-sub">
+                                  {t("columns.classes")}:{" "}
+                                  <b>
+                                    {row.classLevels
+                                      .map((level) =>
+                                        formatNumber(Number(level), digits),
+                                      )
+                                      .join(", ")}
+                                  </b>
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>

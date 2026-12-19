@@ -350,8 +350,10 @@ async function run(){
     await editDetails.locator(':scope > summary').click();
     assert.ok(await editDetails.locator('input[name="university"]').isVisible(),
       'the edit control reveals the existing editable fields');
-    assert.ok(await editDetails.getByRole('group',{name:t.fields.subjects}).isVisible(),
-      'subject checkboxes have their own named group');
+    assert.ok(await editDetails.locator('[data-cv-teaching]').isVisible(),
+      'confirmed class–subject eligibility builder is visible');
+    assert.ok(await editDetails.getByRole('group',{name:t.fields.shifts}).isVisible(),
+      'shift checkboxes have their own named group');
     await editDetails.locator(':scope > summary').click();
     await boss.page.setViewportSize({width:360,height:900});
     await noOverflow(boss.page,'candidate detail at 360');
@@ -650,12 +652,23 @@ async function run(){
     await mappedDrawer.locator('[data-cv-edit-details]').waitFor({state:'visible',timeout:60000});
     await mappedDrawer.locator('[data-cv-edit-details] > summary').click();
     const mapping=mappedDrawer.locator('[data-cv-teaching]');
-    await mapping.getByRole('button',{name:t.teaching.allMiddle}).click();
-    await mapping.getByRole('button',{name:t.teaching.science910}).click();
-    await mapping.getByRole('button',{name:t.teaching.chemistryHsc}).click();
-    const ninth=mapping.locator('.cv-teaching-class').nth(8);
-    await ninth.locator('summary').click();
-    await ninth.locator('label',{hasText:t.subjectLabels.physics}).locator('input').uncheck();
+    // 1) Classes 4–8 · all subjects
+    for(const level of ['4','5','6','7','8'])await mapping.locator(`[data-class-pill="${level}"]`).click();
+    await mapping.locator('[data-bundle="all"]').first().click();
+    await mapping.locator('[data-cv-teaching-apply]').click();
+    // 2) Classes 9–10 · science bundle
+    await mapping.locator('[data-stage="ssc"]').click();
+    await mapping.locator('[data-bundle="science"]').click();
+    await mapping.locator('[data-cv-teaching-apply]').click();
+    // 3) Classes 11–12 · Chemistry only
+    await mapping.locator('[data-stage="hsc"]').click();
+    await mapping.locator('[data-subject-pill="chemistry"]').click();
+    await mapping.locator('[data-cv-teaching-apply]').click();
+    // Verify auto-grouping produced 3 clean cards, then remove Physics from just Class 9.
+    assert.equal(await mapping.locator('[data-cv-teaching-group]').count(),3,'identical class sets auto-group into 3 cards');
+    await mapping.locator('[data-cv-view="byClass"]').click();
+    const ninth=mapping.locator('[data-cv-teaching-class-row="9"]');
+    await ninth.getByRole('button',{name:t.teaching.removeSubjectFromClass.replace('{subject}',t.subjectLabels.physics).replace('{level}','৯')}).click();
     await mappedDrawer.locator('[data-cv-save-fields]').click();
     await until(async()=>Boolean((await TeacherCandidate.findById(typedDoc._id).lean<Record<string,any>>())?.teachingAssignments?.length),
       'confirmed class–subject pairs to be saved');

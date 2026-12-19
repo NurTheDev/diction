@@ -27,7 +27,7 @@ import {
 } from '@/actions/teacher-cvs';
 import {
   candidatePhoneNumber,idleCvFormState,outcomeLabel,ratingLabel,sourceLabel,statusLabel,subjectLabel,
-  shiftLabel,type CandidateDetailView,type CandidateRowView,type CvFormState,
+  shiftLabel,teachingAssignmentLines,type CandidateDetailView,type CandidateRowView,type CvFormState,
 } from '@/lib/teachers/cv-ui';
 import {readAvailability,readSalary,readSubjectsText} from '@/lib/teachers/subjects';
 import {
@@ -396,12 +396,23 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <div><dt>{t('fields.department')}</dt><dd>{row.department||'—'}</dd></div>
       <div><dt>{t('fields.currentInstitute')}</dt><dd>{row.currentInstitute||'—'}</dd></div>
       <div><dt>{t('fields.subjectsText')}</dt><dd>{row.subjectsText||'—'}</dd></div>
-      <div><dt>{t('fields.subjects')}</dt><dd>{row.subjects.length?row.subjects.map(subject=>subjectLabel(t,subject)).join(' · '):t('noSubjectRead')}</dd></div>
-      <div><dt>{t('fields.classLevels')}</dt><dd>{row.classLevels.length?row.classLevels.map(level=>formatNumber(Number(level),digits)).join(' · '):'—'}</dd></div>
-      <div className="cv-teaching-summary"><dt>{t('teaching.title')}</dt><dd>{row.teachingAssignments.length?
-        TEACHER_CLASS_LEVELS.filter(level=>row.teachingAssignments.some(pair=>pair.classLevel===level)).map(level=>
-          `${t('teaching.classNumber',{level:formatNumber(Number(level),digits)})}: ${row.teachingAssignments.filter(pair=>pair.classLevel===level).map(pair=>subjectLabel(t,pair.subject)).join(', ')}`).join(' · ')
-        :t('teaching.unverified')}</dd></div>
+      {row.teachingAssignments.length>0
+        ?<div className="cv-teaching-summary">
+          <dt>{t('teaching.title')}</dt>
+          <dd>
+            <ul className="cv-teaching-summary-list" data-cv-teaching-summary="">
+              {teachingAssignmentLines(t,row.teachingAssignments,digits).map(line=><li key={line.key}>
+                <strong>{line.classesLabel}</strong>
+                <span className={`cv-teaching-badge${line.isBundle?' is-bundle':''}`}>{line.subjectsLabel}</span>
+              </li>)}
+            </ul>
+          </dd>
+        </div>
+        :<>
+          <div><dt>{t('fields.subjects')}</dt><dd>{row.subjects.length?row.subjects.map(subject=>subjectLabel(t,subject)).join(' · '):t('noSubjectRead')}</dd></div>
+          <div><dt>{t('fields.classLevels')}</dt><dd>{row.classLevels.length?row.classLevels.map(level=>formatNumber(Number(level),digits)).join(' · '):'—'}</dd></div>
+          <div className="cv-teaching-summary"><dt>{t('teaching.title')}</dt><dd>{t('teaching.unverified')}</dd></div>
+        </>}
       <div><dt>{t('fields.availability')}</dt><dd>{row.availabilityText||'—'}</dd></div>
       <div><dt>{t('fields.shifts')}</dt><dd>{row.shifts.length?row.shifts.map(shift=>shiftLabel(t,shift)).join(' · '):'—'}</dd></div>
       <div><dt>{t('fields.expectedSalary')}</dt><dd>{row.expectedSalary===null?'—':formatNumber(row.expectedSalary,digits)}</dd></div>
@@ -425,16 +436,6 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
         defaultValue={row.expectedSalary===null?'':String(row.expectedSalary)}/></label>
       <label>{t('fields.tags')}<input className="admin-input" name="tags" defaultValue={row.tags.join(', ')} maxLength={400}/></label>
       <CvTeachingAssignments initial={row.teachingAssignments} resetKey={row.teachingAssignments} digits={digits}/>
-      <fieldset className="cv-edit-options"><legend>{t('fields.subjects')}</legend><div className="cv-chips">
-        {TEACHER_SUBJECTS.map(subject=><label key={subject} className="admin-check">
-          <input type="checkbox" name="subjects" value={subject} defaultChecked={row.subjects.includes(subject)}/><span>{subjectLabel(t,subject)}</span>
-        </label>)}
-      </div></fieldset>
-      <fieldset className="cv-edit-options"><legend>{t('fields.classLevels')}</legend><div className="cv-chips">
-        {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
-          <input type="checkbox" name="classLevels" value={level} defaultChecked={row.classLevels.includes(level)}/><span>{formatNumber(Number(level),digits)}</span>
-        </label>)}
-      </div></fieldset>
       <fieldset className="cv-edit-options"><legend>{t('fields.shifts')}</legend><div className="cv-chips">
         {TEACHER_SHIFTS.map(shift=><label key={shift} className="admin-check">
           <input type="checkbox" name="shifts" value={shift} defaultChecked={row.shifts.includes(shift)}/><span>{shiftLabel(t,shift)}</span>

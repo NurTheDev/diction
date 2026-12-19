@@ -94,6 +94,11 @@ candidateSchema.index({'teachingAssignments.classLevel':1,'teachingAssignments.s
 candidateSchema.index({hiredAsTeacherId:1});
 candidateSchema.index({importBatch:1});
 
+// Hot reload can keep an older cached model compiled before `teachingAssignments` existed,
+// which lets Mongoose strict mode silently drop confirmed pairs on save.
+if(models.TeacherCandidate&&!models.TeacherCandidate.schema.path('teachingAssignments')){
+  mongoose.deleteModel('TeacherCandidate');
+}
 export const TeacherCandidate=models.TeacherCandidate||model('TeacherCandidate',candidateSchema);
 
 export interface CandidatePhoneRow{normalized:string;original:string}

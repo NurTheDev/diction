@@ -28,6 +28,7 @@ import {
   statusBadge,
   statusLabel,
   subjectLabel,
+  teachingAssignmentLines,
 } from "@/lib/teachers/cv-ui";
 import {
   TEACHER_CLASS_LEVELS,
@@ -499,23 +500,37 @@ export default async function TeacherCvs({
                         </td>
                         <td data-label={t("columns.subjects")}>
                           <div className="cv-subjects">
-                            <span className="cv-subject-list">
-                              {row.subjects.length
-                                ? row.subjects
-                                    .map((subject) => subjectLabel(t, subject))
-                                    .join(" · ")
-                                : t("noSubjectRead")}
-                            </span>
-                            {row.teachingAssignments.length===0&&<span className="admin-help cv-line" data-cv-unverified="">{t('teaching.unverified')}</span>}
-                            {row.classLevels.length > 0 && (
-                              <span className="admin-help cv-line">
-                                {t("columns.classes")}:{" "}
-                                {row.classLevels
-                                  .map((level) =>
-                                    formatNumber(Number(level), digits),
-                                  )
-                                  .join(", ")}
-                              </span>
+                            {row.teachingAssignments.length > 0 ? (
+                              <ul className="cv-teaching-lines" data-cv-teaching-lines="">
+                                {teachingAssignmentLines(t, row.teachingAssignments, digits).map((line) => (
+                                  <li key={line.key}>
+                                    <strong>{line.classesLabel}</strong>
+                                    <span className="cv-teaching-line-sep" aria-hidden="true">·</span>
+                                    <span>{line.subjectsLabel}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <>
+                                <span className="cv-subject-list">
+                                  {row.subjects.length
+                                    ? row.subjects
+                                        .map((subject) => subjectLabel(t, subject))
+                                        .join(" · ")
+                                    : t("noSubjectRead")}
+                                </span>
+                                <span className="admin-help cv-line" data-cv-unverified="">{t('teaching.unverified')}</span>
+                                {row.classLevels.length > 0 && (
+                                  <span className="admin-help cv-line">
+                                    {t("columns.classes")}:{" "}
+                                    {row.classLevels
+                                      .map((level) =>
+                                        formatNumber(Number(level), digits),
+                                      )
+                                      .join(", ")}
+                                  </span>
+                                )}
+                              </>
                             )}
                             {row.availabilityText && (
                               <span className="admin-help cv-line">
