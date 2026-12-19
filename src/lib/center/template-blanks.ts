@@ -19,7 +19,8 @@ export function fillNamedBlanks(body:string,blanks:Record<string,string>):string
     !BUILT_IN.has(key)&&Object.hasOwn(blanks,key)?blanks[key].trim():match);
 }
 export function validatedBlankValues(input:unknown,keys:string[]):Record<string,string>|null{
-  if(!input||typeof input!=='object'||Array.isArray(input))return keys.length?null:{};
+  if(input===undefined)return {};
+  if(!input||typeof input!=='object'||Array.isArray(input))return null;
   const entries=Object.entries(input);
   if(entries.length>8||entries.some(([key,value])=>!keys.includes(key)||typeof value!=='string'||value.length>120))return null;
   return Object.fromEntries(entries.map(([key,value])=>[key,(value as string).trim()]));

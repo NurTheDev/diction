@@ -12,6 +12,7 @@ assert.equal(validSavedTemplate('Notice {a} {b} {c} {d} {e} {f} {g} {h} {i}'),fa
 assert.equal(numberTemplateFits('Exam {date} {student_name}',['date']),false,'a typed number has no student identity');
 assert.equal(numberTemplateFits('Exam {date} {institute_phone}',['date']),true);
 assert.deepEqual(validatedBlankValues({date:' Friday '},['date']),{date:'Friday'});
+assert.deepEqual(validatedBlankValues(undefined,['date']),{},'missing blanks are previewable as incomplete');
 assert.equal(validatedBlankValues({other:'surprise'},['date']),null);
 assert.equal(validatedBlankValues({date:42},['date']),null);
 console.log('Saved template named blanks: validation, routing and substitution passed');
