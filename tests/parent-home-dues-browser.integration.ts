@@ -28,7 +28,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
   const page=await context.newPage();page.setDefaultTimeout(60000);await page.goto(`${origin}/en/parent`,{waitUntil:'networkidle',timeout:180000});
   const card=page.locator('[data-parent-home-dues]');await card.waitFor({state:'visible'});
-  const content=await card.innerText();assert(content.includes('2,000')&&content.includes('Dues learner'),`Card content: ${content}`);
+  const content=await card.innerText();assert(content.includes('2,000')&&content.includes('বকেয়া শিক্ষার্থী'),`Card content: ${content}`);
   assert(!content.includes('Other learner')&&!content.includes('9,999'),'no unrelated child or balance');
   assert.equal(await card.locator('[data-office-phone]').getAttribute('href'),'tel:01712345678','public contact setting wins');
   await context.close();console.log('Parent home dues: scoped two-month balance, public office phone, no unrelated child: passed');
