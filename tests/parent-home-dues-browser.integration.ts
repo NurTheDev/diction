@@ -9,12 +9,15 @@ import {chromium} from 'playwright';
 import {User} from '../src/models/User';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {SiteSettingsContent} from '../src/models/PublicContent';
+import {ParentCallback} from '../src/models/ParentCallback';
+import {Lead} from '../src/models/Lead';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 async function freePort():Promise<number>{return new Promise((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const a=s.address();if(!a||typeof a==='string')return reject(Error('NO_PORT'));s.close(()=>resolve(a.port))})})}
 async function main(){const browser=await chromium.launch();let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='';try{
   mongo=await MongoMemoryReplSet.create({replSet:{count:1}});const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
   const d=dhakaCalendar(new Date()),prior=d.month===1?{year:d.year-1,month:12}:{year:d.year,month:d.month-1};
   const phone='01711000977',password='Parent-dues-test-2026!',parent=await User.create({name:'Test parent',email:`parent-${randomBytes(4).toString('hex')}@example.test`,phone,passwordHash:await bcrypt.hash(password,12),role:'parent',active:true});
+  const admin=await User.create({name:'Office',email:`office-${randomBytes(4).toString('hex')}@example.test`,passwordHash:await bcrypt.hash(password,12),role:'admin',active:true});
   const group=await CenterClassGroup.create({name:{bn:'পরীক্ষা',en:'Class'},academicYear:d.year,active:true});
   await CenterStudent.create({studentId:'DUES-TEST',name:{bn:'বকেয়া শিক্ষার্থী',en:'Dues learner'},guardianName:'Test parent',guardianPhone:phone,classGroup:group._id,startMonth:prior,feeHistory:[{effectiveFrom:prior,amount:1000}],status:'active'});
   await CenterStudent.create({studentId:'OTHER-TEST',name:{bn:'অন্য শিক্ষার্থী',en:'Other learner'},guardianName:'Other',guardianPhone:'01711000970',classGroup:group._id,startMonth:prior,feeHistory:[{effectiveFrom:prior,amount:9999}],status:'active'});
@@ -31,6 +34,20 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const content=await card.innerText();assert(content.includes('2,000')&&content.includes('বকেয়া শিক্ষার্থী'),`Card content: ${content}`);
   assert(!content.includes('Other learner')&&!content.includes('9,999'),'no unrelated child or balance');
   assert.equal(await card.locator('[data-office-phone]').getAttribute('href'),'tel:01712345678','public contact setting wins');
-  await context.close();console.log('Parent home dues: scoped two-month balance, public office phone, no unrelated child: passed');
+  await page.locator('[data-parent-callback] button').click();
+  await page.locator('[data-parent-callback] button:disabled').waitFor({state:'visible'});
+  assert.equal(await ParentCallback.countDocuments({parent:parent._id,open:true}),1);
+  assert.equal(await Lead.countDocuments(),0,'parent callback is not a prospective visitor');
+  const staffContext=await browser.newContext();
+  const staffCsrf=await(await staffContext.request.get(`${origin}/api/auth/csrf`)).json() as {csrfToken:string};
+  await staffContext.request.post(`${origin}/api/auth/callback/credentials`,{headers:{origin},form:{csrfToken:staffCsrf.csrfToken,identifier:String(admin.email),password,callbackUrl:origin+'/en/admin/leads'}});
+  const staffPage=await staffContext.newPage();staffPage.setDefaultTimeout(60000);
+  await staffPage.goto(`${origin}/en/admin/leads`,{waitUntil:'networkidle',timeout:180000});
+  const call=staffPage.locator('[data-parent-callback-call]');await call.waitFor({state:'visible'});
+  assert.equal(await call.locator('[data-parent-callback-dial]').getAttribute('href'),`tel:${phone}`);
+  await call.getByRole('button',{name:'Callback done'}).click();
+  await call.waitFor({state:'hidden'});
+  assert.equal(await ParentCallback.countDocuments({parent:parent._id,open:true}),0);
+  await staffContext.close();await context.close();console.log('Parent home dues: scoped two-month balance, public office phone, no unrelated child: passed');
 }catch(error){console.error('Parent home dues browser failed:',error,'server:',logs);throw error}finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});

@@ -888,3 +888,7 @@ On **Finance → Collect**, use **Desk mode** next to the heading. This switch i
 ### Speed idea #28 — Parent-home dues and office phone
 
 The first parent-home card now shows **each linked child's current monthly-fee balance and owed months**, directly from the same scoped statement used by the fees page. A zero balance says no monthly fees due; if a child's statement cannot be read it says unavailable, **not zero**. The card also links to fee details and provides a call link using the **public website contact number**, as requested. `speed-idea-parent-dues` tests a signed-in parent, two-month balance, configured public phone and unrelated-child isolation against disposable MongoDB.
+
+### Speed idea #29 — Parent requests a callback
+
+A signed-in parent with a linked child and valid account phone can select **Call me back** on the parent-home dues card. The server derives their number from the live parent account; it does not accept a number or child from the button. One open request per parent is enforced by a unique partial index, including concurrent taps. It appears with visitor calls in **Visitors → Call today**, ordered by promised day, marked **Parent callback** with a tap-to-dial link. Staff can mark **Callback done** or choose **Call again on…** a future Dhaka day. A parent request is stored separately from prospective visitor leads, so it does not enter visitor admission funnel/report counts or show an admission action. The browser and disposable-Mongo integration are in `speed-idea-parent-dues`.

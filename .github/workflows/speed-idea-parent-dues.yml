@@ -7,6 +7,14 @@ on:
       - 'src/app/[locale]/parent/page.tsx'
       - 'src/components/fees/parent-home-dues.tsx'
       - 'src/lib/portal/parent-home-dues.ts'
+      - 'src/lib/portal/parent-callback.ts'
+      - 'src/lib/portal/office-call-sort.ts'
+      - 'src/models/ParentCallback.ts'
+      - 'src/actions/parent-callback.ts'
+      - 'src/components/portal/parent-callback-button.tsx'
+      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/app/[locale]/admin/leads/page.tsx'
+      - 'tests/parent-callback.integration.ts'
       - 'src/styles/refresh/base.css'
       - 'tests/parent-dues-home.test.ts'
       - 'tests/parent-home-dues-browser.integration.ts'
@@ -30,6 +38,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/parent-dues-home.test.ts
+      - name: Verify parent callback dedupe and queue in disposable MongoDB
+        run: npx tsx --conditions=react-server tests/parent-callback.integration.ts
       - name: Build app
         env:
           CENTER_DATA_MODE: test

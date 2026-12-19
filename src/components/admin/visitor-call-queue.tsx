@@ -1,8 +1,11 @@
 'use client';
-import {useActionState,useEffect,startTransition} from 'react';
+import {useActionState,useEffect,useState,useTransition,startTransition} from 'react';
 import {useRouter,Link} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
 import {saveVisitorCall} from '@/actions/leads';
+import {respondParentCallback} from '@/actions/parent-callback';
+import type {CallbackRow} from '@/lib/portal/parent-callback';
+import {sortOfficeCalls} from '@/lib/portal/office-call-sort';
 import {DatePopover} from './popover';
 import {showRecycleToast,toastOnWrite} from './recycle-toast-host';
 import {shortDate} from './list-dates';
@@ -37,11 +40,28 @@ function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'
     </div>
   </li>;
 }
-export function VisitorCallQueue({rows,digits,language}:{rows:LeadRow[];digits:Digits;language:'bn'|'en'}){
+function ParentCallCard({row,digits,language}:{row:CallbackRow;digits:Digits;language:'bn'|'en'}){
+  const pc=useTranslations('parentCallback'),router=useRouter();
+  const [pending,start]=useTransition(),[error,setError]=useState(false);
+  function respond(outcome:'done'|'again',day?:string){start(async()=>{const result=await respondParentCallback(row.id,outcome,day).catch(()=>({ok:false}));if(result.ok)router.refresh();else setError(true)})}
+  return <li className="vc-card" data-parent-callback-call={row.id}>
+    <div><strong>{row.name}</strong> <span>{pc('officeBadge')}</span>
+      <small>{pc('requested',{date:shortDate(row.nextFollowUp,digits,language)})}</small></div>
+    <div className="vc-actions">
+      <a className="admin-mini-button" href={telHref(row.phone)} data-parent-callback-dial>{pc('call')}</a>
+      <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>respond('done')}>{pc('done')}</button>
+      <DatePopover digits={digits} language={language} label={pc('again')} onPick={day=>respond('again',day)}/>
+      {error&&<span role="alert">{pc('stale')}</span>}
+    </div>
+  </li>;
+}
+export function VisitorCallQueue({rows,callbacks=[],digits,language}:{rows:LeadRow[];callbacks?:CallbackRow[];digits:Digits;language:'bn'|'en'}){
+
   const t=useTranslations('leads.callQueue');
+  const calls=sortOfficeCalls([...rows.map(row=>({kind:'visitor' as const,row,due:row.nextFollowUp||'',created:row.date})),...callbacks.map(row=>({kind:'parent' as const,row,due:row.nextFollowUp,created:row.createdAt}))]);
   return <section id="visitor-calls" className="vc-queue" data-visitor-call-queue>
-    <h2>{t('title',{count:formatNumber(rows.length,digits)})}</h2>
+    <h2>{t('title',{count:formatNumber(calls.length,digits)})}</h2>
     <p>{t('help')}</p>
-    {rows.length?<ol>{rows.map(row=><CallCard key={row.id} row={row} digits={digits} language={language}/>)}</ol>:<p>{t('empty')}</p>}
+    {calls.length?<ol>{calls.map(item=>item.kind==='parent'?<ParentCallCard key={`p-${item.row.id}`} row={item.row} digits={digits} language={language}/>:<CallCard key={`v-${item.row.id}`} row={item.row} digits={digits} language={language}/>)}</ol>:<p>{t('empty')}</p>}
   </section>;
 }

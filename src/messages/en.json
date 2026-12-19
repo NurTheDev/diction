@@ -7151,6 +7151,19 @@
     "teacherVoice": "Voice notes",
     "teacherVoiceHelp": "Record a short note for a student's parents."
   },
+  "parentCallback": {
+    "button": "Call me back",
+    "pending": "Callback requested",
+    "sending": "Requesting…",
+    "unavailable": "Could not request a callback. Check the phone on your parent account and try again.",
+    "help": "The office will call the number on your parent account. One open request at a time.",
+    "officeBadge": "Parent callback",
+    "requested": "Requested for {date}",
+    "call": "Call parent",
+    "done": "Callback done",
+    "again": "Call again on…",
+    "stale": "This request changed. Refresh the list."
+  },
   "parentDuesHome": {
     "title": "How much do I owe?",
     "owed": "You owe {amount}",

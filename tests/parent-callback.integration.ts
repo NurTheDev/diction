@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import mongoose from 'mongoose';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {User} from '../src/models/User';
+import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {ParentCallback} from '../src/models/ParentCallback';
+import {requestCallback,parentCallbackQueue,handleParentCallback} from '../src/lib/portal/parent-callback';
+import {sortOfficeCalls} from '../src/lib/portal/office-call-sort';
+async function main(){const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});try{
+  await mongoose.connect(mongo.getUri(),{dbName:'dictioncoaching_test'});
+  const now=new Date('2026-12-06T12:00:00Z');const phone='01711000881';
+  const parent=await User.create({name:'Parent caller',email:`cb-${randomBytes(4).toString('hex')}@example.test`,phone,passwordHash:'test',role:'parent',active:true});
+  const outsider=await User.create({name:'Unlinked',email:`cb-${randomBytes(4).toString('hex')}@example.test`,phone:'01711000882',passwordHash:'test',role:'parent',active:true});
+  const staff=new mongoose.Types.ObjectId().toString();
+  const group=await CenterClassGroup.create({name:{bn:'পরীক্ষা'},academicYear:2026});
+  await CenterStudent.create({studentId:'CALLBACK-STUDENT',name:{bn:'পরীক্ষা'},classGroup:group._id,guardianPhone:phone,startMonth:{year:2026,month:1},feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],status:'active'});
+  assert.equal(await requestCallback(String(outsider._id),now),'unavailable','unlinked account cannot create an office call');
+  assert.deepEqual(await Promise.all([requestCallback(String(parent._id),now),requestCallback(String(parent._id),now)]).then(x=>x.sort()),['created','existing'],'parallel taps are one open request');
+  assert.equal(await ParentCallback.countDocuments({parent:parent._id,open:true}),1);
+  let queue=await parentCallbackQueue(now);assert.equal(queue.length,1);assert.equal(queue[0].phone,phone);
+  assert.equal(await handleParentCallback(queue[0].id,staff,'again','2026-12-06',now),false,'follow-up must be future');
+  assert.equal(await handleParentCallback(queue[0].id,staff,'again','2026-12-08',now),true);
+  assert.equal((await parentCallbackQueue(now)).length,0,'future request leaves today list');
+  assert.equal(await handleParentCallback(queue[0].id,staff,'done',undefined,new Date('2026-12-08T12:00:00Z')),true);
+  assert.equal(await handleParentCallback(queue[0].id,staff,'done',undefined,new Date('2026-12-08T12:00:00Z')),false,'stale tab cannot close twice');
+  assert.equal(await requestCallback(String(parent._id),new Date('2026-12-09T12:00:00Z')),'created','after completion a new request is allowed');
+  queue=await parentCallbackQueue(new Date('2026-12-09T12:00:00Z'));assert.equal(queue.length,1);
+  assert.deepEqual(sortOfficeCalls([{due:'2026-12-09',created:'b'},{due:'2026-12-06',created:'c'}]).map(x=>x.due),['2026-12-06','2026-12-09']);
+  console.log('Parent callback: role/linked-account validation, concurrent dedupe, today queue, future day, stale completion, next request passed.');
+}finally{await mongoose.disconnect();await mongo.stop()}}
+main().catch(error=>{console.error(error);process.exitCode=1});

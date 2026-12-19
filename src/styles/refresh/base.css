@@ -320,3 +320,8 @@ html {
 .parent-dues-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
 .parent-dues-actions a { min-height:48px; display:inline-flex; align-items:center; padding:8px 18px; border-radius:10px; background:var(--palette-indigo); color:white; font-weight:700; text-decoration:none; }
 .parent-dues-actions a:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+.parent-callback-request { display:grid; justify-items:start; gap:7px; margin-top:18px; }
+.parent-callback-request button { min-height:50px; border:2px solid var(--palette-indigo); border-radius:10px; background:transparent; color:var(--foreground); padding:8px 18px; font:inherit; font-weight:700; cursor:pointer; }
+.parent-callback-request button:disabled { cursor:default; opacity:.8; }
+.parent-callback-request small { color:var(--rf-faint); }
+.parent-callback-request [role="alert"] { color:#b42318; font-weight:700; }

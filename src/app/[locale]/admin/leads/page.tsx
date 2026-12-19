@@ -8,6 +8,7 @@ import {
   LeadFilters,
 } from "@/components/admin/visitors-filters";
 import { VisitorCallQueue } from "@/components/admin/visitor-call-queue";
+import {parentCallbackQueue,type CallbackRow} from "@/lib/portal/parent-callback";
 import { LeadBulkBar, VisitorRows } from "@/components/admin/visitors-row";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -149,8 +150,8 @@ export default async function Leads({
     maySendSms ? visitorSmsDialogData(user.role) : Promise.resolve(null),
   ]);
 
-  let calls:LeadRow[]=[];let callsFailed=false;
-  try{calls=await visitorCallQueue(now)}catch{callsFailed=true}
+  let calls:LeadRow[]=[];let callbacks:CallbackRow[]=[];let callsFailed=false;
+  try{[calls,callbacks]=await Promise.all([visitorCallQueue(now),parentCallbackQueue(now)])}catch{callsFailed=true}
 
   const canDelete = user.role === "admin" || user.role === "superadmin";
   const canArchive = ["superadmin", "admin", "staff"].includes(user.role);
@@ -245,7 +246,7 @@ export default async function Leads({
       </div>
 
       {callsFailed?<p className="admin-feedback error" role="alert">{t('callQueue.failed')}</p>
-        :<VisitorCallQueue rows={calls} digits={digits} language={language}/>}
+        :<VisitorCallQueue rows={calls} callbacks={callbacks} digits={digits} language={language}/>}
 
       <div className="lead-tools">
         {/* A confirmed move to a different list view discards the old quick-add draft,

@@ -3,9 +3,10 @@ import {getTranslations} from 'next-intl/server';
 import {formatMonth} from '@/lib/admin/format';
 import {parentHomeRows} from '@/lib/portal/parent-home-dues';
 import type {FamilyBriefingData} from '@/lib/portal/family-briefing';
+import {ParentCallbackButton} from '@/components/portal/parent-callback-button';
 
 /** First actionable card on parent home. Amounts come from the same scoped statement as the fees page. */
-export async function ParentHomeDues({locale,children,dues,phone}:{locale:string;children:readonly {id:string;name:string}[];dues:FamilyBriefingData|null;phone:string}){
+export async function ParentHomeDues({locale,children,dues,phone,callbackPending}:{locale:string;children:readonly {id:string;name:string}[];dues:FamilyBriefingData|null;phone:string;callbackPending:boolean}){
   const [t,common]=await Promise.all([getTranslations('parentDuesHome'),getTranslations('common')]);
   const digits=locale==='en'?'en':'bn';
   const rows=parentHomeRows(children,dues?.children||[]);
@@ -22,6 +23,7 @@ export async function ParentHomeDues({locale,children,dues,phone}:{locale:string
       </li>)}</ul>:<p>{t('noLinked')}</p>}
       <div className="parent-dues-actions"><Link href="/parent/fees">{t('details')}</Link>
         {phone&&<a href={`tel:${phone}`} data-office-phone>{t('callOffice',{phone})}</a>}</div>
+      <ParentCallbackButton pending={callbackPending}/>
     </div>
   </section>;
 }
