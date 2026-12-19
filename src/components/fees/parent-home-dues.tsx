@@ -14,7 +14,7 @@ export async function ParentHomeDues({locale,children,dues,phone}:{locale:string
     <div className="parent-dues-home-card">
       <h2 id="parent-dues-home-title">{t('title')}</h2>
       {rows.length? <ul>{rows.map(child=><li key={child.id} data-amount-known={child.outstanding!==null}>
-        {rows.length>1&&<strong className="parent-dues-child">{child.name}</strong>}
+        <strong className="parent-dues-child">{child.name}</strong>
         {child.outstanding===null?<strong className="parent-dues-amount">{t('unavailable')}</strong>:
           child.outstanding>0?<><strong className="parent-dues-amount">{t('owed',{amount:`${common('currency')}${money(child.outstanding)}`})}</strong>
             <span>{child.dueMonths.map(month=>formatMonth(month,digits,digits)).join(', ')||t('monthsUnavailable')}</span></>:
