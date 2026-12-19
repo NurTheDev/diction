@@ -4,7 +4,7 @@ import {formatMonth} from '@/lib/admin/format';
 import {parentHomeRows} from '@/lib/portal/parent-home-dues';
 import type {FamilyBriefingData} from '@/lib/portal/family-briefing';
 import {ParentCallbackButton} from '@/components/portal/parent-callback-button';
-import {lastCompletedWeek,weeklyReportPath} from '@/lib/portal/completed-week';
+import {lastCompletedWeek} from '@/lib/portal/completed-week';
 
 /** First actionable card on parent home. Amounts come from the same scoped statement as the fees page. */
 export async function ParentHomeDues({locale,children,dues,phone,callbackPending}:{locale:string;children:readonly {id:string;name:string}[];dues:FamilyBriefingData|null;phone:string;callbackPending:boolean}){
@@ -23,7 +23,7 @@ export async function ParentHomeDues({locale,children,dues,phone,callbackPending
           <strong className="parent-dues-amount">{t('clear')}</strong>}
       </li>)}</ul>:<p>{t('noLinked')}</p>}
       <div className="parent-dues-actions"><Link href="/parent/fees">{t('details')}</Link>
-        {rows.length>0&&<Link data-weekly-report-link href={weeklyReportPath(locale,'parent',rows[0].id,lastCompletedWeek().start)}>{t('weeklyReport')}</Link>}
+        {rows.length>0&&<Link data-weekly-report-link href={`/parent/weekly?student=${rows[0].id}&week=${lastCompletedWeek().start}`}>{t('weeklyReport')}</Link>}
         {phone&&<a href={`tel:${phone}`} data-office-phone>{t('callOffice',{phone})}</a>}</div>
       <ParentCallbackButton pending={callbackPending}/>
     </div>

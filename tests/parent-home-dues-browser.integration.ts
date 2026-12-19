@@ -45,7 +45,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   assert(!content.includes('Other learner')&&!content.includes('9,999'),'no unrelated child or balance');
   assert.equal(await card.locator('[data-office-phone]').getAttribute('href'),'tel:01712345678','public contact setting wins');
   const weeklyLink=card.locator('[data-weekly-report-link]');
-  assert((await weeklyLink.getAttribute('href'))?.includes(`student=${linked._id}&week=${week.start}`));
+  assert.equal(await weeklyLink.getAttribute('href'),`/en/parent/weekly?student=${linked._id}&week=${week.start}`);
   await weeklyLink.click();await page.locator('[data-weekly-report]').waitFor({state:'visible'});
   assert((await page.locator('[data-weekly-attendance]').innerText()).includes('Present'));
   assert((await page.locator('[data-weekly-homework]').innerText()).includes('Weekly practice sheet'));
