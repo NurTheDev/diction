@@ -1,5 +1,5 @@
-# Focused browser triage — routine
+# Focused browser triage — visitors
 
 Not the owner verification report. Suites use one disposable test-mode app and database.
 
-tests/routine-edit-anything-browser.integration.ts: PASS
+tests/visitors-reference-browser.integration.ts: FAIL
