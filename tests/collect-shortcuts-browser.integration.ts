@@ -56,8 +56,9 @@ async function main(){
     await page.locator('.daily-search').press('/');assert((await page.locator('.daily-search').inputValue()).endsWith('/'),'slash remains text when typing in a different input');
     await mkdir('screenshots/speed-ideas',{recursive:true});await page.locator('.daily-search').fill('');
     await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-25-shortcuts.png',fullPage:true});
-    await page.locator('[data-desk-toggle]').click();assert.equal(await page.locator('[data-desk-keypad]').count(),1);
+    await page.locator('[data-desk-toggle]').click();assert.equal(await page.locator('[data-desk-toggle]').getAttribute('aria-pressed'),'true');
     await rows.first().click();await page.locator('.daily-student').waitFor({state:'visible'});
+    await page.locator('[data-desk-keypad]').waitFor({state:'visible'});
     const receipt=page.locator('[data-desk-key-input="receipt"]');await receipt.focus();
     await page.locator('[data-keypad-key="clear"]').click();await page.locator('[data-keypad-key="7"]').click();
     assert.equal(await receipt.inputValue(),'7','keypad edits receipt through existing form state');
