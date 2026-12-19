@@ -39,7 +39,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const cookies=new Map<string,string>();async function req(path:string,init:RequestInit={}){const headers=new Headers(init.headers);if(cookies.size)headers.set('cookie',[...cookies].map(([k,v])=>`${k}=${v}`).join('; '));const response=await fetch(origin+path,{...init,headers,redirect:'manual'});for(const c of response.headers.getSetCookie()){const pair=c.split(';')[0],i=pair.indexOf('=');if(i>0)cookies.set(pair.slice(0,i),pair.slice(i+1))}return response}
   const csrf=await(await req('/api/auth/csrf')).json() as {csrfToken:string};const auth=await req('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:String(parent.email),password,callbackUrl:origin+'/en/parent'})});assert([200,302,303].includes(auth.status));
   const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})));
-  const page=await context.newPage();page.setDefaultTimeout(60000);await page.goto(`${origin}/en/parent`,{waitUntil:'networkidle',timeout:180000});
+  const page=await context.newPage();page.setDefaultTimeout(60000);await page.goto(`${origin}/en/parent`,{waitUntil:'domcontentloaded',timeout:180000});
   const card=page.locator('[data-parent-home-dues]');await card.waitFor({state:'visible'});
   const content=await card.innerText();assert(content.includes('2,000')&&content.includes('বকেয়া শিক্ষার্থী'),`Card content: ${content}`);
   assert(!content.includes('Other learner')&&!content.includes('9,999'),'no unrelated child or balance');
@@ -53,11 +53,11 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   assert((await page.locator('[data-weekly-dues]').innerText()).includes('2,000'));
   await mkdir('screenshots/speed-ideas',{recursive:true});
   await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-30-weekly-phone.png',fullPage:true});
-  await page.goto(`${origin}/en/parent/weekly?student=${unrelated._id}&week=${week.start}`,{waitUntil:'networkidle'});
+  await page.goto(`${origin}/en/parent/weekly?student=${unrelated._id}&week=${week.start}`,{waitUntil:'domcontentloaded'});
   assert(!(await page.locator('[data-weekly-report]').innerText()).includes('Weekly algebra'),'unrelated student ID cannot access report');
-  await page.goto(`${origin}/en/parent/weekly?student=${linked._id}&week=${weekDay(week.start,7)}`,{waitUntil:'networkidle'});
+  await page.goto(`${origin}/en/parent/weekly?student=${linked._id}&week=${weekDay(week.start,7)}`,{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('[data-weekly-attendance]').count(),0,'current unfinished week refused');
-  await page.goto(`${origin}/en/parent`,{waitUntil:'networkidle'});
+  await page.goto(`${origin}/en/parent`,{waitUntil:'domcontentloaded'});
 
   await page.locator('[data-parent-callback] button').click();
   await page.getByRole('button',{name:'Callback requested'}).waitFor({state:'visible'});
@@ -67,7 +67,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const staffCsrf=await(await staffContext.request.get(`${origin}/api/auth/csrf`)).json() as {csrfToken:string};
   await staffContext.request.post(`${origin}/api/auth/callback/credentials`,{headers:{origin},form:{csrfToken:staffCsrf.csrfToken,identifier:String(admin.email),password,callbackUrl:origin+'/en/admin/leads'}});
   const staffPage=await staffContext.newPage();staffPage.setDefaultTimeout(60000);
-  await staffPage.goto(`${origin}/en/admin/leads`,{waitUntil:'networkidle',timeout:180000});
+  await staffPage.goto(`${origin}/en/admin/leads`,{waitUntil:'domcontentloaded',timeout:180000});
   const call=staffPage.locator('[data-parent-callback-call]');await call.waitFor({state:'visible'});
   assert.equal(await call.locator('[data-parent-callback-dial]').getAttribute('href'),`tel:${phone}`);
   await call.getByRole('button',{name:'Callback done'}).click();
@@ -76,7 +76,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const studentContext=await browser.newContext();
   const childCsrf=await(await studentContext.request.get(`${origin}/api/auth/csrf`)).json() as {csrfToken:string};
   await studentContext.request.post(`${origin}/api/auth/callback/credentials`,{headers:{origin},form:{csrfToken:childCsrf.csrfToken,identifier:String(studentLogin.email),password,callbackUrl:origin+'/en/dashboard/weekly'}});
-  const childPage=await studentContext.newPage();await childPage.goto(`${origin}/en/dashboard/weekly?student=${linked._id}&week=${week.start}`,{waitUntil:'networkidle'});
+  const childPage=await studentContext.newPage();await childPage.goto(`${origin}/en/dashboard/weekly?student=${linked._id}&week=${week.start}`,{waitUntil:'domcontentloaded'});
   assert((await childPage.locator('[data-weekly-marks]').innerText()).includes('Weekly algebra'),'student push route opens own report');
   await studentContext.close();
   await staffContext.close();await context.close();console.log('Parent home dues: scoped two-month balance, public office phone, no unrelated child: passed');
