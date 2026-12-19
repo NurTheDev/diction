@@ -1231,6 +1231,11 @@
 .list-filters[open] > form {
   margin-top: 12px;
 }
+/* A filter calendar may overlap the list header. Raise its containing panel as well as
+   the floating body, otherwise the later list card can intercept day clicks. */
+.lead-filters:has(.pop-calendar) {
+  z-index: 70;
+}
 /* The month picker: twelve cells of one year, each a thumb target, on the calendar's own surface. */
 .pop-month-grid {
   display: grid;
