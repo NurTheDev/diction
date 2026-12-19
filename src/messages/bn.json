@@ -7151,6 +7151,16 @@
     "teacherVoice": "ভয়েস নোট",
     "teacherVoiceHelp": "শিক্ষার্থীর অভিভাবকের জন্য ছোট নোট রেকর্ড করুন।"
   },
+  "parentDuesHome": {
+    "title": "আমার কত বকেয়া?",
+    "owed": "আপনার বকেয়া {amount}",
+    "clear": "মাসিক ফি বকেয়া নেই",
+    "unavailable": "বকেয়া এখন দেখা যাচ্ছে না — ফি পাতায় দেখুন বা অফিসে ফোন করুন",
+    "monthsUnavailable": "মাসের বিবরণ ফি পাতায় দেখুন",
+    "noLinked": "এখনও কোনো শিক্ষার্থী যুক্ত নেই।",
+    "details": "ফি বিস্তারিত দেখুন",
+    "callOffice": "অফিসে ফোন করুন: {phone}"
+  },
   "portalBriefing": {
     "duesTitle": "মাসিক ফি",
     "duesOwed": "{amount} বকেয়া: {months}",

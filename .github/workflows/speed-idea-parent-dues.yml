@@ -1,0 +1,51 @@
+name: speed-idea-parent-dues
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-parent-dues.yml'
+      - 'src/app/[locale]/parent/page.tsx'
+      - 'src/components/fees/parent-home-dues.tsx'
+      - 'src/lib/portal/parent-home-dues.ts'
+      - 'src/styles/refresh/base.css'
+      - 'tests/parent-dues-home.test.ts'
+      - 'tests/parent-home-dues-browser.integration.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parent-dues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: parent-dues-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/parent-dues-home.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Browser proof with disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/parent-home-dues-browser.integration.ts > /tmp/parent-dues.log 2>&1
+          result=$?
+          cat /tmp/parent-dues.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Parent home dues browser)' /tmp/parent-dues.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Parent home dues::$detail"
+          fi
+          exit "$result"

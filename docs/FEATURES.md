@@ -884,3 +884,7 @@ Immediately after a new collection, the success panel offers Undo with a countdo
 ### Speed idea #27 — Tablet desk mode
 
 On **Finance → Collect**, use **Desk mode** next to the heading. This switch is stored in that browser only; other devices keep their own preference. It enlarges list rows, month cards, form controls and buttons and replaces the small amount-edit popover with always-visible amount inputs. Focus a receipt, selected month's amount, extra fee or discount field, then use the large on-screen digits, clear or backspace. The normal mobile numeric keyboard and hardware keyboard also work. Settings are hidden until desk mode is off; the normal payment validation/save flow is unchanged. The hosted `speed-idea-collect-shortcuts` browser test checks receipt and amount edits, persistence after reload, no payment on mere keypad taps, and a phone-width screenshot.
+
+### Speed idea #28 — Parent-home dues and office phone
+
+The first parent-home card now shows **each linked child's current monthly-fee balance and owed months**, directly from the same scoped statement used by the fees page. A zero balance says no monthly fees due; if a child's statement cannot be read it says unavailable, **not zero**. The card also links to fee details and provides a call link using the **public website contact number**, as requested. `speed-idea-parent-dues` tests a signed-in parent, two-month balance, configured public phone and unrelated-child isolation against disposable MongoDB.

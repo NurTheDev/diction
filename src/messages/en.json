@@ -7151,6 +7151,16 @@
     "teacherVoice": "Voice notes",
     "teacherVoiceHelp": "Record a short note for a student's parents."
   },
+  "parentDuesHome": {
+    "title": "How much do I owe?",
+    "owed": "You owe {amount}",
+    "clear": "No monthly fees due",
+    "unavailable": "Balance unavailable — check the fees page or call the office",
+    "monthsUnavailable": "See fees for month details",
+    "noLinked": "No linked student yet.",
+    "details": "See fee details",
+    "callOffice": "Call the office: {phone}"
+  },
   "portalBriefing": {
     "duesTitle": "Monthly fees",
     "duesOwed": "{amount} due: {months}",
