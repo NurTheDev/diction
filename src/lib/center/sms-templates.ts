@@ -206,8 +206,8 @@ export function hasUnknownChip(body: string): boolean {
 }
 
 /** Entered phones have no linked student/lead values: only topic and centre number are available. */
-export function numberTemplateFits(body:string):boolean{
-  return !hasUnknownChip(body) && templateVariablesOf(body).every(chip=>chip==='subject'||chip==='institute_phone');
+export function numberTemplateFits(body:string,allowedBlanks:readonly string[]=[]):boolean{
+  return [...body.matchAll(/\{(\w+)\}/g)].every(match=>allowedBlanks.includes(match[1])||match[1]==='subject'||match[1]==='institute_phone');
 }
 
 /** A manual number send needs a batch topic for its history. If the chosen

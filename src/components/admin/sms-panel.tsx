@@ -347,6 +347,11 @@ export function SmsTemplateEditor({
               defaultValue={template.body}
             />
           </label>
+          <label className="smp-field">
+            <span>{ts("dialog.messageEnglish")}</span>
+            <textarea name="bodyEn" maxLength={2000} rows={3} defaultValue={template.bodyEn} />
+          </label>
+          <p className="smx-help">{ts("dialog.namedBlankHelp")}</p>
           <label className="smp-check">
             <input
               name="active"
@@ -441,6 +446,11 @@ export function SmsTemplateCreate() {
           <span>{ts("panel.messageBangla")}</span>
           <textarea name="body" maxLength={2000} rows={3} required />
         </label>
+        <label className="smp-field">
+          <span>{ts("dialog.messageEnglish")}</span>
+          <textarea name="bodyEn" maxLength={2000} rows={3} required />
+        </label>
+        <p className="smx-help">{ts("dialog.namedBlankHelp")}</p>
         <label className="smp-check">
           <input type="checkbox" name="active" defaultChecked />
           {ts("panel.templateActive")}

@@ -1,0 +1,49 @@
+name: speed-idea-saved-templates
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-saved-templates.yml'
+      - 'src/lib/center/template-blanks.ts'
+      - 'src/lib/center/sms-dialog.ts'
+      - 'src/lib/center/sms-send.ts'
+      - 'src/lib/center/sms-templates.ts'
+      - 'src/actions/sms.ts'
+      - 'src/components/admin/send-sms-dialog.tsx'
+      - 'src/components/admin/sms-panel.tsx'
+      - 'src/models/CenterRecords.ts'
+      - 'src/messages/*.json'
+      - 'tests/saved-templates*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  templates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: saved-templates-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run typecheck && npm run test:i18n && npm run test:sms && npx tsx tests/saved-templates.test.ts
+      - name: Verify bilingual preview and send with disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/saved-templates.integration.ts > /tmp/saved-templates.log 2>&1
+          result=$?
+          cat /tmp/saved-templates.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|saved-templates)' /tmp/saved-templates.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Saved templates integration test::$detail"
+          fi
+          exit "$result"

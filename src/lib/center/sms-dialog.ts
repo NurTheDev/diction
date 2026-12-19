@@ -30,6 +30,7 @@ function smsPair(key:string,params:Record<string,string|number>={}):{bn:string;e
 
 import {createHash} from 'node:crypto';
 import {splitDelivery,deliveryApproval,approvalValid,deliverPushChoices,pinDelivery} from './push-first';
+import {namedTemplateBlanks,validatedBlankValues} from './template-blanks';
 import mongoose from 'mongoose';
 import {CenterClassGroup,CenterSmsBatch,CenterSmsLog,CenterStudent,CenterExam,CenterExamResult} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
@@ -77,6 +78,8 @@ export interface SmsDialogInput{
   force?:unknown;
   skipDuplicates?:unknown;
   approval?:unknown;
+  language?:unknown;
+  blanks?:unknown;
   requestId?:string;
 }
 
@@ -178,6 +181,13 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   if(source!=='dues'&&source!=='class'&&source!=='students'&&source!=='student'&&source!=='receipt'&&source!=='lead'&&source!=='leads'&&source!=='teacherCandidates'&&source!=='numbers'&&source!=='examResults'&&source!=='examIndividual')return bad('source');
   const templateKey=String(input.templateKey||'');
   if(!isSmsTemplateKey(templateKey)&&!(await loadSmsTemplates()).some(row=>row.key===templateKey&&row.active))return bad('templateKey');
+  const language=input.language===undefined?'bn':String(input.language);
+  if(language!=='bn'&&language!=='en')return bad('language');
+  const selected=templateKey==='custom'?null:(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active);
+  if(language==='en'&&!selected?.bodyEn)return bad('template language');
+  const blankKeys=selected?namedTemplateBlanks(language==='en'?selected.bodyEn:selected.body):[];
+  const blanks=validatedBlankValues(input.blanks,blankKeys);
+  if(blanks===null)return bad('blanks');
   const target=String(input.target||'guardian');
   if(target!=='guardian'&&target!=='student'&&target!=='both')return bad('target');
   const requestId=String(input.requestId||'');
@@ -187,7 +197,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
    * chosen message names the manual batch (unless the operator supplied a topic). */
   const subject=String(input.subject||'').slice(0,120);
   const chosenBody=source==='numbers'&&templateKey!=='custom'
-    ?(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active)?.body||'':text;
+    ?(language==='en'?selected?.bodyEn:selected?.body)||'':text;
   const topic=source==='numbers'?enteredNumberTopic(chosenBody,subject):undefined;
   // A missing {subject} has to be previewable as zero sendable recipients with an incomplete
   // reason, so step one can still lead to the editor. Sending still requires a real topic.
@@ -252,7 +262,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     for(const row of leads)for(const phone of row.phones||[])excluded.add(phone.normalized);
     manualExcluded=excluded;
     const allowed=(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active);
-    if(templateKey!=='custom'&&allowed&&!numberTemplateFits(allowed.body))return bad('template variables');
+    if(templateKey!=='custom'&&allowed&&!numberTemplateFits(language==='en'?allowed.bodyEn:allowed.body,namedTemplateBlanks(language==='en'?allowed.bodyEn:allowed.body)))return bad('template variables');
   }
   const resolved=source==='numbers'?{
     candidates:manual.map(phone=>({id:phone,nameBn:phone,status:'active' as const,smsOptOut:manualExcluded.has(phone),guardianPhone:phone,studentPhone:'',altPhone:'',holds:[],values:{}})),
@@ -282,6 +292,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
       students:resolved.candidates,
       templateKey,
       customText:text,
+      language:language as 'bn'|'en',blanks,
       audience:target,
       onePerPhone:groupSiblings,
       month:resolved.monthKey||undefined,

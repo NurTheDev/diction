@@ -528,7 +528,7 @@ const templateSchema = new Schema(
   {
     key: { type: String, required: true, unique: true, maxlength: 80 },
     name: { type: String, required: true, maxlength: 120 },
-    body: { bn: { type: String, required: true, maxlength: 2000 } },
+    body: { bn: { type: String, required: true, maxlength: 2000 }, en: {type:String,maxlength:2000} },
     variables: [String],
     active: { type: Boolean, default: true },
   },

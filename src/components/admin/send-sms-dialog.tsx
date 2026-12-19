@@ -22,6 +22,7 @@ import { formatDigits, formatNumber } from "@/lib/admin/format";
 import type { SmsSkipReason } from "@/lib/center/sms-recipients";
 import { dailyLimitLine } from "@/lib/center/sms-staff";
 import { SMS_VARIABLES, smsTemplateName } from "@/lib/center/sms-templates";
+import {namedTemplateBlanks} from "@/lib/center/template-blanks";
 import { AlertTriangle, CheckCircle2, Loader2, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -58,6 +59,7 @@ export type SmsTemplateOption = {
   key: string;
   name: string;
   body: string;
+  bodyEn?: string;
   active: boolean;
   edited: boolean;
 };
@@ -192,6 +194,8 @@ export default function SendSmsDialog({
   const [step, setStep] = useState(1);
   const [templateKey, setTemplateKey] = useState(defaultTemplateKey);
   const [text, setText] = useState("");
+  const [language, setLanguage] = useState<"bn" | "en">("bn");
+  const [blanks, setBlanks] = useState<Record<string,string>>({});
   /** {subject} is the one variable no source can know: a notice topic, or the subject a teacher is needed for. */
   const [subject, setSubject] = useState("");
   const [target, setTarget] = useState<"guardian" | "student" | "both">(
@@ -233,7 +237,7 @@ export default function SendSmsDialog({
   // Never show or send a preview from the previous template/text while a new
   // preview is still loading. A stale response must not overwrite the newest one.
   const previewKey = JSON.stringify([
-    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates,
+    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks,
   ]);
   const latestPreviewKey = useRef(previewKey);
   latestPreviewKey.current = previewKey;
@@ -260,6 +264,8 @@ export default function SendSmsDialog({
     setRequestId(newRequestId());
     setTemplateKey(defaultTemplateKey);
     setText("");
+    setLanguage("bn");
+    setBlanks({});
     setSubject("");
   }, [open, requestKey, defaultTemplateKey]);
 
@@ -310,6 +316,7 @@ export default function SendSmsDialog({
       target: sendTarget,
       groupSiblings,
       skipDuplicates,
+      language,blanks,
     });
     if (latestPreviewKey.current !== key) return;
     setPreviewFor(key);
@@ -332,7 +339,7 @@ export default function SendSmsDialog({
       );
     }
     setLoadingPreview(false);
-  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, previewKey]);
+  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks, previewKey]);
 
   // Debounced, so typing a custom message does not fire a request per keystroke.
   useEffect(() => {
@@ -393,7 +400,9 @@ export default function SendSmsDialog({
       ? text
       : result?.ok
         ? ""
-        : activeTemplate?.body || preview?.body || "";
+        : (language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || preview?.body || "";
+  const templateBlanks = templateKey === "custom" ? [] : namedTemplateBlanks(body);
+  const missingBlank=templateBlanks.some(key=>!blanks[key]?.trim());
   const characters = [...(preview?.body || body)].length;
   const emptyMessage = templateKey === "custom" && !text.trim();
   // Check the currently selected message, not the previous async preview: switching
@@ -424,6 +433,7 @@ export default function SendSmsDialog({
     !hardError &&
     !emptyMessage &&
     !subjectMissing &&
+    !missingBlank &&
     !preview.blocked &&
     !!approval &&
     (!preview.pushCount || preview.pushConfigured);
@@ -463,6 +473,7 @@ export default function SendSmsDialog({
       groupSiblings,
       force,
       skipDuplicates,
+      language,blanks,
       approval,
     });
     if (data && (data.ok || data.blocked)) setResult(data);
@@ -700,6 +711,8 @@ export default function SendSmsDialog({
                     onChange={() => {
                       setTemplateKey(item.key);
                       if (item.key !== "custom") setText("");
+                      setLanguage("bn");
+                      setBlanks({});
                     }}
                   />
                   {smsTemplateName(TEMPLATE_NAMES, item.name)}
@@ -709,11 +722,23 @@ export default function SendSmsDialog({
               ))}
             </fieldset>
 
+            {!lockedText && activeTemplate?.bodyEn && templateKey !== "custom" && <fieldset className="admin-fieldset" data-template-language="">
+              <legend>{ts("dialog.outgoingLanguage")}</legend>
+              {(["bn","en"] as const).map(lang=><label className="admin-check" key={lang}>
+                <input type="radio" name="smsLanguage" checked={language===lang} onChange={()=>setLanguage(lang)}/>
+                {ts(lang==="bn"?"dialog.banglaLanguage":"dialog.englishLanguage")}
+              </label>)}
+            </fieldset>}
+            {templateBlanks.map(key=><label className="sms-text-label" key={key} data-template-blank={key}>
+              <span>{ts("dialog.fillBlank",{name:key})}</span>
+              <input className="admin-input" value={blanks[key]||""} maxLength={120}
+                onChange={event=>setBlanks(current=>({...current,[key]:event.target.value}))}/>
+            </label>)}
             {/* R3.11: a staff sender reads the message, they do not write it — the thank-you, word for
                 word, with no textarea and no chips to bend it into something else. */}
             {lockedText ? (
               <p className="admin-help" data-sms-locked="">
-                {activeTemplate?.body || ""}
+                {(language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || ""}
               </p>
             ) : (
               <label className="sms-text-label" htmlFor="sms-custom-text">
@@ -725,10 +750,12 @@ export default function SendSmsDialog({
                   ref={textRef}
                   rows={templateKey === "custom" ? 6 : 3}
                   value={
-                    templateKey === "custom" ? text : activeTemplate?.body || ""
+                    templateKey === "custom" ? text : (language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || ""
                   }
                   onChange={(event) => {
                     setTemplateKey("custom");
+                    setLanguage("bn");
+                    setBlanks({});
                     setText(event.target.value);
                   }}
                   placeholder={ts("dialog.writeHere")}
@@ -1012,7 +1039,7 @@ export default function SendSmsDialog({
               // editor from the recipient preview; still block review/send while unresolved.
               disabled={step === 1
                 ? !preview && !!previewError
-                : !!hardError || (step === 2 && (subjectMissing || emptyMessage))}
+                : !!hardError || (step === 2 && (subjectMissing || emptyMessage || missingBlank))}
               data-sms-next="">
               {ts("dialog.next")}
             </button>

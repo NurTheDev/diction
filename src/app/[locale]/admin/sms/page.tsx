@@ -30,7 +30,6 @@ import {
 } from "@/lib/center/sms-send";
 import {
   classTemplateFits,
-  hasUnknownChip,
   numberTemplateFits,
   SMS_VARIABLES,
   smsTemplateName,
@@ -44,6 +43,7 @@ import {
   CenterSmsLog,
 } from "@/models/CenterRecords";
 import { User } from "@/models/User";
+import {namedTemplateBlanks} from "@/lib/center/template-blanks";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
 
@@ -335,12 +335,12 @@ export default async function SmsPage({
                   name: (bn ? group.name.bn : group.name.en) || group.name.bn,
                 }))}
                 numberTemplates={templates.filter(row =>
-                  (row.active || row.key === "custom") && numberTemplateFits(row.body)
+                  (row.active || row.key === "custom") && numberTemplateFits(row.body,namedTemplateBlanks(row.body))
                 )}
                 templates={templates.filter(
                   (row) =>
                     (row.active || row.key === "custom") &&
-                    classTemplateFits(templateVariablesOf(row.body)) && !hasUnknownChip(row.body),
+                    classTemplateFits(templateVariablesOf(row.body)) && ![...row.body.matchAll(/\{(\w+)\}/g)].some(match=>!row.variables.includes(match[1])),
                 )}
               />
             </div>

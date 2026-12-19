@@ -169,6 +169,7 @@ const templateSchema = z.object({
   key: z.string().trim().min(2).max(80),
   name: z.string().trim().min(1).max(120),
   body: z.string().trim().max(2000),
+  bodyEn: z.string().trim().max(2000),
 });
 
 /**
@@ -185,6 +186,7 @@ export async function saveSmsTemplate(
       key: form.get("key"),
       name: form.get("name"),
       body: form.get("body"),
+      bodyEn: form.get("bodyEn") ?? "",
     });
     if (!parsed.success) return { status: "error", reason: "invalid" };
     const templateKey = parsed.data.key === "new" ? `operator_${randomUUID()}` : parsed.data.key;
@@ -202,9 +204,13 @@ export async function saveSmsTemplate(
         reason: "invalid",
         message: (await getTranslations("sms"))("actionErrors.emptyBody"),
       };
+    const {validSavedTemplate,namedTemplateBlanks,allTemplateChips}=await import('@/lib/center/template-blanks');
+    if(!validSavedTemplate(parsed.data.body)||parsed.data.bodyEn&&!validSavedTemplate(parsed.data.bodyEn))return {status:"error",reason:"invalid",message:(await getTranslations("sms"))("dialog.invalidBlanks")};
+    if(parsed.data.key==="new"&&!parsed.data.bodyEn)return {status:"error",reason:"invalid",message:(await getTranslations("sms"))("dialog.englishRequired")};
+    if(parsed.data.bodyEn&&namedTemplateBlanks(parsed.data.body).sort().join("|")!==namedTemplateBlanks(parsed.data.bodyEn).sort().join("|"))return {status:"error",reason:"invalid",message:(await getTranslations("sms"))("dialog.blanksMustMatch")};
     const variables = [
       ...new Set(
-        [...parsed.data.body.matchAll(/\{(\w+)\}/g)].map((match) => match[1]),
+        allTemplateChips(parsed.data.body),
       ),
     ];
     await CenterSmsTemplate.updateOne(
@@ -214,7 +220,7 @@ export async function saveSmsTemplate(
       {
         $set: {
           name: parsed.data.name,
-          body: { bn: parsed.data.body },
+          body: { bn: parsed.data.body, en: parsed.data.bodyEn },
           variables,
           active: checked(form.get("active")),
         },

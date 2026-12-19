@@ -854,3 +854,11 @@ The dialog displays both phone lists, the count of free pushes, paid SMS segment
 The three automatic paid-SMS settings (receipts, results, dues) are paused server-side even if previously saved ON, and their controls are disabled until each can be confirmed through a preview. New receipt/due reminders must be initiated in the message dialog. Existing queued SMS batches are **not** discarded: they continue their established quiet-hours flush and manual retry path. The unpriced standalone provider test-SMS action is paused as well. This does not turn off the separately configured owner morning-summary SMS, which is a different automated job.
 
 Tests: `npm run typecheck`, `npm run test:i18n`, `npm run test:sms`, `npm run build`; hosted `speed-idea-push-first` runs `tests/push-first.integration.ts` against a disposable MongoDB with fake SMS/push delivery.
+
+### Speed idea #23 — Bilingual saved messages with named blanks
+
+**SMS centre → Templates** already offered named templates. New templates now require a Bangla and English body, with up to eight matching named blanks such as `{date}` and `{occasion}`. Existing templates remain usable in Bangla; their English version becomes selectable after staff writes one. Malformed brace tokens, duplicate/mismatched blank names, and oversize values are refused. The template picker has an outgoing-language choice when an English version exists and shows an input for each blank. Staff fills each blank once for the chosen send. A missing blank makes recipients incomplete rather than sending a broken message.
+
+Preview renders the chosen language, values, recipient list, SMS segments and cost, and #22's signed approval binds the rendered text and delivery split. Changing a blank or language after preview requires another approval. Consent-checked entered numbers can use these saved templates when their non-blank chips do not require a student identity. The existing built-in student/fee chips, default Bangla bodies and custom free-text behavior remain unchanged.
+
+Tests: `npx tsx tests/saved-templates.test.ts`, hosted disposable MongoDB `tests/saved-templates.integration.ts`, plus typecheck, i18n and SMS tests.

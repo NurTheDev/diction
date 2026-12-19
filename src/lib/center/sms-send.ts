@@ -28,6 +28,7 @@ import {chunkRecipients,resolveRecipients,SMS_SKIP_LABEL_KEYS,type SmsAudience,t
 import {defaultTemplate,renderSmsTemplate,templateVariablesOf,type SmsVariable} from './sms-templates';
 import {inQuietHours,msUntilQuietEnds,quietUntilLabel} from './sms-quiet';
 import {normalizePhone} from './phone';
+import {fillNamedBlanks,namedTemplateBlanks} from './template-blanks';
 
 /** Provider codes worth another attempt: the provider answered that it did not take the message. */
 const TRANSIENT_CODES=new Set(['1005']);
@@ -96,7 +97,7 @@ export async function loadSmsSettings():Promise<SmsSettingsRow>{
 }
 
 export interface SmsTemplateRow{
-  key:string;name:string;body:string;variables:string[];purpose:string;feeRelated:boolean;
+  key:string;name:string;body:string;bodyEn:string;variables:string[];purpose:string;feeRelated:boolean;
   /** True when an operator edited this template in the database. */
   edited:boolean;active:boolean;
 }
@@ -106,7 +107,7 @@ export interface SmsTemplateRow{
  * is never deleted by an edit — an inactive database row hides that template from the picker.
  */
 export async function loadSmsTemplates():Promise<SmsTemplateRow[]>{
-  const stored=await CenterSmsTemplate.find({}).lean<{key:string;name:string;body?:{bn:string};variables?:string[];active?:boolean}[]>();
+  const stored=await CenterSmsTemplate.find({}).lean<{key:string;name:string;body?:{bn:string;en?:string};variables?:string[];active?:boolean}[]>();
   const byKey=new Map(stored.map(row=>[row.key,row]));
   const rows:SmsTemplateRow[]=[];
   for(const fallback of [defaultTemplate('payment_receipt')!,defaultTemplate('due_reminder')!,defaultTemplate('pending_reminder')!,defaultTemplate('visitor_thanks')!,defaultTemplate('teacher_opening')!,defaultTemplate('exam_result')!,defaultTemplate('notice')!,defaultTemplate('custom')!]){
@@ -115,7 +116,7 @@ export async function loadSmsTemplates():Promise<SmsTemplateRow[]>{
     rows.push({
       key:fallback.key,
       name:String(override?.name||fallback.name),
-      body,
+      body,bodyEn:String(override?.body?.en||''),
       variables:override?.variables?.length?override.variables:[...fallback.variables],
       purpose:fallback.purpose,
       feeRelated:fallback.feeRelated,
@@ -126,15 +127,15 @@ export async function loadSmsTemplates():Promise<SmsTemplateRow[]>{
   }
   // Operator-created templates that are not one of the defaults.
   for(const [key,override] of byKey){
-    rows.push({key,name:String(override.name),body:String(override.body?.bn||''),variables:override.variables||[],purpose:'custom',feeRelated:false,edited:true,active:override.active!==false});
+    rows.push({key,name:String(override.name),body:String(override.body?.bn||''),bodyEn:String(override.body?.en||''),variables:override.variables||[],purpose:'custom',feeRelated:false,edited:true,active:override.active!==false});
   }
   return rows;
 }
 
-export async function smsTemplateBody(key:string):Promise<{body:string;feeRelated:boolean;purpose:string}|null>{
+export async function smsTemplateBody(key:string):Promise<{body:string;bodyEn:string;feeRelated:boolean;purpose:string}|null>{
   const templates=await loadSmsTemplates();
   const row=templates.find(t=>t.key===key&&t.active);
-  return row?{body:row.body,feeRelated:row.feeRelated,purpose:row.purpose}:null;
+  return row?{body:row.body,bodyEn:row.bodyEn,feeRelated:row.feeRelated,purpose:row.purpose}:null;
 }
 
 export function estimatedSmsCost(segments:number,unitCost:number):number{
@@ -156,6 +157,8 @@ export interface SmsPlanInput{
   /** Either a catalog key or, for `custom`, free text. */
   templateKey?:string;
   customText?:string;
+  language?:'bn'|'en';
+  blanks?:Record<string,string>;
   audience:SmsAudience;
   onePerPhone?:boolean;
   /** Overrides the template's own fee flag — a custom message about fees must say so. */
@@ -216,12 +219,15 @@ export async function buildSmsPlan(input:SmsPlanInput,provider:SmsProvider=creat
   const templateKey=custom?'custom':String(input.templateKey||'custom');
 
   let body='',purpose='custom',feeRelated=false;
+  let blankKeys:string[]=[];
   if(custom){
     body=String(input.customText||'');
   }else{
     const found=await smsTemplateBody(templateKey);
     if(!found)return emptyPlan(input,templateKey,month,settings,now,'TEMPLATE_NOT_FOUND');
-    body=found.body;purpose=found.purpose;feeRelated=found.feeRelated;
+    if(input.language==='en'&&!found.bodyEn)return emptyPlan(input,templateKey,month,settings,now,'TEMPLATE_LANGUAGE_UNAVAILABLE');
+    body=input.language==='en'?found.bodyEn:found.body;purpose=found.purpose;feeRelated=found.feeRelated;
+    blankKeys=namedTemplateBlanks(body);
   }
   if(input.feeMessage!==undefined)feeRelated=input.feeMessage;
   // Checked before any rendering: estimateSms() throws on an empty body, and the operator must get a
@@ -236,12 +242,12 @@ export async function buildSmsPlan(input:SmsPlanInput,provider:SmsProvider=creat
   // A chip with no value would render as a hole in the sentence — so that recipient is
   // reported incomplete instead of being sent a broken message. Unknown chips (a typo) still block
   // the whole plan below, because they affect every recipient identically.
-  const requiredChips=templateVariablesOf(body);
+  const requiredChips=[...templateVariablesOf(body),...blankKeys];
   const items:SmsPlanItem[]=[];
   const incomplete:SmsPlanSkipped[]=[];
   for(const recipient of resolved.recipients){
     const missing=requiredChips.filter(variable=>{
-      const raw=recipient.values[variable];
+      const raw=blankKeys.includes(variable)?input.blanks?.[variable]:recipient.values[variable as SmsVariable];
       return raw===undefined||raw===null||String(raw).trim()==='';
     });
     if(missing.length){
@@ -250,7 +256,7 @@ export async function buildSmsPlan(input:SmsPlanInput,provider:SmsProvider=creat
       }
       continue;
     }
-    const message=renderSmsTemplate(body,recipient.values);
+    const message=fillNamedBlanks(renderSmsTemplate(body,recipient.values),input.blanks||{});
     const {segments}=estimateSms(message);
     items.push({phone:recipient.phone,studentIds:recipient.studentIds,studentName:recipient.studentName,message,segments,cost:estimatedSmsCost(segments,settings.unitCost)});
   }
