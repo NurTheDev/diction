@@ -4954,6 +4954,8 @@
     }
   },
   "daily": {
+    "dueKeyboardHelp": "Keyboard: / for dues filter; ↑/↓ choose a student; Enter opens; Esc returns to dues.",
+    "discardDraft": "Discard this unsaved payment draft and return to the dues list?",
     "deskHelp": "Find a student, select the fee months, check the amount, then save and print the receipt. Use the monthly fee sheet to review balances.",
     "editAmount": "Edit",
     "title": "Collect fee",

@@ -13,6 +13,7 @@ import {
 } from "@/actions/center-daily";
 import { siblingSuggestion } from "@/lib/center/discount-rules";
 import { advanceMonthlyOffer, matchesDue, nextReceipt, repeatMonthlyOffer, type CollectDueRow } from "@/lib/center/collect-list";
+import {nextDueIndex,typingTarget} from "@/lib/center/collect-shortcuts";
 const LAST_RECEIPT_KEY = "diction-center-last-receipt";
 import {
   searchCenterStudents,
@@ -138,8 +139,11 @@ export function DailyCollection({
     [smsOpen, setSmsOpen] = useState(false),
     [dueList, setDueList] = useState<{ rows: CollectDueRow[]; partial: boolean } | null>(null),
     [dueClass, setDueClass] = useState(""),
-    [dueFilter, setDueFilter] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null),
+    [dueFilter, setDueFilter] = useState(""),
+    [dueActive,setDueActive]=useState(-1);
+  const dueFilterRef=useRef<HTMLInputElement>(null),
+    dueListRef=useRef<HTMLUListElement>(null),
+    searchRef = useRef<HTMLInputElement>(null),
     receiptRef = useRef<HTMLInputElement>(null),
     seq = useRef(0),
     saving = useRef(false);
@@ -202,6 +206,7 @@ export function DailyCollection({
       }
       const currentOffer = repeat ? repeatMonthlyOffer(s) : null;
       setStudent(s);
+      setDueActive(-1);
       setFamilyMode(false);
       setYear(s.year);
       /* One click from the dues list: tick the oldest owed month with what it owes, so the desk only
@@ -396,7 +401,7 @@ export function DailyCollection({
       setBusy(false);
     }
   }
-  function next() {
+  function next(focus: "search"|"dues" = "search") {
     sessionStorage.removeItem("diction-center-cash-request");
     setStudent(null);
     setFamilyMode(false);
@@ -411,8 +416,47 @@ export function DailyCollection({
     setExtra(false);
     setQuery("");
     void loadDues();
-    setTimeout(() => searchRef.current?.focus(), 0);
+    setTimeout(() => (focus==="dues"?dueFilterRef:searchRef).current?.focus(), 0);
   }
+  const dueRows=dueList?.rows.filter(r=>(!dueClass||r.classId===dueClass)&&matchesDue(r,dueFilter))||[];
+  const dueIds=dueRows.map(row=>row.id).join('|');
+  useEffect(()=>{setDueActive(-1)},[dueFilter,dueClass,dueIds]);
+  useEffect(()=>{
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.altKey||event.ctrlKey||event.metaKey||event.isComposing||event.repeat&&event.key==='/')return;
+      if(receiptOpen||smsOpen||document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'))return;
+      const rowButton=event.target instanceof Element?event.target.closest<HTMLButtonElement>('[data-due-student]'):null;
+      const inFilter=event.target===dueFilterRef.current;
+      const draft=!!student&&state.status!=='ok'&&(Object.keys(selected).length>0||receipt.trim()!==''||note.trim()!==''||discount.trim()!==''||Object.values(extraTypes).some(Boolean)||familyMode);
+      if(event.key==='/'){
+        if(typingTarget(event.target))return;
+        event.preventDefault();
+        if(student){if(!draft||window.confirm(t('discardDraft')))next('dues');return}
+        if(query.trim().length>=2)setQuery('');
+        setTimeout(()=>dueFilterRef.current?.focus(),0);
+        return;
+      }
+      if(event.key==='Escape'){
+        if(student){
+          event.preventDefault();
+          if(!draft||window.confirm(t('discardDraft')))next('dues');
+        }else if(rowButton){event.preventDefault();dueFilterRef.current?.focus()}
+        return;
+      }
+      if(student||query.trim().length>=2||!dueList||!dueRows.length)return;
+      if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+      if(typingTarget(event.target)&&!inFilter)return;
+      if(!inFilter&&!rowButton&&event.target!==document.body&&event.target!==document.documentElement)return;
+      const current=rowButton?dueRows.findIndex(row=>row.id===rowButton.dataset.dueStudent):dueActive;
+      const index=nextDueIndex(current,dueRows.length,event.key==='ArrowDown'?1:-1);
+      if(index<0)return;
+      event.preventDefault();
+      setDueActive(index);
+      dueListRef.current?.querySelectorAll<HTMLButtonElement>('[data-due-student]')[index]?.focus();
+    };
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[student,query,dueList,dueIds,dueRows.length,dueActive,receiptOpen,smsOpen,state.status,selected,receipt,note,discount,extraTypes,familyMode,t]);
   async function voidReceipt(id: string, sid: string) {
     const reason = window.prompt(t("voidPrompt"));
     if (!reason?.trim()) return;
@@ -534,9 +578,7 @@ export function DailyCollection({
           )}
           {!student && query.trim().length < 2 && dueList && (() => {
             const classes = [...new Map(dueList.rows.map((r) => [r.classId, r.className])).entries()],
-              rows = dueList.rows.filter(
-                (r) => (!dueClass || r.classId === dueClass) && matchesDue(r, dueFilter),
-              ),
+              rows = dueRows,
               owed = rows.reduce((a, r) => a + r.total, 0);
             return (
               <section className="daily-due-list" aria-labelledby="daily-due-title">
@@ -548,6 +590,7 @@ export function DailyCollection({
                   <input
                     type="search"
                     className="admin-input daily-due-filter"
+                    ref={dueFilterRef}
                     value={dueFilter}
                     onChange={(e) => setDueFilter(e.target.value)}
                     placeholder={t("dueListFilter")}
@@ -569,14 +612,16 @@ export function DailyCollection({
                     </select>
                   )}
                 </div>
-                <p className="daily-due-help">{t("dueListHelp")}</p>
+                <p className="daily-due-help">{t("dueListHelp")} {t("dueKeyboardHelp")}</p>
                 {rows.length ? (
-                  <ul>
-                    {rows.map((r) => (
+                  <ul ref={dueListRef}>
+                    {rows.map((r,index) => (
                       <li key={r.id}>
                         <button
                           type="button"
                           data-due-student={r.id}
+                          data-key-active={dueActive===index}
+                          onFocus={()=>setDueActive(index)}
                           onClick={() => void choose(r.id, r.oldest.year, r.oldest.month)}>
                           <strong>{en ? r.name.en || r.name.bn : r.name.bn}</strong>
                           <span>
@@ -946,7 +991,7 @@ export function DailyCollection({
                   {t("smsButton")}
                 </button>
               )}
-              <button type="button" onClick={next}>
+              <button type="button" onClick={()=>next()}>
                 {t("nextButton")}
               </button>
             </div>

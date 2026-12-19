@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {nextDueIndex,typingTarget} from '../src/lib/center/collect-shortcuts';
+assert.equal(nextDueIndex(-1,0,1),-1);
+assert.equal(nextDueIndex(-1,3,1),0,'Down begins at first due');
+assert.equal(nextDueIndex(-1,3,-1),2,'Up begins at last due');
+assert.equal(nextDueIndex(0,3,1),1);
+assert.equal(nextDueIndex(1,3,-1),0);
+assert.equal(nextDueIndex(2,3,1),2,'end of list clamps');
+assert.equal(nextDueIndex(0,3,-1),0,'start of list clamps');
+assert.equal(typingTarget(null),false);
+console.log('Collect keyboard index boundaries and safe target check: passed');

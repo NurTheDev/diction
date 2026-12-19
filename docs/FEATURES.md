@@ -870,3 +870,9 @@ The existing four-step message dialog already showed recipients, segments, unit 
 For an automatic problem with a failed batch, the same review is required. If there is **no batch yet**, the old blind automatic retry is removed from the staff action: **Review retry cost** instead opens the message dialog with the saved receipt/due/result context, where #22 previews the push/SMS split and confirms its cost. Already-queued batches continue the existing flush schedule; standalone provider test SMS remains paused as noted in #22.
 
 Tests: hosted disposable MongoDB `tests/sms-retry-quote.integration.ts` plus existing SMS dialog and unit tests, typecheck and i18n.
+
+### Speed idea #25 — Collect-screen keyboard shortcuts
+
+On **Finance → Collect**, `/` focuses the unpaid-dues filter when the desk is not typing into another input. With the dues list visible, ↑/↓ focuses the previous/next row (clamped at the ends); Enter uses the focused row's existing opening action, including its oldest unpaid month. Esc on the open payment form returns to the dues list and focuses its filter, **after a discard confirmation if the payment is an unsaved draft**. Dismissing that confirmation leaves the draft intact. Shortcuts leave normal typing, search suggestions, open dialogs, and payment saving alone. A short on-screen hint explains the keys in both languages.
+
+Tests: `npx tsx tests/collect-shortcuts.test.ts` for navigation boundaries; hosted `speed-idea-collect-shortcuts` checks the authenticated browser path and phone-width screenshot against disposable MongoDB, including no saved payment on keyboard navigation.

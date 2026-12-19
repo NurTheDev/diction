@@ -446,7 +446,8 @@ p[data-daily-discount] {
   cursor: pointer;
 }
 .daily-due-list li button:hover,
-.daily-due-list li button:focus-visible {
+.daily-due-list li button:focus-visible,
+.daily-due-list li button[data-key-active="true"] {
   background: #f4f5fb;
   border-color: var(--palette-indigo);
 }

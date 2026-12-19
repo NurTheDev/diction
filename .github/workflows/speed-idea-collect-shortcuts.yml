@@ -1,0 +1,61 @@
+name: speed-idea-collect-shortcuts
+on:
+  push:
+    branches: [arena/8649801b-diction]
+    paths:
+      - '.github/workflows/speed-idea-collect-shortcuts.yml'
+      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/lib/center/collect-shortcuts.ts'
+      - 'src/styles/admin/daily-collection.css'
+      - 'src/messages/*.json'
+      - 'tests/collect-shortcuts*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect-shortcuts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-memory-server
+          key: collect-keys-mongo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: collect-keys-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck && npm run test:i18n && npm run test:css && npx tsx tests/collect-shortcuts.test.ts
+      - name: Build app
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Verify keyboard flow in Chromium and disposable MongoDB
+        env:
+          CENTER_DATA_MODE: test
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set +e
+          npx tsx --conditions=react-server tests/collect-shortcuts-browser.integration.ts > /tmp/collect-keys.log 2>&1
+          result=$?
+          cat /tmp/collect-keys.log
+          if [ "$result" -ne 0 ]; then
+            detail=$(grep -A8 -m1 -E '(AssertionError|Error:|Collect shortcuts)' /tmp/collect-keys.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')
+            echo "::error title=Collect shortcuts browser::$detail"
+          fi
+          exit "$result"
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: collect-shortcuts-phone
+          path: screenshots/speed-ideas/idea-25-*.png
+          if-no-files-found: ignore
