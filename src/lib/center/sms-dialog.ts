@@ -31,6 +31,7 @@ function smsPair(key:string,params:Record<string,string|number>={}):{bn:string;e
 import {createHash} from 'node:crypto';
 import {splitDelivery,deliveryApproval,approvalValid,deliverPushChoices,pinDelivery} from './push-first';
 import {namedTemplateBlanks,validatedBlankValues} from './template-blanks';
+import {quoteFailedSms,approvedFailedSms} from './sms-retry-quote';
 import mongoose from 'mongoose';
 import {CenterClassGroup,CenterSmsBatch,CenterSmsLog,CenterStudent,CenterExam,CenterExamResult} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
@@ -50,7 +51,7 @@ import {
   type AutoSmsCause,type AutoSmsContext,type AutoSmsTrigger,
 } from './sms-auto-problems';
 
-export type SmsDialogMode='preview'|'send'|'retry';
+export type SmsDialogMode='preview'|'send'|'retry'|'retry-quote';
 export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads'|'numbers'|'examResults'|'examIndividual';
 
 /** CenterSmsBatch.requestId is constrained to a 36-character UUID; anything else cannot be stored. */
@@ -166,12 +167,17 @@ export type SmsPreviewBody=ReturnType<typeof previewOf>;
  */
 export async function runSmsDialog(input:SmsDialogInput,actor:string,options:SmsDialogOptions={}):Promise<SmsDialogOutcome>{
   const now=options.now||new Date();
-  const mode=(String(input.mode||'preview')==='send'||String(input.mode)==='retry'?String(input.mode):'preview') as SmsDialogMode;
+  const mode=(['send','retry','retry-quote'].includes(String(input.mode))?String(input.mode):'preview') as SmsDialogMode;
   const provider=options.provider||createSmsProvider();
 
-  if(mode==='retry'){
+  if(mode==='retry'||mode==='retry-quote'){
     const batchId=String(input.batchId||'');
     if(!mongoose.isValidObjectId(batchId))return bad('batchId');
+    if(mode==='retry-quote'){
+      const quote=await quoteFailedSms(batchId,actor,now);
+      return quote?ok({mode,quote}):bad('batchId');
+    }
+    if(!await approvedFailedSms(batchId,actor,input.approval,now))return blocked('RETRY_QUOTE_CHANGED');
     const outcome=await retryFailedSms(batchId,actor,provider);
     if(!outcome.retried)return blocked('NOTHING_TO_RETRY',{batchId,retried:0,sent:outcome.sent,failed:outcome.failed});
     return ok({mode:'retry',batchId,retried:outcome.retried,sent:outcome.sent,failed:outcome.failed,monthTotals:await monthSmsTotals(now)});

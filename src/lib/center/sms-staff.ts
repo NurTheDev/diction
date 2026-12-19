@@ -54,7 +54,7 @@ export function smsSendPolicyRefusal(role:string,input:SmsPolicyInput):SmsPolicy
   if(role!=='staff'){
     return {code:'ROLE',messageKey:'policy.ROLE'};
   }
-  if(String(input.mode||'preview')==='retry'){
+  if(String(input.mode||'preview')==='retry'||String(input.mode)==='retry-quote'){
     return {code:'STAFF_RETRY',messageKey:'policy.STAFF_RETRY'};
   }
   const source=String(input.source||'');

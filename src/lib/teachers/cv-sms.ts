@@ -34,7 +34,7 @@ export function teacherTemplateFits(variables:readonly string[]):boolean{
 
 /** What a CV screen needs in hand before it can offer a send. Loaded server-side, passed as a prop. */
 export interface TeacherSmsKit{
-  templates:{key:string;name:string;body:string;active:boolean;edited:boolean}[];
+  templates:{key:string;name:string;body:string;bodyEn?:string;active:boolean;edited:boolean}[];
   institutePhone:string;
 }
 

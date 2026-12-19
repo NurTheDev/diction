@@ -132,6 +132,7 @@ export type SmsSendResult = {
 export type SmsCallResult = SmsSendResult & {
   preview?: SmsPreview;
   approval?: string;
+  quote?: {count:number;segments:number;cost:number;approval:string};
   institutePhone?: string;
   className?: string;
   detail?: string;
@@ -227,6 +228,7 @@ export default function SendSmsDialog({
   /** R3.11: the whole answer, not just the send summary — a refusal can carry the sentence to show. */
   const [result, setResult] = useState<SmsCallResult | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [retryQuote, setRetryQuote] = useState<{count:number;segments:number;cost:number;approval:string}|null>(null);
   const [requestId, setRequestId] = useState("");
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const sendRef = useRef<HTMLButtonElement | null>(null);
@@ -254,6 +256,7 @@ export default function SendSmsDialog({
     setResult(null);
     setSending(false);
     setRetrying(false);
+    setRetryQuote(null);
     setForce(false);
     setSkipDuplicates(false);
     setShowRecipients(false);
@@ -497,7 +500,13 @@ export default function SendSmsDialog({
     const batchId = result?.batchId || "";
     if (!batchId || retrying) return;
     setRetrying(true);
-    const { data } = await call({ mode: "retry", batchId });
+    if(!retryQuote){
+      const {data}=await call({mode:"retry-quote",batchId});
+      setRetryQuote(data?.ok && data.quote ? data.quote : null);
+      setRetrying(false);
+      return;
+    }
+    const { data } = await call({ mode: "retry", batchId,approval:retryQuote.approval });
     if (data?.ok)
       setResult((current) =>
         current
@@ -516,6 +525,7 @@ export default function SendSmsDialog({
           : current,
       );
     setRetrying(false);
+    setRetryQuote(null);
     if (data?.ok && !data.failed) onSent?.();
   };
 
@@ -1001,6 +1011,7 @@ export default function SendSmsDialog({
                     </p>
                   )}
                 </div>
+                {retryQuote && <p className="admin-feedback" data-sms-retry-quote>{ts("dialog.retryCostConfirm",{count:formatNumber(retryQuote.count,digits),segments:formatNumber(retryQuote.segments,digits),cost:formatDigits(retryQuote.cost.toFixed(2),digits)})}</p>}
                 {result.ok && (result.failed ?? 0) > 0 && result.batchId && (
                   <button
                     type="button"
@@ -1010,7 +1021,7 @@ export default function SendSmsDialog({
                     data-sms-retry="">
                     {retrying
                       ? ts("dialog.retrying")
-                      : ts("dialog.retryFailed")}
+                      : retryQuote ? ts("dialog.confirmRetry") : ts("dialog.reviewRetry")}
                   </button>
                 )}
                 {result.ok && result.status === "existing" && (

@@ -12,6 +12,8 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { audit } from "@/lib/admin/helpers";
 import { normalizePhone } from "@/lib/center/phone";
 import { retryAutoSmsProblem } from "@/lib/center/sms-dialog";
+import {quoteFailedSms,approvedFailedSms} from "@/lib/center/sms-retry-quote";
+import {findAutoSmsProblem} from "@/lib/center/sms-auto-problems";
 import { parseClock } from "@/lib/center/sms-quiet";
 import { retryFailedSms, sendTestSms } from "@/lib/center/sms-send";
 import { CenterSettings, CenterSmsTemplate } from "@/models/CenterRecords";
@@ -142,6 +144,12 @@ export async function sendTestSmsAction(_:ActionState,_form:FormData):Promise<Ac
 
 const batchIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
+/** Read-only, short-lived price for the exact failed transmissions. */
+export async function previewSmsRetry(batchId:string){
+  const admin=await requireAdmin();
+  return quoteFailedSms(batchId,admin.id);
+}
+
 /** Re-send only the failed rows of one batch. Explicit, audited, and never automatic. */
 export async function retrySmsBatch(
   _: ActionState,
@@ -151,6 +159,7 @@ export async function retrySmsBatch(
     const admin = await requireAdmin();
     const parsed = batchIdSchema.safeParse(String(form.get("batchId") || ""));
     if (!parsed.success) return { status: "error", reason: "invalid" };
+    if(!await approvedFailedSms(parsed.data,admin.id,form.get("approval")))return {status:"error",reason:"invalid",message:(await getTranslations("sms"))("dialog.retryChanged")};
     const result = await retryFailedSms(parsed.data, admin.id);
     refreshSms();
     if (!result.retried)
@@ -253,6 +262,9 @@ export async function retryAutoSms(
       String(form.get("problemId") || ""),
     );
     if (!parsed.success) return { status: "error", reason: "invalid" };
+    const problem=await findAutoSmsProblem(parsed.data);
+    if(!problem?.batchId)return {status:'error',reason:'invalid',message:(await getTranslations('sms'))('dialog.retryUsePreview')};
+    if(!await approvedFailedSms(problem.batchId,admin.id,form.get('approval')))return {status:'error',reason:'invalid',message:(await getTranslations('sms'))('dialog.retryChanged')};
     const en = await localeIsEn();
     const result = await retryAutoSmsProblem(parsed.data, admin.id);
     refreshSmsProblems();

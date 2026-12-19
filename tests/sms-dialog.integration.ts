@@ -98,7 +98,9 @@ async function run(){
     const call=async(input,options={})=>{
       const config={now,provider:options.provider||fakeProvider().provider};
       const approval=input.mode==='send'&&!input.approval?
-        (await runSmsDialog({...input,mode:'preview'},actorId,config)).body.approval:input.approval;
+        (await runSmsDialog({...input,mode:'preview'},actorId,config)).body.approval:
+        input.mode==='retry'&&!input.approval?
+          (await runSmsDialog({...input,mode:'retry-quote'},actorId,config)).body.quote?.approval:input.approval;
       const outcome=await runSmsDialog({...input,approval},actorId,config);
       bodies.push(JSON.stringify(outcome.body));return outcome;
     };

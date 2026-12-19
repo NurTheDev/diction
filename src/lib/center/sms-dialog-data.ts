@@ -9,9 +9,10 @@ import 'server-only';
 import {loadSmsSettings,loadSmsTemplates} from './sms-send';
 import {STAFF_SMS_TEMPLATE} from './sms-staff';
 import {visitorTemplateFits} from '@/lib/leads/lead-sms';
+import {namedTemplateBlanks} from './template-blanks';
 import {teacherTemplateFits} from '@/lib/teachers/cv-sms';
 
-export interface SmsDialogTemplate{key:string;name:string;body:string;active:boolean;edited:boolean}
+export interface SmsDialogTemplate{key:string;name:string;body:string;bodyEn?:string;active:boolean;edited:boolean}
 
 export interface SmsDialogData{
   templates:SmsDialogTemplate[];institutePhone:string;
@@ -28,7 +29,7 @@ export async function smsDialogData():Promise<SmsDialogData>{
       // Offering it is the switch the spec calls optional, and it is recorded as owed in
       // docs/R2-COVERAGE.md rather than shipped as a template that can only skip everybody.
       .filter(row=>(row.active||row.key==='custom')&&row.key!=='pending_reminder')
-      .map(row=>({key:row.key,name:row.name,body:row.body,active:row.active,edited:row.edited})),
+      .map(row=>({key:row.key,name:row.name,body:row.body,bodyEn:row.bodyEn,active:row.active,edited:row.edited})),
     institutePhone:settings.institutePhone,
     staffRestricted:false,allowPagePick:true,allowTextEdit:true,
   };
@@ -58,9 +59,9 @@ export async function visitorSmsDialogData(role='admin'):Promise<SmsDialogData>{
   const staffRestricted=role!=='admin'&&role!=='superadmin';
   return {
     templates:rows
-      .filter(row=>(row.active||row.key==='custom')&&visitorTemplateFits(row.variables))
+      .filter(row=>(row.active||row.key==='custom')&&visitorTemplateFits(row.variables.filter(chip=>!namedTemplateBlanks(row.body).includes(chip))))
       .filter(row=>!staffRestricted||row.key===STAFF_SMS_TEMPLATE)
-      .map(row=>({key:row.key,name:row.name,body:row.body,active:row.active,edited:row.edited})),
+      .map(row=>({key:row.key,name:row.name,body:row.body,bodyEn:row.bodyEn,active:row.active,edited:row.edited})),
     institutePhone:settings.institutePhone,
     staffRestricted,
     allowPagePick:!staffRestricted,
@@ -82,8 +83,8 @@ export async function teacherSmsDialogData():Promise<SmsDialogData>{
   const [rows,settings]=await Promise.all([loadSmsTemplates(),loadSmsSettings()]);
   return {
     templates:rows
-      .filter(row=>(row.active||row.key==='custom')&&teacherTemplateFits(row.variables))
-      .map(row=>({key:row.key,name:row.name,body:row.body,active:row.active,edited:row.edited})),
+      .filter(row=>(row.active||row.key==='custom')&&teacherTemplateFits(row.variables.filter(chip=>!namedTemplateBlanks(row.body).includes(chip))))
+      .map(row=>({key:row.key,name:row.name,body:row.body,bodyEn:row.bodyEn,active:row.active,edited:row.edited})),
     institutePhone:settings.institutePhone,
     staffRestricted:false,allowPagePick:true,allowTextEdit:true,
   };

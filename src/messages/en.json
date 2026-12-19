@@ -4237,6 +4237,12 @@
     "invalidTestNumber": "That is not a valid number (01XXXXXXXXX)",
     "testQueued": "Test SMS queued",
     "dialog": {
+      "retryCostConfirm": "Retry {count} paid SMS ({segments} segments), estimated cost Tk {cost}. A previous attempt may already have reached the provider.",
+      "reviewRetry": "Review retry cost",
+      "reviewRetryCount": "Review {count} failed SMS",
+      "confirmRetry": "Confirm paid retry",
+      "retryChanged": "The failed messages or price changed. Review the cost again before retrying.",
+      "retryUsePreview": "This problem has no failed batch yet. Use the message preview to confirm its push/SMS split.",
       "messageEnglish": "English message",
       "namedBlankHelp": "Write the same named blanks in both languages, for example {date} and {occasion}. Staff fills each blank once when sending. Up to eight blanks.",
       "outgoingLanguage": "Outgoing message language",

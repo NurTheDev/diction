@@ -10,6 +10,7 @@ import type { ActionState } from "@/actions/admin";
 import {
   retryAutoSms,
   retrySmsBatch,
+  previewSmsRetry,
   saveSmsSettings,
   saveSmsTemplate,
   sendTestSmsAction,
@@ -17,8 +18,9 @@ import {
 import { formatNumber } from "@/lib/admin/format";
 import type { SmsSettingsRow, SmsTemplateRow } from "@/lib/center/sms-send";
 import { smsTemplateName } from "@/lib/center/sms-templates";
+import SendSmsDialog,{type SmsSendRequest,type SmsTemplateOption} from "./send-sms-dialog";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState,useEffect,useState } from "react";
 
 /** Status text for a form that has just been answered by its action. */
 function Feedback({ state }: { state: ActionState; bn?: boolean }) {
@@ -261,23 +263,27 @@ export function SmsRetryButton({
 }) {
   const ts = useTranslations("sms");
   const bn = locale !== "en";
+  const [quote,setQuote]=useState<{count:number;segments:number;cost:number;approval:string}|null>(null);
+  const [loading,setLoading]=useState(false);
   const [state, action, pending] = useActionState(retrySmsBatch, {
     status: "idle",
   } as ActionState);
+  useEffect(()=>{if(state.status!=="idle")setQuote(null)},[state]);
   return (
     <form action={action} className="smp-inline smp-retry">
       <input type="hidden" name="batchId" value={batchId} />
+      <input type="hidden" name="approval" value={quote?.approval||""}/>
+      {quote&&<span className="admin-feedback" data-retry-cost>{ts("dialog.retryCostConfirm",{count:formatNumber(quote.count,bn?"bn":"en"),segments:formatNumber(quote.segments,bn?"bn":"en"),cost:quote.cost.toFixed(2)})}</span>}
       <button
-        type="submit"
+        type={quote?"submit":"button"}
+        onClick={quote?undefined:async()=>{setLoading(true);setQuote(await previewSmsRetry(batchId));setLoading(false)}}
         className="smp-btn smp-btn-sm smp-btn-retry"
         data-pending={pending}
-        disabled={pending}
+        disabled={pending||loading||!!quote&&!quote.count}
         title={ts("panel.retryDuplicateWarning")}>
-        {pending
+        {pending||loading
           ? ts("panel.sending")
-          : ts("panel.retryCount", {
-              count: formatNumber(failed, bn ? "bn" : "en"),
-            })}
+          : quote?ts("dialog.confirmRetry"):ts("dialog.reviewRetryCount",{count:formatNumber(failed,bn?"bn":"en")})}
       </button>
       {state.status !== "idle" && (
         <span
@@ -392,31 +398,46 @@ export function SmsTemplateEditor({
 export function SmsProblemRetry({
   locale,
   problemId,
-  attempts,
+  attempts,batchId,request,templates,defaultTemplateKey,
 }: {
   locale: string;
   problemId: string;
   attempts: number;
+  batchId:string;
+  request:SmsSendRequest|null;
+  templates:SmsTemplateOption[];
+  defaultTemplateKey:string;
 }) {
   const ts = useTranslations("sms");
   const bn = locale !== "en";
+  const [open,setOpen]=useState(false);
+  const [quote,setQuote]=useState<{count:number;segments:number;cost:number;approval:string}|null>(null);
+  const [loading,setLoading]=useState(false);
   const [state, action, pending] = useActionState(retryAutoSms, {
     status: "idle",
   } as ActionState);
+  useEffect(()=>{if(state.status!=="idle")setQuote(null)},[state]);
+  if(!batchId){
+    return <>
+      <button type="button" className="smp-btn smp-btn-sm smp-btn-retry" disabled={!request||!templates.length}
+        onClick={()=>setOpen(true)}>{ts("dialog.reviewRetry")}</button>
+      {request&&templates.length>0&&<SendSmsDialog open={open} onClose={()=>setOpen(false)}
+        request={request} templates={templates} defaultTemplateKey={defaultTemplateKey}
+        title={ts("dialog.reviewRetry")}/>}</>;
+  }
   return (
     <form action={action} className="smp-inline smp-retry">
       <input type="hidden" name="problemId" value={problemId} />
+      <input type="hidden" name="approval" value={quote?.approval||""}/>
+      {quote&&<span className="admin-feedback" data-auto-retry-cost>{ts("dialog.retryCostConfirm",{count:formatNumber(quote.count,bn?"bn":"en"),segments:formatNumber(quote.segments,bn?"bn":"en"),cost:quote.cost.toFixed(2)})}</span>}
       <button
-        type="submit"
+        type={quote?"submit":"button"}
+        onClick={quote?undefined:async()=>{setLoading(true);setQuote(await previewSmsRetry(batchId));setLoading(false)}}
         className="smp-btn smp-btn-sm smp-btn-retry"
         data-pending={pending}
-        disabled={pending}
+        disabled={pending||loading}
         title={ts("panel.retryCostsWarning")}>
-        {pending
-          ? ts("panel.sending")
-          : attempts > 1
-            ? ts("panel.tryAgain")
-            : ts("panel.retry")}
+        {pending||loading?ts("panel.sending"):quote?ts("dialog.confirmRetry"):ts("dialog.reviewRetry")}
       </button>
       {state.status !== "idle" && (
         <span

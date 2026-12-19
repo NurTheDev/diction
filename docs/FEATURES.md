@@ -862,3 +862,11 @@ Tests: `npm run typecheck`, `npm run test:i18n`, `npm run test:sms`, `npm run bu
 Preview renders the chosen language, values, recipient list, SMS segments and cost, and #22's signed approval binds the rendered text and delivery split. Changing a blank or language after preview requires another approval. Consent-checked entered numbers can use these saved templates when their non-blank chips do not require a student identity. The existing built-in student/fee chips, default Bangla bodies and custom free-text behavior remain unchanged.
 
 Tests: `npx tsx tests/saved-templates.test.ts`, hosted disposable MongoDB `tests/saved-templates.integration.ts`, plus typecheck, i18n and SMS tests.
+
+### Speed idea #24 — Cost before every paid send and retry
+
+The existing four-step message dialog already showed recipients, segments, unit price, balance and total cost; #22 now separates **free push** from **paid SMS**, so the final confirmation quotes only the SMS actually billed. No separate cost calculator is introduced. For a failed-batch retry, both the SMS centre history and the message dialog now require **Review retry cost** first; the review counts distinct phone-and-message transmissions (sibling log rows are not double-billed), re-estimates at the current unit price, and displays paid SMS count, segments and cost. A short-lived, operator-bound server signature is rechecked before resubmission; changed rows, cost or expiry require another review. Previously failed messages may already have reached the provider, so the warning remains visible.
+
+For an automatic problem with a failed batch, the same review is required. If there is **no batch yet**, the old blind automatic retry is removed from the staff action: **Review retry cost** instead opens the message dialog with the saved receipt/due/result context, where #22 previews the push/SMS split and confirms its cost. Already-queued batches continue the existing flush schedule; standalone provider test SMS remains paused as noted in #22.
+
+Tests: hosted disposable MongoDB `tests/sms-retry-quote.integration.ts` plus existing SMS dialog and unit tests, typecheck and i18n.

@@ -1,4 +1,6 @@
 import { SmsProblemRetry } from "@/components/admin/sms-panel";
+import {smsDialogData} from "@/lib/center/sms-dialog-data";
+import type {SmsSendRequest} from "@/components/admin/send-sms-dialog";
 import { formatNumber, formatTime, type Digits } from "@/lib/admin/format";
 import {
   autoSmsProblems,
@@ -19,6 +21,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 export async function SmsAutoProblems({ digits = "bn" }: { digits?: Digits }) {
   const { count, items } = await autoSmsProblems();
   if (!count || !items.length) return null;
+  const catalog=await smsDialogData();
   const en = (await getLocale().catch(() => "bn")) === "en";
   const ts = await getTranslations("sms");
   const last = items[0];
@@ -40,6 +43,13 @@ export async function SmsAutoProblems({ digits = "bn" }: { digits?: Digits }) {
         <ul className="smx-problem-list">
           {items.map((item) => {
             const label = autoSmsTriggerLabelKey(item.trigger);
+            const context=item.context;
+            const request:SmsSendRequest|null=context?.trigger==='auto_receipt'
+              ?{source:'receipt',receipt:{student:context.student,amount:context.amount,month:`${context.year}-${String(context.month).padStart(2,'0')}`,receiptNo:context.receiptNo}}
+              :context?.trigger==='auto_due'?{source:'dues',classGroup:context.classGroup}
+              :context?.trigger==='auto_result'?{source:'examResults',exam:context.exam,classGroup:context.classGroup}
+              :null;
+            const templateKey=context?.trigger==='auto_receipt'?'payment_receipt':context?.trigger==='auto_due'?'due_reminder':'exam_result';
             return (
               <li key={item.id} data-sms-problem="">
                 <strong>{ts(label)}</strong>
@@ -64,6 +74,10 @@ export async function SmsAutoProblems({ digits = "bn" }: { digits?: Digits }) {
                   locale={language}
                   problemId={item.id}
                   attempts={item.attempts}
+                  batchId={item.batchId}
+                  request={request}
+                  templates={catalog.templates.filter(row=>row.key===templateKey)}
+                  defaultTemplateKey={templateKey}
                 />
               </li>
             );
