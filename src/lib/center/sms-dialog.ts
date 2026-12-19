@@ -319,10 +319,10 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   if(mode!=='send')return ok({mode:'preview',preview:splitPreview,
     approval:deliveryApproval(split,actor,requestId,now.getTime()+5*60_000),
     institutePhone:settings.institutePhone,className:resolved.className,daily});
+  if(plan.blocked)return blocked(plan.blocked,{preview:splitPreview});
+  if(!visibleItems.length&&!(skipDuplicates&&plan.items.length))return blocked('NO_RECIPIENTS',{preview:splitPreview});
   if(!approvalValid(input.approval,split,actor,requestId,now))return blocked('PREVIEW_CHANGED',{preview:splitPreview});
   if(pushCount&&!split.configured)return blocked('PUSH_UNCONFIGURED',{preview:splitPreview});
-  if(plan.blocked)return blocked(plan.blocked,{preview:splitPreview});
-  if(!visibleItems.length)return blocked('NO_RECIPIENTS',{preview:splitPreview});
   if(daily&&smsCount>remaining&&!(await smsBatchExists(plan.requestId))){
     return blocked('DAILY_LIMIT',{preview:splitPreview,daily,
       messageBn:dailyLimitReachedMessage(limit,'bn'),messageEn:dailyLimitReachedMessage(limit,'en')});
@@ -330,9 +330,10 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   if(!await pinDelivery(split,actor,requestId))return blocked('REQUEST_SPLIT_CHANGED',{preview:splitPreview});
   // SMS alone owns the paid batch. The push ledger claims each grouped message once per requestId.
   // Push is not a fallback for SMS and SMS is never a fallback for a failed push.
-  const summary=smsCount?await executeSmsPlan({...plan,items:split.sms.items,recipientCount:smsCount,
-    segmentCount:split.sms.segmentCount,estimatedCost:split.sms.estimatedCost,
-    lowBalance:split.sms.lowBalance},{actor,provider,force,skipDuplicates:false,now}):null;
+  const originalSms=skipDuplicates?await splitDelivery(plan):split;
+  const summary=originalSms.sms.items.length?await executeSmsPlan({...plan,items:originalSms.sms.items,recipientCount:originalSms.sms.recipientCount,
+    segmentCount:originalSms.sms.segmentCount,estimatedCost:originalSms.sms.estimatedCost,
+    lowBalance:originalSms.sms.lowBalance},{actor,provider,force,skipDuplicates,now}):null;
   const pushed=await (options.pushDelivery||deliverPushChoices)(split,requestId);
   return ok({
     mode:'send',batchId:summary?.batchId||'',status:summary?.status||(pushed.failed&&!pushed.sent?'failed':'done'),
@@ -553,13 +554,13 @@ export async function runAutoDue(options:SmsDialogOptions={}):Promise<{ran:boole
   const settings=await loadSmsSettings();
   const today=dhakaCalendar(now).day;
   const idle={ran:false,day:today,autoDueDay:settings.autoDueDay,classes:0,sent:0,skipped:0,problems:0};
-  if(!settings.autoDue)return idle;
+  if(!settings.autoDue&&!options.ignoreToggle)return idle;
   if(today!==settings.autoDueDay)return idle;
   const groups=await CenterClassGroup.find({active:true}).select('_id').sort({order:1}).limit(200).lean<{_id:unknown}[]>();
   let classes=0,sent=0,skipped=0,problems=0;
   for(const group of groups){
     try{
-      const outcome=await autoSendClassDues(String(group._id),{now,provider:options.provider,record:options.record});
+      const outcome=await autoSendClassDues(String(group._id),{now,provider:options.provider,record:options.record,ignoreToggle:options.ignoreToggle});
       if(outcome.batchId)classes+=1;
       sent+=outcome.sent;
       skipped+=outcome.skipped;

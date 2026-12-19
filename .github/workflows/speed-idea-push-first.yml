@@ -15,6 +15,7 @@ on:
       - 'src/actions/sms.ts'
       - 'src/messages/*.json'
       - 'tests/push-first.integration.ts'
+      - 'tests/sms-dialog.integration.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +43,10 @@ jobs:
           set +e
           npx tsx --conditions=react-server tests/push-first.integration.ts > /tmp/push-first.log 2>&1
           result=$?
+          if [ "$result" -eq 0 ]; then
+            npx tsx --conditions=react-server tests/sms-dialog.integration.ts >> /tmp/push-first.log 2>&1
+            result=$?
+          fi
           cat /tmp/push-first.log
           if [ "$result" -ne 0 ]; then
             detail=$(grep -A8 -m1 -E '(AssertionError|Error:|push-first)' /tmp/push-first.log | tr '\n' ' ' | cut -c1-1000 | sed 's/%/%25/g')

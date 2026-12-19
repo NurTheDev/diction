@@ -67,6 +67,7 @@ async function run(){
   process.env.BULKSMSBD_API_KEY=API_KEY;
   process.env.BULKSMSBD_SENDER_ID=SENDER_ID;
   process.env.SMS_PROVIDER='mock';
+  process.env.NEXTAUTH_SECRET='sms-dialog-test-secret-at-least-32-characters';
 
   try{
     // A fixed "now" in Dhaka: 20 March 2026, ten days after the due day, so January to March are
@@ -94,7 +95,13 @@ async function run(){
     await CenterPayment.insertMany([1,2,3].map(month=>({student:paidUp._id,classGroupAtPayment:group._id,type:'monthly',academicYear:2026,month,amount:1000,receiptNo:'SYNTH-PAID',paidOn:'2026-01-05',receivedBy:actor._id,groupId:'synthetic',status:'valid'})));
 
     const idOf=doc=>String(doc._id);
-    const call=(input,options={})=>runSmsDialog(input,actorId,{now,provider:options.provider||fakeProvider().provider}).then(outcome=>{bodies.push(JSON.stringify(outcome.body));return outcome});
+    const call=async(input,options={})=>{
+      const config={now,provider:options.provider||fakeProvider().provider};
+      const approval=input.mode==='send'&&!input.approval?
+        (await runSmsDialog({...input,mode:'preview'},actorId,config)).body.approval:input.approval;
+      const outcome=await runSmsDialog({...input,approval},actorId,config);
+      bodies.push(JSON.stringify(outcome.body));return outcome;
+    };
     const previewOf=outcome=>outcome.body.preview;
 
     // ---- 1. A preview from the class source: who is in, who is skipped and why, and the figures.
@@ -275,20 +282,22 @@ async function run(){
     assert.equal(await CenterSmsBatch.countDocuments(),batchesBefore);
     await CenterSettings.updateOne({key:'main'},{$set:{autoReceipt:true}});
     const receiptOn=await autoSendReceipt({student:idOf(paid),amount:1200,month:{year:2026,month:3},receiptNo:'SYNTH-AUTO'},{now});
-    assert.equal(receiptOn.attempted,true);
-    assert.ok(receiptOn.batchId);
+    assert.equal(receiptOn.attempted,false,'persisted ON is paused until preview confirmation');
+    const confirmedReceipt=await autoSendReceipt({student:idOf(paid),amount:1200,month:{year:2026,month:3},receiptNo:'SYNTH-AUTO'},{now,ignoreToggle:true});
+    assert.equal(confirmedReceipt.attempted,true);
+    assert.ok(confirmedReceipt.batchId);
     // An automatic send is not a person, so it has no createdBy — and the schema must not require one,
     // or every automatic message would fail validation and be swallowed by the caller's try/catch. The
     // trigger is the audit trail in its place.
-    const receiptBatch=await CenterSmsBatch.findById(receiptOn.batchId).lean();
+    const receiptBatch=await CenterSmsBatch.findById(confirmedReceipt.batchId).lean();
     assert.equal(receiptBatch.trigger,'auto_receipt','the batch says what created it');
     assert.equal(receiptBatch.createdBy,undefined,'and that no human did');
-    const receiptRow=await CenterSmsLog.findOne({batch:receiptOn.batchId,status:'sent'}).lean();
+    const receiptRow=await CenterSmsLog.findOne({batch:confirmedReceipt.batchId,status:'sent'}).lean();
     assert.match(receiptRow.message,/১২০০/,'the automatic receipt quotes the amount');
     assert.match(receiptRow.message,/SYNTH-AUTO/,'and the receipt number');
-    const receiptTwice=await autoSendReceipt({student:idOf(paid),amount:1200,month:{year:2026,month:3},receiptNo:'SYNTH-AUTO'},{now});
-    assert.equal(receiptTwice.batchId,receiptOn.batchId,'the same receipt can never produce a second message');
-    assert.equal(await CenterSmsLog.countDocuments({batch:receiptOn.batchId,status:'sent'}),1);
+    const receiptTwice=await autoSendReceipt({student:idOf(paid),amount:1200,month:{year:2026,month:3},receiptNo:'SYNTH-AUTO'},{now,ignoreToggle:true});
+    assert.equal(receiptTwice.batchId,confirmedReceipt.batchId,'the same receipt can never produce a second message');
+    assert.equal(await CenterSmsLog.countDocuments({batch:confirmedReceipt.batchId,status:'sent'}),1);
 
     const dueOff=await runAutoDue({now});
     assert.equal(dueOff.ran,false,'autoDue ships OFF');
@@ -297,7 +306,7 @@ async function run(){
     assert.equal(wrongDay.ran,false,'and it only runs on the day the operator chose, never to catch up');
     assert.equal(wrongDay.day,20);
     await CenterSettings.updateOne({key:'main'},{$set:{autoDueDay:20}});
-    const guarded=await runAutoDue({now});
+    const guarded=await runAutoDue({now,ignoreToggle:true});
     assert.equal(guarded.ran,true,'on the day the operator chose, the job runs');
     assert.equal(guarded.classes,1,'one batch for the one class with overdue students');
     assert.equal(guarded.sent,0,'but phase 6 already sent this reminder by hand, so the job messages nobody twice in a day');
@@ -306,13 +315,13 @@ async function run(){
     await CenterSmsLog.deleteMany({templateKey:'due_reminder'});
     const later=new Date('2026-03-22T10:00:00+06:00');
     await CenterSettings.updateOne({key:'main'},{$set:{autoDueDay:22}});
-    const dueOn=await runAutoDue({now:later});
+    const dueOn=await runAutoDue({now:later,ignoreToggle:true});
     assert.equal(dueOn.ran,true);
     assert.equal(dueOn.classes,1);
     assert.equal(dueOn.sent,2,'the overdue reminders went out: one message per phone, siblings merged');
     assert.equal((await CenterSmsBatch.findOne({trigger:'auto_due'}).lean()).createdBy,undefined,'the job’s own batch is stored with no creator and its trigger as the record');
     const afterAutoDue=await CenterSmsBatch.countDocuments();
-    const dueTwice=await runAutoDue({now:later});
+    const dueTwice=await runAutoDue({now:later,ignoreToggle:true});
     assert.equal(dueTwice.ran,true);
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue,'re-running the job on the same day sends nothing new');
 
@@ -350,29 +359,31 @@ async function run(){
     assert.equal(resultOff.attempted,false,'autoResult ships OFF');
     await CenterSettings.updateOne({key:'main'},{$set:{autoResult:true}});
     const resultOn=await autoSendClassResults({exam:idOf(resultExam),classGroup:classId},{now});
-    assert.equal(resultOn.attempted,true);
-    assert.ok(resultOn.batchId);
-    assert.equal((await CenterSmsBatch.findById(resultOn.batchId).lean()).trigger,'auto_result','and a published result says so too');
-    assert.equal((await CenterSmsBatch.findById(resultOn.batchId).lean()).purpose,'exam_result');
-    const resultRows=await CenterSmsLog.countDocuments({batch:resultOn.batchId,status:'sent'});
+    assert.equal(resultOn.attempted,false,'persisted ON is paused until preview confirmation');
+    const confirmedResult=await autoSendClassResults({exam:idOf(resultExam),classGroup:classId},{now,ignoreToggle:true});
+    assert.equal(confirmedResult.attempted,true);
+    assert.ok(confirmedResult.batchId);
+    assert.equal((await CenterSmsBatch.findById(confirmedResult.batchId).lean()).trigger,'auto_result','and a published result says so too');
+    assert.equal((await CenterSmsBatch.findById(confirmedResult.batchId).lean()).purpose,'exam_result');
+    const resultRows=await CenterSmsLog.countDocuments({batch:confirmedResult.batchId,status:'sent'});
     assert.equal(resultRows,5,'a result message is not about fees, so held and paid-up students get it too');
-    assert.equal(await CenterSmsLog.countDocuments({batch:resultOn.batchId,status:'sent',phone:'01711000002'}),2,'and two siblings on one number get one each, because their marks are not the same sentence');
-    assert.equal(await CenterSmsLog.countDocuments({batch:resultOn.batchId,phone:'01711000005'}),0,'but an opted-out number is never used');
+    assert.equal(await CenterSmsLog.countDocuments({batch:confirmedResult.batchId,status:'sent',phone:'01711000002'}),2,'and two siblings on one number get one each, because their marks are not the same sentence');
+    assert.equal(await CenterSmsLog.countDocuments({batch:confirmedResult.batchId,phone:'01711000005'}),0,'but an opted-out number is never used');
     assert.equal(await CenterSmsLog.countDocuments({phone:'01711000004'}),0,'and a removed student is never contacted by any path');
 
     // The absent child is counted, never messaged — and the reason is the one the operator reads.
-    const absenteeRow=await CenterSmsLog.findOne({batch:resultOn.batchId,student:absentee._id}).lean();
+    const absenteeRow=await CenterSmsLog.findOne({batch:confirmedResult.batchId,student:absentee._id}).lean();
     assert.ok(absenteeRow,'the child with nothing to report is on the batch as a skip');
     assert.equal(absenteeRow.status,'skipped');
     assert.equal(absenteeRow.reason,'missing_value','so the family is not told their child scored ০');
-    assert.equal(await CenterSmsLog.countDocuments({batch:resultOn.batchId,status:'sent',student:absentee._id}),0);
+    assert.equal(await CenterSmsLog.countDocuments({batch:confirmedResult.batchId,status:'sent',student:absentee._id}),0);
 
     // The sentence each family reads. Quoted whole, because it is the one message here that cannot be re-sent.
-    const messageOf=async student=>(await CenterSmsLog.findOne({batch:resultOn.batchId,status:'sent',student}).lean()).message;
+    const messageOf=async student=>(await CenterSmsLog.findOne({batch:confirmedResult.batchId,status:'sent',student}).lean()).message;
     assert.equal(await messageOf(paid._id),'ডিকশন কোচিং: শিক্ষার্থী 1 এর মাসিক পরীক্ষা ফলাফল: বাংলা ৯০, গণিত ৪৫। মোট ১৩৫/১৫০, অবস্থান ১।','the top of the class is quoted with their own marks, total and position, in Bangla digits');
     assert.equal(await messageOf(siblingB._id),'ডিকশন কোচিং: শিক্ষার্থী 3 এর মাসিক পরীক্ষা ফলাফল: বাংলা ৬০, গণিত ২০। মোট ৮০/১৫০, অবস্থান ৩।','and a sibling sharing that number is quoted with theirs, not the other child’s');
     assert.match(await messageOf(held._id),/অবস্থান ৪/,'a held family still learns where their child stood');
-    for(const row of await CenterSmsLog.find({batch:resultOn.batchId,status:'sent'}).lean()){
+    for(const row of await CenterSmsLog.find({batch:confirmedResult.batchId,status:'sent'}).lean()){
       assert.equal(/\{\w+\}/.test(row.message),false,'no chip survives into a result message');
       assert.equal(/টাকা|বেতন|বকেয়া|রশিদ/.test(row.message),false,'and a result says nothing about money');
     }
@@ -399,7 +410,12 @@ async function run(){
     const f=fakeProvider();
     const manual={source:'numbers',numbers:['01711000001','01711000001','01711000005','01711000004','01811000021'],
       templateKey:'operator_local_notice',subject:'সোমবার',target:'guardian',consent:true,requestId:randomUUID()};
-    const invoke=(override,role='admin')=>runSmsDialog({...manual,...override},actorId,{now,provider:f.provider,role});
+    const invoke=async(override,role='admin')=>{
+      const input={...manual,...override},opts={now,provider:f.provider,role};
+      const approval=input.mode==='send'?
+        (await runSmsDialog({...input,mode:'preview'},actorId,opts)).body.approval:undefined;
+      return runSmsDialog({...input,approval},actorId,opts);
+    };
     assert.equal((await invoke({consent:false})).status,400,'no entered-number send without an explicit consent attestation');
     assert.equal((await invoke({numbers:['not-a-phone']})).status,400,'invalid input is refused as a whole, not silently cleaned');
     assert.equal((await invoke({numbers:new Array(1001).fill('01711000001')})).status,400,'large sends are bounded before any lookup');
