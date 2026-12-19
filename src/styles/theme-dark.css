@@ -13,6 +13,15 @@ html[data-theme="dark"] {
 html[data-theme="dark"] :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
   filter: invert(1) hue-rotate(180deg);
 }
+/* Modal dialogs are promoted to the browser's top layer, outside the root's filtered
+   paint layer. Apply the same treatment to the entire dialog (not each field), including
+   the Visitors and CV edit drawers and other admin forms opened as modals. */
+html[data-theme="dark"] dialog:modal {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-theme="dark"] dialog:modal :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
+  filter: invert(1) hue-rotate(180deg);
+}
 /* A picture inside a picture would be flipped twice. */
 html[data-theme="dark"] picture img {
   filter: none;
@@ -42,7 +51,9 @@ html[data-theme="dark"] picture img {
 /* Receipts and reports print on white paper whatever the screen shows. */
 @media print {
   html[data-theme="dark"],
-  html[data-theme="dark"] :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
+  html[data-theme="dark"] :is(img, video, iframe, canvas, picture, object, embed, .theme-keep),
+  html[data-theme="dark"] dialog:modal,
+  html[data-theme="dark"] dialog:modal :is(img, video, iframe, canvas, picture, object, embed, .theme-keep) {
     filter: none;
   }
   .theme-toggle {

@@ -3767,6 +3767,18 @@
     }
   },
   "teacherCvs": {
+    "teaching": {
+      "title": "Confirmed class–subject eligibility",
+      "hint": "Use a preset, then open any class to add or remove subjects. Only confirmed pairs count as exact matches.",
+      "unverified": "Not mapped yet: existing subject/class tags remain searchable but matches are unverified.",
+      "allMiddle": "Classes 4–8 · all subjects",
+      "science910": "Classes 9–10 · science",
+      "chemistryHsc": "Classes 11–12 · Chemistry",
+      "classNumber": "Class {level}",
+      "selected": "{count} subjects",
+      "all": "All subjects",
+      "clear": "Clear class"
+},
     "title": "Teacher CVs",
     "desc": "Every CV the centre has received, with the subject, class and shift readings kept beside the sheet's own words.",
     "find": "Find a teacher",
@@ -4077,6 +4089,7 @@
       "shiftFromTime": "Read as {shifts} from the hours written: on a teaching sheet a bare hour of 1–7 is an afternoon. Change it if the sheet meant otherwise."
     },
     "errors": {
+      "BAD_TEACHING_ASSIGNMENTS": "Invalid class and subject selection. Please select again.",
       "FORBIDDEN": "Only an admin can do this.",
       "MISSING": "That CV is no longer here.",
       "NO_NAME": "A name is needed before a CV can be saved.",
@@ -4155,6 +4168,7 @@
       "bangla": "Bangla",
       "english": "English",
       "math": "Math",
+      "higher_math": "Higher Mathematics",
       "physics": "Physics",
       "chemistry": "Chemistry",
       "biology": "Biology",

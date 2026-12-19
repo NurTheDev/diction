@@ -413,6 +413,7 @@ export default async function FindTeacher({
                           {row.subjectsText && (
                             <span className="cvf-sub">{row.subjectsText}</span>
                           )}
+                          {row.teachingAssignments.length===0&&<span className="cvf-sub" data-cv-unverified="">{t('teaching.unverified')}</span>}
                           {row.classLevels.length > 0 && (
                             <span className="cvf-sub">
                               {t("columns.classes")}:{" "}

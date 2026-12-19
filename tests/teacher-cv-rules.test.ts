@@ -4,7 +4,7 @@
  * What a CV means, and what this app refuses to guess about one:
  *
  *   • the vocabulary is the brief's — nine statuses, five ratings, five sources, three shifts, twelve
- *     class numbers, fourteen subjects, four note outcomes — and every one of them has a Bangla and an
+ *     class numbers, fifteen subjects, four note outcomes — and every one of them has a Bangla and an
  *     English word, with no two alike in either language;
  *   • the twelve-month review is a computation that reminds, never a deletion, and a hired CV never
  *     triggers it because it is not waiting for anything;
@@ -37,6 +37,7 @@ import {
   TEACHER_SOURCE_LABEL_KEYS,TEACHER_SHIFT_LABEL_KEYS,TEACHER_SUBJECT_LABEL_KEYS,TEACHER_NOTE_OUTCOME_LABEL_KEYS,
   availabilityMatches,needsReview,teacherListQuery,
 } from '../src/lib/teachers/vocab';
+import {parseTeachingAssignments,assignmentFacets,SCIENCE_SUBJECTS} from '../src/lib/teachers/teaching-assignments';
 import {readAvailability,readSalary,readSubjectsText} from '../src/lib/teachers/subjects';
 import {CV_SHEET_FIELDS,mapCvHeader,unmappedCvHeaderQuestion} from '../src/lib/teachers/cv-columns';
 import {teacherListFilter} from '../src/lib/teachers/candidates';
@@ -116,14 +117,23 @@ assert.equal(teacherListQuery(undefined).status,'','no params at all is no filte
 const filter=teacherListFilter({status:'hired',subject:'math',classLevel:'9',shift:'evening',review:'old',availability:'3.00',q:'Dhaka'});
 const shaped=JSON.parse(JSON.stringify(filter,(key,value)=>value instanceof RegExp?String(value):value));
 assert.equal(shaped.status,'hired');
-assert.equal(shaped.subjects,'math');
-assert.equal(shaped.classLevels,'9');
+assert.deepEqual(shaped.$and[1].$or[0].teachingAssignments.$elemMatch,{subject:'math',classLevel:'9'});
+assert.equal(shaped.$and[1].$or[1].$and[1].subjects,'math');
+assert.equal(shaped.$and[1].$or[1].$and[2].classLevels,'9');
 assert.equal(shaped.shifts,'evening');
 assert.ok(shaped.receivedDate.$lte,'the twelve-month review is a date edge…');
 assert.deepEqual(shaped.status2,undefined);
 assert.ok(Array.isArray(shaped.$and),'…and a keyword plus an availability term becomes $and, because one query level allows one $or');
-assert.ok(shaped.$and[1].availabilityText.$in.length>=1,'the availability keyword is searched in both digit scripts');
+assert.ok(shaped.availabilityText.$in.length>=1,'the availability keyword is searched in both digit scripts');
 
+assert.deepEqual([...SCIENCE_SUBJECTS],['physics','chemistry','biology','higher_math']);
+const pairs=parseTeachingAssignments([{classLevel:'9',subject:'chemistry'},{classLevel:'12',subject:'chemistry'},
+  {classLevel:'9',subject:'chemistry'}]);
+assert.deepEqual(pairs,[{classLevel:'9',subject:'chemistry'},{classLevel:'12',subject:'chemistry'}],
+  'confirmed teaching capability is deduplicated and kept per class');
+assert.deepEqual(assignmentFacets(pairs!),{subjects:['chemistry'],classLevels:['9','12']});
+assert.equal(parseTeachingAssignments([{classLevel:'13',subject:'chemistry'}]),null,'unknown classes are refused');
+assert.equal(parseTeachingAssignments([{classLevel:'9',subject:'unknown'}]),null,'unknown subjects are refused');
 // ── 5. The subject reader: best effort, words kept, never a hunch ──────────────────────────────────
 const first=readSubjectsText('6, 7, 8 (Math, Eng) 9-GS, Other');
 assert.equal(first.subjectsText,'6, 7, 8 (Math, Eng) 9-GS, Other','the cell is kept exactly as written');
@@ -216,4 +226,4 @@ assert.deepEqual(candidates[0].values,{},'no per-candidate chips: the subject is
 assert.deepEqual(teacherSmsTally([{hasPhone:true},{hasPhone:true},{hasPhone:false}]),{sendable:2,withoutPhone:1},'the tally says out loud who cannot be reached');
 
 
-console.log('Teacher CV rules without a database: nine statuses, five ratings, five sources, three shifts, twelve class numbers, fourteen subjects and four note outcomes each carry Bangla and English words with no duplicates, and every sheet field has both too; the twelve-month review is a computation that a hired CV never triggers and 364 days is not a year; the availability keyword folds digits both ways and stays a keyword; an invented filter value is dropped and a long one capped, the review becoming a date edge and a keyword plus availability becoming $and with both digit scripts searched; the brief’s own cells read to classes 6-9 plus maths, English and other with GS kept as a tag, classes 4-7 with Emg and BGG unparsed, and SSC/HSC as classes 10 and 12, while Nursery and KG derive no class at all; “3.00-6.00” reads evening and says it inferred, “After 3.00PM” needs no inference, “ALL”, “Full Time Free” and both sides of noon are every shift or both shifts, and সকাল is the morning; 15k, ১২০০০, ৳12000 and 12,000 read while “negotiate” is flagged and left null; an unnamed column asks and a named one maps in either language; and a candidate reaches the SMS pipeline as an active non-student with no do-not-contact mark invented, no per-candidate chips and the fee templates refused.');
+console.log('Teacher CV rules without a database: nine statuses, five ratings, five sources, three shifts, twelve class numbers, fifteen subjects and four note outcomes each carry Bangla and English words with no duplicates, and every sheet field has both too; the twelve-month review is a computation that a hired CV never triggers and 364 days is not a year; the availability keyword folds digits both ways and stays a keyword; an invented filter value is dropped and a long one capped, the review becoming a date edge and a keyword plus availability becoming $and with both digit scripts searched; the brief’s own cells read to classes 6-9 plus maths, English and other with GS kept as a tag, classes 4-7 with Emg and BGG unparsed, and SSC/HSC as classes 10 and 12, while Nursery and KG derive no class at all; “3.00-6.00” reads evening and says it inferred, “After 3.00PM” needs no inference, “ALL”, “Full Time Free” and both sides of noon are every shift or both shifts, and সকাল is the morning; 15k, ১২০০০, ৳12000 and 12,000 read while “negotiate” is flagged and left null; an unnamed column asks and a named one maps in either language; and a candidate reaches the SMS pipeline as an active non-student with no do-not-contact mark invented, no per-candidate chips and the fee templates refused.');

@@ -35,10 +35,9 @@ export function needFilter(subject:string,classLevels:string[],shift:string){
  * so the count is one $or over its classes — the same fields, the same vocabulary, one query.
  */
 function needQuery(subject:string,classLevels:string[],shift:string){
-  const base=needFilter(subject,[],shift) as Record<string,unknown>;
-  if(classLevels.length<=1)return base;
-  const or=classLevels.map(level=>({...base,classLevels:level}));
-  return {$or:or};
+  if(classLevels.length===0)return needFilter(subject,[],shift);
+  const or=classLevels.map(level=>needFilter(subject,[level],shift));
+  return or.length===1?or[0]:{$or:or};
 }
 
 export async function listNeeds(withCounts=true):Promise<NeedRow[]>{

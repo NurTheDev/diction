@@ -27,6 +27,7 @@
  */
 import type {FilterQuery} from 'mongoose';
 import mongoose from 'mongoose';
+import {parseTeachingAssignments,assignmentFacets,type TeachingAssignment} from './teaching-assignments';
 import {TeacherCandidate,nextCandidateId,type CandidateNoteRow,type CandidatePhoneRow} from '@/models/TeacherCandidate';
 import {TeacherContent} from '@/models/PublicContent';
 import {User} from '@/models/User';
@@ -44,7 +45,7 @@ import {
 export interface CandidateRow{
   id:string;candidateId:string;receivedDate:string;name:string;email:string;
   department:string;university:string;currentInstitute:string;
-  subjectsText:string;subjects:string[];classLevels:string[];
+  subjectsText:string;subjects:string[];classLevels:string[];teachingAssignments:TeachingAssignment[];
   availabilityText:string;shifts:string[];expectedSalary:number|null;
   cvFile:string;photo:string;source:string;rating:string;status:string;
   interviewAt:Date|null;tags:string[];hired:boolean;review:boolean;
@@ -75,6 +76,7 @@ export function toRow(doc:Doc,now:Date=new Date()):CandidateRow{
     name:String(doc.name||''),email:String(doc.email||''),department:String(doc.department||''),
     university:String(doc.university||''),currentInstitute:String(doc.currentInstitute||''),
     subjectsText:String(doc.subjectsText||''),subjects:[...(doc.subjects||[])],classLevels:[...(doc.classLevels||[])],
+    teachingAssignments:parseTeachingAssignments(doc.teachingAssignments||[])||[],
     availabilityText:String(doc.availabilityText||''),shifts:[...(doc.shifts||[])],
     expectedSalary:doc.expectedSalary===null||doc.expectedSalary===undefined?null:Number(doc.expectedSalary),
     cvFile:String(doc.cvFile||''),photo:String(doc.photo||''),source:String(doc.source||'walk_in'),
@@ -123,13 +125,22 @@ export function teacherListFilter(params:TeacherListParams,query?:TeacherListQue
   if(checked.rating)filter.rating=checked.rating;
   if(checked.source)filter.source=checked.source;
   if(checked.shift)filter.shifts=checked.shift;
-  if(checked.subject)filter.subjects=checked.subject;
-  if(checked.classLevel)filter.classLevels=checked.classLevel;
+  if(checked.subject&&checked.classLevel){
+    // Only a confirmed pair can prove eligibility. Older CVs remain searchable but are marked unverified.
+    const legacy={$and:[{$or:[{teachingAssignments:{$exists:false}},{teachingAssignments:{$size:0}}]},
+      {subjects:checked.subject},{classLevels:checked.classLevel}]};
+    const eligibility={$or:[{teachingAssignments:{$elemMatch:{subject:checked.subject,classLevel:checked.classLevel}}},legacy]};
+    if(filter.$or){filter.$and=[{$or:filter.$or},eligibility];delete filter.$or}
+    else filter.$and=[eligibility];
+  }else{
+    if(checked.subject)filter.subjects=checked.subject;
+    if(checked.classLevel)filter.classLevels=checked.classLevel;
+  }
   if(checked.availability){
     const clause={availabilityText:{$in:availabilityVariants(checked.availability)}};
     const clauses=filter.$or as FilterQuery<Doc>[]|undefined;
     // One $or is allowed per query level, so a keyword search plus an availability keyword becomes $and.
-    if(clauses){filter.$and=[{$or:clauses},clause];delete filter.$or;}
+    if(clauses){filter.$and=[...(filter.$and||[]),{$or:clauses},clause];delete filter.$or;}
     else filter.availabilityText=clause.availabilityText;
   }
   return filter;
@@ -164,7 +175,7 @@ export async function reviewCount(now:Date=new Date()):Promise<number>{
 
 export interface QuickCandidateInput{
   name?:string;phones?:(string|null|undefined)[];email?:string;department?:string;university?:string;
-  currentInstitute?:string;subjectsText?:string;subjects?:string[];classLevels?:string[];
+  currentInstitute?:string;subjectsText?:string;subjects?:string[];classLevels?:string[];teachingAssignments?:TeachingAssignment[];
   availabilityText?:string;shifts?:string[];expectedSalary?:string|number|null;source?:string;tags?:string[];
   receivedDate?:string;cvFile?:string;cvPublicId?:string;photo?:string;photoPublicId?:string;
   importSource?:string|null;importBatch?:string|null;
@@ -188,6 +199,7 @@ const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  * sheet is the evidence and the operator is the one who decides what it meant.
  */
 export async function createCandidate(input:QuickCandidateInput,actorId:string,now:Date=new Date(),opts:{dupChoice?:'separate'}={}):Promise<CandidateWriteResult>{
+  if(input.teachingAssignments!==undefined&&!parseTeachingAssignments(input.teachingAssignments))return refuse('BAD_TEACHING_ASSIGNMENTS','errors.BAD_TEACHING_ASSIGNMENTS');
   const name=String(input.name||'').trim();
   if(!name)return refuse('NO_NAME','errors.NO_NAME');
   if(name.length>120)return refuse('NAME_TOO_LONG','errors.NAME_TOO_LONG');
@@ -216,8 +228,11 @@ export async function createCandidate(input:QuickCandidateInput,actorId:string,n
     university:String(input.university||'').trim().slice(0,160),
     currentInstitute:String(input.currentInstitute||'').trim().slice(0,160),
     subjectsText:String(input.subjectsText||'').trim().slice(0,400),
-    subjects:(input.subjects||[]).filter(subject=>(TEACHER_SUBJECTS as readonly string[]).includes(subject)),
-    classLevels:(input.classLevels||[]).filter(level=>(TEACHER_CLASS_LEVELS as readonly string[]).includes(level)),
+    subjects:input.teachingAssignments?.length?assignmentFacets(input.teachingAssignments).subjects:
+      (input.subjects||[]).filter(subject=>(TEACHER_SUBJECTS as readonly string[]).includes(subject)),
+    classLevels:input.teachingAssignments?.length?assignmentFacets(input.teachingAssignments).classLevels:
+      (input.classLevels||[]).filter(level=>(TEACHER_CLASS_LEVELS as readonly string[]).includes(level)),
+    teachingAssignments:input.teachingAssignments||[],
     availabilityText:String(input.availabilityText||'').trim().slice(0,200),
     shifts:(input.shifts||[]).filter(shift=>(TEACHER_SHIFTS as readonly string[]).includes(shift)),
     expectedSalary:salaryRaw===null||!Number.isFinite(salaryRaw)||salaryRaw<0?null:Math.round(salaryRaw),
@@ -239,7 +254,7 @@ async function findLive(id:string):Promise<Doc|null>{
 }
 
 export interface CandidateUpdatePatch{
-  status?:string;rating?:string;source?:string;shifts?:string[];subjects?:string[];classLevels?:string[];
+  status?:string;rating?:string;source?:string;shifts?:string[];subjects?:string[];classLevels?:string[];teachingAssignments?:TeachingAssignment[];
   department?:string;university?:string;currentInstitute?:string;subjectsText?:string;availabilityText?:string;
   expectedSalary?:string|number|null;email?:string;tags?:string[];cvFile?:string;cvPublicId?:string;
   photo?:string;photoPublicId?:string;
@@ -251,6 +266,7 @@ export type CandidateUpdateResult={ok:true;id:string;status:string;rating:string
 export async function updateCandidate(id:string,patch:CandidateUpdatePatch,actorId:string):Promise<CandidateUpdateResult>{
   const doc=await findLive(id);
   if(!doc)return refuse('MISSING','errors.MISSING');
+  if(patch.teachingAssignments!==undefined&&!parseTeachingAssignments(patch.teachingAssignments))return refuse('BAD_TEACHING_ASSIGNMENTS','errors.BAD_TEACHING_ASSIGNMENTS');
   if(!(TEACHER_STATUSES as readonly string[]).includes(String(patch.status??doc.status)))return refuse('BAD_STATUS','errors.BAD_STATUS');
   if(!(TEACHER_RATINGS as readonly string[]).includes(String(patch.rating??doc.rating)))return refuse('BAD_RATING','errors.BAD_RATING');
   if(!(TEACHER_SOURCES as readonly string[]).includes(String(patch.source??doc.source)))return refuse('BAD_SOURCE','errors.BAD_SOURCE');
@@ -260,6 +276,12 @@ export async function updateCandidate(id:string,patch:CandidateUpdatePatch,actor
   if(patch.shifts!==undefined)set.shifts=patch.shifts.filter(shift=>(TEACHER_SHIFTS as readonly string[]).includes(shift));
   if(patch.subjects!==undefined)set.subjects=patch.subjects.filter(subject=>(TEACHER_SUBJECTS as readonly string[]).includes(subject));
   if(patch.classLevels!==undefined)set.classLevels=patch.classLevels.filter(level=>(TEACHER_CLASS_LEVELS as readonly string[]).includes(level));
+  if(patch.teachingAssignments!==undefined)set.teachingAssignments=patch.teachingAssignments;
+  const confirmed=patch.teachingAssignments??parseTeachingAssignments(doc.teachingAssignments||[])??[];
+  if(confirmed.length){
+    const facets=assignmentFacets(confirmed);
+    set.subjects=facets.subjects;set.classLevels=facets.classLevels;
+  }
   for(const field of ['department','university','currentInstitute','subjectsText','availabilityText'] as const){
     if(patch[field]!==undefined)set[field]=String(patch[field]).trim().slice(0,field==='subjectsText'?400:field==='availabilityText'?200:160);
   }

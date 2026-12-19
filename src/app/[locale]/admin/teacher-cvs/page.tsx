@@ -506,6 +506,7 @@ export default async function TeacherCvs({
                                     .join(" · ")
                                 : t("noSubjectRead")}
                             </span>
+                            {row.teachingAssignments.length===0&&<span className="admin-help cv-line" data-cv-unverified="">{t('teaching.unverified')}</span>}
                             {row.classLevels.length > 0 && (
                               <span className="admin-help cv-line">
                                 {t("columns.classes")}:{" "}

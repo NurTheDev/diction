@@ -357,6 +357,11 @@ async function run(){
     await rowOf(boss.page,FIRST).waitFor({timeout:90000});
 
     // ---- 5. Edit: the drawer in edit mode, every field, Save and Cancel.
+    const readonlyWarnings:string[]=[];
+    boss.page.on('console',message=>{
+      if(message.type()==='error'&&message.text().includes("value` prop to a form field without an `onChange`"))
+        readonlyWarnings.push(message.text());
+    });
     await rowOf(boss.page,FIRST).locator('[data-visitor-edit]').click();
     const drawer=boss.page.locator('dialog.overview-drawer[open]');
     await drawer.waitFor({state:'visible',timeout:60000});
@@ -364,6 +369,7 @@ async function run(){
     await edit.waitFor({state:'visible',timeout:60000});
     for(const field of ['studentName','guardianName','phone','classGroup','school','interestedIn','status','group','shift','medium','source'])
       assert.equal(await edit.locator(`[name="${field}"]`).count(),1,`the edit form carries ${field}`);
+    assert.deepEqual(readonlyWarnings,[],'none of the 11 edit fields logs a controlled-value warning');
     assert.equal(await edit.locator('input[name="phone"]').inputValue(),P1,'prefilled with the number an admin may read');
     await shot(boss.page,'r8-visitors-edit-drawer-1440',false);
     await edit.locator('input[name="school"]').fill('সংশোধিত স্কুল');

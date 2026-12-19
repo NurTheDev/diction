@@ -38,6 +38,8 @@ import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
 import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import SmsDialogTrigger from './sms-dialog-trigger';
 import {DeleteRow} from './delete-row';
+import {CvQualificationInput} from './cv-qualification-input';
+import {CvTeachingAssignments} from './cv-teaching-assignments';
 
 /** What a list row hands the drawer before it has read anything: an id and the two words on the row. */
 export interface CvDrawerSeed{id:string;candidateId:string;name:string}
@@ -95,6 +97,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
   const t=useTranslations('teacherCvs');
   const [state,action,pending]=useActionState(quickAddCv,idleCvFormState());
   const [expanded,setExpanded]=useState(open),[more,setMore]=useState(false);
+  const [teachingReset,setTeachingReset]=useState(0);
   const [subjectsText,setSubjectsText]=useState(''),[availabilityText,setAvailabilityText]=useState(''),[salaryText,setSalaryText]=useState('');
   const formRef=useRef<HTMLFormElement>(null),nameRef=useRef<HTMLInputElement>(null);
   /* React resets a form when its server action commits — including the commit that ASKS the duplicate
@@ -113,6 +116,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
   useEffect(()=>{
     if(state.status!=='ok')return;
     formRef.current?.reset();setSubjectsText('');setAvailabilityText('');setSalaryText('');snapshot.current={};
+    setTeachingReset(value=>value+1);
     nameRef.current?.focus();
   },[state]);
   useEffect(()=>{
@@ -161,10 +165,11 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
         {subjects.classLevels.map(level=><input key={level} type="hidden" name="classLevels" value={level}/>)}
         {free.shifts.map(shift=><input key={shift} type="hidden" name="shifts" value={shift}/>)}
       </div>
-      <label>{t('fields.university')}<input className="admin-input" name="university" maxLength={160} autoComplete="off" data-cv-university=""/></label>
+      <CvQualificationInput kind="university" label={t('fields.university')} maxLength={160}/>
+      <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
       <button type="button" className="admin-mini-button" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{t('drawer.fieldsTitle')} <span aria-hidden="true">{more?'−':'＋'}</span></button>
       {more&&<>
-        <label>{t('fields.department')}<input className="admin-input" name="department" maxLength={120} autoComplete="off"/></label>
+        <CvQualificationInput kind="department" label={t('fields.department')} maxLength={120}/>
         <label>{t('fields.currentInstitute')}<input className="admin-input" name="currentInstitute" maxLength={160} autoComplete="off"/></label>
         <label>{t('fields.email')}<input className="admin-input" name="email" type="email" maxLength={160} autoComplete="off"/></label>
         <label>{t('fields.availability')}
@@ -393,6 +398,10 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <div><dt>{t('fields.subjectsText')}</dt><dd>{row.subjectsText||'—'}</dd></div>
       <div><dt>{t('fields.subjects')}</dt><dd>{row.subjects.length?row.subjects.map(subject=>subjectLabel(t,subject)).join(' · '):t('noSubjectRead')}</dd></div>
       <div><dt>{t('fields.classLevels')}</dt><dd>{row.classLevels.length?row.classLevels.map(level=>formatNumber(Number(level),digits)).join(' · '):'—'}</dd></div>
+      <div className="cv-teaching-summary"><dt>{t('teaching.title')}</dt><dd>{row.teachingAssignments.length?
+        TEACHER_CLASS_LEVELS.filter(level=>row.teachingAssignments.some(pair=>pair.classLevel===level)).map(level=>
+          `${t('teaching.classNumber',{level:formatNumber(Number(level),digits)})}: ${row.teachingAssignments.filter(pair=>pair.classLevel===level).map(pair=>subjectLabel(t,pair.subject)).join(', ')}`).join(' · ')
+        :t('teaching.unverified')}</dd></div>
       <div><dt>{t('fields.availability')}</dt><dd>{row.availabilityText||'—'}</dd></div>
       <div><dt>{t('fields.shifts')}</dt><dd>{row.shifts.length?row.shifts.map(shift=>shiftLabel(t,shift)).join(' · '):'—'}</dd></div>
       <div><dt>{t('fields.expectedSalary')}</dt><dd>{row.expectedSalary===null?'—':formatNumber(row.expectedSalary,digits)}</dd></div>
@@ -403,8 +412,8 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
     <details className="cv-edit-details" data-cv-edit-details=""><summary>{t('drawer.editFields')}<ChevronDown size={17} aria-hidden="true"/></summary>
     <form action={fieldAction} className="list-filter cv-drawer-form cv-edit-form">
       <input type="hidden" name="id" value={seed.id}/>
-      <label>{t('fields.university')}<input className="admin-input" name="university" defaultValue={row.university} maxLength={160}/></label>
-      <label>{t('fields.department')}<input className="admin-input" name="department" defaultValue={row.department} maxLength={120}/></label>
+      <CvQualificationInput kind="university" label={t('fields.university')} defaultValue={row.university} maxLength={160}/>
+      <CvQualificationInput kind="department" label={t('fields.department')} defaultValue={row.department} maxLength={120}/>
       <label>{t('fields.currentInstitute')}<input className="admin-input" name="currentInstitute" defaultValue={row.currentInstitute} maxLength={160}/></label>
       <label>{t('fields.subjectsText')}
         <input className="admin-input" name="subjectsText" defaultValue={row.subjectsText} maxLength={400}/>
@@ -415,6 +424,7 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       <label>{t('fields.expectedSalary')}<input className="admin-input" name="expectedSalary" inputMode="numeric"
         defaultValue={row.expectedSalary===null?'':String(row.expectedSalary)}/></label>
       <label>{t('fields.tags')}<input className="admin-input" name="tags" defaultValue={row.tags.join(', ')} maxLength={400}/></label>
+      <CvTeachingAssignments initial={row.teachingAssignments} resetKey={row.teachingAssignments} digits={digits}/>
       <fieldset className="cv-edit-options"><legend>{t('fields.subjects')}</legend><div className="cv-chips">
         {TEACHER_SUBJECTS.map(subject=><label key={subject} className="admin-check">
           <input type="checkbox" name="subjects" value={subject} defaultChecked={row.subjects.includes(subject)}/><span>{subjectLabel(t,subject)}</span>

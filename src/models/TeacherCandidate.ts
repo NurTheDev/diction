@@ -56,6 +56,11 @@ const candidateSchema=new Schema({
   subjectsText:{type:String,default:'',trim:true,maxlength:400},
   subjects:{type:[String],enum:[...TEACHER_SUBJECTS],default:[]},
   classLevels:{type:[String],enum:[...TEACHER_CLASS_LEVELS],default:[]},
+  /** Confirmed pairs; empty/missing means this older CV still has broad, unverified facets. */
+  teachingAssignments:{type:[new Schema({
+    classLevel:{type:String,required:true,enum:[...TEACHER_CLASS_LEVELS]},
+    subject:{type:String,required:true,enum:[...TEACHER_SUBJECTS]},
+  },{_id:false})],default:[]},
   availabilityText:{type:String,default:'',trim:true,maxlength:200},
   shifts:{type:[String],enum:[...TEACHER_SHIFTS],default:[]},
   expectedSalary:{type:Number,default:null,min:0,max:10000000},
@@ -85,6 +90,7 @@ candidateSchema.index({'phones.normalized':1});
 candidateSchema.index({email:1});
 candidateSchema.index({subjects:1});
 candidateSchema.index({classLevels:1});
+candidateSchema.index({'teachingAssignments.classLevel':1,'teachingAssignments.subject':1});
 candidateSchema.index({hiredAsTeacherId:1});
 candidateSchema.index({importBatch:1});
 

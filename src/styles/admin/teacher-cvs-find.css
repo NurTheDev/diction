@@ -1633,6 +1633,25 @@
   }
 }
 
+/* Confirmed teaching pairs: quick presets, compact per-class editors, no cross-product. */
+.cv-teaching {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--cv-border, #e1e5ef);
+  border-radius: 10px;
+}
+.cv-teaching legend {padding: 0 5px;font-weight: 700;}
+.cv-teaching .admin-help {margin: 4px 0 10px;}
+.cv-teaching-presets,.cv-teaching-tools {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+.cv-teaching-classes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;}
+.cv-teaching-class {min-width:0;border:1px solid var(--cv-border,#e1e5ef);border-radius:8px;padding:8px;}
+.cv-teaching-class summary {cursor:pointer;font-weight:600;min-height:30px;}
+.cv-teaching-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px;}
+.cv-teaching-options .admin-check {display:flex;align-items:center;gap:6px;min-width:0;}
+.cv-drawer .cv-fields > .cv-teaching-summary {grid-column:1/-1;}
+
 /* Candidate detail is shared by the CV bank and Find a Teacher. Keep the decision,
    contact and profile in view before the less frequent administrative actions. */
 .admin-shell .cv-drawer {

@@ -39,6 +39,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdir,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import sharp from 'sharp';
 import type {Page} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
@@ -277,6 +278,10 @@ async function run(){
     const addPanel=boss.page.locator('[data-cv-quick-add]');
     await addPanel.locator('h2',{hasText:t.addTitle}).waitFor({state:'visible',timeout:60000});
     await boss.page.locator('[data-cv-name]').fill(TYPED);
+    await addPanel.locator('input[name="university"]').fill('নমুনা');
+    await addPanel.locator('datalist option[value="নমুনা বিশ্ববিদ্যালয়"]').waitFor({state:'attached',timeout:15000});
+    await addPanel.locator('input[name="university"]').fill('');
+    assert.ok(await addPanel.locator('[data-cv-teaching] button').count()>0,'class-specific teaching presets are available on quick add');
     await boss.page.locator('[data-cv-phone]').fill(`0 ${P3.slice(0,5)}-${P3.slice(5)}`);
     await boss.page.locator('[data-cv-subjects-text]').fill(MESSY);
     // The free-time box lives behind "more fields"; the shift it reads is printed in the same chips, so
@@ -330,6 +335,12 @@ async function run(){
        list and the status form arrive a beat later, so the drawer is read once its body has landed —
        otherwise the note is "missing" only because nothing had been fetched yet. */
     await drawer.locator('[data-cv-status]').waitFor({state:'visible',timeout:60000});
+    // Top-layer dialogs must actually paint dark with the app toggle, not just set a root attribute.
+    await boss.page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    const headerShot=await drawer.locator('.cv-drawer-header').screenshot();
+    const headerPixel=await sharp(headerShot).extract({left:8,top:8,width:1,height:1}).removeAlpha().raw().toBuffer();
+    assert.ok([...headerPixel].every(channel=>channel<130),'CV edit drawer header paints dark when app theme is dark');
+    await boss.page.evaluate(()=>{delete document.documentElement.dataset.theme});
     const editDetails=drawer.locator('[data-cv-edit-details]');
     assert.ok(!await editDetails.evaluate(node=>(node as HTMLDetailsElement).open),
       'the long edit form stays out of the way while the candidate profile is being read');

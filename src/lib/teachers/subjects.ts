@@ -33,6 +33,7 @@ const SUBJECT_WORDS:Record<string,TeacherSubject>={
   bangla:'bangla',বাংলা:'bangla',bn:'bangla',
   english:'english',eng:'english',ইংরেজি:'english',
   math:'math',maths:'math',mathematics:'math',গণিত:'math',
+  highermath:'higher_math',highermathematics:'higher_math',উচ্চতরগণিত:'higher_math',
   physics:'physics',phy:'physics',পদার্থ:'physics',পদার্থবিজ্ঞান:'physics',
   chemistry:'chemistry',chem:'chemistry',che:'chemistry',রসায়ন:'chemistry',
   biology:'biology',bio:'biology',জীববিজ্ঞান:'biology',
@@ -97,7 +98,7 @@ export function readSubjectsText(raw:unknown):SubjectRead{
     return whole;
   });
 
-  for(const token of tokenize(rangeText)){
+  for(const token of tokenize(rangeText.replace(/higher\s+math(?:ematics)?/gi,'highermath').replace(/উচ্চতর\s+গণিত/g,'উচ্চতরগণিত'))){
     const word=token.toLowerCase();
     if(!word||NOISE.has(word))continue;
     // A Bangla class word is a lookup into a fixed table.

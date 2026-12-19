@@ -49,10 +49,10 @@ export const TEACHER_SHIFT_LABEL_KEYS:Record<TeacherShift,string>={
 };
 
 /** The configurable subject list the tags come from. Adding one here adds it to every screen. */
-export const TEACHER_SUBJECTS=['bangla','english','math','physics','chemistry','biology','ict','accounting','finance','civics','history','geography','religion','other'] as const;
+export const TEACHER_SUBJECTS=['bangla','english','math','higher_math','physics','chemistry','biology','ict','accounting','finance','civics','history','geography','religion','other'] as const;
 export type TeacherSubject=typeof TEACHER_SUBJECTS[number];
 export const TEACHER_SUBJECT_LABEL_KEYS:Record<TeacherSubject,string>={
-  bangla:'subjectLabels.bangla',english:'subjectLabels.english',math:'subjectLabels.math',physics:'subjectLabels.physics',
+  bangla:'subjectLabels.bangla',english:'subjectLabels.english',math:'subjectLabels.math',higher_math:'subjectLabels.higher_math',physics:'subjectLabels.physics',
   chemistry:'subjectLabels.chemistry',biology:'subjectLabels.biology',ict:'subjectLabels.ict',accounting:'subjectLabels.accounting',
   finance:'subjectLabels.finance',civics:'subjectLabels.civics',history:'subjectLabels.history',geography:'subjectLabels.geography',
   religion:'subjectLabels.religion',other:'subjectLabels.other',
