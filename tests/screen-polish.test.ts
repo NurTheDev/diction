@@ -20,11 +20,14 @@ assert.equal(
 );
 assert.ok(clarity.includes(".admin-shell .editorial-grid"));
 
-/* 2. Slots: one More trigger per row; destructive pair mounted once inline inside it. */
+/* 2. Slots: one-off slot history is read-only; new trials are configured on teaching batches. */
 const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");
-assert.ok(slotsPage.includes("<SlotRowActions"));
+assert.ok(!slotsPage.includes("<SlotRowActions"), "read-only slot history mounts no row actions");
+assert.ok(!slotsPage.includes("SlotCreator"), "read-only slot history mounts no creator");
 assert.ok(!slotsPage.includes("<SlotControls"));
 assert.ok(!slotsPage.includes("<SlotEditor"));
+assert.ok(slotsPage.includes('href="/admin/batches"'), "the retired slot page points to regular batches");
+assert.ok(slotsPage.includes("trialBatchSetup"), "the retired slot page links to batch trial setup");
 const forms = read("src/components/admin/forms.tsx");
 assert.ok(forms.includes("export function SlotRowActions"));
 assert.ok(forms.includes('data-slot-more={id}'));
