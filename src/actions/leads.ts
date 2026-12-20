@@ -270,19 +270,9 @@ export async function submitLeadAdmission(_:LeadFormState|null,form:FormData):Pr
   }catch(error){return await refused(error)}
 }
 
-export async function submitLeadTrial(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
-  try{
-    const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
-    const result=await bookLeadTrial(text(form,'id'),{
-      slotId:text(form,'slotId'),slotStartAt:text(form,'slotStartAt'),slotEndAt:text(form,'slotEndAt'),
-      grade:text(form,'grade'),subject:text(form,'subject'),studentName:text(form,'studentName'),
-      consent:true,email:text(form,'email'),
-    },String(staff.id),new Date(),await leadLanguage());
-    if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
-    refreshLeads();refreshLeadPage(text(form,'id'));refreshIntake();
-    return {status:'ok',message:await leadMsg({messageKey:'success.TRIAL_BOOKED',messageParams:{reference:result.reference||''}},digits)};
-  }catch(error){return await refused(error)}
+export async function submitLeadTrial(_:LeadFormState|null,_form:FormData):Promise<LeadFormState>{
+  await requireArchiver();
+  return {status:'error',message:(await getTranslations('trialProgram'))('legacyDisabled')};
 }
 
 export async function submitLeadNotInterested(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{

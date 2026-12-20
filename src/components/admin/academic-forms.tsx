@@ -11,12 +11,13 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 import { StudentSearchPicker } from "./student-search-picker";
 import { BatchTeacherPicker } from "./batch-teacher-picker";
+import { BatchTrialScheduleFields,type ClassChoice } from "./batch-trial-schedule-fields";
 
 type Option = { id: string; name: string };
 type BatchOption = Option & { grade: string };
 
 const initial: ActionState = { status: "idle" };
-const GRADES = Array.from({ length: 9 }, (_, i) => i + 4);
+const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 const STAFF_ROLES = [
   "superadmin",
   "admin",
@@ -305,10 +306,11 @@ export function PortalAccountForm({
   );
 }
 
-export function BatchForm({ teachers }: { teachers: Option[] }) {
+export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classes?:ClassChoice[] }) {
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(createBatch, initial);
   const noTeachers = teachers.length === 0;
+  const [grade,setGrade]=useState("4");
   return (
     <form className="academic-form admin-edit" action={action}>
       <p className="admin-help">
@@ -343,7 +345,7 @@ export function BatchForm({ teachers }: { teachers: Option[] }) {
         </label>
         <label>
           {t("class")}
-          <Grade />
+          <select className="admin-select" name="grade" value={grade} onChange={event=>setGrade(event.target.value)}>{GRADES.map(n=><option key={n} value={n}>{n}</option>)}</select>
         </label>
         <BatchTeacherPicker teachers={teachers} />
         <label>
@@ -355,6 +357,7 @@ export function BatchForm({ teachers }: { teachers: Option[] }) {
           <input className="admin-input" name="scheduleEn" maxLength={200} />
         </label>
       </div>
+      <BatchTrialScheduleFields classes={classes} grade={grade}/>
       <div className="academic-form-foot">
         <Button pending={pending} disabled={noTeachers} />
         <Feedback state={state} />

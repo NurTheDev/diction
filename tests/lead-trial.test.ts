@@ -51,15 +51,15 @@ for(const kind of ['admission','trial'] as const)assert.equal(handoffBlock({admi
 const trialAction=readFileSync('src/actions/lead-trial.ts','utf8');
 assert.ok(trialAction.includes("'days.$.present':presence==='yes'")&&!trialAction.includes("patch['days.$.selfFeedback']=null"),
   'correcting attendance never erases guardian feedback');
-assert.ok(trialAction.includes('matchingTrialClasses(grade,options)')&&trialAction.includes('matches.length===1?matches[0].id:classGroup'),
-  'server infers the unique visitor-grade teaching group and validates ambiguous group selections');
+assert.ok(trialAction.includes("String(batch.classGroup)!==classId")&&trialAction.includes('validBatchTrialDates(days,batch.trialWeekdays,dhakaDay())'),
+  'staff-selected centre class and dates must match the active regular batch on the server');
 const trialForm=readFileSync('src/components/admin/lead-trial-program.tsx','utf8');
-assert.ok(trialForm.includes('classes.length===1&&hasClassMatch?<input type="hidden"')&&trialForm.includes('max={MAX_TRIAL_DAYS}'),
-  'the screen shows the saved class rather than repeating an unambiguous selection; days are teacher-chosen');
+assert.ok(trialForm.includes('name="classGroup"')&&trialForm.includes('name="batch"')&&trialForm.includes('max={latest}')&&trialForm.includes('picked.length>=MAX_TRIAL_DAYS'),
+  'staff explicitly selects a class and linked regular batch, with a one-year window and 30 free visits');
 const funnel=readFileSync('src/lib/leads/funnel.ts','utf8');
 assert.ok(funnel.includes("hasReference('trialProgram')"),'visitor-to-trial funnel keeps multi-day trials after admission');
 const visitorMenu=readFileSync('src/components/admin/visitors-row.tsx','utf8');
-assert.ok(visitorMenu.includes('data-more-multi-day-trial')&&visitorMenu.includes('href={`/admin/leads/${row.id}/trial`}'),
+assert.ok(visitorMenu.includes('data-more-trial')&&visitorMenu.includes('href={`/admin/leads/${row.id}/trial`}'),
   'multi-day trial is reachable directly from each visitor row, not buried in the detail drawer');
 const imperativeCalls=[...visitorMenu.matchAll(/\b(?:action|liftAction|statusAction|followAction)\((?:form|all\()/g)];
 const transitionedCalls=[...visitorMenu.matchAll(/startTransition\(\(\) => (?:action|liftAction|statusAction|followAction)\((?:form|all\()/g)];
@@ -69,6 +69,8 @@ assert.ok(enrollment.includes("sourceLead?await getFeaturePermission('students',
   'general enrollment stays admin-only; staff needs an explicit Students write grant and a ready visitor trial');
 assert.ok(enrollment.includes("LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null}")&&enrollment.includes('Lead.updateOne({_id:sourceLead,student:null,trialProgram:trialId}'),
   'student, login, visitor and trial are linked inside the existing enrollment transaction');
+assert.ok(enrollment.includes('await Student.create([{user:account._id,grade:teaching.grade')&&enrollment.includes('batches:[confirmed.batch]'),
+  'admission adds a teaching student to exactly the trial batch in the same transaction');
 const overview=readFileSync('src/app/[locale]/admin/page.tsx','utf8');
 assert.equal(overview.split('<TrialReviewNotice digits=').length-1,2,'staff and admin Overviews both remind the team after the final class day');
-console.log('Trial program: teacher-chosen days, safe visitor-class matching, due reminders, daily feedback and transactional enrollment guards.');
+console.log('Trial program: batch-linked visits, safe visitor-class matching, due reminders, daily feedback and transactional enrollment guards.');

@@ -12,6 +12,7 @@ import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/
 import {User} from '@/models/User';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
+import {Batch,Student} from '@/models/Academic';
 import {Admission} from '@/models/Intake';
 import {readyForEnrollment} from '@/lib/leads/trial-program-rules';
 import {checkRateLimit} from '@/lib/rate-limit';
@@ -96,8 +97,9 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         let trialId:unknown=null;
         if(sourceLead){
           const lead=await Lead.findOne({_id:sourceLead,student:null}).select('phones trialProgram').session(session).lean<{phones:{normalized:string}[];trialProgram:unknown}|null>();
-          const trial=await LeadTrial.findOne({lead:sourceLead,status:'ready',student:null}).select('days').session(session).lean<{_id:unknown;days:{date:string;present:boolean|null;staffFeedback?:{liked:boolean}|null;selfFeedback?:{liked:boolean}|null}[]}|null>();
-          if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||lead.phones?.[0]?.normalized!==p.guardianPhone||!readyForEnrollment(trial.days,dhakaDay()))throw new Error('TRIAL_CHANGED');
+          const trial=await LeadTrial.findOne({lead:sourceLead,status:'ready',student:null}).select('days classGroup batch').session(session).lean<{_id:unknown;classGroup:unknown;batch:unknown;days:{date:string;present:boolean|null;staffFeedback?:{liked:boolean}|null;selfFeedback?:{liked:boolean}|null}[]}|null>();
+          if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||lead.phones?.[0]?.normalized!==p.guardianPhone||!readyForEnrollment(trial.days,dhakaDay())||String(trial.classGroup)!==p.classGroup)throw new Error('TRIAL_CHANGED');
+          if(trial.batch&&!await Batch.exists({_id:trial.batch,classGroup:p.classGroup,active:true}).session(session))throw new Error('TRIAL_CHANGED');
           trialId=trial._id;
         }
         if(form.get('acceptDuplicate')!=='on'){
@@ -125,6 +127,14 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
           ...(p.email?{email:p.email}:{}),
           ...(p.studentPhone&&!phoneShared?{phone:p.studentPhone}:{}),
         }],{session});
+        if(sourceLead){
+          const confirmed=await LeadTrial.findById(trialId).select('batch').session(session).lean<{batch:unknown}|null>();
+          if(confirmed?.batch){
+            const teaching=await Batch.findOne({_id:confirmed.batch,active:true,classGroup:p.classGroup}).select('grade').session(session).lean<{grade:string}|null>();
+            if(!teaching)throw new Error('TRIAL_CHANGED');
+            await Student.create([{user:account._id,grade:teaching.grade,school:p.school||'',batches:[confirmed.batch]}],{session});
+          }
+        }
         created.portalAccount=account._id as typeof created.portalAccount;
         await created.save({session});
         id=String(created._id);

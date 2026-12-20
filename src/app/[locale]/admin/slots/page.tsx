@@ -1,4 +1,4 @@
-import { SlotCreator, SlotRowActions } from "@/components/admin/forms";
+
 import { Pagination } from "@/components/admin/pagination";
 import { Link } from "@/i18n/navigation";
 import { requireArchiverPage } from "@/lib/admin/guard";
@@ -16,13 +16,11 @@ export default async function Slots({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     page?: string;
-    new?: string;
     grade?: string;
     status?: string;
   }>;
 }) {
-  const viewer = await requireArchiverPage(),
-    canDelete = viewer.role === "admin" || viewer.role === "superadmin";
+  const viewer = await requireArchiverPage();
   const { locale } = await params,
     query = await searchParams,
     page = pageNumber(query.page),
@@ -30,7 +28,7 @@ export default async function Slots({
     m = await getTranslations("adminModules"),
     p = await getTranslations("pages");
   const subjects = p.raw("subjects") as string[];
-  const grade = /^(?:[4-9]|10|11|12)$/.test(query.grade || "")
+  const grade = /^(?:[1-9]|10|11|12)$/.test(query.grade || "")
       ? query.grade || ""
       : "",
     status = ["enabled", "disabled"].includes(query.status || "")
@@ -39,9 +37,6 @@ export default async function Slots({
   const filter: Record<string, unknown> = {};
   if (grade) filter.grade = grade;
   if (status) filter.enabled = status === "enabled";
-
-  const dhaka = (date: Date) =>
-    new Date(date.getTime() + 21600000).toISOString().slice(0, 16);
 
   const [total, slots] = await Promise.all([
     Slot.countDocuments(filter),
@@ -52,7 +47,7 @@ export default async function Slots({
       .lean(),
   ]);
 
-  const creating = query.new === "1";
+  // Historical one-off slots remain readable; new offerings and edits are retired.
   const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
 
   return (
@@ -61,24 +56,13 @@ export default async function Slots({
     <div className="sl">
       <header className="sl-head">
         <div className="sl-head-text">
-          <h1>{creating ? t("createSlot") : t("slots")}</h1>
+          <h1>{t("slots")}</h1>
           <p>{t("slotsDesc")}</p>
         </div>
-        {creating ? (
-          <Link className="sl-btn-ghost" href="/admin/slots">
-            {m("back")}
-          </Link>
-        ) : (
-          <Link className="sl-btn" href="/admin/slots?new=1">
-            {m("new")}
-          </Link>
-        )}
+        <Link className="sl-btn-ghost" href="/admin/batches">{m('trialBatchSetup')}</Link>
       </header>
 
-      {creating ? (
-        <SlotCreator />
-      ) : (
-        <>
+      <>
           <form className="sl-filter">
             <select
               name="grade"
@@ -88,7 +72,7 @@ export default async function Slots({
               <option value="">
                 {m("class")} — {m("all")}
               </option>
-              {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
                   {nf.format(n)}
                 </option>
@@ -121,7 +105,6 @@ export default async function Slots({
                       <th>{t("end")}</th>
                       <th>{t("seats")}</th>
                       <th>{t("status")}</th>
-                      <th className="sl-th-act">{t("action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -174,30 +157,6 @@ export default async function Slots({
                               {t(s.enabled ? "enabled" : "disabled")}
                             </span>
                           </td>
-                          <td className="sl-td-act" data-label={t("action")}>
-                            <div className="sl-actions">
-                              <SlotRowActions
-                                id={String(s._id)}
-                                grade={s.grade}
-                                subject={s.subject}
-                                start={dhaka(s.startAt)}
-                                end={dhaka(s.endAt)}
-                                capacity={s.capacity}
-                                enabled={s.enabled}
-                                name={[
-                                  s.grade,
-                                  s.subject,
-                                  new Date(s.startAt)
-                                    .toISOString()
-                                    .slice(0, 10),
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                                canDelete={canDelete}
-                                canArchive
-                              />
-                            </div>
-                          </td>
                         </tr>
                       );
                     })}
@@ -207,9 +166,7 @@ export default async function Slots({
             ) : (
               <div className="sl-empty">
                 <p>{t("emptySlots")}</p>
-                <Link className="sl-btn" href="/admin/slots?new=1">
-                  {m("new")}
-                </Link>
+                <Link className="sl-btn" href="/admin/batches">{m("trialBatchSetup")}</Link>
               </div>
             )}
 
@@ -222,8 +179,7 @@ export default async function Slots({
               />
             </div>
           </section>
-        </>
-      )}
+      </>
     </div>
     </>
   );

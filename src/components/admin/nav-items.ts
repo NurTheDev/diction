@@ -69,7 +69,7 @@ export const navGroups = [
       ["/admin/leads/schedules", "leadSchedules", CalendarClock],
       ["/admin/leads/funnel", "leadsFunnel", TrendingUp],
       ["/admin/leads/import", "importLeads", FileUp],
-      /* Walk-in / web intake and the trial slots those bookings sit in stay together. */
+      /* Walk-in / web intake and historical one-off booking records stay together. */
       ["/admin/admissions", "admissions", ClipboardList],
       ["/admin/bookings", "bookings", CalendarCheck],
       ["/admin/slots", "slots", CalendarDays],

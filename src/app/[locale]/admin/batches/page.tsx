@@ -9,6 +9,8 @@ import { teacherAccountOptions } from "@/lib/academic/setup-options";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { Batch } from "@/models/Academic";
+import { CenterClassGroup } from "@/models/CenterRecords";
+import { trialGroupGrade } from "@/lib/leads/trial-program-rules";
 import { User } from "@/models/User";
 import { getTranslations } from "next-intl/server";
 
@@ -37,7 +39,7 @@ export default async function Batches({
   const showNew = canEdit && query.new === "1";
   if (query.view === "portal-exams") redirect({href:"/admin/batches",locale});
 
-  const [count, batches, teacherOptions] = await Promise.all([
+  const [count, batches, teacherOptions, classGroups] = await Promise.all([
     Batch.countDocuments(),
     Batch.find()
       .sort({ createdAt: -1, _id: -1 })
@@ -45,6 +47,7 @@ export default async function Batches({
       .limit(20)
       .lean(),
     canEdit && showNew ? teacherAccountOptions() : Promise.resolve([]),
+    canEdit && showNew ? CenterClassGroup.find({active:true}).select('name academicYear').limit(500).lean() : Promise.resolve([]),
   ]);
   const users = await User.find({ _id: { $in: batches.flatMap(batchTeacherIds) } })
     .select("name")
@@ -77,7 +80,7 @@ export default async function Batches({
             <h2>{ta("createBatch")}</h2>
           </div>
           <div className="admin-panel-body">
-            <BatchForm teachers={teacherOptions} />
+            <BatchForm teachers={teacherOptions} classes={classGroups.map(g=>({id:String(g._id),name:(locale==='en'?g.name.en:g.name.bn)||g.name.bn,grade:trialGroupGrade(g.name)||0,year:g.academicYear}))} />
           </div>
         </section>
       )}

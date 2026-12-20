@@ -9,8 +9,10 @@ import {dhakaDay} from '@/lib/admin/today';
 import {audit} from '@/lib/admin/helpers';
 import {Lead} from '@/models/Lead';
 import {CenterClassGroup} from '@/models/CenterRecords';
+import {Batch} from '@/models/Academic';
+import {batchMatchesClass,validBatchTrialDates,validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
 import {LeadTrial} from '@/models/LeadTrial';
-import {feedbackText,readyForEnrollment,validTrialDates,dayWord,matchingTrialClasses,trialGroupGrade} from '@/lib/leads/trial-program-rules';
+import {feedbackText,readyForEnrollment,dayWord,trialGroupGrade} from '@/lib/leads/trial-program-rules';
 
 export type TrialState={status:'idle'|'ok'|'error';code?:'invalid'|'missing'|'changed'|'incomplete'|'unavailable'|'rate';link?:string};
 const bad=(code:NonNullable<TrialState['code']>):TrialState=>({status:'error',code});
@@ -22,8 +24,8 @@ const refresh=(lead:string)=>{for(const locale of ['bn','en']){revalidatePath(`/
 
 export async function startLeadTrial(_:TrialState,form:FormData):Promise<TrialState>{
   const user=await getArchiver();if(!user)return bad('missing');
-  const lead=text(form,'lead'),classGroup=text(form,'classGroup');const days=form.getAll('day').map(String);
-  if(!id(lead)||classGroup&&!id(classGroup)||!validTrialDates(days,dhakaDay()))return bad('invalid');
+  const lead=text(form,'lead'),batchId=text(form,'batch'),classId=text(form,'classGroup');const days=form.getAll('day').map(String);
+  if(!id(lead)||!id(batchId)||!id(classId))return bad('invalid');
   await LeadTrial.init();
   const t=await getTranslations('trialProgram');
   const session=await mongoose.startSession();
@@ -31,15 +33,19 @@ export async function startLeadTrial(_:TrialState,form:FormData):Promise<TrialSt
     await session.withTransaction(async()=>{
       const row=await Lead.findOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null}).session(session).select('studentName leadId classGroup classLabel').lean<{classGroup:number|null;classLabel:string}|null>();
       if(!row||await LeadTrial.exists({lead}).session(session))throw Error('changed');
-      const groups=await CenterClassGroup.find({active:true}).select('name academicYear').limit(200).session(session).lean<{_id:unknown;name:{bn:string;en:string};academicYear:number}[]>();
-      const options=groups.map(group=>({id:String(group._id),name:group.name,year:group.academicYear}));
+      const batch=await Batch.findOne({_id:batchId,active:true}).session(session)
+        .select('classGroup grade trialWeekdays trialStart trialEnd').lean<{
+          classGroup:unknown;grade:string;trialWeekdays:number[];trialStart:string;trialEnd:string
+        }|null>();
+      if(!batch?.classGroup||String(batch.classGroup)!==classId||!validWeeklySchedule(batch.trialWeekdays,batch.trialStart,batch.trialEnd)||
+        !validBatchTrialDates(days,batch.trialWeekdays,dhakaDay()))throw Error('changed');
+      const group=await CenterClassGroup.findOne({_id:batch.classGroup,active:true}).session(session)
+        .select('name active').lean<{name:{bn:string;en:string};active:boolean}|null>();
       const grade=row.classGroup??trialGroupGrade({bn:row.classLabel||'',en:''});
-      const matches=matchingTrialClasses(grade,options);
-      // One matching teaching group is implied by the visitor's grade. If there are several,
-      // only those groups are offered; if none match, staff must explicitly map an active group.
-      const selected=matches.length===1?matches[0].id:classGroup;
-      if(!selected||!(matches.length?matches:options).some(group=>group.id===selected))throw Error('changed');
-      const [program]=await LeadTrial.create([{lead,classGroup:selected,days:days.map(date=>({date,present:null})),createdBy:user.id}],{session});
+      if(!batchMatchesClass(batch.grade,group)||grade!==null&&Number(batch.grade)!==grade)throw Error('changed');
+      const [program]=await LeadTrial.create([{lead,classGroup:batch.classGroup,batch:batchId,
+        trialStart:batch.trialStart,trialEnd:batch.trialEnd,
+        days:days.map(date=>({date,present:null})),createdBy:user.id}],{session});
       const changed=await Lead.updateOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null},{$set:{status:'trial_booked',trialProgram:program._id},$push:{notes:{at:new Date(),by:user.id,text:t('scheduleNote',{count:days.length}),outcome:'interested'}}},{session,runValidators:true});
       if(changed.matchedCount!==1)throw Error('changed');
     });

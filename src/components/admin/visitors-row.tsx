@@ -306,21 +306,11 @@ export function RowMoreMenu({
               {t('callAppointments.open')}
             </Link>
           </div>}
-          <div className="pop-item" data-more-multi-day-trial="">
+          <div className="pop-item" data-more-trial="">
             <Link className="admin-mini-button" role="menuitem" href={`/admin/leads/${row.id}/trial`}>
-              {t("multiDayTrial")}
+              {t('row.bookTrial')}
             </Link>
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            data-more-trial=""
-            onClick={() => {
-              close();
-              drawer.current?.open("handoff");
-            }}>
-            {t("row.bookTrial")}
-          </button>
           <button
             type="button"
             role="menuitem"

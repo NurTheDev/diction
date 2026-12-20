@@ -11,6 +11,8 @@ export const bookingSchema=z.object({grade:z.enum(['4','5','6','7','8','9','10',
 export type BookingInput=z.infer<typeof bookingSchema>;
 export const contactSchema=z.object({name:text(2,120),phone:optionalPhone,email:optionalEmail,message:text(10,2000),consent:z.boolean().refine(Boolean)}).refine(v=>v.phone!==''||v.email!=='',{path:['email'],message:'Provide an email or phone'});
 export type ContactInput=z.infer<typeof contactSchema>;
+export const trialRequestSchema=z.object({studentName:text(2,120),phone,grade:z.enum(['1','2','3','4','5','6','7','8','9','10','11','12']),note:z.string().trim().max(500),consent:z.boolean().refine(Boolean)});
+export type TrialRequestInput=z.infer<typeof trialRequestSchema>;
 export const slotQuerySchema=z.object({grade:z.enum(['4','5','6','7','8','9','10','11','12']),subject:z.enum(subjectValues)});
 
 export const trackingSchema=z.object({reference:z.string().trim().regex(/^ADM-\d{4}-[A-F\d]{12}$/i),phone});

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=(p:string)=>readFileSync(`src/${p}`,'utf8');
+const intake=read('actions/intake.ts');
+assert.ok(intake.includes("kind:'trial_request',trialGrade:request.grade,trialNote:request.note,consent:request.consent"));
+assert.ok(intake.includes('export async function submitBooking(_input:unknown):Promise<Result>{return {ok:false'));
+assert.ok(intake.includes('listAvailableSlots(_input:unknown)')&&intake.includes('return {ok:true,slots:[]}'));
+const admin=read('actions/admin.ts');
+for(const method of ['createSlot','editSlot','toggleSlot','updateCapacity'])assert.match(admin,new RegExp(`export async function ${method}[^]*?return \\{status:'error',reason:'unavailable'\\}`));
+assert.ok(admin.includes('export async function cancelBooking('),'historical bookings can still be cancelled');
+assert.ok(read('app/[locale]/trial-class/page.tsx').includes('<TrialRequestForm/>'));
+assert.ok(read('app/[locale]/admin/messages/page.tsx').includes("m.kind==='trial_request'"));
+const handoff=read('components/admin/lead-handoff.tsx');
+assert.ok(handoff.includes('href={`/admin/leads/${leadId}/trial`}')&&!handoff.includes('Slot.find'));
+assert.ok(read('components/admin/visitors-row.tsx').includes('href={`/admin/leads/${row.id}/trial`}'));
+assert.ok(!read('app/[locale]/admin/slots/page.tsx').includes('SlotCreator'),'old slot page is read-only');
+assert.ok(read('app/[locale]/admin/students/page.tsx').includes('sourceLead.classGroup'),'admission form preselects saved trial class');
+console.log('Trial routing: public requests reach marked Messages; visitor handoff uses batch trials; one-off writes are retired but history remains.');

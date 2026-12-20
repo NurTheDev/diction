@@ -83,6 +83,7 @@ export default async function Messages({
               <div className="msg-main">
                 <div className="msg-top">
                   <strong className="msg-name">{m.name}</strong>
+                  {m.kind==='trial_request'&&<span className="admin-badge pending" data-trial-request>{t('trialRequestBadge',{grade:m.trialGrade||'—'})}</span>}
                   <span
                     className="msg-badge"
                     data-read={m.read ? "true" : "false"}>
@@ -102,7 +103,7 @@ export default async function Messages({
                     <span>—</span>
                   )}
                 </div>
-                <p className="msg-body">{m.message}</p>
+                <p className="msg-body">{m.kind==='trial_request'?<>{t('trialRequestMessage')}{m.trialNote&&<> · {m.trialNote}</>}</>:m.message}</p>
               </div>
 
               <time className="msg-time">

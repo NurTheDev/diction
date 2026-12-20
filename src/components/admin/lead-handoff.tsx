@@ -19,23 +19,21 @@
 import {useActionState,useCallback,useEffect,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {CalendarCheck,FilePlus2,XCircle} from 'lucide-react';
-import {loadLeadTrialSlots,submitLeadAdmission,submitLeadNotInterested,submitLeadTrial} from '@/actions/leads';
+import {Link} from '@/i18n/navigation';
+import {submitLeadAdmission,submitLeadNotInterested} from '@/actions/leads';
 import {leadFormMessage,type LeadFormState,type LeadHandoffView} from '@/lib/leads/lead-ui';
 import {HANDOFF_GRADES,NOT_INTERESTED_REASON_MAX,NOT_INTERESTED_REASON_MIN} from '@/lib/leads/lead-handoff';
 import {subjectValues} from '@/schemas/intake';
 import {toastOnWrite} from '@/components/admin/recycle-toast-host';
-import {formatClass,formatDate,formatNumber,formatTime,type Digits} from '@/lib/admin/format';
+import {formatClass,formatNumber,type Digits} from '@/lib/admin/format';
 
 /* Two of these three writes file the visitor away — an admission makes it admitted, a reason makes it
    not interested — and the refresh that follows unmounts the row, and this dialog with it, before React
    commits the answer. So the answer is raised on the way back from the write, onto the admin layout's
    toast, which outlives every row on the page. The dialog keeps printing its own sentence as well, for
-   the refusals and for the trial booking, where the row stays put. */
+   the refusals; the trial opens the multi-day regular-batch page. */
 const admissionWrite=toastOnWrite(submitLeadAdmission);
-const trialWrite=toastOnWrite(submitLeadTrial);
 const notInterestedWrite=toastOnWrite(submitLeadNotInterested);
-
-export type TrialSlotOption={id:string;startAt:string;endAt:string;grade:string;subject:string;seatsLeft:number};
 
 const GENDERS=['female','male','other','prefer-not'] as const;
 const MEDIUMS=['bangla','english','english-version'] as const;
@@ -55,14 +53,13 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
   const subjectLabels=p.raw('subjects') as string[];
   const genders=f.raw('genders') as string[];
   const mediums=f.raw('mediums') as string[];
-  const [open,setOpen]=useState<''|'admission'|'trial'|'not-interested'>('');
+  const [open,setOpen]=useState<''|'admission'|'not-interested'>('');
   const admissionRef=useRef<HTMLDialogElement>(null);
-  const trialRef=useRef<HTMLDialogElement>(null);
   const reasonRef=useRef<HTMLDialogElement>(null);
 
-  const show=(kind:'admission'|'trial'|'not-interested')=>{
+  const show=(kind:'admission'|'not-interested')=>{
     setOpen(kind);
-    const dialog=kind==='admission'?admissionRef.current:kind==='trial'?trialRef.current:reasonRef.current;
+    const dialog=kind==='admission'?admissionRef.current:reasonRef.current;
     if(dialog&&!dialog.open)dialog.showModal();
   };
   useEffect(()=>{
@@ -71,7 +68,7 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
   },[autoOpenAdmission,handoff]);
   const hide=useCallback(()=>{
     setOpen('');
-    for(const ref of [admissionRef,trialRef,reasonRef])if(ref.current?.open)ref.current.close();
+    for(const ref of [admissionRef,reasonRef])if(ref.current?.open)ref.current.close();
   },[]);
 
   if(!handoff)return null;
@@ -92,12 +89,10 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
           onClick={()=>show('admission')}>
           <FilePlus2 size={15} aria-hidden="true"/>{t('handoffAdmission')}
         </button>
-        <button type="button" className="admin-mini-button" data-handoff-open="trial"
-          disabled={!!handoff.blockedTrial}
-          title={handoff.blockedTrial?blockedTitle(handoff.blockedTrial.code):undefined}
-          onClick={()=>show('trial')}>
-          <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}
-        </button>
+        {handoff.blockedTrial&&!handoff.hasTrialProgram?<button type="button" className="admin-mini-button" data-handoff-open="trial"
+          disabled title={blockedTitle(handoff.blockedTrial.code)}><CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</button>
+          :<Link className="admin-mini-button" data-handoff-open="trial" href={`/admin/leads/${leadId}/trial`}>
+            <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</Link>}
         <button type="button" className="admin-mini-button" data-handoff-open="not-interested"
           disabled={handoff.hasTrialProgram} title={handoff.hasTrialProgram?t('errors.TRIAL_PROGRAM'):undefined}
           onClick={()=>show('not-interested')}>
@@ -114,15 +109,6 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
       data-handoff-dialog="admission" onClose={()=>setOpen(current=>current==='admission'?'':current)}>
       <AdmissionBody leadId={leadId} handoff={handoff} language={language} digits={digits}
         subjectLabels={subjectLabels} genders={genders} mediums={mediums} onClose={hide} onDone={onDone}/>
-    </dialog>
-
-    {/* 2 · Book a trial. The slot list is asked for when the dialog opens and again whenever the class
-        or subject changes: a seat is a fact of the moment, and a list rendered an hour ago would offer
-        classes that are already full or already past. */}
-    <dialog className="lead-handoff-dialog" ref={trialRef} aria-label={t('handoffTrial')}
-      data-handoff-dialog="trial" onClose={()=>setOpen(current=>current==='trial'?'':current)}>
-      <TrialBody leadId={leadId} handoff={handoff} language={language} digits={digits}
-        subjectLabels={subjectLabels} onClose={hide} onDone={onDone}/>
     </dialog>
 
     {/* 3 · Not interested — which the spec will not allow without saying why. */}
@@ -220,79 +206,6 @@ function AdmissionBody({leadId,handoff,language,digits,subjectLabels,genders,med
     <label className="admin-check"><input type="checkbox" name="consent" value="true" defaultChecked
       data-handoff-consent="true"/>{t('handoffConsent')}</label>
     <DialogFoot state={state} language={language} pending={pending} onClose={onClose}/>
-  </form>;
-}
-
-function TrialBody({leadId,handoff,language,digits,subjectLabels,onClose,onDone}:{
-  leadId:string;handoff:LeadHandoffView;language:'bn'|'en';digits:Digits;subjectLabels:string[];
-  onClose:()=>void;onDone?:()=>void;
-}){
-  const t=useTranslations('leads');
-  const f=useTranslations('forms');
-  const prefill=handoff.trial;
-  const [state,action,pending]=useActionState<LeadFormState|null,FormData>(trialWrite,null);
-  const [grade,setGrade]=useState(prefill.grade||HANDOFF_GRADES[0] as string);
-  const [subject,setSubject]=useState<string>(subjectValues[0] as string);
-  const [slots,setSlots]=useState<TrialSlotOption[]|null>(null);
-  const [slotId,setSlotId]=useState('');
-  const done=state?.status==='ok';
-  useEffect(()=>{if(done&&onDone)onDone()},[done,onDone]);
-
-  const load=useCallback(async()=>{
-    setSlots(null);
-    try{
-      const rows=await loadLeadTrialSlots(grade,subject);
-      setSlots(rows);
-      setSlotId(rows[0]?.id||'');
-    }catch{setSlots([])}
-  },[grade,subject]);
-  useEffect(()=>{void load()},[load]);
-
-  const chosen=(slots||[]).find(slot=>slot.id===slotId)||null;
-  return <form action={action} className="lead-handoff-form">
-    {/* A div, not a <header>: this dialog opens INSIDE the drawer, and the drawer's own header is how
-        a screen closes it — a second landmark inside it would make that ambiguous. */}
-    <div className="lead-handoff-head"><h2>{t('handoffTrial')}</h2>
-      <button type="button" className="admin-mini-button" onClick={onClose}>{t('handoffClose')}</button></div>
-    <input type="hidden" name="id" value={leadId}/>
-    <input type="hidden" name="grade" value={grade}/>
-    <input type="hidden" name="subject" value={subject}/>
-    <input type="hidden" name="studentName" value={prefill.studentName}/>
-    {chosen&&<>
-      <input type="hidden" name="slotId" value={chosen.id}/>
-      <input type="hidden" name="slotStartAt" value={chosen.startAt}/>
-      <input type="hidden" name="slotEndAt" value={chosen.endAt}/>
-    </>}
-    <label><span>{f('studentName')}</span>
-      <input className="admin-input" value={prefill.studentName} readOnly/></label>
-    <label><span>{t('handoffPhoneMask')}</span>
-      <input className="admin-input" value={prefill.phoneMask} readOnly data-handoff-phone-mask="true"/>
-      <small>{t('handoffPhoneNote')}</small></label>
-    <div className="admin-inline">
-      <label><span>{t('handoffGrade')}</span>
-        <select className="admin-select" value={grade} data-handoff-grade="true"
-          onChange={event=>setGrade(event.target.value)}>
-          {HANDOFF_GRADES.map(value=><option key={value} value={value}>{formatClass(value,digits,language,t('colClass'))}</option>)}
-        </select></label>
-      <label><span>{t('handoffSubject')}</span>
-        <select className="admin-select" value={subject} data-handoff-subject="true"
-          onChange={event=>setSubject(event.target.value)}>
-          {subjectValues.map((value,index)=><option key={value} value={value}>{subjectLabels[index]||value}</option>)}
-        </select></label>
-    </div>
-    <fieldset className="lead-handoff-slots" data-handoff-slots="true">
-      <legend>{t('handoffSlot')} *</legend>
-      {slots===null&&<p className="admin-help" data-handoff-slots-loading="true">{t('handoffSlotLoading')}</p>}
-      {slots!==null&&!slots.length&&<p className="admin-help" data-handoff-slots-empty="true">{t('handoffSlotNone')}</p>}
-      {(slots||[]).map(slot=><label key={slot.id} className="admin-check">
-        <input type="radio" name="slot" value={slot.id} checked={slotId===slot.id} onChange={()=>setSlotId(slot.id)}/>
-        <span data-handoff-slot={slot.id}>{formatDate(slot.startAt,digits,language)} · {formatTime(slot.startAt,digits,language)}
-          <small>{formatNumber(slot.seatsLeft,digits)} {t('handoffSeats')}</small></span>
-      </label>)}
-    </fieldset>
-    <label className="admin-check"><input type="checkbox" name="consent" value="true" defaultChecked
-      data-handoff-consent="true"/>{t('handoffConsent')}</label>
-    <DialogFoot state={state} language={language} pending={pending||slots===null||!chosen} onClose={onClose}/>
   </form>;
 }
 

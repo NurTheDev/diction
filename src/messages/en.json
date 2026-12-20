@@ -9,7 +9,7 @@
     "more": "More",
     "contact": "Contact",
     "login": "Log in",
-    "trial": "Free trial class",
+    "trial": "Request free trial classes",
     "menu": "Menu",
     "language": "বাংলায় দেখুন",
     "demo": "Demo classes",
@@ -36,7 +36,7 @@
     "title1": "Dream bigger,",
     "title2": "go further.",
     "description": "With caring teachers, regular practice, and the right guidance, let’s write your success story together.",
-    "trial": "Book a free trial class",
+    "trial": "Request free trial classes",
     "courses": "Explore our courses",
     "since": "Since 2011",
     "sinceSub": "A legacy of learning",
@@ -172,7 +172,7 @@
     "home": "Home",
     "learnMore": "Learn more",
     "getStarted": "Get started",
-    "trial": "Book a free trial class",
+    "trial": "Request free trial classes",
     "contactUs": "Contact us",
     "coming": "Coming soon",
     "empty": "New information will appear here once it is added.",
@@ -371,6 +371,19 @@
     "curatedVideos": "Selected lessons"
   },
   "forms": {
+    "trialRequest": {
+        "title": "Request free classes with a regular batch",
+        "help": "Leave the student’s details. Staff will call to confirm the regular batch and free class dates. This does not reserve a slot or enroll the student.",
+        "name": "Student name",
+        "phone": "Phone number",
+        "grade": "Class",
+        "note": "Anything else we should know? (optional)",
+        "consent": "I agree to be called about the trial classes",
+        "sending": "Sending…",
+        "submit": "Send request",
+        "successTitle": "Request received",
+        "successDesc": "Staff will contact you to arrange free classes with a regular batch."
+    },
     "admissionTag": "ADMISSION APPLICATION",
     "admissionTitle": "A first step toward what’s next",
     "admissionDesc": "Complete the application in a few simple steps. Please review your details before submitting.",
@@ -438,7 +451,7 @@
     "notificationNote": "A confirmation email may be attempted when email is configured; delivery is not guaranteed. SMS is not available yet.",
     "trialTag": "FREE TRIAL CLASS",
     "trialTitle": "Get to know us in a trial class",
-    "trialDesc": "Choose a class and subject, then select a time that works for you from the available slots.",
+    "trialDesc": "Leave the student’s details and we will call to arrange free classes with a regular batch.",
     "pickSlot": "Choose a time",
     "loadSlots": "Find available times",
     "loadingSlots": "Looking for times...",
@@ -529,7 +542,7 @@
     "emptyAdmissions": "No applications yet",
     "emptyBookings": "No bookings yet.",
     "emptyMessages": "No messages found.",
-    "emptySlots": "No slots have been created yet.",
+    "emptySlots": "No historical one-off slots.",
     "search": "Search",
     "searchPlaceholder": "Name, phone or reference",
     "filter": "Filter",
@@ -541,8 +554,10 @@
     "page": "Page",
     "of": "of",
     "admissionsDesc": "View applications from the website and update their status.",
-    "bookingDesc": "Review trial class bookings and cancel when needed.",
-    "slotsDesc": "Manage trial class times and available seats.",
+    "bookingDesc": "Review historical one-off bookings and cancel when needed.",
+    "trialRequestMessage": "Please contact the family to arrange dates in a regular batch.",
+    "trialRequestBadge": "Free-class request · Class {grade}",
+    "slotsDesc": "Historical one-off trial slots (read-only). Configure regular teaching batches for new trials.",
     "messageDesc": "Review incoming messages.",
     "details": "Application details",
     "backToAdmissions": "Back to admissions",
@@ -1655,6 +1670,10 @@
     "safety": "AI answers can be wrong. Do not enter names, phone numbers, passwords or other personal information. Questions and your class are sent to the configured AI provider. Guardian permission and the institution’s privacy and safety review are required."
   },
   "aiSetup": {
+    "batchesAvailable": "Active batches with weekly times: {count}.",
+    "manageBatches": "Regular batches",
+    "manageTrialRequests": "Trial requests",
+    "legacyBookings": "Old slot bookings (history)",
     "tag": "SERVICE SETUP",
     "title": "AI Study Buddy",
     "description": "See setup status and learn how students can access the AI tutor. API keys are never displayed here.",
@@ -1678,10 +1697,10 @@
     "intakeTitle": "Admission & booking setup",
     "intakeDescription": "Check setup and find the pages used to manage online applications and trial classes.",
     "intakeStatus": "Public intake status",
-    "intakeOn": "Online admission, trial booking and the contact form are open. Parents can apply straight from the website.",
-    "intakeOff": "Online admission, trial booking and the contact form are closed. To open them, DATA_COLLECTION_ENABLED must be turned on in the hosting settings (ask your developer).",
+    "intakeOn": "Online admission, trial requests and the contact form are open. Staff arrange trial dates in a regular batch.",
+    "intakeOff": "Online admission, trial requests and the contact form are closed. To open them, DATA_COLLECTION_ENABLED must be turned on in the hosting settings (ask your developer).",
     "slotsAvailable": "Upcoming trial slots with free seats: {count}.",
-    "noSlotsWarning": "There are no open trial slots right now, so parents cannot book a trial class. Add new slots.",
+    "noSlotsWarning": "No active batch is linked to a class and weekly times. Set up a regular batch before staff confirm trial dates.",
     "intakeSafety": "Remember: take guardian consent at the office; the app does not check it.",
     "manageSlots": "Manage trial slots",
     "manageAdmissions": "Manage applications",
@@ -2257,7 +2276,7 @@
       "Add institution details",
       "Add a teacher photo",
       "Publish the first notice",
-      "Set a trial class time"
+      "Set regular batch trial times"
     ],
     "fieldNames": {
       "reference": "Application or booking ID",
@@ -2517,9 +2536,9 @@
       "Cancel the booking if needed."
     ],
     "slotsHelp": [
-      "Select Add new.",
-      "Enter class, subject, time and capacity.",
-      "Select Create."
+      "These one-off slots are history and cannot be edited or created.",
+      "Open Regular batches to link a class and set weekly meeting times.",
+      "Staff schedule visitor trial dates from the visitor’s trial page."
     ],
     "messagesHelp": [
       "Review the message list.",
@@ -2585,6 +2604,7 @@
     "unsavedLeave": "Leave page"
   },
   "adminModules": {
+    "trialBatchSetup": "Configure regular batches",
     "teachersDesc": "Add teachers’ photos, qualifications and introductions.",
     "coursesDesc": "Manage subjects, packages and fees by class.",
     "editTeacher": "Edit teacher",
@@ -7817,6 +7837,26 @@
     }
   },
   "trialProgram": {
+    "batchScheduleTitle": "Regular batch meeting times",
+    "batchScheduleHelp": "Link an active centre class and set weekly days and a shared start/end time for free trials. Existing unlinked batches will not appear in trial planning until configured.",
+    "unlinkedBatch": "Not linked to a class",
+    "weeklyDays": "Meeting weekdays",
+    "batchStart": "Start time",
+    "batchEnd": "End time",
+    "weekday": {"0": "Sunday", "1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday", "6": "Saturday"},
+    "regularBatch": "Regular teaching batch",
+    "noLinkedBatch": "No active batch for this class has weekly meeting times. Set these up under Batches first.",
+    "openBatches": "Open Batches",
+    "batchHours": "Class meets {start}–{end} (Dhaka time).",
+    "startFrom": "Show meetings from",
+    "selectSessions": "{count} selected · up to {max} free classes",
+    "dateWindowHelp": "Showing the next 45 batch meetings; change the start date for later dates. Up to one year ahead.",
+    "legacyTrial": "Older trial (no named batch)",
+    "legacyDisabled": "Separate trial slots are retired. Open the visitor’s regular-batch trial page.",
+    "chooseDays": "Select a regular batch and confirm 1–30 free meeting dates. No fee or student login is created during the trial.",
+    "trackingNote": "Staff tracks attendance and feedback. On enrollment, the student joins this teaching batch.",
+    "noClassMatch": "The visitor’s class was not clear; choose the correct regular batch from the list.",
+    "severalClasses": "Choose the regular batch for this class.",
     "title": "Trial classes & feedback",
     "back": "Back to visitor",
     "planTitle": "Set up a multi-day trial",
@@ -8114,8 +8154,8 @@
   "classPages": {
     "tag": "Class {grade}",
     "title": "Class {grade} coaching at Diction",
-    "desc": "Subject classes for Class {grade}: small batches, regular exams and progress reports for parents. See the schedule, fee and seats left, then book a free trial class.",
-    "trial": "Book a free trial class",
+    "desc": "Subject classes for Class {grade}: small batches, regular exams and progress reports for parents. See the schedule, fee and seats left, then request free trial classes.",
+    "trial": "Request free trial classes",
     "admission": "Admission",
     "all": "See every course"
   },

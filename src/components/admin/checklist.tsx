@@ -30,7 +30,7 @@ export function AdminChecklist({
     "/admin/site-settings",
     "/admin/faculty",
     "/admin/content?kind=notice&new=1",
-    "/admin/slots?new=1",
+    "/admin/batches",
   ];
   const completed = done.filter(Boolean).length;
   return (

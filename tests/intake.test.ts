@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {intakeEnabled} from '../src/lib/service-status';
-import {admissionSchema,bookingSchema,contactSchema} from '../src/schemas/intake';
+import {admissionSchema,bookingSchema,contactSchema,trialRequestSchema} from '../src/schemas/intake';
+import {ContactMessage} from '../src/models/Intake';
 const a={studentName:'Amina Akter',dob:'2012-04-15',gender:'female',guardianName:'Rahima Akter',phone:'01712345678',whatsapp:'',email:'',relation:'Mother',grade:'8',school:'Example School',medium:'bangla',previousResult:'',courseType:'individual',subjects:['math'],packageName:'',batchPreference:'',consent:true};
 assert.equal(admissionSchema.safeParse(a).success,true);
 assert.equal(admissionSchema.safeParse({...a,dob:'2023-02-30'}).success,false);
@@ -12,5 +13,12 @@ assert.equal(bookingSchema.safeParse({grade:'8',subject:'math',slotId:'507f1f77b
 assert.equal(bookingSchema.safeParse({grade:'3',subject:'math',slotId:'bad',studentName:'A',phone:'123',email:'',consent:true}).success,false);
 assert.equal(contactSchema.safeParse({name:'Amina',phone:'',email:'',message:'Please provide course details.',consent:true}).success,false);
 assert.equal(contactSchema.safeParse({name:'Amina',phone:'',email:'test@example.com',message:'Please provide course details.',consent:true}).success,true);
+const request={studentName:'Amina Akter',phone:'01712345678',grade:'8',note:'Morning preferred',consent:true};
+assert.equal(trialRequestSchema.safeParse(request).success,true);
+assert.equal(trialRequestSchema.safeParse({...request,grade:'1'}).success,true);
+for(const invalid of [{...request,consent:false},{...request,phone:'123'},{...request,grade:'13'},{...request,note:'a'.repeat(501)}])assert.equal(trialRequestSchema.safeParse(invalid).success,false);
+const message=new ContactMessage({reference:'MSG-TEST',name:request.studentName,phone:request.phone,message:request.note,kind:'trial_request',trialGrade:request.grade,trialNote:request.note,consent:request.consent});
+assert.equal(message.validateSync(),undefined,'marked trial request has required consent and message fields');
+assert.equal(message.toObject().kind,'trial_request');
 const saved={...process.env};try{Object.assign(process.env,{NODE_ENV:'development',MONGODB_URI:'mongodb://test',NEXTAUTH_SECRET:'not-a-real-secret',NEXTAUTH_URL:'http://test',DATA_COLLECTION_ENABLED:'true',PREVIEW_WITHOUT_SERVICES:'0'});assert.equal(intakeEnabled(),true);process.env.PREVIEW_WITHOUT_SERVICES='1';assert.equal(intakeEnabled(),false);process.env.PREVIEW_WITHOUT_SERVICES='0';process.env.DATA_COLLECTION_ENABLED='false';assert.equal(intakeEnabled(),false);}finally{for(const key of ['NODE_ENV','MONGODB_URI','NEXTAUTH_SECRET','NEXTAUTH_URL','DATA_COLLECTION_ENABLED','PREVIEW_WITHOUT_SERVICES']){if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key]}}
 console.log('Intake schema and availability tests passed.');

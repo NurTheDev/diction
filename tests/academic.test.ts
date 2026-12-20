@@ -9,6 +9,10 @@ assert.equal(createBatchSchema.safeParse({titleBn:'অষ্টম শ্রে�
 const other='507f1f77bcf86cd799439012';
 const batchFields={titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',scheduleBn:'',scheduleEn:''};
 assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other]}).success,true);
+const scheduled={...batchFields,teachers:[id],classGroup:other,trialWeekdays:[0,3],trialStart:'16:00',trialEnd:'17:30'};
+assert.equal(createBatchSchema.safeParse(scheduled).success,true);
+for(const invalid of [{...scheduled,classGroup:''},{...scheduled,trialWeekdays:[0,0]},{...scheduled,trialWeekdays:[]},{...scheduled,trialEnd:'15:00'}])assert.equal(createBatchSchema.safeParse(invalid).success,false);
+
 const math={subjectBn:'গণিত',subjectEn:'Mathematics',teachers:[id,other]};
 const english={subjectBn:'ইংরেজি',subjectEn:'English',teachers:[other]};
 assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other],subjectAssignments:[math,english]}).success,true);

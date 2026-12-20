@@ -1,15 +1,20 @@
 import {z} from 'zod';
 import {idSchema} from './admin';
 import {securePassword} from './recovery';
-const grade=z.enum(['4','5','6','7','8','9','10','11','12']);
+import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
+const grade=z.enum(['1','2','3','4','5','6','7','8','9','10','11','12']);
 const title=z.string().trim().min(2).max(120);
 const subjectAssignments=z.array(z.object({
   subjectBn:z.string().trim().min(2).max(80),
   subjectEn:z.string().trim().min(2).max(80),
   teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),
 })).max(20).default([]);
-const batchFields=z.object({titleBn:title,titleEn:title,grade,teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),subjectAssignments,scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200)});
-function validateAssignments(v:{teachers:string[];subjectAssignments:{subjectBn:string;subjectEn:string;teachers:string[]}[]},ctx:z.RefinementCtx){
+const batchFields=z.object({titleBn:title,titleEn:title,grade,teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),subjectAssignments,scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200),classGroup:z.union([z.literal(''),idSchema]).default(''),trialWeekdays:z.array(z.coerce.number().int().min(0).max(6)).max(7).default([]),trialStart:z.string().default(''),trialEnd:z.string().default('')});
+function validateAssignments(v:{teachers:string[];subjectAssignments:{subjectBn:string;subjectEn:string;teachers:string[]}[];classGroup:string;trialWeekdays:number[];trialStart:string;trialEnd:string},ctx:z.RefinementCtx){
+  if(v.trialWeekdays.length||v.trialStart||v.trialEnd){
+    if(!v.classGroup||!validWeeklySchedule(v.trialWeekdays,v.trialStart,v.trialEnd))
+      ctx.addIssue({code:'custom',path:['trialWeekdays'],message:'Link an active class, select weekdays and a valid start/end time for trial sessions'});
+  }
   const selected=new Set(v.teachers),bn=new Set<string>(),en=new Set<string>();
   for(const [i,subject] of v.subjectAssignments.entries()){
     for(const [key,seen] of [['subjectBn',bn],['subjectEn',en]] as const){
