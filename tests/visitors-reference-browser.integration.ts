@@ -240,8 +240,12 @@ async function run(){
     await boss.page.locator('.lead-chips a',{hasText:t.all}).first().click();
     await rowOf(boss.page,FIRST).waitFor({timeout:90000});
     assert.equal(await rowCount(),5,'and the list returns to the open five');
+    // Filters start collapsed until clicked, and there is no native date input anywhere on the page.
+    const bossFilters=boss.page.locator('[data-lead-filters]');
+    assert.equal(await bossFilters.getAttribute('open'),null,'the Filters panel starts collapsed until clicked');
+    await bossFilters.locator('summary').click();
     await boss.page.locator('input[name="closed"]').check();
-    await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
+    await bossFilters.locator('button[type="submit"]').click();
     await rowOf(boss.page,BLOCKED).waitFor({timeout:90000});
     assert.equal(await rowCount(),8,'the show-closed tick brings all eight back');
     const closedRow=rowOf(boss.page,BLOCKED);
@@ -249,8 +253,9 @@ async function run(){
       assert.equal(await closedRow.locator(part).count(),1,
         `a closed row keeps ${part} too${part==='[data-dnc]'?' — a do-not-contact visitor keeps its warning badge':''}`);
     await shot(boss.page,'r8-visitors-show-closed-1440');
+    if(await bossFilters.getAttribute('open')===null)await bossFilters.locator('summary').click();
     await boss.page.locator('input[name="closed"]').uncheck();
-    await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
+    await bossFilters.locator('button[type="submit"]').click();
     await until(async()=>await rowCount()===5,'unticking show-closed to file the closed three away again');
     const longRow=rowOf(boss.page,LONG_NAME);
     await longRow.locator('.visitor-who').waitFor({state:'visible',timeout:90000});
@@ -259,8 +264,6 @@ async function run(){
     assert.ok((await rowOf(boss.page,OVERDUE).locator('[data-follow-chip="overdue"]').count())===1,'an overdue follow-up says so on the row');
     assert.ok(banglaDigits(await rowOf(boss.page,OVERDUE).locator('[data-follow-chip="overdue"]').innerText()),'and counts the days in Bangla digits');
     // (The do-not-contact badge on a filed-away row is proved in 1b, where that row is on screen.)
-    // Filters are expanded on a desktop, and there is no native date input anywhere on the page.
-    assert.notEqual(await boss.page.locator('[data-lead-filters]').getAttribute('open'),null,'the Filters panel is expanded on a desktop');
     assert.equal(await boss.page.locator('input[type="date"]').count(),0,'no native date input anywhere on the page');
     assert.equal(await boss.page.locator('th.visitor-check').innerText().then(text=>text.trim()),'','the tick column has no heading');
     // The number is printed for the signed-in role that calls, and travels nowhere else.
@@ -409,6 +412,7 @@ async function run(){
     assert.equal(await rowOf(boss.page,NO_PHONE).locator('input[name="smsLead"]').count(),0,'nor one with no number');
 
     // ---- 7. A date filter picked from the calendar, and read back in Bangla digits.
+    if(await boss.page.locator('[data-lead-filters]').getAttribute('open')===null)await boss.page.locator('[data-lead-filters] summary').click();
     await boss.page.locator('[data-day-pick="from"]').click();
     const fromCalendar=boss.page.locator('[data-day-field="from"] .pop-calendar').first();
     await fromCalendar.waitFor({state:'visible',timeout:60000});
@@ -425,6 +429,7 @@ async function run(){
 
     // ---- 7b. The stale list: the eighteen-month notice became a question an operator asks. It names the
     // quiet visitor, says it is only a suggestion, and changes nothing by itself.
+    if(await boss.page.locator('[data-lead-filters]').getAttribute('open')===null)await boss.page.locator('[data-lead-filters] summary').click();
     await boss.page.locator('input[name="stale"]').check();
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
     await rowOf(boss.page,OVERDUE).waitFor({timeout:90000});
@@ -432,6 +437,7 @@ async function run(){
     assert.ok(await boss.page.locator('[data-stale-hint]').isVisible(),'and the list says out loud that it is only a suggestion');
     assert.equal(await Lead.countDocuments(),8,'asking the question removed nobody');
     await shot(boss.page,'r8-visitors-stale-1440');
+    if(await boss.page.locator('[data-lead-filters]').getAttribute('open')===null)await boss.page.locator('[data-lead-filters] summary').click();
     await boss.page.locator('input[name="stale"]').uncheck();
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();
     await until(async()=>await rowCount()===5,'the list to return to the open five');

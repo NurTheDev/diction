@@ -14,6 +14,16 @@ import { Course } from "@/models/Course";
 import { idSchema } from "@/schemas/admin";
 import { getTranslations } from "next-intl/server";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
+import {
+  COURSE_BATCH_GRADES,
+  COURSE_GRADE_LABEL_KEYS,
+  COURSE_REGULAR_GRADES,
+  COURSE_SPECIAL_GRADES,
+  formatCourseGrade,
+  formatCourseSubject,
+  isBuiltInCourseSubject,
+  type CustomSubjectOption,
+} from "@/lib/content/course-catalog";
 
 export default async function CoursesAdmin({
   params,
@@ -36,14 +46,13 @@ export default async function CoursesAdmin({
     t = await getTranslations("courseCms"),
     m = await getTranslations("adminModules"),
     p = await getTranslations("pages");
-  const subjects = p.raw("subjects") as string[];
-  const { subjectValues } = await import("@/schemas/intake");
+  const lang = locale === "en" ? "en" : "bn";
 
   const q = (query.q || "").trim().slice(0, 80),
     status = ["published", "hidden"].includes(query.status || "")
       ? query.status || ""
       : "",
-    grade = /^(?:[4-9]|10|11|12)$/.test(query.grade || "")
+    grade = (COURSE_BATCH_GRADES as readonly string[]).includes(query.grade || "")
       ? query.grade || ""
       : "",
     page = pageNumber(query.page),
@@ -59,14 +68,32 @@ export default async function CoursesAdmin({
   if (status) filter.published = status === "published";
   if (grade) filter.grade = grade;
 
-  const [total, items] = await Promise.all([
+  const [total, items, existingCustomRows] = await Promise.all([
     Course.countDocuments(filter),
     Course.find(filter)
       .sort({ order: 1, _id: 1 })
       .skip((page - 1) * 20)
       .limit(20)
       .lean(),
+    formOpen
+      ? Course.find({ subject: /^custom-/ })
+          .select("subject customSubject")
+          .limit(200)
+          .lean<{ subject: string; customSubject?: { bn?: string; en?: string } }[]>()
+      : Promise.resolve([]),
   ]);
+
+  const customSubjectMap = new Map<string, CustomSubjectOption>();
+  for (const row of existingCustomRows) {
+    if (!isBuiltInCourseSubject(row.subject) && !customSubjectMap.has(row.subject)) {
+      customSubjectMap.set(row.subject, {
+        key: row.subject,
+        bn: row.customSubject?.bn || row.subject,
+        en: row.customSubject?.en || row.subject,
+      });
+    }
+  }
+  const customSubjects = [...customSubjectMap.values()];
 
   const value = editing
     ? {
@@ -74,6 +101,8 @@ export default async function CoursesAdmin({
         slug: editing.slug,
         grade: editing.grade,
         subject: editing.subject,
+        customSubjectBn: editing.customSubject?.bn || "",
+        customSubjectEn: editing.customSubject?.en || "",
         titleBn: editing.title.bn,
         titleEn: editing.title.en,
         descriptionBn: editing.description.bn,
@@ -88,8 +117,6 @@ export default async function CoursesAdmin({
         classGroup: editing.classGroup ? String(editing.classGroup) : "",
       }
     : undefined;
-
-  const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
 
   return (
     <>
@@ -120,7 +147,11 @@ export default async function CoursesAdmin({
       </header>
 
       {formOpen ? (
-        <CourseForm item={value} classes={formOpen ? (await CenterClassGroup.find({ active: true }).select("name").sort({ order: 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en?: string } }[]>()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []} />
+        <CourseForm
+          item={value}
+          customSubjects={customSubjects}
+          classes={formOpen ? (await CenterClassGroup.find({ active: true }).select("name").sort({ order: 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en?: string } }[]>()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []}
+        />
       ) : (
         <>
           <form className="crs-filter">
@@ -148,11 +179,20 @@ export default async function CoursesAdmin({
               <option value="">
                 {m("class")} — {m("all")}
               </option>
-              {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
-                <option key={n} value={n}>
-                  {nf.format(n)}
-                </option>
-              ))}
+              <optgroup label={t("gradeGroupRegular")}>
+                {COURSE_REGULAR_GRADES.map((g) => (
+                  <option key={g} value={g}>
+                    {formatCourseGrade(g, lang, p("class"), t, false)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t("gradeGroupBatches")}>
+                {COURSE_SPECIAL_GRADES.map((g) => (
+                  <option key={g} value={g}>
+                    {t(COURSE_GRADE_LABEL_KEYS[g])}
+                  </option>
+                ))}
+              </optgroup>
             </select>
             <button type="submit" className="crs-btn">
               {m("search")}
@@ -201,13 +241,12 @@ export default async function CoursesAdmin({
                           </td>
                           <td data-label={m("class")}>
                             <span className="crs-chip">
-                              {nf.format(Number(x.grade))}
+                              {formatCourseGrade(x.grade, lang, p("class"), t, false)}
                             </span>
                           </td>
                           <td data-label={m("subject")}>
                             <span className="crs-subject">
-                              {subjects[subjectValues.indexOf(x.subject)] ||
-                                x.subject}
+                              {formatCourseSubject(x.subject, x.customSubject, lang, t)}
                             </span>
                           </td>
                           <td data-label={m("status")}>

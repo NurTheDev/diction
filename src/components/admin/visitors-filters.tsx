@@ -1,23 +1,19 @@
 'use client';
 /**
- * The visitors list's filter block (owner review, 2026-11-15).
+ * The visitors list's filter block.
  *
- * Two things changed here. The panel is OPEN on a desktop, because the front desk reads the list
- * through its filters and a collapsed panel means the chips above it are the only sign a filter is on;
- * on a phone it starts closed, where screen space is the scarce thing. And the two date filters are no
- * longer `type="date"`: the native box paints mm/dd/yyyy in some locales and a spinner in others, so
- * this page has no native date input at all — a day is picked from our calendar popover and read back
- * as dd/mm/yyyy or "15 Nov 2026".
+ * Starts collapsed on desktop and phone alike so the list stays uncluttered until the operator clicks
+ * Filter; the active filter count stays visible right on the button. The two date filters use our
+ * calendar popover rather than native `type="date"`.
  */
 import {type ReactNode} from 'react';
 import {DayField} from './popover';
 import {ListFilters} from './list-pattern';
 import type {Digits} from '@/lib/admin/format';
 
-/** The filter panel: expanded on a desktop, collapsed on a phone, and never hiding an active filter.
-    It is the shared one — this page's own name is what makes it `data-lead-filters` in a test. */
+/** The filter panel: collapsed by default, opens when clicked, and displays any active filter count. */
 export function LeadFilters({label,active,children}:{label:string;active:string;children:ReactNode}){
-  return <ListFilters kind="lead" label={label} active={active}>{children}</ListFilters>;
+  return <ListFilters kind="lead" label={label} active={active} defaultOpen={false}>{children}</ListFilters>;
 }
 
 /**
@@ -25,6 +21,6 @@ export function LeadFilters({label,active,children}:{label:string;active:string;
  * input under the name the query already reads, and what the operator sees is the day in their own
  * format, so there is nothing native left to misread.
  */
-export function FilterDayField(props:{name:string;value:string;placeholder:string;clearLabel:string;digits:Digits;language:'bn'|'en'}){
+export function FilterDayField(props:{name:string;value:string;placeholder:string;buttonLabel?:string;clearLabel:string;digits:Digits;language:'bn'|'en'}){
   return <DayField {...props}/>;
 }

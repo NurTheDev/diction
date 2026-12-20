@@ -49,7 +49,12 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
     <label>{t('colVisitor')}<input className="admin-input" name="studentName" value={draft.studentName} onChange={keepTyped} required maxLength={120}/></label>
     <label>{t('guardian')}<input className="admin-input" name="guardianName" value={draft.guardianName} onChange={keepTyped} maxLength={120}/></label>
     <label>{t('row.phone')}<input className="admin-input" name="phone" value={draft.phone} onChange={keepTyped} inputMode="numeric" maxLength={11}/></label>
-    <label>{t('colClass')}<input className="admin-input" name="classGroup" value={draft.classGroup} onChange={keepTyped} inputMode="numeric" minLength={1} maxLength={2}/></label>
+    <label>{t('colClass')}<select className="admin-select" name="classGroup" value={draft.classGroup} onChange={keepTyped}>
+      <option value="">{t('classSelectPlaceholder')}</option>
+      {Array.from({length:12},(_,index)=>index+1).map(value=>(
+        <option key={value} value={String(value)}>{formatClass(value,digits,language,t('colClass'))}</option>
+      ))}
+    </select></label>
     <label>{t('school')}<input className="admin-input" name="school" value={draft.school} onChange={keepTyped} maxLength={160}/></label>
     <label>{t('interested')}<input className="admin-input" name="interestedIn" value={draft.interestedIn} onChange={keepTyped} maxLength={200}/></label>
     <div className="lead-edit-grid">

@@ -44,10 +44,10 @@ export function useRowToast(state:{status:string;message?:string}|null):void{
   },[state]);
 }
 
-/** The filter panel: open on a desktop, closed on a phone, and never hiding an active filter. */
-export function ListFilters({kind,label,active,children}:{kind:string;label:string;active?:string;children:ReactNode}){
-  const [open,setOpen]=useState(true);
-  useEffect(()=>{if(window.innerWidth<900)setOpen(false)},[]);
+/** The filter panel: open on a desktop by default (or closed when `defaultOpen` is false), collapsed on a phone, and never hiding an active filter count. */
+export function ListFilters({kind,label,active,defaultOpen=true,children}:{kind:string;label:string;active?:string;defaultOpen?:boolean;children:ReactNode}){
+  const [open,setOpen]=useState(defaultOpen);
+  useEffect(()=>{if(defaultOpen&&window.innerWidth<900)setOpen(false)},[defaultOpen]);
   return <details className={`admin-help-panel ${cls(kind,'filters')}`} {...attr(`data-${kind}-filters`)} open={open||undefined}
     onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className="admin-mini-button">{label}{active?` · ${active}`:''}</summary>

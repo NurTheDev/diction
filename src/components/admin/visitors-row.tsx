@@ -36,6 +36,7 @@ import {
 } from "@/lib/admin/format";
 import { canArchiveKind } from "@/lib/admin/recycle-kinds";
 import { dhakaDay } from "@/lib/admin/today";
+import { hasSpecialBatchLabel, LEAD_SPECIAL_BATCHES } from "@/lib/leads/lead-class";
 import type { LeadSmsKit } from "@/lib/leads/lead-sms";
 import {
   FOLLOW_UP_CLEAR,
@@ -433,9 +434,16 @@ export function VisitorRow({
   const t = useTranslations("leads");
   const router = useRouter();
   const drawer = useRef<DrawerApi>(null);
-  const klass = row.classGroup
-    ? formatClass(row.classGroup, digits, language, t("colClass"))
-    : row.classLabel || t("unknownValue");
+  const presetBatch = row.classLabel
+    ? LEAD_SPECIAL_BATCHES.find((b) => b.value.toLowerCase() === row.classLabel.trim().toLowerCase())
+    : undefined;
+  const klass = presetBatch
+    ? t(presetBatch.labelKey)
+    : hasSpecialBatchLabel(row.classLabel)
+      ? row.classLabel
+      : row.classGroup
+        ? formatClass(row.classGroup, digits, language, t("colClass"))
+        : row.classLabel || t("unknownValue");
   return (
     <ListRow kind={KIND}>
       {hasCheck && (

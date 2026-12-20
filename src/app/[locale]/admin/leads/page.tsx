@@ -402,7 +402,8 @@ export default async function Leads({
             <FilterDayField
               name="from"
               value={from}
-              placeholder={t("from")}
+              placeholder="—"
+              buttonLabel={t("row.pickDate")}
               clearLabel={t("reset")}
               digits={digits}
               language={language}
@@ -414,7 +415,8 @@ export default async function Leads({
             <FilterDayField
               name="to"
               value={to}
-              placeholder={t("to")}
+              placeholder="—"
+              buttonLabel={t("row.pickDate")}
               clearLabel={t("reset")}
               digits={digits}
               language={language}

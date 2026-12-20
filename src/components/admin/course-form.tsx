@@ -2,9 +2,17 @@
 
 import type { ActionState } from "@/actions/admin";
 import { deleteCourse, saveCourse } from "@/actions/course";
-import { subjectValues } from "@/schemas/intake";
-import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import {
+  COURSE_CUSTOM_SUBJECT_SENTINEL,
+  COURSE_REGULAR_GRADES,
+  COURSE_SPECIAL_GRADES,
+  COURSE_SUBJECT_VALUES,
+  COURSE_GRADE_LABEL_KEYS,
+  formatCourseGrade,
+  type CustomSubjectOption,
+} from "@/lib/content/course-catalog";
+import { useLocale, useTranslations } from "next-intl";
+import { useActionState, useState } from "react";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmSubmit } from "./confirm-submit";
 
@@ -13,6 +21,8 @@ export type CourseValue = {
   slug: string;
   grade: string;
   subject: string;
+  customSubjectBn?: string;
+  customSubjectEn?: string;
   titleBn: string;
   titleEn: string;
   descriptionBn: string;
@@ -27,17 +37,29 @@ export type CourseValue = {
   classGroup: string;
 };
 
-export function CourseForm({ item, classes = [] }: { item?: CourseValue; classes?: { id: string; name: string }[] }) {
+export function CourseForm({
+  item,
+  classes = [],
+  customSubjects = [],
+}: {
+  item?: CourseValue;
+  classes?: { id: string; name: string }[];
+  customSubjects?: CustomSubjectOption[];
+}) {
   const t = useTranslations("courseCms"),
     a = useTranslations("admin"),
     p = useTranslations("pages");
-  const names = p.raw("subjects") as string[];
+  const locale = useLocale() === "en" ? "en" : "bn";
+  const [selectedSubject, setSelectedSubject] = useState(
+    item?.subject || "math",
+  );
   const [state, action, pending] = useActionState(saveCourse, {
     status: "idle",
   } as ActionState);
   const [del, deleteAction, deleting] = useActionState(deleteCourse, {
     status: "idle",
   } as ActionState);
+  const isAddingCustom = selectedSubject === COURSE_CUSTOM_SUBJECT_SENTINEL;
 
   return (
     <div className="cf">
@@ -53,12 +75,21 @@ export function CourseForm({ item, classes = [] }: { item?: CourseValue; classes
               <select
                 className="cf-select"
                 name="grade"
-                defaultValue={item?.grade || "4"}>
-                {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
+                defaultValue={item?.grade || "9"}>
+                <optgroup label={t("gradeGroupRegular")}>
+                  {COURSE_REGULAR_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {formatCourseGrade(g, locale, p("class"), t, false)}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={t("gradeGroupBatches")}>
+                  {COURSE_SPECIAL_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {t(COURSE_GRADE_LABEL_KEYS[g])}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
 
@@ -67,14 +98,58 @@ export function CourseForm({ item, classes = [] }: { item?: CourseValue; classes
               <select
                 className="cf-select"
                 name="subject"
-                defaultValue={item?.subject || "math"}>
-                {subjectValues.map((v, i) => (
-                  <option value={v} key={v}>
-                    {names[i]}
-                  </option>
-                ))}
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}>
+                <optgroup label={t("subjectGroupStandard")}>
+                  {COURSE_SUBJECT_VALUES.map((v) => (
+                    <option value={v} key={v}>
+                      {t(`subjectLabels.${v}`)}
+                    </option>
+                  ))}
+                </optgroup>
+                {customSubjects.length > 0 && (
+                  <optgroup label={t("subjectGroupCustom")}>
+                    {customSubjects.map((cs) => (
+                      <option value={cs.key} key={cs.key}>
+                        {locale === "bn" ? cs.bn || cs.en : cs.en || cs.bn}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value={COURSE_CUSTOM_SUBJECT_SENTINEL}>
+                  {t("addCustomSubject")}
+                </option>
               </select>
             </label>
+
+            {isAddingCustom && (
+              <>
+                <label className="cf-field">
+                  <span className="cf-label">{t("customSubjectBn")}</span>
+                  <input
+                    className="cf-input"
+                    name="customSubjectBn"
+                    defaultValue={item?.customSubjectBn || ""}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    placeholder={t("customSubjectBnPlaceholder")}
+                  />
+                </label>
+                <label className="cf-field">
+                  <span className="cf-label">{t("customSubjectEn")}</span>
+                  <input
+                    className="cf-input"
+                    name="customSubjectEn"
+                    defaultValue={item?.customSubjectEn || ""}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    placeholder={t("customSubjectEnPlaceholder")}
+                  />
+                </label>
+              </>
+            )}
 
             <label className="cf-field">
               <span className="cf-label">{a("teacherOrder")}</span>

@@ -2,16 +2,28 @@
 import {useEffect,useRef,useState} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {ArrowRight,Play,X} from 'lucide-react';
-import {subjectValues} from '@/lib/subjects';
+import {
+  COURSE_REGULAR_GRADES,
+  COURSE_SPECIAL_GRADES,
+  COURSE_SUBJECT_VALUES,
+  COURSE_GRADE_LABEL_KEYS,
+  formatCourseGrade,
+} from '@/lib/content/course-catalog';
 import type {AnimationPlaybackControls} from 'motion';
 
 /** Native GET form works with JavaScript disabled; values are validated by the destination UI. */
 export function BatchFinder(){
- const locale=useLocale(),p=useTranslations('pages');
- const names=p.raw('subjects') as string[];
- const num=(n:number)=>new Intl.NumberFormat(locale==='bn'?'bn-BD':'en').format(n);
- const gradeOptions=[{key:'all',value:'all',label:p('filterClass')},...Array.from({length:9},(_,i)=>i+4).map(n=>({key:`grade-${n}`,value:String(n),label:`${p('class')} ${num(n)}`}))];
- const subjectOptions=[{key:'all',value:'all',label:p('filterSubject')},...subjectValues.map((value,i)=>({key:`subject-${value}`,value,label:names[i]??value}))];
+ const rawLocale=useLocale(),p=useTranslations('pages'),cc=useTranslations('courseCms');
+ const locale=rawLocale==='en'?'en':'bn';
+ const gradeOptions=[
+  {key:'all',value:'all',label:p('filterClass')},
+  ...COURSE_REGULAR_GRADES.map(g=>({key:`grade-${g}`,value:g,label:formatCourseGrade(g,locale,p('class'),cc)})),
+  ...COURSE_SPECIAL_GRADES.map(g=>({key:`grade-${g}`,value:g,label:cc(COURSE_GRADE_LABEL_KEYS[g])})),
+ ];
+ const subjectOptions=[
+  {key:'all',value:'all',label:p('filterSubject')},
+  ...COURSE_SUBJECT_VALUES.map(value=>({key:`subject-${value}`,value,label:cc(`subjectLabels.${value}`)})),
+ ];
  return <form className="batch-finder" action={`/${locale}/courses`} method="get">
   <div className="batch-finder-label"><span className="batch-finder-dot"/>{p('coursesTag')}</div>
   <div className="batch-finder-fields">

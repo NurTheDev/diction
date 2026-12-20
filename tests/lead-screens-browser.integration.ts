@@ -367,7 +367,7 @@ async function run(){
 
     await addPanel.locator('input[name="studentName"]').fill(TYPED);
     await addPanel.locator('input[name="phone"]').fill(TYPED_PHONE);
-    await addPanel.locator('input[name="classLabel"]').fill('XII');
+    await addPanel.locator('select[name="classLabel"]').selectOption('12');
     await addPanel.locator('input[name="school"]').fill('মিরপুর গার্লস স্কুল');
     await addPanel.locator('input[name="school"]').press('Enter');
     const saved=addPanel.locator('p.admin-feedback').first();

@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import bnMessages from '../src/messages/bn.json';
 import enMessages from '../src/messages/en.json';
-import {normalizeClassLabel} from '../src/lib/leads/lead-class';
+import {hasSpecialBatchLabel,normalizeClassLabel} from '../src/lib/leads/lead-class';
 import {
   normalizeGroup,normalizeMedium,normalizeShift,normalizeSource,mapSheetHeader,isUnnamedColumnHeader,
   unmappedHeaderQuestion,LEAD_SHEET_FIELDS,LEAD_SHEET_FIELD_LABEL_KEYS,
@@ -55,6 +55,19 @@ function run(){
   assert.equal(read('HSC 26',at('2026-06-01')).classGroup,12,'HSC is the class-12 exam');
   assert.equal(read('HSC 26',at('2025-06-01')).classGroup,11);
   assert.equal(read('এসএসসি ২৫',at('2025-06-01')).classGroup,10,'and the batch is written in Bangla too');
+  assert.equal(read('Old 10').classGroup,10,'Old 10 maps to class 10');
+  assert.equal(read('পুরাতন ১০ম').classGroup,10,'Bangla Old 10 maps to class 10');
+  assert.equal(read('Old HSC').classGroup,12,'Old HSC maps to class 12');
+  assert.equal(read('Old HSC').exam,'hsc');
+  assert.equal(read('SSC Model Test').classGroup,10,'SSC Model Test maps to class 10');
+  assert.equal(read('SSC Model Test').exam,'ssc');
+  assert.equal(read('HSC Model Test').classGroup,12,'HSC Model Test maps to class 12');
+  assert.equal(read('HSC Model Test').exam,'hsc');
+  assert.equal(hasSpecialBatchLabel('Old 10'),true);
+  assert.equal(hasSpecialBatchLabel('SSC Model Test'),true);
+  assert.equal(hasSpecialBatchLabel('SSC 2027'),true);
+  assert.equal(hasSpecialBatchLabel('10'),false);
+  assert.equal(hasSpecialBatchLabel('Class 9'),false);
   const outOfRange=read('SSC 14',at('2026-11-12'));
   assert.equal(outOfRange.classGroup,null,'a batch year that gives no class 1–12 leaves the class empty');
   assert.equal(outOfRange.exam,'ssc','though the exam and year are still kept, because they were written');

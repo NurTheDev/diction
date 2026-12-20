@@ -33,6 +33,15 @@ export interface ClassRead{
 }
 
 const ROMAN:Record<string,number>={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+/** Special coaching batch options offered in the quick-add dropdown (in addition to Classes 1–12). */
+export const LEAD_SPECIAL_BATCHES=[
+  {value:'New 9',labelKey:'classBatches.new9'},
+  {value:'Old 10',labelKey:'classBatches.old10'},
+  {value:'New 10',labelKey:'classBatches.new10'},
+  {value:'SSC Model Test',labelKey:'classBatches.sscModelTest'},
+  {value:'Old HSC',labelKey:'classBatches.oldHsc'},
+  {value:'HSC Model Test',labelKey:'classBatches.hscModelTest'},
+] as const;
 /** Bangla class words, as a sheet writes them. A lookup, not a guess. */
 /* i18n-scan-allow-start: input synonyms typed on the owner's sheet, not sentences this app paints. */
 const BANGLA_WORDS:Record<string,number>={ // i18n-scan-allow: input synonyms typed on the owner's sheet, not sentences this app paints
@@ -41,6 +50,13 @@ const BANGLA_WORDS:Record<string,number>={ // i18n-scan-allow: input synonyms ty
 /* i18n-scan-allow-end */
 /** Words around a class that carry no information: "Class 9", a Bangla class word plus 9, "9 (New)", "std 7". */
 const NOISE=/(?:^|\s)(?:class|std|standard|grade|\u09b6\u09cd\u09b0\u09c7\u09a3\u09bf|\u0995\u09cd\u09b2\u09be\u09b8)(?:\s|$)|[()·\-–—.:]/gi; // i18n-scan-allow: Bangla noise words as escapes, a parse rule not a sentence
+
+/** True when `classLabel` carries batch context (e.g. "Old 10", "SSC Model Test", "SSC 2027") that collapsing to "Class 10" would hide. */
+export function hasSpecialBatchLabel(classLabel:string|null|undefined):boolean{
+  const raw=String(classLabel||'').trim();
+  if(!raw)return false;
+  return /(?:old|new|ssc|hsc|model|candidate|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb|\u09a8\u09a4\u09c1\u09a8|\u098f\u09b8\u098f\u09b8\u09b8\u09bf|\u098f\u0987\u099a\u098f\u09b8\u09b8\u09bf|\u09ae\u09a1\u09c7\u09b2)/i.test(raw); // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+}
 
 export function normalizeClassLabel(raw:unknown,now:Date=new Date()):ClassRead{
   const classLabel=String(raw==null?'':raw).trim();
@@ -64,6 +80,20 @@ export function normalizeClassLabel(raw:unknown,now:Date=new Date()):ClassRead{
     flags.push({code:'unrecognized',
       messageKey:'classFlags.unrecognized',messageParams:{value:classLabel}});
     return out(null);
+  }
+
+  // Special coaching batches: Old 10, Old HSC, SSC/HSC Model Test or Candidate.
+  if(/^(?:old|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb)\s*(?:10|10th|10\u09ae|x|\u09a6\u09b6\u09ae)$/i.test(text)||/^(?:10|10th|10\u09ae|x|\u09a6\u09b6\u09ae)\s*(?:old|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb)$/i.test(text)){ // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+    return out(10);
+  }
+  if(/^(?:old|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb)\s*(?:hsc|\u098f\u0987\u099a\u098f\u09b8\u09b8\u09bf)$/i.test(text)||/^(?:hsc|\u098f\u0987\u099a\u098f\u09b8\u09b8\u09bf)\s*(?:old|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb)$/i.test(text)){ // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+    return out(12,{exam:'hsc'});
+  }
+  if(/^(?:ssc|\u098f\u09b8\u098f\u09b8\u09b8\u09bf)\s*(?:model\s*test|candidate|\u09ae\u09a1\u09c7\u09b2\s*\u099f\u09c7\u09b8\u09cd\u099f)$/i.test(text)){ // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+    return out(10,{exam:'ssc'});
+  }
+  if(/^(?:hsc|\u098f\u0987\u099a\u098f\u09b8\u09b8\u09bf)\s*(?:model\s*test|candidate|\u09ae\u09a1\u09c7\u09b2\s*\u099f\u09c7\u09b8\u09cd\u099f)$/i.test(text)){ // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+    return out(12,{exam:'hsc'});
   }
 
   // "New 9" / the Bangla word for new plus 9 / "9 (New)": a class in the coming session.
