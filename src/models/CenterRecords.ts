@@ -1,5 +1,6 @@
 import { Schema, Types, model, models } from "mongoose";
 import { addRecycleFields } from "./recycle";
+import { validExamScore } from "@/lib/exams/score";
 /* Namespaced model names avoid collisions with the existing portal Student, Exam and FeePayment models.
    No existing data is migrated or deleted merely by defining these schemas. */
 const month = {
@@ -500,7 +501,7 @@ const resultSchema = new Schema(
         },
       },
     ],
-    total: { ...money, default: 0 },
+    total: { ...money, default: 0, validate: validExamScore },
     fullTotal: { ...money, default: 0 },
     percentage: { type: Number, min: 0, max: 100, default: 0 },
     grade: String,

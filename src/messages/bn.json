@@ -5504,7 +5504,7 @@
       "errors": {
         "empty": "{student} · {subject}: ঘর ফাঁকা।",
         "notANumber": "{student} · {subject}: এটি নম্বর নয়।",
-        "notAnInteger": "{student} · {subject}: পূর্ণসংখ্যা লিখুন।",
+        "tooPrecise": "{student} · {subject}: সর্বোচ্চ দুই ঘর দশমিক পর্যন্ত নম্বর লিখুন (যেমন ৬.৫)।",
         "outOfRange": "{student} · {subject}: {full} এর বেশি হতে পারে না।",
         "more": "আরও {count}টি ঘরে সমস্যা আছে।",
         "partTooHigh": "{student} · {part}: {max} এর বেশি হতে পারে না।"

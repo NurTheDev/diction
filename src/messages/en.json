@@ -5504,7 +5504,7 @@
       "errors": {
         "empty": "{student} · {subject}: the cell is empty.",
         "notANumber": "{student} · {subject}: that is not a number.",
-        "notAnInteger": "{student} · {subject}: write a whole number.",
+        "tooPrecise": "{student} · {subject}: use at most two decimal places (for example, 6.5).",
         "outOfRange": "{student} · {subject}: cannot be more than {full}.",
         "more": "{count} more cells have a problem.",
         "partTooHigh": "{student} · {part}: cannot be more than {max}."

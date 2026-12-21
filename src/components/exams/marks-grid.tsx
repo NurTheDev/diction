@@ -31,6 +31,7 @@ import {useTranslations} from 'next-intl';
 import {formatNumber,inDigits,type Digits} from '@/lib/admin/format';
 import {calculateResult,classSummary,positionOf,type ExamSubject,type MarkEntry,type SummaryRow} from '@/lib/exams/grading';
 import {readMarkCell,parsePastedBlock} from '@/lib/exams/grid';
+import {sumExamScores} from '@/lib/exams/score';
 import {isAbsentToken} from '@/lib/exams/vocab';
 import {saveMarksBatchAction,previewMarksAction,commitMarksAction,assignExamSubjectsAction} from '@/actions/center-exams';
 import {SubmitButton} from '@/components/admin/submit-button';
@@ -244,14 +245,14 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     if(!subject)return;
     const part=subject.parts[slot];
     const text=value.trim(),key=cellKey(studentId,subjectId),cellErrorKey=`${key}::${slot}`;
-    const asNumber=digitsOf(text);
-    const bad=text!==''&&!isAbsentToken(text)&&!Number.isFinite(asNumber);
-    const tooHigh=!bad&&text!==''&&!isAbsentToken(text)&&asNumber>part.marks;
+    const read=readMarkCell(text,part.marks);
+    const bad=text!==''&&read.ok===false&&read.code!=='OUT_OF_RANGE';
+    const tooHigh=text!==''&&read.ok===false&&read.code==='OUT_OF_RANGE';
     const nextPartCells:PartCells={...partCells,[studentId]:{...(partCells[studentId]||{}),[key]:{...(partCells[studentId]?.[key]||{}),[slot]:text}}};
     setPartCells(nextPartCells);
     setErrors(current=>{
       const next={...current},student=students.find(entry=>entry.id===studentId)?.name||'';
-      if(bad)next[cellErrorKey]={messageKey:'grid.errors.notANumber',params:{student,subject:`${subject.name} · ${part.name}`}};
+      if(bad)next[cellErrorKey]={messageKey:read.ok===false?read.messageKey:'grid.errors.notANumber',params:{student,subject:`${subject.name} · ${part.name}`,...(read.ok===false?read.messageParams:{})}};
       else if(tooHigh)next[cellErrorKey]={messageKey:'grid.errors.partTooHigh',params:{max:part.marks,part:part.name,student}};
       else delete next[cellErrorKey];
       return next;
@@ -261,7 +262,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const slots=subject.parts.map((_,index)=>index===slot?text:partText(nextPartCells,studentId,subjectId,index));
     const absent=isAbsentToken((cells[studentId]||{})[subjectId]||'');
     const every=slots.every(entry=>entry.trim()!=='');
-    const sum=slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0);
+    const sum=sumExamScores(slots.map(entry=>isAbsentToken(entry)?0:digitsOf(entry)));
     const nextCell=slots.every(entry=>entry.trim()==='')?(absent?'A':''):every?(slots.every(isAbsentToken)?'A':String(sum)):(absent?'A':'');
     setCells(current=>({...current,[studentId]:{...(current[studentId]||{}),[subjectId]:nextCell}}));
     if(every){
@@ -304,7 +305,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
            was built. Blank stays blank: an unscored component is not a zero. */
         const parts=subject.parts.length?subject.parts.map((part,slot)=>{
           const raw=partText(partCells,studentId,subject.id,slot).trim(),asNumber=digitsOf(raw);
-          return {name:part.name,obtained:raw!==''&&!isAbsentToken(raw)&&Number.isFinite(asNumber)?Math.round(asNumber):null,absent:isAbsentToken(raw)};
+          return {name:part.name,obtained:raw!==''&&!isAbsentToken(raw)&&Number.isFinite(asNumber)?asNumber:null,absent:isAbsentToken(raw)};
         }):undefined;
         return {subject:subject.id,obtained:read.obtained,absent:read.absent,...(parts?{parts}:{})};
       });
@@ -415,16 +416,18 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
           const part=subject.parts[column.part],key=cellKey(student.id,subject.id),errorKey=`${key}::${column.part}`;
           const row={...(nextPartCells[student.id]||{}),[key]:{...(nextPartCells[student.id]?.[key]||{}),[column.part]:value}};
           nextPartCells[student.id]=row;
-          const asNumber=digitsOf(value);
-          if(!isAbsentToken(value)&&(!Number.isFinite(asNumber)||asNumber>part.marks)){
+          const read=readMarkCell(value,part.marks);
+          if(read.ok===false){
             refused+=1;
-            nextErrors[errorKey]={messageKey:'grid.errors.partTooHigh',params:{max:part.marks,part:part.name,student:student.name}};
+            nextErrors[errorKey]=read.code==='OUT_OF_RANGE'
+              ?{messageKey:'grid.errors.partTooHigh',params:{max:part.marks,part:part.name,student:student.name}}
+              :{messageKey:read.messageKey,params:{...read.messageParams,student:student.name,subject:`${subject.name} · ${part.name}`}};
             return;
           }
           filled+=1;nextDirty[student.id]=true;delete nextErrors[errorKey];
           const slots=subject.parts.map((_,slot)=>slot===column.part?value:(row[key]?.[slot]??''));
           if(slots.every(entry=>entry.trim()!=='')){
-            nextCells[student.id]={...(nextCells[student.id]||{}),[subject.id]:slots.every(isAbsentToken)?'A':String(slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0))};
+            nextCells[student.id]={...(nextCells[student.id]||{}),[subject.id]:slots.every(isAbsentToken)?'A':String(sumExamScores(slots.map(entry=>isAbsentToken(entry)?0:digitsOf(entry))))};
           }
           return;
         }
@@ -455,7 +458,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       // Coming back from absent, a subject with components re-adds itself from what was already typed.
       if(!subject.parts.length)return [subject.id,''];
       const slots=subject.parts.map((_,slot)=>partText(partCells,studentId,subject.id,slot).trim());
-      return [subject.id,slots.every(entry=>entry!=='')?slots.every(isAbsentToken)?'A':String(slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0)):''];
+      return [subject.id,slots.every(entry=>entry!=='')?slots.every(isAbsentToken)?'A':String(sumExamScores(slots.map(entry=>isAbsentToken(entry)?0:digitsOf(entry)))):''];
     }));
     void values;
     refusedRef.current.delete(studentId);

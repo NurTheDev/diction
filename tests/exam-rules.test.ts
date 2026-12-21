@@ -48,6 +48,12 @@ assert.equal(good.grade,'A+','80% reaches the A+ band');
 assert.equal(good.point,5,'and A+ is worth 5.00');
 assert.equal(good.failed,false,'both subjects are over their own pass mark');
 assert.deepEqual(good.subjects.map(entry=>entry.passed),[true,true],'each subject passes on its own');
+const fractional=calculateResult(subjects,bands,marks(6.5,20.25));
+assert.equal(fractional.total,26.75,'fractional subject marks keep their exact two-decimal total');
+assert.equal(fractional.fullTotal,150,'full marks remain whole numbers');
+assert.equal(fractional.subjects[0].obtained,6.5);
+assert.throws(()=>calculateResult(subjects,bands,marks(6.555,20)),/INVALID_MARKS/,'the engine refuses more than two decimals');
+assert.equal(calculateResult(subjects,bands,marks(0.1,0.2)).total,0.3,'hundredths addition does not store floating point artefacts');
 
 const edge=calculateResult(subjects,bands,marks(79,40));
 assert.equal(edge.grade,'A','79.33% is an A, not an A+: the band floor decides');
