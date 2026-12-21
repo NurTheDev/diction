@@ -5757,7 +5757,7 @@
       "consent": "Guardian agreed to receive result SMS (optional; unchecked means no SMS)",
       "add": "Add participant",
       "syncRoster": "Add missing exam-only students",
-      "syncHelp": "For this draft exam, add active exam-only students in its class and shift whose start month includes the exam date. Existing rows and marks stay unchanged; published exams cannot be synced.",
+      "syncHelp": "For this draft exam, add active exam-only students in its class and shift from their admission month onward. If zero are added and someone is still missing, set their class and shift in Exam-only students first. Existing marks and published exams stay unchanged.",
       "syncAdded": "{count} missing exam-only students added. Refresh the grid to check them.",
       "added": "Exam-only admission saved and linked to this exam.",
       "errors": {
@@ -5775,6 +5775,7 @@
         "prepaid": "A payment already covers this or a later month. Resolve or void that receipt before stopping fees.",
         "classUnavailable": "Choose the student’s assigned exam class. Change their class from the exam-only student directory if needed.",
         "shiftUnavailable": "Choose a shift offered for this class that matches this exam.",
+        "cohortConflict": "This older admission has a linked exam in a different class or shift. Its existing marks cannot be moved automatically. Review the linked exam and choose the matching class and shift, or ask an administrator to resolve the historical record.",
         "resultsLocked": "The class or shift cannot be changed after marks were entered or a linked exam was published."
       },
       "badge": "Exam only",
@@ -5841,7 +5842,7 @@
       "assignCohort": "Choose class and shift to add to draft exams",
       "changeCohort": "Change exam class and shift",
       "saveCohort": "Save class and shift",
-      "cohortHelp": "The student appears automatically on matching draft exam marks grids from the admission month onward. Published exams are never changed. A class or shift cannot be changed after marks are recorded or an exam is published.",
+      "cohortHelp": "Matching draft exams include this student from the admission month onward. For an older unassigned record, you may set the class and shift already shown by its linked exams without changing their marks. A different class or shift is blocked once marks exist or an exam is published.",
       "unassigned": "Not assigned yet",
       "edit": "Edit details",
       "cancelEdit": "Close edit",

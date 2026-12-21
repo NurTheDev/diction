@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamParticipant,CenterExamResult,CenterExamAdmission,CenterActivityLog} from '@/models/CenterRecords';
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {routineShiftWords} from '@/lib/classes/class-shared';
+import {historicalExamOnlyCohortMatches} from './exam-only-cohort';
 
 export type ExamOnlyClassChoice={id:string;name:string;shifts:string[]};
 type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;shifts?:string[]};
@@ -82,15 +83,41 @@ export async function registerExamAdmissionsForNewDraft(exam:{_id:mongoose.Types
   return added;
 }
 
-/** A class correction is safe only while none of this admission's registrations has marks or is frozen. */
+/** Check existing registrations before assigning a previously classless admission. An old
+ * published exam may already have marks, so never delete/recreate its participant merely to
+ * attach the same class and shift to the admission. */
+export async function linkedExamOnlyCohortMatches(
+  registrations:{exam:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[],
+  classGroup:string,examShift:string,session:mongoose.ClientSession,
+):Promise<boolean>{
+  if(!registrations.length)return true;
+  const exams=await CenterExam.find({_id:{$in:registrations.map(row=>row.exam)}})
+    .select('_id classGroups examShift').session(session)
+    .lean<{_id:mongoose.Types.ObjectId;classGroups:mongoose.Types.ObjectId[];examShift?:string}[]>();
+  return historicalExamOnlyCohortMatches(registrations,exams,classGroup,examShift);
+}
+
+/** Existing cohort changes still require no marks and no published exams. The exception is
+ * setting a class on a legacy classless admission whose linked exam rows already match it. */
 export async function replaceExamOnlyClass(admission:{_id:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;examShift?:string;name:string;guardianPhone:string;startMonth:string},
   classGroup:string,examShift:string,actor:string,session:mongoose.ClientSession){
   await validExamOnlyClass(classGroup,examShift,session);
-  const registrations=await CenterExamParticipant.find({admission:admission._id}).select('_id exam').session(session)
-    .lean<{_id:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId}[]>();
+  const registrations=await CenterExamParticipant.find({admission:admission._id}).select('_id exam classGroup').limit(501).session(session)
+    .lean<{_id:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+  if(registrations.length>500)throw Error('LIMIT');
+  if(!admission.classGroup&&await linkedExamOnlyCohortMatches(registrations,classGroup,examShift,session)){
+    // Same historical cohort: retain participant IDs, rolls, marks and published results verbatim.
+    const saved=await CenterExamAdmission.updateOne({_id:admission._id,classGroup:null},{$set:{classGroup,examShift}},{session,runValidators:true});
+    if(!saved.matchedCount)throw Error('CONFLICT');
+    await CenterActivityLog.create([{actor,action:'exam-only.class',target:admission._id,
+      before:{classGroup:'',examShift:admission.examShift||''},after:{classGroup,examShift,linkedExisting:true}}],{session});
+    await registerExamOnlyDrafts({...admission,classGroup:new mongoose.Types.ObjectId(classGroup),examShift},actor,session);
+    return;
+  }
   if(registrations.length){
     if(await CenterExamResult.exists({student:{$in:registrations.map(row=>row._id)}}).session(session)||
-       await CenterExam.exists({_id:{$in:registrations.map(row=>row.exam)},status:'published'}).session(session))throw Error('RESULTS_LOCKED');
+       await CenterExam.exists({_id:{$in:registrations.map(row=>row.exam)},status:'published'}).session(session))
+      throw Error(!admission.classGroup?'COHORT_CONFLICT':'RESULTS_LOCKED');
     await CenterExamParticipant.deleteMany({_id:{$in:registrations.map(row=>row._id)}},{session});
   }
   await CenterExamAdmission.updateOne({_id:admission._id},{$set:{classGroup,examShift}},{session,runValidators:true});
