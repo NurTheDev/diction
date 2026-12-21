@@ -4425,7 +4425,7 @@
       "retryChanged": "The failed messages or price changed. Review the cost again before retrying.",
       "retryUsePreview": "This problem has no failed batch yet. Use the message preview to confirm its push/SMS split.",
       "messageEnglish": "English message",
-      "namedBlankHelp": "Write the same named blanks in both languages, for example {date} and {occasion}. Staff fills each blank once when sending. Up to eight blanks.",
+      "namedBlankHelp": "Write the same named blanks in both languages, for example '{date}' and '{occasion}'. Staff fills each blank once when sending. Up to eight blanks.",
       "outgoingLanguage": "Outgoing message language",
       "banglaLanguage": "Bangla",
       "englishLanguage": "English",
