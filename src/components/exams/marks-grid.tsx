@@ -32,7 +32,7 @@ import {formatNumber,inDigits,type Digits} from '@/lib/admin/format';
 import {calculateResult,classSummary,positionOf,type ExamSubject,type MarkEntry,type SummaryRow} from '@/lib/exams/grading';
 import {readMarkCell,parsePastedBlock} from '@/lib/exams/grid';
 import {isAbsentToken} from '@/lib/exams/vocab';
-import {saveMarksBatchAction,previewMarksAction,commitMarksAction} from '@/actions/center-exams';
+import {saveMarksBatchAction,previewMarksAction,commitMarksAction,assignExamSubjectsAction} from '@/actions/center-exams';
 import {SubmitButton} from '@/components/admin/submit-button';
 /* The bus, not the host: this grid is also rendered on a teacher's own exam page, which ships the
    `exams` catalog alone and carries no host — see `admin/toast-bus.ts`. */
@@ -46,6 +46,7 @@ export interface GridStudent{
       a teacher marking from a paper roll reads down a column of numbers, not a column of names. */
   roll:string;
   version:number;
+  applicable?:string[];subjectsAssigned?:boolean;
   examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
@@ -81,7 +82,7 @@ const partText=(parts:PartCells,studentId:string,subjectId:string,slot:number):s
 const AUTO_SAVE_MS=900;
 
 export interface GridLive{
-  rows:{studentId:string;name:string;total:number|null;percentage:number|null;grade:string;point:number;position:number|null;absent:boolean;failed:boolean;complete:boolean}[];
+  rows:{studentId:string;name:string;total:number|null;fullTotal:number|null;percentage:number|null;grade:string;point:number;position:number|null;absent:boolean;failed:boolean;complete:boolean}[];
   summary:ReturnType<typeof classSummary>;
   savedCount:number;
 }
@@ -98,10 +99,11 @@ export function liveGrid(students:GridStudent[],subjects:GridSubject[],bands:{mi
   const summaryRows:SummaryRow[]=[];
   for(const student of students){
     const values=cells[student.id]||{};
-    const reads=subjects.map(subject=>({subject:subject.id,read:readMarkCell(values[subject.id],subject.full)}));
-    const complete=reads.every(entry=>entry.read.ok===true);
+    const taken=subjects.filter(subject=>!student.applicable||student.applicable.includes(subject.id));
+    const reads=taken.map(subject=>({subject:subject.id,read:readMarkCell(values[subject.id],subject.full)}));
+    const complete=reads.length>0&&reads.every(entry=>entry.read.ok===true);
     if(!complete){
-      rows.push({studentId:student.id,name:student.name,total:null,percentage:null,grade:'',point:0,position:null,absent:false,failed:false,complete:false});
+      rows.push({studentId:student.id,name:student.name,total:null,fullTotal:null,percentage:null,grade:'',point:0,position:null,absent:false,failed:false,complete:false});
       continue;
     }
     const marks:MarkEntry[]=reads.map(entry=>{
@@ -109,22 +111,22 @@ export function liveGrid(students:GridStudent[],subjects:GridSubject[],bands:{mi
       return {subject:entry.subject,obtained:read.obtained,absent:read.absent};
     });
     try{
-      const calculated=calculateResult(examSubjects,bands,marks);
-      if(!calculated.absent&&subjects.some(subject=>subject.parts.some((_,slot)=>isAbsentToken(partText(partCells,student.id,subject.id,slot))))){
+      const calculated=calculateResult(examSubjects.filter(subject=>taken.some(entry=>entry.id===subject.id)),bands,marks);
+      if(!calculated.absent&&taken.some(subject=>subject.parts.some((_,slot)=>isAbsentToken(partText(partCells,student.id,subject.id,slot))))){
         calculated.grade='FAIL';calculated.failed=true;calculated.point=0;
       }
       rows.push({
-        studentId:student.id,name:student.name,total:calculated.total,percentage:calculated.percentage,
+        studentId:student.id,name:student.name,total:calculated.total,fullTotal:calculated.fullTotal,percentage:calculated.percentage,
         grade:calculated.grade,point:calculated.point,position:null,absent:calculated.absent,
         failed:calculated.failed,complete:true,
       });
       summaryRows.push({total:calculated.total,grade:calculated.grade,marks});
     }catch{
-      rows.push({studentId:student.id,name:student.name,total:null,percentage:null,grade:'',point:0,position:null,absent:false,failed:false,complete:false});
+      rows.push({studentId:student.id,name:student.name,total:null,fullTotal:null,percentage:null,grade:'',point:0,position:null,absent:false,failed:false,complete:false});
     }
   }
   // Position is a class fact: ties share it, the next one skips, and an absent student has none.
-  const positions=positionOf(rows.filter(row=>row.complete&&!row.absent).map(row=>({student:row.studentId,total:row.total??0,grade:row.grade})));
+  const positions=positionOf(rows.filter(row=>row.complete&&!row.absent).map(row=>({student:row.studentId,total:row.percentage??0,grade:row.grade})));
   for(const row of rows)row.position=row.absent?null:positions.get(row.studentId)??null;
   // The grid knows every student on it, marked or not, so the summary is about all of them.
   return {rows,summary:classSummary(summaryRows,examSubjects,students.length),savedCount:summaryRows.length};
@@ -218,11 +220,15 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   };
 
   const move=(from:{row:number;column:number},rowStep:number,columnStep:number):boolean=>{
-    const row=from.row+rowStep,column=from.column+columnStep;
-    if(row<0||row>=students.length||column<0||column>=columns.length)return false;
-    const target=columns[column];
-    focus(students[row].id,target.subject,target.part);
-    return true;
+    let row=from.row+rowStep,column=from.column+columnStep;
+    while(row>=0&&row<students.length&&column>=0&&column<columns.length){
+      const target=columns[column],student=students[row];
+      if(!student.applicable||student.applicable.includes(target.subject)){
+        focus(student.id,target.subject,target.part);return true;
+      }
+      row+=rowStep;column+=columnStep;
+    }
+    return false;
   };
 
   /**
@@ -285,7 +291,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const rows:GridRow[]=[];
     for(const studentId of ids){
       const values=cells[studentId]||{};
-      const marks=subjects.map(subject=>{
+      const student=students.find(entry=>entry.id===studentId);
+      const marks=subjects.filter(subject=>!student?.applicable||student.applicable.includes(subject.id)).map(subject=>{
         const read=readMarkCell(values[subject.id]??'',subject.full);
         if(read.ok!==true)return null;
         /* The component scores travel with the mark they add up to, so a stored result can show how it
@@ -382,7 +389,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         const rowIndex=startRow+rowOffset,columnIndex=startColumn+columnOffset;
         if(rowIndex>=students.length||columnIndex>=columns.length){cut+=1;return}
         const student=students[rowIndex],column=columns[columnIndex],subject=subjects.find(entry=>entry.id===column.subject);
-        if(!subject){cut+=1;return}
+        if(!subject||student.applicable&&!student.applicable.includes(subject.id)){cut+=1;return}
         const value=String(raw??'').trim();
         if(!value)return;
         if(column.part!==null){
@@ -420,9 +427,10 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   const toggleRowAbsent=(studentId:string):void=>{
     if(!editable)return;
     const values=cells[studentId]||{};
-    const allAbsent=subjects.every(subject=>isAbsentToken(values[subject.id]||''));
+    const taken=subjects.filter(subject=>{const student=students.find(entry=>entry.id===studentId);return !student?.applicable||student.applicable.includes(subject.id)});
+    const allAbsent=taken.every(subject=>isAbsentToken(values[subject.id]||''));
     // Absent for the row is absent for every subject: a student who was not there has no marks at all.
-    const next=Object.fromEntries(subjects.map(subject=>{
+    const next=Object.fromEntries(taken.map(subject=>{
       if(!allAbsent)return [subject.id,'A'];
       // Coming back from absent, a subject with components re-adds itself from what was already typed.
       if(!subject.parts.length)return [subject.id,''];
@@ -433,7 +441,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     setCells(current=>({...current,[studentId]:next}));
     setErrors(current=>{
       const copy={...current};
-      for(const subject of subjects)delete copy[cellKey(studentId,subject.id)];
+      for(const subject of taken)delete copy[cellKey(studentId,subject.id)];
       return copy;
     });
     setDirty(current=>({...current,[studentId]:true}));
@@ -456,13 +464,13 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     if(dirty[student.id])return {value:'unsaved',key:'grid.rowUnsaved'};
     if(row?.absent)return {value:'absent',key:'grid.rowAbsent'};
     if(row?.complete)return {value:'saved',key:'grid.rowSaved'};
-    const typed=subjects.some(subject=>String((cells[student.id]||{})[subject.id]||'').trim()!=='');
+    const typed=subjects.filter(subject=>!student.applicable||student.applicable.includes(subject.id)).some(subject=>String((cells[student.id]||{})[subject.id]||'').trim()!=='');
     return typed?{value:'incomplete',key:'grid.rowIncomplete'}:{value:'empty',key:'grid.rowEmpty'};
   };
   if(!students.length)return <p className="admin-help" data-grid-empty>{t('grid.noStudents')}</p>;
   return <div className="center-exam-gridwrap" data-exam-grid data-editable={editable?'yes':'no'}>
     <div className="center-exam-gridbar">
-      <p className="admin-help">{editable?t('grid.help'):t('grid.readOnly')}</p>
+      <p className="admin-help">{editable?t('grid.help'):t('grid.readOnly')} {t('grid.rankByPercentage')}</p>
       {/* A save in flight is a disabled button with a spinner and the word "saving" on it: the grid
           autosaves as well, and an operator who cannot see the write is an operator who clicks again. */}
       {editable&&<SubmitButton type="button" className="admin-mini-button" data-grid-save
@@ -505,10 +513,13 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         const row=live.rows.find(entry=>entry.studentId===student.id);
         return <tr key={student.id} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
           <td data-cell-roll>{student.roll||'—'}</td>
-          <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small></th>
+          <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small>
+            {student.subjectsAssigned===false&&<small>{t('grid.assignmentRequired')}</small>}
+            {editable&&<SubjectPicker key={student.applicable?.join(',')} examId={examId} student={student} subjects={subjects} disabled={!!dirty[student.id]||pending}/>}</th>
           {columns.map((column,columnIndex)=>{
             const subject=subjects.find(entry=>entry.id===column.subject);
             if(!subject)return null;
+            if(student.applicable&&!student.applicable.includes(subject.id))return <td key={`${subject.id}:${column.part}`} data-not-applicable title={t('grid.notApplicable')}>—</td>;
             if(column.part!==null){
               const part=subject.parts[column.part],key=cellKey(student.id,subject.id),slot=column.part;
               const error=errors[`${key}::${slot}`],value=partText(partCells,student.id,subject.id,slot);
@@ -536,12 +547,12 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
                 onKeyDown={event=>onKeyDown(event,rowIndex,columnIndex)}/>
             </td>;
           })}
-          <td data-cell-total>{row?.total===null||row?.total===undefined?'—':formatNumber(row.total,digits)}</td>
+          <td data-cell-total>{row?.total===null||row?.total===undefined?'—':`${formatNumber(row.total,digits)} / ${formatNumber(row.fullTotal??0,digits)}`}</td>
           <td data-cell-percentage>{number(row?.percentage??null)}</td>
           <td data-cell-grade>{!row?.grade?'—':row.grade==='ABSENT'?t('grades.absent'):row.grade==='FAIL'?t('grades.fail'):row.grade}</td>
           <td data-cell-point>{row?.point?formatNumber(row.point,digits):'—'}</td>
           <td data-cell-position>{row?.position?formatNumber(row.position,digits):'—'}</td>
-          {editable&&<td><button type="button" className="admin-mini-button" data-absent-row={student.id} aria-pressed={subjects.every(subject=>isAbsentToken((cells[student.id]||{})[subject.id]||''))} onClick={()=>toggleRowAbsent(student.id)}>{t('grid.absentToggle')}</button></td>}
+          {editable&&<td><button type="button" className="admin-mini-button" data-absent-row={student.id} aria-pressed={subjects.filter(subject=>!student.applicable||student.applicable.includes(subject.id)).every(subject=>isAbsentToken((cells[student.id]||{})[subject.id]||''))} onClick={()=>toggleRowAbsent(student.id)}>{t('grid.absentToggle')}</button></td>}
           {/* Where this row stands, said in one word: the grid autosaves, so "not saved yet" and "saved"
               are facts an operator has to be able to read without watching the bar above the table. */}
           <td data-cell-status={rowStatus(student,row).value}>{['saved','absent'].includes(rowStatus(student,row).value)&&<span className="center-exam-saved-tick" data-row-saved-tick aria-hidden="true">✓ </span>}{t(rowStatus(student,row).key)}</td>
@@ -634,6 +645,29 @@ export function MarksImport({examId,onImported,digits}:{examId:string;onImported
       ? t('import.saved',{count:formatNumber(outcome.saved??0,digits)})
       : t(outcome.messageKey||'errors.failed',localize(outcome.messageParams||{}))}</p>}
   </div>;
+}
+
+function SubjectPicker({examId,student,subjects,disabled}:{examId:string;student:GridStudent;subjects:GridSubject[];disabled:boolean}){
+  const t=useTranslations('exams');
+  const router=useRouter();
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  return <details className="exam-subject-picker" data-subject-picker={student.id}>
+    <summary>{t('grid.chooseSubjects')}</summary>
+    <form onSubmit={async event=>{
+      event.preventDefault();setBusy(true);setMessage('');
+      const data=new FormData(event.currentTarget);data.set('exam',examId);data.set('student',student.id);
+      const out=await assignExamSubjectsAction({status:'idle'},data);
+      setBusy(false);
+      if(out.status==='ok')router.refresh();else setMessage(t(out.messageKey||'errors.failed'));
+    }}>
+      {subjects.map(subject=><label key={subject.id}><input type="checkbox" name="subject" value={subject.id}
+        defaultChecked={!student.applicable||student.applicable.includes(subject.id)} disabled={disabled||busy}/>{subject.name}</label>)}
+      {!student.examOnly&&<label><input type="checkbox" name="saveDefault" value="yes" disabled={disabled||busy}/>{t('grid.saveDefaultSubjects')}</label>}
+      <button type="submit" className="admin-mini-button" disabled={disabled||busy}>{t('grid.applySubjects')}</button>
+      {message&&<span role="alert">{message}</span>}
+    </form>
+  </details>;
 }
 
 /** The grid plus its upload door, wired to re-read the class after an import lands. */

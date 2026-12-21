@@ -5,8 +5,8 @@ export function resultsReadiness(view:Pick<ExamDetailView,'students'|'results'|'
  const saved=new Map(view.results.map(result=>[result.studentId,result]));
  const complete=(student:ExamDetailView['students'][number])=>{
   const result=saved.get(student.id);
-  if(!result||!result.grade)return false;
-  return view.subjects.every(subject=>{
+  if(student.subjectsAssigned===false||!result||!result.grade||Object.keys(result.marks).length!==(student.applicable||view.subjects.map(subject=>subject.id)).length)return false;
+  return (student.applicable||view.subjects.map(subject=>subject.id)).length>0&&view.subjects.filter(subject=>(!student.applicable||student.applicable.includes(subject.id))).every(subject=>{
    const mark=result.marks[subject.id];
    if(!mark||(!mark.absent&&mark.obtained===null))return false;
    if(mark.absent)return true;

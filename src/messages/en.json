@@ -5371,7 +5371,7 @@
       "passOverrides": "A student below any subject’s pass mark fails even if the total reaches a higher grade.",
       "scalePreview": "The bands this will use",
       "scaleNameLabel": "Scale name",
-      "subjectsLockedHelp": "Once a result is stored, subjects, full marks and pass marks are frozen: a stored mark would stop meaning what it said.",
+      "subjectsLockedHelp": "Previously marked subjects and scores remain unchanged when you add subjects at the end. Existing subjects and their full/pass marks cannot be edited after saving results; choose each student’s applicable subjects in the marks grid.",
       "saveButton": "Save the changes",
       "saved": "Saved.",
       "partsHelp": "Add components and the total adds itself up — split a subject into creative, MCQ or short form.",
@@ -5471,6 +5471,12 @@
       "fail": "Fail"
     },
     "grid": {
+      "notApplicable": "Not applicable — this student does not take this subject.",
+      "rankByPercentage": "Positions compare each student’s percentage within their class, even when their subjects or full marks differ.",
+      "assignmentRequired": "Choose this student’s subjects before publishing.",
+      "chooseSubjects": "Choose subjects",
+      "saveDefaultSubjects": "Use these subjects as this student’s default for future exams",
+      "applySubjects": "Apply subjects",
       "help": "Tab moves across, Enter moves down, the arrow keys move anywhere. Type A for absent. A block copied from a spreadsheet can be pasted in, and a subject's component boxes add themselves up.",
       "readOnly": "This result is published; the marks can no longer change.",
       "saveNow": "Save now",
@@ -5493,6 +5499,7 @@
         "lastRow": "This is the last row."
       },
       "errors": {
+      "resultsNotReady": "Finish the selected subjects for every student before publishing.",
         "empty": "{student} · {subject}: the cell is empty.",
         "notANumber": "{student} · {subject}: that is not a number.",
         "notAnInteger": "{student} · {subject}: write a whole number.",

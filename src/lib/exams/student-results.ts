@@ -173,7 +173,7 @@ async function assembleResults(rows:RowDoc[],locale:string):Promise<StudentResul
     out.push({
       examId:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,
       className:group?className(group,locale):'',
-      subjects:(exam.subjects||[]).map(subject=>{
+      subjects:(exam.subjects||[]).filter(subject=>marks.has(String(subject._id))).map(subject=>{
         const mark=marks.get(String(subject._id));
         const subjectAbsent=!!mark?.absent;
         return {

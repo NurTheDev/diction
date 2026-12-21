@@ -206,6 +206,7 @@ const studentSchema = new Schema(
       match: /^(?:|\d{4}-\d{2}-\d{2})$/,
     },
     examShift: { type: String, trim: true, maxlength: 100, default: '' },
+    defaultExamSubjects: { type: [String], default: [] },
     startMonth: { type: ym(), required: true },
     feeHistory: {
       type: [history],
@@ -402,6 +403,8 @@ const examSchema = new Schema(
     date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
     classGroups: [ref("CenterClassGroup")],
     subjects: [subject],
+    requireSubjectSelection: {type: Boolean, default: false},
+    subjectSelections: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, subjects: [Schema.Types.ObjectId] }],
     // Only routine-created exams have a shift. Existing class-wide exams remain unchanged.
     examShift: { type: String, trim: true, maxlength: 100, default: "" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },

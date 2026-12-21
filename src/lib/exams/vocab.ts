@@ -33,7 +33,7 @@ export type ExamStatus=typeof EXAM_STATUSES[number];
 export const EXAM_STATUS_LABEL_KEYS:Record<ExamStatus,string>={draft:'status.draft',published:'status.published'};
 
 /** The limits the record enforces, stated once so a form and a schema cannot drift apart. */
-export const MAX_EXAM_SUBJECTS=8;
+export const MAX_EXAM_SUBJECTS=24;
 export const MAX_EXAM_CLASSES=12;
 export const MAX_GRADE_BANDS=12;
 export const MAX_EXAM_NAME=120;

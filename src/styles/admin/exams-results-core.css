@@ -1893,3 +1893,15 @@
 /* The tick appears only after a complete row is stored (including a stored absence). */
 .center-exam-saved-tick { color: #147d52; font-weight: 800; }
 .center-exam-grid [data-cell-status="invalid"] { color: #bd2d1d; font-weight: 700; }
+/* Subject assignment is part of each candidate's row, not an absence or an unscored cell. */
+.center-exam-grid [data-not-applicable] {
+  text-align: center;
+  color: #64748b;
+  background: #f1f5f9;
+  font-weight: 700;
+}
+.exam-subject-picker { margin-top: 6px; font-weight: 400; font-size: .84rem; }
+.exam-subject-picker summary { cursor: pointer; color: #354ca5; font-weight: 700; }
+.exam-subject-picker form { display: grid; gap: 5px; margin-top: 8px; padding: 9px; background: #f5f7fc; border-radius: 8px; }
+.exam-subject-picker label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.exam-subject-picker input { accent-color: #354ca5; }

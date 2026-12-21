@@ -17,6 +17,7 @@ import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
+import {applicableSubjects} from './subject-selection';
 import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
@@ -24,7 +25,7 @@ export interface ViewClass{id:string;name:string}
 export interface ViewSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface ViewBand{min:number;label:string;point:number}
 export interface ViewStudent{
-  id:string;name:string;studentId:string;roll:string;version:number;examOnly?:boolean;
+  id:string;name:string;studentId:string;roll:string;version:number;examOnly?:boolean;applicable?:string[];subjectsAssigned?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
@@ -36,7 +37,7 @@ export interface ExamListView{id:string;name:string;type:string;date:string;stat
 
 interface ExamDoc{
   _id:mongoose.Types.ObjectId;name:{bn:string;en?:string};type:string;date:string;status:string;
-  scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];
+  scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[]}[];
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
 }
@@ -45,7 +46,7 @@ interface ResultDoc{
   revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];
   total:number;fullTotal:number;percentage:number;grade:string;point?:number;position?:number;
 }
-interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string}
+interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string;defaultExamSubjects?:string[]}
 
 const localName=(name:{bn:string;en?:string},locale:string):string=>(locale==='en'?name.en||name.bn:name.bn)||name.bn;
 
@@ -109,7 +110,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string}[]>();
   /* The class list arrives in roll order, because that is the order the grid is marked in — see
      `compareRoster` for what a roll that is not a number does. */
-  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup')
+  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
   const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId}[]>();
   students.push(...guests.map(guest=>({_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
@@ -123,6 +124,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   }));
   const byResult=new Map(results.map(row=>[String(row.student),row]));
   const guestIds=new Set(guests.map(guest=>String(guest._id)));
+  const selections=(exam.subjectSelections||[]).map(entry=>({student:String(entry.student),subjects:entry.subjects.map(String)}));
   const viewStudents:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
     {roll:String(a.roll||''),name:localName(a.name,locale)},{roll:String(b.roll||''),name:localName(b.name,locale)}),
   ).map(student=>{
@@ -130,6 +132,9 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
       roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
+      subjectsAssigned:!exam.requireSubjectSelection||selections.some(entry=>entry.student===String(student._id)),
+      applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects||[],
+        (row?.marks||[]).map(mark=>String(mark.subject))),
       marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     };
   });
@@ -144,7 +149,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   // The summary is the stored results' own, so what the owner reads here is what was written, not what
   // the grid happens to hold in a browser tab.
   const summaryRows:SummaryRow[]=results.map(row=>({
-    total:row.total??0,grade:String(row.grade||''),
+    total:row.percentage??0,grade:String(row.grade||''),
     marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent})),
   }));
   return {
@@ -241,7 +246,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
     .filter(subject=>!!subject.name);
   const examName=localName(exam.name,'bn');
   const results=await CenterExamResult.find({exam:exam._id})
-    .select('student classGroup marks total fullTotal grade position').lean<ResultDoc[]>();
+    .select('student classGroup marks total fullTotal percentage grade position').lean<ResultDoc[]>();
   /* A draft holds no positions — publishing writes them — so the ungated reader ranks the draft rows with
      the same pure rule `publishCenterExam` uses. Without this the publish prompt would count zero messages
      for every exam it is asking about, because `resultMessage` refuses a row with no position, and a prompt
@@ -254,11 +259,12 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
   }
   const draftPositions=publishedOnly?new Map<string,number>():rankByRow(results);
   return results.flatMap(row=>{
+    if(!row.grade||!(row.marks||[]).length)return [];
     /* Absence is the grade the engine wrote, exactly as `examDetailView` reads it — the result row itself
        has no absent flag, only its per-subject marks do. */
     const absent=row.grade==='ABSENT';
     const values=resultMessage({
-      examName,subjects,
+      examName,subjects:subjects.filter(subject=>(row.marks||[]).some(mark=>String(mark.subject)===subject.id)),
       marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,
@@ -280,7 +286,7 @@ function rankByRow(rows:ResultDoc[]):Map<string,number>{
   }
   const out=new Map<string,number>();
   for(const list of byClass.values()){
-    const positions=positionOf(list.map(row=>({student:String(row.student),total:row.total??0,grade:String(row.grade||'')})));
+    const positions=positionOf(list.filter(row=>!!row.grade).map(row=>({student:String(row.student),total:row.percentage??0,grade:String(row.grade||'')})));
     for(const row of list){
       const at=positions.get(String(row.student));
       if(at)out.set(String(row._id),at);
