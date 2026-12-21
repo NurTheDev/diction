@@ -241,10 +241,10 @@ export async function resultMessagesIgnoringStatus(examId:string):Promise<ExamRe
 
 async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResultMessage[]>{
   if(!mongoose.isValidObjectId(examId))return [];
-  const exam=await CenterExam.findById(examId).select('name subjects status').lean<ExamDoc>();
+  const exam=await CenterExam.findById(examId).select('name date subjects status').lean<ExamDoc>();
   if(!exam||(publishedOnly&&exam.status!=='published'))return [];
   const subjects=(exam.subjects||[])
-    .map(subject=>({id:String(subject._id),name:(subject.name?.bn||'').trim()}))
+    .map(subject=>({id:String(subject._id),name:(subject.name?.bn||'').trim(),full:subject.fullMarks}))
     .filter(subject=>!!subject.name);
   const examName=localName(exam.name,'bn');
   const results=await CenterExamResult.find({exam:exam._id})
@@ -266,7 +266,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
        has no absent flag, only its per-subject marks do. */
     const absent=row.grade==='ABSENT';
     const values=resultMessage({
-      examName,subjects:subjects.filter(subject=>(row.marks||[]).some(mark=>String(mark.subject)===subject.id)),
+      examName,examDate:exam.date,subjects:subjects.filter(subject=>(row.marks||[]).some(mark=>String(mark.subject)===subject.id)),
       marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,

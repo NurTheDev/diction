@@ -21,9 +21,9 @@
  *     script mid-way is a sentence nobody's family reads twice. `formatNumber(value,'bn')` is the same
  *     helper every screen uses, so the SMS and the result table cannot disagree about a total.
  */
-import {formatNumber} from '@/lib/admin/format';
+import {formatDate,formatNumber} from '@/lib/admin/format';
 
-export type ResultMessageSubject={id:string;name:string};
+export type ResultMessageSubject={id:string;name:string;full?:number};
 export type ResultMessageMark={subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]};
 export type ResultMessageValues={exam:string;marks:string;total:string;rank:string};
 
@@ -37,6 +37,7 @@ const NO_MARK='A';
 /** A result row, the exam's shape, and the position publishing wrote — or `null` when there is nothing to say. */
 export function resultMessage(input:{
   examName:string;
+  examDate?:string;
   subjects:ResultMessageSubject[];
   marks:ResultMessageMark[];
   total:number|null;
@@ -55,13 +56,16 @@ export function resultMessage(input:{
   if(!scored.length)return null;
   const marks=input.subjects.map(subject=>{
     const mark=input.marks.find(entry=>entry.subject===subject.id);
-    if(!mark||mark.absent||mark.obtained===null)return `${subject.name} ${NO_MARK}`;
+    const full=subject.full!=null?`/${formatNumber(subject.full,'bn')}`:'';
+    if(!mark||mark.absent||mark.obtained===null)return `${subject.name} ${NO_MARK}${full}`;
     const partNote=mark.parts?.some(part=>part.absent)
       ?` (${mark.parts.map(part=>`${part.name} ${part.absent?NO_MARK:part.obtained===null?'—':formatNumber(part.obtained,'bn')}`).join(', ')})`:'';
-    return `${subject.name} ${formatNumber(mark.obtained,'bn')}${partNote}`;
+    return `${subject.name} ${formatNumber(mark.obtained,'bn')}${full}${partNote}`;
   }).join(', ');
+  // Keep the existing {exam}/{marks} chips: saved template overrides and individual sends then gain
+  // the date and subject denominators without needing a new variable or a template migration.
   return {
-    exam:input.examName.trim(),
+    exam:`${input.examName.trim()}${input.examDate&&/^\d{4}-\d{2}-\d{2}$/.test(input.examDate)?` (তারিখ: ${formatDate(`${input.examDate}T12:00:00Z`,'bn','bn')})`:''}`, // i18n-scan-allow: Bangla result SMS body, not interface text.
     marks,
     total:`${formatNumber(input.total,'bn')}/${formatNumber(input.fullTotal,'bn')}`,
     rank:formatNumber(input.position,'bn'),

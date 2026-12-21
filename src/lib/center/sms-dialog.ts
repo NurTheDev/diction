@@ -73,6 +73,8 @@ export interface SmsDialogInput{
   receipt?:{student?:string;amount?:unknown;month?:string;receiptNo?:string;dueDate?:string};
   templateKey?:string;
   text?:string;
+  /** True when the exam-result template was edited in this send dialog. */
+  editedTemplate?:boolean;
   subject?:string;
   target?:string;
   groupSiblings?:unknown;
@@ -191,7 +193,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   if(language!=='bn'&&language!=='en')return bad('language');
   const selected=templateKey==='custom'?null:(await loadSmsTemplates()).find(row=>row.key===templateKey&&row.active);
   if(language==='en'&&!selected?.bodyEn)return bad('template language');
-  const blankKeys=selected?namedTemplateBlanks(language==='en'?selected.bodyEn:selected.body):[];
+  const blankKeys=selected?namedTemplateBlanks((source==='examResults'||source==='examIndividual')&&input.editedTemplate?String(input.text||'').slice(0,MAX_TEXT):(language==='en'?selected.bodyEn:selected.body)):[];
   const blanks=validatedBlankValues(input.blanks,blankKeys);
   if(blanks===null)return bad('blanks');
   const target=String(input.target||'guardian');
@@ -236,7 +238,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   let examGuestIds:string[]=[];
   let examClass='';
   if(isExam){
-    if(!mongoose.isValidObjectId(examId)||templateKey!=='exam_result'||text.trim()||target!=='guardian'||options.role!=='admin')return bad('exam');
+    if(!mongoose.isValidObjectId(examId)||templateKey!=='exam_result'||(text.trim()&&!input.editedTemplate)||target!=='guardian'||options.role!=='admin')return bad('exam');
     const exam=await CenterExam.findOne({_id:examId,status:'published'}).select('classGroups').lean<{classGroups:unknown[]}|null>();
     if(!exam)return bad('exam');
     if(source==='examResults')examClass=String(input.classGroup||'');
@@ -297,7 +299,8 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
       examId:isExam?examId:undefined,examGuestIds,
       students:resolved.candidates,
       templateKey,
-      customText:text,
+      customText:isExam?undefined:text,
+      templateText:isExam&&input.editedTemplate?text:undefined,
       language:language as 'bn'|'en',blanks,
       audience:target,
       onePerPhone:groupSiblings,

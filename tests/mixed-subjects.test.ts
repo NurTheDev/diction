@@ -35,7 +35,7 @@ assert.equal(positionOf([{student:'science',total:scienceGrade.percentage,grade:
   'the smaller raw total gets first place when its percentage is higher');
 const text=resultMessage({examName:'Term',subjects:subjects.filter(s=>commerce.includes(s.id)),
   marks:[{subject:'math',obtained:90,absent:false},{subject:'accounting',obtained:40,absent:false}],total:130,fullTotal:150,position:1});
-assert.equal(text?.marks,'Math ৯০, Accounting ৪০');
+assert.equal(text?.marks,'Math ৯০/১০০, Accounting ৪০/৫০');
 assert.equal(text?.total,'১৩০/১৫০');
 assert.ok(!text?.marks.includes('Physics'));
 const imported=previewMarksSheet([{name:'marks',grid:[['Student ID','Math','Physics','Accounting'],
