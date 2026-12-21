@@ -115,7 +115,10 @@ export async function replaceExamOnlyClass(admission:{_id:mongoose.Types.ObjectI
     return;
   }
   if(registrations.length){
-    if(await CenterExamResult.exists({student:{$in:registrations.map(row=>row._id)}}).session(session)||
+    // A classless legacy admission never discards a mismatching registration: moving it would
+    // silently rewrite the historical cohort, so the mismatch is refused even without marks.
+    if(!admission.classGroup||
+       await CenterExamResult.exists({student:{$in:registrations.map(row=>row._id)}}).session(session)||
        await CenterExam.exists({_id:{$in:registrations.map(row=>row.exam)},status:'published'}).session(session))
       throw Error(!admission.classGroup?'COHORT_CONFLICT':'RESULTS_LOCKED');
     await CenterExamParticipant.deleteMany({_id:{$in:registrations.map(row=>row._id)}},{session});
