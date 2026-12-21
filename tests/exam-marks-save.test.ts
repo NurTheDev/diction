@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {confirmedMarkRows} from '../src/lib/exams/marks-save';
+import {confirmedMarkRows,unchangedConfirmedMarkRows} from '../src/lib/exams/marks-save';
 import {resultsReadiness} from '../src/lib/exams/results-ready';
 import type {ExamDetailView} from '../src/lib/exams/exam-view';
 
@@ -11,6 +11,12 @@ assert.deepEqual(confirmedMarkRows(attempted,{status:'error',refusals:[{studentI
 assert.deepEqual(confirmedMarkRows(attempted,{status:'ok',saved:2}),attempted);
 assert.deepEqual(confirmedMarkRows(attempted,{status:'ok',saved:0}),[],
   'a mismatched count is not enough proof to discard typed work');
+assert.deepEqual(unchangedConfirmedMarkRows(attempted,{status:'ok',saved:2},
+  {first:1,second:3},{first:1,second:4}),['first'],
+  'a 6.5 typed into the second row during a slow save is still pending after the older response');
+assert.deepEqual(unchangedConfirmedMarkRows(['second'],{status:'ok',saved:1},
+  {second:4},{second:4}),['second'],
+  'the subsequent save can finally clear that row');
 
 const subject={id:'bn',name:'বাংলা',full:100,pass:33,parts:[]};
 const student={id:'first',name:'Student',studentId:'ST-1',roll:'1',version:0,subjectsAssigned:true,applicable:['bn'],marks:{}};

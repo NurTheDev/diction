@@ -39,7 +39,7 @@ import {SubmitButton} from '@/components/admin/submit-button';
    `exams` catalog alone and carries no host — see `admin/toast-bus.ts`. */
 import {showRecycleToast} from '@/components/admin/toast-bus';
 import type {ExamState,MarksImportState,GridRow} from '@/lib/exams/exam-state';
-import {confirmedMarkRows} from '@/lib/exams/marks-save';
+import {confirmedMarkRows,unchangedConfirmedMarkRows} from '@/lib/exams/marks-save';
 
 export interface GridSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface GridStudent{
@@ -184,6 +184,11 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   const dirtyRef=useRef<Record<string,boolean>>({});
   // A refused row needs a correction or an explicit retry, not a request every 900 ms.
   const refusedRef=useRef<Set<string>>(new Set());
+  // An edit made during a slow request belongs to the next request, not its older response.
+  const editEpoch=useRef<Record<string,number>>({});
+  const markEdited=useCallback((id:string)=>{editEpoch.current[id]=(editEpoch.current[id]??0)+1},[]);
+  const retryRequested=useRef(false);
+  const [saveAttempt,setSaveAttempt]=useState(0);
   const editable=canWrite&&!published;
   const live=useMemo(()=>liveGrid(students,subjects,bands,cells,partCells),[students,subjects,bands,cells,partCells]);
   const dirtyIds=useMemo(()=>Object.keys(dirty).filter(id=>dirty[id]),[dirty]);
@@ -249,6 +254,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const bad=text!==''&&read.ok===false&&read.code!=='OUT_OF_RANGE';
     const tooHigh=text!==''&&read.ok===false&&read.code==='OUT_OF_RANGE';
     const nextPartCells:PartCells={...partCells,[studentId]:{...(partCells[studentId]||{}),[key]:{...(partCells[studentId]?.[key]||{}),[slot]:text}}};
+    markEdited(studentId);
     setPartCells(nextPartCells);
     setErrors(current=>{
       const next={...current},student=students.find(entry=>entry.id===studentId)?.name||'';
@@ -269,13 +275,14 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       setDirty(current=>({...current,[studentId]:true}));
       setStale(current=>({...current,[studentId]:false}));
     }
-  },[cells,partCells,subjects,students]);
+  },[cells,markEdited,partCells,subjects,students]);
 
   const setValue=useCallback((studentId:string,subjectId:string,value:string)=>{
     const subject=subjects.find(entry=>entry.id===subjectId);
     if(!subject)return;
     const text=value.trim()===''?'':value;
     const read=readMarkCell(text,subject.full);
+    markEdited(studentId);
     setCells(current=>({...current,[studentId]:{...(current[studentId]||{}),[subjectId]:text}}));
     setErrors(current=>{
       const next={...current},key=cellKey(studentId,subjectId);
@@ -288,10 +295,11 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       setDirty(current=>({...current,[studentId]:true}));
       setStale(current=>({...current,[studentId]:false}));
     }
-  },[subjects,students]);
+  },[markEdited,subjects,students]);
 
   const save=useCallback(async()=>{
-    if(!editable||inFlight.current)return;
+    if(!editable)return;
+    if(inFlight.current){retryRequested.current=true;return}
     const ids=Object.keys(dirty).filter(id=>dirty[id]&&(asked.current||!refusedRef.current.has(id)));
     if(!ids.length)return;
     const rows:GridRow[]=[];
@@ -303,10 +311,14 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         if(read.ok!==true)return null;
         /* The component scores travel with the mark they add up to, so a stored result can show how it
            was built. Blank stays blank: an unscored component is not a zero. */
-        const parts=subject.parts.length?subject.parts.map((part,slot)=>{
-          const raw=partText(partCells,studentId,subject.id,slot).trim(),asNumber=digitsOf(raw);
-          return {name:part.name,obtained:raw!==''&&!isAbsentToken(raw)&&Number.isFinite(asNumber)?asNumber:null,absent:isAbsentToken(raw)};
+        const parts=subject.parts.length&&!read.absent?subject.parts.map((part,slot)=>{
+          const raw=partText(partCells,studentId,subject.id,slot).trim();
+          const partRead=readMarkCell(raw,part.marks);
+          return partRead.ok?{name:part.name,obtained:partRead.obtained,absent:partRead.absent}:null;
         }):undefined;
+        // A stale aggregate must never hide an invalid or unfinished component. In particular,
+        // do not turn a red component into null and accidentally save the previous total.
+        if(parts?.some(part=>part===null))return null;
         return {subject:subject.id,obtained:read.obtained,absent:read.absent,...(parts?{parts}:{})};
       });
       // A row is written whole or not at all: a hole in a row is not a mark.
@@ -314,6 +326,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       rows.push({studentId,version:versions[studentId]??-1,marks:marks as MarkEntry[]});
     }
     if(!rows.length){setStatus({key:'grid.status.nothingToSave',params:{}});return}
+    const submittedEpochs=Object.fromEntries(rows.map(row=>[row.studentId,editEpoch.current[row.studentId]??0]));
     setStatus({key:'grid.status.saving',params:{count:rows.length}});
     const form=new FormData();
     form.set('exam',examId);
@@ -324,7 +337,10 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       try{outcome=await saveMarksBatchAction({status:'idle'},form)}
       catch{outcome={status:'error',messageKey:'errors.failed'}}
       finally{inFlight.current=false}
+      if(retryRequested.current){retryRequested.current=false;setSaveAttempt(n=>n+1)}
       const savedIds=confirmedMarkRows(rows.map(row=>row.studentId),outcome);
+      const unchangedIds=unchangedConfirmedMarkRows(rows.map(row=>row.studentId),outcome,submittedEpochs,editEpoch.current);
+      const editedAgain=savedIds.length>unchangedIds.length;
       // A whole-action refusal (permission, unavailable exam, invalid payload, network failure) has
       // no row refusals. Never call it "saved", increment revisions or throw the typed cells away.
       if(outcome.status==='error'&&!outcome.refusals?.length||outcome.status==='ok'&&savedIds.length!==rows.length){
@@ -341,11 +357,19 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         });
         setDirty(current=>{
           const next={...current};
-          for(const id of savedIds)delete next[id];
+          for(const id of unchangedIds){
+            // The updater can run after another keystroke; check the live epoch again.
+            if(submittedEpochs[id]===editEpoch.current[id])delete next[id];
+          }
           return next;
         });
+        if(editedAgain)setSaveAttempt(n=>n+1);
       }
-      for(const refusal of outcome.refusals||[])refusedRef.current.add(refusal.studentId);
+      for(const refusal of outcome.refusals||[]){
+        if(refusal.reason==='STALE_RESULT'||submittedEpochs[refusal.studentId]===editEpoch.current[refusal.studentId])
+          refusedRef.current.add(refusal.studentId);
+        else setSaveAttempt(n=>n+1); // a newer correction was typed before the old refusal arrived
+      }
       for(const id of savedIds)refusedRef.current.delete(id);
       setStale(current=>{
         const next={...current};
@@ -353,12 +377,15 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         return next;
       });
       const refusedCount=(outcome.refusals||[]).length;
-      const key=refusedCount?'grid.status.partial':'grid.status.saved';
+      const key=refusedCount?'grid.status.partial':editedAgain?'grid.status.unsaved':'grid.status.saved';
       const params:Record<string,string|number>=refusedCount
-        ? {saved:outcome.saved??0,refused:refusedCount}:{saved:outcome.saved??rows.length};
+        ? {saved:outcome.saved??0,refused:refusedCount}
+        :editedAgain?{count:savedIds.length-unchangedIds.length}:{saved:outcome.saved??rows.length};
       setStatus({key,params});
       const sentence=t(key,inDigits(digits)(params));
-      if(asked.current){
+      // Keep a manual Save waiting for the edit typed during this request; its next
+      // response is the one that can truthfully say the current marks were saved.
+      if(asked.current&&(!editedAgain||refusedCount)){
         asked.current=false;
         showRecycleToast(refusedCount
           ? {state:{status:'error'},success:'',error:sentence}
@@ -374,7 +401,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     if(timer.current)clearTimeout(timer.current);
     timer.current=setTimeout(()=>{void save()},AUTO_SAVE_MS);
     return ()=>{if(timer.current)clearTimeout(timer.current)};
-  },[dirtyIds,editable,save]);
+  },[dirtyIds,editable,save,saveAttempt]);
 
   const onKeyDown=(event:KeyboardEvent<HTMLInputElement>,rowIndex:number,columnIndex:number):void=>{
     if(!editable)return;
@@ -412,6 +439,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         if(!subject||student.applicable&&!student.applicable.includes(subject.id)){cut+=1;return}
         const value=String(raw??'').trim();
         if(!value)return;
+        markEdited(student.id);
         if(column.part!==null){
           const part=subject.parts[column.part],key=cellKey(student.id,subject.id),errorKey=`${key}::${column.part}`;
           const row={...(nextPartCells[student.id]||{}),[key]:{...(nextPartCells[student.id]?.[key]||{}),[column.part]:value}};
@@ -461,6 +489,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       return [subject.id,slots.every(entry=>entry!=='')?slots.every(isAbsentToken)?'A':String(sumExamScores(slots.map(entry=>isAbsentToken(entry)?0:digitsOf(entry)))):''];
     }));
     void values;
+    markEdited(studentId);
     refusedRef.current.delete(studentId);
     setCells(current=>({...current,[studentId]:next}));
     setErrors(current=>{
@@ -551,7 +580,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
               return <td key={`${key}:${slot}`} data-cell={`${key}:${slot}`} data-cell-part={slot}>
                 <input className="admin-input center-exam-cell" data-student={student.id} data-subject={subject.id} data-part={slot}
                   data-gridrow={rowIndex} data-gridcolumn={columnIndex} data-absent={absent?'true':undefined}
-                  type="text" inputMode="numeric" autoComplete="off" readOnly={!editable}
+                  type="text" inputMode="decimal" autoComplete="off" readOnly={!editable}
                   value={value} maxLength={6} placeholder={t('grid.placeholder')}
                   aria-label={t('grid.partCellLabel',{student:student.name,subject:subject.name,part:part.name})}
                   aria-invalid={error?'true':undefined}
@@ -563,7 +592,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
             return <td key={subject.id} data-cell={key}>
               <input className="admin-input center-exam-cell" data-student={student.id} data-subject={subject.id}
                 data-gridrow={rowIndex} data-gridcolumn={columnIndex} data-absent={isAbsentToken(value)?'true':undefined}
-                type="text" inputMode="numeric" autoComplete="off" readOnly={!editable}
+                type="text" inputMode="decimal" autoComplete="off" readOnly={!editable}
                 value={value} maxLength={6} placeholder={t('grid.placeholder')}
                 aria-label={t('grid.cellLabel',{student:student.name,subject:subject.name})}
                 aria-invalid={error?'true':undefined}
