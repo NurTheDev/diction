@@ -132,7 +132,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
         </ul>}
       </div>}
       <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}
-        ready={readiness.ready} blockIncomplete={view.strictReadiness&&!readiness.ready} pushAvailable={pushConfigured()}/></div>
+        ready={readiness.ready} blockIncomplete={view.strictReadiness&&!readiness.ready} pushAvailable={pushConfigured()} smsAllowed={canManageSms&&['admin','superadmin'].includes(scope.role)}/></div>
     </section>}
     {/* Only published results have a separate send-again action. The initial SMS decision is made
         in the publish prompt above, not in a disabled form for an unfinished draft. */}

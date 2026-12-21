@@ -357,6 +357,31 @@ async function run(){
        marks:[{subject:resultExam.subjects[0]._id,obtained:null,absent:true},{subject:resultExam.subjects[1]._id,obtained:null,absent:true}]},
     ]);
 
+    // A publish quote is read-only for a draft, and never permits delivery while unpublished.
+    await CenterExam.updateOne({_id:resultExam._id},{$set:{status:'draft'}});
+    const prePublish={mode:'preview',source:'examResults',exam:idOf(resultExam),classGroup:classId,
+      templateKey:'exam_result',target:'guardian',requestId:randomUUID()};
+    const quoteProvider=fakeProvider();
+    const quoteOptions={now,provider:quoteProvider.provider,role:'admin',allowDraftResultPreview:true,
+      smsOnlyResult:true,fullResultPreview:true};
+    const draftQuote=await runSmsDialog(prePublish,actorId,quoteOptions);
+    assert.equal(draftQuote.status,200);
+    assert.equal(draftQuote.body.preview.recipients.length,5,'all five guardians and their messages can be reviewed before publication');
+    assert.equal(draftQuote.body.preview.cost,draftQuote.body.preview.segments*0.5);
+    assert.equal(draftQuote.body.preview.pushCount,0,'paid-SMS selection does not silently substitute push');
+    assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue,'draft quote creates no paid batch');
+    assert.equal((await runSmsDialog({...prePublish,mode:'approve',approval:draftQuote.body.approval},actorId,quoteOptions)).status,200,
+      'approval re-checks the draft and writes nothing');
+    assert.equal((await runSmsDialog({...prePublish,mode:'send',approval:draftQuote.body.approval},actorId,quoteOptions)).status,400,
+      'even a signed draft quote cannot send before publication');
+    assert.equal(quoteProvider.itemCount(),0);
+    await CenterExam.updateOne({_id:resultExam._id},{$set:{status:'published'}});
+    assert.equal((await runSmsDialog({...prePublish,mode:'send',approval:draftQuote.body.approval},actorId,
+      {now,provider:quoteProvider.provider,role:'admin',smsOnlyResult:true})).body.blocked,'PREVIEW_CHANGED',
+      'the signed quote is refused if published rankings differ from the draft calculation');
+    assert.equal(quoteProvider.itemCount(),0);
+    assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue,'a changed quote incurs no charge');
+
     const resultOff=await autoSendClassResults({exam:idOf(resultExam),classGroup:classId},{now});
     assert.equal(resultOff.attempted,false,'autoResult ships OFF');
     await CenterSettings.updateOne({key:'main'},{$set:{autoResult:true}});
