@@ -13,3 +13,10 @@ export function applicableSubjects(subjects:{id:string;name:string}[],studentId:
   }
   return subjects.map(subject=>subject.id);
 }
+
+/** A previously saved subject set is already an explicit choice in the marks register.
+ * Only a student with neither saved marks nor an exam override must choose manually after
+ * a marked draft is expanded. This rule is shared by the publish read and its transaction. */
+export function subjectSelectionConfirmed(required:boolean,overridden:boolean,savedMarks:readonly unknown[]=[]):boolean{
+  return !required||overridden||savedMarks.length>0;
+}

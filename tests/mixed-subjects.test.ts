@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {applicableSubjects} from '../src/lib/exams/subject-selection';
+import {readFileSync} from 'node:fs';
+import {applicableSubjects,subjectSelectionConfirmed} from '../src/lib/exams/subject-selection';
 import {calculateExam} from '../src/lib/center/exam-marks';
 import {positionOf} from '../src/lib/exams/grading';
 import {resultMessage} from '../src/lib/exams/result-message';
@@ -12,6 +13,9 @@ const subjects=[{id:'math',name:'Math',full:100,pass:33},{id:'physics',name:'Phy
 const science=applicableSubjects(subjects,'science',[{student:'science',subjects:['math','physics']}]);
 const commerce=applicableSubjects(subjects,'commerce',[{student:'commerce',subjects:['math','accounting']}]);
 assert.deepEqual(science,['math','physics']);
+assert.equal(subjectSelectionConfirmed(true,false,['math','physics']),true,'previously saved marks count as the student’s subject selection');
+assert.equal(subjectSelectionConfirmed(true,false,[]),false,'an unmarked student must choose their subjects');
+assert.equal(subjectSelectionConfirmed(true,true,[]),true,'an explicit selection is valid even before marks arrive');
 assert.deepEqual(commerce,['math','accounting']);
 assert.deepEqual(applicableSubjects(subjects,'new',[],['Math','Accounting']),commerce);
 assert.deepEqual(applicableSubjects(subjects,'unknown',[],['Biology']),[],
@@ -50,8 +54,16 @@ const view:Pick<ExamDetailView,'subjects'|'students'|'results'|'tooMany'>={subje
     {id:'commerce',studentId:'COM',name:'Commerce',roll:'2',version:0,applicable:commerce,marks:{}}],
   results:[{id:'r1',studentId:'science',name:'Science',classId:'a',marks:{math:{obtained:85,absent:false,parts:[]},physics:{obtained:70,absent:false,parts:[]}},total:155,fullTotal:200,percentage:77.5,grade:'C',point:0,position:2},
     {id:'r2',studentId:'commerce',name:'Commerce',classId:'a',marks:{math:{obtained:90,absent:false,parts:[]},accounting:{obtained:40,absent:false,parts:[]}},total:130,fullTotal:150,percentage:86.67,grade:'A',point:0,position:1}]};
+assert.equal(resultsReadiness({...view,students:view.students.map(student=>({...student,subjectsAssigned:subjectSelectionConfirmed(true,false,Object.keys(view.results.find(row=>row.studentId===student.id)?.marks||{}))}))}).ready,true,
+  'previously marked science and commerce students do not have to reselect their saved subjects');
 assert.equal(resultsReadiness(view).ready,true,'not-applicable cells do not block publishing');
 assert.equal(resultsReadiness({...view,students:[{...view.students[0],subjectsAssigned:false},view.students[1]]}).ready,false,
   'an expanded marked exam must explicitly assign every student before publishing');
 assert.equal(resultsReadiness({...view,results:[view.results[0],{...view.results[1],marks:{math:{obtained:90,absent:false,parts:[]}}}]}).ready,false);
+
+for(const locale of ['bn','en']){
+  const catalog=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')) as {exams:{errors:{resultsNotReady?:string};grid:{errors:{resultsNotReady?:string}}}};
+  assert.ok(catalog.exams.errors.resultsNotReady,'publication refusal resolves in the actual exam-error namespace');
+  assert.equal(catalog.exams.grid.errors.resultsNotReady,undefined,'the message is not hidden under grid errors');
+}
 console.log('Mixed subjects: defaults, overrides, preserved IDs, percent ranking, SMS, import and readiness passed.');

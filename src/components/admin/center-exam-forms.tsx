@@ -887,6 +887,7 @@ export function PublishCenterExam({
   sms,
   digits,
   ready,
+  blockIncomplete=false,
   pushAvailable,
 }: {
   exam: string;
@@ -894,6 +895,7 @@ export function PublishCenterExam({
   sms?: PublishSmsPrompt;
   digits: Digits;
   ready:boolean;
+  blockIncomplete?:boolean;
   pushAvailable:boolean;
 }) {
   const t = useTranslations("exams");
@@ -935,7 +937,7 @@ export function PublishCenterExam({
   useWriteToast(
     state,
     () => t("publish.published"),
-    () => common("saveFailed"),
+    () => state.messageKey&&t.has(state.messageKey)?t(state.messageKey,state.messageParams||{}):common("saveFailed"),
   );
   useWriteToast(
     backState,
@@ -986,11 +988,12 @@ export function PublishCenterExam({
           className="exf-btn"
           data-publish-open
           onClick={open}
-          disabled={pending}>
+          disabled={pending||blockIncomplete}>
           {t("publish.openButton")}
         </button>
       </div>
       {outcome}
+      {blockIncomplete&&<p className="exf-help" data-publish-subjects-required>{t('errors.resultsNotReady')}</p>}
       {pushNote&&pushNote!=='none'&&<p role="status" className="exf-msg" data-publish-push-status>{t(`publish.push.${pushNote}`)}</p>}
       <ExamError state={state} />
       <dialog ref={dialog} className="exf-dialog" data-publish-dialog>
@@ -1054,6 +1057,7 @@ export function PublishCenterExam({
             <SubmitButton
               pending={pending}
               data-publish-submit
+              disabled={blockIncomplete}
               busyLabel={t("grid.saving")}
               label={t("publish.button")}
             />

@@ -11,9 +11,9 @@ import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatu
 import {ExamShapeForm,PublishCenterExam} from '@/components/admin/center-exam-forms';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
 import {SendExamResults} from '@/components/admin/exam-result-send';
-import {ExamGuestForm,SyncExamOnlyRoster,ExamFeePanel,IndividualResultSend} from '@/components/admin/exam-participants';
+import {ExamGuestForm,SyncExamOnlyRoster,IndividualResultSend} from '@/components/admin/exam-participants';
 import {CenterExamAdmission,CenterExamParticipant} from '@/models/CenterRecords';
-import {examAdmissionsForExam,currentExamMonth} from '@/lib/center/exam-admissions';
+import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {smsTemplateBody} from '@/lib/center/sms-send';
@@ -56,11 +56,10 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
   const canSms=published&&canManageSms;
   const canSeeFees=scope.publish&&!!await getFeaturePermission('payments','read');
   const canCollect=canSeeFees&&!!await getFeaturePermission('payments','write');
-  const [feeRows,availableAdmissions,unlinked]=canSeeFees?await Promise.all([
-    examAdmissionsForExam(view.id),
+  const [availableAdmissions,unlinked]=canCollect?await Promise.all([
     CenterExamAdmission.find({status:'active'}).select('_id name guardianPhone plan classGroup examShift').sort({createdAt:-1}).limit(300).lean<{_id:unknown;name:string;guardianPhone:string;plan:string;classGroup?:unknown;examShift?:string}[]>(),
     CenterExamParticipant.countDocuments({exam:view.id,admission:{$exists:false}}),
-  ]):[[],[],0];
+  ]):[[],0];
   const availableClasses=canCollect?(await examOnlyClasses(locale)).filter(item=>view.classes.some(group=>group.id===item.id)&&(!view.examShift||item.shifts.includes(view.examShift))):[];
   const currentMonth=currentExamMonth();
   const resultTemplate=canSms?await smsTemplateBody('exam_result'):null;
@@ -107,7 +106,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
     </section>}
     </div>
     <section className="admin-panel exam-detail-marks">
-      <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
+      <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.students.length-readiness.missing,digits)} / {formatNumber(view.students.length,digits)}</span></div>
       <p className="admin-help exam-detail-section-help">{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
         {canCollect&&!published&&<SyncExamOnlyRoster exam={view.id} digits={digits}/>}
@@ -116,7 +115,6 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
-    {canSeeFees&&<ExamFeePanel rows={feeRows} digits={digits} currentMonth={currentMonth} canCollect={!!canCollect} canSms={!!canManageSms} classes={availableClasses}/>}
     {/* Keep the publish component mounted across the draft→published transition: its action outcome
         remains visible, including queued or failed SMS, rather than disappearing on a section swap. */}
     {scope.publish&&<section className="admin-panel exam-detail-publish" data-exam-publish-step>
@@ -126,10 +124,10 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
         {t('publish.readyBanner',{classes:view.classes.map(group=>group.name).join(', ')})}
       </p>}
       {!published&&!readiness.ready&&<p className="admin-help" data-results-incomplete>
-        {t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}
+        {view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}
       </p>}
       <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}
-        ready={readiness.ready} pushAvailable={pushConfigured()}/></div>
+        ready={readiness.ready} blockIncomplete={view.strictReadiness&&!readiness.ready} pushAvailable={pushConfigured()}/></div>
     </section>}
     {/* Only published results have a separate send-again action. The initial SMS decision is made
         in the publish prompt above, not in a disabled form for an unfinished draft. */}

@@ -17,7 +17,7 @@ import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
-import {applicableSubjects} from './subject-selection';
+import {applicableSubjects,subjectSelectionConfirmed} from './subject-selection';
 import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
@@ -56,7 +56,7 @@ const visibleClasses=scopeClasses;
 
 export interface ExamDetailView{
   id:string;name:string;type:string;date:string;status:string;scaleName:string;examShift:string;
-  classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];
+  classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];strictReadiness:boolean;
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
   tooMany:boolean;
@@ -132,7 +132,9 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
       roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
-      subjectsAssigned:!exam.requireSubjectSelection||selections.some(entry=>entry.student===String(student._id)),
+      // A saved result already identifies exactly which subjects this student sat. Do not force
+      // staff to reselect that same set after adding other students' subjects to a draft.
+      subjectsAssigned:subjectSelectionConfirmed(!!exam.requireSubjectSelection,selections.some(entry=>entry.student===String(student._id)),row?.marks||[]),
       applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects||[],
         (row?.marks||[]).map(mark=>String(mark.subject))),
       marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
@@ -156,7 +158,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     id:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,status:exam.status,
     scaleName:String(exam.scaleName||''),examShift:String(exam.examShift||''),
     classes:groups.map(group=>({id:String(group._id),name:`${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`})),
-    subjects,
+    subjects,strictReadiness:!!exam.requireSubjectSelection||selections.length>0,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),
     students:viewStudents,results:viewResults,summary:classSummary(summaryRows,subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass})),viewStudents.length),
     tooMany:students.length>MAX_GRID_ROWS||results.length>MAX_GRID_ROWS,
