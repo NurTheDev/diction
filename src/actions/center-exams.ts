@@ -26,7 +26,7 @@ import {notifyPublishedResults,resultPublicationId} from '@/lib/exams/result-pus
 import {pushConfigured} from '@/lib/push/send';
 import {scopeClasses,scopeCovers,type ExamScope} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
-import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch} from '@/lib/center/exam-batch';
+import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch,setExamStudentSubjects} from '@/lib/center/exam-batch';
 import {CenterExam,CenterExamResult,CenterStudent,CenterClassGroup,CenterGradingScale} from '@/models/CenterRecords';
 import {audit} from '@/lib/admin/helpers';
 import {autoSendClassResults,batchCounts} from '@/lib/center/sms-dialog';
@@ -36,6 +36,7 @@ import {rangesToBands,bandsToRanges,DEFAULT_GRADING_RANGES,MAX_EXAM_SUBJECTS,MAX
 import {validateRanges} from '@/lib/exams/grading';
 import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState} from '@/lib/exams/exam-state';
 import {asciiDigits} from '@/lib/admin/format';
+import {applicableSubjects} from '@/lib/exams/subject-selection';
 import {publishSmsOutcome} from '@/lib/exams/exam-defaults';
 
 /** A sheet may be up to 5 MB: a class of 500 with eight subjects is nowhere near that. */
@@ -54,7 +55,7 @@ const ENGINE_KEYS:Record<string,string>={
   EXAM_UNAVAILABLE:'errors.examUnavailable',EXAM_PUBLISHED:'errors.examPublished',
   SUBJECTS_LOCKED:'errors.subjectsLocked',CLASS_HAS_RESULTS:'errors.classHasResults',
   STUDENT_UNAVAILABLE:'errors.studentUnavailable',STALE_RESULT:'errors.staleResult',
-  INVALID_MARKS:'errors.invalidMarks',NO_RESULTS:'errors.noResults',INVALID_REQUEST:'errors.invalidExam',
+  INVALID_MARKS:'errors.invalidMarks',RESULTS_NOT_READY:'errors.resultsNotReady',NO_RESULTS:'errors.noResults',INVALID_REQUEST:'errors.invalidExam',
   CONFIRM:'errors.confirm',NO_CLASS:'errors.noClass',NO_SUBJECT:'errors.noSubject',
   SCALE_NOT_FOUND:'errors.scaleNotFound',SCALE_NAME:'errors.scaleName',SCALE_INVALID:'errors.scaleInvalid',
   SCALE_DUPLICATE_GRADE:'errors.scaleDuplicateGrade',SCALE_MISSING_ZERO:'errors.scaleMissingZero',
@@ -229,6 +230,24 @@ export async function saveMarksBatchAction(_:ExamState,form:FormData):Promise<Ex
   }catch(error){return refused((error as Error).message)}
 }
 
+/** Assign only the subjects a candidate actually takes; optionally reuse their names on future exams. */
+export async function assignExamSubjectsAction(_:ExamState,form:FormData):Promise<ExamState>{
+  const actor=await scope(scope_=>scope_.write===true);
+  if('state' in actor)return actor.state;
+  const examId=String(form.get('exam')||''),studentId=String(form.get('student')||'');
+  const subjectIds=form.getAll('subject').map(String);
+  try{
+    const exam=await CenterExam.findById(examId).select('classGroups').lean<{classGroups:unknown[]}|null>();
+    if(!exam)return refused('EXAM_UNAVAILABLE');
+    const allowed=scopeClasses(actor.scope,exam.classGroups);
+    if(!allowed.length)return refused('UNAUTHORIZED');
+    await setExamStudentSubjects(examId,studentId,subjectIds,form.get('saveDefault')==='yes',actor.scope.userId,
+      actor.scope.classGroups?allowed:undefined);
+    refresh(examId);
+    return {status:'ok'};
+  }catch(error){return refused((error as Error).message)}
+}
+
 /**
  * Publish: freeze the exam, write each class's positions, then send the result SMS **if the operator asked**.
  *
@@ -360,14 +379,17 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift').lean<{examShift?:string;subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections').lean<{examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown}[]>();
+  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]}[]>();
+  const marks=await CenterExamResult.find({exam:examId,student:{$in:students.map(student=>student._id)}}).select('student marks.subject').lean<{student:unknown;marks:{subject:unknown}[]}[]>();
+  const byStudent=new Map(marks.map(row=>[String(row.student),row.marks.map(mark=>String(mark.subject))]));
+  const selections=(exam.subjectSelections||[]).map(row=>({student:String(row.student),subjects:row.subjects.map(String)}));
   return {
     // The slice travels back with the roster, so a commit narrows its write by the same answer that
     // narrowed the match — one question, asked once, used for both.
@@ -376,6 +398,7 @@ async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:Ro
     entries:students.map(student=>({
       id:String(student._id),studentId:String(student.studentId||''),
       name:String(student.name?.bn||''),nameEn:String(student.name?.en||''),roll:String(student.roll||''),
+      applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects,byStudent.get(String(student._id))),
     })),
   };
 }

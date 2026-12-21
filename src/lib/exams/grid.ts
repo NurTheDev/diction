@@ -99,7 +99,7 @@ export function parsePastedBlock(block:string):string[][]{
 }
 
 /** A student the sheet could be matched against, as the roster holds them. */
-export interface RosterEntry{id:string;studentId:string;name:string;nameEn:string;roll:string}
+export interface RosterEntry{id:string;studentId:string;name:string;nameEn:string;roll:string;applicable?:string[]}
 
 /** One sheet row, as the preview reports it. */
 export interface MarksSheetRow{
@@ -217,7 +217,8 @@ export function previewMarksSheet(sheets:SheetGrid[],opts:{
     const rowNumber=index+2;
     const who=headerText(cells[mapping.studentColumn]??'');
     const matches=matchRoster(who,opts.roster);
-    const rowCells=mapping.subjectColumns.map(column=>{
+    const taken=matches.length===1?matches[0].applicable:undefined;
+    const rowCells=mapping.subjectColumns.filter(column=>!taken||taken.includes(column.subject)).map(column=>{
       const raw=cells[column.index];
       const subject=bySubject.get(column.subject);
       return {
@@ -230,7 +231,7 @@ export function previewMarksSheet(sheets:SheetGrid[],opts:{
       messageKey:(cell.read as {messageKey:string}).messageKey,
       messageParams:{...(cell.read as {messageParams:Record<string,string|number>}).messageParams,subject:cell.subject},
     }));
-    const incomplete=rowCells.some(cell=>cell.read.ok===false&&(cell.read as {code:string}).code==='EMPTY');
+    const incomplete=(!!taken&&(!taken.length||taken.some(subject=>!rowCells.some(cell=>cell.subject===subject))))||rowCells.some(cell=>cell.read.ok===false&&(cell.read as {code:string}).code==='EMPTY');
     const invalid=rowCells.some(cell=>cell.read.ok===false&&(cell.read as {code:string}).code!=='EMPTY');
     const status:MarksSheetRow['status']=matches.length===0?'unmatched'
       :matches.length>1?'ambiguous'

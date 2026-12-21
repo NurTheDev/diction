@@ -31,12 +31,12 @@ export async function ExamResultsTable({results,subjects,digits,showClass}:{
       {showClass&&<td>{result.classId}</td>}
       {subjects.map(subject=>{
         const mark=result.marks[subject.id];
-        return <td key={subject.id} data-result-mark={subject.id}>
+        return <td key={subject.id} data-result-mark={subject.id} title={!mark?t('grid.notApplicable'):undefined}>
           {!mark?'—':mark.absent?t('grades.absent'):number(mark.obtained)}
         </td>;
       })}
-      <td data-result-total>{number(result.total)} / {number(subjects.reduce((full,subject)=>full+subject.full,0))}</td>
-      <td data-result-percentage>{number(result.percentage)}</td>
+      <td data-result-total>{result.grade?`${number(result.total)} / ${number(result.fullTotal)}`:'—'}</td>
+      <td data-result-percentage>{result.grade?number(result.percentage):'—'}</td>
       <td data-result-grade>{!result.grade?'—':result.grade==='ABSENT'?t('grades.absent'):result.grade==='FAIL'?t('grades.fail'):result.grade}</td>
       <td data-result-point>{result.point?number(result.point):'—'}</td>
       <td data-result-position>{result.position?number(result.position):'—'}</td>
