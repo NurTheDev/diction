@@ -5495,6 +5495,7 @@
         "pasted": "{filled} ঘর বসানো হয়েছে, {refused} ঘর বাতিল, {cut} ঘর গ্রিডের বাইরে।",
         "unsaved": "{count} সারি সেভ বাকি।",
         "nothingToSave": "সেভ করার মতো সম্পূর্ণ সারি নেই।",
+        "incomplete": "সেভ হয়নি — {student} · {subject} ঘরটি ফাঁকা। সব ঘর পূরণ বা A দিলে সারিটি সেভ হবে।",
         "absent": "{student} অনুপস্থিত হিসেবে চিহ্নিত।",
         "present": "{student} উপস্থিত হিসেবে ফেরানো হয়েছে।",
         "lastRow": "এটিই শেষ সারি।"
@@ -5515,6 +5516,7 @@
       "rowStale": "অন্য কেউ বদলেছেন",
       "rowAbsent": "অনুপস্থিত",
       "rowIncomplete": "অসম্পূর্ণ",
+      "rowMissing": "বাকি: {subjects}",
       "rowEmpty": "লেখা হয়নি",
       "sortHelp": "রোল অনুযায়ী সাজানো",
       "saving": "সেভ হচ্ছে…",

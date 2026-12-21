@@ -150,6 +150,15 @@
   border-color: #c9331f;
   background: #fff4f2;
 }
+.center-exam-cell[data-cell-missing="true"] {
+  border-color: #d99b00;
+  background: #fff8e6;
+}
+.center-exam-grid tbody th small[data-row-missing] {
+  margin-top: 3px;
+  color: #8a5a00;
+  font-weight: 700;
+}
 .center-exam-cell:focus {
   outline: 2px solid #1c58a2;
   outline-offset: 1px;

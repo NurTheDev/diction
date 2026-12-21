@@ -38,7 +38,7 @@ import {SubmitButton} from '@/components/admin/submit-button';
    `exams` catalog alone and carries no host — see `admin/toast-bus.ts`. */
 import {showRecycleToast} from '@/components/admin/toast-bus';
 import type {ExamState,MarksImportState,GridRow} from '@/lib/exams/exam-state';
-import {confirmedMarkRows} from '@/lib/exams/marks-save';
+import {confirmedMarkRows,missingRowCells,type MissingRowCell} from '@/lib/exams/marks-save';
 
 export interface GridSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface GridStudent{
@@ -79,6 +79,13 @@ const columnsOf=(subjects:GridSubject[]):GridColumn[]=>
 /** Whatever keyboard typed it: Bangla digits count as digits, so a total can add up either way. */
 const digitsOf=(text:string):number=>Number(String(text).replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)).trim());
 const partText=(parts:PartCells,studentId:string,subjectId:string,slot:number):string=>parts[studentId]?.[cellKey(studentId,subjectId)]?.[slot]??'';
+const missingCellKey=(subjectId:string,part:number|null):string=>`${subjectId}:${part===null?'all':part}`;
+const subjectCellName=(subjects:GridSubject[],subjectId:string,part:number|null):string=>{
+  const subject=subjects.find(entry=>entry.id===subjectId);
+  if(!subject)return '';
+  const partName=part===null?null:subject.parts[part]?.name;
+  return partName?`${subject.name} · ${partName}`:subject.name;
+};
 
 const AUTO_SAVE_MS=900;
 
@@ -186,6 +193,15 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   const editable=canWrite&&!published;
   const live=useMemo(()=>liveGrid(students,subjects,bands,cells,partCells),[students,subjects,bands,cells,partCells]);
   const dirtyIds=useMemo(()=>Object.keys(dirty).filter(id=>dirty[id]),[dirty]);
+  /* What each unfinished dirty row still lacks. Every required cell of a row has to exist before the
+     row is written, so the grid flags the empty cells and can show them instead of letting a wide
+     exam's off-screen columns swallow a row as a silent "nothing to save". */
+  const missingByStudent=useMemo(()=>{
+    const map=new Map<string,MissingRowCell[]>();
+    for(const student of students)if(dirty[student.id])map.set(student.id,
+      missingRowCells({student,subjects,cells,partCells}));
+    return map;
+  },[cells,dirty,partCells,students,subjects]);
 
   // Stored values arriving as new props (a publish, an import, another teacher's save) are taken as the
   // truth — except for rows this grid has not saved yet, which keep what the teacher typed. Losing an
@@ -214,13 +230,26 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[signature]);
 
-  const focus=(studentId:string,subjectId:string,part:number|null=null):void=>{
+  /** Bring a cell into the grid's view — and, when asked, put the cursor in it — so a cell past the
+      right edge of a wide exam is revealed instead of quietly holding a row back. An already
+      visible cell is left where it is, so typing is never interrupted by a needless jump. */
+  const revealCell=useCallback((studentId:string,subjectId:string,part:number|null=null,focusIt=false):void=>{
     const selector=part===null
       ?`[data-student="${studentId}"][data-subject="${subjectId}"]:not([data-part])`
       :`[data-student="${studentId}"][data-subject="${subjectId}"][data-part="${part}"]`;
     const input=table.current?.querySelector<HTMLInputElement>(selector);
-    if(input){input.focus();input.scrollIntoView({block:'nearest',inline:'nearest'})}
-  };
+    if(!input)return;
+    if(focusIt)input.focus({preventScroll:true});
+    const wrap=table.current?.parentElement;
+    if(!wrap){input.scrollIntoView({block:'nearest',inline:'nearest'});return}
+    const box=input.getBoundingClientRect(),frame=wrap.getBoundingClientRect();
+    const sticky=table.current?.querySelector<HTMLElement>('tbody th')?.getBoundingClientRect().right??frame.left;
+    const visibleLeft=Math.min(Math.max(frame.left,sticky),frame.right);
+    const horizontal=box.left<visibleLeft+4||box.right>frame.right-4;
+    const vertical=box.top<Math.max(frame.top,0)||box.bottom>Math.min(frame.bottom,window.innerHeight);
+    if(horizontal||vertical)input.scrollIntoView({block:'nearest',inline:horizontal?'center':'nearest'});
+  },[]);
+  const focus=(studentId:string,subjectId:string,part:number|null=null):void=>revealCell(studentId,subjectId,part,true);
 
   const move=(from:{row:number;column:number},rowStep:number,columnStep:number):boolean=>{
     let row=from.row+rowStep,column=from.column+columnStep;
@@ -294,6 +323,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const ids=Object.keys(dirty).filter(id=>dirty[id]&&(asked.current||!refusedRef.current.has(id)));
     if(!ids.length)return;
     const rows:GridRow[]=[];
+    const missing:{studentId:string;cell:MissingRowCell}[]=[];
     for(const studentId of ids){
       const values=cells[studentId]||{};
       const student=students.find(entry=>entry.id===studentId);
@@ -309,10 +339,30 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         return {subject:subject.id,obtained:read.obtained,absent:read.absent,...(parts?{parts}:{})};
       });
       // A row is written whole or not at all: a hole in a row is not a mark.
-      if(marks.some(mark=>mark===null))continue;
+      if(marks.some(mark=>mark===null)){
+        if(student)for(const cell of missingRowCells({student,subjects,cells,partCells}))missing.push({studentId,cell});
+        continue;
+      }
       rows.push({studentId,version:versions[studentId]??-1,marks:marks as MarkEntry[]});
     }
-    if(!rows.length){setStatus({key:'grid.status.nothingToSave',params:{}});return}
+    if(!rows.length){
+      const first=missing[0];
+      if(first){
+        const student=students.find(entry=>entry.id===first.studentId);
+        setStatus({key:'grid.status.incomplete',params:{student:student?.name||'',subject:subjectCellName(subjects,first.cell.subjectId,first.cell.part)}});
+        // An explicit Save takes the operator to the first empty cell; autosave only reveals it without
+        // stealing the cursor from the cell being typed into.
+        const wasAsked=asked.current;asked.current=false;
+        revealCell(first.studentId,first.cell.subjectId,first.cell.part,wasAsked);
+        return;
+      }
+      setStatus({key:'grid.status.nothingToSave',params:{}});return;
+    }
+    if(missing.length){
+      // Complete rows travel now; reveal the unfinished row's first empty cell so its remaining work is
+      // not left as a silent "not saved" at the far end of a clipped grid.
+      const first=missing[0];revealCell(first.studentId,first.cell.subjectId,first.cell.part,false);
+    }
     setStatus({key:'grid.status.saving',params:{count:rows.length}});
     const form=new FormData();
     form.set('exam',examId);
@@ -365,7 +415,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       }
       if(savedIds.length)router.refresh();
     });
-  },[cells,partCells,digits,dirty,editable,examId,router,subjects,t,versions]);
+  },[cells,partCells,digits,dirty,editable,examId,revealCell,router,subjects,t,versions]);
 
   // Debounced autosave: one request for a burst of typing, and never while a save is in flight.
   useEffect(()=>{
@@ -532,10 +582,14 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       </tr></thead>
       <tbody>{students.map((student,rowIndex)=>{
         const row=live.rows.find(entry=>entry.studentId===student.id);
+        const missing=missingByStudent.get(student.id)||[];
+        const missingKeys=new Set(missing.map(cell=>missingCellKey(cell.subjectId,cell.part)));
+        const missingSubjects=[...new Set(missing.map(cell=>subjects.find(entry=>entry.id===cell.subjectId)?.name||''))].filter(Boolean).join(', ');
         return <tr key={student.id} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
           <td data-cell-roll>{student.roll||'—'}</td>
           <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small>
             {student.subjectsAssigned===false&&<small>{t('grid.assignmentRequired')}</small>}
+            {missing.length>0&&<small data-row-missing>{t('grid.rowMissing',{subjects:missingSubjects})}</small>}
             {editable&&<SubjectPicker key={student.applicable?.join(',')} examId={examId} student={student} subjects={subjects} disabled={!!dirty[student.id]||pending}/>}</th>
           {columns.map((column,columnIndex)=>{
             const subject=subjects.find(entry=>entry.id===column.subject);
@@ -545,9 +599,11 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
               const part=subject.parts[column.part],key=cellKey(student.id,subject.id),slot=column.part;
               const error=errors[`${key}::${slot}`],value=partText(partCells,student.id,subject.id,slot);
               const absent=isAbsentToken((cells[student.id]||{})[subject.id]||'');
+              const isMissing=missingKeys.has(missingCellKey(subject.id,slot));
               return <td key={`${key}:${slot}`} data-cell={`${key}:${slot}`} data-cell-part={slot}>
                 <input className="admin-input center-exam-cell" data-student={student.id} data-subject={subject.id} data-part={slot}
                   data-gridrow={rowIndex} data-gridcolumn={columnIndex} data-absent={absent?'true':undefined}
+                  data-cell-missing={isMissing?'true':undefined}
                   type="text" inputMode="numeric" autoComplete="off" readOnly={!editable}
                   value={value} maxLength={6} placeholder={t('grid.placeholder')}
                   aria-label={t('grid.partCellLabel',{student:student.name,subject:subject.name,part:part.name})}
@@ -557,9 +613,11 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
               </td>;
             }
             const key=cellKey(student.id,subject.id),error=errors[key],value=(cells[student.id]||{})[subject.id]??'';
+            const isMissing=missingKeys.has(missingCellKey(subject.id,null));
             return <td key={subject.id} data-cell={key}>
               <input className="admin-input center-exam-cell" data-student={student.id} data-subject={subject.id}
                 data-gridrow={rowIndex} data-gridcolumn={columnIndex} data-absent={isAbsentToken(value)?'true':undefined}
+                data-cell-missing={isMissing?'true':undefined}
                 type="text" inputMode="numeric" autoComplete="off" readOnly={!editable}
                 value={value} maxLength={6} placeholder={t('grid.placeholder')}
                 aria-label={t('grid.cellLabel',{student:student.name,subject:subject.name})}
