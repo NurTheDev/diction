@@ -532,7 +532,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       </tr></thead>
       <tbody>{students.map((student,rowIndex)=>{
         const row=live.rows.find(entry=>entry.studentId===student.id);
-        return <tr key={student.id} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
+        return <tr key={student.id} id={`exam-row-${student.id}`} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
           <td data-cell-roll>{student.roll||'—'}</td>
           <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small>
             {student.subjectsAssigned===false&&<small>{t('grid.assignmentRequired')}</small>}

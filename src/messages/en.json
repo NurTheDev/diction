@@ -5394,6 +5394,8 @@
     "publish": {
       "readyBanner": "Results ready for {classes} — publish and send a free push to students and parents?",
       "mixedIncomplete": "{count} students still need a completed saved result or subject selection. Finish them before publishing this mixed-subject exam.",
+      "chooseSubjectsPrompt": "Choose and save their subjects, then enter a mark or A for absence in every applicable subject.",
+      "finishMarksPrompt": "Enter a mark or A for absence in every applicable subject and save the result.",
       "incompleteBanner": "{count} participant(s) still need complete saved marks or an explicit absent mark. The free result push is not offered yet. Publishing still follows the existing review process.",
       "pushQuestion": "Send free push to students and parents when publishing",
       "pushHelp": "On by default when every eligible result is complete. Only linked accounts with an active browser subscription receive a free push; there is no automatic SMS fallback.",
