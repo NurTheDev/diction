@@ -4,8 +4,8 @@ import mongoose from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight,testDbName} from './helpers/env-preflight';
-import {CenterClassGroup,CenterExam,CenterExamAdmission,CenterExamParticipant} from '../src/models/CenterRecords';
-import {registerExamOnlyDrafts,registerExamAdmissionsForNewDraft} from '../src/lib/exams/exam-only-roster';
+import {CenterClassGroup,CenterExam,CenterExamAdmission,CenterExamParticipant,CenterExamResult} from '../src/models/CenterRecords';
+import {registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '../src/lib/exams/exam-only-roster';
 
 async function main(){
   const shared=process.env.TEST_MONGO_URI||'';
@@ -15,7 +15,7 @@ async function main(){
   await mongoose.connect(mongo.getUri(),{dbName:testDbName()});
   const actor=new mongoose.Types.ObjectId();
   const tag=randomUUID().slice(0,8);
-  let group,legacy,shifted,wrongShift,before,published,first,second,third;
+  let group,legacy,shifted,wrongShift,before,published,first,second,third,classless,mismatch;
   try{
     await Promise.all([CenterExamParticipant.init(),CenterExamAdmission.init()]);
     group=await CenterClassGroup.create({name:{bn:`নমুনা ${tag}`,en:`Sample ${tag}`},academicYear:2026,active:true,shifts:['day']});
@@ -57,12 +57,39 @@ async function main(){
     assert.equal(await repair(),0,'a matching older participant is linked, not duplicated');
     assert.equal(String((await CenterExamParticipant.findById(unlinked._id)).admission),String(third._id));
     assert.equal((await CenterExamParticipant.findById(unlinked._id)).roll,'12','older participant ID and roll remain unchanged');
-    console.log('Exam-only roster integration: missing class-wide shift, date/shift/published boundaries, repair, legacy row preservation and idempotence passed.');
+
+    // A legacy admission linked to a published result has no cohort saved. Attaching its
+    // already-proven class/shift must preserve the marked row and its immutable result ID.
+    classless=await CenterExamAdmission.create({requestId:randomUUID(),name:'Legacy marked',guardianPhone:'01712345676',
+      plan:'one_time',amount:500,startMonth:'2026-12',admittedBy:actor});
+    const marked=await CenterExamParticipant.create({exam:published._id,classGroup:group._id,admission:classless._id,
+      name:classless.name,guardianPhone:classless.guardianPhone,roll:'7'});
+    const savedResult=await CenterExamResult.create({exam:published._id,student:marked._id,classGroup:group._id,
+      marks:[{subject:published.subjects[0]._id,obtained:48}],total:48,fullTotal:100,percentage:48,grade:'C',recordedBy:actor});
+    const assign=async(row,shift)=>{
+      const session=await mongoose.startSession();
+      try{await session.withTransaction(async()=>replaceExamOnlyClass(row,String(group._id),shift,String(actor),session));}
+      finally{await session.endSession()}
+    };
+    await assign(classless,'দুপুর');
+    assert.equal(String((await CenterExamAdmission.findById(classless._id)).classGroup),String(group._id));
+    assert.equal((await CenterExamAdmission.findById(classless._id)).examShift,'দুপুর');
+    assert.equal(String((await CenterExamParticipant.findById(marked._id))._id),String(marked._id),'published participant keeps its ID and roll');
+    assert.equal(String((await CenterExamResult.findById(savedResult._id)).student),String(marked._id),'published marks remain attached');
+    assert.equal(await CenterExamParticipant.countDocuments({exam:legacy._id,admission:classless._id}),1,'newly eligible draft is filled');
+    mismatch=await CenterExamAdmission.create({requestId:randomUUID(),name:'Different shift',guardianPhone:'01712345677',
+      plan:'one_time',amount:500,startMonth:'2026-12',admittedBy:actor});
+    await CenterExamParticipant.create({exam:wrongShift._id,classGroup:group._id,admission:mismatch._id,
+      name:mismatch.name,guardianPhone:mismatch.guardianPhone});
+    await assert.rejects(assign(mismatch,'দুপুর'),/COHORT_CONFLICT/,'a conflicting historical shift still cannot be moved');
+    assert.equal((await CenterExamAdmission.findById(mismatch._id)).classGroup,undefined,'a refused correction does not guess a cohort');
+    console.log('Exam-only roster integration: missing shift, date boundaries, idempotent repair, and safe class assignment without changing published marks passed.');
   }finally{
     if(group){
       const exams=[legacy,shifted,wrongShift,before,published].filter(Boolean).map(row=>row._id);
+      await CenterExamResult.deleteMany({exam:{$in:exams}});
       await CenterExamParticipant.deleteMany({exam:{$in:exams}});
-      await CenterExamAdmission.deleteMany({_id:{$in:[first,second,third].filter(Boolean).map(row=>row._id)}});
+      await CenterExamAdmission.deleteMany({_id:{$in:[first,second,third,classless,mismatch].filter(Boolean).map(row=>row._id)}});
       await CenterExam.deleteMany({_id:{$in:exams}});
       await CenterClassGroup.deleteOne({_id:group._id}).setOptions({recycleAny:true});
     }

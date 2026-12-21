@@ -10,7 +10,7 @@ import {normalizePhone} from '@/lib/center/phone';
 import {acquireCenterLocks,identityLock,normalizedReceipt,receiptLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
-import {validExamOnlyClass,registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
+import {validExamOnlyClass,linkedExamOnlyCohortMatches,registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
 import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterPayment,CenterActivityLog} from '@/models/CenterRecords';
 
 export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string;added?:number}
@@ -47,7 +47,7 @@ async function createOrReplayAdmission(input:NewAdmission,actor:string,session:m
   return created;
 }
 const admissionError=(e:unknown)=>error((e as {code?:number}).code===11000?'duplicate':
-  ({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly',CLASS_UNAVAILABLE:'classUnavailable',SHIFT_UNAVAILABLE:'shiftUnavailable',LIMIT:'limit',RESULTS_LOCKED:'resultsLocked'} as Record<string,string>)[(e as Error).message]||'failed');
+  ({UNAVAILABLE:'unavailable',DUPLICATE:'duplicate',CONFLICT:'conflict',DRAFT_ONLY:'draftOnly',CLASS_UNAVAILABLE:'classUnavailable',SHIFT_UNAVAILABLE:'shiftUnavailable',LIMIT:'limit',RESULTS_LOCKED:'resultsLocked',COHORT_CONFLICT:'cohortConflict'} as Record<string,string>)[(e as Error).message]||'failed');
 const refresh=(exam?:string)=>{for(const locale of ['bn','en']){
   revalidatePath(`/${locale}/admin/center-exams/exam-only`);
   if(exam)revalidatePath(`/${locale}/admin/center-exams/${exam}`);
@@ -97,7 +97,12 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
         const assignedShift=String(form.get('examShift')||'').trim();
         await validExamOnlyClass(classGroup,assignedShift,session);
         if(exam.examShift&&exam.examShift!==assignedShift)throw Error('SHIFT_UNAVAILABLE');
-        await CenterExamAdmission.updateOne({_id:existingId},{$set:{classGroup,examShift:assignedShift}},{session,runValidators:true});
+        const linked=await CenterExamParticipant.find({admission:existingId}).select('exam classGroup').limit(501).session(session)
+          .lean<{exam:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+        if(linked.length>500)throw Error('LIMIT');
+        if(!await linkedExamOnlyCohortMatches(linked,classGroup,assignedShift,session))throw Error('COHORT_CONFLICT');
+        const saved=await CenterExamAdmission.updateOne({_id:existingId,classGroup:null},{$set:{classGroup,examShift:assignedShift}},{session,runValidators:true});
+        if(!saved.matchedCount)throw Error('CONFLICT');
         admission={...admission,classGroup:new mongoose.Types.ObjectId(classGroup),examShift:assignedShift};
       }
       id=String(admission!._id);
