@@ -157,6 +157,8 @@ export interface SmsPlanInput{
   /** Either a catalog key or, for `custom`, free text. */
   templateKey?:string;
   customText?:string;
+  /** One-send edit of a named template; keeps its purpose and duplicate-warning key. */
+  templateText?:string;
   language?:'bn'|'en';
   blanks?:Record<string,string>;
   audience:SmsAudience;
@@ -226,7 +228,7 @@ export async function buildSmsPlan(input:SmsPlanInput,provider:SmsProvider=creat
     const found=await smsTemplateBody(templateKey);
     if(!found)return emptyPlan(input,templateKey,month,settings,now,'TEMPLATE_NOT_FOUND');
     if(input.language==='en'&&!found.bodyEn)return emptyPlan(input,templateKey,month,settings,now,'TEMPLATE_LANGUAGE_UNAVAILABLE');
-    body=input.language==='en'?found.bodyEn:found.body;purpose=found.purpose;feeRelated=found.feeRelated;
+    body=input.templateText??(input.language==='en'?found.bodyEn:found.body);purpose=found.purpose;feeRelated=found.feeRelated;
     blankKeys=namedTemplateBlanks(body);
   }
   if(input.feeMessage!==undefined)feeRelated=input.feeMessage;

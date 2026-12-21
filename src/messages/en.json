@@ -4425,7 +4425,7 @@
       "retryChanged": "The failed messages or price changed. Review the cost again before retrying.",
       "retryUsePreview": "This problem has no failed batch yet. Use the message preview to confirm its push/SMS split.",
       "messageEnglish": "English message",
-      "namedBlankHelp": "Write the same named blanks in both languages, for example {date} and {occasion}. Staff fills each blank once when sending. Up to eight blanks.",
+      "namedBlankHelp": "Write the same named blanks in both languages, for example '{date}' and '{occasion}'. Staff fills each blank once when sending. Up to eight blanks.",
       "outgoingLanguage": "Outgoing message language",
       "banglaLanguage": "Bangla",
       "englishLanguage": "English",
@@ -5393,6 +5393,7 @@
     },
     "publish": {
       "readyBanner": "Results ready for {classes} — publish and send a free push to students and parents?",
+      "mixedIncomplete": "{count} students still need a completed saved result or subject selection. Finish them before publishing this mixed-subject exam.",
       "incompleteBanner": "{count} participant(s) still need complete saved marks or an explicit absent mark. The free result push is not offered yet. Publishing still follows the existing review process.",
       "pushQuestion": "Send free push to students and parents when publishing",
       "pushHelp": "On by default when every eligible result is complete. Only linked accounts with an active browser subscription receive a free push; there is no automatic SMS fallback.",
@@ -5499,7 +5500,6 @@
         "lastRow": "This is the last row."
       },
       "errors": {
-      "resultsNotReady": "Finish the selected subjects for every student before publishing.",
         "empty": "{student} · {subject}: the cell is empty.",
         "notANumber": "{student} · {subject}: that is not a number.",
         "notAnInteger": "{student} · {subject}: write a whole number.",
@@ -5566,6 +5566,7 @@
       }
     },
     "errors": {
+      "resultsNotReady": "Finish the selected subjects for every student before publishing.",
       "smsPreviewRequired": "SMS needs a recipient and cost preview before sending. Publish without SMS, then use the message dialog.",
       "unauthorized": "You do not have permission for this.",
       "invalidExam": "The exam details are not right.",

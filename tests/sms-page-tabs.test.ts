@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {createTranslator} from 'next-intl';
+import bnMessages from '../src/messages/bn.json';
+import enMessages from '../src/messages/en.json';
 import {smsHistoryPage,smsPageTabs} from '../src/lib/center/sms-page-tabs';
 
 const all=['send','history','templates','settings'];
@@ -19,4 +22,11 @@ assert.equal(smsPageTabs({tab:'unexpected'},true,true).tab,'send');
 for(const value of ['',undefined,'-1','1.5','abc','999999999999999'])
   assert.equal(smsHistoryPage(value),value==='999999999999999'?10000:1);
 assert.equal(smsHistoryPage('2'),2);
+// Both the new-template and edit-template forms render this without interpolation values.
+for(const [locale,messages] of [['bn',bnMessages],['en',enMessages]] as const){
+  const t=createTranslator({locale,messages,namespace:'sms'});
+  const help=t('dialog.namedBlankHelp');
+  assert.ok(help.includes('{date}')&&help.includes('{occasion}'),
+    `${locale} template help renders literal example chips without FORMATTING_ERROR`);
+}
 console.log('SMS tabs: task-first default, permission-safe sections, legacy audit links and bounded pages.');

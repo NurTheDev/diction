@@ -763,7 +763,9 @@ async function run(){
     assert.equal(admission.plan,'one_time');assert.equal(admission.amount,600,'admission records a one-time exam fee');
     assert.equal(await CenterExamFeePayment.countDocuments({admission:admission._id}),0,'uncollected fee is never marked paid');
     await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
-    const feePanel=ownerPage.locator('[data-exam-fee-row]').first();
+    assert.equal(await ownerPage.locator('[data-exam-only-fees]').count(),0,'fee and receipt management is not shown on the exam marks page');
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা বাইরের পরীক্ষার্থী')}`,{waitUntil:'domcontentloaded',timeout:180000});
+    const feePanel=ownerPage.locator(`[data-exam-fee-row="${String(admission._id)}"]`);
     await feePanel.locator('[data-exam-fee-pay] [name=amount]').fill('600');
     assert.equal(await feePanel.locator('[data-exam-fee-pay] [name=receiptNo]').count(),1,'the operator can enter the number on their existing receipt');
     await feePanel.locator('[data-exam-fee-pay] button').click();
@@ -775,7 +777,7 @@ async function run(){
     assert.equal(paidReceipt.receiptNo,'12345','the handwritten Bangla-digit receipt number is stored in searchable ASCII digits, not replaced by an EO identifier');
     assert.equal(paidReceipt.receiptKey,'12345','a normalized unique key protects the real receipt number');
     // Another exam-only student chooses a monthly exam program, not a coaching monthly fee.
-    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/${repairId}`,{waitUntil:'domcontentloaded',timeout:180000});
     const monthlyForm=ownerPage.locator('[data-exam-guest-form]');
     await monthlyForm.locator('summary').click();
     await monthlyForm.locator('[data-exam-only-admit] [name=name]').fill('নমুনা মাসিক পরীক্ষার্থী');
@@ -787,7 +789,7 @@ async function run(){
     await until('monthly exam-only admission stored',async()=>await CenterExamAdmission.countDocuments({name:'নমুনা মাসিক পরীক্ষার্থী'})===1,90000);
     const monthlyAdmission=await CenterExamAdmission.findOne({name:'নমুনা মাসিক পরীক্ষার্থী'}).lean();
     assert.equal(await CenterStudent.countDocuments({'name.bn':'নমুনা মাসিক পরীক্ষার্থী'}),0,'monthly exam fees do not enroll the child in coaching');
-    await ownerPage.reload({waitUntil:'domcontentloaded',timeout:180000});
+    await ownerPage.goto(`${origin}/bn/admin/center-exams/exam-only?q=${encodeURIComponent('নমুনা মাসিক পরীক্ষার্থী')}`,{waitUntil:'domcontentloaded',timeout:180000});
     const monthlyFeeRow=ownerPage.locator(`[data-exam-fee-row="${String(monthlyAdmission._id)}"]`);
     assert.ok((await monthlyFeeRow.innerText()).includes(bnDigits(250)),'monthly exam fee is visible on its own admission');
     await monthlyFeeRow.locator('[data-exam-fee-pay] [name=amount]').fill('100');

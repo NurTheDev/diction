@@ -192,9 +192,11 @@ export default function SendSmsDialog({
   const TEMPLATE_NAMES = ts.raw("templates") as Record<string, string>;
   /** A visitor send (R3.9): one number per lead, no fee chips, and no guardian/student choice to make. */
   const isLead = request.source === "lead" || request.source === "leads" || request.source === "numbers";
+  const isExam = request.source === "examResults" || request.source === "examIndividual";
   const [step, setStep] = useState(1);
   const [templateKey, setTemplateKey] = useState(defaultTemplateKey);
   const [text, setText] = useState("");
+  const [editedTemplate, setEditedTemplate] = useState(false);
   const [language, setLanguage] = useState<"bn" | "en">("bn");
   const [blanks, setBlanks] = useState<Record<string,string>>({});
   /** {subject} is the one variable no source can know: a notice topic, or the subject a teacher is needed for. */
@@ -239,7 +241,7 @@ export default function SendSmsDialog({
   // Never show or send a preview from the previous template/text while a new
   // preview is still loading. A stale response must not overwrite the newest one.
   const previewKey = JSON.stringify([
-    requestKey, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks,
+    requestKey, requestId, templateKey, text, editedTemplate, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks,
   ]);
   const latestPreviewKey = useRef(previewKey);
   latestPreviewKey.current = previewKey;
@@ -267,6 +269,7 @@ export default function SendSmsDialog({
     setRequestId(newRequestId());
     setTemplateKey(defaultTemplateKey);
     setText("");
+    setEditedTemplate(false);
     setLanguage("bn");
     setBlanks({});
     setSubject("");
@@ -315,6 +318,7 @@ export default function SendSmsDialog({
       requestId,
       templateKey,
       text,
+      editedTemplate:isExam&&editedTemplate,
       subject: subject.trim(),
       target: sendTarget,
       groupSiblings,
@@ -342,7 +346,7 @@ export default function SendSmsDialog({
       );
     }
     setLoadingPreview(false);
-  }, [call, requestId, templateKey, text, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks, previewKey]);
+  }, [call, requestId, templateKey, text, editedTemplate, isExam, subject, sendTarget, groupSiblings, skipDuplicates, language, blanks, previewKey]);
 
   // Debounced, so typing a custom message does not fire a request per keystroke.
   useEffect(() => {
@@ -399,7 +403,7 @@ export default function SendSmsDialog({
   const activeTemplate =
     templates.find((item) => item.key === templateKey) || null;
   const body =
-    templateKey === "custom"
+    (templateKey === "custom" || (isExam && editedTemplate))
       ? text
       : result?.ok
         ? ""
@@ -407,7 +411,7 @@ export default function SendSmsDialog({
   const templateBlanks = templateKey === "custom" ? [] : namedTemplateBlanks(body);
   const missingBlank=templateBlanks.some(key=>!blanks[key]?.trim());
   const characters = [...(preview?.body || body)].length;
-  const emptyMessage = templateKey === "custom" && !text.trim();
+  const emptyMessage = (templateKey === "custom" || (isExam && editedTemplate)) && !text.trim();
   // Check the currently selected message, not the previous async preview: switching
   // from Notice to free text must not inherit Notice's {subject} requirement.
   const needsSubject = /\{subject\}/.test(body);
@@ -444,6 +448,14 @@ export default function SendSmsDialog({
   const insertChip = (chip: string) => {
     const token = `{${chip}}`;
     const field = textRef.current;
+    if (isExam) {
+      const source = editedTemplate ? text : (language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || "";
+      const start = field?.selectionStart ?? source.length, end = field?.selectionEnd ?? source.length;
+      setText(`${source.slice(0, start)}${token}${source.slice(end)}`);
+      setEditedTemplate(true);
+      requestAnimationFrame(() => { field?.focus(); field?.setSelectionRange(start + token.length, start + token.length); });
+      return;
+    }
     if (templateKey !== "custom") {
       setTemplateKey("custom");
       setText(token);
@@ -471,6 +483,7 @@ export default function SendSmsDialog({
       requestId,
       templateKey,
       text,
+      editedTemplate:isExam&&editedTemplate,
       subject,
       target: sendTarget,
       groupSiblings,
@@ -719,8 +732,9 @@ export default function SendSmsDialog({
                     value={item.key}
                     checked={templateKey === item.key}
                     onChange={() => {
+                      if (isExam && item.key === templateKey) return;
                       setTemplateKey(item.key);
-                      if (item.key !== "custom") setText("");
+                      if (item.key !== "custom") {setText("");setEditedTemplate(false);}
                       setLanguage("bn");
                       setBlanks({});
                     }}
@@ -758,11 +772,16 @@ export default function SendSmsDialog({
                   className="admin-textarea"
                   name="smsText"
                   ref={textRef}
-                  rows={templateKey === "custom" ? 6 : 3}
+                  rows={templateKey === "custom" || isExam ? 6 : 3}
                   value={
-                    templateKey === "custom" ? text : (language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || ""
+                    templateKey === "custom" || (isExam && editedTemplate) ? text : (language === "en" ? activeTemplate?.bodyEn : activeTemplate?.body) || ""
                   }
                   onChange={(event) => {
+                    if (isExam) {
+                      setEditedTemplate(true);
+                      setText(event.target.value);
+                      return;
+                    }
                     setTemplateKey("custom");
                     setLanguage("bn");
                     setBlanks({});

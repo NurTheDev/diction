@@ -96,7 +96,7 @@ async function run(){
 
     const idOf=doc=>String(doc._id);
     const call=async(input,options={})=>{
-      const config={now,provider:options.provider||fakeProvider().provider};
+      const config={now,provider:options.provider||fakeProvider().provider,role:options.role};
       const approval=input.mode==='send'&&!input.approval?
         (await runSmsDialog({...input,mode:'preview'},actorId,config)).body.approval:
         input.mode==='retry'&&!input.approval?
@@ -382,8 +382,8 @@ async function run(){
 
     // The sentence each family reads. Quoted whole, because it is the one message here that cannot be re-sent.
     const messageOf=async student=>(await CenterSmsLog.findOne({batch:confirmedResult.batchId,status:'sent',student}).lean()).message;
-    assert.equal(await messageOf(paid._id),'ডিকশন কোচিং: শিক্ষার্থী 1 এর মাসিক পরীক্ষা ফলাফল: বাংলা ৯০, গণিত ৪৫। মোট ১৩৫/১৫০, অবস্থান ১।','the top of the class is quoted with their own marks, total and position, in Bangla digits');
-    assert.equal(await messageOf(siblingB._id),'ডিকশন কোচিং: শিক্ষার্থী 3 এর মাসিক পরীক্ষা ফলাফল: বাংলা ৬০, গণিত ২০। মোট ৮০/১৫০, অবস্থান ৩।','and a sibling sharing that number is quoted with theirs, not the other child’s');
+    assert.equal(await messageOf(paid._id),'ডিকশন কোচিং: শিক্ষার্থী 1 এর মাসিক পরীক্ষা (তারিখ: ১৫ মার্চ ২০২৬) ফলাফল: বাংলা ৯০/১০০, গণিত ৪৫/৫০। মোট ১৩৫/১৫০, অবস্থান ১।','the top of the class is quoted with their own marks, total and position, in Bangla digits');
+    assert.equal(await messageOf(siblingB._id),'ডিকশন কোচিং: শিক্ষার্থী 3 এর মাসিক পরীক্ষা (তারিখ: ১৫ মার্চ ২০২৬) ফলাফল: বাংলা ৬০/১০০, গণিত ২০/৫০। মোট ৮০/১৫০, অবস্থান ৩।','and a sibling sharing that number is quoted with theirs, not the other child’s');
     assert.match(await messageOf(held._id),/অবস্থান ৪/,'a held family still learns where their child stood');
     for(const row of await CenterSmsLog.find({batch:confirmedResult.batchId,status:'sent'}).lean()){
       assert.equal(/\{\w+\}/.test(row.message),false,'no chip survives into a result message');
@@ -406,6 +406,30 @@ async function run(){
       assert.equal(outcome.body.ok,false);
     }
     assert.equal(await CenterSmsBatch.countDocuments(),afterAutoDue+1,'only the automatic result batch was added since; every refused request in this phase stored nothing');
+
+    // A one-send edit stays a named exam result: the server re-renders chips for EACH student,
+    // keeps the purpose and duplicate key, and still refuses a forged custom/non-admin request.
+    const examRequest={source:'examResults',exam:idOf(resultExam),classGroup:classId,templateKey:'exam_result',target:'guardian',requestId:randomUUID()};
+    const editedBody='বিশেষ ফলাফল: {student_name} · {exam} · {marks} · মোট {total} · স্থান {rank}';
+    const invalidExam=await call({mode:'preview',...examRequest,templateKey:'custom',text:editedBody,editedTemplate:true},{role:'admin'});
+    assert.equal(invalidExam.status,400,'the exam source cannot be switched to a generic custom send');
+    assert.equal((await call({mode:'preview',...examRequest,text:editedBody},{role:'admin'})).status,400,'an edit requires the explicit exam-template edit marker');
+    assert.equal((await call({mode:'preview',...examRequest,text:editedBody,editedTemplate:true},{role:'staff'})).status,400,'staff cannot use an edited result to bypass the admin guard');
+    const emptyEdit=await call({mode:'preview',...examRequest,text:'',editedTemplate:true},{role:'admin'});
+    assert.equal(emptyEdit.body.preview?.blocked,'EMPTY_MESSAGE','deleting the entire body does not revert to the saved template');
+    const editedPreview=await call({mode:'preview',...examRequest,text:editedBody,editedTemplate:true},{role:'admin'});
+    assert.equal(editedPreview.status,200);
+    assert.equal(editedPreview.body.preview?.body,editedBody);
+    assert.match(editedPreview.body.preview?.recipients.find(row=>row.studentName==='শিক্ষার্থী 1')?.preview||'',/বাংলা ৯০\/১০০, গণিত ৪৫\/৫০/);
+    assert.match(editedPreview.body.preview?.recipients.find(row=>row.studentName==='শিক্ষার্থী 3')?.preview||'',/বাংলা ৬০\/১০০, গণিত ২০\/৫০/);
+    const editProvider=fakeProvider();
+    const editedSend=await call({mode:'send',...examRequest,text:editedBody,editedTemplate:true},{role:'admin',provider:editProvider.provider});
+    assert.equal(editedSend.status,200,'a reviewed edit can be sent');
+    const editedBatch=await CenterSmsBatch.findById(editedSend.body.batchId).lean();
+    assert.equal(editedBatch.purpose,'exam_result');
+    assert.equal(editedBatch.templateKey,'exam_result','history and duplicate warnings retain the result identity');
+    assert.ok(editProvider.itemCount()>0,'the edited messages really reached the provider');
+
 
     // ---- Entered numbers: opt-out protection, consent, operator template, durable phone-only audit.
     await CenterSmsTemplate.create({key:'operator_local_notice',name:'Exam day reminder',body:{bn:'পরীক্ষার খবর: {subject}'},variables:['subject'],active:true});

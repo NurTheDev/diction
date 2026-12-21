@@ -17,7 +17,7 @@ import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
-import {applicableSubjects} from './subject-selection';
+import {applicableSubjects,subjectSelectionConfirmed} from './subject-selection';
 import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
@@ -56,7 +56,7 @@ const visibleClasses=scopeClasses;
 
 export interface ExamDetailView{
   id:string;name:string;type:string;date:string;status:string;scaleName:string;examShift:string;
-  classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];
+  classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];strictReadiness:boolean;
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
   tooMany:boolean;
@@ -132,7 +132,9 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
       roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
-      subjectsAssigned:!exam.requireSubjectSelection||selections.some(entry=>entry.student===String(student._id)),
+      // A saved result already identifies exactly which subjects this student sat. Do not force
+      // staff to reselect that same set after adding other students' subjects to a draft.
+      subjectsAssigned:subjectSelectionConfirmed(!!exam.requireSubjectSelection,selections.some(entry=>entry.student===String(student._id)),row?.marks||[]),
       applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects||[],
         (row?.marks||[]).map(mark=>String(mark.subject))),
       marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
@@ -156,7 +158,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     id:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,status:exam.status,
     scaleName:String(exam.scaleName||''),examShift:String(exam.examShift||''),
     classes:groups.map(group=>({id:String(group._id),name:`${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`})),
-    subjects,
+    subjects,strictReadiness:!!exam.requireSubjectSelection||selections.length>0,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),
     students:viewStudents,results:viewResults,summary:classSummary(summaryRows,subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass})),viewStudents.length),
     tooMany:students.length>MAX_GRID_ROWS||results.length>MAX_GRID_ROWS,
@@ -239,10 +241,10 @@ export async function resultMessagesIgnoringStatus(examId:string):Promise<ExamRe
 
 async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResultMessage[]>{
   if(!mongoose.isValidObjectId(examId))return [];
-  const exam=await CenterExam.findById(examId).select('name subjects status').lean<ExamDoc>();
+  const exam=await CenterExam.findById(examId).select('name date subjects status').lean<ExamDoc>();
   if(!exam||(publishedOnly&&exam.status!=='published'))return [];
   const subjects=(exam.subjects||[])
-    .map(subject=>({id:String(subject._id),name:(subject.name?.bn||'').trim()}))
+    .map(subject=>({id:String(subject._id),name:(subject.name?.bn||'').trim(),full:subject.fullMarks}))
     .filter(subject=>!!subject.name);
   const examName=localName(exam.name,'bn');
   const results=await CenterExamResult.find({exam:exam._id})
@@ -264,7 +266,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
        has no absent flag, only its per-subject marks do. */
     const absent=row.grade==='ABSENT';
     const values=resultMessage({
-      examName,subjects:subjects.filter(subject=>(row.marks||[]).some(mark=>String(mark.subject)===subject.id)),
+      examName,examDate:exam.date,subjects:subjects.filter(subject=>(row.marks||[]).some(mark=>String(mark.subject)===subject.id)),
       marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,

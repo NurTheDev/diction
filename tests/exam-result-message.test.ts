@@ -34,6 +34,18 @@ assert.equal(message,'ডিকশন কোচিং: নমুনা ছাত
 assert.equal(/\{\w+\}/.test(message),false,'no chip is left standing in what a family reads');
 assert.equal(hasUnknownChip(message),false);
 
+// An actual exam has a date and a full mark for each subject. These values are folded into the
+// existing chips so previously saved exam-result templates keep rendering without a migration.
+const detailed=resultMessage({examName:exam,examDate:'2026-03-15',subjects:[{id:'bn',name:'বাংলা',full:100},{id:'math',name:'গণিত',full:50}],
+  marks:[{subject:'bn',obtained:40,absent:false},{subject:'math',obtained:20,absent:false}],
+  total:60,fullTotal:150,position:2});
+assert.deepEqual(detailed,{exam:'মাসিক পরীক্ষা (তারিখ: ১৫ মার্চ ২০২৬)',marks:'বাংলা ৪০/১০০, গণিত ২০/৫০',total:'৬০/১৫০',rank:'২'});
+assert.match(renderSmsTemplate(body,{student_name:'নমুনা ছাত্র',...detailed!}),/তারিখ: ১৫ মার্চ ২০২৬.*বাংলা ৪০\/১০০, গণিত ২০\/৫০/);
+assert.equal(resultMessage({examName:exam,examDate:'2026-03-15',subjects:[{id:'bn',name:'বাংলা',full:100},{id:'math',name:'গণিত',full:50}],
+  marks:[{subject:'bn',obtained:40,absent:false},{subject:'math',obtained:null,absent:true}],total:40,fullTotal:150,position:2})?.marks,
+  'বাংলা ৪০/১০০, গণিত A/৫০','an absent subject keeps its absence and shows the available full mark');
+
+
 /* The plan blocks the whole send on an unrendered chip, so the guarantee that matters is a coverage one:
    every chip of the shipped body except the recipient's own name — which `resolveRecipients` fills — has to
    be a key of these values. Asserted against the template rather than a list, so a wording change in the

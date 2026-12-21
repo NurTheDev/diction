@@ -23,7 +23,7 @@
  */
 import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
 import {positionOf} from '@/lib/exams/grading';
-import {applicableSubjects} from '@/lib/exams/subject-selection';
+import {applicableSubjects,subjectSelectionConfirmed} from '@/lib/exams/subject-selection';
 import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const id=z.string().regex(/^[a-f0-9]{24}$/i),uuid=z.string().uuid(),validDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>{const d=new Date(x+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===x});
 const subjectInput=z.object({name:z.string().trim().min(1).max(100),full:z.number().int().min(1).max(10000),pass:z.number().int().min(0).max(10000),parts:z.array(z.object({name:z.string().trim().min(1).max(100),marks:z.number().int().min(1).max(10000)})).max(8).default([])});
@@ -287,15 +287,19 @@ export async function publishCenterExam(examId:string,actor:string){
       if(exam.requireSubjectSelection||(exam.subjectSelections||[]).length){
         const enrolled=await CenterStudent.find({classGroup:{$in:exam.classGroups},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})})
           .session(session).select('_id defaultExamSubjects').lean<{_id:mongoose.Types.ObjectId;defaultExamSubjects?:string[]}[]>();
-        const guests=await CenterExamParticipant.find({exam:exam._id}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+        const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:exam.classGroups}}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
         const byStudent=new Map(results.map(row=>[String(row.student),row]));
         for(const student of [...enrolled,...guests]){
-          if(exam.requireSubjectSelection&&!(exam.subjectSelections||[]).some(entry=>String(entry.student)===String(student._id)))throw Error('RESULTS_NOT_READY');
           const row=byStudent.get(String(student._id));
+          if(!subjectSelectionConfirmed(!!exam.requireSubjectSelection,(exam.subjectSelections||[]).some(entry=>String(entry.student)===String(student._id)),row?.marks||[]))throw Error('RESULTS_NOT_READY');
           const applicable=subjectsFor(exam,String(student._id),'defaultExamSubjects' in student?student.defaultExamSubjects as string[]:[],(row?.marks||[]).map(mark=>String(mark.subject)));
           if(!applicable.length||!row?.grade||row.marks?.length!==applicable.length||
-             row.marks.some(mark=>!applicable.includes(String(mark.subject))||(!mark.absent&&mark.obtained===null)||
-               (mark.parts?.some(part=>!part.absent&&part.obtained===null)??false)))throw Error('RESULTS_NOT_READY');
+             row.marks.some(mark=>{
+               const subject=exam.subjects.find(entry=>String(entry._id)===String(mark.subject));
+               if(!subject||!applicable.includes(String(mark.subject))||(!mark.absent&&mark.obtained===null))return true;
+               return !mark.absent&&((mark.parts||[]).length!==(subject.parts||[]).length||
+                 (mark.parts||[]).some(part=>!part.absent&&part.obtained===null));
+             }))throw Error('RESULTS_NOT_READY');
         }
       }
       // Older saves treated one missed subject as absence for the whole exam. On the deliberate
