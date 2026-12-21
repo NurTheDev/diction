@@ -10,10 +10,10 @@ import {normalizePhone} from '@/lib/center/phone';
 import {acquireCenterLocks,identityLock,normalizedReceipt,receiptLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
-import {validExamOnlyClass,registerExamOnlyDrafts,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
+import {validExamOnlyClass,registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
 import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterPayment,CenterActivityLog} from '@/models/CenterRecords';
 
-export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string}
+export interface ExamAdmissionState{status:'idle'|'ok'|'error';reason?:string;id?:string;receipt?:string;added?:number}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const month=/^\d{4}-(0[1-9]|1[0-2])$/;
 const amountOf=(raw:FormDataEntryValue|null)=>{const text=asciiDigits(String(raw||'').trim());return /^\d+$/.test(text)?Number(text):NaN};
@@ -117,6 +117,30 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
   }catch(e){return admissionError(e)}
   finally{await session.endSession()}
   refresh(examId);return {status:'ok',id};
+}
+
+/** Repair an existing draft's roster using the same cohort/date/shift rule as exam creation.
+ * An explicit, audited staff action avoids writing to the database during a page read.
+ * Published exams and their marks are never changed by this action. */
+export async function syncExamOnlyDraft(_:ExamAdmissionState,form:FormData):Promise<ExamAdmissionState>{
+  const scope=await permitted();if(!scope)return error('unauthorized');
+  const examId=String(form.get('exam')||'');
+  if(!mongoose.isValidObjectId(examId))return error('invalid');
+  await CenterExamParticipant.init();
+  const session=await mongoose.startSession();
+  let added=0;
+  try{await session.withTransaction(async()=>{
+    await acquireCenterLocks([`exam:${examId.toLowerCase()}`],session);
+    const exam=await CenterExam.findById(examId).select('_id date classGroups examShift status').session(session)
+      .lean<{_id:mongoose.Types.ObjectId;date:string;classGroups:mongoose.Types.ObjectId[];examShift?:string;status:string}|null>();
+    if(!exam||!scopeCovers(scope,exam.classGroups))throw Error('UNAVAILABLE');
+    if(exam.status!=='draft')throw Error('DRAFT_ONLY');
+    await acquireCenterLocks(exam.classGroups.map(id=>`exam-class:${String(id).toLowerCase()}`),session);
+    added=await registerExamAdmissionsForNewDraft(exam,scope.userId,session);
+  })}catch(e){return admissionError(e)}
+  finally{await session.endSession()}
+  refresh(examId);
+  return {status:'ok',id:examId,added};
 }
 
 /** Edit the exam-only identity and cohort without touching coaching enrollment or past results. */

@@ -5756,6 +5756,9 @@
       "roll": "Roll (optional)",
       "consent": "Guardian agreed to receive result SMS (optional; unchecked means no SMS)",
       "add": "Add participant",
+      "syncRoster": "Add missing exam-only students",
+      "syncHelp": "For this draft exam, add active exam-only students in its class and shift whose start month includes the exam date. Existing rows and marks stay unchanged; published exams cannot be synced.",
+      "syncAdded": "{count} missing exam-only students added. Refresh the grid to check them.",
       "added": "Exam-only admission saved and linked to this exam.",
       "errors": {
         "unauthorized": "Permission denied",
