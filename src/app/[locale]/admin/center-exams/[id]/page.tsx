@@ -11,7 +11,7 @@ import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatu
 import {ExamShapeForm,PublishCenterExam} from '@/components/admin/center-exam-forms';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
 import {SendExamResults} from '@/components/admin/exam-result-send';
-import {ExamGuestForm,ExamFeePanel,IndividualResultSend} from '@/components/admin/exam-participants';
+import {ExamGuestForm,SyncExamOnlyRoster,ExamFeePanel,IndividualResultSend} from '@/components/admin/exam-participants';
 import {CenterExamAdmission,CenterExamParticipant} from '@/models/CenterRecords';
 import {examAdmissionsForExam,currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
@@ -110,6 +110,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       <div className="admin-panel-head"><h2>{t('detail.enterMarksHeading')}</h2><span data-exam-progress>{formatNumber(view.results.length,digits)} / {formatNumber(view.students.length,digits)}</span></div>
       <p className="admin-help exam-detail-section-help">{t('detail.marksHelp')}</p>
       <div className="admin-panel-body">
+        {canCollect&&!published&&<SyncExamOnlyRoster exam={view.id} digits={digits}/>}
         {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={availableClasses} examShift={view.examShift} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan,classGroup:String(row.classGroup||''),examShift:row.examShift||''}))} currentMonth={currentMonth}/>}
         <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
           canWrite={scope.write===true} digits={digits} published={published}/>

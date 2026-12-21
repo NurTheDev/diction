@@ -4,11 +4,27 @@ import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {individualExamResultAction,type IndividualResultState} from '@/actions/exam-participants';
-import {admitExamOnly,collectExamOnlyFee,closeExamOnlyAdmission,voidExamOnlyFee,setExamOnlySmsOptOut,assignExamOnlyClass,type ExamAdmissionState} from '@/actions/exam-admissions';
+import {admitExamOnly,syncExamOnlyDraft,collectExamOnlyFee,closeExamOnlyAdmission,voidExamOnlyFee,setExamOnlySmsOptOut,assignExamOnlyClass,type ExamAdmissionState} from '@/actions/exam-admissions';
 import type {ExamAdmissionRow} from '@/lib/center/exam-admissions';
 import type {ExamOnlyClassChoice} from '@/lib/exams/exam-only-roster';
 import {ExamOnlyCohortFields} from './exam-only-cohort-fields';
 import {formatNumber,type Digits} from '@/lib/admin/format';
+
+/** Existing drafts can predate a student's registration. Repair only eligible, missing rows on request. */
+export function SyncExamOnlyRoster({exam,digits}:{exam:string;digits:Digits}){
+  const t=useTranslations('exams');
+  const router=useRouter();
+  const [state,action,pending]=useActionState<ExamAdmissionState,FormData>(syncExamOnlyDraft,{status:'idle'});
+  useEffect(()=>{if(state.status==='ok')router.refresh()},[state,router]);
+  return <div className="exam-only-roster-sync" data-exam-only-roster-sync>
+    <p className="admin-help">{t('guest.syncHelp')}</p>
+    <form action={action}><input type="hidden" name="exam" value={exam}/>
+      <button type="submit" className="admin-mini-button" disabled={pending}>{t('guest.syncRoster')}</button>
+    </form>
+    {state.status==='ok'&&<p role="status" className="admin-feedback success">{t('guest.syncAdded',{count:formatNumber(state.added||0,digits)})}</p>}
+    {state.status==='error'&&<p role="alert" className="admin-feedback error">{t(`guest.errors.${state.reason||'failed'}`)}</p>}
+  </div>;
+}
 
 export function ExamGuestForm({exam,classes,examShift,admissions,currentMonth}:{exam:string;classes:ExamOnlyClassChoice[];examShift:string;admissions:{id:string;name:string;guardianPhone:string;plan:string;classGroup:string;examShift:string}[];currentMonth:string}){
   const t=useTranslations('exams');
