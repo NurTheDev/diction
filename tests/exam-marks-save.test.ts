@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {confirmedMarkRows} from '../src/lib/exams/marks-save';
+import {resultsReadiness} from '../src/lib/exams/results-ready';
+import type {ExamDetailView} from '../src/lib/exams/exam-view';
+
+const attempted=['first','second'];
+assert.deepEqual(confirmedMarkRows(attempted,{status:'error',messageKey:'errors.examUnavailable'}),[],
+  'a whole-action refusal has no per-row list, but does not mean every mark was saved');
+assert.deepEqual(confirmedMarkRows(attempted,{status:'error',refusals:[{studentId:'second',reason:'STALE_RESULT',messageKey:'errors.staleResult'}],saved:1}),['first'],
+  'a partial save clears only its confirmed row');
+assert.deepEqual(confirmedMarkRows(attempted,{status:'ok',saved:2}),attempted);
+assert.deepEqual(confirmedMarkRows(attempted,{status:'ok',saved:0}),[],
+  'a mismatched count is not enough proof to discard typed work');
+
+const subject={id:'bn',name:'বাংলা',full:100,pass:33,parts:[]};
+const student={id:'first',name:'Student',studentId:'ST-1',roll:'1',version:0,subjectsAssigned:true,applicable:['bn'],marks:{}};
+const result={id:'row',studentId:'first',name:'Student',classId:'class',marks:{bn:{obtained:40,absent:false}},total:40,fullTotal:100,percentage:40,grade:'C',point:2,position:1};
+const view:Pick<ExamDetailView,'students'|'results'|'subjects'|'tooMany'>={students:[student],results:[result],subjects:[subject],tooMany:false};
+assert.equal(resultsReadiness(view).ready,true,'a saved single-score subject without a parts field is complete');
+assert.equal(resultsReadiness({...view,students:[student,{...student,id:'guest',name:'Guest',examOnly:true}]}).ready,false,
+  'a blank exam-only participant still blocks publication until scored or marked absent');
+assert.equal(resultsReadiness({...view,results:[{...result,marks:{bn:{obtained:null,absent:true}}}]}).ready,true,
+  'a recorded absence is complete, not a missing mark');
+console.log('Exam marks save: action refusals cannot erase typed marks; saved single-score subjects publish, unmarked guests do not.');

@@ -12,8 +12,11 @@ export function resultsReadiness(view:Pick<ExamDetailView,'students'|'results'|'
    if(mark.absent)return true;
    // Saved component labels may be in the exam's original language while the view is localized.
    // The marks engine stores them in subject-part order, so compare positions, not translated names.
-   return mark.parts?.length===subject.parts.length&&subject.parts.every((_,index)=>{
-    const part=mark.parts[index];return part.absent||part.obtained!==null;
+   // Single-score subjects have no components; older stored results may omit `parts` entirely.
+   // The marks engine treats that as an empty component list, and publication must agree.
+   const parts=mark.parts||[];
+   return parts.length===subject.parts.length&&subject.parts.every((_,index)=>{
+    const part=parts[index];return part.absent||part.obtained!==null;
    });
   });
  };
