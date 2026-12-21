@@ -30,7 +30,7 @@ export interface ViewStudent{
 }
 export interface ViewResult{
   id:string;studentId:string;name:string;classId:string;examOnly?:boolean;
-  marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
+  marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}>;
   total:number;fullTotal:number;percentage:number;grade:string;point:number;position:number|null;
 }
 export interface ExamListView{id:string;name:string;type:string;date:string;status:string;classes:string[];results:number}

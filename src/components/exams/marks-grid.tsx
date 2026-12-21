@@ -38,6 +38,7 @@ import {SubmitButton} from '@/components/admin/submit-button';
    `exams` catalog alone and carries no host — see `admin/toast-bus.ts`. */
 import {showRecycleToast} from '@/components/admin/toast-bus';
 import type {ExamState,MarksImportState,GridRow} from '@/lib/exams/exam-state';
+import {confirmedMarkRows} from '@/lib/exams/marks-save';
 
 export interface GridSubject{id:string;name:string;full:number;pass:number;parts:{name:string;marks:number}[]}
 export interface GridStudent{
@@ -180,6 +181,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
   // A mirror of the dirty rows, so the prop-sync below can protect edits that have not been saved yet
   // without depending on state that a refresh would otherwise overwrite.
   const dirtyRef=useRef<Record<string,boolean>>({});
+  // A refused row needs a correction or an explicit retry, not a request every 900 ms.
+  const refusedRef=useRef<Set<string>>(new Set());
   const editable=canWrite&&!published;
   const live=useMemo(()=>liveGrid(students,subjects,bands,cells,partCells),[students,subjects,bands,cells,partCells]);
   const dirtyIds=useMemo(()=>Object.keys(dirty).filter(id=>dirty[id]),[dirty]);
@@ -254,6 +257,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       return next;
     });
     if(bad||tooHigh)return;
+    refusedRef.current.delete(studentId);
     const slots=subject.parts.map((_,index)=>index===slot?text:partText(nextPartCells,studentId,subjectId,index));
     const absent=isAbsentToken((cells[studentId]||{})[subjectId]||'');
     const every=slots.every(entry=>entry.trim()!=='');
@@ -279,6 +283,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       return next;
     });
     if(read.ok===true){
+      refusedRef.current.delete(studentId);
       setDirty(current=>({...current,[studentId]:true}));
       setStale(current=>({...current,[studentId]:false}));
     }
@@ -286,7 +291,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
 
   const save=useCallback(async()=>{
     if(!editable||inFlight.current)return;
-    const ids=Object.keys(dirty).filter(id=>dirty[id]);
+    const ids=Object.keys(dirty).filter(id=>dirty[id]&&(asked.current||!refusedRef.current.has(id)));
     if(!ids.length)return;
     const rows:GridRow[]=[];
     for(const studentId of ids){
@@ -312,39 +317,53 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     const form=new FormData();
     form.set('exam',examId);
     form.set('rows',JSON.stringify(rows));
-    let outcome:ExamState={status:'idle'};
     inFlight.current=true;
     startTransition(async()=>{
-      try{outcome=await saveMarksBatchAction({status:'idle'},form)}finally{inFlight.current=false}
-      const savedIds=rows.filter(row=>!(outcome.refusals||[]).some(refusal=>refusal.studentId===row.studentId)).map(row=>row.studentId);
-      setVersions(current=>{
-        const next={...current};
-        for(const id of savedIds)next[id]=(next[id]??0)+1;
-        return next;
-      });
-      setDirty(current=>{
-        const next={...current};
-        for(const id of savedIds)delete next[id];
-        return next;
-      });
+      let outcome:ExamState;
+      try{outcome=await saveMarksBatchAction({status:'idle'},form)}
+      catch{outcome={status:'error',messageKey:'errors.failed'}}
+      finally{inFlight.current=false}
+      const savedIds=confirmedMarkRows(rows.map(row=>row.studentId),outcome);
+      // A whole-action refusal (permission, unavailable exam, invalid payload, network failure) has
+      // no row refusals. Never call it "saved", increment revisions or throw the typed cells away.
+      if(outcome.status==='error'&&!outcome.refusals?.length||outcome.status==='ok'&&savedIds.length!==rows.length){
+        const key=outcome.messageKey||'errors.failed';
+        setStatus({key,params:outcome.messageParams||{}});
+        if(asked.current){asked.current=false;showRecycleToast({state:{status:'error'},success:'',error:t(key,inDigits(digits)(outcome.messageParams||{}))})}
+        return;
+      }
+      if(savedIds.length){
+        setVersions(current=>{
+          const next={...current};
+          for(const id of savedIds)next[id]=(next[id]??0)+1;
+          return next;
+        });
+        setDirty(current=>{
+          const next={...current};
+          for(const id of savedIds)delete next[id];
+          return next;
+        });
+      }
+      for(const refusal of outcome.refusals||[])refusedRef.current.add(refusal.studentId);
+      for(const id of savedIds)refusedRef.current.delete(id);
       setStale(current=>{
         const next={...current};
         for(const refusal of outcome.refusals||[])if(refusal.reason==='STALE_RESULT')next[refusal.studentId]=true;
         return next;
       });
-      const staleCount=(outcome.refusals||[]).length;
-      const key=staleCount?'grid.status.partial':'grid.status.saved';
-      const params:Record<string,string|number>=staleCount
-        ? {saved:outcome.saved??0,refused:staleCount}:{saved:outcome.saved??rows.length};
+      const refusedCount=(outcome.refusals||[]).length;
+      const key=refusedCount?'grid.status.partial':'grid.status.saved';
+      const params:Record<string,string|number>=refusedCount
+        ? {saved:outcome.saved??0,refused:refusedCount}:{saved:outcome.saved??rows.length};
       setStatus({key,params});
       const sentence=t(key,inDigits(digits)(params));
       if(asked.current){
         asked.current=false;
-        showRecycleToast(staleCount
+        showRecycleToast(refusedCount
           ? {state:{status:'error'},success:'',error:sentence}
           : {state:{status:'ok'},success:sentence,error:''});
       }
-      router.refresh();
+      if(savedIds.length)router.refresh();
     });
   },[cells,partCells,digits,dirty,editable,examId,router,subjects,t,versions]);
 
@@ -419,6 +438,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         }
       });
     });
+    for(const id of Object.keys(nextDirty))if(nextDirty[id])refusedRef.current.delete(id);
     setCells(nextCells);setErrors(nextErrors);setDirty(nextDirty);setPartCells(nextPartCells);
     setStatus({key:'grid.status.pasted',params:{filled,refused,cut}});
   };
@@ -438,6 +458,7 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
       return [subject.id,slots.every(entry=>entry!=='')?slots.every(isAbsentToken)?'A':String(slots.reduce((total,entry)=>total+(isAbsentToken(entry)?0:digitsOf(entry)),0)):''];
     }));
     void values;
+    refusedRef.current.delete(studentId);
     setCells(current=>({...current,[studentId]:next}));
     setErrors(current=>{
       const copy={...current};
