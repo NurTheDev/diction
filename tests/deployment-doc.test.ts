@@ -2,7 +2,7 @@
  * Step 4 · The staging deployment guide is a document a person can follow, so the parts of it that
  * are checkable are checked here: the locale middleware really does leave `/api/*` alone (which is
  * what keeps Vercel Cron from being redirected to `/bn` and losing its bearer header), the guide
- * exists and names the two scheduled jobs with the schedules `vercel.json` actually ships, and the
+ * exists and names all three scheduled jobs with the schedules `vercel.json` actually ships, and the
  * environment template documents every variable the site needs before it will start.
  *
  * Prose is not asserted — only structure, so rewording the guide cannot break this suite.
@@ -27,16 +27,16 @@ assert.ok(patterns.some(p=>p.includes('_next')),'the matcher excludes the build 
 assert.ok(patterns.some(p=>p.includes('\\.')),'the matcher excludes file names, so the sitemap and manifest survive');
 assert.match(proxy,/localePrefix|defaultLocale|routing/,'routing comes from the shared next-intl config');
 
-// 2. Both cron jobs the guide tells the operator to expect are the ones vercel.json ships, at the
-//    schedules the guide prints.
+// 2. The guide lists exactly the scheduled jobs vercel.json ships, including month-end dues.
 const vercel=JSON.parse(read('vercel.json')) as {crons:{path:string;schedule:string}[]};
-const byPath=new Map(vercel.crons.map(entry=>[entry.path,entry.schedule]));
-assert.equal(byPath.get('/api/admin/jobs/daily'),'0 19 * * *','daily at 19:00 UTC = 01:00 Asia/Dhaka');
-assert.equal(byPath.get('/api/admin/jobs/sms-flush'),'5 1 * * *','flush at 01:05 UTC = 07:05 Asia/Dhaka');
-assert.equal(vercel.crons.length,2,'two daily jobs: exactly what the Hobby plan allows');
+assert.deepEqual(vercel.crons,[
+  {path:'/api/admin/jobs/daily',schedule:'0 19 * * *'},
+  {path:'/api/admin/jobs/sms-flush',schedule:'5 1 * * *'},
+  {path:'/api/admin/jobs/month-end-dues',schedule:'55 17 28-31 * *'},
+],'the daily, SMS flush and month-end dues jobs all retain their paths and UTC schedules');
 
 const guide=read('docs/DEPLOYMENT.md');
-for(const fact of ['/api/admin/jobs/daily','/api/admin/jobs/sms-flush','0 19 * * *','5 1 * * *','0.0.0.0/0','readWrite','sin1','bom1','Bearer','32','whitelisting OFF','SMS_PROVIDER=mock','src/proxy.ts']){
+for(const fact of ['/api/admin/jobs/daily','/api/admin/jobs/sms-flush','/api/admin/jobs/month-end-dues','0 19 * * *','5 1 * * *','55 17 28-31 * *','0.0.0.0/0','readWrite','sin1','bom1','Bearer','32','whitelisting OFF','SMS_PROVIDER=mock','src/proxy.ts']){
   assert.ok(guide.includes(fact),`the deployment guide states ${fact}`);
 }
 
@@ -57,4 +57,4 @@ for(const secret of ['NEXTAUTH_SECRET','CRON_SECRET','BULKSMSBD_API_KEY','BULKSM
   assert.match(template,new RegExp(`^${secret}=\\s*$`,'m'),`${secret} is a placeholder, never a value`);
 }
 
-console.log('Deployment guide: the proxy matcher leaves /api/*, /_next/* and file names out of locale routing; vercel.json ships exactly the two daily jobs the guide names at 01:00 and 07:05 Asia/Dhaka; §9 is a ten-line phone checklist; .env.example documents every required variable and marks the test-only ones.');
+console.log('Deployment guide: proxy matcher leaves /api/*, /_next/* and file names out of locale routing; vercel.json ships all three documented jobs (daily, SMS flush and month-end dues) at their UTC schedules; §9 is a ten-line phone checklist; .env.example documents required and test-only variables.');

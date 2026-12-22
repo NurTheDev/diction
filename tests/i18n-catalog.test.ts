@@ -28,6 +28,45 @@ import {PUBLIC_NAMESPACES,SERVER_ONLY_NAMESPACES} from '../src/i18n/client-names
 type Catalog=Record<string,unknown>;
 const BN=/[\u0980-\u09ff]/;
 
+/** JSON.parse silently keeps the last duplicate. Scan raw JSON tokens, giving each object its own
+ * key set; quoted braces, colons and escaped quotes are consumed as a single string token. */
+function duplicateObjectKeys(raw:string):string[]{
+  JSON.parse(raw); // Validate the input before scanning its structure.
+  const stack:{keys:Set<string>;path:string}[]=[];
+  const duplicates:string[]=[];
+  let lastString:string|undefined;
+  let property:string|undefined;
+  for(const match of raw.matchAll(/"(?:\\.|[^"\\])*"|[{}:]/g)){
+    const token=match[0];
+    if(token.startsWith('"'))lastString=JSON.parse(token) as string;
+    else if(token===':'){
+      if(lastString===undefined||!stack.length)throw new Error('Invalid JSON object key');
+      const parent=stack[stack.length-1];
+      property=lastString;
+      if(parent.keys.has(property))duplicates.push(`${parent.path}.${property}`);
+      parent.keys.add(property);
+      lastString=undefined;
+    }else if(token==='{'){
+      stack.push({keys:new Set(),path:`${stack.at(-1)?.path||'$'}${property?`.${property}`:''}`});
+      property=undefined;
+      lastString=undefined;
+    }else{
+      stack.pop();
+      property=undefined;
+      lastString=undefined;
+    }
+  }
+  return duplicates;
+}
+assert.deepEqual(duplicateObjectKeys('{"trialProgram":{"chooseDays":"one","chooseDays":"two"}}'),
+  ['$.trialProgram.chooseDays'],'a repeated key in the same raw JSON object fails');
+assert.deepEqual(duplicateObjectKeys(JSON.stringify({a:{key:1},b:{key:2},quoted:'{"key":"not a property"}'})),
+  [],'separate objects and quoted punctuation do not count as duplicate keys');
+for(const locale of ['bn','en']){
+  assert.deepEqual(duplicateObjectKeys(fs.readFileSync(`src/messages/${locale}.json`,'utf8')),[],
+    `${locale} catalog has no repeated keys in any raw JSON object`);
+}
+
 /** Walk a dotted key down a catalog the way next-intl does: each dot is one level. */
 const walk=(catalog:Catalog,key:string):unknown=>{
   let node:unknown=catalog;

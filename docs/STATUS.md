@@ -103,8 +103,11 @@ stack trace (`tests/helpers/env-preflight.ts`).
 > retention. Backup export exists at `/admin/backup`. An admission becomes a student from its page
 > (*Enrol as student*, roadmap #3). Classes take a daily roll call (office and teacher; roadmap #2), which feeds
 > Student Progress attendance and alerts parents of a new absence by free web push (roadmap #1; off
-> until VAPID keys are set). **Still missing:** a *scheduled* month-end due snapshot (the daily job has no snapshot step; the
-> manual button remains). Open work is tracked in `docs/IMPROVEMENTS.md`.
+> until VAPID keys are set). **Correction:** a dedicated month-end snapshot cron now exists at
+> `/api/admin/jobs/month-end-dues` (`55 17 28-31 * *`, 23:55 Dhaka); the daily job still has no
+> snapshot step, and the manual button remains. Hobby's within-the-hour scheduling does not guarantee
+> execution in the route's last-five-minutes write window (§4 of `docs/DEPLOYMENT.md`). Open work is
+> tracked in `docs/IMPROVEMENTS.md`.
 
 | Module | Status | Basis / notes |
 | --- | --- | --- |
@@ -117,7 +120,7 @@ stack trace (`tests/helpers/env-preflight.ts`).
 | Class/year sheet view + Excel export | working | prior log; `students/fees-grid/export/route.ts`. |
 | Due list (live) + CSV export | **partial** | code read: class filter + CSV only. The M3-4 changelog also claims month filter, select-all, Excel and print/PDF — **those are not in the code**. |
 | Month-end due snapshots — manual button | working | code read + prior log. Gated by `CENTER_DUE_SNAPSHOT_WRITE_ENABLED` (off by default) and a confirm checkbox (which §4 of the SPEC forbids for common tasks — review in R1/R6). |
-| Month-end due snapshots — **scheduled endpoint** | **missing** | No `/api/admin/center/month-end-scheduler` route exists; `CRON_SECRET` and `DUE_SNAPSHOT_START_MONTH` appear only in `HISTORY.md`, never in `src/`. No `vercel.json` either. |
+| Month-end due snapshots — **scheduled endpoint** | working in code; timing risk on Hobby | Dedicated `/api/admin/jobs/month-end-dues` route and third `vercel.json` entry now exist (the old `/api/admin/center/month-end-scheduler` claim is obsolete). Hobby's within-hour timing can miss the guarded five-minute capture window; verify the saved snapshot after month-end. |
 | Legacy fee **review** (read-only suggestions) | working | code read: `admin/students/legacy-review/page.tsx`. |
 | Legacy fee **conversion/migration** | **missing** | No conversion code (searched `poisha`, `convertLegacy`, `LegacyFee`). Only the experimental identity link (`CENTER_LEGACY_LINK_ENABLED`, off by default). |
 | Portal linking for Center students/guardians | **partial (R5 slice 2)** | There is still no stored link: `/dashboard/results` and `/parent/results` match the signed-in account's own `User.phone` against a `CenterStudent`'s `studentPhone`, `guardianPhone` or `altPhone`, exactly and never as a pattern, and read only published exam results (§19). Fees are still the legacy `Student`/`FeeInvoice`/`FeePayment` models, and no page outside `/admin` reads `CenterPayment`. |
@@ -694,18 +697,19 @@ Atlas M0 cluster in Singapore or Mumbai with a `readWrite`-on-`dictioncoaching`-
 `0.0.0.0/0` network access (Vercel has no fixed egress IP), the complete environment template with
 every value described in `.env.example`, the Vercel project settings including function-region
 alignment with Atlas and turning preview-deployment protection off so cron and a phone can reach the
-site, the two `vercel.json` jobs at 01:00 and 07:05 Asia/Dhaka with `CRON_SECRET` (32 characters
+site, the two daily jobs present at that time (01:00 and 07:05 Asia/Dhaka) with `CRON_SECRET` (32 characters
 minimum) in the bearer header Vercel adds by itself, why IP whitelisting must be **off** at
-BulkSMSBD, and a ten-line smoke checklist to run from a phone after every deploy. **Nothing was
-deployed**: this is documentation, and the flags that could spend money or publish a child's data all
-still ship off.
+BulkSMSBD, and a ten-line smoke checklist to run from a phone after every deploy. The dedicated
+month-end dues job was added later (§4 of `docs/DEPLOYMENT.md`). **Nothing was deployed** in that
+historical documentation pass: the flags that could spend money or publish a child's data shipped off.
 
 Two of its claims are code, so they are checked rather than trusted. `tests/deployment-doc.test.ts`
 (now the 28th suite of `test:unit:core`, and therefore R0.7's proof) asserts that `src/proxy.ts` —
 the Next 16 name for middleware, with no `middleware.ts` beside it — matches only `/`, the locale
 prefixes and paths that are not `api`, not `_next` and not a file name, so a cron call is never
 redirected to `/bn` and never loses its `Authorization` header; that `vercel.json` ships exactly the
-two daily jobs the guide names, at the schedules it prints; that §9 of the guide is ten lines long,
+three configured jobs the guide names (daily, SMS flush and month-end dues), at their UTC schedules;
+that §9 of the guide is ten lines long,
 because a checklist nobody finishes is not a checklist; and that every secret variable in
 `.env.example` is empty. `README.md` and the repository-root `DEPLOYMENT.md` point at the new guide,
 and the root file no longer claims SMS is unimplemented — it shipped in R2, behind `mock`.

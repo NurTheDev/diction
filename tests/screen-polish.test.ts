@@ -20,23 +20,13 @@ assert.equal(
 );
 assert.ok(clarity.includes(".admin-shell .editorial-grid"));
 
-/* 2. Slots: one More trigger per row; destructive pair mounted once inline inside it. */
+/* 2. Historical slots are read-only; no edit, booking or destructive row actions. */
 const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");
-assert.ok(slotsPage.includes("<SlotRowActions"));
-assert.ok(!slotsPage.includes("<SlotControls"));
-assert.ok(!slotsPage.includes("<SlotEditor"));
+for (const control of ["<SlotRowActions", "<SlotControls", "<SlotEditor", "<RowControls"]) {
+  assert.ok(!slotsPage.includes(control), `historical slots must not mount ${control}`);
+}
 const forms = read("src/components/admin/forms.tsx");
-assert.ok(forms.includes("export function SlotRowActions"));
-assert.ok(forms.includes('data-slot-more={id}'));
-assert.ok(forms.includes('mode="inline"'));
-assert.ok(
-  /onDone=\{\(\)\s*=>\s*{\s*if \(menu\.current\) menu\.current\.open = false;/.test(
-    forms,
-  ),
-  "slot More popover folds after archive/delete completes",
-);
-const rowControls = read("src/components/admin/row-controls.tsx");
-assert.ok(rowControls.includes('if (mode === "inline")'));
+assert.ok(!forms.includes("export function SlotRowActions"), "retired slot More menu stays removed");
 const slotsCss = read("src/styles/admin/public-sheets-slots-sms-roles.css");
 assert.ok(slotsCss.includes(".sl-more-body"));
 assert.ok(slotsCss.includes(".sl-scroll:has(.sl-more[open])"));

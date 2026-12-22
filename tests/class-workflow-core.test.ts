@@ -222,8 +222,9 @@ assert.ok(/if\(!fee&&!group\.feeFree\)/.test(hub),
 /* ── 9. F-07/F-11/F-12/F-14 · the screens the workflow runs through ───────────────────────────────── */
 const forms=read('src/components/admin/center-forms.tsx');
 assert.ok(has(forms,'const pickClass=(id:string):void=>')
-  &&has(forms,'monthlyFee:feeOf(id)||current.monthlyFee'),
-  'picking a class on an enrolment fills the fee that class advertises (F-07)');
+  &&has(forms,'monthlyFee:feeOf(id)')
+  &&!has(forms,'monthlyFee:feeOf(id)||current.monthlyFee'),
+  'a class with no fee empties the box, it never keeps another class\'s price (F-07)');
 assert.ok(has(forms,'const [priced,setPriced]=useState(!presetClassId)'),
   'and a form standing inside a class opens with that class\u2019s price already in the box');
 assert.ok(forms.includes('data-enroll-fee')&&has(forms,"t('feeFromClass')"),
