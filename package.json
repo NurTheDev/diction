@@ -62,6 +62,7 @@
     "test:lead:handoff:browser": "tsx tests/lead-handoff-browser.integration.ts",
     "test:lead:screens": "tsx tests/lead-screens-browser.integration.ts",
     "test:visitors:reference": "tsx tests/visitors-reference-browser.integration.ts",
+    "test:layout": "tsx tests/layout-guard-browser.integration.ts",
     "test:students:reference": "tsx tests/students-reference-browser.integration.ts",
     "test:g2:dashboard": "tsx --conditions=react-server tests/dashboard-ops-browser.integration.ts",
     "test:g2:menu": "tsx tests/nav-groups.test.ts",
