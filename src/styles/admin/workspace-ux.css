@@ -2172,7 +2172,8 @@
 .csf-joining { margin: 0; font-weight: 700; }
 .class-fix-form { display: grid; justify-items: start; gap: 10px; margin-top: 12px; }
 .class-fix-form p { margin: 0; }
-.batch-unlinked { display: inline-flex; align-items: center; min-height: 32px; }
+.batch-unlinked { display: flex; align-items: center; width: max-content; max-width: 100%; min-height: 32px; margin-inline-start: 46px; }
+@media (max-width: 760px) { .batch-unlinked { margin-inline-start: auto; } }
 .trial-public { max-width: 720px; padding-block: 36px 64px; }
 .trial-public .admin-panel { margin-block: 16px; }
 @media (max-width: 650px) {

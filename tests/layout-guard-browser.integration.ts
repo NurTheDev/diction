@@ -1,9 +1,10 @@
 /**
- * The layout guard: eight busy screens at phone, tablet and laptop width, in Bangla and English.
+ * The layout guard: ten busy screens at phone, tablet, laptop and desktop width, in Bangla and English.
  *
  *  1. no page is wider than the window;
  *  2. the help box and the account menu open inside the window;
- *  3. the number and the buttons of a list row are never cut off, and neither is the CV table's.
+ *  3. the number and the buttons of a list row are never cut off, and neither is the CV table's;
+ *  4. two links or badges in one table cell never touch.
  *
  * It adds a few made-up rows with awkward long names, and removes only those at the end.
  *
@@ -19,14 +20,15 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {Lead} from '../src/models/Lead';
+import {Batch} from '../src/models/Academic';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
 import {dhakaDay} from '../src/lib/admin/today';
 
-const WIDTHS=[360,768,1366],LANGUAGES=['bn','en'] as const,AT_ONCE=4;
-const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/batches?new=1'];
+const WIDTHS=[360,768,1366,1600,1920],LANGUAGES=['bn','en'] as const,AT_ONCE=4;
+const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1'];
 const TEACHER_PAGE='/teacher/voice-notes';
 /** Pages whose rows must be there, or the cell check would pass on an empty table. */
-const ROWS:Record<string,string>={'/admin/leads':'.list-table tbody tr.list-row','/admin/students':'.list-table tbody tr.list-row','/admin/students/dues':'.list-table tbody tr.list-row','/admin/teacher-cvs':'[data-cv-row]'};
+const ROWS:Record<string,string>={'/admin/leads':'.list-table tbody tr.list-row','/admin/students':'.list-table tbody tr.list-row','/admin/students/dues':'.list-table tbody tr.list-row','/admin/teacher-cvs':'[data-cv-row]','/admin/teacher-cvs/find?subject=math':'[data-cv-find-rows] tbody tr','/admin/batches':'.admin-table tbody tr:has([data-batch-unlinked])'};
 
 async function run(){
   const origin=process.env.TEST_ORIGIN||'',uri=process.env.TEST_MONGO_URI||'';
@@ -52,6 +54,8 @@ async function run(){
     await TeacherCandidate.create([0,1].map(index=>({candidateId:`CV-LG-${tag}-${index}`,name:long,phones:[{normalized:`0191100010${index}`,original:`0191100010${index}`}],
       university:'Shahjalal University of Science and Technology',department:'Applied Chemistry and Chemical Engineering',receivedDate:day,status:'new',
       subjectsText:'x',subjects:['math','physics','chemistry','biology','english'],classLevels:['8','9','10'],expectedSalary:8000})));
+
+    await Batch.create({titleBn:`সকল বিষয় ${tag}`,titleEn:`All subjects ${tag}`,grade:'4',teacher:teacher._id,active:true});
 
     const signIn=async(role:'admin'|'teacher'):Promise<BrowserContext>=>{
       const context=await browser.newContext();
@@ -82,13 +86,22 @@ async function run(){
         const sideways=()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
         if(await sideways()>0)fail(`the page is ${await sideways()}px wider than the window`);
         const cut=await page.evaluate(selector=>selector?[...document.querySelectorAll<HTMLElement>(`${selector} > td`)]
-          .filter(cell=>cell.offsetWidth>0&&/list-(call|act)|cv-(contact|actions)/.test(cell.className)||!!cell.querySelector('a[href^="tel:"]'))
+          .filter(cell=>cell.offsetWidth>0)
           .filter(cell=>{
             const box=cell.getBoundingClientRect();
             return cell.scrollWidth>cell.clientWidth+1||[...cell.querySelectorAll('a,button')].some(item=>{
               const at=item.getBoundingClientRect();return at.width>0&&(at.right>box.right+1||at.left<box.left-1);
             });
           }).map(cell=>`${cell.className||'td'} "${cell.innerText.replace(/\s+/g,' ').slice(0,30)}"`).slice(0,3):[],ROWS[path]||'');
+        const touching=await page.evaluate(()=>[...document.querySelectorAll<HTMLElement>('td')].flatMap(cell=>{
+          // The ⋯ button has no border of its own, so it may sit right beside Edit.
+          const parts=[...cell.querySelectorAll<HTMLElement>(':scope > :not(.pop-more)')].map(part=>({at:part.getBoundingClientRect()})).filter(({at})=>at.width>1&&at.height>1);
+          return parts.slice(1).filter(({at},index)=>{
+            const last=parts[index].at;
+            return at.left<last.right+4&&at.right>last.left-4&&at.top<last.bottom-1&&at.bottom>last.top+1;
+          }).map(()=>cell.innerText.replace(/\s+/g,' ').slice(0,40));
+        }).slice(0,3));
+        if(touching.length)fail(`stuck together: ${touching.join(', ')}`);
         if(cut.length)fail(`cut off: ${cut.join(', ')}`);
         if(path!==TEACHER_PAGE)for(const [name,button,box] of [
           ['the help box','.tph details.admin-help-panel > summary:visible','.admin-help-popover:visible'],
@@ -106,12 +119,12 @@ async function run(){
     };
     await Promise.all(Array.from({length:AT_ONCE},async()=>{for(let job=jobs.shift();job;job=jobs.shift())await look(job)}));
     assert.deepEqual(wrong,[],`${wrong.length} layout faults`);
-    console.log(`Layout guard: ${looked} screens looked at — eight pages, three widths, two languages. None is wider than its window, the help box and the account menu open inside it, and no number or row button is cut off.`);
+    console.log(`Layout guard: ${looked} screens looked at — ten pages, five widths, two languages. None is wider than its window, the help box and the account menu open inside it, no number or row button is cut off, and nothing in a table cell touches its neighbour.`);
   }finally{
     await browser.close();
     const mine=new RegExp(tag);
     await Promise.all([User.collection.deleteMany({email:mine}),CenterClassGroup.collection.deleteMany({'name.en':mine}),CenterStudent.collection.deleteMany({studentId:mine}),
-      Lead.collection.deleteMany({leadId:mine}),TeacherCandidate.collection.deleteMany({candidateId:mine})]);
+      Lead.collection.deleteMany({leadId:mine}),TeacherCandidate.collection.deleteMany({candidateId:mine}),Batch.collection.deleteMany({titleEn:mine})]);
     await mongoose.disconnect();
   }
 }

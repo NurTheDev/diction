@@ -403,12 +403,12 @@
   /* Set widths, so the subjects keep a readable column and a long name or university ends in "…". */
   .cv-bank .cv-table {
     width: 100%;
-    min-width: 960px;
+    min-width: 1020px;
     border-collapse: collapse;
     table-layout: fixed;
   }
   .cv-bank .cv-table .cv-col-received {
-    width: 128px;
+    width: 144px;
   }
   .cv-bank .cv-table .cv-col-subjects {
     width: 224px;
@@ -419,6 +419,12 @@
   .cv-bank .cv-table .cv-col-status {
     width: 118px;
   }
+  /* From here the three contact buttons show their words (.list-dial-text). */
+  @media (min-width: 1600px) {
+    .cv-bank .cv-table .cv-col-contact {
+      width: 364px;
+    }
+  }
   .cv-bank .cv-table .cv-col-actions {
     width: 112px;
   }
@@ -426,7 +432,7 @@
   .cv-bank .cv-table .cv-subjects > * {
     max-width: 100%;
   }
-  .cv-bank .cv-table tbody td:first-child time {
+  .cv-bank .cv-table .cv-received time {
     white-space: normal;
   }
   .cv-bank .cv-table .cv-teaching-line-sep {
@@ -2666,6 +2672,14 @@
 .cvf-phone > .admin-mini-button {
   min-height: 32px;
   padding-inline: 10px;
+}
+@media (max-width: 760px) {
+  .cvf-phone {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cvf-phone > [data-sms-open] {
+    grid-column: 1 / -1;
+  }
 }
 .cvf-actions {
   min-width: 0;

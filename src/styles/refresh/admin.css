@@ -1047,6 +1047,11 @@
   font-weight: 650;
   text-decoration: none;
 }
+/* On a phone a link is 44px high; its text stays level with the round mark. */
+.admin-shell .row-name a {
+  display: inline-flex;
+  align-items: center;
+}
 .admin-shell .row-name a:hover {
   color: var(--rf-brand);
   text-decoration: underline;

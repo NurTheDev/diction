@@ -11,7 +11,7 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
-> **Update 2026-12-22 (screens and fast entry):** Visitor, student, dues and teacher CV rows fit a 1366 px laptop; phone rows are one short card; the phone Overview folds its lower parts. New visitor is phone-first with tap buttons, a family lookup and a next step; both owner sheets import without column questions; call and WhatsApp links of visitors and CVs have the right country code. New: `npm run test:layout` (needs `npm run test-mode`). Status: code complete, awaiting owner verification.
+> **Update 2026-12-22 (screens and fast entry):** Visitor, student, dues and teacher CV rows fit a 1366 px laptop; phone rows are one short card; the phone Overview folds its lower parts. New visitor is phone-first with tap buttons, a family lookup and a next step; both owner sheets import without column questions; call and WhatsApp links of visitors and CVs have the right country code. New: `npm run test:layout` (needs `npm run test-mode`), ten pages from 360 to 1920 px. Status: code complete, awaiting owner verification.
 
 > **Update 2026-12-22 (short trials in the regular class):** Start trial fills in the class and three dates; trial students are marked from the normal attendance screen; Admit works on any day and puts the student in the regular batch; admins can admit a visitor without a trial; "not interested" closes the trial and can be undone. Details: "Visitor multi-day trials and direct student enrollment" in `docs/FEATURES.md`. Tests: `npm run test:lead:trial:db`.
 
