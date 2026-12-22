@@ -36,7 +36,7 @@ export async function POST(request:Request){
     if(!input||typeof input!=='object')return NextResponse.json({ok:false,error:'invalid',detail:'body'},{status:400,headers:noStore});
     if(admin.role==='teacher'){
       // The broad admin SMS sources (class, dues, manual numbers and retry) are never available to teachers.
-      if(input.source!=='student'||(input.mode==='retry'||input.mode==='retry-quote')||input.templateKey!=='custom'||typeof input.text!=='string'||/[{}]/.test(input.text)||input.ids||input.numbers||input.receipt||input.classGroup||typeof input.id!=='string')return NextResponse.json({ok:false,error:'policy'},{status:403,headers:noStore});
+      if(input.source!=='student'||input.mode==='retry'||input.templateKey!=='custom'||input.mode==='retry-quote'||typeof input.text!=='string'||/[{}]/.test(input.text)||input.ids||input.numbers||input.receipt||input.classGroup||typeof input.id!=='string')return NextResponse.json({ok:false,error:'policy'},{status:403,headers:noStore});
       try{await requireTeacherStudent('sms',input.id,'write')}catch{return NextResponse.json({ok:false,error:'policy'},{status:403,headers:noStore})}
     }
     const refusal=admin.role==='teacher'?null:smsSendPolicyRefusal(admin.role==='staff'?'staff':'admin',input as SmsPolicyInput);
