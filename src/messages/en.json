@@ -789,7 +789,9 @@
     "errProfile": "Choose both a class and a batch for a student profile, or leave both empty.",
     "errBatch": "The selected class and batch are not active.",
     "errIndexBuild": "The account could not be created because a unique account field (email, phone, sign-in ID or student link) already has duplicate records. Ask the developer to clean up the duplicates, then try again.",
-    "createTeacherLink": "Create a teacher login →"
+    "createTeacherLink": "Create a teacher login →",
+    "batchName": "{name} - Batch {letter}",
+    "batchGrade": "Same level as class (1–12)"
   },
   "study": {
     "title": "Study Lab",
@@ -1488,7 +1490,8 @@
     "accountInactive": "account inactive",
     "classLabel": "Class",
     "classNone": "No class picked",
-    "readOnlyHelp": "You can view running and archived batches. Ask an administrator to create, edit or archive a batch."
+    "readOnlyHelp": "You can view running and archived batches. Ask an administrator to create, edit or archive a batch.",
+    "linkClass": "Link a class"
   },
   "materials": {
     "section": "Learning resources",
@@ -7900,7 +7903,7 @@
   },
   "trialProgram": {
     "batchScheduleTitle": "Regular batch meeting times",
-    "batchScheduleHelp": "Link an active centre class and set weekly days and a shared start/end time for free trials. Existing unlinked batches will not appear in trial planning until configured.",
+    "batchScheduleHelp": "The regular class days and time. Trial dates are filled from these days.",
     "unlinkedBatch": "Not linked to a class",
     "weeklyDays": "Meeting weekdays",
     "batchStart": "Start time",

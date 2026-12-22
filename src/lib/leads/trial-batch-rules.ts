@@ -1,4 +1,4 @@
-import {MAX_TRIAL_WINDOW_DAYS,trialGroupGrade,trialYearEnd} from './trial-program-rules';
+import {MAX_TRIAL_WINDOW_DAYS,trialYearEnd} from './trial-program-rules';
 
 /** Dhaka weekdays use JavaScript's Sunday=0 … Saturday=6; one time applies on each chosen day. */
 export const trialWeekdays=[0,1,2,3,4,5,6] as const;
@@ -6,9 +6,6 @@ export function validWeeklySchedule(days:unknown,start:unknown,end:unknown):bool
   if(!Array.isArray(days)||!days.length||days.length>7||days.some(day=>!Number.isInteger(day)||day<0||day>6)||new Set(days).size!==days.length)return false;
   const clock=/^([01]\d|2[0-3]):[0-5]\d$/;
   return typeof start==='string'&&typeof end==='string'&&clock.test(start)&&clock.test(end)&&start<end;
-}
-export function batchMatchesClass(grade:string,group:{name:{bn:string;en:string};active:boolean}|null):boolean{
-  return !!group?.active&&trialGroupGrade(group.name)===Number(grade);
 }
 /** Date-only arithmetic uses UTC so the Dhaka calendar day cannot drift with server timezone. */
 export function trialBatchDates(days:number[],from:string,today:string,limit=45,windowDays=MAX_TRIAL_WINDOW_DAYS):string[]{

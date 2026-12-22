@@ -313,7 +313,18 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(createBatch, initial);
   const noTeachers = teachers.length === 0;
-  const [grade,setGrade]=useState("4");
+  const [grade,setGrade]=useState("");
+  const [classGroup,setClassGroup]=useState("");
+  const [titles,setTitles]=useState({titleBn:"",titleEn:""});
+  const picked=classes.find(group=>group.id===classGroup);
+  function pick(id:string){
+    const next=classes.find(group=>group.id===id);
+    setClassGroup(id);
+    setGrade(next?.grade?String(next.grade):"");
+    setTitles(old=>next&&(!old.titleBn&&!old.titleEn||old.titleBn===picked?.titleBn&&old.titleEn===picked?.titleEn)?{titleBn:next.titleBn||"",titleEn:next.titleEn||""}:old);
+  }
+  // After saving start empty, so a second press cannot make the same batch again.
+  useEffect(()=>{if(state.status==="ok"){setGrade("");setClassGroup("");setTitles({titleBn:"",titleEn:""})}},[state]);
   return (
     <form className="academic-form admin-edit" action={action}>
       <p className="admin-help">
@@ -326,11 +337,27 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
         </Link>
       </p>
       <div className="admin-slot-grid">
+        {!!classes.length && <label>
+          {t("class")}
+          <select className="admin-select" name="classGroup" required value={classGroup} onChange={event=>pick(event.target.value)}>
+            <option value="">{t("choose")}</option>
+            {classes.map(group=><option key={group.id} value={group.id}>{group.name} · {group.year}</option>)}
+          </select>
+        </label>}
+        {picked?.grade ? <input type="hidden" name="grade" value={grade} /> : (!!picked || !classes.length) && <label>
+          {t("batchGrade")}
+          <select className="admin-select" name="grade" required value={grade} onChange={event=>setGrade(event.target.value)}>
+            <option value="">{t("choose")}</option>
+            {CLASS_GRADES.map(n=><option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>}
         <label>
           {t("titleBn")}
           <input
             className="admin-input"
             name="titleBn"
+            value={titles.titleBn}
+            onChange={event=>setTitles({...titles,titleBn:event.target.value})}
             required
             minLength={2}
             maxLength={120}
@@ -341,14 +368,12 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
           <input
             className="admin-input"
             name="titleEn"
+            value={titles.titleEn}
+            onChange={event=>setTitles({...titles,titleEn:event.target.value})}
             required
             minLength={2}
             maxLength={120}
           />
-        </label>
-        <label>
-          {t("class")}
-          <select className="admin-select" name="grade" value={grade} onChange={event=>setGrade(event.target.value)}>{CLASS_GRADES.map(n=><option key={n} value={n}>{n}</option>)}</select>
         </label>
         <BatchTeacherPicker teachers={teachers} />
         <label>
@@ -360,7 +385,7 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
           <input className="admin-input" name="scheduleEn" maxLength={200} />
         </label>
       </div>
-      <BatchTrialScheduleFields classes={classes} grade={grade}/>
+      <BatchTrialScheduleFields/>
       <div className="academic-form-foot">
         <Button pending={pending} disabled={noTeachers} />
         <Feedback state={state} />

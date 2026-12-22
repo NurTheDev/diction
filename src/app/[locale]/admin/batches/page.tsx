@@ -10,7 +10,8 @@ import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { Batch } from "@/models/Academic";
 import { CenterClassGroup } from "@/models/CenterRecords";
-import { trialGroupGrade } from "@/lib/leads/trial-program-rules";
+import { nextBatchTitles } from "@/lib/academic/batch-name";
+import { gradeOfGroup } from "@/lib/classes/class-catalog";
 import { User } from "@/models/User";
 import { getTranslations } from "next-intl/server";
 
@@ -47,8 +48,13 @@ export default async function Batches({
       .limit(20)
       .lean(),
     canEdit && showNew ? teacherAccountOptions() : Promise.resolve([]),
-    canEdit && showNew ? CenterClassGroup.find({active:true}).select('name academicYear').limit(500).lean() : Promise.resolve([]),
+    canEdit && showNew ? CenterClassGroup.find({active:true}).select('name level academicYear').sort({academicYear:-1,order:1,'name.bn':1}).limit(500).lean() : Promise.resolve([]),
   ]);
+  const [named, nameBn, nameEn] = showNew ? await Promise.all([
+    Batch.find({classGroup:{$in:classGroups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean(),
+    getTranslations({locale:'bn',namespace:'academic'}),
+    getTranslations({locale:'en',namespace:'academic'}),
+  ]) : [[], t, t];
   const users = await User.find({ _id: { $in: batches.flatMap(batchTeacherIds) } })
     .select("name")
     .lean();
@@ -80,7 +86,8 @@ export default async function Batches({
             <h2>{ta("createBatch")}</h2>
           </div>
           <div className="admin-panel-body">
-            <BatchForm teachers={teacherOptions} classes={classGroups.map(g=>({id:String(g._id),name:(locale==='en'?g.name.en:g.name.bn)||g.name.bn,grade:trialGroupGrade(g.name)||0,year:g.academicYear}))} />
+            <BatchForm teachers={teacherOptions} classes={classGroups.map(g=>({id:String(g._id),name:(locale==='en'?g.name.en:g.name.bn)||g.name.bn,grade:gradeOfGroup({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})||0,year:g.academicYear,
+              ...nextBatchTitles(named.filter(b=>String(b.classGroup)===String(g._id)),letter=>({titleBn:nameBn('batchName',{name:g.name.bn,letter}),titleEn:nameEn('batchName',{name:g.name.en||g.name.bn,letter})}))}))} />
           </div>
         </section>
       )}
@@ -121,6 +128,7 @@ export default async function Batches({
                         b.titleEn
                       )}
                       </span>
+                      {canEdit && b.active && !b.classGroup && <Link className="text-link batch-unlinked" data-batch-unlinked href={`/admin/batches/${b._id}#batch-class`}>{t("linkClass")}</Link>}
                     </td>
                     <td data-label={t("grade")}><span className="grade-chip">{b.grade}</span></td>
                     <td data-label={t("teacher")}>

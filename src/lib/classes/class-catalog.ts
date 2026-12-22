@@ -54,6 +54,9 @@ export function gradeOfKey(key:ClassKey|null,year:number):number|null{
   return Number(value)>=year&&grade>=1?grade:null;
 }
 
+/** The class 1-12 of a saved class in its own year, or null for a custom class. */
+export const gradeOfGroup=(group:ClassLike&{year:number}):number|null=>gradeOfKey(classKeyOfGroup(group),group.year);
+
 /**
  * Running classes that fit what a visitor said: the same name first, then the same students under another
  * name (SSC 2027 fits "Class 10" of 2026). Select one automatically ONLY when exactly one comes back.

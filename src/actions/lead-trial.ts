@@ -10,9 +10,9 @@ import {audit} from '@/lib/admin/helpers';
 import {Lead} from '@/models/Lead';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {Batch} from '@/models/Academic';
-import {batchMatchesClass,validBatchTrialDates,validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
+import {validBatchTrialDates,validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
 import {LeadTrial} from '@/models/LeadTrial';
-import {feedbackText,readyForEnrollment,dayWord,trialGroupGrade} from '@/lib/leads/trial-program-rules';
+import {feedbackText,readyForEnrollment,dayWord} from '@/lib/leads/trial-program-rules';
 
 export type TrialState={status:'idle'|'ok'|'error';code?:'invalid'|'missing'|'changed'|'incomplete'|'unavailable'|'rate';link?:string};
 const bad=(code:NonNullable<TrialState['code']>):TrialState=>({status:'error',code});
@@ -31,18 +31,17 @@ export async function startLeadTrial(_:TrialState,form:FormData):Promise<TrialSt
   const session=await mongoose.startSession();
   try{
     await session.withTransaction(async()=>{
-      const row=await Lead.findOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null}).session(session).select('studentName leadId classGroup classLabel').lean<{classGroup:number|null;classLabel:string}|null>();
+      const row=await Lead.findOne({_id:lead,student:null,admission:null,trialBooking:null,trialProgram:null}).session(session).select('_id').lean();
       if(!row||await LeadTrial.exists({lead}).session(session))throw Error('changed');
       const batch=await Batch.findOne({_id:batchId,active:true}).session(session)
-        .select('classGroup grade trialWeekdays trialStart trialEnd').lean<{
-          classGroup:unknown;grade:string;trialWeekdays:number[];trialStart:string;trialEnd:string
+        .select('classGroup trialWeekdays trialStart trialEnd').lean<{
+          classGroup:unknown;trialWeekdays:number[];trialStart:string;trialEnd:string
         }|null>();
       if(!batch?.classGroup||String(batch.classGroup)!==classId||!validWeeklySchedule(batch.trialWeekdays,batch.trialStart,batch.trialEnd)||
         !validBatchTrialDates(days,batch.trialWeekdays,dhakaDay()))throw Error('changed');
       const group=await CenterClassGroup.findOne({_id:batch.classGroup,active:true}).session(session)
-        .select('name active').lean<{name:{bn:string;en:string};active:boolean}|null>();
-      const grade=row.classGroup??trialGroupGrade({bn:row.classLabel||'',en:''});
-      if(!batchMatchesClass(batch.grade,group)||grade!==null&&Number(batch.grade)!==grade)throw Error('changed');
+        .select('_id').lean();
+      if(!group)throw Error('changed');
       const [program]=await LeadTrial.create([{lead,classGroup:batch.classGroup,batch:batchId,
         trialStart:batch.trialStart,trialEnd:batch.trialEnd,
         days:days.map(date=>({date,present:null})),createdBy:user.id}],{session});

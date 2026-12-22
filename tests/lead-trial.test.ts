@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import {MAX_TRIAL_DAYS,validTrialDates,positiveFeedback,readyForEnrollment,trialReviewDue,trialGroupGrade,matchingTrialClasses} from '../src/lib/leads/trial-program-rules';
+import {validBatchTrialDates,validWeeklySchedule} from '../src/lib/leads/trial-batch-rules';
 import {LeadTrial} from '../src/models/LeadTrial';
 import {Lead} from '../src/models/Lead';
 import {handoffBlock} from '../src/lib/leads/lead-handoff';
@@ -53,6 +54,12 @@ assert.ok(trialAction.includes("'days.$.present':presence==='yes'")&&!trialActio
   'correcting attendance never erases guardian feedback');
 assert.ok(trialAction.includes("String(batch.classGroup)!==classId")&&trialAction.includes('validBatchTrialDates(days,batch.trialWeekdays,dhakaDay())'),
   'staff-selected centre class and dates must match the active regular batch on the server');
+// A batch keeps the grade it was saved with; "SSC 2028" is class 9 in 2026 and class 10 in 2027.
+const acrossNewYear=['2026-12-30','2027-01-03'],ssc2028={active:true,grade:'9',trialWeekdays:[0,3],trialStart:'16:00',trialEnd:'17:30'};
+assert.ok(validWeeklySchedule(ssc2028.trialWeekdays,ssc2028.trialStart,ssc2028.trialEnd)&&validBatchTrialDates(acrossNewYear,ssc2028.trialWeekdays,'2026-12-28')&&validBatchTrialDates([acrossNewYear[1]],ssc2028.trialWeekdays,'2027-01-01'),
+  'a batch linked to SSC 2028 accepts December 2026 and January 2027 dates');
+const trialPage=readFileSync('src/app/[locale]/admin/leads/[id]/trial/page.tsx','utf8');
+assert.ok(!/grade\b/.test(trialAction)&&!trialPage.includes('batch.grade'),'the linked class decides; no grade is compared, so New Year cannot refuse the batch');
 const trialForm=readFileSync('src/components/admin/lead-trial-program.tsx','utf8');
 assert.ok(trialForm.includes('name="classGroup"')&&trialForm.includes('name="batch"')&&trialForm.includes('max={latest}')&&trialForm.includes('picked.length>=MAX_TRIAL_DAYS'),
   'staff explicitly selects a class and linked regular batch, with a one-year window and 30 free visits');
