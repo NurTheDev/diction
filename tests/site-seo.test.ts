@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {PRIMARY_SITE_ORIGIN,publicAlternates,siteOrigin} from '../src/lib/seo/site-url';
 import robots from '../src/app/robots';
 
@@ -27,7 +28,24 @@ try{
   assert.equal(Array.isArray(live.rules),false,'one robots rule');
   const rule=live.rules as {disallow:string[]};
   assert.ok(rule.disallow.includes('/bn/parent')&&rule.disallow.includes('/en/dashboard'));
-  assert.ok(!rule.disallow.includes('/bn/results'),'public achievements/results stay discoverable');
+  const blocked=(path:string)=>rule.disallow.some(pattern=>pattern.endsWith('$')
+    ?path===pattern.slice(0,-1):path.startsWith(pattern));
+  for(const locale of ['bn','en']){
+    assert.ok(blocked(`/${locale}/teacher`),'the teacher portal root is excluded');
+    assert.ok(blocked(`/${locale}/teacher/attendance`),'teacher portal children are excluded');
+    assert.ok(!blocked(`/${locale}/teachers`),'the public teacher directory must stay discoverable');
+  }
+  const sitemapSource=readFileSync('src/app/sitemap.ts','utf8');
+  const staticPages=/const pages=\[([\s\S]*?)\];/.exec(sitemapSource);
+  assert.ok(staticPages,'sitemap public page list is readable by this test');
+  const staticPaths=[...staticPages![1].matchAll(/'([^']*)'/g)].map(match=>match[1]);
+  const dynamicPaths=[...sitemapSource.matchAll(/path:`([^`]+)`/g)]
+    .map(match=>match[1].replace(/\$\{[^}]+\}/g,'sample'));
+  assert.ok(staticPaths.includes('teachers')&&dynamicPaths.some(path=>path.startsWith('blog/')));
+  for(const locale of ['bn','en'])for(const path of [...staticPaths,...dynamicPaths]){
+    const url=`/${locale}${path?`/${path}`:''}`;
+    assert.ok(!blocked(url),`public sitemap path ${url} must not be excluded by robots`);
+  }
   process.env.VERCEL_ENV='preview';
   assert.equal((robots().rules as {disallow:string}).disallow,'/','staging is not indexed');
 }finally{
