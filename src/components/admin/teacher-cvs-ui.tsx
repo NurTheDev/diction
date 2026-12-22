@@ -38,7 +38,11 @@ import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
 import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import SmsDialogTrigger from './sms-dialog-trigger';
 import {DeleteRow} from './delete-row';
-import {CvQualificationInput} from './cv-qualification-input';
+import {SuggestInput} from './suggest-input';
+import {loadSavedNames} from './saved-name-loader';
+import {SCHOOLS,DEPARTMENTS,UNIVERSITIES} from '@/lib/suggest/reference-lists';
+
+const INSTITUTES=[...SCHOOLS,...UNIVERSITIES];
 import {CvTeachingAssignments} from './cv-teaching-assignments';
 
 /** What a list row hands the drawer before it has read anything: an id and the two words on the row. */
@@ -165,18 +169,18 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
         {subjects.classLevels.map(level=><input key={level} type="hidden" name="classLevels" value={level}/>)}
         {free.shifts.map(shift=><input key={shift} type="hidden" name="shifts" value={shift}/>)}
       </div>
-      <CvQualificationInput kind="university" label={t('fields.university')} maxLength={160}/>
-      <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
-      <button type="button" className="admin-mini-button" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{t('drawer.fieldsTitle')} <span aria-hidden="true">{more?'−':'＋'}</span></button>
-      {more&&<>
-        <CvQualificationInput kind="department" label={t('fields.department')} maxLength={120}/>
-        <label>{t('fields.currentInstitute')}<input className="admin-input" name="currentInstitute" maxLength={160} autoComplete="off"/></label>
-        <label>{t('fields.email')}<input className="admin-input" name="email" type="email" maxLength={160} autoComplete="off"/></label>
+      <label>{t('fields.university')}<SuggestInput items={UNIVERSITIES} loadSaved={()=>loadSavedNames('university')} className="admin-input" name="university" maxLength={160} data-cv-university=""/></label>
+      <label>{t('fields.department')}<SuggestInput items={DEPARTMENTS} loadSaved={()=>loadSavedNames('department')} className="admin-input" name="department" maxLength={120}/></label>
         <label>{t('fields.availability')}
           <input className="admin-input" name="availabilityText" maxLength={200} autoComplete="off" value={availabilityText}
             onChange={event=>setAvailabilityText(event.target.value)} aria-describedby="cv-quick-free"/>
           <small id="cv-quick-free" className="admin-help">{t('fields.availabilityHint')}</small>
         </label>
+      <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
+      <button type="button" className="admin-mini-button" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{t('drawer.fieldsTitle')} <span aria-hidden="true">{more?'−':'＋'}</span></button>
+      {more&&<>
+        <label>{t('fields.currentInstitute')}<SuggestInput items={INSTITUTES} loadSaved={()=>loadSavedNames('institute')} className="admin-input" name="currentInstitute" maxLength={160} autoComplete="off"/></label>
+        <label>{t('fields.email')}<input className="admin-input" name="email" type="email" maxLength={160} autoComplete="off"/></label>
         <label>{t('fields.expectedSalary')}
           <input className="admin-input" name="expectedSalary" inputMode="numeric" autoComplete="off" value={salaryText}
             onChange={event=>setSalaryText(event.target.value)} aria-describedby="cv-quick-salary"/>
@@ -423,9 +427,9 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
     <details className="cv-edit-details" data-cv-edit-details=""><summary>{t('drawer.editFields')}<ChevronDown size={17} aria-hidden="true"/></summary>
     <form action={fieldAction} className="list-filter cv-drawer-form cv-edit-form">
       <input type="hidden" name="id" value={seed.id}/>
-      <CvQualificationInput kind="university" label={t('fields.university')} defaultValue={row.university} maxLength={160}/>
-      <CvQualificationInput kind="department" label={t('fields.department')} defaultValue={row.department} maxLength={120}/>
-      <label>{t('fields.currentInstitute')}<input className="admin-input" name="currentInstitute" defaultValue={row.currentInstitute} maxLength={160}/></label>
+      <label>{t('fields.university')}<SuggestInput items={UNIVERSITIES} loadSaved={()=>loadSavedNames('university')} className="admin-input" name="university" defaultValue={row.university} maxLength={160} data-cv-university=""/></label>
+      <label>{t('fields.department')}<SuggestInput items={DEPARTMENTS} loadSaved={()=>loadSavedNames('department')} className="admin-input" name="department" defaultValue={row.department} maxLength={120}/></label>
+      <label>{t('fields.currentInstitute')}<SuggestInput items={INSTITUTES} loadSaved={()=>loadSavedNames('institute')} className="admin-input" name="currentInstitute" defaultValue={row.currentInstitute} maxLength={160}/></label>
       <label>{t('fields.subjectsText')}
         <input className="admin-input" name="subjectsText" defaultValue={row.subjectsText} maxLength={400}/>
         <small className="admin-help">{t('fields.subjectsTextHint')}</small>

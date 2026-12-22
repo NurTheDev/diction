@@ -18,9 +18,6 @@
 import {getLocale,getTranslations} from 'next-intl/server';
 import {revalidatePath} from 'next/cache';
 import {formatNumber} from '@/lib/admin/format';
-import {connectDB} from '@/lib/db';
-import {TeacherCandidate} from '@/models/TeacherCandidate';
-import {regexEscape} from '@/lib/admin/helpers';
 import {requireAdmin} from '@/lib/admin/guard';
 import {audit} from '@/lib/admin/helpers';
 import {
@@ -29,24 +26,6 @@ import {
 import {parseTeachingAssignments} from '@/lib/teachers/teaching-assignments';
 import {listNeeds,removeNeed,saveNeed,setNeedFilled} from '@/lib/teachers/needs';
 import {candidateDetailView,dupViews,type CvFormState} from '@/lib/teachers/cv-ui';
-
-/** Suggestions come only from this centre's live CVs, not from an imported spreadsheet or a fixed list. */
-export async function suggestCvQualifications(kind:'university'|'department',raw:string):Promise<string[]>{
-  await requireAdmin();
-  if(kind!=='university'&&kind!=='department')return [];
-  const query=String(raw||'').trim().slice(0,80);
-  if(query.length<2)return [];
-  await connectDB();
-  const rx=new RegExp(regexEscape(query),'i');
-  const rows=await TeacherCandidate.find({[kind]:rx}).select(kind).sort({updatedAt:-1}).limit(100).lean<Record<string,unknown>[]>();
-  const seen=new Set<string>();
-  return rows.map(row=>String(row[kind]||'').trim()).filter(value=>{
-    const key=value.toLocaleLowerCase();
-    if(!value||seen.has(key))return false;
-    seen.add(key);return true;
-  }).sort((a,b)=>Number(!a.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()))-
-    Number(!b.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()))).slice(0,8);
-}
 
 const text=(form:FormData,name:string):string=>String(form.get(name)??'').trim();
 const list=(form:FormData,name:string):string[]=>form.getAll(name).map(value=>String(value).trim()).filter(Boolean);

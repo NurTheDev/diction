@@ -308,6 +308,10 @@ portal-account form was needed before a student could sign in, and the two recor
 
 With a student open on **Collect fee**, **Same as last time** is offered only if the student is active, has an unpaid month, and has a valid monthly payment line. It uses the most recently recorded valid monthly line's **face amount, before any discount**, even if that differs from the month currently owed. It selects the **oldest outstanding month**, including one in a previous year; if none is overdue but the current month is unpaid, it selects the current month. The desk shows the current outstanding amount and explicitly warns when the two amounts differ. Nothing is saved by clicking the shortcut: the operator reviews the month, amount and receipt and uses the existing Save action. Extra fees, discounts, notes and voided lines are never copied. A paused student has no shortcut. No fee calculation or payment write rule is changed. Pure selection tests: `tests/collect-list.test.ts`.
 
+## Name suggestions
+
+School fields offer an instant local list (also on the public admission form). Staff-only school fields additionally load previously saved, live school names once per page visit; the CV form does the same for departments, universities and current institutes. Any new name remains valid free text; keyboard arrows, Enter and Escape operate the suggestion list without delaying ordinary form submission. Public forms never load names from private records.
+
 ## Sibling discount (suggested) (roadmap #10)
 
 - **Off by default.** An admin sets the sibling discount on the collect screen (`/admin/students/collect`, settings fold beside the due day): a whole percent from 0 to 50. The change is logged (`center.sibling-discount`). Staff cannot change it.
