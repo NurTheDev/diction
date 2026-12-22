@@ -485,3 +485,18 @@
     max-width: 120px;
   }
 }
+
+.suggest { position: relative; display: block; width: 100%; }
+.suggest > input { width: 100%; }
+.suggest-list {
+  position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 4px);
+  display: block; max-height: 300px; overflow-y: auto; padding: 4px;
+  background: #fff; border: 1px solid var(--palette-line); border-radius: 10px;
+  box-shadow: 0 12px 32px #1a1d3a2e;
+}
+.suggest-option {
+  display: flex; align-items: center; min-height: 44px; padding: 6px 10px;
+  border-radius: 7px; font-weight: 500; line-height: 1.35; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.suggest-option:hover, .suggest-option[aria-selected="true"] { background: #eef0fa; }

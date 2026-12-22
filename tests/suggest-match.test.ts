@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {rankSuggestions as r,mergeSuggestions,foldName} from '../src/lib/suggest/match';
+const S=[{name:"Mirpur Girls' Ideal Laboratory Institute",aliases:['MGILI']},{name:'Shaheed Police Smrity College',aliases:['SPSC']},{name:'Mirpur Cantonment Public School & College',aliases:['MCPSC']},{name:'Ideal School & College'},{name:'মিরপুর বাংলা উচ্চ বিদ্যালয়'}];
+assert.equal(r('mgili',S)[0],S[0].name);assert.equal(r('MCP',S)[0],S[2].name);assert.equal(r('ideal',S)[0],S[3].name);
+assert.equal(r('girls lab',S)[0],S[0].name);assert.equal(r('mirpur can',S)[0],S[2].name);assert.equal(r('মিরপুর',S)[0],S[4].name);
+assert.equal(r('smrity',S)[0],S[1].name);assert.deepEqual(r('zzz',S),[]);assert.equal(r('',S,2).length,2);assert.equal(r('school and',S)[0]!==undefined,true);
+assert.equal(mergeSuggestions(S,['mirpur girls ideal laboratory institute','New One']).length,6);
+const D=[{name:'Computer Science & Engineering (CSE)',aliases:['CSE']},{name:'Electrical & Electronic Engineering (EEE)',aliases:['EEE']},{name:'Civil Engineering'},{name:'Civics'}];
+assert.equal(r('civil',D)[0],'Civil Engineering');assert.equal(r('cse',D)[0],D[0].name);assert.equal(r('comp',D)[0],D[0].name);
+assert.equal(r('du',[{name:'University of Dhaka',aliases:['DU','Dhaka University']}])[0],'University of Dhaka');
+console.log('match ok',foldName("Girls' A & B"));
