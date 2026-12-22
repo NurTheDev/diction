@@ -21,6 +21,9 @@
  * answers through `toastOnWrite`, because an effect keyed on the action state never runs once the
  * row is unmounted.
  */
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import {useActionState,useEffect,useRef,useState,type ChangeEvent,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
 import {ArrowRightLeft,ChevronDown,CirclePause,EllipsisVertical,MessageSquare,RotateCcw,Trash2,UserRound,Wallet,X} from 'lucide-react';
@@ -363,7 +366,7 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
             <label>{t('nameBn')}<input className="admin-input" name="nameBn" onChange={keepTyped} value={draft.nameBn} required maxLength={120}/></label>
             <label>{t('nameEn')}<input className="admin-input" name="nameEn" onChange={keepTyped} value={draft.nameEn} maxLength={120}/></label>
             <label>{t('roll')}<input className="admin-input" name="roll" onChange={keepTyped} value={draft.roll} maxLength={40} inputMode="numeric"/></label>
-            <label>{t('school')}<input className="admin-input" name="school" onChange={keepTyped} value={draft.school} maxLength={160}/></label>
+            <label>{t('school')}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" onChange={keepTyped} value={draft.school} maxLength={160}/></label>
             <label>{t('guardian')}<input className="admin-input" name="guardianName" onChange={keepTyped} value={draft.guardianName} required maxLength={120}/></label>
             <label>{t('guardianPhone')}<input className="admin-input" name="guardianPhone" onChange={keepTyped} value={draft.guardianPhone} required inputMode="tel"/></label>
             <label>{t('studentPhone')}<input className="admin-input" name="studentPhone" onChange={keepTyped} value={draft.studentPhone} inputMode="tel"/></label>

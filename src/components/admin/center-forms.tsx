@@ -1,5 +1,8 @@
 'use client';
 
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -400,11 +403,11 @@ function CenterStudentFormBody({
         </>
       )}
 
-      <p className="csf-section">{t('sectionMore')}</p>
       <label>
         {t('school')}
-        <input className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
+        <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
       </label>
+      <p className="csf-section">{t('sectionMore')}</p>
       <label>
         {t('dob')}
         <BanglaDate name="dob" value={values.dob} onChange={(v) => setValues((x) => ({ ...x, dob: v }))} />

@@ -16,6 +16,9 @@
  *     opened, the optional fields are behind a `<details>`, and Enter in the name field saves — the front
  *     desk writes a queue of people, so a saved lead clears the panel and puts the cursor back on the name.
  */
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import {
   changeLeadStatus,
   chooseLeadFollowUp,
@@ -263,7 +266,7 @@ export function LeadQuickAdd({
         </label>
         <label>
           {t("school")}
-          <input
+          <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')}
             className="admin-input"
             name="school"
             maxLength={160}

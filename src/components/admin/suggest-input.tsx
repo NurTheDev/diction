@@ -1,15 +1,15 @@
 'use client';
-import {useEffect,useId,useMemo,useRef,useState,type InputHTMLAttributes,type KeyboardEvent} from 'react';
+import {useEffect,useId,useMemo,useRef,useState,type ComponentPropsWithRef,type KeyboardEvent} from 'react';
 import {mergeSuggestions,rankSuggestions,type SuggestItem} from '@/lib/suggest/match';
 
-type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'list'|'role'>&{
+type Props=Omit<ComponentPropsWithRef<'input'>,'list'|'role'>&{
   items:readonly SuggestItem[];
   /** Names already saved in the app. Called once, on first focus. Leave out on public pages. */
   loadSaved?:()=>Promise<string[]>;
 };
 
 /** A normal text input with instant suggestions. Free text is always allowed. */
-export function SuggestInput({items,loadSaved,onInput,onFocus,onBlur,onKeyDown,...input}:Props){
+export function SuggestInput({items,loadSaved,onInput,onFocus,onBlur,onKeyDown,ref,...input}:Props){
   const id=useId(),field=useRef<HTMLInputElement>(null),asked=useRef(false);
   const [saved,setSaved]=useState<string[]>([]),[query,setQuery]=useState(''),[open,setOpen]=useState(false),[active,setActive]=useState(-1);
   const all=useMemo(()=>mergeSuggestions(items,saved),[items,saved]);
@@ -36,7 +36,7 @@ export function SuggestInput({items,loadSaved,onInput,onFocus,onBlur,onKeyDown,.
     else if(event.key==='Escape'&&shown){event.preventDefault();event.stopPropagation();setOpen(false);setActive(-1)}
   };
   return <span className="suggest">
-    <input {...input} ref={field} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={shown}
+    <input {...input} ref={el=>{field.current=el;if(typeof ref==='function')ref(el);else if(ref)(ref as {current:HTMLInputElement|null}).current=el}} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={shown}
       aria-controls={shown?`${id}-list`:undefined} aria-activedescendant={shown&&active>=0?`${id}-${active}`:undefined}
       onKeyDown={keys}
       onInput={event=>{onInput?.(event);setQuery(event.currentTarget.value);setOpen(true);setActive(-1)}}

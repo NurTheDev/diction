@@ -4,6 +4,9 @@
  * what the row holds, one Save and one Cancel. The rule layer validates each field again
  * (`updateLeadBasics`), so this form is a keyboard, never a gate.
  */
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import {useActionState,useEffect,useState,type ChangeEvent} from 'react';
 import {useTranslations} from 'next-intl';
 import {updateLeadBasicsAction} from '@/actions/leads';
@@ -55,7 +58,7 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
         <option key={value} value={String(value)}>{formatClass(value,digits,language,t('colClass'))}</option>
       ))}
     </select></label>
-    <label>{t('school')}<input className="admin-input" name="school" value={draft.school} onChange={keepTyped} maxLength={160}/></label>
+    <label>{t('school')}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" value={draft.school} onChange={keepTyped} maxLength={160}/></label>
     <label>{t('interested')}<input className="admin-input" name="interestedIn" value={draft.interestedIn} onChange={keepTyped} maxLength={200}/></label>
     <div className="lead-edit-grid">
       <label>{t('colStatus')}<select className="admin-select" name="status" value={draft.status} onChange={keepTyped}>

@@ -1,6 +1,9 @@
 "use client";
 import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import { selfCheckIn, type CheckInState } from "@/actions/lead-check-in";
 
 /** Staff-facing quick entry: the admin shell stays visible; the form resets after a save. */
@@ -26,6 +29,7 @@ export function SelfCheckIn() {
       <label>{t("phone")}<input name="phone" required inputMode="tel" maxLength={40} autoComplete="off" /></label>
       <label>{t("guardianName")}<input name="guardianName" maxLength={120} autoComplete="off" /></label>
       <label>{t("classLabel")}<input name="classLabel" maxLength={60} autoComplete="off" /></label>
+      <label>{t("school")}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} name="school" maxLength={160}/></label>
       <label>{t("interestedIn")}<input name="interestedIn" maxLength={200} autoComplete="off" /></label>
       <label>{t("referredBy")}<input name="referredBy" maxLength={40} autoComplete="off" /></label>
       <button type="submit" className="button button-navy" disabled={pending}>{pending ? t("saving") : t("submit")}</button>

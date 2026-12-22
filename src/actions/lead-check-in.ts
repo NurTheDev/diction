@@ -20,7 +20,7 @@ export async function selfCheckIn(prev:CheckInState,form:FormData):Promise<Check
   try{
     const staff=await requireArchiver();
     const input={studentName:field(form,'studentName'),guardianName:field(form,'guardianName'),phone:field(form,'phone',40),
-      classLabel:field(form,'classLabel',60),interestedIn:field(form,'interestedIn',200),
+      classLabel:field(form,'classLabel',60),school:field(form,'school',160),interestedIn:field(form,'interestedIn',200),
       referredBy:field(form,'referredBy',40),source:field(form,'referredBy',40)?'referral':'walk_in'};
     const result=await createQuickLead(input,String(staff.id));
     if(result.ok){refresh();return {status:'new',message:t('thanks'),seq};}

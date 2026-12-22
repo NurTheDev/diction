@@ -1,4 +1,7 @@
 "use client";
+import {SuggestInput} from '@/components/admin/suggest-input';
+import {SCHOOLS} from '@/lib/suggest/reference-lists';
+import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import {
   createBatch,
   createPortalAccount,
@@ -276,7 +279,7 @@ export function PortalAccountForm({
             </label>
             <label>
               {t("school")}
-              <input
+              <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')}
                 className="admin-input"
                 name="school"
                 maxLength={160}
@@ -415,7 +418,7 @@ export function EnrollmentForm({
         </label>
         <label>
           {t("school")}
-          <input className="admin-input" name="school" maxLength={160} />
+          <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" maxLength={160} />
         </label>
         <label>
           {t("batch")}

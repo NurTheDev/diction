@@ -3877,6 +3877,7 @@
       "phone": "Phone number",
       "guardianName": "Guardian's name (optional)",
       "classLabel": "Class (optional)",
+      "school": "School (optional)",
       "interestedIn": "What are you looking for? (optional)",
       "submit": "Save visitor",
       "saving": "Saving…",
