@@ -3342,6 +3342,11 @@
     "classSelectPlaceholder": "Select class / batch",
     "classGroupRegular": "Classes 1–12",
     "classGroupBatches": "Special & exam batches",
+    "classSsc": "SSC",
+    "classHsc": "HSC",
+    "classBatchNow": "(now {class})",
+    "classBatchExamYear": "(exam year)",
+    "classGroupCustom": "Other active classes",
     "classOther": "Other (type manually)",
     "classOtherPlaceholder": "e.g. SSC 2027, HSC 2028, Admission",
     "classBatches": {

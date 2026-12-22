@@ -3342,6 +3342,11 @@
     "classSelectPlaceholder": "শ্রেণি / ব্যাচ বেছে নিন",
     "classGroupRegular": "শ্রেণি ১–১২",
     "classGroupBatches": "বিশেষ ব্যাচ ও পরীক্ষার্থী",
+    "classSsc": "এসএসসি",
+    "classHsc": "এইচএসসি",
+    "classBatchNow": "(এখন {class})",
+    "classBatchExamYear": "(পরীক্ষার বছর)",
+    "classGroupCustom": "কেন্দ্রের অন্যান্য শ্রেণি",
     "classOther": "অন্যান্য (নিজে লিখুন)",
     "classOtherPlaceholder": "যেমন: SSC 2027, HSC 2028, ভর্তি প্রস্তুতি",
     "classBatches": {
