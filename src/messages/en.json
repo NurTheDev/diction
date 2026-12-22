@@ -3986,6 +3986,16 @@
       "classLevelsHint": "Specific class numbers. A range such as “Class 4 to 7” is stored as 4, 5, 6 and 7.",
       "availability": "Free time",
       "availabilityHint": "The sheet's own words, for example “3.00-6.00” or “After 3.00PM”.",
+      "freeTimeChoices": {
+        "fullTime": "Full Time",
+        "flexible": "Flexible",
+        "afterThree": "After 3:00 PM",
+        "morning": "Morning",
+        "day": "Day",
+        "evening": "Evening",
+        "weekdays": "Weekdays",
+        "weekends": "Weekends"
+      },
       "shifts": "Shifts",
       "expectedSalary": "Expected salary",
       "expectedSalaryHint": "Taka per month. Leave empty when the CV does not say.",

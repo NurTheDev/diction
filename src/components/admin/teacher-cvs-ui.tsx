@@ -41,6 +41,7 @@ import {DeleteRow} from './delete-row';
 import {SuggestInput} from './suggest-input';
 import {loadSavedNames} from './saved-name-loader';
 import {SCHOOLS,DEPARTMENTS,UNIVERSITIES} from '@/lib/suggest/reference-lists';
+import {FREE_TIME_CHOICES,toggleFreeTime,hasFreeTime} from '@/lib/teachers/free-time-buttons';
 
 const INSTITUTES=[...SCHOOLS,...UNIVERSITIES];
 import {CvTeachingAssignments} from './cv-teaching-assignments';
@@ -176,6 +177,18 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
             onChange={event=>setAvailabilityText(event.target.value)} aria-describedby="cv-quick-free"/>
           <small id="cv-quick-free" className="admin-help">{t('fields.availabilityHint')}</small>
         </label>
+      <div className="cv-chips" role="group" aria-label={t('fields.availability')}>
+        {FREE_TIME_CHOICES.map((choice,index)=><button type="button" key={choice} className="admin-mini-button"
+          aria-pressed={hasFreeTime(availabilityText,choice)} style={{minHeight:44}}
+          onClick={()=>setAvailabilityText(current=>toggleFreeTime(current,choice))}>
+          {[
+            t('fields.freeTimeChoices.fullTime'),t('fields.freeTimeChoices.flexible'),
+            t('fields.freeTimeChoices.afterThree'),t('fields.freeTimeChoices.morning'),
+            t('fields.freeTimeChoices.day'),t('fields.freeTimeChoices.evening'),
+            t('fields.freeTimeChoices.weekdays'),t('fields.freeTimeChoices.weekends'),
+          ][index]}
+        </button>)}
+      </div>
       <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
       <button type="button" className="admin-mini-button" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{t('drawer.fieldsTitle')} <span aria-hidden="true">{more?'−':'＋'}</span></button>
       {more&&<>

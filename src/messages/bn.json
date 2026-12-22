@@ -3986,6 +3986,16 @@
       "classLevelsHint": "নির্দিষ্ট শ্রেণি নম্বর। “Class 4 to 7” লেখা হলে ৪, ৫, ৬ ও ৭ হিসেবে সেভ হয়।",
       "availability": "অবসর সময়",
       "availabilityHint": "শিটের নিজের লেখা, যেমন “3.00-6.00” বা “After 3.00PM”।",
+      "freeTimeChoices": {
+        "fullTime": "পূর্ণ সময়",
+        "flexible": "সময় নমনীয়",
+        "afterThree": "বিকেল ৩টার পরে",
+        "morning": "সকাল",
+        "day": "দিন",
+        "evening": "সন্ধ্যা",
+        "weekdays": "সপ্তাহের কর্মদিবস",
+        "weekends": "সাপ্তাহিক ছুটি"
+      },
       "shifts": "শিফট",
       "expectedSalary": "প্রত্যাশিত বেতন",
       "expectedSalaryHint": "মাসিক টাকা। সিভিতে না লেখা থাকলে খালি রাখুন।",
