@@ -24,6 +24,7 @@ import {
   type DueRow,
 } from "@/lib/center/dues-query";
 import { CenterClassGroup, CenterDueSnapshot } from "@/models/CenterRecords";
+import { MessageCircle, Phone } from "lucide-react";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
@@ -402,13 +403,13 @@ export default async function Dues({
                   data-dues-table>
                   <thead>
                     <tr>
-                      <th scope="col">{t("list.studentColumn")}</th>
-                      <th scope="col">{t("list.phone")}</th>
-                      <th scope="col" className="dq-num">
+                      <th scope="col" className="list-who">{t("list.studentColumn")}</th>
+                      <th scope="col" className="list-call">{t("list.phone")}</th>
+                      <th scope="col" className="list-dues dq-num">
                         {t("list.totalColumn")}
                       </th>
-                      <th scope="col">{t("list.status")}</th>
-                      <th scope="col">{t("list.actions")}</th>
+                      <th scope="col" className="list-status">{t("list.status")}</th>
+                      <th scope="col" className="list-act">{t("list.actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -435,7 +436,7 @@ export default async function Dues({
                           key={String(r.student._id)}
                           id={`due-student-${r.student._id}`}
                           data-dues-row={String(r.student._id)}
-                          className="student-row">
+                          className="student-row list-row">
                           <td className="list-who" data-label={t("list.studentColumn")}>
                             <Link
                               href={`/admin/students/${r.student._id}`}
@@ -458,16 +459,20 @@ export default async function Dues({
                                 <a
                                   className="admin-mini-button list-dial"
                                   href={destination.tel}
+                                  title={t("list.call")}
                                   {...attr("data-dues-call")}>
-                                  {t("list.call")}
+                                  <Phone size={15} aria-hidden="true"/>
+                                  <span className="list-dial-text">{t("list.call")}</span>
                                 </a>
                                 <a
                                   className="admin-mini-button list-dial"
                                   href={destination.whatsapp}
                                   target="_blank"
                                   rel="noreferrer"
+                                  title={t("list.whatsapp")}
                                   {...attr("data-dues-wa")}>
-                                  {t("list.whatsapp")}
+                                  <MessageCircle size={15} aria-hidden="true"/>
+                                  <span className="list-dial-text">{t("list.whatsapp")}</span>
                                 </a>
                               </span>
                             ) : guardian ? (

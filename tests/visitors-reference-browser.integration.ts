@@ -463,12 +463,13 @@ async function run(){
       await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
       await boss.page.locator('tr[data-visitor-row]').first().waitFor({timeout:90000});
       await noOverflow(boss.page,`the reference list at ${width}`);
-      const small=await boss.page.locator('tr[data-visitor-row] [data-visitor-open], tr[data-visitor-row] [data-visitor-edit], tr[data-visitor-row] .pop-more .pop-anchor, tr[data-visitor-row] .visitor-dial')
+      // On a phone Edit waits in the ⋯ menu while the trial is the card's main button (checked below).
+      const small=await boss.page.locator('tr[data-visitor-row] [data-visitor-open], tr[data-visitor-row] [data-visitor-edit]:visible, tr[data-visitor-row] [data-row-trial]:visible, tr[data-visitor-row] .pop-more .pop-anchor, tr[data-visitor-row] .visitor-dial')
         .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().height)));
       assert.ok(small.every(size=>size>=44),`every row target at ${width}px is at least 44px tall (smallest ${Math.min(...small)}px)`);
       if(width===768)await shot(boss.page,'r8-visitors-list-768');
       if(width===360){
-        // The card: name, class, badge, chip, big Call and WhatsApp, then Open, Edit, ⋯.
+        // The card: name, class, badge, chip, big Call and WhatsApp, then one main button, Open and ⋯.
         const card=rowOf(boss.page,LONG_NAME);
         for(const part of ['[data-visitor-open]','[data-visitor-edit]','.pop-more .pop-anchor','[data-visitor-call]','[data-status-badge]','[data-follow-chip]'])
           assert.equal(await card.locator(part).count(),1,`the 360px card keeps ${part}`);
@@ -482,7 +483,8 @@ async function run(){
           const note=row.querySelector('.visitor-note')!.getBoundingClientRect();
           const act=row.querySelector('.visitor-act')!.getBoundingClientRect();
           return {whoTop:who.top,checkTop:check.top,callTop:call.top,statusTop:status.top,
-            noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width};
+            noteTop:note.top,actTop:act.top,cardWidth:row.getBoundingClientRect().width,
+            cardHeight:row.getBoundingClientRect().height};
         });
         assert.equal(layout.whoTop,layout.checkTop,'the checkbox sits beside the visitor name');
         assert.ok(layout.statusTop<layout.callTop && layout.callTop<layout.noteTop && layout.noteTop<layout.actTop,
@@ -490,6 +492,13 @@ async function run(){
         assert.ok(layout.cardWidth>250,'the visitor card uses the phone width instead of a narrow table cell');
         const dial=await card.locator('.visitor-dial').first().boundingBox();
         assert.ok(dial&&dial.height>=44,`Call is a big target on a phone (${Math.round(dial?dial.height:0)}px)`);
+        assert.ok(layout.cardHeight<=240,`a card with a note stays short (${Math.round(layout.cardHeight)}px)`);
+        assert.ok(await card.locator('[data-visitor-phone]').isVisible(),'the number is still printed on the card');
+        await card.locator('.pop-more .pop-anchor').click();
+        const editItem=card.locator('[data-more-edit]');
+        await editItem.waitFor({state:'visible'});
+        assert.ok((await editItem.boundingBox())!.height>=44,'Edit is a thumb-sized line of the ⋯ menu');
+        await boss.page.keyboard.press('Escape');
         await shot(boss.page,'r8-visitors-card-360');
       }
     }

@@ -269,6 +269,9 @@ export function FollowUpChip({
 }
 
 /** The ⋯ menu: the four things a row can become, a separator, then the destructive pair the role allows. */
+/** On a phone the trial is the card's main button, unless the visitor is already ready to be admitted. */
+const trialFirst = (row: LeadRowView) => !row.linkedStudent && !directAdmissionReady(row);
+
 export function RowMoreMenu({
   row,
   canDelete,
@@ -308,6 +311,8 @@ export function RowMoreMenu({
         <>
           {directAdmissionReady(row)&&<button type="button" role="menuitem" data-more-view
             onClick={()=>{close();drawer.current?.open('view')}}>{t('row.open')}</button>}
+          {trialFirst(row)&&<button type="button" role="menuitem" className="visitor-edit-phone" data-more-edit
+            onClick={()=>{close();drawer.current?.open('edit')}}>{t('row.edit')}</button>}
           {sms && (
             <div role="menuitem" className="pop-item" data-more-sms="">
               <SmsDialogTrigger
@@ -540,7 +545,7 @@ export function VisitorRow({
           />
         }>
         {/* A phone hides nothing useful in the ⋯ menu: the trial is one tap away. Wide screens keep the menu entry. */}
-        {!row.linkedStudent && (
+        {trialFirst(row) && (
           <Link className="admin-mini-button visitor-trial-phone" data-row-trial="" href={`/admin/leads/${row.id}/trial`}>
             {trialWord(t, row.trial, digits)}
           </Link>

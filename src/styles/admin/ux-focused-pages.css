@@ -1215,13 +1215,6 @@
   .student-menu-disclosure summary {
     min-height: 46px;
   }
-  .student-table tbody td.student-act {
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  .student-table tbody td.student-act::before {
-    margin-right: auto;
-  }
 }
 
 /* Visitor profile — the page is a record and a small work rail, not two equal-height boxes.

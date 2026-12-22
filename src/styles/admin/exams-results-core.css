@@ -999,33 +999,34 @@
    `.overview-columns .admin-table` already makes: with the columns owning their widths, a long Bangla
    name, a school, a printed number and a last note truncate inside their cell instead of stacking, and
    `white-space:nowrap` on every cell means nothing in a row can ever wrap to a second line except the
-   visitor's own two-line identity cell. The widths add up to 1066px, which fits the 1440px screen the
-   brief is written for without scrolling the wrap; where a screen is narrower, the wrap scrolls the
-   table and the page itself never overflows. */
+   visitor's own two-line identity cell. Every column but the name has a set width and the name takes what
+   is left, so the table fits a 1366px laptop. Up to 1599px Call and WhatsApp are icons with their words
+   kept for screen readers and the tooltip, and up to 1180px the last note leaves the row (it is on the
+   detail page). Narrower than 880px, the wrap scrolls the table and the page itself never overflows. */
 @media (min-width: 761px) {
   .list-table {
     table-layout: fixed;
   }
   .visitor-table {
-    min-width: 1066px;
+    min-width: 880px;
   }
   .visitor-table .list-check {
     width: 44px;
   }
   .visitor-table .list-who {
-    width: 156px;
+    width: auto;
   }
   .visitor-table .list-call {
-    width: 292px;
+    width: 212px;
   }
   .visitor-table .list-status {
-    width: 130px;
+    width: 152px;
   }
   .visitor-table .list-follow {
-    width: 116px;
+    width: 140px;
   }
   .visitor-table .list-note {
-    width: 92px;
+    width: 84px;
   }
   .visitor-table .list-act {
     width: 236px;
@@ -1034,22 +1035,22 @@
      follow-up, and an action column that holds two controls instead of three — a student's profile is
      reached from the row's own ⋯ and from its name, so the desk budget goes to the number instead. */
   .student-table {
-    min-width: 1016px;
+    min-width: 880px;
   }
   .student-table .list-check {
     width: 44px;
   }
   .student-table .list-who {
-    width: 180px;
+    width: auto;
   }
   .student-table .list-call {
-    width: 292px;
+    width: 212px;
   }
   .student-table .list-status {
     width: 120px;
   }
   .student-table .list-dues {
-    width: 130px;
+    width: 156px;
   }
   .student-table .list-note {
     width: 100px;
@@ -1100,6 +1101,43 @@
   .list-table .list-dial {
     padding-inline: 9px;
     font-size: 14px;
+  }
+  .list-table .list-act > .admin-mini-button + .admin-mini-button {
+    margin-inline-start: 6px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1599px) {
+  .list-dial {
+    position: relative;
+  }
+  .list-dial-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 1600px) {
+  .visitor-table .list-call,
+  .student-table .list-call {
+    width: 318px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .list-table .list-note {
+    display: none;
+  }
+  /* The number sits above its two icons here, so the name keeps a readable width. */
+  .list-table .list-call {
+    width: 124px;
+  }
+  .list-table .list-phone {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .list-table .list-number {
+    flex-basis: 100%;
   }
 }
 .list-check {
@@ -1308,99 +1346,146 @@
 .list-edit-actions button {
   min-height: 44px;
 }
-/* Phone width: the row is a card — name, class, badge, chip, big Call and WhatsApp, then the three. */
+/* Phone width: the row is a card of short lines — the name with its tick, the two chips, Call beside
+   WhatsApp, the last note when there is one, then one main button and the ⋯. The number is printed on
+   the Call button it dials, so it takes no line of its own. */
 @media (max-width: 760px) {
   .list-table {
+    display: block;
     min-width: 0 !important;
   }
-  .list-table tbody tr {
+  .list-table tbody {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 12px;
+    gap: 12px;
+  }
+  .list-table tbody tr {
+    padding: 10px 12px;
     border: 1px solid var(--palette-line);
     border-radius: 12px;
     background: #fff;
   }
-  .list-table tbody td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border: 0 !important;
-    padding: 6px 0;
-    text-align: right;
-    min-width: 0;
+  .list-table tbody tr.list-row {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who who check"
+      "status follow follow"
+      "call call call"
+      "note note note"
+      "act act act";
+    column-gap: 8px;
   }
-  .list-table tbody td:before {
-    content: attr(data-label);
-    color: var(--palette-slate-700);
-    font-weight: 600;
-    text-align: left;
-    flex: none;
-    max-width: 38%;
-  }
-  /* `td.list-check` on purpose: a bare `.list-check` loses to `.list-table tbody td` and
-     `.admin-responsive-table td` above, and the tick then inherits space-between, the 46px desktop
-     width and the data-label painted beside it. */
-  .list-table tbody td.list-check {
-    order: 1;
-    justify-content: flex-start;
-    width: auto;
-  }
-  /* a removed student has no tick: the cell stays empty and adds no height */
-  .list-table tbody td.list-check:has(input) {
-    min-height: 44px;
-  }
-  .list-table tbody td.list-check:before {
-    display: none;
-  }
-  .list-table tbody td.list-check input {
-    flex: none;
-  }
-  .list-who {
-    order: 2;
+  .list-table tbody tr.list-row td {
     display: block;
-    text-align: left;
+    width: auto;
+    min-width: 0;
     max-width: none;
+    padding: 0;
+    border: 0 !important;
+    text-align: start;
+    white-space: normal;
+    overflow: visible;
   }
-  .list-who:before {
+  .list-table tbody tr:is(.list-row, .list-edit-row) td::before {
     display: none;
   }
-  .list-status {
-    order: 3;
+  .list-table tbody tr.list-edit-row td {
+    display: block;
+    padding: 0;
+    border: 0 !important;
+    text-align: start;
   }
-  .list-follow,
-  .list-dues {
-    order: 4;
+  .list-table tbody tr.list-row td.list-check {
+    grid-area: check;
+    display: flex;
+    justify-content: flex-end;
+    width: 40px;
   }
-  .list-call {
-    order: 5;
+  .list-table tbody tr.list-row td.list-who {
+    grid-area: who;
+  }
+  .list-table tbody tr.list-row td:is(.list-status, .list-follow, .list-dues) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -4px;
+  }
+  .list-table tbody tr.list-row td.list-status {
+    grid-area: status;
+  }
+  .list-table tbody tr.list-row td:is(.list-follow, .list-dues) {
+    grid-area: follow;
+    justify-content: flex-end;
+  }
+  .list-table tbody tr.list-row td.list-call {
+    grid-area: call;
+  }
+  .list-table tbody tr.list-row td.list-note {
+    grid-area: note;
+    margin-top: 4px;
+  }
+  .list-table tbody tr.list-row td.list-note:not(:has(.list-note-text)) {
+    display: none;
+  }
+  .list-table tbody tr.list-row td.list-act {
+    grid-area: act;
+    display: flex;
     flex-wrap: wrap;
-    white-space: normal;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
   }
-  .list-phone {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
-  .list-dial {
-    flex: 1 1 44%;
-    min-height: 52px;
+  .list-table .list-act > .admin-mini-button {
     justify-content: center;
+  }
+  .list-table .list-act > :is(.admin-mini-button:first-child, .visitor-trial-phone) {
+    flex: 1 1 auto;
+  }
+  /* One main button: the trial comes first and Edit waits in the ⋯ menu. */
+  .list-table .list-act > .visitor-trial-phone {
+    order: -1;
+  }
+  .list-act:has(> .visitor-trial-phone) > [data-visitor-edit] {
+    display: none;
+  }
+  .list-table .list-name strong {
     font-size: 15px;
   }
-  .list-note {
-    order: 6;
+  .list-phone {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-  .list-note-text {
-    white-space: normal;
-    text-align: right;
+  .list-phone .list-dial {
+    grid-row: 1;
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 14px;
   }
-  .list-act {
-    order: 7;
-    justify-content: flex-end;
-    gap: 6px;
+  /* The number is laid over the Call button; its word stays for screen readers. */
+  .list-phone .list-number {
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    justify-self: center;
+    padding-inline-start: 20px;
+    pointer-events: none;
+  }
+  .list-phone .list-number + .list-dial {
+    grid-column: 1;
+    position: relative;
+    justify-content: flex-start;
+  }
+  .list-phone .list-number + .list-dial .list-dial-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .pop-body {
     position: fixed;

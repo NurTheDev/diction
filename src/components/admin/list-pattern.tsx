@@ -108,10 +108,10 @@ export function PhoneCell({kind,label,destination,printed,masked,noPhone,callLab
     {destination
       ?<span className={cls(kind,'phone')}>
         <span className={cls(kind,'number')} {...attr(`data-${kind}-phone`)}>{printed||masked}</span>
-        <a className={`admin-mini-button ${cls(kind,'dial')}`} href={destination.tel} {...attr(`data-${kind}-call`)}>
-          <Phone size={15} aria-hidden="true"/>{callLabel}</a>
+        <a className={`admin-mini-button ${cls(kind,'dial')}`} href={destination.tel} title={callLabel} {...attr(`data-${kind}-call`)}>
+          <Phone size={15} aria-hidden="true"/><span className="list-dial-text">{callLabel}</span></a>
         <a className={`admin-mini-button ${cls(kind,'dial')}`} href={destination.whatsapp} target="_blank" rel="noreferrer"
-          {...attr(`data-${kind}-wa`)}><MessageCircle size={15} aria-hidden="true"/>{whatsappLabel}</a>
+          title={whatsappLabel} {...attr(`data-${kind}-wa`)}><MessageCircle size={15} aria-hidden="true"/><span className="list-dial-text">{whatsappLabel}</span></a>
       </span>
       :<span className="admin-help">{noPhone}</span>}
   </td>;

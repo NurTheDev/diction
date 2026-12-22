@@ -2063,7 +2063,6 @@
 }
 @media (max-width: 760px) {
   .dq-page .student-table .list-act { width: auto; min-width: 0; }
-  .dq-page .due-contact { width: 100%; }
 }
 
 /* Short-lived manual call coordination: quiet, compact beneath the phone line. */

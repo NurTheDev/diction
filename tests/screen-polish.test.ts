@@ -43,9 +43,10 @@ assert.match(slotsCss,/\.sl-table tbody td\.sl-td-act\s*\{[^}]*width:\s*100%/,
   "the mobile slot action cell fills its card instead of keeping the 128px desktop width");
 assert.match(slotsCss,/\.sl-table \.sl-when\s*\{[^}]*white-space:\s*normal/,
   "long slot dates may wrap inside a phone card");
-const visitorCss = read("src/styles/admin/visitors-modern.css");
-assert.ok(visitorCss.includes('"who check"'),"the mobile visitor name and checkbox share a row");
-assert.ok(visitorCss.includes(".visitor-wrap .visitor-table tbody td"),
+// Visitors, students and the due list share one phone card.
+const cardCss = read("src/styles/admin/exams-results-core.css");
+assert.ok(cardCss.includes('"who who check"'),"the mobile name and checkbox share a row");
+assert.ok(cardCss.includes(".list-table tbody tr.list-row td {"),
   "visitor cards override the desktop table cell padding rather than stretching into tall rows");
 assert.ok(clarity.includes(".admin-shell .admin-panel-head h2:has(> svg)"),
   "admin panel title icons align with their text");
