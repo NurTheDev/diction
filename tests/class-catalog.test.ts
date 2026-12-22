@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
+import {normalizeClassLabel} from '../src/lib/leads/lead-class';
+const dec=new Date('2026-12-22T06:00:00Z'),jan=new Date('2027-01-05T06:00:00Z');
+const same:Record<string,string|null>={'9':'c9','৯':'c9','Class 9':'c9','Class 11 (XI)':'c11','XII':'c12','Class 9 BS':'c9','Class 9 Science':'c9','নবম শ্রেণি':'c9','পঞ্চম':'c5','অষ্টম শ্রেণি':'c8','ক্লাস ৭':'c7',
+ 'New 9':'c9','SSC 2027':'ssc-2027','SSC 27':'ssc-2027','SSC Batch 2027':'ssc-2027','এসএসসি ২০২৭ (বিজ্ঞান বিভাগ) সন্ধ্যা':'ssc-2027','HSC-2028':'hsc-2028','Old 10':'special:old 10','SSC Model Test':'special:ssc model test','Class 6 & 8':null,'KG':null,'':null,'Class 19':null};
+for(const [text,key] of Object.entries(same))assert.equal(classKeyOf(text,dec),key,`${text} -> ${classKeyOf(text,dec)}`);
+assert.equal(classKeyOf('SSC 2027',dec),classKeyOf('SSC 2027',jan),'New Year never changes which batch SSC 2027 is');
+const groups=[{id:'a',name:{bn:'এসএসসি ২০২৭',en:'SSC 2027'},level:'SSC'},{id:'b',name:{bn:'নবম শ্রেণি',en:'Class 9'},level:'Class 9'},{id:'c',name:{bn:'অষ্টম শ্রেণি',en:'Class 8'}}];
+assert.equal(classKeyOfGroup(groups[0],dec),'ssc-2027');
+assert.deepEqual(matchClasses('SSC 2027',groups,dec).map(g=>g.id),['a']);
+assert.deepEqual(matchClasses('SSC 2027',groups,jan).map(g=>g.id),['a']);
+assert.deepEqual(matchClasses('9',groups,dec).map(g=>g.id),['b']);
+assert.deepEqual(matchClasses('Class 6 & 8',groups,dec),[]);
+assert.deepEqual(examBatches(dec).map(b=>b.value),['SSC 2026','SSC 2027','SSC 2028','HSC 2026','HSC 2027','HSC 2028']);
+assert.equal(examBatches(jan)[0].value,'SSC 2027');
+assert.equal(normalizeClassLabel('Class 11 (XI)',dec).classGroup,11);assert.equal(normalizeClassLabel('11 (X)',dec).classGroup,null);
+// The owner's year rule: SSC 2027 is class 10 in 2026. In 2027 the old class 9 is class 10 (SSC 2028).
+const grade=(label:string,now:Date)=>normalizeClassLabel(label,now).classGroup;
+assert.deepEqual([grade('SSC 2027',dec),grade('SSC 2028',dec),grade('HSC 2027',dec),grade('HSC 2028',dec)],[10,9,12,11]);
+assert.deepEqual([grade('SSC 2027',jan),grade('SSC 2028',jan),grade('SSC 2029',jan)],[10,10,9]);
+assert.deepEqual([cohortOf('c10',2026),cohortOf('c9',2026),cohortOf('c10',2027),cohortOf('c12',2026),cohortOf('c8',2026)],['ssc-2027','ssc-2028','ssc-2028','hsc-2027','c8']);
+assert.deepEqual([gradeOfKey('c8',2026),gradeOfKey('ssc-2027',2026),gradeOfKey('ssc-2027',2027),gradeOfKey('ssc-2025',2026),gradeOfKey('special:old 10',2026),gradeOfKey(null,2026)],[8,10,10,null,null,null]);
+const year=[{id:'ten26',name:{bn:'দশম শ্রেণি',en:'Class 10'},year:2026},{id:'ten27',name:{bn:'দশম শ্রেণি',en:'Class 10'},year:2027},{id:'ssc27',name:{bn:'এসএসসি ২০২৭',en:'SSC 2027'},year:2027},{id:'eight',name:{bn:'অষ্টম শ্রেণি',en:'Class 8'},year:2026}];
+assert.deepEqual(matchClasses('SSC 2027',year,dec).map(g=>g.id),['ssc27','ten26'],'both are the same students, so staff choose');
+assert.deepEqual(matchClasses('SSC 2027',[year[0],year[1]],dec).map(g=>g.id),['ten26'],'never the 2027 class 10, those are SSC 2028');
+assert.deepEqual(matchClasses('SSC 2028',year,jan).map(g=>g.id),['ten27']);
+assert.deepEqual(matchClasses('8',year,dec).map(g=>g.id),['eight']);
+assert.deepEqual(examBatches(dec).map(row=>row.grade),[null,10,9,null,12,11]);
+console.log('class catalog ok');
