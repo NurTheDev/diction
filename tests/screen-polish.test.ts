@@ -23,6 +23,9 @@ assert.match(clarity,/@media \(max-width: 760px\)\s*\{\s*\.admin-help-popover\s*
   "help popover stays within both sides of a phone viewport");
 
 /* 2. Slots: one-off slot history is read-only; new trials are configured on teaching batches. */
+const topHeaderCss = read("src/styles/admin/top-header.css");
+assert.match(topHeaderCss,/@media \(max-width: 760px\)\s*\{\s*\.admin-top\.tph \.tph-drop\s*\{[^}]*position:\s*fixed;[^}]*left:\s*16px;[^}]*right:\s*16px;/,
+  "account menu stays within both sides of a phone viewport");
 const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");
 assert.ok(!slotsPage.includes("<SlotRowActions"), "read-only slot history mounts no row actions");
 assert.ok(!slotsPage.includes("SlotCreator"), "read-only slot history mounts no creator");
