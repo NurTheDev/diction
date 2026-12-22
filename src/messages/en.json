@@ -3168,6 +3168,20 @@
       "since": "Absent since",
       "guardian": "Guardian phone",
       "empty": "No student has missed {count} roll calls in a row. Good."
+    },
+    "classFix": {
+      "title": "Correct old SSC / HSC classes",
+      "why": "The old rule saved SSC and HSC visitors one class too low. You can correct them here once. Only the visitor’s class changes; students, admissions and fees do not.",
+      "batch": "Batch",
+      "change": "Change",
+      "visitors": "Visitors",
+      "fromTo": "Class {from} → Class {to}",
+      "backupFirst": "Download a backup first.",
+      "backedUp": "I have downloaded a backup",
+      "apply": "Correct now",
+      "working": "Correcting…",
+      "done": "Corrected {count} visitors.",
+      "failed": "Could not correct them. Please try again."
     }
   },
   "recycleBin": {
