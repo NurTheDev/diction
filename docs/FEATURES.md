@@ -275,6 +275,16 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Not interested, and back again.** Every "not interested" door (visitor page, status menu, call list, edit form) asks for a reason while a trial runs and closes the visitor and the trial together. Setting *Admitted* by hand is refused while a trial runs and points to Admit. **Open trial again** keeps the old days and adds the next three class dates.
 - **Overview.** *Trial students* lists who is **In class today**, then whose last day is over (**Decision needed**), each with Open and Admit, and no phone number.
 - Tests: `npm run test:lead:trial:db` (start, decline, reopen, the real admission action, the attendance panel), `tests/lead-trial.test.ts`.
+- **Send on WhatsApp.** An open trial with days left has a WhatsApp button. It opens the family's chat with a ready message (name, class, dates, time, room); staff press send themselves. It is hidden for "Do not contact". The app sends nothing.
+
+## Fast visitor entry and sheet import
+
+- **Order.** Quick add and the front-desk form ask phone, name, class and school, then tap buttons for shift (Morning, Day, Evening), group (only class 9 and above, SSC and HSC) and version. Only name and phone are required. When a number is merged into a visitor already on file, the three answers fill empty places only.
+- **Who has this number.** A complete number in quick add is looked up once (`lookUpFamily`, `src/lib/leads/phone-family.ts`): known visitors with **Open** and **Add brother or sister** (copies guardian name and school only), and known students for a user who may see students. The number is posted, never in the URL. It never blocks saving; the duplicate question stays.
+- **Next step.** After a save: **Start trial**, **Admit now** (admins) and **Add another**. The cursor is already in the phone box.
+- **Day shift.** Visitors and teacher CVs have Morning, Day, Evening and Any. "Day" in a sheet is no longer read as morning. Rows saved earlier are not changed; a "Day" search for teachers also finds CVs saved as any time.
+- **The owner's sheets.** Every column of the visitor sheet and the CV sheet is known. "Follow-up Status" words are read into a status and always kept in the note; "Completed / Batch Ended" is shown as a question. The CV sheet's "Selection" is kept in the note, never guessed into a status.
+- **Call and WhatsApp links** of visitors and teacher CVs use country code 880 (`tel:+8801…`, `wa.me/8801…`). Before, the zero was missing and the call could not connect.
 
 ## Admin information architecture & in-place creation (six task sections)
 

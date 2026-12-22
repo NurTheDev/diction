@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-22 (screens and fast entry):** Visitor, student, dues and teacher CV rows fit a 1366 px laptop; phone rows are one short card; the phone Overview folds its lower parts. New visitor is phone-first with tap buttons, a family lookup and a next step; both owner sheets import without column questions; call and WhatsApp links of visitors and CVs have the right country code. New: `npm run test:layout` (needs `npm run test-mode`). Status: code complete, awaiting owner verification.
+
 > **Update 2026-12-22 (short trials in the regular class):** Start trial fills in the class and three dates; trial students are marked from the normal attendance screen; Admit works on any day and puts the student in the regular batch; admins can admit a visitor without a trial; "not interested" closes the trial and can be undone. Details: "Visitor multi-day trials and direct student enrollment" in `docs/FEATURES.md`. Tests: `npm run test:lead:trial:db`.
 
 > **Update 2026-12-22 (one class list and year setup):** Every class box reads one list (`src/lib/classes/class-catalog.ts`): Class 1–12, SSC/HSC batches and a custom class. SSC 2027 is class 10 in 2026. Admins create a year's classes in one step from `/admin/classes?setup=1`; a batch takes its grade and name from its class. The Backup page shows the Super Admin a one-time correction for visitors the old reader saved one class too low; **the owner must press it once after going live** (nothing runs it automatically).

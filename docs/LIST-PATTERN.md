@@ -120,19 +120,18 @@ own column widths, because the widths are what a list owns:
 
 ```css
 .list-table{table-layout:fixed}                 /* the pattern: cells own their width, text truncates */
-.visitor-table{min-width:1066px}                /* check 44 · who 156 · call 292 · status 130 ·
-                                                   follow 116 · note 92 · act 236 */
-.student-table{min-width:1016px}                /* check 44 · who 180 · call 292 · status 120 ·
-                                                   dues 130 · note 100 · act 150 */
+.visitor-table,.student-table{min-width:880px}   /* who takes what is left · call 212 (318 from 1600 px) ·
+                                                   the rest: exams-results-core.css */
 ```
 
 Chip tones are the pattern's vocabulary, not each list's private colours: `none`/`clear` grey,
 `today`/`paid` blue, `later`/`ok` green, `overdue`/`due` red, `held` amber.
 
-Below 761 px the row becomes a **card** — `.list-table tbody tr` is a grid, every cell is a line with its
-`data-label` beside it, and the order is tick · who · status · second chip · number with big **Call** and
-**WhatsApp** · note · actions. That is why every cell takes a `label`: on a phone the label is half the
-cell.
+From 761 to 1599 px Call and WhatsApp show the icon only (the word stays in `title`); to 1180 px the note
+column is hidden. Below 761 px the row becomes a **card** under 225 px high: name and status, the second
+chip, **Call** and **WhatsApp** side by side, the note, then one main button and the ⋯. The card is one
+shared rule, `.list-table tbody tr.list-row` in `exams-results-core.css`: a new list gives its row
+`list-row` and its cells `list-who`, `list-call`, `list-status`, `list-follow`, `list-note` and `list-act`.
 
 ## 4. What a new list has to decide
 
