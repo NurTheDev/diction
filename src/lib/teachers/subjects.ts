@@ -140,6 +140,8 @@ export interface AvailabilityRead{availabilityText:string;shifts:string[];flags:
 const HOUR_TOKEN=/\d{1,2}(?:[.:]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?|\u09b8\u0995\u09be\u09b2|\u09b8\u09a8\u09cd\u09a7\u09cd\u09af\u09be|\u09a6\u09c1\u09aa\u09c1\u09b0|\u09ac\u09bf\u0995\u09be\u09b2|\u09b0\u09be\u09a4|\u09ad\u09cb\u09b0)?/gi;
 const AFTERNOON_WORDS=/pm|p\.m\.|\u09b8\u09a8\u09cd\u09a7\u09cd\u09af\u09be|\u09ac\u09bf\u0995\u09be\u09b2|\u09a6\u09c1\u09aa\u09c1\u09b0|\u09b0\u09be\u09a4|evening|afternoon|night/i;
 const MORNING_WORDS=/am|a\.m\.|\u09b8\u0995\u09be\u09b2|\u09ad\u09cb\u09b0|morning/i;
+// "every day" and "all day" never get here: ALL_DAY answers first.
+const DAY_WORDS=/\bday\b|\u09a6\u09bf\u09ac\u09be|\u09a6\u09c1\u09aa\u09c1\u09b0/gi;
 const ALL_DAY=/\b(all|any|full\s*time|every\s*day|always|\u09b8\u09ac\s*\u09b8\u09ae\u09df|\u09aa\u09c2\u09b0\u09cd\u09a3\s*\u09b8\u09ae\u09df|\u09af\u09c7\u0995\u09cb\u09a8\u09cb)\b/i;
 
 /**
@@ -163,7 +165,7 @@ export function readAvailability(raw:unknown):AvailabilityRead{
   const read:AvailabilityRead={availabilityText,shifts:[],flags:[]};
   if(!availabilityText)return read;
   if(ALL_DAY.test(availabilityText)){
-    // "ALL" is every shift, so all three are stored: a filter for morning has to find this person too.
+    // "ALL" is every shift, so every one is stored: a filter for morning has to find this person too.
     read.shifts=[...TEACHER_SHIFTS];
     return read;
   }
@@ -176,8 +178,11 @@ export function readAvailability(raw:unknown):AvailabilityRead{
       inferred=inferred||at.inferred;
       found.add(at.hour>=12?'evening':'morning');
     }
-    if(MORNING_WORDS.test(piece)&&!/\d/.test(piece))found.add('morning');
-    if(AFTERNOON_WORDS.test(piece)&&!/\d/.test(piece))found.add('evening');
+    if(/\d/.test(piece))continue;
+    const rest=piece.replace(DAY_WORDS,' ');
+    if(rest!==piece)found.add('day');
+    if(MORNING_WORDS.test(rest))found.add('morning');
+    if(AFTERNOON_WORDS.test(rest))found.add('evening');
   }
   read.shifts=TEACHER_SHIFTS.filter(shift=>found.has(shift));
   if(inferred&&read.shifts.length)read.flags.push(flag('shift_from_time','shiftFromTime',{shifts:read.shifts.join(', ')}));

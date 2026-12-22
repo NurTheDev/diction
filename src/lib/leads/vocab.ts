@@ -43,10 +43,10 @@ export type LeadSource=typeof LEAD_SOURCES[number];
 
 export const LEAD_SOURCE_LABEL_KEYS:Record<LeadSource,string>={walk_in:'sourceLabels.walk_in',phone:'sourceLabels.phone',facebook:'sourceLabels.facebook',referral:'sourceLabels.referral',other:'sourceLabels.other'};
 
-export const LEAD_SHIFTS=['morning','evening','any'] as const;
+export const LEAD_SHIFTS=['morning','day','evening','any'] as const;
 export type LeadShift=typeof LEAD_SHIFTS[number];
 
-export const LEAD_SHIFT_LABEL_KEYS:Record<LeadShift,string>={morning:'shiftLabels.morning',evening:'shiftLabels.evening',any:'shiftLabels.any'};
+export const LEAD_SHIFT_LABEL_KEYS:Record<LeadShift,string>={morning:'shiftLabels.morning',day:'shiftLabels.day',evening:'shiftLabels.evening',any:'shiftLabels.any'};
 
 /** "Bangla Version" and "English Version" are how the sheet says it; unknown stays unknown. */
 export const LEAD_MEDIUMS=['bangla','english_version','unknown'] as const;

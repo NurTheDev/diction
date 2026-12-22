@@ -43,10 +43,10 @@ export const TEACHER_SOURCE_LABEL_KEYS:Record<TeacherSource,string>={
   walk_in:'sourceLabels.walk_in',email:'sourceLabels.email',facebook:'sourceLabels.facebook',referral:'sourceLabels.referral',other:'sourceLabels.other',
 };
 
-export const TEACHER_SHIFTS=['morning','evening','any'] as const;
+export const TEACHER_SHIFTS=['morning','day','evening','any'] as const;
 export type TeacherShift=typeof TEACHER_SHIFTS[number];
 export const TEACHER_SHIFT_LABEL_KEYS:Record<TeacherShift,string>={
-  morning:'shiftLabels.morning',evening:'shiftLabels.evening',any:'shiftLabels.any',
+  morning:'shiftLabels.morning',day:'shiftLabels.day',evening:'shiftLabels.evening',any:'shiftLabels.any',
 };
 
 /** The configurable subject list the tags come from. Adding one here adds it to every screen. */

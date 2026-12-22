@@ -15,7 +15,7 @@
  *     `Column 2` are the shape a spreadsheet gives a column nobody named, so they get their own
  *     message.
  */
-import type {LeadGroup,LeadMedium,LeadShift,LeadSource} from './vocab';
+import {LEAD_STATUSES,type LeadGroup,type LeadMedium,type LeadShift,type LeadSource,type LeadStatus} from './vocab';
 import {renderLeadPair} from './lead-message';
 
 /* Sheets arrive written in Bangla digits as often as ASCII ones, so reading a value always starts by
@@ -31,15 +31,17 @@ const GROUPS:Record<string,LeadGroup>={
   science:'science',sci:'science','বিজ্ঞান':'science',
   arts:'arts',art:'arts',humanities:'arts','মানবিক':'arts',
   commerce:'commerce',comm:'commerce',business:'commerce',business_studies:'commerce','ব্যবসায় শিক্ষা':'commerce',বাণিজ্য:'commerce',
+  general:'unknown',
 };
 const MEDIUMS:Record<string,LeadMedium>={
   bangla:'bangla',bn:'bangla','bangla version':'bangla','bangla_version':'bangla','বাংলা':'bangla','বাংলা ভার্সন':'bangla','বাংলা মাধ্যম':'bangla',
   english:'english_version',en:'english_version',ev:'english_version','english version':'english_version','english_version':'english_version','ইংরেজি':'english_version','ইংলিশ ভার্সন':'english_version','ইংরেজি ভার্সন':'english_version',
 };
 const SHIFTS:Record<string,LeadShift>={
-  morning:'morning',day:'morning','সকাল':'morning',প্রভাতী:'morning',
+  morning:'morning','সকাল':'morning',প্রভাতী:'morning',
+  day:'day',দিবা:'day',দুপুর:'day',
   evening:'evening',night:'evening','সন্ধ্যা':'evening',রাত:'evening',
-  any:'any','যেকোনো':'any','যে কোনো':'any',
+  any:'any',all:'any',all_shifts:'any',flexible:'any','যেকোনো':'any','যে কোনো':'any',
 };
 const SOURCES:Record<string,LeadSource>={
   'walk-in':'walk_in',walkin:'walk_in','walk in':'walk_in',visit:'walk_in','সরাসরি':'walk_in','এসেছেন':'walk_in',
@@ -48,12 +50,18 @@ const SOURCES:Record<string,LeadSource>={
   referral:'referral',referred:'referral','পরিচয়':'referral','মাধ্যমে':'referral',
   other:'other',অন্যান্য:'other',
 };
+/* The words of the owner's "Follow-up Status" column. "Completed / Batch Ended" is left out on purpose: it is a question. */
+const STATUSES:Record<string,LeadStatus>={
+  new_inquiry:'new',contacted:'called',follow_up_scheduled:'called',free_class_scheduled:'interested',no_response:'no_answer',
+  ...Object.fromEntries(LEAD_STATUSES.map(status=>[status,status])),
+};
 // i18n-scan-allow-end
 
 /** null means "not mapped": the caller flags it and asks, it never defaults. */
 export function normalizeGroup(raw:unknown):LeadGroup|null{return GROUPS[clean(raw).replace(/\s+/g,'_')]||GROUPS[clean(raw)]||null}
 export function normalizeMedium(raw:unknown):LeadMedium|null{return MEDIUMS[clean(raw).replace(/\s+/g,'_')]||MEDIUMS[clean(raw)]||null}
 export function normalizeShift(raw:unknown):LeadShift|null{return SHIFTS[clean(raw).replace(/\s+/g,'_')]||SHIFTS[clean(raw)]||null}
+export function normalizeStatus(raw:unknown):LeadStatus|null{return STATUSES[clean(raw).replace(/[^\p{L}\p{N}]+/gu,'_')]||null}
 export function normalizeSource(raw:unknown):LeadSource|null{return SOURCES[clean(raw).replace(/\s+/g,'_')]||SOURCES[clean(raw)]||null}
 
 /** The fields a sheet column may be mapped onto. Everything else is the owner's answer, not a guess. */
@@ -79,7 +87,7 @@ const HEADERS:Record<string,LeadSheetField>={
   medium:'medium',মাধ্যম:'medium',ভার্সন:'medium',version:'medium',
   source:'source',উৎস:'source',কীভাবে:'source',
   interested_in:'interestedIn',interested:'interestedIn',বিষয়:'interestedIn',subject:'interestedIn',
-  status:'status',অবস্থা:'status',
+  status:'status',অবস্থা:'status',follow_up_status:'status',
   follow_up:'nextFollowUp',followup:'nextFollowUp',next_follow_up:'nextFollowUp','ফলো আপ':'nextFollowUp','পরে কল':'nextFollowUp',
   comments:'notes',comment:'notes',note:'notes',notes:'notes',মন্তব্য:'notes',নোট:'notes',remark:'notes',remarks:'notes',
 };

@@ -3515,7 +3515,8 @@
     "shiftLabels": {
       "morning": "Morning",
       "evening": "Evening",
-      "any": "Any"
+      "any": "Any",
+      "day": "Day"
     },
     "mediumLabels": {
       "bangla": "Bangla Version",
@@ -3593,7 +3594,8 @@
       "BAD_PHONE": "That number could not be read — check how it is written.",
       "PHONE_FORMAT": "The number must be 11 digits starting with 01.",
       "BAD_NAME": "Write a name (120 characters at most)",
-      "TRIAL_PROGRAM": "This visitor has a trial. Open the visitor to admit them or mark them not interested."
+      "TRIAL_PROGRAM": "This visitor has a trial. Open the visitor to admit them or mark them not interested.",
+      "UNMAPPED_STATUS": "That status was not recognised, so the visitor stays New. The original words are in the note."
     },
     "actionErrors": {
       "NO_WRITE_ACCESS": "You do not have access to the visitor list.",
@@ -3942,7 +3944,14 @@
       "note": "Counts only. Any reward is given by the office by hand; fees are not changed here."
     },
     "admitNow": "Admit now",
-    "useAdmit": "A trial is running. Use the Admit form to admit this visitor."
+    "useAdmit": "A trial is running. Use the Admit form to admit this visitor.",
+    "addAnother": "Add another",
+    "knownFamily": {
+      "came": "came {date}",
+      "open": "Open",
+      "sibling": "Add brother or sister",
+      "student": "Student"
+    }
   },
   "teacherCvs": {
     "teaching": {
@@ -4284,7 +4293,8 @@
         "expectedSalary": "Expected salary",
         "source": "Source",
         "tags": "Tags",
-        "notes": "Note"
+        "notes": "Note",
+        "selection": "Selection (kept in the note)"
       }
     },
     "flags": {
@@ -4389,7 +4399,8 @@
     "shiftLabels": {
       "morning": "Morning",
       "evening": "Evening",
-      "any": "Any shift"
+      "any": "Any shift",
+      "day": "Day"
     },
     "subjectLabels": {
       "bangla": "Bangla",
@@ -8038,7 +8049,12 @@
     "more": "More",
     "reviewToday": "In class today ({count})",
     "reviewDue": "Decision needed ({count})",
-    "reviewLastDay": "Last day: {date}"
+    "reviewLastDay": "Last day: {date}",
+    "whatsapp": "Send on WhatsApp",
+    "whatsappHelp": "The message is ready; you press Send yourself.",
+    "whatsappText": "Hello. {name} has free trial classes at Diction Coaching Center.\nClass: {class}\nDates: {dates}",
+    "whatsappTime": "Time: {time}",
+    "whatsappRoom": "Room: {room}"
   },
   "portalInstall": {
     "title": "Keep the portal as an app",

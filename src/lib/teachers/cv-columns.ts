@@ -13,7 +13,7 @@
 import {isUnnamedColumnHeader} from '@/lib/leads/lead-columns';
 import {renderTeacherPair} from './teacher-message';
 
-export const CV_SHEET_FIELDS=['receivedDate','name','phones','email','department','university','currentInstitute','subjectsText','classLevels','availabilityText','shifts','expectedSalary','source','tags','notes'] as const;
+export const CV_SHEET_FIELDS=['receivedDate','name','phones','email','department','university','currentInstitute','subjectsText','classLevels','availabilityText','shifts','expectedSalary','source','tags','notes','selection'] as const;
 export type CvSheetField=typeof CV_SHEET_FIELDS[number];
 
 /** The word for each field, as a catalog key in the `teacherCvs` namespace (`import.fields.name`). */
@@ -30,14 +30,15 @@ const HEADERS:Record<string,CvSheetField>={
   phone:'phones',phones:'phones',number:'phones',mobile:'phones',contact:'phones',নম্বর:'phones',ফোন:'phones',মোবাইল:'phones','মোবাইল নম্বর':'phones',
   email:'email',mail:'email',ইমেইল:'email','ই-মেইল':'email',
   department:'department',dept:'department',বিভাগ:'department',সাবজেক্ট_ডিপার্টমেন্ট:'department',
-  university:'university',college:'university',varsity:'university',বিশ্ববিদ্যালয়:'university',ভার্সিটি:'university',কলেজ:'university',
-  current_institute:'currentInstitute',institute:'currentInstitute',workplace:'currentInstitute',currently_teaching:'currentInstitute','বর্তমান প্রতিষ্ঠান':'currentInstitute',কর্মরত_প্রতিষ্ঠান:'currentInstitute',
+  university:'university',college:'university',university_college:'university',varsity:'university',বিশ্ববিদ্যালয়:'university',ভার্সিটি:'university',কলেজ:'university',
+  current_institute:'currentInstitute',institute:'currentInstitute','institute (running)':'currentInstitute',workplace:'currentInstitute',currently_teaching:'currentInstitute','বর্তমান প্রতিষ্ঠান':'currentInstitute',কর্মরত_প্রতিষ্ঠান:'currentInstitute',
   subject:'subjectsText',subjects:'subjectsText',subject_text:'subjectsText',পড়ানোর_বিষয়:'subjectsText','পড়ানোর বিষয়':'subjectsText',বিষয়:'subjectsText',
   class:'classLevels',classes:'classLevels',class_levels:'classLevels',শ্রেণি:'classLevels',ক্লাস:'classLevels',
   availability:'availabilityText',free_time:'availabilityText',time:'availabilityText',সময়:'availabilityText','অবসর সময়':'availabilityText',ফ্রি_টাইম:'availabilityText',
-  shift:'shifts',shifts:'shifts',শিফট:'shifts',
+  shift:'shifts',shifts:'shifts',shifting:'shifts',শিফট:'shifts',
   salary:'expectedSalary',expected_salary:'expectedSalary',বেতন:'expectedSalary','প্রত্যাশিত বেতন':'expectedSalary',
   source:'source',উৎস:'source',মাধ্যম:'source',কীভাবে:'source',
+  selection:'selection',
   tags:'tags',ট্যাগ:'tags',
   note:'notes',notes:'notes',comment:'notes',comments:'notes',remark:'notes',remarks:'notes',মন্তব্য:'notes',নোট:'notes',
 };

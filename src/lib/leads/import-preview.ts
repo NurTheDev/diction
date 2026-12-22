@@ -32,9 +32,10 @@ import {parsePhoneCell,type PhoneFlag,type PhoneRead} from './lead-phone';
 import {normalizeClassLabel,type ClassFlag} from './lead-class';
 import {
   LEAD_SHEET_FIELDS,mapSheetHeader,isUnnamedColumnHeader,unmappedHeaderQuestion,
-  normalizeGroup,normalizeMedium,normalizeShift,normalizeSource,
+  normalizeGroup,normalizeMedium,normalizeShift,normalizeSource,normalizeStatus,
   type LeadSheetField,
 } from './lead-columns';
+import type {LeadStatus} from './vocab';
 import {renderLeadPair} from './lead-message';
 import {parseCsvGrid} from './import-csv';
 
@@ -64,7 +65,7 @@ export interface LeadImportRow{
   phones:PhoneRead[];
   classLabel:string;classGroup:number|null;newSession:boolean;exam:'ssc'|'hsc'|null;examYear:number|null;
   group:string|null;groupRaw:string;shift:string|null;shiftRaw:string;medium:string|null;mediumRaw:string;source:string|null;sourceRaw:string;
-  interestedIn:string;statusFromSheet:string;nextFollowUp:string;
+  interestedIn:string;statusRead:LeadStatus|null;statusFromSheet:string;nextFollowUp:string;
   notes:string;
   siblingKey:string|null;
   matchedLabel:string|null;
@@ -161,16 +162,19 @@ export function previewLeadImport(sheets:LeadSheetGrid[],decisions:LeadImportDec
       for(const flag of classFlags)addFlag({field:'classLabel',code:flag.code,messageKey:flag.messageKey,messageParams:flag.messageParams,suggested:flag.suggested});
       const rawGroup=valueFor('group'),rawShift=valueFor('shift'),rawMedium=valueFor('medium'),rawSource=valueFor('source');
       const group=normalizeGroup(rawGroup),shift=normalizeShift(rawShift),medium=normalizeMedium(rawMedium),source=normalizeSource(rawSource);
+      const statusRaw=text('status'),statusRead=normalizeStatus(statusRaw);
       for(const [field,rawValue,readValue,messageKey] of [
         ['group',rawGroup,group,'errors.UNMAPPED_GROUP'],['medium',rawMedium,medium,'errors.UNMAPPED_MEDIUM'],
         ['shift',rawShift,shift,'errors.UNMAPPED_SHIFT'],['source',rawSource,source,'errors.UNMAPPED_SOURCE'],
+        ['status',statusRaw,statusRead,'errors.UNMAPPED_STATUS'],
       ] as [string,unknown,unknown,string][]){
         const written=String(rawValue??'').trim();
         if(written&&!readValue)addFlag({field,code:'unmapped',messageKey,messageParams:{value:written.slice(0,80)}});
       }
 
       const name=text('studentName');
-      const notes=text('notes');
+      // The sheet's own status words stay readable on the visitor, whatever they were read as.
+      const notes=[text('notes'),statusRaw&&`${colsOf(part.sheet).find(c=>c.field==='status')!.header}: ${statusRaw}`].filter(Boolean).join('\n');
       rows.push({
         key,sheet:part.sheet,row:item.row,status:'ready',statusKey:'import.status.ready',statusParams:{},
         name,guardian:text('guardianName'),school:text('school'),
@@ -178,7 +182,7 @@ export function previewLeadImport(sheets:LeadSheetGrid[],decisions:LeadImportDec
         phones:phoneRead.phones,
         classLabel:classRead.classLabel,classGroup:classRead.classGroup,newSession:classRead.newSession,exam:classRead.exam,examYear:classRead.examYear,
         group,groupRaw:String(rawGroup??'').trim(),shift,shiftRaw:String(rawShift??'').trim(),medium,mediumRaw:String(rawMedium??'').trim(),source,sourceRaw:String(rawSource??'').trim(),
-        interestedIn:text('interestedIn'),statusFromSheet:text('status'),nextFollowUp:text('nextFollowUp'),
+        interestedIn:text('interestedIn'),statusRead,statusFromSheet:statusRaw,nextFollowUp:text('nextFollowUp'),
         notes,siblingKey:null,matchedLabel:null,flags,
       });
     }

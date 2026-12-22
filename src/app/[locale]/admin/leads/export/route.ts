@@ -26,7 +26,7 @@ import {checkRateLimit} from '@/lib/rate-limit';
 import {CSV_BOM,csvCell} from '@/lib/leads/funnel-csv';
 import {groupLabel,mediumLabel,shiftLabel,sourceLabel,statusLabel} from '@/lib/leads/lead-ui';
 import {leadListFilter} from '@/lib/leads/leads';
-import {leadListQuery,type LeadGroup,type LeadMedium,type LeadShift,type LeadSource,type LeadStatus} from '@/lib/leads/vocab';
+import {LEAD_SHIFTS,leadListQuery,type LeadGroup,type LeadMedium,type LeadShift,type LeadSource,type LeadStatus} from '@/lib/leads/vocab';
 import {Lead} from '@/models/Lead';
 
 export const dynamic='force-dynamic';
@@ -63,7 +63,7 @@ export async function GET(request:Request,{params}:{params:Promise<{locale:strin
     status:first(get('status'),['new','called','interested','trial_booked','admitted','not_interested','no_answer','do_not_contact']),
     classGroup:first(get('classGroup'),classFilterValues()),
     group:first(get('group'),['science','arts','commerce','unknown']),
-    shift:first(get('shift'),['morning','evening','any']),
+    shift:first(get('shift'),LEAD_SHIFTS),
     medium:first(get('medium'),['bangla','english_version','unknown']),
     source:first(get('source'),['walk_in','phone','facebook','referral','other']),
     followUp:(followUp||undefined) as 'today'|'overdue'|'none'|undefined,

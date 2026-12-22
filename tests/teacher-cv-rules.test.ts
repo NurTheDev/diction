@@ -74,7 +74,7 @@ assert.deepEqual([...TEACHER_STATUSES],['new','contacted','interview_scheduled',
 assert.equal(TEACHER_STATUSES.length,9);
 assert.deepEqual([...TEACHER_RATINGS],['unrated','poor','ok','good','excellent'],'unrated is a state of its own, not a low score');
 assert.deepEqual([...TEACHER_SOURCES],['walk_in','email','facebook','referral','other']);
-assert.deepEqual([...TEACHER_SHIFTS],['morning','evening','any']);
+assert.deepEqual([...TEACHER_SHIFTS],['morning','day','evening','any']);
 assert.deepEqual([...TEACHER_CLASS_LEVELS],['1','2','3','4','5','6','7','8','9','10','11','12'],'specific class numbers only');
 assert.equal(TEACHER_NOTE_OUTCOMES.length,4);
 bothLanguages('teacherCvs',TEACHER_STATUS_LABEL_KEYS,[...TEACHER_STATUSES],'status');
@@ -217,15 +217,21 @@ assert.deepEqual(afternoon.shifts,['evening'],'3.00-6.00 is an afternoon on a te
 assert.ok(afternoon.flags.some(entry=>entry.messageKey==='flags.shiftFromTime'),'and the reading reports that it inferred the shift');
 assert.equal(afternoon.availabilityText,'3.00-6.00','the words are kept');
 const allDay=readAvailability('ALL');
-assert.deepEqual(allDay.shifts,['morning','evening','any'],'ALL is every shift, so a morning filter finds this person too');
+assert.deepEqual(allDay.shifts,['morning','day','evening','any'],'ALL is every shift, so a morning filter finds this person too');
 assert.equal(allDay.flags.length,0);
 const explicit=readAvailability('After 3.00PM');
 assert.deepEqual(explicit.shifts,['evening']);
 assert.equal(explicit.flags.length,0,'an explicit PM needs no inference and raises no flag');
 const fullTime=readAvailability('Full Time Free');
-assert.deepEqual(fullTime.shifts,['morning','evening','any']);
+assert.deepEqual(fullTime.shifts,['morning','day','evening','any']);
 const banglaTime=readAvailability('সকাল');
 assert.deepEqual(banglaTime.shifts,['morning'],'a Bangla part of the day reads as a shift');
+assert.deepEqual(readAvailability('Day').shifts,['day'],'the word on the sheet is its own shift, not the morning');
+assert.deepEqual(readAvailability('Morning, Day').shifts,['morning','day']);
+assert.deepEqual(readAvailability('day and evening').shifts,['day','evening']);
+assert.deepEqual(readAvailability('Weekdays').shifts,[],'a weekday is a day of the week, not a part of the day');
+assert.deepEqual(teacherListFilter({shift:'day'}).shifts,{$in:['day','any']},'a CV saved as every shift before the day shift existed is still found');
+assert.equal(teacherListFilter({shift:'morning'}).shifts,'morning');
 const bothShifts=readAvailability('8.00AM-11.00AM, 5.00-9.00PM');
 assert.deepEqual(bothShifts.shifts,['morning','evening'],'a window on both sides of noon names both shifts');
 assert.deepEqual(readAvailability('').shifts,[],'nothing written, nothing read');
@@ -273,4 +279,4 @@ assert.deepEqual(candidates[0].values,{},'no per-candidate chips: the subject is
 assert.deepEqual(teacherSmsTally([{hasPhone:true},{hasPhone:true},{hasPhone:false}]),{sendable:2,withoutPhone:1},'the tally says out loud who cannot be reached');
 
 
-console.log('Teacher CV rules without a database: nine statuses, five ratings, five sources, three shifts, twelve class numbers, fifteen subjects and four note outcomes each carry Bangla and English words with no duplicates, and every sheet field has both too; the twelve-month review is a computation that a hired CV never triggers and 364 days is not a year; the availability keyword folds digits both ways and stays a keyword; an invented filter value is dropped and a long one capped, the review becoming a date edge and a keyword plus availability becoming $and with both digit scripts searched; the brief’s own cells read to classes 6-9 plus maths, English and other with GS kept as a tag, classes 4-7 with Emg and BGG unparsed, and SSC/HSC as classes 10 and 12, while Nursery and KG derive no class at all; “3.00-6.00” reads evening and says it inferred, “After 3.00PM” needs no inference, “ALL”, “Full Time Free” and both sides of noon are every shift or both shifts, and সকাল is the morning; 15k, ১২০০০, ৳12000 and 12,000 read while “negotiate” is flagged and left null; an unnamed column asks and a named one maps in either language; and a candidate reaches the SMS pipeline as an active non-student with no do-not-contact mark invented, no per-candidate chips and the fee templates refused.');
+console.log('Teacher CV rules without a database: nine statuses, five ratings, five sources, four shifts, twelve class numbers, fifteen subjects and four note outcomes each carry Bangla and English words with no duplicates, and every sheet field has both too; the twelve-month review is a computation that a hired CV never triggers and 364 days is not a year; the availability keyword folds digits both ways and stays a keyword; an invented filter value is dropped and a long one capped, the review becoming a date edge and a keyword plus availability becoming $and with both digit scripts searched; the brief’s own cells read to classes 6-9 plus maths, English and other with GS kept as a tag, classes 4-7 with Emg and BGG unparsed, and SSC/HSC as classes 10 and 12, while Nursery and KG derive no class at all; “3.00-6.00” reads evening and says it inferred, “After 3.00PM” needs no inference, “ALL”, “Full Time Free” and both sides of noon are every shift or both shifts, and সকাল is the morning; 15k, ১২০০০, ৳12000 and 12,000 read while “negotiate” is flagged and left null; an unnamed column asks and a named one maps in either language; and a candidate reaches the SMS pipeline as an active non-student with no do-not-contact mark invented, no per-candidate chips and the fee templates refused.');

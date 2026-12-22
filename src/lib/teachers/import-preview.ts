@@ -208,7 +208,9 @@ export function previewCvImport(sheets:CvSheetGrid[],decisions:CvImportDecision,
         addFlag({field:'source',code:'unmapped',messageKey:'flags.sourceUnread',messageParams:{value:sourceRaw.slice(0,40)}});
       }
       const name=text('name');
-      const notes=text('notes');
+      // "Selection" is the owner's own verdict: kept as words, never guessed into a status.
+      const selection=text('selection');
+      const notes=[text('notes'),selection&&`Selection: ${selection}`].filter(Boolean).join('\n');
       const tags=[...new Set([...subjectRead.suggestedTags,...text('tags').split(/[,;|\n]/).map(tag=>tag.trim()).filter(Boolean)])].slice(0,20);
       if(!name)addFlag({field:'name',code:'no_name',messageKey:'flags.noName'});
       if(!phones.length)addFlag({field:'phones',code:'no_phone',messageKey:'flags.noPhone'});

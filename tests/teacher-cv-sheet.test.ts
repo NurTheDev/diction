@@ -87,7 +87,7 @@ async function run(){
   assert.deepEqual(two.classLevels,['4','5','6','7']);
   assert.deepEqual(two.subjects,['bangla']);
   assert.deepEqual(two.unparsed.sort(),['BGG','Emg']);
-  assert.deepEqual(two.shifts,['morning','evening','any']);
+  assert.deepEqual(two.shifts,['morning','day','evening','any']);
   assert.equal(two.expectedSalary,15000);
   assert.ok(two.tags.includes('Emg'),'an unparsed word becomes a tag suggestion rather than a loss');
 
@@ -108,7 +108,7 @@ async function run(){
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(four.receivedDate),'an empty date falls back to a real day');
   assert.ok(four.flags.some(flag=>flag.messageKey==='flags.dateMissing'&&flag.suggested===four.receivedDate),'and the row says today was used');
   assert.equal(four.flags.some(flag=>flag.messageKey==='flags.dateTypo'),false,'with no year the reader invented, there is no year to doubt');
-  assert.deepEqual(four.shifts,['morning','evening','any'],'“Full Time Free” is every shift');
+  assert.deepEqual(four.shifts,['morning','day','evening','any'],'“Full Time Free” is every shift');
 
   // Row 5: a phone-only row cannot become a CV, because a CV with no name cannot be called or hired.
   const five=row(5);
@@ -197,6 +197,17 @@ async function run(){
   const seen=emptyCvIndex();
   seen.hashSeen=true;
   assert.equal(previewCvImport(csvSheets,emptyCvDecisions(),{fileLabel:'x',hash:'y',existing:seen}).alreadyImported,true,'a file whose bytes already stand is announced before anybody presses save');
+
+  // The owner's own sheet: every header is known, "Shifting" is the shift, "Selection" stays words.
+  const own=previewCvImport([{name:'Own',grid:[
+    ['Date','Name','Department','University / College','Subject','Institute (Running)','Free time','Shifting','Number','Comment','Selection'],
+    ['27.11.2024','FAKE Candidate Eleven','Physics','FAKE University','Physics','FAKE School','After 3.00PM','Day','01711111199','Called once','Selected'],
+  ]}],emptyCvDecisions(),{fileLabel:'own.xlsx',hash:'own'});
+  assert.equal(own.columns.filter(column=>column.questionKey).length,0,'no column asks a question');
+  assert.equal(own.rows[0].university,'FAKE University');
+  assert.equal(own.rows[0].currentInstitute,'FAKE School');
+  assert.deepEqual([...own.rows[0].shifts].sort(),['day','evening']);
+  assert.equal(own.rows[0].notes,'Called once\nSelection: Selected','the verdict is kept as words');
 
   console.log('The teacher CV sheet, read: XLSX and CSV give the same ten-row preview — two rows blocked because one has no name and one carries an earlier row’s number, eight writable; the column nobody named asks with a select beside it while Date, Mobile, Subject, Free Time, Salary and a Bangla header map unasked; 27/11/2024 and 13.11.24 read day-first, 15.12.14 keeps 2014 and offers 2024 without moving, an empty date is offered today and says so, a hand-grouped number, a number with no leading zero, Bangla digits and two numbers in one cell all normalize, 12345 is flagged and never padded and “negotiate” is flagged and left empty; “6, 7, 8 (Math, Eng) 9-GS, Other” lands as classes 6-9 with maths, English and other and GS kept as a tag, “Class 4 to 7” as four classes with Emg and BGG unparsed, “HSC (ICT) SSC (Phy, Che, Math)” as classes 10 and 12, “Full Time Free” as every shift and “After 3.00PM” as evening with no inference flag; every phone on every row is a mask and no painted number exists; a mapped column, an accepted date and a skipped row change exactly the rows they name — the accepted date taking the year doubt and the old-date doubt with it and the row counting as settled — while the rows nobody answered are untouched; and a CV already on file is matched by number, fills only the gaps the sheet can fill, writes nothing when there are none, and a file whose bytes already stand is announced before save.');
 }

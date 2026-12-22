@@ -40,7 +40,7 @@ export interface LeadDupFlag{field:string;code:string;original:string;messageBn:
  */
 export interface LeadDupDoc{
   id:string;leadId:string;studentName:string;
-  guardianName:string;school:string;classLabel:string;classGroup:number|null;
+  guardianName:string;school:string;classLabel:string;classGroup:number|null;group?:string;shift?:string;medium?:string;
   newSession:boolean;exam:'ssc'|'hsc'|null;examYear:number|null;interestedIn:string;
   phones:LeadDupPhone[];notes:LeadDupNote[];flags:LeadDupFlag[];
   familyKey:string|null;converted:boolean;binned:boolean;
@@ -82,6 +82,9 @@ export function planLeadMerge(target:LeadDupDoc,source:LeadDupDoc):LeadMergePlan
   if(!target.guardianName&&source.guardianName)fieldPatch.guardianName=source.guardianName;
   if(!target.school&&source.school)fieldPatch.school=source.school;
   if(!target.interestedIn&&source.interestedIn)fieldPatch.interestedIn=source.interestedIn;
+  for(const [field,empty] of [['group','unknown'],['shift','any'],['medium','unknown']] as const){
+    if(target[field]===empty&&source[field]&&source[field]!==empty)fieldPatch[field]=source[field];
+  }
   if(target.classGroup==null&&source.classGroup!=null){
     fieldPatch.classLabel=source.classLabel;fieldPatch.classGroup=source.classGroup;
     fieldPatch.newSession=source.newSession;fieldPatch.exam=source.exam;fieldPatch.examYear=source.examYear;

@@ -124,7 +124,8 @@ export function teacherListFilter(params:TeacherListParams,query?:TeacherListQue
   if(checked.status)filter.status=checked.status;
   if(checked.rating)filter.rating=checked.rating;
   if(checked.source)filter.source=checked.source;
-  if(checked.shift)filter.shifts=checked.shift;
+  // A CV saved as "any time" before the day shift existed fits the day shift too.
+  if(checked.shift)filter.shifts=checked.shift==='day'?{$in:['day','any']}:checked.shift;
   if(checked.subject&&checked.classLevel){
     // Only a confirmed pair can prove eligibility. Older CVs remain searchable but are marked unverified.
     const legacy={$and:[{$or:[{teachingAssignments:{$exists:false}},{teachingAssignments:{$size:0}}]},

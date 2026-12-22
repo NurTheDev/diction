@@ -48,6 +48,10 @@ function run(){
   assert.equal(labelOnly.ok,true);
   if(labelOnly.ok===true)assert.equal(labelOnly.fieldPatch.classLabel,'XI','a raw label with no group still fills an empty label');
 
+  const said=planLeadMerge(doc({shift:'any',group:'science',medium:'unknown'}),doc({id:'64b0000000000000000000a9',shift:'day',group:'arts',medium:'bangla'}));
+  assert.equal(said.ok,true);
+  if(said.ok===true)assert.deepEqual([said.fieldPatch.shift,said.fieldPatch.group,said.fieldPatch.medium],['day',undefined,'bangla'],'shift, group and version fill only where nothing was known');
+
   // 2. Phones move by NORMALIZED number; a shared spelling stays the target's.
   const withPhones=planLeadMerge(
     doc({phones:[{normalized:'01712817090',original:'01712817090'}]}),

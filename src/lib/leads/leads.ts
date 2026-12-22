@@ -209,7 +209,7 @@ export async function duplicateHolders(phones:(string|null|undefined)[],options:
 }
 
 interface LeadFullDoc{
-  _id:unknown;leadId:string;studentName:string;guardianName:string;school:string;classLabel:string;
+  _id:unknown;leadId:string;studentName:string;guardianName:string;school:string;classLabel:string;group?:string;shift?:string;medium?:string;
   classGroup:number|null;newSession:boolean;exam:'ssc'|'hsc'|null;examYear:number|null;interestedIn:string;
   phones:{normalized:string;original:string}[];notes:{at:Date;text:string;outcome:string;by:unknown}[];
   flags:LeadFlagRow[];familyKey:string|null;admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null;
@@ -218,6 +218,7 @@ function toDupDoc(doc:LeadFullDoc):LeadDupDoc{
   return {
     id:String(doc._id),leadId:doc.leadId,studentName:doc.studentName,guardianName:doc.guardianName||'',
     school:doc.school||'',classLabel:doc.classLabel||'',classGroup:doc.classGroup??null,newSession:!!doc.newSession,
+    group:doc.group,shift:doc.shift,medium:doc.medium,
     exam:doc.exam??null,examYear:doc.examYear??null,interestedIn:doc.interestedIn||'',
     phones:(doc.phones||[]).map(phone=>({normalized:String(phone.normalized||''),original:String(phone.original||'')})),
     notes:(doc.notes||[]).map(note=>({at:note.at instanceof Date?note.at:new Date(note.at),text:String(note.text||''),outcome:String(note.outcome||''),by:String(note.by||'')})),
@@ -368,7 +369,7 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
     if(!target)return refuse('BAD_DUP_TARGET','errors.BAD_DUP_TARGET');
     return mergeQuickAddInto(target.id,{
       id:'',leadId:'',studentName,guardianName:String(input.guardianName||'').trim().slice(0,120),
-      school:String(input.school||'').trim().slice(0,160),classLabel:classRead.classLabel,classGroup:classRead.classGroup,
+      school:String(input.school||'').trim().slice(0,160),classLabel:classRead.classLabel,classGroup:classRead.classGroup,group,shift,medium,
       newSession:classRead.newSession,exam:classRead.exam??null,examYear:classRead.examYear??null,
       interestedIn:String(input.interestedIn||'').trim().slice(0,200),phones,flags,
       notes:noteText?[{at:now,text:noteText,outcome:'',by:actorId}]:[],familyKey:null,converted:false,binned:false,
@@ -400,7 +401,7 @@ export interface SheetLeadInput{
   interestedIn?:string;status?:LeadStatus|null;nextFollowUp?:string|null;notes?:string;flags?:LeadFlagRow[];
   importSource?:string;importBatch?:string;
   /** What the sheet actually said in the four vocabulary columns, so an unmapped cell can quote it. */
-  raw?:{group?:unknown;medium?:unknown;shift?:unknown;source?:unknown};
+  raw?:{group?:unknown;medium?:unknown;shift?:unknown;source?:unknown;status?:unknown};
 }
 
 /**
@@ -428,6 +429,7 @@ export async function createSheetLead(input:SheetLeadInput,actorId:string,now:Da
   unmapped('medium',raw.medium,input.medium,'errors.UNMAPPED_MEDIUM');
   unmapped('shift',raw.shift,input.shift,'errors.UNMAPPED_SHIFT');
   unmapped('source',raw.source,input.source,'errors.UNMAPPED_SOURCE');
+  unmapped('status',raw.status,input.status,'errors.UNMAPPED_STATUS');
   const group=input.group||'unknown';const medium=input.medium||'unknown';const shift=input.shift||'any';
   const source=input.source||'other';
   const classRead=input.classLabel?normalizeClassLabel(input.classLabel,now):null;

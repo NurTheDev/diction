@@ -118,6 +118,23 @@ async function main(){
   assert.deepEqual(fromCsv.counts,first.counts);
   assert.equal(fromCsv.rows.find(item=>item.row===3)!.dateSuggested,'2025-11-20');
 
+  // ── the owner's own sheet: no column asks, and every status word but one is read ───────────────
+  const header=['Date','Name','Class','Institute','Number','Group','Shift','Comments','Version','Follow-up Status'];
+  const statuses=[['New Inquiry','new'],['Contacted','called'],['Follow-up Scheduled','called'],['Free Class Scheduled','interested'],['Admitted','admitted'],['No Response','no_answer'],['Not Interested','not_interested'],['Completed / Batch Ended',null]] as const;
+  const shifts=[['Day','day'],['All Shifts','any'],['Flexible','any'],['Morning','morning'],['Evening','evening'],['Day','day'],['',null],['Day','day']] as const;
+  const own=previewLeadImport([{name:'Own',grid:[header,...statuses.map(([word],index)=>
+    [`${index+1}/12/2025`,`FAKE Own ${index}`,'9','FAKE School',`0171111120${index}`,'General',shifts[index][0],index?'':'FAKE comment','English Version',word])]}],emptyLeadDecisions(),{fileLabel:'own.xlsx',now:NOW});
+  assert.equal(own.columns.filter(column=>column.questionKey).length,0,'every header of the sheet is known');
+  own.rows.forEach((item,index)=>{
+    const [word,read]=statuses[index];
+    assert.equal(item.statusRead,read,word);
+    assert.equal(item.shift,shifts[index][1],`shift ${index}`);
+    assert.equal(item.group,'unknown','"General" is no group');
+    assert.ok(item.notes.endsWith(`Follow-up Status: ${word}`),'the original words stay in the note');
+    assert.deepEqual(item.flags.filter(flag=>flag.code==='unmapped').map(flag=>flag.field),read?[]:['status'],'only the unknown status is a question');
+  });
+  assert.equal(own.rows[0].notes,'FAKE comment\nFollow-up Status: New Inquiry');
+
   console.log('Visitor import dry run: 9 synthetic rows read from XLSX and CSV alike — 6 ready, 2 awaiting a date decision, 1 blocked for want of a name, 2 sibling rows flagged together, the unnamed column asked about and the sheet\u2019s own year offered as a suggestion. Nothing written.');
 }
 main().then(()=>process.exit(0)).catch(error=>{console.error(error);process.exit(1)});

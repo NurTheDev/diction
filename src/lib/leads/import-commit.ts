@@ -70,11 +70,11 @@ function toInput(row:LeadImportRow,batch:string,fileLabel:string):SheetLeadInput
     school:row.school,group:row.group as SheetLeadInput['group'],shift:row.shift as SheetLeadInput['shift'],
     medium:row.medium as SheetLeadInput['medium'],source:row.source as SheetLeadInput['source'],
     interestedIn:row.interestedIn,
-    status:/^(new|called|interested|trial_booked|admitted|not_interested|no_answer|do_not_contact)$/.test(row.statusFromSheet)?row.statusFromSheet as SheetLeadInput['status']:null,
+    status:row.statusRead,
     nextFollowUp:/^\d{4}-\d{2}-\d{2}$/.test(row.nextFollowUp)?row.nextFollowUp:null,
     notes:row.notes,flags:carriedFlags(row),
     importSource:`wizard:${fileLabel}`.slice(0,200),importBatch:batch,
-    raw:{group:row.groupRaw||null,medium:row.mediumRaw||null,shift:row.shiftRaw||null,source:row.sourceRaw||null},
+    raw:{group:row.groupRaw||null,medium:row.mediumRaw||null,shift:row.shiftRaw||null,source:row.sourceRaw||null,status:row.statusFromSheet||null},
   };
 }
 
