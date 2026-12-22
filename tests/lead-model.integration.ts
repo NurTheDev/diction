@@ -224,6 +224,19 @@ async function run(){
     assert.deepEqual((await Lead.find(leadListFilter({classGroup:'ssc-2027'},old))).map(row=>row.studentName),['Demo A']);
     assert.deepEqual((await Lead.find({...leadListFilter({classGroup:'10'},old),studentName:/^Demo/})).map(row=>row.studentName).sort(),['Demo A','Demo B']);
 
+    // ---- 9c. Editing the class changes all five class facts; editing anything else changes none of them.
+    const facts=async()=>{const row=await Lead.findOne({studentName:'Demo A'}).lean();
+      return [row.classLabel,row.classGroup,row.newSession,row.exam,row.examYear,row.flags.filter(flag=>flag.field==='classLabel').length]};
+    const edited=await Lead.findOne({studentName:'Demo A'});
+    const basics={id:String(edited._id),studentName:'Demo A',guardianName:'',phone:'01710000001',school:'New School',interestedIn:'',group:'unknown',shift:'any',medium:'unknown',source:'walk_in',status:'new'};
+    const nextYear=new Date('2027-02-10T06:00:00Z');
+    assert.equal((await updateLeadBasics({...basics,classLabel:'SSC 2027'},actorId,nextYear)).ok,true);
+    assert.deepEqual(await facts(),['SSC 2027',10,false,'ssc',2027,0],'only the school changed');
+    assert.equal((await updateLeadBasics({...basics,classLabel:'Play group'},actorId,nextYear)).ok,true);
+    assert.deepEqual(await facts(),['Play group',null,false,null,null,1],'an unread label keeps a flag');
+    assert.equal((await updateLeadBasics({...basics,classLabel:'8'},actorId,nextYear)).ok,true);
+    assert.deepEqual(await facts(),['8',8,false,null,null,0],'the old batch and its flag are gone');
+
     // ---- 10. A number is never in a URL or a log line, whatever the row holds.
     assert.equal(leadPath(String(minimal._id),'bn'),`/bn/admin/leads/${minimal._id}`);
     assert.ok(!leadPath(String(minimal._id)).includes(PHONE));

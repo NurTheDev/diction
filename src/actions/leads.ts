@@ -305,7 +305,7 @@ export async function updateLeadBasicsAction(_:LeadFormState|null,form:FormData)
     const result=await updateLeadBasics({
       id:text(form,'id'),studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),
       phone:text(form,'phone'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
-      classGroup:text(form,'classGroup'),group:text(form,'group'),shift:text(form,'shift'),
+      classLabel:text(form,'classLabel'),group:text(form,'group'),shift:text(form,'shift'),
       medium:text(form,'medium'),source:text(form,'source'),status:text(form,'status'),
     },String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};

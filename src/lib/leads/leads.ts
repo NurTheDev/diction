@@ -302,6 +302,11 @@ export interface QuickLeadInput{
   dupChoice?:'sibling'|'merge'|'separate';dupTarget?:string;
 }
 
+const classFlagRows=(read:ReturnType<typeof normalizeClassLabel>,original:string):LeadFlagRow[]=>read.flags.map(flag=>({
+  field:'classLabel',code:flag.code,original:original.slice(0,200),
+  ...renderMessagePair(flag.messageKey,flag.messageParams),suggested:String(flag.suggested??''),
+}));
+
 /**
  * Quick-add: a name and a number are required; with them, four fields is a complete lead. Anything else left empty stays UNKNOWN —
  * group and medium keep their `unknown` value, class stays null and no follow-up is invented — because
@@ -328,7 +333,7 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
   const classRead=normalizeClassLabel(input.classLabel||'',now);
   const phones:LeadPhoneRow[]=read.phones.map(row=>({normalized:row.normalized,original:row.original.slice(0,80)}));
   const flags:LeadFlagRow[]=[
-    ...classRead.flags.map(flag=>({field:'classLabel',code:flag.code,original:String(input.classLabel||'').slice(0,200),...renderMessagePair(flag.messageKey,flag.messageParams),suggested:String(flag.suggested??'')})),
+    ...classFlagRows(classRead,String(input.classLabel||'')),
     ...read.flags.map(flag=>({field:'phones',code:flag.code,original:flag.original.slice(0,200),...renderMessagePair(flag.messageKey,flag.messageParams),suggested:''})),
   ];
   const status=(LEAD_STATUSES as readonly string[]).includes(String(input.status||''))?String(input.status) as LeadStatus:'new';
@@ -413,7 +418,7 @@ export async function createSheetLead(input:SheetLeadInput,actorId:string,now:Da
   const group=input.group||'unknown';const medium=input.medium||'unknown';const shift=input.shift||'any';
   const source=input.source||'other';
   const classRead=input.classLabel?normalizeClassLabel(input.classLabel,now):null;
-  if(classRead)for(const flag of classRead.flags)flags.push({field:'classLabel',code:flag.code,original:classRead.classLabel.slice(0,200),...renderMessagePair(flag.messageKey,flag.messageParams),suggested:String(flag.suggested??'')});
+  if(classRead)flags.push(...classFlagRows(classRead,classRead.classLabel));
   const family=await resolveFamilyKey(phones.map(row=>row.normalized));
   const status=(LEAD_STATUSES as readonly string[]).includes(String(input.status||''))?String(input.status) as LeadStatus:'new';
   const noteText=String(input.notes||'').trim();
@@ -693,10 +698,10 @@ export type LeadUpdateResult={ok:true;id:string;status:LeadStatus;doNotContact:b
    one number must keep the rest of the list — the edit path replaces the first entry and re-attaches
    whatever else the family was reached on. When this projection did not name `phones`, that read threw on
    every Edit → Save, and the operator got a generic "did not go through" with the reason hidden. */
-type LiveLead=Pick<LeadDoc,'leadId'|'phones'|'status'|'doNotContact'|'nextFollowUp'|'familyKey'|'trialProgram'|'student'>;
+type LiveLead=Pick<LeadDoc,'leadId'|'phones'|'classLabel'|'classGroup'|'flags'|'status'|'doNotContact'|'nextFollowUp'|'familyKey'|'trialProgram'|'student'>;
 async function findLive(id:string):Promise<LiveLead|null>{
   if(!id)return null;
-  return Lead.findById(id).select('leadId phones status doNotContact nextFollowUp familyKey trialProgram student').lean<LiveLead>()||null;
+  return Lead.findById(id).select('leadId phones classLabel classGroup flags status doNotContact nextFollowUp familyKey trialProgram student').lean<LiveLead>()||null;
 }
 
 /**
@@ -1024,7 +1029,7 @@ export async function trialSlotsForLead(grade:string,subject:string,now:Date=new
  * validated the way quick-add validates it — the dialed digits or nothing — and the family key stays
  * with the row it was assigned to: replacing a number here never re-inherits a family.
  */
-export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phone:string;school:string;interestedIn:string;classGroup:string;group:string;shift:string;medium:string;source:string;status:string},actorId:string):Promise<{ok:true}|Refusal>{
+export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phone:string;school:string;interestedIn:string;classLabel:string;group:string;shift:string;medium:string;source:string;status:string},actorId:string,now:Date=new Date()):Promise<{ok:true}|Refusal>{
   if(!isValidObjectId(input.id))return refuse('BAD_ID','errors.MISSING');
   const current=await findLive(input.id);
   if(!current)return refuse('MISSING','errors.MISSING');
@@ -1040,13 +1045,20 @@ export async function updateLeadBasics(input:{id:string;studentName:string;guard
     guardianName:input.guardianName.trim().slice(0,120),
     school:input.school.trim().slice(0,160),
     interestedIn:input.interestedIn.trim().slice(0,200),
-    classGroup:input.classGroup?Math.min(12,Math.max(1,Number(input.classGroup))):null,
     group:(LEAD_GROUPS as readonly string[]).includes(input.group)?input.group:'unknown',
     shift:(LEAD_SHIFTS as readonly string[]).includes(input.shift)?input.shift:'any',
     medium:(LEAD_MEDIUMS as readonly string[]).includes(input.medium)?input.medium:'unknown',
     source:(LEAD_SOURCES as readonly string[]).includes(input.source)?input.source:'walk_in',
   };
   delete set.name;
+  /* Only a CHANGED class is read again: "SSC 2027" means another class next year, and correcting a phone
+     number must not move the child. A row without a label shows its class number, so that is its label. */
+  const classLabel=input.classLabel.trim().slice(0,60);
+  if(classLabel!==(current.classLabel||String(current.classGroup??''))){
+    const read=normalizeClassLabel(classLabel,now);
+    Object.assign(set,{classLabel:read.classLabel,classGroup:read.classGroup,newSession:read.newSession,exam:read.exam,examYear:read.examYear,
+      flags:[...(current.flags||[]).filter(flag=>flag.field!=='classLabel'),...classFlagRows(read,classLabel)]});
+  }
   if(current.trialProgram&&!current.student&&['admitted','not_interested'].includes(input.status))return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   if((LEAD_STATUSES as readonly string[]).includes(input.status))set.status=input.status;
   if(phone)set.phones=[{normalized:phone,original:phone},...(current.phones||[]).slice(1)];

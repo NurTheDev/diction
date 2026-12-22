@@ -15,10 +15,11 @@ import {
   LEAD_GROUP_OPTIONS,LEAD_MEDIUM_OPTIONS,LEAD_SHIFT_OPTIONS,LEAD_SOURCE_OPTIONS,LEAD_STATUS_OPTIONS,
   groupLabel,idleLeadForm,mediumLabel,shiftLabel,sourceLabel,statusLabel,type LeadRowView,
 } from '@/lib/leads/lead-ui';
-import {formatClass,type Digits} from '@/lib/admin/format';
+import {ClassSelect} from './class-select';
+import {type Digits} from '@/lib/admin/format';
 
 /** The fields this form lets the operator type or pick — the ones the draft must keep. */
-const DRAFT_FIELDS=['studentName','guardianName','phone','classGroup','school','interestedIn','status','group',
+const DRAFT_FIELDS=['studentName','guardianName','phone','classLabel','school','interestedIn','status','group',
   'shift','medium','source'] as const;
 type DraftField=typeof DRAFT_FIELDS[number];
 type LeadDraft=Record<DraftField,string>;
@@ -33,7 +34,7 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
      back the seed instead of the sentence the operator typed. The draft is taken once, when the drawer
      opens this mode, and the fields read from it — the same contract the Students inline edit keeps. */
   const [draft,setDraft]=useState<LeadDraft>(()=>({
-    studentName:row.studentName,guardianName:row.guardianName,phone:fullPhone,classGroup:String(row.classGroup??''),
+    studentName:row.studentName,guardianName:row.guardianName,phone:fullPhone,classLabel:row.classLabel||String(row.classGroup??''),
     school:row.school,interestedIn:row.interestedIn,status:row.status,group:row.group,shift:row.shift,
     medium:row.medium,source:row.source,
   }));
@@ -52,12 +53,7 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
     <label>{t('colVisitor')}<input className="admin-input" name="studentName" value={draft.studentName} onChange={keepTyped} required maxLength={120}/></label>
     <label>{t('guardian')}<input className="admin-input" name="guardianName" value={draft.guardianName} onChange={keepTyped} maxLength={120}/></label>
     <label>{t('row.phone')}<input className="admin-input" name="phone" value={draft.phone} onChange={keepTyped} inputMode="numeric" maxLength={11}/></label>
-    <label>{t('colClass')}<select className="admin-select" name="classGroup" value={draft.classGroup} onChange={keepTyped}>
-      <option value="">{t('classSelectPlaceholder')}</option>
-      {Array.from({length:12},(_,index)=>index+1).map(value=>(
-        <option key={value} value={String(value)}>{formatClass(value,digits,language,t('colClass'))}</option>
-      ))}
-    </select></label>
+    <label>{t('colClass')}<ClassSelect value={draft.classLabel} onChange={classLabel=>setDraft(current=>({...current,classLabel}))} digits={digits} language={language}/></label>
     <label>{t('school')}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" value={draft.school} onChange={keepTyped} maxLength={160}/></label>
     <label>{t('interested')}<input className="admin-input" name="interestedIn" value={draft.interestedIn} onChange={keepTyped} maxLength={200}/></label>
     <div className="lead-edit-grid">
