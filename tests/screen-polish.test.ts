@@ -19,6 +19,8 @@ assert.equal(
   "clarity-typography.css must scope .editorial-grid under .admin-shell",
 );
 assert.ok(clarity.includes(".admin-shell .editorial-grid"));
+assert.match(clarity,/@media \(max-width: 760px\)\s*\{\s*\.admin-help-popover\s*\{[^}]*position:\s*fixed;[^}]*left:\s*16px;[^}]*right:\s*16px;/,
+  "help popover stays within both sides of a phone viewport");
 
 /* 2. Slots: one-off slot history is read-only; new trials are configured on teaching batches. */
 const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");

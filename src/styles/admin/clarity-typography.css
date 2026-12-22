@@ -433,6 +433,17 @@
   font-size: 15px;
   font-weight: 400;
 }
+@media (max-width: 760px) {
+  .admin-help-popover {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    width: auto;
+    max-height: calc(100dvh - 170px);
+    overflow: auto;
+  }
+}
 .admin-help-popover h2 {
   font-size: 18px;
   margin: 0 0 8px;
