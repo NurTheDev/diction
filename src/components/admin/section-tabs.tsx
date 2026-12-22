@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getStaff } from '@/lib/admin/guard';
 import { permitted } from './nav-items';
+import { SectionTabTrack } from './section-tab-track';
 import {
   activeTabKey,
   tabsForRole,
@@ -37,7 +38,7 @@ export async function AdminSectionTabs({
       aria-label={t(`sections.${section}`)}
       data-section-tabs={section}
     >
-      <div className="sec-tabs-track">
+      <SectionTabTrack>
         {tabs.map((tab) => {
           const on = tab.key === current;
           return (
@@ -52,7 +53,7 @@ export async function AdminSectionTabs({
             </Link>
           );
         })}
-      </div>
+      </SectionTabTrack>
     </nav>
   );
 }

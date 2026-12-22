@@ -768,6 +768,25 @@
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
+/* A soft fade on the edge that hides more tabs. */
+.sec-tabs-track[data-more-before],
+.sec-tabs-track[data-more-after] {
+  --fade-before: 0px;
+  --fade-after: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before),
+    #000 calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+.sec-tabs-track[data-more-before] {
+  --fade-before: 36px;
+}
+.sec-tabs-track[data-more-after] {
+  --fade-after: 36px;
+}
 .sec-tab {
   flex: none;
   display: inline-flex;
