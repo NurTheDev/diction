@@ -50,6 +50,14 @@ assert.ok(visitorCss.includes(".visitor-wrap .visitor-table tbody td"),
 assert.ok(clarity.includes(".admin-shell .admin-panel-head h2:has(> svg)"),
   "admin panel title icons align with their text");
 
+const permissionCss = read("src/styles/admin/workspace-ux.css");
+const permissionPage = read("src/app/[locale]/admin/permissions/page.tsx");
+assert.match(permissionCss,/\.ip-page\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+assert.ok(permissionCss.includes('.ip-layout > * { min-width: 0; }'));
+assert.ok(permissionCss.includes('.ip-layout[data-selected="true"] .ip-details { order: -1; }'));
+assert.ok(permissionPage.includes('action={`/${locale}/admin/permissions`}'));
+assert.ok(permissionPage.includes("t('backToList')")&&!permissionPage.includes('<main className="ip-page"'));
+
 const portalCss = read("src/styles/portals/study-and-editorial.css");
 assert.match(portalCss,/\.voice-recorder select\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*max-width:\s*100%;/,
   "voice-note class picker does not widen a phone viewport");

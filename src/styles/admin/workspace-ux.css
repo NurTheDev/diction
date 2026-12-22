@@ -1484,6 +1484,7 @@
   min-width: 0;
 }
 .ip-page {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 18px;
 }
@@ -1585,6 +1586,8 @@
   align-items: start;
   gap: 20px;
 }
+.ip-layout > * { min-width: 0; }
+.ip-back { display: none; }
 .ip-directory,
 .ip-details {
   border: 1px solid #dce2ef;
@@ -1813,7 +1816,7 @@
     border-inline-end: 0;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .ip-layout {
     grid-template-columns: 1fr;
   }
@@ -1826,6 +1829,8 @@
   .ip-details {
     min-height: 260px;
   }
+  .ip-layout[data-selected="true"] .ip-details { order: -1; }
+  .ip-back { display: inline-flex; min-height: 44px; align-items: center; margin-bottom: 12px; }
   .ip-feature-list {
     grid-template-columns: 1fr;
   }

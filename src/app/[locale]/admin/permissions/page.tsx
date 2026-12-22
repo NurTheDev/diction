@@ -8,8 +8,8 @@ import { IndividualPermissionEditor } from '@/components/admin/individual-permis
 import { featureGroups, type IndividualFeature, type ManagedPermissionRole } from '@/lib/admin/individual-permissions';
 export const dynamic='force-dynamic';
 const managed: ManagedPermissionRole[]=['teacher','staff','content_editor','exam_manager'];
-export default async function Permissions({searchParams}:{searchParams:Promise<{person?:string;role?:string;page?:string;q?:string}>}){
-  const [admin,query,t]=await Promise.all([requireAdminPage(),searchParams,getTranslations('individualPermissions')]);
+export default async function Permissions({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{person?:string;role?:string;page?:string;q?:string}>}){
+  const [admin,query,t,{locale}]=await Promise.all([requireAdminPage(),searchParams,getTranslations('individualPermissions'),params]);
   const role=managed.includes(query.role as ManagedPermissionRole)?query.role as ManagedPermissionRole:undefined;
   const person=query.person&&mongoose.isValidObjectId(query.person)?query.person:undefined;
   const q=(query.q||'').trim().slice(0,70);
@@ -22,11 +22,11 @@ export default async function Permissions({searchParams}:{searchParams:Promise<{
     person?User.findOne({_id:person,role:{$in:managed},active:true}).select('name role email featurePermissions').lean():Promise.resolve(null),
   ]);
   const link=(n:number)=>`/admin/permissions?${new URLSearchParams({...(role?{role}:{}),...(q?{q}:{}),page:String(n)}).toString()}`;
-  return <main className="ip-page" data-individual-permissions><AdminSectionTabs section="people" role={admin.role} pathname="/admin/permissions"/>
+  return <div className="ip-page" data-individual-permissions><AdminSectionTabs section="people" role={admin.role} pathname="/admin/permissions"/>
     <div className="admin-heading"><div><span className="section-tag">{t('eyebrow')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div>{admin.role==='superadmin'&&<Link className="admin-mini-button" href="/admin/roles">{t('manageRoles')} →</Link>}</div>
-    <div className="ip-layout">
+    <div className="ip-layout" data-selected={!!selected}>
       <aside className="ip-directory"><div className="ip-directory-head"><h2>{t('choosePerson')}</h2><span>{count}</span></div>
-        <form method="get" action="/admin/permissions" className="ip-search">
+        <form method="get" action={`/${locale}/admin/permissions`} className="ip-search">
           {role&&<input type="hidden" name="role" value={role}/>}<input type="search" name="q" defaultValue={q} placeholder={t('search')} aria-label={t('search')}/><button className="admin-mini-button">{t('find')}</button>
         </form>
         <nav className="ip-role-tabs" aria-label={t('filter')}><Link href="/admin/permissions" aria-current={!role?'page':undefined}>{t('all')}</Link>{managed.map(r=><Link key={r} href={`/admin/permissions?role=${r}`} aria-current={role===r?'page':undefined}>{t(`roles.${r}`)}</Link>)}</nav>
@@ -34,6 +34,7 @@ export default async function Permissions({searchParams}:{searchParams:Promise<{
         <div className="ip-paging">{page>1&&<Link href={link(page-1)}>{t('previous')}</Link>}{page*18<count&&<Link href={link(page+1)}>{t('next')}</Link>}</div>
       </aside>
       <div className="ip-details">{selected? <>
+        <Link className="ip-back admin-mini-button" href={link(page)}>{t('backToList')}</Link>
         <header className="ip-profile"><span className="ip-avatar ip-avatar-large" aria-hidden="true">{selected.name.slice(0,1)}</span><div><span className="section-tag">{t('profile')}</span><h2>{selected.name}</h2><p>{selected.email||'—'} · {t(`roles.${selected.role as ManagedPermissionRole}`)}</p></div></header>
         <p className="ip-help">{t('scope')}</p>
         {Object.entries(featureGroups).map(([group,features])=>{
@@ -43,5 +44,5 @@ export default async function Permissions({searchParams}:{searchParams:Promise<{
         })}
       </> : <div className="ip-placeholder"><span aria-hidden="true">✦</span><h2>{t('choosePerson')}</h2><p>{t('chooseHint')}</p></div>}</div>
     </div>
-  </main>;
+  </div>;
 }
