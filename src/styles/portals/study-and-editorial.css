@@ -1397,9 +1397,9 @@
 .parent-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 /* #48 · teacher voice notes */
-.voice-recorder { display: grid; gap: .8rem; }
-.voice-recorder label { display: grid; gap: .3rem; font-weight: 600; }
-.voice-recorder select { min-height: 44px; }
+.voice-recorder { display: grid; gap: .8rem; min-width: 0; }
+.voice-recorder label { display: grid; gap: .3rem; font-weight: 600; min-width: 0; }
+.voice-recorder select { min-height: 44px; width: 100%; min-width: 0; max-width: 100%; }
 .voice-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .voice-stop { background: #b42318; color: #fff; }
 .homework-list audio { width: 100%; max-width: 420px; margin: .4rem 0; }

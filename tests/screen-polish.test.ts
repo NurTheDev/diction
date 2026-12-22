@@ -50,6 +50,11 @@ assert.ok(visitorCss.includes(".visitor-wrap .visitor-table tbody td"),
 assert.ok(clarity.includes(".admin-shell .admin-panel-head h2:has(> svg)"),
   "admin panel title icons align with their text");
 
+const portalCss = read("src/styles/portals/study-and-editorial.css");
+assert.match(portalCss,/\.voice-recorder select\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*max-width:\s*100%;/,
+  "voice-note class picker does not widen a phone viewport");
+assert.match(portalCss,/\.voice-recorder label\s*\{[^}]*min-width:\s*0;/);
+
 /* 3. Daily routine: single-baseline grid; BanglaDate's duplicate <small> preview hidden in this form. */
 const dailyCss = read("src/styles/admin/routine-daily-dispatch.css");
 assert.ok(dailyCss.includes("form[data-daily-form-filters]"));
