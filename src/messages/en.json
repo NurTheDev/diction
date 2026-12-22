@@ -933,7 +933,8 @@
     "sheetLabel": "Attach a published lecture PDF (optional)",
     "sheetNone": "No PDF",
     "sheetUnavailable": "Previous PDF is not published — remove it",
-    "sheetHelp": "Only published public PDFs can be attached."
+    "sheetHelp": "Only published public PDFs can be attached.",
+    "fileLabel": "Choose an image"
   },
   "editorial": {
     "category": "Category",
@@ -2419,7 +2420,17 @@
       "moneyLoss": "Loss so far",
       "moneyDrawers": "Drawers counted today: {counted} of {took}",
       "moneyDrawersOff": "{count} not matching",
-      "moneyDaily": "Daily report"
+      "moneyDaily": "Daily report",
+      "folds": {
+        "feeYear": "Fee year",
+        "numbers": "Today’s numbers",
+        "students": "Student count",
+        "classes": "Today’s classes and dues",
+        "dueCalls": "Due calls",
+        "exams": "Exams and evaluation",
+        "work": "Visitor follow-ups and team work",
+        "requests": "Admission and trial requests"
+      }
     },
     "searchRecords": "Find “{query}” in students, visitors and receipts",
     "themeDark": "Dark mode",
@@ -3318,7 +3329,9 @@
         "notPending": "This appointment is no longer pending. Refresh the page.",
         "noteLong": "Notes can be at most 500 characters.",
         "failed": "Could not save. Please try again."
-      }
+      },
+      "pickDay": "Pick a day",
+      "clearDay": "Clear"
     },
     "weekly": {"title": "Weekly visitors", "desc": "Last completed Saturday–Friday, with actual admissions recorded in that week and sources ranked by admitted count.", "shortcut": "Review last week’s visitors", "back": "Visitor funnel", "previous": "Previous week", "next": "Next week", "rangeNote": "A full completed Dhaka week only: Saturday through Friday. This report is recalculated when opened.", "newVisitors": "New visitors", "admitted": "Admitted this week", "sources": "By source", "sourceHeading": "How they heard", "best": "Most admissions: {source}", "noneBest": "No confirmed admissions this week.", "definitions": "New visitors use their recorded visit date. Admitted counts confirmed admission/student handoffs by conversion timestamp, including earlier visitors; a manually labelled “Admitted” row without a recorded handoff is excluded. The source ranking is by admitted count, not conversion rate, so admissions may exceed this week’s new visitors. Binned leads are excluded.", "source": {"walk_in": "Walk-in", "phone": "Phone", "facebook": "Facebook", "referral": "Referral", "other": "Other"}},
     "title": "Visitors",
@@ -3897,7 +3910,7 @@
     "profileAbout": "Visitor & class",
     "profileJourney": "Interest & follow-up",
     "checkIn": {
-      "open": "Quick visitor entry",
+      "open": "Front-desk form",
       "title": "Add a visitor at the front desk",
       "lede": "For staff only. A new number adds a visitor to the list; a number already on file records a return visit on that visitor. Do not hand a signed-in admin screen to a visitor.",
       "studentName": "Student's name",
@@ -4036,7 +4049,9 @@
       "tagPlaceholder": "Add a tag and press Enter",
       "rating": "Rating",
       "status": "Status",
-      "fileStored": "stored in Cloudinary"
+      "fileStored": "stored in Cloudinary",
+      "pickDay": "Pick a day",
+      "clearDay": "Clear"
     },
     "filters": {
       "title": "Filters",

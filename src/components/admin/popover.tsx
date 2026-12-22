@@ -91,7 +91,7 @@ export function Popover({label,className='',bodyClass='',children,title}:{label:
 }
 
 /** The calendar popover: month grid, today ringed, `‹ ›` for the months, one tap picks a day. */
-export function DatePopover({onPick,digits,language,label}:{onPick:(iso:string)=>void;digits:Digits;language:Language;label:ReactNode}){
+export function DatePopover({onPick,digits,language,label,min}:{onPick:(iso:string)=>void;digits:Digits;language:Language;label:ReactNode;/** The first day that may be picked. */min?:string}){
   /* Dhaka's own day, not the machine's: the operator's midnight is six hours ahead of UTC, so a calendar
      built from `new Date()` rings yesterday's date for six hours every evening — and near a month's end
      it opens on the wrong month. `dhakaDay` is what the rule layer stores a follow-up with, so the
@@ -117,7 +117,7 @@ export function DatePopover({onPick,digits,language,label}:{onPick:(iso:string)=
         {Array.from({length:length},(_,index)=>index+1).map(day=>{
           const isToday=day===todayDay&&cursor.month===todayMonth&&cursor.year===todayYear;
           return <button key={day} type="button" role="gridcell" data-cal-day={iso(day)}
-            className={isToday?'pop-cal-day today':'pop-cal-day'} aria-current={isToday?'date':undefined}
+            className={isToday?'pop-cal-day today':'pop-cal-day'} aria-current={isToday?'date':undefined} disabled={!!min&&iso(day)<min}
             onClick={()=>{onPick(iso(day));close()}}>{formatNumber(day,dateDigits(digits,language))}</button>;
         })}
       </div>
@@ -130,16 +130,17 @@ export function DatePopover({onPick,digits,language,label}:{onPick:(iso:string)=
  * reads, and what the operator sees is that day in their own format, with Clear beside it rather than a
  * hunt inside a browser widget. `MonthField` is the same shape for a YYYY-MM value.
  */
-export function DayField({name,value,placeholder,buttonLabel,clearLabel,digits,language,onChange}:{
-  name:string;value:string;placeholder:string;buttonLabel?:string;clearLabel:string;digits:Digits;language:Language;
+export function DayField({name,value,placeholder,buttonLabel,clearLabel,digits,language,min,onChange}:{
+  name:string;value:string;placeholder:string;buttonLabel?:string;clearLabel:string;digits:Digits;language:Language;min?:string;
   onChange?:(value:string)=>void;
 }){
   const [day,setDay]=useState(value);
   const pick=(next:string):void=>{setDay(next);onChange?.(next)};
-  return <span className="pop-day-field" data-day-field={name}>
+  /* Inside a <label>, a click on the calendar's own background would press the first button again and shut it. */
+  return <span className="pop-day-field" data-day-field={name} onClick={event=>event.preventDefault()}>
     <input type="hidden" name={name} value={day}/>
     <span className="admin-input pop-day-view" aria-live="polite">{day?shortDate(day,digits,language):placeholder}</span>
-    <DatePopover digits={digits} language={language} label={<span className="admin-mini-button" data-day-pick={name}>{buttonLabel||placeholder}</span>} onPick={pick}/>
+    <DatePopover digits={digits} language={language} min={min} label={<span className="admin-mini-button" data-day-pick={name}>{buttonLabel||placeholder}</span>} onPick={pick}/>
     {day&&<button type="button" className="admin-mini-button" data-day-clear={name} onClick={()=>pick('')}>{clearLabel}</button>}
   </span>;
 }

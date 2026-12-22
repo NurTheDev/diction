@@ -22,6 +22,7 @@ import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
 import { DueFollowUpNotice } from "@/components/admin/due-follow-up-notice";
 import { TrialReviewNotice } from "@/components/admin/trial-review-notice";
+import { PhoneFold } from "@/components/admin/phone-fold";
 import { StudentCountStrip } from "@/components/admin/student-count-strip";
 import { readStudentCounts, type StudentCounts } from "@/lib/center/student-counts";
 import { permitted } from "@/components/admin/nav-items";
@@ -282,32 +283,32 @@ export default async function AdminHome({
         <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
       </Suspense></div>
       {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
-      {!!await getArchiver()&&<div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+      {!!await getArchiver()&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.feeYear")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
-      </Suspense></div>}
-      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+      </Suspense></PhoneFold></div>}
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.numbers")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <KpisRead read={routineRead} counts={[pending,booked,unread]} digits={digits} name={admin.name} newToday={newToday}/>
-      </Suspense></div>
-      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><StudentCountsRead read={studentCountsRead} digits={digits}/></Suspense></div>
-      <div className="db-duo">
+      </Suspense></PhoneFold></div>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.students")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><StudentCountsRead read={studentCountsRead} digits={digits}/></Suspense></PhoneFold></div>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.classes")} body="db-duo">
         <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
           <ClassesRead read={routineRead} digits={digits} language={language}/>
         </Suspense></div>
         <div className="ov-block db-money"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
           <DuesRead read={operationsRead} digits={digits} currency={c("currency")}/>
         </Suspense></div>
-      </div>
+      </PhoneFold></div>
       {/* Roadmap #37: the owner's money glance (this page is admin and super admin only). */}
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><MoneyTodayCard locale={language} digits={digits} currency={c("currency")}/></Suspense></div>
-      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><DueFollowUpNotice digits={digits} language={language}/></Suspense></div>
-      <div className="ov-block db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.dueCalls")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><DueFollowUpNotice digits={digits} language={language}/></Suspense></PhoneFold></div>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.exams")} body="db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/>
-      </Suspense><MonthlyEvaluationCard digits={digits}/></div>
-      <div className="ov-block"><DashboardWorkTabs title={t("dashboard.todayWork")}
+      </Suspense><MonthlyEvaluationCard digits={digits}/></PhoneFold></div>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.work")}><DashboardWorkTabs title={t("dashboard.todayWork")}
         leadLabel={t("dashboard.leadTab")} taskLabel={t("dashboard.taskTab")}
         leads={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><LeadFollowUps digits={digits} language={language}/></Suspense>}
-        tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></div>
-      <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></div>
+        tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></PhoneFold></div>
+      <div className="ov-block"><PhoneFold title={t("dashboard.folds.requests")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></PhoneFold></div>
       <section className="ov-block db-more"><h2>{t("dashboard.more")}</h2>
         <BackupReminder />
       {/* G2 · tier 2: the public site's own work — banner, testimonials, the lecture sheet, the blog — folded under one heading below the day's work, because it is real work that is not today's. */}

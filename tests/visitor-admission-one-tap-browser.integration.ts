@@ -35,7 +35,8 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal(await form.locator('[data-handoff-phone-mask]').inputValue().then(value=>value.includes('01711111111')),false,'never expose full phone in the prefill');
  assert.equal(await Admission.countDocuments(),0,'opening a prefilled form does not create an admission');
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-20-direct-admission.png',fullPage:true});
- await form.locator('[data-handoff-dob]').fill('2012-03-01');await form.locator('[data-handoff-subjects] input').first().check();await form.locator('[data-handoff-submit]').click();
+ for(const [index,value] of ['1','3','2012'].entries())await form.locator('[data-handoff-dob] select').nth(index).selectOption(value);
+ assert.equal(await form.locator('input[name=dob]').inputValue(),'2012-03-01');await form.locator('[data-handoff-subjects] input').first().check();await form.locator('[data-handoff-submit]').click();
  await page.locator('[data-visitor-row]').filter({hasText:'Interested learner'}).waitFor({state:'detached',timeout:90000});
  assert.equal(await Admission.countDocuments({studentName:'Interested learner',phone:'01711111111',grade:'9'}),1,'existing atomic handoff copies the real phone only on server');
  assert.equal((await Lead.findById(interested._id).lean<{status:string}>())?.status,'admitted');

@@ -538,7 +538,7 @@ export function Sidebar({
               <Mark text={label} q={q} />
             </span>
             {opts.detail && t.has(`foldDesc.${key}`) && (
-              <small>{t(`foldDesc.${key}`)}</small>
+              <small title={t(`foldDesc.${key}`)}>{t(`foldDesc.${key}`)}</small>
             )}
           </span>
           {n != null && n > 0 && (

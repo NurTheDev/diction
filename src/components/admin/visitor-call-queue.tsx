@@ -30,7 +30,7 @@ function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'
     <div className="vc-actions">
       {phone?<a className="admin-mini-button" href={telHref(phone)} data-visitor-dial>{t('call')}</a>:<span>{t('noPhone')}</span>}
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>submit('interested')} data-visitor-coming>{t('coming')}</button>
-      <DatePopover digits={digits} language={language} label={t('again')} onPick={day=>submit('again',day)}/>
+      <DatePopover digits={digits} language={language} label={<span className="admin-mini-button">{t('again')}</span>} onPick={day=>submit('again',day)}/>
       <details><summary className="admin-mini-button">{t('notInterested')}</summary>
         <form action={action}><input type="hidden" name="id" value={row.id}/><input type="hidden" name="outcome" value="not_interested"/>
           <label>{t('reason')} <input name="reason" minLength={3} maxLength={200} required/></label>
@@ -50,7 +50,7 @@ function ParentCallCard({row,digits,language}:{row:CallbackRow;digits:Digits;lan
     <div className="vc-actions">
       <a className="admin-mini-button" href={`tel:${row.phone}`} data-parent-callback-dial>{pc('call')}</a>
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>respond('done')}>{pc('done')}</button>
-      <DatePopover digits={digits} language={language} label={pc('again')} onPick={day=>respond('again',day)}/>
+      <DatePopover digits={digits} language={language} label={<span className="admin-mini-button">{pc('again')}</span>} onPick={day=>respond('again',day)}/>
       {error&&<span role="alert">{pc('stale')}</span>}
     </div>
   </li>;

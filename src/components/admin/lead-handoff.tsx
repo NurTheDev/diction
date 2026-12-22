@@ -16,6 +16,7 @@
  * the button's title, rather than letting an operator fill a form in and discover it afterwards.
  */
 
+import {BanglaDate} from '@/components/admin/bangla-date';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
@@ -193,8 +194,8 @@ function AdmissionBody({leadId,handoff,language,digits,subjectLabels,genders,med
       </select></label>
     <label><span>{f('school')} *</span>
       <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" defaultValue={prefill.school} required minLength={2} maxLength={160}/></label>
-    <label><span>{f('dob')} *</span>
-      <input className="admin-input" name="dob" type="date" required data-handoff-dob="true"/></label>
+    <label data-handoff-dob="true"><span>{f('dob')} *</span>
+      <BanglaDate name="dob" required/></label>
     <label><span>{f('gender')} *</span>
       <select className="admin-select" name="gender" defaultValue="prefer-not">
         {GENDERS.map((value,index)=><option key={value} value={value}>{genders[index]||value}</option>)}

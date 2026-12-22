@@ -70,6 +70,7 @@ import { leadListQuery } from "@/lib/leads/vocab";
 import { MessageCircle, Phone, Plus, Search, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  startTransition,
   useActionState,
   useEffect,
   useRef,
@@ -77,6 +78,7 @@ import {
   type FormEvent,
 } from "react";
 import { ClassSelect } from "./class-select";
+import { DatePopover, DayField } from "./popover";
 import { LeadEditForm } from "./lead-edit-form";
 import { LeadHandoff } from "./lead-handoff";
 import { TrialStatusHelp } from "./trial-status-help";
@@ -299,7 +301,7 @@ export function LeadQuickAdd({
             {followUp === "custom" && (
               <label>
                 {t("customDay")}
-                <input className="admin-input" name="customDay" type="date" />
+                <DayField key={saved} name="customDay" value="" placeholder={t("row.pickDate")} clearLabel={t("row.clear")} digits={digits} language={language} />
               </label>
             )}
             <label>
@@ -629,10 +631,12 @@ export function LeadSearch({
 export function LeadRowControls({
   row,
   language = "bn",
+  digits,
   profile = false,
 }: {
   row: LeadRowView;
   language?: "bn" | "en";
+  digits: Digits;
   profile?: boolean;
 }) {
   const t = useTranslations("leads");
@@ -695,20 +699,18 @@ export function LeadRowControls({
             {followUpLabel(t, key)}
           </button>
         ))}
-        <input
-          className="admin-input"
-          type="date"
-          name="customDay"
-          aria-label={t("customDay")}
+        <DatePopover
+          digits={digits}
+          language={language}
+          label={<span className="admin-mini-button" data-follow-pick="">{followUpLabel(t, "custom")}</span>}
+          onPick={(iso) => {
+            const form = new FormData();
+            form.set("id", row.id);
+            form.set("followUp", "custom");
+            form.set("customDay", iso);
+            startTransition(() => followAction(form));
+          }}
         />
-        <button
-          type="submit"
-          name="followUp"
-          value="custom"
-          className="admin-mini-button"
-          disabled={busy}>
-          {followUpLabel(t, "custom")}
-        </button>
         <button
           type="submit"
           name="followUp"

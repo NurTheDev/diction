@@ -676,9 +676,11 @@
   color: var(--rf-text);
   font-weight: 600;
 }
-.admin-shell .db-page .db-search :is(input, .acb-input, [role="combobox"]) {
+.admin-shell .db-page .db-search .wcb-box {
   background: #fff;
   border-color: var(--rf-line-strong);
+}
+.admin-shell .db-page .db-search .wcb-input {
   color: var(--rf-ink);
 }
 .admin-shell .db-page .db-search :is(p, small, .acb-hint) {

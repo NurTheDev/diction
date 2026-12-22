@@ -127,7 +127,7 @@ export async function LeadFollowUps({
                       digits={digits}
                     />
                   </div>
-                  <LeadRowControls row={view} language={language} />
+                  <LeadRowControls row={view} language={language} digits={digits} />
                 </div>
               </li>
             );

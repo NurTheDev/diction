@@ -200,7 +200,9 @@ async function run(){
     // ---- 2. The same form at 1440 px, filled in and written: one admission, and the lead moves with it.
     drawer=await openDrawer(boss.page,H_ADM);
     dialog=await openHandoff(boss.page,drawer,'admission');
-    await dialog.locator('[data-handoff-dob]').fill('2011-04-09');
+    // The birth date is three plain lists (day, month, year), sent as one YYYY-MM-DD.
+    for(const [index,value] of ['9','4','2011'].entries())await dialog.locator('[data-handoff-dob] select').nth(index).selectOption(value);
+    assert.equal(await dialog.locator('input[name="dob"]').inputValue(),'2011-04-09');
     await dialog.locator('[data-handoff-subjects] input[value="bangla"]').check();
     await privateDialog(dialog,PH1,'the admission form at 1440');
     await shot(boss.page,'b3-handoff-admission-1440',false);

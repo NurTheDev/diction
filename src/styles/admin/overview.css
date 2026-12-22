@@ -510,6 +510,55 @@
 .ov-page .ov-block > :last-child {
   margin-block-end: 0;
 }
+/* Folded home sections: one line each on a phone, no line at all on a wider screen. */
+.phone-fold-body > :first-child {
+  margin-block-start: 0;
+}
+.phone-fold-body > :last-child {
+  margin-block-end: 0;
+}
+@media (min-width: 761px) {
+  .phone-fold > summary {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .phone-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--palette-line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--palette-ink-navy);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+  .phone-fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .phone-fold > summary::after {
+    content: "+";
+    font-size: 20px;
+    line-height: 1;
+  }
+  .phone-fold[open] > summary::after {
+    content: "−";
+  }
+  .phone-fold[open] > summary {
+    margin-block-end: 10px;
+  }
+  .phone-fold:not([data-ready]) > .phone-fold-body {
+    display: none;
+  }
+  /* A section with nothing to say today leaves no empty line behind. */
+  .ov-block:has(> .phone-fold > .phone-fold-body:empty) {
+    display: none;
+  }
+}
 
 /* The heading belongs to the content under it, not to the block above. */
 .ov-page .ov-heading {
@@ -701,6 +750,21 @@
   margin: 0;
   color: var(--lf-muted);
   font-size: 0.92rem;
+}
+
+/* Phone: the day and status sit under the name instead of squeezing it to one letter a line. */
+@media (max-width: 760px) {
+  .lf-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "who" "when" "contact" "controls";
+    gap: 10px;
+    padding: 12px;
+  }
+  .lf-when,
+  .lf-phone,
+  .lf-controls .list-row-actions {
+    justify-content: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

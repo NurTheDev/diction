@@ -48,7 +48,9 @@ export function MediaUpload() {
   return (
     <form method="post" onSubmit={submit} className="mdl-upload">
       <p className="mdl-help">{t("uploadHelp")}</p>
+      <label htmlFor="media-upload-file">{t("fileLabel")}</label>
       <input
+        id="media-upload-file"
         className="mdl-file"
         name="file"
         type="file"

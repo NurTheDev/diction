@@ -60,7 +60,7 @@ export default async function LeadDetailPage({params}:{params:Promise<{locale:st
       <aside className="visitor-profile-aside">
         <section className="admin-panel visitor-profile-work">
           <div className="admin-panel-head"><h2>{t('colActions')}</h2></div>
-          <div className="admin-panel-body"><LeadRowControls row={row} language={language} profile/></div>
+          <div className="admin-panel-body"><LeadRowControls row={row} language={language} digits={digits} profile/></div>
         </section>
       </aside>
     </div>

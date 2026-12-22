@@ -48,7 +48,7 @@ export default async function VisitorCalls({params,searchParams}:{
     <div className="admin-heading"><div><h1>{t('title')}</h1><p>{t('desc')}</p></div>
       <Link className="admin-mini-button" href="/admin/leads">{t('back')}</Link></div>
     <section className="admin-panel call-appointment-panel"><div className="admin-panel-head"><h2>{t('createTitle')}</h2></div>
-      <div className="admin-panel-body"><VisitorCallAppointmentForm visitor={selected} staff={staff} today={today} actorId={String(user.id)}/>
+      <div className="admin-panel-body"><VisitorCallAppointmentForm visitor={selected} staff={staff} today={today} actorId={String(user.id)} digits={digits} language={language}/>
         {!selected&&<Link className="admin-mini-button" href="/admin/leads">{t('openVisitors')}</Link>}
       </div></section>
     <section className="admin-panel call-appointment-panel"><div className="admin-panel-head"><h2>{t('dueTitle')}</h2>

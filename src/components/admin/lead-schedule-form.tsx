@@ -17,6 +17,7 @@ import {useActionState,useEffect,useMemo,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {CalendarClock,Send} from 'lucide-react';
 import {createLeadScheduleAction,cancelLeadScheduleAction} from '@/actions/lead-schedules';
+import {DayField} from '@/components/admin/popover';
 import {formatClass,formatNumber,type Digits} from '@/lib/admin/format';
 import {renderSmsTemplate} from '@/lib/center/sms-templates';
 import type {ActionState} from '@/actions/admin';
@@ -37,15 +38,16 @@ export function LeadScheduleForm({
   const [classGroup,setClassGroup]=useState('');
   const [text,setText]=useState('');
   const [subject,setSubject]=useState('');
+  const [day,setDay]=useState(today),[round,setRound]=useState(0);
   const formRef=useRef<HTMLFormElement>(null);
   /* A written schedule clears the form. Without this, the same message stays on screen and a second
      click — or a double-click the disabled button did not catch — would write a second schedule with
      its own request id, which is two sends, not one. */
   useEffect(()=>{
     if(state.status!=='ok')return;
-    setTemplateKey(fallback);setClassGroup('');setText('');setSubject('');
+    setTemplateKey(fallback);setClassGroup('');setText('');setSubject('');setDay(today);setRound(value=>value+1);
     formRef.current?.reset();
-  },[state,fallback]);
+  },[state,fallback,today]);
   const chosen=templates.find(item=>item.key===templateKey);
   const custom=templateKey==='custom';
   const rawBody=custom?text:chosen?.body||'';
@@ -62,7 +64,7 @@ export function LeadScheduleForm({
         <input className="admin-input" name="title" maxLength={120} placeholder={t('schedules.namePlaceholder')}/>
       </label>
       <label>{t('schedules.day')}
-        <input className="admin-input" type="date" name="day" required min={today} defaultValue={today}/>
+        <DayField key={round} name="day" value={today} min={today} placeholder={t('row.pickDate')} clearLabel={t('row.clear')} digits={digits} language={language} onChange={setDay}/>
         <span className="admin-help">{t('schedules.dayHelp')}</span>
       </label>
       <label>{t('schedules.audience')}
@@ -108,7 +110,7 @@ export function LeadScheduleForm({
     {state.status==='error'&&<p className="admin-feedback error" role="alert">{state.message||t('schedules.errors.didNotGoThrough')}</p>}
 
     <div className="lead-edit-foot">
-      <button type="submit" className="button button-navy" disabled={pending||!eligible} data-schedule-save="">
+      <button type="submit" className="button button-navy" disabled={pending||!eligible||!day} data-schedule-save="">
         <Send size={15} aria-hidden="true"/> {pending?t('schedules.saving'):t('schedules.save')}
       </button>
       {!eligible&&<span className="admin-help">{t('schedules.errors.noRecipients')}</span>}

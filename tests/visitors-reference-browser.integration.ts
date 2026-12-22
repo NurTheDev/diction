@@ -510,7 +510,10 @@ async function run(){
     const callForm=boss.page.locator('[data-call-appointment-form]');
     await callForm.waitFor({state:'visible',timeout:60000});
     assert.ok((await boss.page.locator('h1').innerText()).includes(bn.leads.callAppointments.title));
-    await callForm.locator('input[name="day"]').fill(day(1));
+    assert.ok(await callForm.locator('[data-call-appointment-save]').isDisabled(),'a call cannot be saved before its day is picked');
+    await callForm.locator('[data-day-pick="day"]').click();
+    await pickDay(callForm,day(1),'[data-cal-forward]');
+    assert.equal(await callForm.locator('input[name="day"]').inputValue(),day(1),'the picked day travels as YYYY-MM-DD');
     await callForm.locator('input[name="time"]').fill('10:30');
     await callForm.locator('select[name="staffId"]').selectOption(bossId);
     await callForm.locator('textarea[name="note"]').fill('নমুনা কলের উদ্দেশ্য');

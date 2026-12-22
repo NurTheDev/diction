@@ -38,6 +38,7 @@ import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
 import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import SmsDialogTrigger from './sms-dialog-trigger';
 import {DeleteRow} from './delete-row';
+import {DayField} from './popover';
 import {SuggestInput} from './suggest-input';
 import {loadSavedNames} from './saved-name-loader';
 import {SCHOOLS,DEPARTMENTS,UNIVERSITIES} from '@/lib/suggest/reference-lists';
@@ -205,7 +206,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
             {TEACHER_SOURCES.map(option=><option key={option} value={option}>{sourceLabel(t,option)}</option>)}
           </select>
         </label>
-        <label>{t('fields.receivedDate')}<input className="admin-input" type="date" name="receivedDate"/></label>
+        <label>{t('fields.receivedDate')}<DayField key={teachingReset} name="receivedDate" value="" placeholder={t('fields.pickDay')} clearLabel={t('fields.clearDay')} digits={digits} language={language}/></label>
         <div className="cv-class-picker">
           <span>{t('fields.subjects')}</span>
           <small className="admin-help">{t('fields.subjectsHint')}</small>

@@ -860,7 +860,6 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .vc-card>div:first-child { display: grid; gap: 3px; }
 .vc-card small { color: #526076; }
 .vc-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.vc-actions .pop-anchor { min-height: 44px; border: 1px solid #aab6cc; border-radius: 6px; padding: 8px; font-weight: 600; }
 .vc-actions summary { cursor: pointer; list-style: none; }
 .vc-actions details { position: relative; }
 .vc-actions details form { position: absolute; z-index: 10; right: 0; top: 100%; width: min(280px, 85vw); padding: 12px; border: 1px solid #aab6cc; border-radius: 8px; background: var(--surface, #fff); box-shadow: 0 10px 24px #1113; }
@@ -908,5 +907,5 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .batch-trial-fields > p,.batch-trial-days {grid-column:1/-1;}
 .batch-trial-fields label {display:grid;gap:6px;min-width:0;font-weight:600;}
 .batch-trial-days {display:flex;flex-wrap:wrap;gap:12px;}
-.batch-trial-days .admin-check {display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.batch-trial-fields .batch-trial-days label.admin-check {display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
 @media (max-width:650px) {.batch-trial-fields {grid-template-columns:minmax(0,1fr);}}
