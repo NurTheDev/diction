@@ -11,8 +11,8 @@
  *  2. writing it makes one admission whose reference is the intake screen's own ADM shape, moves the
  *     lead to "admitted", reports the reference back to the operator, and switches that hand-off off
  *     with the reason on screen, so it cannot be done twice;
- *  3. the trial dialog asks for its slots when it opens and offers only a class that is switched on,
- *     still ahead and not full — saying what is left on it — and booking one takes the seat;
+ *  3. the trial hand-off opens the trial page, which offers the regular class that fits the visitor with
+ *     its next three class days, and starting it saves those days and makes no separate booking;
  *  4. "not interested" will not close a row without a reason: two characters cannot be filed, one tap
  *     on a chip writes a reason that means something, and the reason lands in the drawer's own
  *     timeline tagged with why;
@@ -37,7 +37,9 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
-import {Admission,Slot,TrialBooking} from '../src/models/Intake';
+import {Admission,TrialBooking} from '../src/models/Intake';
+import {CenterClassGroup} from '../src/models/CenterRecords';
+import {LeadTrial} from '../src/models/LeadTrial';
 import {createQuickLead} from '../src/lib/leads/leads';
 import {maskPhone} from '../src/lib/leads/vocab';
 import bn from '../src/messages/bn.json';
@@ -69,7 +71,7 @@ async function run(){
   await Lead.deleteMany({studentName:{$in:[H_ADM,H_TRIAL,H_CLOSED]}});
   await Admission.deleteMany({phone:{$in:[PH1,PH2,PH3]}});
   await TrialBooking.deleteMany({phone:{$in:[PH1,PH2,PH3]}});
-  await Slot.deleteMany({grade:'9',subject:'bangla'});
+  await LeadTrial.deleteMany({});
   await AdminAudit.deleteMany({action:/^lead\./});
   await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
 
@@ -86,12 +88,9 @@ async function run(){
   const closedLead=await createQuickLead({studentName:H_CLOSED,phone:PH3,classLabel:'10'},bossId);
   assert.ok(admLead.ok&&trialLead.ok&&closedLead.ok,'the three hand-off fixtures are written');
 
-  // One class with two seats and one that is already full: the dialog may offer the first and must not
-  // offer the second, and both are grade 9 Bangla so the lead's own class finds them.
-  const slotStart=new Date(Date.now()+3*86400000);slotStart.setMinutes(0,0,0);
-  const slot=await Slot.create({grade:'9',subject:'bangla',startAt:slotStart,endAt:new Date(slotStart.getTime()+3600000),capacity:2,booked:0,enabled:true});
-  const fullStart=new Date(slotStart.getTime()+7200000);
-  await Slot.create({grade:'9',subject:'bangla',startAt:fullStart,endAt:new Date(fullStart.getTime()+3600000),capacity:1,booked:1,enabled:true});
+  // A running class 9 for the trial. Other suites' classes in this shared database are left alone.
+  await CenterClassGroup.deleteMany({'name.en':'Handoff nine'});
+  const trialClass=await CenterClassGroup.create({name:{bn:'হ্যান্ড-অফ নবম',en:'Handoff nine'},level:'9',academicYear:new Date().getFullYear(),monthlyFeePoisha:100000});
 
   const browser=await chromium.launch();
   const shot=(page:Page,name:string,fullPage=true)=>page.screenshot({path:path.join(SHOTS,`${name}.png`),fullPage});
@@ -167,7 +166,7 @@ async function run(){
     };
     const openHandoff=async(page:Page,drawer:Locator,kind:'admission'|'trial'|'not-interested')=>{
       await drawer.locator(`[data-handoff-open="${kind}"]`).click();
-      const dialog=page.locator(`dialog.lead-handoff-dialog[data-handoff-dialog="${kind}"]`);
+      const dialog=page.locator(`dialog.lead-handoff-dialog[open][data-handoff-dialog="${kind}"]`);
       await dialog.waitFor({state:'visible',timeout:60000});
       return dialog;
     };
@@ -228,34 +227,36 @@ async function run(){
     assert.ok(await drawer.locator('[data-handoff-blocked]').isVisible(),'and says what closed it');
     await shot(boss.page,'b3-handoff-blocked-1440',false);
 
-    // ---- 3. The trial dialog at 1440 px: only a class with a seat left, still ahead, is offered.
+    // ---- 3. The trial hand-off is a page now: a short trial in the regular class, already filled in.
     drawer=await openDrawer(boss.page,H_TRIAL);
-    dialog=await openHandoff(boss.page,drawer,'trial');
-    await dialog.locator('[data-handoff-slot]').first().waitFor({timeout:90000});
-    assert.equal(await dialog.locator('[data-handoff-slot]').count(),1,'the full class is not offered, only the one with a seat');
-    assert.ok((await dialog.locator('[data-handoff-slots]').innerText()).includes(t.handoffSeats),'and it says what is left on it');
-    const trialText=await dialog.innerText();
-    assert.ok(trialText.includes(t.handoffGrade),'the grade select is labelled in the operator\u2019s own words');
-    assert.ok(!trialText.includes('leads.'),'and no untranslated key path is painted on the form');
-    await privateDialog(dialog,PH2,'the trial form at 1440');
+    const openTrial=async(page:Page,from:Locator)=>{
+      await from.locator('[data-handoff-open="trial"]').click();
+      const form=page.locator('[data-trial-start]');
+      await form.waitFor({state:'visible',timeout:90000});
+      const html=await form.innerHTML();
+      assert.ok(!html.includes(PH2)&&!html.includes('fam:'),'the trial form carries neither the number nor a family key');
+      assert.ok(!(await form.innerText()).includes('trialProgram.'),'and no untranslated key path is painted on it');
+      return form;
+    };
+    let trialForm=await openTrial(boss.page,drawer);
+    assert.equal(await trialForm.locator('select[name="classGroup"] optgroup').first().locator(`option[value="${trialClass._id}"]`).count(),1,
+      'the class that fits the visitor is in the first group');
+    await trialForm.locator('select[name="classGroup"]').selectOption(String(trialClass._id));
+    assert.equal(await trialForm.locator('[data-trial-date]').count(),3,'with the next three class days');
     await shot(boss.page,'b3-handoff-trial-1440',false);
-    await dialog.locator('[data-handoff-close]').click();
-    await dialog.waitFor({state:'hidden',timeout:60000});
 
-    // ---- 4. And booked from the phone at 360 px: the seat goes with it and the lead moves.
+    // ---- 4. And started from the phone at 360 px: the days are saved and the lead moves.
     drawer=await openDrawer(desk.page,H_TRIAL);
-    dialog=await openHandoff(desk.page,drawer,'trial');
-    await dialog.locator('[data-handoff-slot]').first().waitFor({timeout:90000});
-    await privateDialog(dialog,PH2,'the trial form at 360');
-    await noOverflow(desk.page,'the trial hand-off at 360');
+    trialForm=await openTrial(desk.page,drawer);
+    await noOverflow(desk.page,'the trial page at 360');
     await shot(desk.page,'b3-handoff-trial-360',false);
-    await dialog.locator('[data-handoff-submit]').click();
-    await until(async()=>(await TrialBooking.countDocuments({phone:PH2}))===1,'the trial the hand-off booked is in the collection');
-    const bookingRow=await TrialBooking.findOne({phone:PH2}).lean();
-    assert.match(bookingRow.reference,/^TRI-\d{4}-[A-F\d]{12}$/,'with a reference of its own shape');
-    assert.equal(String(bookingRow.slot),String(slot._id),'against the class the operator picked');
-    assert.equal(bookingRow.status,'booked');
-    assert.equal((await Slot.findById(String(slot._id)).lean()).booked,1,'and the seat went with it');
+    await trialForm.locator('select[name="classGroup"]').selectOption(String(trialClass._id));
+    await trialForm.locator('[data-trial-submit]').click();
+    await until(async()=>(await LeadTrial.countDocuments({lead:trialLead.id}))===1,'the trial is in the collection');
+    const trialRow=await LeadTrial.findOne({lead:trialLead.id}).lean<{classGroup:unknown;days:unknown[]}>();
+    assert.equal(String(trialRow!.classGroup),String(trialClass._id),'in the regular class the operator saw');
+    assert.equal(trialRow!.days.length,3,'for three days');
+    assert.equal(await TrialBooking.countDocuments({phone:PH2}),0,'and no separate trial booking is made');
     assert.equal((await Lead.findById(trialLead.id).lean()).status,'trial_booked','as the lead\u2019s own status');
 
     // ---- 5. Not interested at 1440 px: no reason, no close — and the reason lands in the timeline.
@@ -316,7 +317,7 @@ async function run(){
     await mongo.stop();
   }
 
-  console.log('Lead hand-offs in the browser: the Visitors drawer opens three hand-offs, and each one is photographed at 360 px and 1440 px. The admission form arrives prefilled with the name, guardian, school and class the lead already holds and shows the number only as its mask in a read-only box, so no digit of it and no family key exists in the dialog the browser was served; writing it makes one admission carrying the intake screen\u2019s own ADM reference, opens it as pending rather than deciding it, moves the lead to admitted, reports the reference back to the operator and switches that hand-off off with the reason on screen so it cannot be done twice. The trial dialog asks for its classes when it opens and offers only the one that is switched on, still ahead and has a seat left — a full class is not in the list at all — and booking it writes a TRI reference, takes the seat off the class and moves the lead to trial_booked. "Not interested" refuses to close a row without a reason: two characters leave the save button off, one tap on a chip writes a reason that means something, and a real reason moves the status, files itself word for word as a note tagged not_interested, reads back in the drawer\u2019s own timeline and audits the readable id. Nothing overflows horizontally at 360 px, a staff account drives all three, and after every hand-off the visitor\u2019s number still exists in the served HTML only as its tel: and wa.me destinations.');
+  console.log('Lead hand-offs in the browser: the Visitors drawer opens three hand-offs, and each one is photographed at 360 px and 1440 px. The admission form arrives prefilled with the name, guardian, school and class the lead already holds and shows the number only as its mask in a read-only box, so no digit of it and no family key exists in the dialog the browser was served; writing it makes one admission carrying the intake screen\u2019s own ADM reference, opens it as pending rather than deciding it, moves the lead to admitted, reports the reference back to the operator and switches that hand-off off with the reason on screen so it cannot be done twice. The trial hand-off opens the trial page with the regular class that fits and its next three class days, and starting it saves those days, makes no separate booking and moves the lead to trial_booked. "Not interested" refuses to close a row without a reason: two characters leave the save button off, one tap on a chip writes a reason that means something, and a real reason moves the status, files itself word for word as a note tagged not_interested, reads back in the drawer\u2019s own timeline and audits the readable id. Nothing overflows horizontally at 360 px, a staff account drives all three, and after every hand-off the visitor\u2019s number still exists in the served HTML only as its tel: and wa.me destinations.');
 }
 
 run().catch(error=>{console.error(error);process.exit(1)});

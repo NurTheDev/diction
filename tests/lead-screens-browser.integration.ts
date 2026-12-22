@@ -662,6 +662,8 @@ async function run(){
     const mobile=await signIn('admin',360);
     await mobile.page.setViewportSize({width:360,height:780});
     await mobile.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    // On a phone the Overview keeps this list folded until it is tapped.
+    await mobile.page.locator('details[data-phone-fold]:has(section.lf) > summary').click();
     await followupWidget(mobile.page).locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
     await noOverflow(mobile.page,'the Overview at 360');
     await shot(mobile.page,'b2-overview-follow-ups-360');
@@ -897,6 +899,8 @@ async function run(){
     const typeAdd=async(name:string,phone:string)=>{
       const addPanel=panel(boss.page,t.addTitle);
       await addPanel.locator('input[name="studentName"]').waitFor({state:'visible',timeout:60000});
+      // The write lands before its answer does, and the answer empties the form: wait for it to finish.
+      await addPanel.locator('button[type="submit"].button-navy:enabled').waitFor({state:'visible',timeout:60000});
       await addPanel.locator('input[name="studentName"]').fill(name);
       await addPanel.locator('input[name="phone"]').fill(phone);
       await addPanel.locator('input[name="phone"]').press('Enter');

@@ -236,7 +236,7 @@ export default async function Leads({
       </div>
 
       {callsFailed?<p className="admin-feedback error" role="alert">{t('callQueue.failed')}</p>
-        :<VisitorCallQueue rows={calls} callbacks={callbacks} digits={digits} language={language}/>}
+        :<VisitorCallQueue rows={calls.map(rowView)} callbacks={callbacks} digits={digits} language={language}/>}
 
       <div className="lead-tools">
         {/* A confirmed move to a different list view discards the old quick-add draft,

@@ -11,11 +11,10 @@ import {DatePopover} from './popover';
 import {showRecycleToast,toastOnWrite} from './recycle-toast-host';
 import {shortDate} from './list-dates';
 import {formatNumber,type Digits} from '@/lib/admin/format';
-import type {LeadRow} from '@/lib/leads/leads';
-import {telHref} from '@/lib/leads/lead-phone';
+import type {LeadRowView} from '@/lib/leads/lead-ui';
 
 const save=toastOnWrite(saveVisitorCall);
-function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'|'en'}){
+function CallCard({row,digits,language}:{row:LeadRowView;digits:Digits;language:'bn'|'en'}){
   const t=useTranslations('leads.callQueue'),tl=useTranslations('leads'),router=useRouter();
   const [state,action,pending]=useActionState(save,null);
   useEffect(()=>{if(state?.status==='ok')router.refresh();else if(state?.status==='error'&&state.message)showRecycleToast({state:{status:'error'},success:'',error:state.message})},[state,router]);
@@ -24,12 +23,12 @@ function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'
     if(day)form.set('day',day);if(reason)form.set('reason',reason);
     startTransition(()=>action(form));
   };
-  const phone=row.phones[0]?.normalized;
+  const phone=row.phones[0]?.tel;
   return <li className="vc-card" data-visitor-call={row.id}>
     <div><strong><Link href={`/admin/leads/${row.id}`}>{row.studentName}</Link></strong> <span>{row.leadId}{row.classLabel?` · ${classLabelText(row.classLabel,(key,params)=>tl(key as 'colClass',params),digits,language)}`:''}</span>
       <small>{t('promised',{date:shortDate(row.nextFollowUp||'',digits,language)})}</small></div>
     <div className="vc-actions">
-      {phone?<a className="admin-mini-button" href={telHref(phone)} data-visitor-dial>{t('call')}</a>:<span>{t('noPhone')}</span>}
+      {phone?<a className="admin-mini-button" href={phone} data-visitor-dial>{t('call')}</a>:<span>{t('noPhone')}</span>}
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>submit('interested')} data-visitor-coming>{t('coming')}</button>
       <DatePopover digits={digits} language={language} label={<span className="admin-mini-button">{t('again')}</span>} onPick={day=>submit('again',day)}/>
       <details><summary className="admin-mini-button">{t('notInterested')}</summary>
@@ -56,7 +55,7 @@ function ParentCallCard({row,digits,language}:{row:CallbackRow;digits:Digits;lan
     </div>
   </li>;
 }
-export function VisitorCallQueue({rows,callbacks=[],digits,language}:{rows:LeadRow[];callbacks?:CallbackRow[];digits:Digits;language:'bn'|'en'}){
+export function VisitorCallQueue({rows,callbacks=[],digits,language}:{rows:LeadRowView[];callbacks?:CallbackRow[];digits:Digits;language:'bn'|'en'}){
 
   const t=useTranslations('leads.callQueue');
   const calls=sortOfficeCalls([...rows.map(row=>({kind:'visitor' as const,row,due:row.nextFollowUp||'',created:row.date})),...callbacks.map(row=>({kind:'parent' as const,row,due:row.nextFollowUp,created:row.createdAt}))]);

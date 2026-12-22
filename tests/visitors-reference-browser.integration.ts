@@ -372,7 +372,7 @@ async function run(){
     await drawer.waitFor({state:'visible',timeout:60000});
     const edit=drawer.locator('[data-lead-edit]');
     await edit.waitFor({state:'visible',timeout:60000});
-    for(const field of ['studentName','guardianName','phone','classGroup','school','interestedIn','status','group','shift','medium','source'])
+    for(const field of ['studentName','guardianName','phone','classLabel','school','interestedIn','status','group','shift','medium','source'])
       assert.equal(await edit.locator(`[name="${field}"]`).count(),1,`the edit form carries ${field}`);
     assert.deepEqual(readonlyWarnings,[],'none of the 11 edit fields logs a controlled-value warning');
     assert.equal(await edit.locator('input[name="phone"]').inputValue(),P1,'prefilled with the number an admin may read');
@@ -494,8 +494,11 @@ async function run(){
         assert.ok(dial&&dial.height>=44,`Call is a big target on a phone (${Math.round(dial?dial.height:0)}px)`);
         assert.ok(layout.cardHeight<=240,`a card with a note stays short (${Math.round(layout.cardHeight)}px)`);
         assert.ok(await card.locator('[data-visitor-phone]').isVisible(),'the number is still printed on the card');
-        await card.locator('.pop-more .pop-anchor').click();
-        const editItem=card.locator('[data-more-edit]');
+        // Where the trial is the main button, Edit moves into the ⋯ menu; elsewhere it stays on the card.
+        assert.ok(await card.locator('[data-visitor-edit]').isVisible(),'a visitor ready to admit keeps Edit on the card');
+        const trialCard=boss.page.locator('tr[data-visitor-row]:has([data-row-trial])').first();
+        await trialCard.locator('.pop-more .pop-anchor').click();
+        const editItem=trialCard.locator('[data-more-edit]');
         await editItem.waitFor({state:'visible'});
         assert.ok((await editItem.boundingBox())!.height>=44,'Edit is a thumb-sized line of the ⋯ menu');
         await boss.page.keyboard.press('Escape');
@@ -603,6 +606,8 @@ async function run(){
     assert.equal(await teacher.page.locator('tr[data-visitor-row]').count(),0,'not one visitor row is in the document that role lands on');
     assert.ok(!refusedBody.includes(FIRST)&&!refusedBody.includes(P1)&&!refusedBody.includes(P2),'and neither a visitor nor a number, printed or masked');
     assert.equal(await teacher.page.locator('[data-visitor-edit]').count(),0,'no Edit, no ⋯, no bulk bar');
+    // Let the first turn-away finish, or it cancels the next address typed.
+    await teacher.page.waitForLoadState('networkidle');
     await teacher.page.goto(`${origin}/bn/admin/leads/calls?lead=${firstId}`,{waitUntil:'domcontentloaded',timeout:180000});
     await teacher.page.waitForURL(url=>!url.pathname.includes('/admin/leads/calls'),{timeout:90000});
     assert.equal(await teacher.page.locator('[data-call-appointment-form]').count(),0,

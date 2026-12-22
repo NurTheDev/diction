@@ -35,7 +35,7 @@ async function main(){
     const queue=page.locator('[data-visitor-call-queue]');await queue.waitFor({state:'visible'});
     assert.equal(await queue.locator('[data-visitor-call]').count(),2,'Due + overdue, not blocked');
     assert((await queue.locator('[data-visitor-call]').first().innerText()).includes('Old promise'));
-    assert.equal(await queue.locator('[data-visitor-dial]').first().getAttribute('href'),'tel:+881712345678');
+    assert.equal(await queue.locator('[data-visitor-dial]').first().getAttribute('href'),'tel:+8801712345678');
     await mkdir('screenshots/speed-ideas',{recursive:true});
     await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'screenshots/speed-ideas/idea-06-desktop.png',fullPage:true});
     await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-06-phone.png',fullPage:true});
