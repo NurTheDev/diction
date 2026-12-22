@@ -50,6 +50,18 @@ assert.ok(visitorCss.includes(".visitor-wrap .visitor-table tbody td"),
 assert.ok(clarity.includes(".admin-shell .admin-panel-head h2:has(> svg)"),
   "admin panel title icons align with their text");
 
+const progressCss = read("src/styles/admin/student-progress.css");
+assert.ok(!progressCss.includes('font-size: 0.62rem;')&&!progressCss.includes('font-size: 0.67rem;'),
+  'phone progress labels do not shrink below 12px');
+const pulseCss = read("src/styles/portals/home-pulse.css");
+assert.match(pulseCss,/\.portal-home \.ph-count-pill,\s*\.portal-home \.ph-chip\s*\{[^}]*font-size: 12px;/);
+for(const [file,selector] of [['admin/overview.css','.ov-link'],['admin/reports.css','.reports-hub .reports-card-link'],
+  ['public/layout-header.css','.text-link'],['portals/study-and-editorial.css','.voice-recorder .admin-button']]){
+  const css=read(`src/styles/${file}`);
+  assert.ok(css.includes(`${selector} { min-height: 44px; display: inline-flex; align-items: center; }`),
+    `${selector} has a phone-sized touch target`);
+}
+
 const permissionCss = read("src/styles/admin/workspace-ux.css");
 const permissionPage = read("src/app/[locale]/admin/permissions/page.tsx");
 assert.match(permissionCss,/\.ip-page\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);

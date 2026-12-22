@@ -1111,7 +1111,7 @@
   border: 1px solid var(--pv-line);
   background: var(--pv-soft);
   color: var(--pv-muted);
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 700;
 }
 .portal-home .ph-count-pill {
@@ -1298,12 +1298,12 @@
 }
 .portal-home .ph-bar-val {
   color: var(--pv-ink);
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 700;
 }
 .portal-home .ph-bar-label {
   color: var(--pv-muted);
-  font-size: 0.64rem;
+  font-size: 12px;
 }
 .portal-home .ph-chip-grid {
   gap: 8px;

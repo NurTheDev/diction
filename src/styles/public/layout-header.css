@@ -319,6 +319,9 @@
   align-items: center;
   gap: 7px;
 }
+@media (max-width: 760px) {
+  .text-link { min-height: 44px; display: inline-flex; align-items: center; }
+}
 .classes-section {
   background: var(--palette-mist);
 }
