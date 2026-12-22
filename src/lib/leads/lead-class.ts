@@ -8,7 +8,7 @@
  * So the result always keeps the raw label, and `classGroup` is a number 1–12 or `null`. `null` does
  * not mean "no class"; it means **not derived**, and the flag says why in words the owner can act on.
  * An exam batch (`SSC 25`) becomes a class only when the visit year is known, because "SSC 2025" is
- * class 10 for someone who walked in during 2025 and class 9 for someone who walked in during 2024 —
+ * class 10 for someone who walked in during 2024 or 2025 and class 9 during 2023 —
  * and picking one of those without the year would put a child in the wrong class silently.
  *
  * "New 9" means class 9 in the coming session, so `newSession` is its own flag rather than a guess
@@ -45,17 +45,25 @@ export const LEAD_SPECIAL_BATCHES=[
 /** Bangla class words, as a sheet writes them. A lookup, not a guess. */
 /* i18n-scan-allow-start: input synonyms typed on the owner's sheet, not sentences this app paints. */
 const BANGLA_WORDS:Record<string,number>={ // i18n-scan-allow: input synonyms typed on the owner's sheet, not sentences this app paints
+  প্রথম:1,দ্বিতীয়:2,তৃতীয়:3,চতুর্থ:4,পঞ্চম:5,
   ষষ্ঠ:6,সপ্তম:7,অষ্টম:8,নবম:9,দশম:10,একাদশ:11,একাদ্বশ:11,দ্বাদশ:12,
 };
 /* i18n-scan-allow-end */
 /** Words around a class that carry no information: "Class 9", a Bangla class word plus 9, "9 (New)", "std 7". */
-const NOISE=/(?:^|\s)(?:class|std|standard|grade|\u09b6\u09cd\u09b0\u09c7\u09a3\u09bf|\u0995\u09cd\u09b2\u09be\u09b8)(?:\s|$)|[()·\-–—.:]/gi; // i18n-scan-allow: Bangla noise words as escapes, a parse rule not a sentence
+const NOISE=/(?:^|\s)(?:class|std|standard|grade|batch|\u09b6\u09cd\u09b0\u09c7\u09a3\u09bf|\u0995\u09cd\u09b2\u09be\u09b8)(?:\s|$)|[()·\-–—.:]/gi; // i18n-scan-allow: Bangla noise words as escapes, a parse rule not a sentence
 
 /** True when `classLabel` carries batch context (e.g. "Old 10", "SSC Model Test", "SSC 2027") that collapsing to "Class 10" would hide. */
 export function hasSpecialBatchLabel(classLabel:string|null|undefined):boolean{
   const raw=String(classLabel||'').trim();
   if(!raw)return false;
   return /(?:old|new|ssc|hsc|model|candidate|\u09aa\u09c1\u09b0\u09be\u09a4\u09a8|\u09aa\u09c1\u09b0\u09cb\u09a8\u09cb|\u09a8\u09a4\u09c1\u09a8|\u098f\u09b8\u098f\u09b8\u09b8\u09bf|\u098f\u0987\u099a\u098f\u09b8\u09b8\u09bf|\u09ae\u09a1\u09c7\u09b2)/i.test(raw); // i18n-scan-allow: Bangla batch keywords as escapes, a parse rule
+}
+
+/** Class 10 of 2026 sits SSC 2027; in exam year the class is still 10.
+ * The same year rule applies to Class 12 and HSC. */
+export function examGrade(kind:'ssc'|'hsc',examYear:number,year:number):number{
+  const ahead=examYear-year;
+  return (kind==='ssc'?10:12)-(ahead>0?ahead-1:ahead);
 }
 
 export function normalizeClassLabel(raw:unknown,now:Date=new Date()):ClassRead{
@@ -113,15 +121,18 @@ export function normalizeClassLabel(raw:unknown,now:Date=new Date()):ClassRead{
     const kind=/^(ssc|\u098f\u09b8\u098f\u09b8\u09b8\u09bf)$/i.test(exam[1])?'ssc':'hsc';
     const examYear=exam[2].length===2?2000+Number(exam[2]):Number(exam[2]);
     const visitYear=dhakaCalendar(now).year;
-    const anchor=kind==='ssc'?10:12;
-    const derived=anchor-(examYear-visitYear);
+    const derived=examGrade(kind,examYear,visitYear);
     if(derived>=1&&derived<=12){
       return out(derived,{exam:kind,examYear});
     }
     flags.push({code:'exam_year_out_of_range',
-      messageKey:'classFlags.examYear',messageParams:{kind:kind.toUpperCase(),year:examYear,visit:visitYear,would:anchor-(examYear-visitYear)}});
+      messageKey:'classFlags.examYear',messageParams:{kind:kind.toUpperCase(),year:examYear,visit:visitYear,would:derived}});
     return out(null,{exam:kind,examYear});
   }
+
+  // "Class 11 (XI)": two spellings of the same class, not a new class.
+  const twice=text.toUpperCase().match(/^(\d{1,2}) ([IVX]+)$/);
+  if(twice&&ROMAN[twice[2]]===Number(twice[1]))return out(Number(twice[1]));
 
   // Roman numerals, from a fixed table: IIII is not 4 and will not be read as 4.
   const roman=text.toUpperCase().match(/^[IVX]+$/);

@@ -61,15 +61,15 @@ async function run(){
     const read=(id)=>Lead.findById(id).setOptions({recycleAny:true}).lean();
 
     // ---- 1. Quick-add writes what was typed and leaves the rest unknown.
-    const quick=await createQuickLead({studentName:'রিয়া আক্তার',phone:'০১৭১১২২৩৩৪৪',classLabel:'পঞ্চম শ্রেণি',school:'মতিঝিল বালিকা বিদ্যালয়'},actorId,now);
+    const quick=await createQuickLead({studentName:'রিয়া আক্তার',phone:'০১৭১১২২৩৩৪৪',classLabel:'শিশু শ্রেণি',school:'মতিঝিল বালিকা বিদ্যালয়'},actorId,now);
     assert.equal(quick.ok,true,'four fields are a complete lead');
     assert.match(quick.leadId,/^V-\d{4}-\d{4}$/,'and it is handed a lead id in the year it was written');
     const quickDoc=await read(quick.id);
     assert.equal(quickDoc.group,'unknown','group was not filled in, so it stays unknown');
     assert.equal(quickDoc.medium,'unknown','medium too');
     assert.equal(quickDoc.shift,'any','and shift keeps its "no preference" value');
-    assert.equal(quickDoc.classGroup,null,'and a class label the reader does not hold (পঞ্চম is below the sheet\u2019s range) stays NOT DERIVED…');
-    assert.equal(quickDoc.classLabel,'পঞ্চম শ্রেণি','…with the label stored exactly as typed');
+    assert.equal(quickDoc.classGroup,null,'and a class label the reader does not hold (শিশু is not a numbered class) stays NOT DERIVED…');
+    assert.equal(quickDoc.classLabel,'শিশু শ্রেণি','…with the label stored exactly as typed');
     assert.ok(quickDoc.flags.some(flag=>flag.code==='unrecognized'&&flag.field==='classLabel'),'and a stored doubt saying so, rather than a guess');
     assert.equal(quickDoc.exam,null,'no exam is inferred from a label nobody could read');
     assert.equal(quickDoc.nextFollowUp,null,'no follow-up is invented for a lead nobody scheduled');

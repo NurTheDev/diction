@@ -47,13 +47,15 @@ function run(){
 
   // ---- 2. An exam batch is arithmetic on the visit year — and only that.
   assert.equal(read('SSC 25',at('2025-06-01')).classGroup,10,'SSC is the class-10 exam, so a 2025 visitor sitting SSC 25 is in class 10');
-  assert.equal(read('SSC 25',at('2024-06-01')).classGroup,9,'and the same batch a year earlier is class 9');
+  assert.equal(read('SSC 25',at('2024-06-01')).classGroup,10,'class 10 of 2024 sits SSC 25, so it is class 10 a year earlier too');
+  assert.equal(read('SSC 25',at('2023-06-01')).classGroup,9,'and class 9 two years earlier');
   assert.equal(read('SSC 25',at('2026-11-12')).classGroup,11,'or class 11 for someone who walked in the year after');
   assert.equal(read('ssc 2025',at('2025-06-01')).classGroup,10,'a four-digit year reads the same');
   assert.equal(read('SSC 25',at('2025-06-01')).exam,'ssc','with the exam and its year kept');
   assert.equal(read('SSC 25',at('2025-06-01')).examYear,2025);
   assert.equal(read('HSC 26',at('2026-06-01')).classGroup,12,'HSC is the class-12 exam');
-  assert.equal(read('HSC 26',at('2025-06-01')).classGroup,11);
+  assert.equal(read('HSC 26',at('2025-06-01')).classGroup,12);
+  assert.equal(read('HSC 26',at('2024-06-01')).classGroup,11);
   assert.equal(read('এসএসসি ২৫',at('2025-06-01')).classGroup,10,'and the batch is written in Bangla too');
   assert.equal(read('Old 10').classGroup,10,'Old 10 maps to class 10');
   assert.equal(read('পুরাতন ১০ম').classGroup,10,'Bangla Old 10 maps to class 10');

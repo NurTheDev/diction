@@ -167,7 +167,7 @@ means **not derived**, and the flag says why.
 | `XI`, `xi`, `XII`, `IX` | 11, 11, 12, 9 — from a fixed table, so `IIII` is not 4 |
 | `7`, `৭`, `নবম`, `দশম শ্রেণি`, `Class 9`, `শ্রেণি ৯`, `grade 11` | 7, 7, 9, 10, 9, 9, 11 |
 | `New 9`, `new 6`, `নতুন ৯`, `9 (New)` | the class, with `newSession:true` — its own flag, not a guess about the year |
-| `SSC 25` | class 10 for a 2025 visitor, 9 for 2024, 11 for 2026 — arithmetic on the visit year, with `exam`/`examYear` kept |
+| `SSC 25` | class 10 for visitors in 2024 or 2025, 9 for 2023, 11 for 2026 — arithmetic on the visit year, with `exam`/`examYear` kept |
 | `HSC 26` | class 12 (or 11 a year earlier) |
 | `SSC 14` | **no class**, flagged `exam_year_out_of_range`, exam and year still kept |
 | `IIII`, `XIII`, `13`, `১৩`, `Column 1`, `-`, `N/A`, `class` | no class, label kept exactly as written, flagged in both languages |
