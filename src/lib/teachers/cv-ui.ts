@@ -26,8 +26,8 @@ export interface CandidatePhoneView{masked:string;tel:string;whatsapp:string}
 /** On admin-only CV screens, print the dialable number instead of leaving the operator
  * guessing behind a mask. The URL never goes into a search query or an audit entry. */
 export function candidatePhoneNumber(phone:CandidatePhoneView):string{
-  const match=/^tel:\+88(1\d{9})$/.exec(phone.tel);
-  return match?`0${match[1]}`:phone.masked;
+  const match=/^tel:\+88(01\d{9})$/.exec(phone.tel);
+  return match?match[1]:phone.masked;
 }
 
 export type CandidateRowView=Omit<CandidateRow,'phones'|'interviewAt'|'lastNote'>&{

@@ -138,7 +138,7 @@ async function run(){
   const visiblePhone=async(page:Page,number:string,label:string)=>{
     assert.ok(await page.locator('[data-cv-number]',{hasText:number}).count()>0,
       `${label}: the full phone can be read by an authorised admin`);
-    assert.ok(await page.locator(`a[href="tel:+88${number.slice(1)}"]`).count()>0,
+    assert.ok(await page.locator(`a[href="tel:+88${number}"]`).count()>0,
       `${label}: the call destination still works`);
     assert.ok(!page.url().includes(number),`${label}: the phone is not in the URL`);
   };
@@ -207,8 +207,8 @@ async function run(){
     assert.ok(body.includes(statusLabel(ct,'new')),'with its status');
     assert.ok(body.includes(ratingLabel(ct,'good')),'its rating');
     assert.ok(body.includes(subjectLabel(ct,'chemistry')),'and the subjects it can teach, in words');
-    assert.ok(await boss.page.locator(`a[href="tel:+88${P1.slice(1)}"]`).count()>0,'the call destination is a real link');
-    assert.ok(await boss.page.locator(`a[href="https://wa.me/88${P1.slice(1)}"]`).count()>0,'and so is WhatsApp');
+    assert.ok(await boss.page.locator(`a[href="tel:+88${P1}"]`).count()>0,'the call destination is a real link');
+    assert.ok(await boss.page.locator(`a[href="https://wa.me/88${P1}"]`).count()>0,'and so is WhatsApp');
     await visiblePhone(boss.page,P1,'the list');
     await visiblePhone(boss.page,P2,'the list');
 
@@ -278,8 +278,12 @@ async function run(){
     const addPanel=boss.page.locator('[data-cv-quick-add]');
     await addPanel.locator('h2',{hasText:t.addTitle}).waitFor({state:'visible',timeout:60000});
     await boss.page.locator('[data-cv-name]').fill(TYPED);
-    await addPanel.locator('input[name="university"]').fill('নমুনা');
-    await addPanel.locator('datalist option[value="নমুনা বিশ্ববিদ্যালয়"]').waitFor({state:'attached',timeout:15000});
+    // Typing before the page is awake asks nobody, so type again until the saved name is offered.
+    await until(async()=>{
+      await addPanel.locator('input[name="university"]').fill('');
+      await addPanel.locator('input[name="university"]').fill('নমুনা');
+      return addPanel.locator('[role="option"]',{hasText:'নমুনা বিশ্ববিদ্যালয়'}).first().waitFor({state:'visible',timeout:3000}).then(()=>true);
+    },'a university saved on another CV to be suggested');
     await addPanel.locator('input[name="university"]').fill('');
     assert.ok(await addPanel.locator('[data-cv-teaching] button').count()>0,'class-specific teaching presets are available on quick add');
     await boss.page.locator('[data-cv-phone]').fill(`0 ${P3.slice(0,5)}-${P3.slice(5)}`);
@@ -462,7 +466,7 @@ async function run(){
       'the saved need currently being viewed is visibly distinguished');
     assert.ok((await boss.page.locator('body').innerText()).includes(KARIM),'which is the chemistry teacher for classes 9-10 in the evening');
     assert.ok((await boss.page.locator('[data-cv-number]').first().innerText()).includes(P2),'with a readable number');
-    assert.ok(await boss.page.locator(`a[data-cv-call][href="tel:+88${P2.slice(1)}"]`).count()>0,'and a call link on the row itself');
+    assert.ok(await boss.page.locator(`a[data-cv-call][href="tel:+88${P2}"]`).count()>0,'and a call link on the row itself');
     assert.ok(await boss.page.locator('[data-cv-detail]').count()>0,'plus the same drawer the list opens — one table, two entrances');
     await visiblePhone(boss.page,P2,'the need matches');
     await shot(boss.page,'teacher-cvs-find-bn-1440');
@@ -667,8 +671,9 @@ async function run(){
     // Verify auto-grouping produced 3 clean cards, then remove Physics from just Class 9.
     assert.equal(await mapping.locator('[data-cv-teaching-group]').count(),3,'identical class sets auto-group into 3 cards');
     await mapping.locator('[data-cv-view="byClass"]').click();
+    // The digit preference this account was given above is still English.
     const ninth=mapping.locator('[data-cv-teaching-class-row="9"]');
-    await ninth.getByRole('button',{name:t.teaching.removeSubjectFromClass.replace('{subject}',t.subjectLabels.physics).replace('{level}','৯')}).click();
+    await ninth.getByRole('button',{name:t.teaching.removeSubjectFromClass.replace('{subject}',t.subjectLabels.physics).replace('{level}','9')}).click();
     await mappedDrawer.locator('[data-cv-save-fields]').click();
     await until(async()=>Boolean((await TeacherCandidate.findById(typedDoc._id).lean<Record<string,any>>())?.teachingAssignments?.length),
       'confirmed class–subject pairs to be saved');

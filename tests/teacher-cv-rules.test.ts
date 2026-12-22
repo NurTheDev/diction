@@ -47,8 +47,9 @@ import {CV_SHEET_FIELDS,mapCvHeader,unmappedCvHeaderQuestion} from '../src/lib/t
 import {teacherListFilter} from '../src/lib/teachers/candidates';
 import {teacherCandidates,teacherSmsTally,teacherTemplateFits} from '../src/lib/teachers/cv-sms';
 import {candidatePhoneNumber} from '../src/lib/teachers/cv-ui';
+import {telHref,whatsappHref} from '../src/lib/leads/lead-phone';
 
-assert.equal(candidatePhoneNumber({masked:'01****44',tel:'tel:+881811223344',whatsapp:'https://wa.me/881811223344'}),'01811223344',
+assert.equal(candidatePhoneNumber({masked:'01****44',tel:telHref('01811223344'),whatsapp:whatsappHref('01811223344')}),'01811223344',
   'an admin sees the full dialable phone instead of asterisks');
 assert.equal(candidatePhoneNumber({masked:'****',tel:'invalid',whatsapp:''}),'****',
   'an unexpected phone destination never fabricates a number');
