@@ -2146,6 +2146,15 @@
 :is(.trial-length,.trial-dates) button { min-height: 44px; }
 .trial-length button[aria-pressed="true"] { border-color: var(--palette-indigo); background: var(--palette-indigo); color: #fff; }
 .trial-form .trial-length input { width: 90px; }
+/* Quick entry of a visitor: shift, group and version as taps, who already holds the number, and the next step. */
+:is(.lead-taps,.lead-known) { grid-column: 1 / -1; flex-basis: 100%; min-width: 0; margin: 0; }
+.lead-taps { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.lead-taps legend { font-size: 13px; }
+.lead-taps button,.lead-known button { flex: 0 0 auto; }
+.lead-known ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lead-known li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lead-next { display: flex; flex-wrap: wrap; gap: 8px; }
+.list-filter .lead-form-foot .lead-next .admin-mini-button { flex: 0 1 auto; border-color: var(--palette-indigo); color: var(--palette-indigo); font-weight: 700; }
 .trial-dates .pop-anchor { min-height: 44px; padding: 0 12px; border: 1px solid #c5cce0; border-radius: 10px; background: #fff; }
 .trial-dates small { flex-basis: 100%; }
 .trial-top { display: grid; gap: 12px; }

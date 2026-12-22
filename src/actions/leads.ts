@@ -23,8 +23,9 @@ import {cookies} from 'next/headers';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {formatNumber} from '@/lib/admin/format';
 import {revalidatePath} from 'next/cache';
-import {requireArchiver} from '@/lib/admin/guard';
+import {getFeaturePermission,requireArchiver} from '@/lib/admin/guard';
 import {mayAdmit} from '@/lib/leads/may-admit';
+import {NO_FAMILY,phoneFamily,type PhoneFamily} from '@/lib/leads/phone-family';
 import {
   addLeadNote,bookLeadTrial,convertLeadToAdmission,createQuickLead,leadDetailByKey,markLeadNotInterested,
   mergeLeads,recordVisitorCall,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,trialSlotsForLead,
@@ -97,6 +98,18 @@ export async function searchLeadsByNumber(_:LeadSearchActionState|null,form:Form
   }
 }
 
+/** Who already holds the number just typed into quick-add. The number travels in the request body only, as in the search above. */
+export async function lookUpFamily(phone:string):Promise<PhoneFamily>{
+  try{
+    const staff=await requireArchiver();
+    return await phoneFamily(String(phone||'').slice(0,40),String(staff.id),await leadLanguage(),!!await getFeaturePermission('students','read'),await leadDigits(String(staff.id)));
+  }catch(error){
+    // A help line, never a gate: when it fails, typing and saving go on without it.
+    console.error('family lookup failed',{name:(error as Error)?.name||'unknown'});
+    return NO_FAMILY;
+  }
+}
+
 /**
  * Quick-add. The panel is one tap from the mobile bottom bar and the sidebar, and Enter saves it: every
  * field but the note is a single-line input, so the browser's own submit is the shortcut and nothing here
@@ -115,6 +128,7 @@ export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<L
       studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),phone:text(form,'phone'),
       classLabel:text(form,'classLabel'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
       source:text(form,'source'),status:text(form,'status'),
+      shift:text(form,'shift'),group:text(form,'group'),medium:text(form,'medium'),
       followUp:(followUp&&followUp!==FOLLOW_UP_CLEAR?followUp as FollowUpKey:followUp===FOLLOW_UP_CLEAR?'clear':undefined),
       customDay:text(form,'customDay')||undefined,note:text(form,'note'),referredBy:text(form,'referredBy'),
       dupChoice:dupMerge?'merge':dupChoice==='sibling'||dupChoice==='separate'?dupChoice:undefined,
@@ -129,7 +143,7 @@ export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<L
     if(result.mergedInto){
       return {status:'ok',leadId:result.leadId,message:await leadMsg({messageKey:'success.MERGED_INTO_EXISTING',messageParams:{leadId:result.leadId}},digits)};
     }
-    return {status:'ok',leadId:result.leadId,message:await leadMsg({messageKey:'success.SAVED',messageParams:{leadId:result.leadId,family:result.inheritedFrom?await leadMsg({messageKey:'success.SAVED_FAMILY',messageParams:{from:result.inheritedFrom||''}},digits):''}},digits)};
+    return {status:'ok',id:result.id,mayAdmit:(await mayAdmit(staff.role)).direct,leadId:result.leadId,message:await leadMsg({messageKey:'success.SAVED',messageParams:{leadId:result.leadId,family:result.inheritedFrom?await leadMsg({messageKey:'success.SAVED_FAMILY',messageParams:{from:result.inheritedFrom||''}},digits):''}},digits)};
   }catch(error){return await refused(error)}
 }
 

@@ -27,12 +27,14 @@ import {
   mergeTwoLeads,
   quickAddLead,
   searchLeadsByNumber,
+  lookUpFamily,
   tieLeadFamilies,
   writeLeadNote,
 } from "@/actions/leads";
 import { Link, useRouter } from "@/i18n/navigation";
 import { requestAdminNavigation } from '@/lib/admin/guarded-navigation';
 import {
+  asciiDigits,
   formatClass,
   formatDate,
   formatNumber,
@@ -77,7 +79,10 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { ClassSelect } from "./class-select";
+import { ClassSelect, classLabelText } from "./class-select";
+import { LeadTaps, NO_TAPS } from "./lead-taps";
+import { shortDate } from "./list-dates";
+import type { PhoneFamily } from "@/lib/leads/phone-family";
 import { DatePopover, DayField } from "./popover";
 import { LeadEditForm } from "./lead-edit-form";
 import { LeadHandoff } from "./lead-handoff";
@@ -107,9 +112,13 @@ export function LeadQuickAdd({
     [more, setMore] = useState(false),
     [followUp, setFollowUp] = useState(""),
     [classLabel, setClassLabel] = useState(""),
+    [taps, setTaps] = useState(NO_TAPS),
+    [family, setFamily] = useState<PhoneFamily | null>(null),
+    [sibling, setSibling] = useState<PhoneFamily["visitors"][number] | null>(null),
     [saved, setSaved] = useState(0);
+  const asked = useRef("");
   const formRef = useRef<HTMLFormElement>(null),
-    nameRef = useRef<HTMLInputElement>(null);
+    phoneRef = useRef<HTMLInputElement>(null);
   // React resets a form when its server action commits — including the commit that ASKS the duplicate
   // question, which would erase what the operator typed before they can answer it. The submission is
   // therefore snapshotted client-side (the operator's own typing, never served) and poured back into
@@ -121,7 +130,7 @@ export function LeadQuickAdd({
   }, [open]);
   useEffect(() => {
     if (!expanded) return;
-    const timer = setTimeout(() => nameRef.current?.focus(), 80);
+    const timer = setTimeout(() => phoneRef.current?.focus(), 80);
     return () => clearTimeout(timer);
   }, [expanded]);
   // Saved: empty the panel and start the next visitor. The message keeps the id that was written.
@@ -130,8 +139,12 @@ export function LeadQuickAdd({
     formRef.current?.reset();
     setFollowUp("");
     setClassLabel("");
+    setTaps(NO_TAPS);
+    setFamily(null);
+    setSibling(null);
+    asked.current = "";
     setSaved((count) => count + 1);
-    nameRef.current?.focus();
+    phoneRef.current?.focus();
     snapshot.current = {};
   }, [state]);
   // Asked: put the typing back, so the answer's submission is the entry the question is about.
@@ -147,6 +160,31 @@ export function LeadQuickAdd({
       if (el) el.value = value;
     }
   }, [state]);
+  // "Add brother or sister" opened the extra fields; now they exist, so the two shared answers go in.
+  useEffect(() => {
+    if (!sibling) return;
+    for (const key of ["guardianName", "school"] as const) {
+      const el = formRef.current?.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+      if (el && sibling[key]) el.value = sibling[key];
+    }
+    formRef.current?.querySelector<HTMLInputElement>('input[name="studentName"]')?.focus();
+  }, [sibling]);
+  /** One question per complete number. A late answer to an older number is dropped. */
+  function lookUp(typed: string) {
+    const number = asciiDigits(typed).replace(/\D/g, "").replace(/^88(?=01)/, "");
+    const full = /^01[3-9]\d{8}$/.test(number) ? number : "";
+    if (full === asked.current) return;
+    asked.current = full;
+    setFamily(null);
+    if (!full) return;
+    lookUpFamily(full)
+      .then((found) => { if (asked.current === full) setFamily(found); })
+      .catch(() => {});
+  }
+  function addSibling(visitor: PhoneFamily["visitors"][number]) {
+    setMore(true);
+    setSibling({ ...visitor });
+  }
   function captureSubmission(event: FormEvent<HTMLFormElement>) {
     snapshot.current = Object.fromEntries(
       [...new FormData(event.currentTarget).entries()].map(([key, value]) => [
@@ -183,19 +221,9 @@ export function LeadQuickAdd({
         onSubmit={captureSubmission}
         className="admin-panel-body list-filter">
         <label>
-          {t("studentName")}
-          <input
-            ref={nameRef}
-            className="admin-input"
-            name="studentName"
-            required
-            maxLength={120}
-            autoComplete="off"
-          />
-        </label>
-        <label>
           {t("phone")}
           <input
+            ref={phoneRef}
             className="admin-input"
             name="phone"
             type="text"
@@ -203,10 +231,22 @@ export function LeadQuickAdd({
             required
             autoComplete="off"
             aria-describedby="lead-quick-phone"
+            onInput={(event) => lookUp(event.currentTarget.value)}
           />
           <small id="lead-quick-phone" className="admin-help">
             {t("phoneHint")}
           </small>
+        </label>
+        <PhoneFamilyNotice family={family} digits={digits} language={language} onSibling={addSibling} />
+        <label>
+          {t("studentName")}
+          <input
+            className="admin-input"
+            name="studentName"
+            required
+            maxLength={120}
+            autoComplete="off"
+          />
         </label>
         <label>
           {t("classLabel")}
@@ -224,6 +264,7 @@ export function LeadQuickAdd({
             autoComplete="off"
           />
         </label>
+        <LeadTaps classLabel={classLabel} value={taps} onChange={setTaps} />
         <button
           type="button"
           className="admin-mini-button"
@@ -377,9 +418,50 @@ export function LeadQuickAdd({
               {leadFormMessage(state)}
             </p>
           )}
+          {state.status === "ok" && state.id && (
+            <div className="lead-next" data-lead-next>
+              <Link className="admin-mini-button" href={`/admin/leads/${state.id}/trial`}>{t("row.startTrial")}</Link>
+              {state.mayAdmit && (
+                <Link className="admin-mini-button" href={`/admin/students?new=1&lead=${state.id}`}>{t("admitNow")}</Link>
+              )}
+              <button type="button" className="admin-mini-button" onClick={() => phoneRef.current?.focus()}>{t("addAnother")}</button>
+            </div>
+          )}
         </div>
       </form>
     </section>
+  );
+}
+
+/** Who already holds the typed number. Help only: it blocks neither typing nor saving. */
+function PhoneFamilyNotice({ family, digits, language, onSibling }: {
+  family: PhoneFamily | null; digits: Digits; language: "bn" | "en";
+  onSibling: (visitor: PhoneFamily["visitors"][number]) => void;
+}) {
+  const t = useTranslations("leads");
+  if (!family || !(family.visitors.length || family.students.length)) return null;
+  return (
+    <div className="notice-box lead-known" role="status" data-phone-family>
+      <ul>
+        {family.visitors.map((row) => (
+          <li key={row.id}>
+            <span>
+              <strong>{row.name}</strong>
+              {row.classLabel && ` · ${classLabelText(row.classLabel, (key, params) => t(key as "colClass", params), digits, language)}`}
+              {` · ${t("knownFamily.came", { date: shortDate(row.date, digits, language) })}`}
+            </span>
+            <Link className="admin-mini-button" href={`/admin/leads/${row.id}`}>{t("knownFamily.open")}</Link>
+            <button type="button" className="admin-mini-button" onClick={() => onSibling(row)}>{t("knownFamily.sibling")}</button>
+          </li>
+        ))}
+        {family.students.map((row) => (
+          <li key={row.id}>
+            <span><strong>{row.name}</strong>{row.className && ` · ${row.className}`} · {t("knownFamily.student")}</span>
+            <Link className="admin-mini-button" href={`/admin/students/${row.id}`}>{t("knownFamily.open")}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

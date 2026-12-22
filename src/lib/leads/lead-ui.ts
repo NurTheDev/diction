@@ -32,6 +32,8 @@ export type LeadFormState={
   message:string;
   /** Set on a successful quick-add, so the panel can say which id it wrote. */
   leadId?:string;
+  /** Quick-add of a NEW visitor: what the next-step links open, and whether "Admit now" is offered. */
+  id?:string;mayAdmit?:boolean;
   /** Which field a refusal was about, so the panel can point at it. */
   field?:string;
   /** R3.10: the leads already holding a number quick-add was given, while the operator chooses. */

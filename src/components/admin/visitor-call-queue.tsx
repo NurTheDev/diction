@@ -2,6 +2,7 @@
 import {useActionState,useEffect,useState,useTransition,startTransition} from 'react';
 import {useRouter,Link} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
+import {classLabelText} from './class-select';
 import {saveVisitorCall} from '@/actions/leads';
 import {respondParentCallback} from '@/actions/parent-callback';
 import type {CallbackRow} from '@/lib/portal/parent-callback';
@@ -15,7 +16,7 @@ import {telHref} from '@/lib/leads/lead-phone';
 
 const save=toastOnWrite(saveVisitorCall);
 function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'|'en'}){
-  const t=useTranslations('leads.callQueue'),router=useRouter();
+  const t=useTranslations('leads.callQueue'),tl=useTranslations('leads'),router=useRouter();
   const [state,action,pending]=useActionState(save,null);
   useEffect(()=>{if(state?.status==='ok')router.refresh();else if(state?.status==='error'&&state.message)showRecycleToast({state:{status:'error'},success:'',error:state.message})},[state,router]);
   const submit=(outcome:'interested'|'again'|'not_interested',day?:string,reason?:string)=>{
@@ -25,7 +26,7 @@ function CallCard({row,digits,language}:{row:LeadRow;digits:Digits;language:'bn'
   };
   const phone=row.phones[0]?.normalized;
   return <li className="vc-card" data-visitor-call={row.id}>
-    <div><strong><Link href={`/admin/leads/${row.id}`}>{row.studentName}</Link></strong> <span>{row.leadId}{row.classLabel?` · ${row.classLabel}`:''}</span>
+    <div><strong><Link href={`/admin/leads/${row.id}`}>{row.studentName}</Link></strong> <span>{row.leadId}{row.classLabel?` · ${classLabelText(row.classLabel,(key,params)=>tl(key as 'colClass',params),digits,language)}`:''}</span>
       <small>{t('promised',{date:shortDate(row.nextFollowUp||'',digits,language)})}</small></div>
     <div className="vc-actions">
       {phone?<a className="admin-mini-button" href={telHref(phone)} data-visitor-dial>{t('call')}</a>:<span>{t('noPhone')}</span>}

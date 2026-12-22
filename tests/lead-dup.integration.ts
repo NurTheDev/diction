@@ -20,6 +20,8 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
+import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {phoneFamily} from '../src/lib/leads/phone-family';
 import {binList} from '../src/lib/admin/recycle';
 import {
   createQuickLead,duplicateHolders,leadDetail,mergeLeads,tieLeadFamily,
@@ -169,6 +171,18 @@ async function run(){
     const detailAfter=await leadDetail(stranger.id);
     assert.deepEqual(detailAfter.dupMates,[],'once tied, the family list covers them and the block empties');
     assert.ok(detailAfter.family.some(member=>member.id===first.id));
+
+    // ── the entry form asks who holds a number while it is typed: students only for a reader who may see them.
+    const nine=await CenterClassGroup.create({name:{bn:'নবম শ্রেণি',en:'Class 9'},academicYear:2026,active:true});
+    await CenterStudent.create({studentId:'FAM-1',name:{bn:'নমুনা ছাত্র',en:'Sample Student'},classGroup:nine._id,startMonth:{year:2026,month:1},admissionDate:'2026-01-05',guardianPhone:P1,feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],status:'active'});
+    const known=await phoneFamily('+88'+P1,actorId,'en',true,'en');
+    assert.ok(known.visitors.some(row=>row.id===first.id),'the visitor who holds the number is named');
+    assert.deepEqual(known.students.map(row=>[row.name,row.className]),[['Sample Student','Class 9 - 2026']]);
+    assert.ok(!JSON.stringify(known).includes(P1),'and no number travels back');
+    assert.deepEqual((await phoneFamily(P1,actorId,'en',false,'en')).students,[],'a reader who may not see students is told about none');
+    assert.deepEqual(await phoneFamily('0171',actorId,'en',true,'en'),{visitors:[],students:[]},'a number still being typed asks nothing');
+    const day=await createQuickLead({studentName:'শিফট নমুনা',phone:'01899887766',classLabel:'9',shift:'day',group:'science',medium:'bangla'},actorId,now);
+    assert.deepEqual((({shift,group,medium})=>({shift,group,medium}))(await read(day.id)),{shift:'day',group:'science',medium:'bangla'},'the three taps are saved');
 
     console.log('Duplicate phones: quick-add with a held number asks instead of writing and shows every live holder by name and mask with no digits and no family key in the question; "add as sibling" inherits the holder key and says who from; "keep as a separate lead" carries no key at all so two strangers on one number are not one family; "merge" folds the entry into the named lead filling only empty fields, moving a second number written in the same cell and the entry note, and writing no row; merging two existing leads moves phones, notes and the family re-point, bins the source through the Recycle Bin and audits the readable id; a converted lead is refused by name and stays live; tying two leads puts both on one key; and the drawer lists number-mates outside the family until a tie makes them family.');
   }finally{
