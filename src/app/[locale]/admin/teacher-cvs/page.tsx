@@ -439,12 +439,12 @@ export default async function TeacherCvs({
                 <thead>
                   <tr>
                     <th className="cv-col-select">{t("select")}</th>
-                    <th>{t("columns.received")}</th>
+                    <th className="cv-col-received">{t("columns.received")}</th>
                     <th>{t("columns.name")}</th>
-                    <th>{t("columns.subjects")}</th>
-                    <th>{t("columns.contact")}</th>
-                    <th>{t("columns.status")}</th>
-                    <th>{t("columns.actions")}</th>
+                    <th className="cv-col-subjects">{t("columns.subjects")}</th>
+                    <th className="cv-col-contact">{t("columns.contact")}</th>
+                    <th className="cv-col-status">{t("columns.status")}</th>
+                    <th className="cv-col-actions">{t("columns.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -454,6 +454,20 @@ export default async function TeacherCvs({
                       name: row.name,
                       hasPhone: row.phones.length > 0,
                     };
+                    /* The row stays two or three lines high; the whole of each list is in its title and in the drawer. */
+                    const lines = teachingAssignmentLines(t, row.teachingAssignments, digits);
+                    const lineText = (line: (typeof lines)[number]) => `${line.classesLabel} · ${line.subjectsLabel}`;
+                    const subjects = row.subjects.map((subject) => subjectLabel(t, subject));
+                    const moreOf = (count: number) => ` +${formatNumber(count, digits)}`;
+                    const unproven = !row.teachingAssignments.length;
+                    const meta = [
+                      unproven && row.classLevels.length > 0 &&
+                        `${t("columns.classes")}: ${row.classLevels.map((level) => formatNumber(Number(level), digits)).join(", ")}`,
+                      row.availabilityText && `${t("columns.free")}: ${row.availabilityText}`,
+                      row.expectedSalary !== null && `${t("columns.salary")}: ${formatNumber(row.expectedSalary, digits)}`,
+                      unproven && t("teaching.unverified"),
+                    ].filter(Boolean) as string[];
+                    const studied = [row.university, row.department].filter(Boolean).join(" · ");
                     return (
                       <tr
                         key={row.id}
@@ -477,20 +491,11 @@ export default async function TeacherCvs({
                         </td>
                         <td data-label={t("columns.name")}>
                           <div className="cv-name-cell">
-                            <strong className="cv-name">{row.name}</strong>
+                            <strong className="cv-name" title={row.name}>{row.name}</strong>
                             <span className="admin-help cv-id">
                               {row.candidateId}
                             </span>
-                            {row.university && (
-                              <span className="admin-help cv-line">
-                                {row.university}
-                              </span>
-                            )}
-                            {row.department && (
-                              <span className="admin-help cv-line">
-                                {row.department}
-                              </span>
-                            )}
+                            {studied && <span className="admin-help cv-line" title={studied}>{studied}</span>}
                             {row.hired && (
                               <span className="admin-badge enabled cv-hired">
                                 {t("drawer.hiredAs")}
@@ -501,48 +506,24 @@ export default async function TeacherCvs({
                         <td data-label={t("columns.subjects")}>
                           <div className="cv-subjects">
                             {row.teachingAssignments.length > 0 ? (
-                              <ul className="cv-teaching-lines" data-cv-teaching-lines="">
-                                {teachingAssignmentLines(t, row.teachingAssignments, digits).map((line) => (
+                              <ul className="cv-teaching-lines" data-cv-teaching-lines="" title={lines.map(lineText).join("\n")}>
+                                {lines.slice(0, 2).map((line, index) => (
                                   <li key={line.key}>
                                     <strong>{line.classesLabel}</strong>
                                     <span className="cv-teaching-line-sep" aria-hidden="true">·</span>
                                     <span>{line.subjectsLabel}</span>
+                                    {index === 1 && lines.length > 2 && <span className="cv-more">{moreOf(lines.length - 2)}</span>}
                                   </li>
                                 ))}
                               </ul>
                             ) : (
-                              <>
-                                <span className="cv-subject-list">
-                                  {row.subjects.length
-                                    ? row.subjects
-                                        .map((subject) => subjectLabel(t, subject))
-                                        .join(" · ")
-                                    : t("noSubjectRead")}
-                                </span>
-                                <span className="admin-help cv-line" data-cv-unverified="">{t('teaching.unverified')}</span>
-                                {row.classLevels.length > 0 && (
-                                  <span className="admin-help cv-line">
-                                    {t("columns.classes")}:{" "}
-                                    {row.classLevels
-                                      .map((level) =>
-                                        formatNumber(Number(level), digits),
-                                      )
-                                      .join(", ")}
-                                  </span>
-                                )}
-                              </>
-                            )}
-                            {row.availabilityText && (
-                              <span className="admin-help cv-line">
-                                {t("columns.free")}: {row.availabilityText}
+                              <span className="cv-subject-list" title={subjects.join(" · ")}>
+                                {subjects.length ? subjects.slice(0, 3).join(" · ") : t("noSubjectRead")}
+                                {subjects.length > 3 && <span className="cv-more">{moreOf(subjects.length - 3)}</span>}
                               </span>
                             )}
-                            {row.expectedSalary !== null && (
-                              <span className="admin-help cv-line">
-                                {t("columns.salary")}:{" "}
-                                {formatNumber(row.expectedSalary, digits)}
-                              </span>
-                            )}
+                            {meta.length > 0 && <span className="admin-help cv-line" title={meta.join(" · ")}
+                              data-cv-unverified={row.teachingAssignments.length ? undefined : ""}>{meta.join(" · ")}</span>}
                           </div>
                         </td>
                         <td data-label={t("columns.contact")}>
@@ -556,14 +537,16 @@ export default async function TeacherCvs({
                                     {candidatePhoneNumber(phone)}
                                   </span>
                                   <a
-                                    className="admin-mini-button"
+                                    className="admin-mini-button list-dial"
+                                    title={t("call")}
                                     href={phone.tel}
                                     data-cv-call="">
                                     <Phone size={15} aria-hidden="true" />
-                                    {t("call")}
+                                    <span className="list-dial-text">{t("call")}</span>
                                   </a>
                                   <a
-                                    className="admin-mini-button"
+                                    className="admin-mini-button list-dial"
+                                    title={t("whatsapp")}
                                     href={phone.whatsapp}
                                     target="_blank"
                                     rel="noreferrer"
@@ -572,7 +555,7 @@ export default async function TeacherCvs({
                                       size={15}
                                       aria-hidden="true"
                                     />
-                                    {t("whatsapp")}
+                                    <span className="list-dial-text">{t("whatsapp")}</span>
                                   </a>
                                   {index === 0 && <CvRowSms id={row.id} kit={sms} language={language} />}
                                 </span>

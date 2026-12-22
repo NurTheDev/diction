@@ -400,13 +400,47 @@
     overflow-x: auto;
   }
 
+  /* Set widths, so the subjects keep a readable column and a long name or university ends in "…". */
   .cv-bank .cv-table {
     width: 100%;
+    min-width: 960px;
     border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .cv-bank .cv-table .cv-col-received {
+    width: 128px;
+  }
+  .cv-bank .cv-table .cv-col-subjects {
+    width: 224px;
+  }
+  .cv-bank .cv-table .cv-col-contact {
+    width: 236px;
+  }
+  .cv-bank .cv-table .cv-col-status {
+    width: 118px;
+  }
+  .cv-bank .cv-table .cv-col-actions {
+    width: 112px;
+  }
+  .cv-bank .cv-table .cv-name-cell > *,
+  .cv-bank .cv-table .cv-subjects > * {
+    max-width: 100%;
+  }
+  .cv-bank .cv-table tbody td:first-child time {
+    white-space: normal;
+  }
+  .cv-bank .cv-table .cv-teaching-line-sep {
+    margin-inline: 4px;
+  }
+  .cv-bank .cv-table :is(.cv-name, .cv-line, .cv-teaching-lines li) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .cv-bank .cv-table thead th {
-    padding: 12px 16px;
+    padding: 12px;
     border-bottom: 1px solid var(--cv-border);
     background: var(--cv-soft);
     color: var(--cv-muted);
@@ -417,7 +451,7 @@
   }
 
   .cv-bank .cv-table tbody td {
-    padding: 14px 16px;
+    padding: 10px 12px;
     border-bottom: 1px solid #edf0f7;
     color: var(--cv-text);
     vertical-align: top;
@@ -495,6 +529,12 @@
 
 .cv-bank .cv-hired {
   margin-top: 6px;
+}
+
+.cv-bank .cv-more {
+  color: var(--cv-muted);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .cv-bank .cv-subject-list {
