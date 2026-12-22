@@ -151,7 +151,16 @@ assert.deepEqual(
 // ── 6. Forms keep every field visible and offer one-tap next steps ────────────────────────────
 const studentForm = read("src/components/admin/center-forms.tsx");
 const studentBody = studentForm.slice(studentForm.indexOf("function CenterStudentFormBody("));
-assert.ok(!/<details/.test(studentBody), "no enrolment field is hidden behind a closed disclosure");
+// Ordinary enrolment and editing show every field. Only a visitor being admitted, whose details are already
+// filled in, folds the OPTIONAL boxes, and the fold opens by itself when one of them is refused.
+assert.equal(studentBody.split("<details").length - 1, 1, "one fold only");
+const fold = /\{sourceLead \? \(\s*<details className="csf-full csf-more" open=\{moreBad \|\| undefined\}[^>]*>([\s\S]*?)<\/details>\s*\) : \(/.exec(studentBody)?.[1] || "";
+assert.deepEqual([...fold.matchAll(/\{(\w+)\}/g)].map((m) => m[1]), ["loginFields", "otherPhones", "admissionDay", "aboutFields"], "the fold belongs to a visitor's admission and holds only these");
+const foldedFields = ["loginFields", "otherPhones", "admissionDay", "aboutFields"].map((name) => studentBody.split(`const ${name} = (`)[1].split("\n  );")[0]).join("");
+for (const required of ["nameBn", "classGroup", "examShift", "guardianName", "guardianPhone", "startYear", "startMonth", "monthlyFee"])
+  assert.ok(!foldedFields.includes(`'${required}'`) && !foldedFields.includes(`"${required}"`), `${required} is never folded away`);
+for (const name of ["loginFields", "otherPhones", "admissionDay"])
+  assert.ok(studentBody.includes(`{!sourceLead&&${name}}`), `${name} stays in the open on every other form`);
 assert.ok(studentForm.includes("classes.length === 1"), "a single running class is preselected");
 assert.ok(studentForm.includes("/admin/students/collect?student=${state.studentId}&fee=admission"), "one tap from saved student to first payment");
 assert.ok(studentForm.includes("onAddAnother"), "consecutive enrolments keep class, fee and date");

@@ -15,7 +15,7 @@
  * nothing, and `class-view.ts` hands them on for the server's convenience. Nothing in this file may
  * import a model, Mongoose, or a server action.
  */
-
+import {formatDigits} from '@/lib/admin/format';
 /** The shift keys this screen's own checkboxes write. A word already on the class is left as it is. */
 export const CLASS_SHIFT_KEYS=['morning','day','evening'] as const;
 export type ClassShiftKey=typeof CLASS_SHIFT_KEYS[number];
@@ -39,10 +39,15 @@ export function shiftWordsOf(card:{shifts:string[];shift:string}):string[]{
   const word=String(card.shift||'').trim();
   return word?[word]:[];
 }
-/** Display stored shift keys in the reader's language, without translating an owner's free text. */
+/** "Class 8 - 2026"; a name that already carries its year ("SSC 2027") is not given it twice. */
+export function classNameYear(name:string,year:number,shownYear:string):string{
+  return name.includes(String(year))||name.includes(shownYear)||name.includes(formatDigits(String(year),'bn'))?name:`${name} - ${shownYear}`;
+}
+/** Display stored shift keys in the reader's language, without translating an owner's free text.
+ *  'general' is the program's word for "no shift set", so it is never printed. */
 export function classShiftText(card:{shifts?:string[];shift?:string},labels:{morning:string;day:string;evening:string}):string{
   return shiftWordsOf({shifts:card.shifts??[],shift:card.shift??''})
-    .map(word=>isShiftKey(word)?labels[word]:word).join(', ');
+    .filter(word=>word!=='general').map(word=>isShiftKey(word)?labels[word]:word).join(', ');
 }
 
 /**

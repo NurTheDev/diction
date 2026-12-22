@@ -3185,7 +3185,9 @@
     },
     "moreDetails": "More details",
     "joining": "Joining: {place}. Fee starts: {month}",
-    "visitorPrefill": "Visitor details are filled in. Check the class, monthly fee and start month, then save."
+    "visitorPrefill": "Visitor details are filled in. Check the class, monthly fee and start month, then save.",
+    "leadAlreadyStudent": "This visitor is already a student.",
+    "examShiftGeneral": "No shift"
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -7991,7 +7993,6 @@
     "archivedClass": "Class no longer active",
     "enrollPermission": "Ask an administrator or a staff member with Students write access to confirm enrollment.",
     "visitorClass": "Visitor class",
-    "gradeLabel": "Class {grade}",
     "unknownClass": "Not recorded",
     "reviewTitle": "Trial students",
     "reviewVisitors": "All visitors",
@@ -8006,7 +8007,7 @@
     "otherClasses": "Other classes",
     "noBatchYet": "Decide the batch later",
     "howMany": "How many days",
-    "dayCount": "{count} days",
+    "dayCount": "{value, plural, one {{count} day} other {{count} days}}",
     "otherCount": "Other",
     "trialDates": "Trial dates",
     "changeDate": "Tap a date to change it.",

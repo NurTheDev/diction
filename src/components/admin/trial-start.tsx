@@ -7,6 +7,7 @@ import {formatNumber,type Digits} from '@/lib/admin/format';
 import {DEFAULT_TRIAL_DAYS,MAX_TRIAL_DAYS,nextClassDays} from '@/lib/leads/trial-program-rules';
 import {dateDigits,dayHeaders,shortDate,type Language} from './list-dates';
 import {DatePopover} from './popover';
+import {classLabelText} from './class-select';
 import {TrialReload,TrialResult} from './trial-result';
 
 export type TrialClass={id:string;name:string;offDays:number[];holidays:string[]};
@@ -16,7 +17,7 @@ const COUNTS=[1,2,DEFAULT_TRIAL_DAYS,5];
 /** Two taps: the class and three dates are already chosen, so staff only confirm. */
 export function TrialStart({lead,classLabel,suggested,classes,batches,today,digits,language}:{lead:string;classLabel:string;suggested:string[];
   classes:TrialClass[];batches:TrialBatchChoice[];today:string;digits:Digits;language:Language}){
-  const t=useTranslations('trialProgram');
+  const t=useTranslations('trialProgram'),tl=useTranslations('leads');
   const [state,start,pending]=useActionState(startLeadTrial,{status:'idle'} as TrialState);
   const [classId,setClassId]=useState(suggested.length===1?suggested[0]:'');
   const [batchId,setBatchId]=useState('');
@@ -35,7 +36,7 @@ export function TrialStart({lead,classLabel,suggested,classes,batches,today,digi
   </div></section>;
   const option=(row:TrialClass)=><option key={row.id} value={row.id}>{row.name}</option>;
   return <section className="admin-panel" data-trial-start><div className="admin-panel-body">
-    <p>{t('visitorClass')}: <strong>{classLabel}</strong></p>
+    <p>{t('visitorClass')}: <strong>{classLabel?classLabelText(classLabel,(key,params)=>tl(key as 'colClass',params),digits,language):t('unknownClass')}</strong></p>
     <form action={start} className="trial-form">
       <input type="hidden" name="lead" value={lead}/>
       <label>{t('classGroup')}<select name="classGroup" className="admin-select" required value={classId}
@@ -51,7 +52,7 @@ export function TrialStart({lead,classLabel,suggested,classes,batches,today,digi
       {batch?.start&&<p className="admin-help trial-wide">{own.length===1&&`${batch.name} · `}{t('batchHours',{start:batch.start,end:batch.end})}</p>}
       <fieldset className="trial-length trial-wide"><legend>{t('howMany')}</legend>
         {COUNTS.map(value=><button key={value} type="button" className="admin-mini-button" aria-pressed={!other&&count===value}
-          onClick={()=>length(value,false)}>{t('dayCount',{count:n(value)})}</button>)}
+          onClick={()=>length(value,false)}>{t('dayCount',{count:n(value),value})}</button>)}
         <button type="button" className="admin-mini-button" aria-pressed={other} onClick={()=>length(count,true)}>{t('otherCount')}</button>
         {other&&<input type="number" inputMode="numeric" className="admin-input" aria-label={t('howMany')} min={1} max={MAX_TRIAL_DAYS} value={count}
           onChange={event=>length(Math.min(MAX_TRIAL_DAYS,Math.max(1,Number(event.target.value)||1)),true)}/>}

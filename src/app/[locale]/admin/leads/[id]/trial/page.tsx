@@ -11,7 +11,7 @@ import {LeadTrial} from '@/models/LeadTrial';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {Batch} from '@/models/Academic';
 import {matchClasses} from '@/lib/classes/class-catalog';
-import {classShiftText} from '@/lib/classes/class-shared';
+import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
 import {classDaysOff} from '@/lib/exam-routine/clash-data';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
 import {LeadTrialProgram} from '@/components/admin/lead-trial-program';
@@ -35,7 +35,7 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
   const language=locale==='en'?'en' as const:'bn' as const,today=dhakaDay();
   const title=(row:{bn:string;en:string})=>(language==='en'?row.en:row.bn)||row.bn;
   // "Class 8 - 2026 - Evening": in December this year's and next year's class can both fit one visitor.
-  const className=(group:Group)=>[title(group.name),formatNumber(group.academicYear,language==='en'?'en':digits),
+  const className=(group:Group)=>[classNameYear(title(group.name),group.academicYear,formatNumber(group.academicYear,language==='en'?'en':digits)),
     classShiftText(group,{morning:ta('shiftMorning'),day:ta('shiftDay'),evening:ta('shiftEvening')})].filter(Boolean).join(' - ');
   const batchName=(row:{titleBn:string;titleEn:string})=>title({bn:row.titleBn,en:row.titleEn});
   const canEnroll=!!access&&['admin','superadmin','staff'].includes(access.role);
@@ -49,7 +49,7 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
     const said=lead!.classLabel||String(lead!.classGroup??'');
     const suggested=matchClasses(said,groups.map(group=>({id:String(group._id),name:group.name,level:group.level,year:group.academicYear}))).map(group=>group.id);
     return <TrialStart lead={id} suggested={suggested} today={today} digits={digits} language={language}
-      classLabel={lead!.classLabel||(lead!.classGroup?t('gradeLabel',{grade:formatNumber(lead!.classGroup,language==='en'?'en':digits)}):t('unknownClass'))}
+      classLabel={said}
       classes={groups.map(group=>({id:String(group._id),name:className(group),offDays:off.get(String(group._id))!.offDays,holidays:off.get(String(group._id))!.holidays}))}
       batches={batches.map(batch=>{const timed=validWeeklySchedule(batch.trialWeekdays,batch.trialStart,batch.trialEnd);
         return {id:String(batch._id),classGroup:String(batch.classGroup),name:batchName(batch),days:timed?batch.trialWeekdays||[]:[],start:timed?batch.trialStart||'':'',end:timed?batch.trialEnd||'':''}})}/>;

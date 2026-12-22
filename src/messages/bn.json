@@ -3185,7 +3185,9 @@
     },
     "moreDetails": "আরও তথ্য",
     "joining": "যোগ দিচ্ছে: {place}। ফি শুরু: {month}",
-    "visitorPrefill": "ভিজিটরের তথ্য আগে থেকে দেওয়া আছে। শ্রেণি, মাসিক ফি ও শুরুর মাস মিলিয়ে সংরক্ষণ করুন।"
+    "visitorPrefill": "ভিজিটরের তথ্য আগে থেকে দেওয়া আছে। শ্রেণি, মাসিক ফি ও শুরুর মাস মিলিয়ে সংরক্ষণ করুন।",
+    "leadAlreadyStudent": "এই ভিজিটর আগেই ভর্তি হয়েছে।",
+    "examShiftGeneral": "শিফট নেই"
   },
   "recycleBin": {
     "title": "রিসাইকেল বিন",
@@ -7991,7 +7993,6 @@
     "archivedClass": "শ্রেণিটি আর চালু নেই",
     "enrollPermission": "ভর্তি নিশ্চিত করতে প্রশাসক অথবা শিক্ষার্থী বিভাগে লেখার অনুমতিপ্রাপ্ত স্টাফকে বলুন।",
     "visitorClass": "ভিজিটরের শ্রেণি",
-    "gradeLabel": "শ্রেণি {grade}",
     "unknownClass": "লেখা নেই",
     "reviewTitle": "ট্রায়াল শিক্ষার্থী",
     "reviewVisitors": "সব ভিজিটর",
@@ -8006,7 +8007,7 @@
     "otherClasses": "অন্য শ্রেণি",
     "noBatchYet": "ব্যাচ পরে ঠিক হবে",
     "howMany": "কত দিন",
-    "dayCount": "{count} দিন",
+    "dayCount": "{value, plural, other {{count} দিন}}",
     "otherCount": "অন্য",
     "trialDates": "ট্রায়ালের তারিখ",
     "changeDate": "তারিখ বদলাতে সেটিতে চাপুন।",

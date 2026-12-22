@@ -27,7 +27,7 @@ import {notFound} from 'next/navigation';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Batch} from '@/models/Academic';
-import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
+import {isOpenTrial} from '@/lib/leads/trial-program-rules';
 import {matchClasses} from '@/lib/classes/class-catalog';
 import {mayAdmit} from '@/lib/leads/may-admit';
 import type {LeadPrefill} from '@/components/admin/center-forms';
@@ -142,16 +142,18 @@ export default async function Students({
   if(query.lead&&(may?.trial||may?.direct)){
     if(!mongoose.isValidObjectId(query.lead))notFound();
     const [lead,trial,batches]=await Promise.all([
-      Lead.findOne({_id:query.lead,student:null}).select('studentName guardianName phones school shift classLabel classGroup admission trialBooking trialProgram')
-        .lean<{studentName:string;guardianName:string;phones?:{normalized:string}[];school:string;shift?:string;classLabel?:string;classGroup?:number|null;admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>(),
-      LeadTrial.findOne({lead:query.lead,status:{$in:OPEN_TRIAL},student:null}).select('classGroup batch').lean<{_id:unknown;classGroup:unknown;batch:unknown}|null>(),
+      Lead.findById(query.lead).select('student studentName guardianName phones school shift classLabel classGroup admission trialBooking trialProgram')
+        .lean<{student:unknown;studentName:string;guardianName:string;phones?:{normalized:string}[];school:string;shift?:string;classLabel?:string;classGroup?:number|null;admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>(),
+      LeadTrial.findOne({lead:query.lead}).select('status classGroup batch').lean<{_id:unknown;status:string;classGroup:unknown;batch:unknown}|null>(),
       Batch.find({active:true,classGroup:{$in:groups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean<{_id:unknown;titleBn:string;titleEn:string;classGroup:unknown}[]>(),
     ]);
     const phone=lead?.phones?.find(row=>row.normalized)?.normalized;
-    if(!lead||!phone||(trial?!may.trial||String(lead.trialProgram)!==String(trial._id)
+    /* After the save this page is read again while the form still shows the one-time login, so an admitted
+       visitor keeps the form (locked) instead of turning into a 404 under it. */
+    if(!lead||!phone||!lead.student&&(trial?!may.trial||!isOpenTrial(trial.status)||String(lead.trialProgram)!==String(trial._id)
       :!may.direct||!!(lead.admission||lead.trialBooking||lead.trialProgram)))notFound();
     const fits=matchClasses(lead.classLabel||String(lead.classGroup||''),groups.map(g=>({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})));
-    sourceLead={id:query.lead,trial:!!trial,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',
+    sourceLead={id:query.lead,trial:!!trial,student:lead.student?String(lead.student):'',name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',
       classGroup:trial?String(trial.classGroup):fits.length===1?fits[0].id:'',
       // The batch the save will use: the trial's own, else the only one its class runs.
       batches:Object.fromEntries(groups.flatMap(g=>{

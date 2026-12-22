@@ -2127,6 +2127,7 @@
 :is(.trial-length,.trial-dates) button { min-height: 44px; }
 .trial-length button[aria-pressed="true"] { border-color: var(--palette-indigo); background: var(--palette-indigo); color: #fff; }
 .trial-form .trial-length input { width: 90px; }
+.trial-dates .pop-anchor { min-height: 44px; padding: 0 12px; border: 1px solid #c5cce0; border-radius: 10px; background: #fff; }
 .trial-dates small { flex-basis: 100%; }
 .trial-top { display: grid; gap: 12px; }
 .trial-top > p { margin: 0; }
@@ -2149,6 +2150,10 @@
 @media (max-width: 650px) {
   .trial-form,.csf-more-body { grid-template-columns: minmax(0,1fr); }
   .trial-form > button { width: 100%; }
+  .admin-shell .trial-table td { display: block; text-align: start; }
+  .admin-shell .trial-table td::before { display: block; max-width: none; margin-bottom: 4px; text-align: start; }
+  .trial-taps .trial-mark { flex: 1; min-width: 0; }
+  .trial-table .admin-input { width: 100%; min-width: 0; }
 }
 @media (min-width: 761px) { .visitor-trial-phone { display: none; } }
 

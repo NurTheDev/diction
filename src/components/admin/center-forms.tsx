@@ -1,6 +1,6 @@
 'use client';
 
-import {classShiftText} from '@/lib/classes/class-shared';
+import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
@@ -92,6 +92,8 @@ function classFee(classes: ClassChoice[], id: string): string {
 export type LeadPrefill = {
   id: string;
   trial: boolean;
+  /** The student this visitor already became, or ''. */
+  student: string;
   name: string;
   guardianName: string;
   guardianPhone: string;
@@ -348,8 +350,9 @@ function CenterStudentFormBody({
       data-enroll-class={presetClassId || undefined}>
       <p className="admin-help csf-full">{t('required')}</p>
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t(sourceLead.trial?'trialPrefill':'visitorPrefill')}</p>
+        {sourceLead.student&&state.status!=='ok'&&<p className="notice-box csf-full" data-lead-already-student>{t('leadAlreadyStudent')} <Link href={`/admin/students/${sourceLead.student}`}>{t('view')} →</Link></p>}
         {joining&&<p className="csf-full csf-joining" data-joining>{t('joining',{
-          place:[joining.name,formatNumber(joining.year,digits),sourceLead.batches[joining.id]].filter(Boolean).join(' - '),
+          place:[classNameYear(joining.name,joining.year,formatNumber(joining.year,digits)),sourceLead.batches[joining.id]].filter(Boolean).join(' - '),
           month:`${names[Number(values.startMonth)-1]||''}${values.startYear===String(year)?'':` ${formatNumber(Number(values.startYear)||0,digits)}`}`,
         })}</p>}</>}
       {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p>
@@ -405,10 +408,11 @@ function CenterStudentFormBody({
       )}
       {(() => { const shifts=item?(shiftChoices||[]):(classes.find(c=>c.id===values.classGroup)?.shifts||[]);
         const options=shifts.length?shifts:['general'];
+        if(!item&&options.length===1&&options[0]==='general')return null; // the class has no shift to choose
         return <label>{t('examShift')} {options.length>1?'*':''}
           <select className="admin-select" {...bind('examShift')} required={options.length>1} aria-invalid={bad('examShift')}>
             <option value="">{t('examShiftChoose')}</option>
-            {options.map(value=><option key={value} value={value}>{value==='morning'?t('examShiftMorning'):value==='day'?t('examShiftDay'):value==='evening'?t('examShiftEvening'):value}</option>)}
+            {options.map(value=><option key={value} value={value}>{value==='morning'?t('examShiftMorning'):value==='day'?t('examShiftDay'):value==='evening'?t('examShiftEvening'):value==='general'?t('examShiftGeneral'):value}</option>)}
           </select><small className="admin-help">{t('examShiftHelp')}</small>
         </label>;
       })()}
@@ -499,7 +503,7 @@ function CenterStudentFormBody({
       )}
       {state.status !== 'ok' && (
         <div className="csf-full csf-submit-row">
-          <button className="button button-navy" disabled={pending || (!item && !classes.length) || sourceAdmission?.status==='enrolled'}>
+          <button className="button button-navy" disabled={pending || (!item && !classes.length) || sourceAdmission?.status==='enrolled' || !!sourceLead?.student}>
             {pending ? t('saving') : item ? t('saveChanges') : t('save')}
           </button>
         </div>
