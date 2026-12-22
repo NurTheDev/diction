@@ -39,6 +39,11 @@ export function shiftWordsOf(card:{shifts:string[];shift:string}):string[]{
   const word=String(card.shift||'').trim();
   return word?[word]:[];
 }
+/** Display stored shift keys in the reader's language, without translating an owner's free text. */
+export function classShiftText(card:{shifts?:string[];shift?:string},labels:{morning:string;day:string;evening:string}):string{
+  return shiftWordsOf({shifts:card.shifts??[],shift:card.shift??''})
+    .map(word=>isShiftKey(word)?labels[word]:word).join(', ');
+}
 
 /**
  * What a routine's shift selector offers for a class.

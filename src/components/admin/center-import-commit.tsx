@@ -1,4 +1,5 @@
 'use client';
+import {classShiftText} from '@/lib/classes/class-shared';
 import {BanglaDate} from './bangla-date';
 import {useEffect,useState,useTransition} from 'react';
 import {useTranslations} from 'next-intl';
@@ -11,7 +12,7 @@ type InputRow={include:boolean;reviewed:boolean;nameBn:string;nameEn:string;guar
 const numerals=(s:string)=>s.trim().replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6));
 const feeParse=(text:string)=>text.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const [month,amount,...extra]=x.split(':');const mm=numerals(month||''),aa=numerals(amount||'');return {month:/^\d+$/.test(mm)?Number(mm):NaN,amount:!extra.length&&/^\d+$/.test(aa)?Number(aa):NaN}});
 export function CenterImportCommit({preview,classes,sourceFile,sourceHash,previewClassId,decisions,writeEnabled}:{preview:ImportPreview;classes:ClassChoice[];sourceFile:File|null;sourceHash:string;previewClassId:string;decisions:Record<string,Record<string,string>>;writeEnabled:boolean}){
- const t=useTranslations('importCommit');
+ const t=useTranslations('importCommit'),classAdmin=useTranslations('classAdmin');
  const [classId,setClassId]=useState(previewClassId),[defaultStart,setDefaultStart]=useState('1'),[defaultFee,setDefaultFee]=useState(''),[colors,setColors]=useState(false),[shared,setShared]=useState(false),[confirm,setConfirm]=useState(false);
  const [rows,setRows]=useState<Record<number,InputRow>>(()=>Object.fromEntries(preview.rows.map(r=>[r.row,{include:false,reviewed:false,nameBn:r.name,nameEn:'',guardianName:'',guardianPhone:r.normalizedPhone||'',admissionDate:'',startMonth:'1',feeHistory:'',overrides:{}}])));
  const [check,setCheck]=useState<ImportCheck|null>(null),[run,setRun]=useState<ImportRun|null>(null),[pending,start]=useTransition(),[draftNote,setDraftNote]=useState('');
@@ -26,7 +27,7 @@ export function CenterImportCommit({preview,classes,sourceFile,sourceHash,previe
  async function loadDraft(file:File|undefined){try{if(!file||file.size>2*1024*1024)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||x.sourceHash!==sourceHash||x.sheet!==preview.sheet||!classes.some(c=>c.id===x.classId)||!x.rows||typeof x.rows!=='object'||Object.keys(x.rows).length!==preview.rows.length)throw Error();for(const p of preview.rows){const r=x.rows[p.row];if(!r||typeof r!=='object'||typeof r.include!=='boolean'||typeof r.reviewed!=='boolean'||['nameBn','nameEn','guardianName','guardianPhone','admissionDate','startMonth','feeHistory'].some(k=>typeof r[k]!=='string'||r[k].length>1000)||!r.overrides||typeof r.overrides!=='object'||Array.isArray(r.overrides))throw Error();for(const [k,v] of Object.entries(r.overrides)){const a=v as Correction;if(!/^([0-9]|1[0-2])$/.test(k)||!a||['amount','receiptNo','noReceiptReason','paidOn','explanation'].some(f=>typeof a[f as keyof Correction]!=='string'||a[f as keyof Correction].length>500))throw Error()}}setClassId(x.classId);setRows(x.rows);setColors(x.colors===true);setShared(x.shared===true);setDraftNote(t('draftLoaded'));}catch{setDraftNote(t('draftInvalid'))}}
  return <section className="admin-panel"><div className="admin-panel-head"><h2>{t('title')}</h2></div><div className="admin-panel-body center-commit">
  <p className="notice-box">{t('safetyNote')}</p>
- <label>{t('classYear')} <select className="admin-select" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">{t('chooseClass')}</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name} {c.shift} · {c.year}</option>)}</select></label>
+ <label>{t('classYear')} <select className="admin-select" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">{t('chooseClass')}</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {c.year}</option>)}</select></label>
  <p>{t('selectedSummary',{count:String(selectedCount),total:String(preview.rows.length)})}</p>
  <div className="center-defaults"><label>{t('defaultStartMonth')}<input className="admin-input" inputMode="numeric" value={defaultStart} onChange={e=>setDefaultStart(e.target.value)}/></label><label>{t('defaultMonthlyFee')}<input className="admin-input" inputMode="numeric" value={defaultFee} onChange={e=>setDefaultFee(e.target.value)}/></label><button type="button" className="admin-mini-button" onClick={applyDefaults}>{t('applyDefaults')}</button></div>
  <p className="admin-help">{t.rich('feeHistoryHelp',{code:chunks=><code>{chunks}</code>})}</p>

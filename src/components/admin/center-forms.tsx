@@ -1,5 +1,6 @@
 'use client';
 
+import {classShiftText} from '@/lib/classes/class-shared';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
@@ -160,7 +161,7 @@ function CenterStudentFormBody({
   const formRef = useRef<HTMLFormElement>(null);
   const onlyClass = !item && !sourceAdmission && classes.length === 1 ? classes[0].id : '';
   const firstClass = carry?.classGroup || presetClassId || onlyClass;
-  const t = useTranslations('center'),
+  const t = useTranslations('center'),classAdmin=useTranslations('classAdmin'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
     [values, setValues] = useState<Record<string, string>>({
       nameBn: item?.nameBn || sourceLead?.name || sourceAdmission?.name || initialName || '',
@@ -248,7 +249,7 @@ function CenterStudentFormBody({
           {sourceAdmission.suggestedClassIds.length?<div className="csf-admission-options">
             {classes.filter(c=>sourceAdmission.suggestedClassIds.includes(c.id)).map(c=><button type="button" key={c.id}
               className="admin-mini-button" data-suggested-class={c.id} aria-pressed={values.classGroup===c.id}
-              onClick={()=>pickClass(c.id)}>{c.name} {c.shift} · {formatNumber(c.year,digits)} · {classFee(classes,c.id)?`${t('monthlyFee')}: ${formatNumber(Number(classFee(classes,c.id)),digits)}`:t('feeNotSet')}</button>)}
+              onClick={()=>pickClass(c.id)}>{c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {formatNumber(c.year,digits)} · {classFee(classes,c.id)?`${t('monthlyFee')}: ${formatNumber(Number(classFee(classes,c.id)),digits)}`:t('feeNotSet')}</button>)}
           </div>:<p className="admin-help" data-admission-no-class>{t('admissionNoMatch')}</p>}
         </div>
       </>}
@@ -285,7 +286,7 @@ function CenterStudentFormBody({
             </option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} {c.shift} · {formatNumber(c.year, digits)}
+                {c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {formatNumber(c.year, digits)}
               </option>
             ))}
           </select>

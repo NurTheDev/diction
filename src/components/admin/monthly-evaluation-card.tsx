@@ -1,4 +1,5 @@
 import {Link} from '@/i18n/navigation';
+import {classShiftText} from '@/lib/classes/class-shared';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {progressScope,currentMonth,todayDhaka,classList,roster} from '@/lib/progress/data';
 import {readMonthlyCard,withMonthlyDeadline} from '@/lib/progress/monthly-card';
@@ -22,7 +23,7 @@ export function MonthlyEvaluationCard({digits}:{digits:Digits}){
 }
 
 async function MonthlyEvaluationContent({digits}:{digits:Digits}){
-  const [t,locale]=await Promise.all([getTranslations('adminRedesign.monthlyCard'),getLocale()]);
+  const [t,locale,classAdmin]=await Promise.all([getTranslations('adminRedesign.monthlyCard'),getLocale(),getTranslations('classAdmin')]);
   const started=Date.now();let entries:number|string='unknown';
   const all=<Link className="ov-link" href="/admin/students/progress">{t('viewAll')}</Link>;
   const month=currentMonth();
@@ -54,7 +55,7 @@ async function MonthlyEvaluationContent({digits}:{digits:Digits}){
       <progress max={read.total} value={read.published} aria-label={t('published')} className="mec-progress"/>
       <div className="mec-chips"><span>{t('draftCount',{count:formatNumber(read.draft,digits)})}</span><span>{t('notStartedCount',{count:formatNumber(read.notStarted,digits)})}</span></div>
       {read.pending.length>0&&<ul className="mec-list">{read.pending.map(entry=><li key={entry.id}>
-        <span>{(locale==='en'?entry.name.en||entry.name.bn:entry.name.bn||entry.name.en)} · {formatNumber(entry.year,digits)}{entry.shift ? ` · ${entry.shift}` : ''}</span>
+        <span>{(locale==='en'?entry.name.en||entry.name.bn:entry.name.bn||entry.name.en)} · {formatNumber(entry.year,digits)}{entry.shift ? ` · ${classShiftText({shift:entry.shift},{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})}` : ''}</span>
         <Link className="admin-mini-button" href={`/admin/students/progress?class=${encodeURIComponent(entry.id)}&month=${month}`}>
           {t('pendingCount',{count:formatNumber(entry.count,digits)})}</Link>
       </li>)}</ul>}
