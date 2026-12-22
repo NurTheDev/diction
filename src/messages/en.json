@@ -5508,6 +5508,7 @@
         "pasted": "{filled} cells filled, {refused} refused, {cut} fell outside the grid.",
         "unsaved": "{count} rows still to save.",
         "nothingToSave": "There is no complete row to save.",
+        "incomplete": "Not saved — {student} · {subject} is empty. Fill every cell in the row or type A to save it.",
         "absent": "{student} marked absent.",
         "present": "{student} set back to present.",
         "lastRow": "This is the last row."
@@ -5528,6 +5529,7 @@
       "rowStale": "Changed elsewhere",
       "rowAbsent": "Absent",
       "rowIncomplete": "Incomplete",
+      "rowMissing": "Still needed: {subjects}",
       "rowEmpty": "Not marked",
       "sortHelp": "Sorted by roll",
       "saving": "Saving…",

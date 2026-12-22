@@ -20,11 +20,15 @@ assert.equal(
 );
 assert.ok(clarity.includes(".admin-shell .editorial-grid"));
 
-/* 2. Historical slots are read-only; no edit, booking or destructive row actions. */
+/* 2. Slots: one-off slot history is read-only; new trials are configured on teaching batches. */
 const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");
-for (const control of ["<SlotRowActions", "<SlotControls", "<SlotEditor", "<RowControls"]) {
-  assert.ok(!slotsPage.includes(control), `historical slots must not mount ${control}`);
-}
+assert.ok(!slotsPage.includes("<SlotRowActions"), "read-only slot history mounts no row actions");
+assert.ok(!slotsPage.includes("SlotCreator"), "read-only slot history mounts no creator");
+assert.ok(!slotsPage.includes("<SlotControls"));
+assert.ok(!slotsPage.includes("<SlotEditor"));
+assert.ok(!slotsPage.includes("<RowControls"), "read-only slot history mounts no destructive controls");
+assert.ok(slotsPage.includes('href="/admin/batches"'), "the retired slot page points to regular batches");
+assert.ok(slotsPage.includes("trialBatchSetup"), "the retired slot page links to batch trial setup");
 const forms = read("src/components/admin/forms.tsx");
 assert.ok(!forms.includes("export function SlotRowActions"), "retired slot More menu stays removed");
 const slotsCss = read("src/styles/admin/public-sheets-slots-sms-roles.css");

@@ -76,8 +76,9 @@ async function main(){
     const savedResult=await CenterExamResult.create({exam:published._id,student:marked._id,classGroup:group._id,
       marks:[{subject:published.subjects[0]._id,obtained:48}],total:48,fullTotal:100,percentage:48,grade:'C',recordedBy:actor});
     const assign=async(row,shift)=>{
+      const admission=await CenterExamAdmission.findById(row._id).lean();
       const session=await mongoose.startSession();
-      try{await session.withTransaction(async()=>replaceExamOnlyClass(row,String(group._id),shift,String(actor),session));}
+      try{await session.withTransaction(async()=>replaceExamOnlyClass(admission,String(group._id),shift,String(actor),session));}
       finally{await session.endSession()}
     };
     await assign(classless,'দুপুর');

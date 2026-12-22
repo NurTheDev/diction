@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {confirmedMarkRows,unchangedConfirmedMarkRows} from '../src/lib/exams/marks-save';
+import {readFileSync} from 'node:fs';
+import {confirmedMarkRows,missingRowCells,unchangedConfirmedMarkRows} from '../src/lib/exams/marks-save';
 import {resultsReadiness} from '../src/lib/exams/results-ready';
 import type {ExamDetailView} from '../src/lib/exams/exam-view';
 
@@ -32,4 +33,40 @@ assert.deepEqual(resultsReadiness({...withGuest,students:[student,{...student,id
   [{id:'guest',name:'Guest',reason:'marks'}], 'once subjects are chosen, the screen points to missing marks');
 assert.equal(resultsReadiness({...view,results:[{...result,marks:{bn:{obtained:null,absent:true}}}]}).ready,true,
   'a recorded absence is complete, not a missing mark');
-console.log('Exam marks save: action refusals cannot erase typed marks; saved single-score subjects publish, unmarked guests do not.');
+
+/* The last student of a mixed-subject exam may be the only one taking a subject whose component
+   columns sit past the right edge of the grid. Those empty cells must be named and flagged rather than
+   letting the whole row disappear into "nothing to save". */
+const fourPartSubjects=['ef54','ef55','ef56','ef57'].map(id=>({id,parts:[{name:'লিখিত'},{name:'এমসিকিউ'}]}));
+const guest={id:'esha',applicable:['ef55','ef56','ef57']};
+const guestParts={esha:{'esha::ef55':{0:'10',1:'30'},'esha::ef56':{0:'15',1:'20'}}};
+assert.deepEqual(
+  missingRowCells({student:guest,subjects:fourPartSubjects,cells:{esha:{ef55:'40',ef56:'35'}},partCells:guestParts}),
+  [{subjectId:'ef57',part:0},{subjectId:'ef57',part:1}],
+  'an unfilled applicable subject is listed cell by cell, and non-applicable subjects are ignored');
+assert.deepEqual(
+  missingRowCells({student:guest,subjects:fourPartSubjects,cells:{esha:{ef55:'40',ef56:'35',ef57:'37'}},
+    partCells:{esha:{...guestParts.esha,'esha::ef57':{0:'12',1:'25'}}}}),[],
+  'filling the remaining component cells completes the row');
+assert.deepEqual(
+  missingRowCells({student:guest,subjects:fourPartSubjects,cells:{esha:{ef55:'40',ef56:'35',ef57:'A'}},partCells:guestParts}),
+  [],'a subject marked absent does not demand component marks');
+assert.deepEqual(
+  missingRowCells({student:{id:'w',applicable:['single']},subjects:[{id:'single',parts:[]}],cells:{w:{}},partCells:{}}),
+  [{subjectId:'single',part:null}],'a subject without components reports its own empty cell');
+assert.deepEqual(
+  missingRowCells({student:{id:'q',applicable:['p']},subjects:[{id:'p',parts:[{name:'a'},{name:'b'}]}],
+    cells:{q:{}},partCells:{q:{'q::p':{0:'A'}}}}),
+  [{subjectId:'p',part:1}],'a component marked absent counts as filled while its empty sibling is still missing');
+
+const gridSource=readFileSync('src/components/exams/marks-grid.tsx','utf8');
+assert.ok(gridSource.includes('missingRowCells')&&gridSource.includes('data-cell-missing')&&gridSource.includes('data-row-missing'),
+  'the grid flags empty cells and names them on the row');
+assert.ok(gridSource.includes("key:'grid.status.incomplete'")&&gridSource.includes('revealCell('),
+  'a row that cannot be written yet says which cell is empty and reveals it instead of only saying nothing is complete');
+for(const locale of ['bn','en']){
+  const catalog=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')) as {exams:{grid:{rowMissing?:string;status:{incomplete?:string}}}};
+  assert.ok(catalog.exams.grid.rowMissing&&catalog.exams.grid.status.incomplete,
+    `the missing-cell guidance is translated in ${locale}`);
+}
+console.log('Exam marks save: action refusals cannot erase typed marks; saved single-score subjects publish, unmarked guests do not; unfilled cells in a mixed-subject row are named and revealed.');

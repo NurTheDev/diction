@@ -23,7 +23,7 @@ import {chromium} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {Editorial} from '../src/models/Editorial';
-import {Slot,TrialBooking,ContactMessage} from '../src/models/Intake';
+import {Slot,ContactMessage} from '../src/models/Intake';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {binFilter} from '../src/models/recycle';
@@ -266,32 +266,17 @@ async function run(){
     await sheetCard.waitFor({timeout:60000});
     assert.equal(await mongoose.connection.db.collection('publicsheets').countDocuments({_id:new mongoose.Types.ObjectId(sheetId),deletedAt:{$type:'date'}}),0,'Undo brought the sheet back into the client-fetched list');
 
-    // ── 10. second wave: trial slots and contact messages get the same dialog and Undo ───────
+    // ── 10. trial slots are read-only history; contact messages get the same dialog and Undo ─
     const slotStart=new Date(Date.now()+2*24*60*60*1000);
     const slot=await Slot.create({grade:'6',subject:'math',startAt:slotStart,endAt:new Date(slotStart.getTime()+3600*1000),capacity:2});
-    const slotName=`6 · math · ${slotStart.toISOString().slice(0,10)}`;
     await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
     const slotRow=su.page.locator('table.sl-table tbody tr').first();
     await slotRow.waitFor({timeout:60000});
-    await slotRow.locator('.sl-more > summary').click();
-    await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
-    const slotDialog=su.page.getByRole('dialog');
-    await slotDialog.waitFor();
-    assert.match(await slotDialog.locator('h2').innerText(),new RegExp(slotName.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')),'the slot dialog names the slot');
-    await slotDialog.getByRole('button',{name:'Yes, delete'}).click();
-    await toast(su.page).getByText('Moved to the Recycle Bin.').waitFor({timeout:60000});
-    await toast(su.page).getByRole('button',{name:'Undo',exact:true}).click();
-    await toast(su.page).getByText('Restored.').waitFor({timeout:60000});
-    assert.equal((await Slot.findById(slot._id).lean())?.deletedAt,null,'Undo restored the trial slot');
-
-    await TrialBooking.create({reference:'RCB-SECOND-WAVE',slot:slot._id,studentName:'Booked Blocker',phone:'01712345678',consent:true});
-    if(!(await slotRow.locator('details.sl-more').evaluate(el=>(el as HTMLDetailsElement).open)))await slotRow.locator('.sl-more > summary').click();
-    await slotRow.getByRole('button',{name:'Delete',exact:true}).click();
-    await slotDialog.getByRole('button',{name:'Yes, delete'}).click();
-    await toast(su.page).getByText('1 booking(s) are scheduled in this slot',{exact:false}).waitFor({timeout:60000});
-    await toast(su.page).getByRole('button',{name:'Archive',exact:true}).click();
-    await toast(su.page).getByText('Archived.').waitFor({timeout:60000});
-    assert.equal((await Slot.findById(slot._id).lean())?.enabled,false,'Archive closed the slot instead of deleting it');
+    assert.equal(await su.page.locator('.sl-more, .sl-td-act').count(),0,'read-only slot history mounts no action menu');
+    assert.equal(await slotRow.getByRole('button',{name:'Delete',exact:true}).count(),0,'one-off slots can no longer be deleted from the page');
+    assert.equal(await slotRow.getByRole('button',{name:'Archive',exact:true}).count(),0,'one-off slots can no longer be archived from the page');
+    assert.ok(await su.page.locator('a[href*="/admin/batches"]').count()>0,'read-only slot history points to regular teaching batches');
+    assert.equal((await Slot.findById(slot._id).lean())?.enabled,true,'viewing the slot page does not close the historical slot');
 
     await ContactMessage.create({reference:'RCM-SECOND-WAVE',name:'Message Sender',message:'A second-wave contact message.',consent:true});
     await su.page.goto(`${origin}/en/admin/messages`,{waitUntil:'domcontentloaded',timeout:180000});
@@ -350,18 +335,11 @@ async function run(){
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on class management either');
     await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('.sl-more > summary').first().click();
-    await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
-    const slotCard=await staff.page.locator('.sl-table tbody tr').first().evaluate(row=>{
-      const action=row.querySelector('.sl-td-act')!.getBoundingClientRect();
-      const menu=row.querySelector('.sl-more-body')!.getBoundingClientRect();
-      return {rowWidth:row.getBoundingClientRect().width,actionWidth:action.width,menuWidth:menu.width,
-        overflow:document.documentElement.scrollWidth>window.innerWidth};
-    });
-    assert.equal(slotCard.overflow,false,'the open slot card never scrolls the page sideways');
-    assert.ok(slotCard.actionWidth>=slotCard.rowWidth-32 && slotCard.menuWidth>=slotCard.actionWidth-2,
-      'the expanded More panel fills the mobile slot card, not the old 128px desktop column');
-    assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots either');
+    await staff.page.locator('table.sl-table tbody tr').first().waitFor({timeout:60000});
+    assert.equal(await staff.page.locator('.sl-more, .sl-td-act').count(),0,'read-only slot history shows no action menu to staff');
+    assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots');
+    assert.equal(await staff.page.getByRole('button',{name:'Archive',exact:true}).count(),0,'staff sees no Archive control on read-only trial slots');
+    assert.equal(await staff.page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,'the read-only slot history never scrolls the phone page sideways');
     assert.deepEqual(staff.errors,[],`page errors as staff: ${staff.errors.join(' | ')}`);
     await staff.context.close();
 
@@ -382,7 +360,7 @@ async function run(){
     assert.equal(await Editorial.countDocuments({...binFilter,slug:{$in:Object.values(SLUGS)}}),1,'only the sample binned for the staff check is left in the bin; everything else was restored or purged');
     assert.equal(await CenterClassGroup.countDocuments(binFilter),0,'the archived class was never binned');
 
-    console.log('Recycle Bin UI: named 30-day ConfirmDialog, delete + Undo (row and public page), bulk select + delete + Undo, blocked delete showing "2 student(s) use this class" with a working Archive, delete + restore from the bin with type filter and search, Delete forever gated on the typed name and on Super Admin, the same dialog and Undo on the client-fetched lecture-sheet list, staff able to archive and restore but never to delete, content_editor seeing no destructive control, the same named dialog and Undo on trial slots and contact messages, a booked slot refusing delete with its booking count and closing via Archive, staff seeing no Delete on the second-wave lists, no overflow at 360/768/1440, no page errors, and an audit row per move — against the disposable test database.');
+    console.log('Recycle Bin UI: named 30-day ConfirmDialog, delete + Undo (row and public page), bulk select + delete + Undo, blocked delete showing "2 student(s) use this class" with a working Archive, delete + restore from the bin with type filter and search, Delete forever gated on the typed name and on Super Admin, the same dialog and Undo on the client-fetched lecture-sheet list, staff able to archive and restore but never to delete, content_editor seeing no destructive control, the same named dialog and Undo on contact messages, trial slot history remaining read-only for every role (pointing to regular teaching batches, no Delete/Archive menu), staff seeing no Delete on the second-wave lists, no overflow at 360/768/1440, no page errors, and an audit row per move — against the disposable test database.');
   }finally{
     await browser.close();
     await mongoose.disconnect();
