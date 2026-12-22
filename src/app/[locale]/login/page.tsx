@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { Link } from "@/i18n/navigation";
 import { signIn } from "@/lib/auth";
@@ -17,6 +18,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { DEVICE_COOKIE, isDeviceId } from "@/lib/login-agent";
+
+export const metadata:Metadata={robots:{index:false,follow:false}};
 
 export default async function Login({
   params,

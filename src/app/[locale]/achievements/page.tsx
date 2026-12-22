@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { achievementDateBn } from "@/lib/achievement-date";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { listPublishedAchievements } from "@/lib/content/achievements";
+import { publicAlternates } from "@/lib/seo/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function generateMetadata({
   return {
     title: pub("title"),
     description: pub("hero"),
-    alternates: { canonical: `/${locale}/achievements` },
+    alternates: publicAlternates(locale,'achievements'),
   };
 }
 

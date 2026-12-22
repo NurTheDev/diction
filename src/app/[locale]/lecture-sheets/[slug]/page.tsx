@@ -5,6 +5,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { PdfPreview } from "@/components/public/pdf-preview";
 import { Link } from "@/i18n/navigation";
 import { getPublicSheet } from "@/lib/content/public-sheets";
+import { publicAlternates } from "@/lib/seo/site-url";
 import {
   sheetClassLabel,
   sheetFileSize,
@@ -32,7 +33,7 @@ export async function generateMetadata({
       title,
       description,
       openGraph: { title, description },
-      alternates: { canonical: `/${locale}/lecture-sheets/${slug}` },
+      alternates: publicAlternates(locale,`lecture-sheets/${slug}`),
     };
   } catch {
     return { robots: { index: false } };

@@ -7,6 +7,7 @@ import { NumericDigitInputs } from "@/components/forms/numeric-digit-inputs";
 import { PUBLIC_NAMESPACES, pickedMessages } from "@/i18n/client-namespaces";
 import { routing } from "@/i18n/routing";
 import { getPublicSettings } from "@/lib/content/settings";
+import { siteOrigin } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import {
@@ -60,7 +61,7 @@ export async function generateMetadata({
   const nav = await getTranslations({ locale, namespace: "nav" });
   const title = `${site.name} | ${nav("since")}`;
   return {
-    metadataBase: new URL(process.env.NEXTAUTH_URL || "http://localhost:3000"),
+    metadataBase: new URL(siteOrigin()),
     title: { default: title, template: `%s | ${site.name}` },
     description: t("description"),
     icons: { icon: "/brand/icon-192.png" },
@@ -68,8 +69,11 @@ export async function generateMetadata({
       title,
       description: t("description"),
       locale: locale === "bn" ? "bn_BD" : "en_US",
-      images: [{ url: "/brand/og.png", width: 1200, height: 630 }],
+      images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: site.name }],
+      type: "website",
+      siteName: site.name,
     },
+    twitter: { card: "summary_large_image", title, description: t("description"), images: ["/brand/og.png"] },
   };
 }
 export function generateStaticParams() {

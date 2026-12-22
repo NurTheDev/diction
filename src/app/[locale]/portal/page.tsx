@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 import { auth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
+export const metadata:Metadata={robots:{index:false,follow:false}};
 
 /** Route a successful sign-in by role; destination pages perform fresh DB authorization. */
 export default async function Portal({ params }: { params: Promise<{ locale: string }> }) {

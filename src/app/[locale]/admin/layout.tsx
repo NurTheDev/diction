@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 /* Installed from any admin page, the home-screen app opens straight on the dashboard (not the public site). */
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   manifest: "/admin.webmanifest",
   appleWebApp: { capable: true, title: "Diction", statusBarStyle: "default" },
   icons: { icon: "/brand/icon-192.png", apple: "/brand/icon-192.png" },

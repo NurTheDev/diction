@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { practiceList } from "@/lib/content/practice-tests";
+import { publicAlternates } from "@/lib/seo/site-url";
 import { ArrowRight, BookOpenCheck, Info } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -15,7 +16,7 @@ export async function generateMetadata({
     locale,
     namespace: "publicPages.practice",
   });
-  return { title: pub("title"), description: pub("tagline") };
+  return { title: pub("title"), description: pub("tagline"), alternates:publicAlternates(locale,'practice-tests') };
 }
 export default async function Page({
   params,

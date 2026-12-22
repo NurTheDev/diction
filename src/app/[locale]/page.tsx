@@ -34,9 +34,15 @@ import {
   Zap,
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
 export const revalidate = 3600;
+export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{
+  const {locale}=await params;
+  return {alternates:publicAlternates(locale)};
+}
 export default async function Home({
   params,
 }: {
@@ -102,7 +108,7 @@ export default async function Home({
   const subjects = p.raw("subjectMarquee") as string[];
   return (
     <>
-      <JsonLd data={homeJsonLd({site,faqs,origin:process.env.NEXTAUTH_URL||'',locale})} />
+      <JsonLd data={homeJsonLd({site:{...site,website:siteOrigin()},faqs,origin:siteOrigin(),locale})} />
       <section className="hero">
         <div className="hero-blob hero-blob-cyan" aria-hidden="true" />
         <div className="hero-blob hero-blob-red" aria-hidden="true" />

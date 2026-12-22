@@ -10,6 +10,7 @@ import { PublicPageHero } from "@/components/public/page-hero";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/admin/format";
 import { getPublicSheets } from "@/lib/content/public-sheets";
+import { publicAlternates } from "@/lib/seo/site-url";
 import {
   sheetClassLabel,
   sheetFileSize,
@@ -29,7 +30,7 @@ export async function generateMetadata({
   return {
     title: pub("title"),
     description: pub("tagline"),
-    alternates: { canonical: `/${locale}/lecture-sheets` },
+    alternates: publicAlternates(locale,'lecture-sheets'),
   };
 }
 

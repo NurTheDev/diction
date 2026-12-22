@@ -90,7 +90,8 @@ you need it. The short version:
 | --- | --- | --- |
 | `MONGODB_URI` | the SRV string from §1.7 | password URL-encoded |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` | at least 32 characters; rotating it signs everybody out |
-| `NEXTAUTH_URL` | `https://<your-project>.vercel.app` | exact public origin, no path, no trailing slash |
+| `NEXTAUTH_URL` | `https://www.dictioncoachingcenter.com` for Production | exact sign-in origin, no path, no trailing slash |
+| `SITE_URL` | `https://www.dictioncoachingcenter.com` for Production | optional explicit public SEO origin; see `docs/SEO-DOMAIN.md` |
 | `AUTH_URL` | same value as `NEXTAUTH_URL` | Auth.js v5 reads this one; a mismatch fails startup validation |
 | `CRON_SECRET` | `openssl rand -base64 32` | must be **32 characters or more**, or both jobs answer 401 (§4) |
 | `CENTER_DATA_MODE` | `production` | `test` switches to the `_test` database and paints a test-mode banner |

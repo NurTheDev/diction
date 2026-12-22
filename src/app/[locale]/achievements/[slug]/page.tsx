@@ -1,6 +1,7 @@
 import { achievementDateBn } from "@/lib/achievement-date";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { getPublishedAchievement } from "@/lib/content/achievements";
+import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export async function generateMetadata({
         description,
         images: [{ url: `/api/achievement-image/${slug}` }],
       },
-      alternates: { canonical: `/${locale}/achievements/${slug}` },
+      alternates: publicAlternates(locale,`achievements/${slug}`),
     };
   } catch {
     return { robots: { index: false, follow: false } };
@@ -50,7 +51,7 @@ export default async function AchievementPage({
     throw new Error("Achievement is temporarily unavailable");
   }
   if (!item) notFound();
-  const origin = process.env.NEXTAUTH_URL || "";
+  const origin = siteOrigin();
   const pub = await getTranslations("publicPages.achievements");
   const common = await getTranslations("common");
   const monthWords = monthNames(

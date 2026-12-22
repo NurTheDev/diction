@@ -4,6 +4,7 @@ import { connectDB } from '@/lib/db';
 import { safeImage } from '@/lib/safe-image';
 import { formatDigits } from '@/lib/admin/format';
 import { Alumni } from '@/models/Alumni';
+import { publicAlternates } from '@/lib/seo/site-url';
 
 /* Saving an entry refreshes it at once. */
 export const revalidate = 3600;
@@ -11,7 +12,7 @@ export const revalidate = 3600;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'alumni' });
-  return { title: t('publicTitle'), description: t('publicDesc'), alternates: { languages: { bn: '/bn/alumni', en: '/en/alumni' } } };
+  return { title: t('publicTitle'), description: t('publicDesc'), alternates: publicAlternates(locale,'alumni') };
 }
 
 type Row = { _id: unknown; name: string; batchYear: number; nowAt?: string; quote?: string; photoUrl?: string };

@@ -33,6 +33,7 @@ import {
   Youtube,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -100,7 +101,11 @@ export async function generateMetadata({
   return {
     title: t(page.title),
     description: page.desc ? t(page.desc) : undefined,
-    alternates: { languages: { bn: `/bn/${slug}`, en: `/en/${slug}` } },
+    alternates: publicAlternates(locale,slug),
+    openGraph: {title:t(page.title),description:page.desc?t(page.desc):undefined,
+      url:`${siteOrigin()}/${locale}/${slug}`,type:'website',images:['/brand/og.png']},
+    twitter: {card:'summary_large_image',title:t(page.title),
+      description:page.desc?t(page.desc):undefined,images:['/brand/og.png']},
   };
 }
 function PageHero({

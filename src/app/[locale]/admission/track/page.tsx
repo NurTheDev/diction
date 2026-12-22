@@ -1,4 +1,6 @@
+import type {Metadata} from 'next';
 import {intakeEnabled} from '@/lib/service-status';
+export const metadata:Metadata={robots:{index:false,follow:false}};
 import {AvailabilityNotice} from '@/components/forms/availability-notice';
 import {getTranslations,setRequestLocale} from 'next-intl/server';
 import {IntakeHero} from '@/components/forms/shared';

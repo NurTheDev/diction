@@ -9,6 +9,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/public/json-ld";
+import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 /* Cached for an hour; publishing, editing and the Recycle Bin refresh it at once. */
 export const revalidate = 3600;
 export async function generateStaticParams() {
@@ -22,18 +23,20 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const post = await article(locale, slug);
-  if (!post) return {};
+  if (!post) return { robots: { index: false, follow: false } };
   return {
     title: post.title,
     description: post.summary,
     openGraph: {
       title: post.title,
       description: post.summary,
-      ...(post.imageUrl ? { images: [post.imageUrl] } : {}),
+      url: `${siteOrigin()}/${locale}/blog/${slug}`,
+      type: 'article',
+      ...(post.imageUrl ? { images: [post.imageUrl] } : {images:['/brand/og.png']}),
     },
-    alternates: {
-      languages: { bn: `/bn/blog/${slug}`, en: `/en/blog/${slug}` },
-    },
+    alternates: publicAlternates(locale,`blog/${slug}`),
+    twitter: {card:'summary_large_image',title:post.title,description:post.summary,
+      images:[post.imageUrl||'/brand/og.png']},
   };
 }
 export default async function BlogArticle({
@@ -49,7 +52,7 @@ export default async function BlogArticle({
   const p = await getTranslations("pages");
   const t = await getTranslations("editorial");
   const pub = await getTranslations("publicPages.blog");
-  const origin = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
+  const origin = siteOrigin();
   return (
     <>
       <JsonLd

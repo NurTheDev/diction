@@ -6,6 +6,7 @@ import { CourseExplorer } from "@/components/public/course-explorer";
 import { JsonLd } from "@/components/public/json-ld";
 import { getPublicCourses } from "@/lib/content/course";
 import { classPageJsonLd, gradeFromParam, gradeParam } from "@/lib/content/class-pages";
+import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 
 /* Course edits refresh it at once; otherwise at most ten minutes old. */
 export const revalidate = 600;
@@ -18,7 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: t("title", { grade }),
     description: t("desc", { grade }),
-    alternates: { canonical: `/${locale}/courses/${gradeParam(grade)}`, languages: { bn: `/bn/courses/${gradeParam(grade)}`, en: `/en/courses/${gradeParam(grade)}` } },
+    alternates: publicAlternates(locale,`courses/${gradeParam(grade)}`),
+    openGraph: {title:t('title',{grade}),description:t('desc',{grade}),
+      url:`${siteOrigin()}/${locale}/courses/${gradeParam(grade)}`,images:['/brand/og.png']},
   };
 }
 
@@ -30,7 +33,7 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
   const [t, data] = await Promise.all([getTranslations({ locale, namespace: "classPages" }), getPublicCourses(locale)]);
   const courses = data.courses.filter((c) => c.grade === grade);
   if (data.status === "ready" && !courses.length) notFound();
-  const origin = process.env.NEXTAUTH_URL || "";
+  const origin = siteOrigin();
   return <>
     {origin && courses.length > 0 && <JsonLd data={classPageJsonLd({ origin, locale, grade, name: t("title", { grade }), courses })} />}
     <section className="page-hero">

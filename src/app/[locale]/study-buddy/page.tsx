@@ -15,6 +15,7 @@ import { PublicPageHero } from "@/components/public/page-hero";
 import { PublicAssistant } from "@/components/public/public-assistant";
 import { Link } from "@/i18n/navigation";
 import { aiStatus } from "@/lib/ai";
+import { publicAlternates } from "@/lib/seo/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export async function generateMetadata({
   return {
     title: pub("title"),
     description: pub("tagline"),
-    alternates: { canonical: `/${locale}/study-buddy` },
+    alternates: publicAlternates(locale,'study-buddy'),
   };
 }
 
