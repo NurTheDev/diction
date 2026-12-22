@@ -1051,13 +1051,9 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 /* Trial in an existing teaching batch: pick exact regular meetings, not a one-off slot. */
 .batch-trial-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
   padding:18px;border:1px solid var(--rf-line,#dcdfea);border-radius:12px;min-width:0;}
-.batch-trial-fields legend,.trial-batch-dates legend {font-weight:700;padding:0 8px;}
+.batch-trial-fields legend {font-weight:700;padding:0 8px;}
 .batch-trial-fields > p,.batch-trial-days {grid-column:1/-1;}
 .batch-trial-fields label {display:grid;gap:6px;min-width:0;font-weight:600;}
 .batch-trial-days {display:flex;flex-wrap:wrap;gap:12px;}
 .batch-trial-days .admin-check {display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
-.trial-batch-dates {grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:8px;max-height:380px;overflow:auto;padding:16px;border:1px solid var(--rf-line,#dcdfea);border-radius:12px;}
-.trial-batch-dates .admin-check {display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;
-  border:1px solid var(--rf-line,#dcdfea);border-radius:8px;min-height:44px;}
 @media (max-width:650px) {.batch-trial-fields {grid-template-columns:minmax(0,1fr);}}

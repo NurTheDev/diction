@@ -2113,29 +2113,55 @@
   }
 }
 
-/* A visitor's multi-day trial stays readable as one day per card, with independent staff and
-   family feedback. The shareable public form never inherits the wide admin table layout. */
+/* A visitor's multi-day trial: one line per class date. The shareable public form never inherits the
+   wide admin table layout. */
 .trial-program { display: grid; gap: 14px; min-width: 0; }
-.trial-day h3 { margin: 0 0 12px; }
-.trial-day p { overflow-wrap: anywhere; }
 .trial-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: end; }
 .trial-form label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
 .trial-form input,.trial-form textarea,.trial-form select { width: 100%; min-width: 0; min-height: 44px; }
 .trial-form label:has(textarea) { grid-column: 1 / -1; }
-.trial-form button { justify-self: start; }
+.trial-form > button { justify-self: start; }
+.trial-wide { grid-column: 1 / -1; }
+.trial-length,.trial-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+:is(.trial-length,.trial-dates) legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+:is(.trial-length,.trial-dates) button { min-height: 44px; }
+.trial-length button[aria-pressed="true"] { border-color: var(--palette-indigo); background: var(--palette-indigo); color: #fff; }
+.trial-form .trial-length input { width: 90px; }
+.trial-dates small { flex-basis: 100%; }
+.trial-top { display: grid; gap: 12px; }
+.trial-top > p { margin: 0; }
+.trial-decide { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.trial-taps { display: flex; gap: 6px; }
+.trial-table td { vertical-align: top; }
+.trial-table .admin-input { min-width: 160px; min-height: 44px; }
+.trial-family { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+.trial-warn { background: #fff8e6; border-color: #e8c66a; color: #6b4a00; }
+.trial-more > summary,.csf-more > summary { min-height: 44px; padding: 12px 16px; font-weight: 700; cursor: pointer; }
+.trial-more h3 { margin: 0 0 6px; }
+.csf-more { border: 1px solid #e5e8f4; border-radius: 12px; }
+.csf-more-body { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; padding: 4px 16px 16px; }
+.csf-joining { margin: 0; font-weight: 700; }
+.class-fix-form { display: grid; justify-items: start; gap: 10px; margin-top: 12px; }
+.class-fix-form p { margin: 0; }
+.batch-unlinked { display: inline-flex; align-items: center; min-height: 32px; }
 .trial-public { max-width: 720px; padding-block: 36px 64px; }
 .trial-public .admin-panel { margin-block: 16px; }
-@media (max-width: 650px) { .trial-form { grid-template-columns: 1fr; } .trial-form button { width: 100%; } }
+@media (max-width: 650px) {
+  .trial-form,.csf-more-body { grid-template-columns: minmax(0,1fr); }
+  .trial-form > button { width: 100%; }
+}
+@media (min-width: 761px) { .visitor-trial-phone { display: none; } }
 
 /* Due trial decisions appear as a compact work notice on both staff and admin Overviews. */
 .trial-review-notice { padding:18px 20px; border:1px solid #cfdaf3; border-inline-start:4px solid #3544aa; border-radius:12px; background:#f9fbff; box-shadow:0 4px 20px #263e740d; }
 .trial-review-head,.trial-review-notice li { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-.trial-review-head h2 { margin:0 0 4px; font-size:1.05rem; }
-.trial-review-head p,.trial-review-notice li span { margin:0; color:#526178; font-size:.86rem; }
-.trial-review-notice ul { list-style:none; padding:0; margin:14px 0 0; }
+.trial-review-head h2 { margin:0; font-size:1.05rem; }
+.trial-review-notice h3 { margin:16px 0 0; font-size:.92rem; }
+.trial-review-notice li div span { margin:0; color:#526178; font-size:.86rem; }
+.trial-review-notice ul { list-style:none; padding:0; margin:6px 0 0; }
+.trial-review-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .trial-review-notice li { padding:10px 0; border-top:1px solid #e1e8f5; }
 .trial-review-notice li div { display:grid; gap:3px; min-width:0; }
 .trial-review-notice li strong,.trial-review-notice li span { overflow-wrap:anywhere; }
 .trial-review-notice a { flex:none; }
-.trial-class-context { grid-column:1/-1; }
 @media (max-width:650px) { .trial-review-head,.trial-review-notice li { align-items:stretch; flex-direction:column; } .trial-review-notice a { align-self:flex-start; } }

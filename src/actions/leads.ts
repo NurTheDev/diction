@@ -24,6 +24,7 @@ import {getLocale,getTranslations} from 'next-intl/server';
 import {formatNumber} from '@/lib/admin/format';
 import {revalidatePath} from 'next/cache';
 import {requireArchiver} from '@/lib/admin/guard';
+import {mayAdmit} from '@/lib/leads/may-admit';
 import {
   addLeadNote,bookLeadTrial,convertLeadToAdmission,createQuickLead,leadDetailByKey,markLeadNotInterested,
   mergeLeads,recordVisitorCall,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,trialSlotsForLead,
@@ -220,9 +221,9 @@ export async function writeLeadNote(_:LeadFormState|null,form:FormData):Promise<
  */
 export async function loadLeadDetail(key:string):Promise<LeadDetailView|null>{
   try{
-    await requireArchiver();
+    const user=await requireArchiver();
     const detail=await leadDetailByKey(key);
-    return detail?detailView(detail):null;
+    return detail?detailView(detail,await mayAdmit(user.role)):null;
   }catch(error){
     console.error('lead detail failed',{name:(error as Error)?.name||'unknown'});
     return null;
@@ -306,7 +307,7 @@ export async function updateLeadBasicsAction(_:LeadFormState|null,form:FormData)
       id:text(form,'id'),studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),
       phone:text(form,'phone'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
       classLabel:text(form,'classLabel'),group:text(form,'group'),shift:text(form,'shift'),
-      medium:text(form,'medium'),source:text(form,'source'),status:text(form,'status'),
+      medium:text(form,'medium'),source:text(form,'source'),status:text(form,'status'),note:text(form,'note'),
     },String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();
@@ -324,7 +325,8 @@ export async function bulkLeadStatus(_:LeadFormState|null,form:FormData):Promise
     for(const id of ids){const result=await updateLeadStatus(id,status,String(staff.id),new Date());if(result.ok!==false)done++}
     if(!done)return {status:'error',message:await leadMsg({messageKey:'errors.MISSING',messageParams:{}},digits)};
     refreshLeads();
-    return {status:'ok',message:await leadMsg({messageKey:'success.BULK_STATUS',messageParams:{count:done}},digits)};
+    // A running trial needs its reason typed, so a bulk press leaves that visitor alone and says so.
+    return {status:'ok',message:await leadMsg(done<ids.length?{messageKey:'success.BULK_STATUS_SOME',messageParams:{count:done,left:ids.length-done}}:{messageKey:'success.BULK_STATUS',messageParams:{count:done}},digits)};
   }catch(error){return await refused(error)}
 }
 

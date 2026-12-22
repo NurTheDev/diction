@@ -34,8 +34,12 @@ export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassK
 
 export type ClassLike={id:string;name:{bn:string;en?:string};level?:string;year?:number};
 /** A saved class: its level is asked first, then its names. */
-export const classKeyOfGroup=(group:ClassLike,now?:Date):ClassKey|null=>
-  classKeyOf(group.level,now)||classKeyOf(group.name.bn,now)||classKeyOf(group.name.en,now);
+export function classKeyOfGroup(group:ClassLike,now?:Date):ClassKey|null{
+  const level=classKeyOf(group.level,now),bn=classKeyOf(group.name.bn,now),en=classKeyOf(group.name.en,now);
+  // "Class 9" in one language and "Class 10" in the other: never guess which one is meant.
+  if(!level&&bn!==en&&/^c/.test(bn||'')&&/^c/.test(en||''))return null;
+  return level||bn||en;
+}
 
 /** The students behind a class in one year. Class 10 of 2026 and SSC 2027 are the SAME students: "ssc-2027". */
 export function cohortOf(key:ClassKey|null,year:number):ClassKey|null{

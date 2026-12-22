@@ -21,7 +21,7 @@ import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
 import {useActionState,useCallback,useEffect,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
-import {CalendarCheck,FilePlus2,XCircle} from 'lucide-react';
+import {CalendarCheck,FilePlus2,UserCheck,XCircle} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {submitLeadAdmission,submitLeadNotInterested} from '@/actions/leads';
 import {leadFormMessage,type LeadFormState,type LeadHandoffView} from '@/lib/leads/lead-ui';
@@ -86,6 +86,8 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
       <h3>{t('handoffTitle')}</h3>
       <p className="admin-help">{t('handoffHint')}</p>
       <div className="overview-drawer-actions">
+        {handoff.canAdmit&&<Link className="button button-navy" data-handoff-admit="" href={`/admin/students?new=1&lead=${leadId}`}>
+          <UserCheck size={15} aria-hidden="true"/>{t('admitNow')}</Link>}
         <button type="button" className="admin-mini-button" data-handoff-open="admission"
           disabled={!!handoff.blockedAdmission}
           title={handoff.blockedAdmission?blockedTitle(handoff.blockedAdmission.code):undefined}
@@ -97,7 +99,6 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
           :<Link className="admin-mini-button" data-handoff-open="trial" href={`/admin/leads/${leadId}/trial`}>
             <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</Link>}
         <button type="button" className="admin-mini-button" data-handoff-open="not-interested"
-          disabled={handoff.hasTrialProgram} title={handoff.hasTrialProgram?t('errors.TRIAL_PROGRAM'):undefined}
           onClick={()=>show('not-interested')}>
           <XCircle size={15} aria-hidden="true"/>{t('handoffNotInterested')}
         </button>
@@ -118,6 +119,20 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
     <dialog className="lead-handoff-dialog" ref={reasonRef} aria-label={t('handoffNotInterested')}
       data-handoff-dialog="not-interested" onClose={()=>setOpen(current=>current==='not-interested'?'':current)}>
       <NotInterestedBody leadId={leadId} language={language} onClose={hide} onDone={onDone}/>
+    </dialog>
+  </>;
+}
+
+/** The reason form on its own, for a screen that has no drawer: the trial page and the status menu. */
+export function NotInterestedDialog({leadId,language,onDone,open=false,onClose}:{leadId:string;language:'bn'|'en';onDone?:()=>void;open?:boolean;onClose?:()=>void}){
+  const t=useTranslations('leads');
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(open&&!ref.current?.open)ref.current?.showModal()},[open]);
+  return <>
+    {!onClose&&<button type="button" className="admin-mini-button" data-trial-decline onClick={()=>ref.current?.showModal()}>
+      <XCircle size={15} aria-hidden="true"/>{t('handoffNotInterested')}</button>}
+    <dialog className="lead-handoff-dialog" ref={ref} aria-label={t('handoffNotInterested')} data-handoff-dialog="not-interested" onClose={onClose}>
+      <NotInterestedBody leadId={leadId} language={language} onClose={()=>ref.current?.close()} onDone={onDone}/>
     </dialog>
   </>;
 }

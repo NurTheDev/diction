@@ -23,6 +23,9 @@ import mongoose,{isValidObjectId,type FilterQuery} from 'mongoose';
 import {Lead,nextLeadId} from '@/models/Lead';
 import type {LeadPhoneRow,LeadFlagRow} from '@/models/Lead';
 import {User} from '@/models/User';
+import {LeadTrial} from '@/models/LeadTrial';
+import type {LeadTrialMark} from './lead-ui';
+import {isOpenTrial,OPEN_TRIAL} from './trial-program-rules';
 import {audit,regexEscape} from '@/lib/admin/helpers';
 import {dhakaDay} from '@/lib/admin/today';
 import {parsePhoneCell,phoneSearchDigits,phoneSearchMask,telHref,whatsappHref} from './lead-phone';
@@ -52,6 +55,8 @@ export interface LeadRow{
   status:LeadStatus;doNotContact:boolean;contactable:boolean;nextFollowUp:string|null;
   followUp:'none'|'today'|'overdue'|'later';familyKey:string|null;flags:LeadFlagRow[];
   noteCount:number;lastNote:LeadLastNote;converted:boolean;linkedStudent?:boolean;createdAt:Date;
+  /** Only a list or a detail reads it; absent on a row nobody asked about. */
+  trial?:LeadTrialMark|null;
 }
 /** The row carries its newest note so the list can show it without a second query per row. */
 export type LeadLastNote={at:Date;text:string;outcome:string}|null;
@@ -109,6 +114,14 @@ export type LeadWriteResult=LeadWriteOk|Refusal|LeadDupAsk;
 function lastNoteOf(doc:LeadDoc):LeadLastNote{
   const notes=(doc.notes||[]).slice().sort((a,b)=>(b.at?.getTime()||0)-(a.at?.getTime()||0));
   return notes.length?{at:notes[0].at,text:notes[0].text,outcome:notes[0].outcome||''}:null;
+}
+
+/** The multi-day trials behind some visitors, in one read. */
+async function trialMarks(docs:{_id:unknown;trialProgram?:unknown}[]):Promise<Map<string,LeadTrialMark>>{
+  const ids=docs.filter(doc=>doc.trialProgram).map(doc=>doc._id);
+  if(!ids.length)return new Map();
+  const rows=await LeadTrial.find({lead:{$in:ids}}).select('lead status days.present').lean<{lead:unknown;status:string;days:{present:boolean|null}[]}[]>();
+  return new Map(rows.map(row=>[String(row.lead),{open:isOpenTrial(row.status),done:row.days.filter(day=>day.present!==null).length,total:row.days.length}]));
 }
 
 export function toRow(doc:LeadDoc,now:Date=new Date()):LeadRow{
@@ -587,7 +600,8 @@ export async function listLeads(params:LeadListParams,now:Date=new Date()):Promi
   const page=Math.min(Math.max(Number(params.page)||1,1),pages);
   const sort:Record<string,1|-1>=params.followUp?{nextFollowUp:1,date:-1}:{date:-1,createdAt:-1};
   const docs=await Lead.find(filter).sort(sort).skip((page-1)*perPage).limit(perPage).lean<LeadDoc[]>();
-  return {rows:docs.map(doc=>toRow(doc,now)),total,page,pages,perPage,refusedPhone};
+  const trials=await trialMarks(docs);
+  return {rows:docs.map(doc=>({...toRow(doc,now),trial:trials.get(String(doc._id))||null})),total,page,pages,perPage,refusedPhone};
 }
 
 /** Actionable visitor calls due by Dhaka today, including missed promises, earliest promise first. */
@@ -612,15 +626,38 @@ export async function recordVisitorCall(id:string,outcome:'interested'|'again'|'
   }
   const note=outcome==='not_interested'?notInterestedReason(reason):null;
   if(note&&note.ok===false)return note;
-  if(outcome==='not_interested'&&(await findLive(id))?.trialProgram)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
-  const update:FilterQuery<unknown>={$set:{nextFollowUp,...(outcome==='again'?{}:{status:outcome})}};
-  if(note?.ok)update.$push={notes:{at:now,by:actorId,text:note.reason,outcome:'not_interested'}};
-  const filter={_id:id,...visitorCallFilter(now),...(outcome==='not_interested'?{trialProgram:null}:{})};
-  const prior=await Lead.findOneAndUpdate(filter,update,{runValidators:true}).select('leadId').lean<{leadId:string}|null>();
+  const prior=note?.ok?await closeLead(id,note.reason,actorId,now,visitorCallFilter(now),{nextFollowUp:null})
+    :await Lead.findOneAndUpdate({_id:id,...visitorCallFilter(now)},{$set:{nextFollowUp,...(outcome==='again'?{}:{status:outcome})}},{runValidators:true}).select('leadId').lean<{leadId:string}|null>();
   if(!prior)return refuse('MISSING','errors.MISSING');
   await audit(actorId,`lead.call.${outcome}`,prior.leadId);
   return {ok:true};
 }
+
+/**
+ * "Not interested" while a trial runs: the trial closes and the visitor closes, both or neither.
+ * A visitor without a running trial is simply closed. Null means the visitor no longer matches.
+ */
+export async function declineOpenTrial(leadId:string,reason:string,actorId:string,session:mongoose.ClientSession,now:Date=new Date(),
+  filter:FilterQuery<unknown>={},set:FilterQuery<unknown>={}):Promise<{leadId:string;notes:unknown[]}|null>{
+  await LeadTrial.updateOne({lead:leadId,status:{$in:OPEN_TRIAL},student:null},
+    {$set:{status:'declined',decisionReason:reason,feedbackTokenHash:'',feedbackExpiresAt:null}},{session});
+  return Lead.findOneAndUpdate({_id:leadId,...filter},{$set:{...set,status:HANDOFF_STATUS.notInterested},
+    $push:{notes:{at:now,by:actorId,text:reason,outcome:'not_interested'}}},{new:true,runValidators:true,session})
+    .select('notes leadId').lean<{leadId:string;notes:unknown[]}|null>();
+}
+async function closeLead(leadId:string,reason:string,actorId:string,now:Date,filter:FilterQuery<unknown>={},set:FilterQuery<unknown>={}){
+  const session=await mongoose.startSession();
+  try{
+    let closed:Awaited<ReturnType<typeof declineOpenTrial>>=null;
+    await session.withTransaction(async()=>{
+      closed=await declineOpenTrial(leadId,reason,actorId,session,now,filter,set);
+      // Nothing matched: the trial must not stay closed on its own.
+      if(!closed)throw Error('GONE');
+    });
+    return closed as Awaited<ReturnType<typeof declineOpenTrial>>;
+  }catch(error){if((error as Error).message==='GONE')return null;throw error}finally{await session.endSession()}
+}
+const hasOpenTrial=async(leadId:string)=>!!await LeadTrial.exists({lead:leadId,status:{$in:OPEN_TRIAL},student:null});
 
 export interface FollowUpBoard{today:number;overdue:number;rows:LeadRow[]}
 /**
@@ -663,7 +700,7 @@ export async function leadDetail(id:string,now:Date=new Date()):Promise<LeadDeta
   const dupMates=await duplicateHolders((doc.phones||[]).map(phone=>phone.normalized),{excludeId:String(doc._id),excludeFamilyKey:doc.familyKey});
   // R3.13 · The two pointers that decide whether a hand-off is still open. They ride beside the row
   // rather than inside it, so no list screen has to carry an id it does not print.
-  return {row:toRow(doc,now),notes,family,dupMates,
+  return {row:{...toRow(doc,now),trial:(await trialMarks([doc])).get(String(doc._id))||null},notes,family,dupMates,
     handoffSource:{admission:doc.admission?String(doc.admission):null,trialBooking:doc.trialBooking?String(doc.trialBooking):null,trialProgram:doc.trialProgram?String(doc.trialProgram):null}};
 }
 
@@ -709,18 +746,25 @@ async function findLive(id:string):Promise<LiveLead|null>{
  * back to anything else afterwards does not unset it — an operator un-marking a status must not silently
  * put a parent back on a calling list. Clearing it is its own deliberate action.
  */
-export async function updateLeadStatus(id:string,status:string,actorId:string,now:Date=new Date(),note?:string):Promise<LeadUpdateResult>{
+export async function updateLeadStatus(id:string,status:string,actorId:string,now:Date=new Date(),note?:string):Promise<LeadUpdateResult|HandoffRefusal>{
   if(!(LEAD_STATUSES as readonly string[]).includes(status))return refuse('BAD_STATUS','errors.BAD_STATUS');
   const current=await findLive(id);
   if(!current)return refuse('MISSING','errors.MISSING');
-  if(current.trialProgram&&!current.student&&['admitted','not_interested'].includes(status))return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  if(['admitted','not_interested'].includes(status)&&current.trialProgram&&!current.student&&await hasOpenTrial(id)){
+    if(status==='admitted')return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+    const reason=notInterestedReason(note);
+    if(!reason.ok)return reason;
+    if(!await closeLead(id,reason.reason,actorId,now))return refuse('MISSING','errors.MISSING');
+    await audit(actorId,'lead.status',current.leadId);
+    return {ok:true,id,status:'not_interested',doNotContact:current.doNotContact,nextFollowUp:current.nextFollowUp||null};
+  }
   const flags=statusToFlags(status as LeadStatus,{doNotContact:current.doNotContact});
   const text=String(note||'').trim();
   const update:FilterQuery<unknown>={$set:{status,doNotContact:flags.doNotContact}};
   if(text)update.$push={notes:{at:now,by:actorId,text:text.slice(0,1000),outcome:''}};
-  const protectedStage=['admitted','not_interested'].includes(status);
-  const moved=await Lead.updateOne({_id:id,...(protectedStage?{$or:[{trialProgram:null},{student:{$ne:null}}]}:{})},update,{runValidators:true});
-  if(protectedStage&&moved.matchedCount!==1)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  // The trial seen above must still be the one on the row, or a trial started meanwhile would be skipped over.
+  const moved=await Lead.updateOne({_id:id,...(['admitted','not_interested'].includes(status)?{trialProgram:current.trialProgram||null}:{})},update,{runValidators:true});
+  if(moved.matchedCount!==1)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   await audit(actorId,'lead.status',current.leadId);
   return {ok:true,id,status:status as LeadStatus,doNotContact:flags.doNotContact,nextFollowUp:current.nextFollowUp||null};
 }
@@ -905,8 +949,8 @@ async function handoffLead(id:string){
   if(!id||!mongoose.isValidObjectId(id))return null;
   // `recycleAny` on purpose: a binned lead must be refused AS binned, not vanish into "not found",
   // because the operator's next move is the Recycle Bin, not a second click.
-  return Lead.findById(id).select('leadId status phones admission trialBooking trialProgram deletedAt').setOptions({recycleAny:true})
-    .lean<{leadId:string;status:string;phones:{normalized:string;original:string}[];admission:unknown;trialBooking:unknown;trialProgram:unknown;deletedAt:Date|null}|null>();
+  return Lead.findById(id).select('leadId status phones admission trialBooking trialProgram student deletedAt').setOptions({recycleAny:true})
+    .lean<{leadId:string;status:string;phones:{normalized:string;original:string}[];admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null}|null>();
 }
 
 export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissionInput,actorId:string,now:Date=new Date(),language:'bn'|'en'='bn'):Promise<HandoffWriteOk|Refusal|HandoffRefusal>{
@@ -914,7 +958,7 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
   const lead=await handoffLead(leadId);
   if(!lead)return refuse('MISSING','errors.MISSING');
   if(lead.deletedAt)return refuse('BINNED','errors.BINNED_ADMISSION');
-  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,trialProgram:lead.trialProgram?String(lead.trialProgram):null,phones:lead.phones||[]},'admission');
+  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,trialProgram:lead.trialProgram?String(lead.trialProgram):null,trialOpen:!!lead.trialProgram&&(!!lead.student||await hasOpenTrial(leadId)),phones:lead.phones||[]},'admission');
   if(block)return block;
   const reference=handoffReference('ADM',now);
   const phone=(lead.phones||[])[0]?.normalized||'';
@@ -929,7 +973,8 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
         phone,whatsapp:'',email:String(input.email||''),status:'pending',notes:'',
       }],{session});
       admissionId=String(row[0]._id);
-      const moved=await Lead.updateOne({_id:leadId,trialProgram:null,admission:null,student:null},{
+      if(lead.trialProgram&&await LeadTrial.exists({_id:lead.trialProgram,status:{$in:OPEN_TRIAL}}).session(session))throw Error('TRIAL_PROGRAM');
+      const moved=await Lead.updateOne({_id:leadId,trialProgram:lead.trialProgram||null,admission:null,student:null},{
         $set:{admission:row[0]._id,status:HANDOFF_STATUS.admission,convertedAt:now},
         $push:{notes:{at:now,by:actorId,text:renderLeadText(language,'noteTemplates.admissionOpened',{reference}),outcome:'interested'}},
       },{runValidators:true,session});
@@ -995,12 +1040,10 @@ export async function markLeadNotInterested(leadId:string,rawReason:unknown,acto
   const lead=await handoffLead(leadId);
   if(!lead)return refuse('MISSING','errors.MISSING');
   if(lead.deletedAt)return refuse('BINNED','errors.BINNED_STATUS');
-  if(lead.trialProgram)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
-  const updated=await Lead.findOneAndUpdate({_id:leadId,trialProgram:null},{
-    $set:{status:HANDOFF_STATUS.notInterested},
-    $push:{notes:{at:now,by:actorId,text:reason.reason,outcome:'not_interested'}},
-  },{new:true,runValidators:true}).select('notes leadId').lean<{notes:unknown[];leadId:string}|null>();
-  if(!updated)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  // An admitted student's trial is history; closing the visitor would contradict the student list.
+  if(lead.trialProgram&&lead.student)return refuse('ALREADY_CONVERTED','errors.ALREADY_CONVERTED');
+  const updated=await closeLead(leadId,reason.reason,actorId,now);
+  if(!updated)return refuse('MISSING','errors.MISSING');
   await audit(actorId,'lead.not_interested',updated.leadId);
   return {ok:true,leadId:updated.leadId,noteCount:(updated.notes||[]).length};
 }
@@ -1029,7 +1072,7 @@ export async function trialSlotsForLead(grade:string,subject:string,now:Date=new
  * validated the way quick-add validates it — the dialed digits or nothing — and the family key stays
  * with the row it was assigned to: replacing a number here never re-inherits a family.
  */
-export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phone:string;school:string;interestedIn:string;classLabel:string;group:string;shift:string;medium:string;source:string;status:string},actorId:string,now:Date=new Date()):Promise<{ok:true}|Refusal>{
+export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phone:string;school:string;interestedIn:string;classLabel:string;group:string;shift:string;medium:string;source:string;status:string;note?:string},actorId:string,now:Date=new Date()):Promise<{ok:true}|Refusal|HandoffRefusal>{
   if(!isValidObjectId(input.id))return refuse('BAD_ID','errors.MISSING');
   const current=await findLive(input.id);
   if(!current)return refuse('MISSING','errors.MISSING');
@@ -1059,12 +1102,16 @@ export async function updateLeadBasics(input:{id:string;studentName:string;guard
     Object.assign(set,{classLabel:read.classLabel,classGroup:read.classGroup,newSession:read.newSession,exam:read.exam,examYear:read.examYear,
       flags:[...(current.flags||[]).filter(flag=>flag.field!=='classLabel'),...classFlagRows(read,classLabel)]});
   }
-  if(current.trialProgram&&!current.student&&['admitted','not_interested'].includes(input.status))return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  const closing=['admitted','not_interested'].includes(input.status);
+  const running=closing&&!!current.trialProgram&&!current.student&&await hasOpenTrial(input.id);
+  if(running&&input.status==='admitted')return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  const reason=running?notInterestedReason(input.note):null;
+  if(reason&&!reason.ok)return reason;
   if((LEAD_STATUSES as readonly string[]).includes(input.status))set.status=input.status;
   if(phone)set.phones=[{normalized:phone,original:phone},...(current.phones||[]).slice(1)];
-  const protectedStage=['admitted','not_interested'].includes(input.status);
-  const saved=await Lead.updateOne({_id:input.id,...(protectedStage?{$or:[{trialProgram:null},{student:{$ne:null}}]}:{})},{$set:set},{runValidators:true});
-  if(protectedStage&&saved.matchedCount!==1)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+  const saved=reason?.ok?await closeLead(input.id,reason.reason,actorId,now,{},set)
+    :(await Lead.updateOne({_id:input.id,...(closing?{trialProgram:current.trialProgram||null}:{})},{$set:set},{runValidators:true})).matchedCount;
+  if(!saved)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   await audit(actorId,'lead.update',current.leadId);
   return {ok:true};
 }

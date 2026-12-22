@@ -268,6 +268,17 @@ html {
 }
 .progress-roll-hint { margin: 6px 0 0; color: var(--rf-muted, #5b6082); font-size: 0.9rem; }
 
+/* Free-trial visitors: marked above the roll and on the visitor's trial page, one tap each. */
+.trial-roll { display: grid; gap: 8px; margin-bottom: 16px; }
+.trial-roll h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.trial-mark { min-height: 44px; min-width: 76px; padding: 0 12px; border: 1px solid var(--rf-line-strong, #dcdfea); border-radius: var(--rf-radius, 10px); background: var(--rf-surface, #fff); color: var(--rf-text, #2f3352); font: inherit; font-weight: 600; cursor: pointer; }
+.trial-mark:focus-visible { outline: none; box-shadow: var(--rf-ring, 0 0 0 3px #2e319238); }
+.trial-mark:disabled { opacity: 0.6; cursor: default; }
+.trial-present[aria-pressed="true"] { background: var(--rf-paid-tint, #e6f5ec); border-color: var(--rf-paid-line, #07a957); color: var(--rf-paid, #087a43); }
+.trial-absent[aria-pressed="true"] { background: var(--rf-due-tint, #fce9ea); border-color: var(--rf-due-line, #d7262e); color: var(--rf-due, #b0141c); }
+.trial-saved { flex-basis: 100%; color: var(--rf-paid, #087a43); font-weight: 600; text-align: end; }
+.trial-saved.error { color: var(--rf-due, #b0141c); }
+
 /* #4: post-save guardian call worklist, separate from roll marks. */
 .roll-call-list { padding: 16px; background: var(--rf-surface, #fff); border: 1px solid var(--rf-line, #e8eaf2); border-radius: 14px; }
 .roll-call-list h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }

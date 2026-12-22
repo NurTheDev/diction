@@ -88,6 +88,19 @@ function classFee(classes: ClassChoice[], id: string): string {
   return chosen.monthlyFee > 0 ? String(chosen.monthlyFee) : chosen.feeFree ? '0' : '';
 }
 
+/** A visitor being admitted. `batches` names the teaching batch each class will put the student in. */
+export type LeadPrefill = {
+  id: string;
+  trial: boolean;
+  name: string;
+  guardianName: string;
+  guardianPhone: string;
+  school: string;
+  shift: string;
+  classGroup: string;
+  batches: Record<string, string>;
+};
+
 type EnrolCarry = {
   classGroup: string;
   monthlyFee: string;
@@ -108,7 +121,7 @@ export function CenterStudentForm(props: {
   presetClassId?: string;
   /** UX-D: pre-fill the student's name when arriving from an empty workspace search. */
   initialName?: string;
-  sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
 }) {
@@ -152,7 +165,7 @@ function CenterStudentFormBody({
   item?: StudentValue;
   presetClassId?: string;
   initialName?: string;
-  sourceLead?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string};
+  sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
   carry: EnrolCarry | null;
@@ -161,14 +174,27 @@ function CenterStudentFormBody({
   const formRef = useRef<HTMLFormElement>(null);
   const onlyClass = !item && !sourceAdmission && classes.length === 1 ? classes[0].id : '';
   const firstClass = carry?.classGroup || presetClassId || onlyClass;
+  /* A class of a later year starts in its own January, as the year-end move does. Otherwise a class that
+     begins next January would be billed for this December. */
+  const startOf = (id: string) => {
+    const classYear = classes.find((entry) => entry.id === id)?.year || 0;
+    return classYear > year ? { startYear: String(classYear), startMonth: '1' } : { startYear: String(year), startMonth: String(month) };
+  };
+  /* The only shift a class runs, or the one the visitor asked for when the class runs it. */
+  const shiftOf = (id: string): string => {
+    const shifts = classes.find((entry) => entry.id === id)?.shifts || [];
+    if (shifts.length === 1) return shifts[0] === 'general' ? '' : shifts[0];
+    return sourceLead && shifts.includes(sourceLead.shift) ? sourceLead.shift : '';
+  };
   const t = useTranslations('center'),classAdmin=useTranslations('classAdmin'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
     [values, setValues] = useState<Record<string, string>>({
       nameBn: item?.nameBn || sourceLead?.name || sourceAdmission?.name || initialName || '',
-      nameEn: item?.nameEn || '',
+      // The Bangla name is required, so a name typed in English goes in both boxes.
+      nameEn: item?.nameEn || (sourceLead && !/[\u0980-\u09ff]/.test(sourceLead.name) ? sourceLead.name : ''),
       email: item?.email || '',
       classGroup: firstClass,
-      examShift:item?.examShift||carry?.examShift||'',
+      examShift:item?.examShift||carry?.examShift||shiftOf(firstClass),
       guardianName: item?.guardianName || sourceLead?.guardianName || sourceAdmission?.guardianName || '',
       guardianPhone: item?.guardianPhone || sourceLead?.guardianPhone || sourceAdmission?.guardianPhone || '',
       studentPhone: item?.studentPhone || '',
@@ -178,8 +204,8 @@ function CenterStudentFormBody({
       roll: item?.roll || '',
       address: item?.address || '',
       admissionDate: item?.admissionDate || carry?.admissionDate || today,
-      startYear: carry?.startYear || String(year),
-      startMonth: carry?.startMonth || String(month),
+      startYear: carry?.startYear || startOf(firstClass).startYear,
+      startMonth: carry?.startMonth || startOf(firstClass).startMonth,
       monthlyFee: item ? '' : carry?.monthlyFee ?? classFee(classes, firstClass),
       notes: item?.notes || '',
     });
@@ -200,8 +226,10 @@ function CenterStudentFormBody({
     setValues((current) => ({
       ...current,
       classGroup: id,
-      examShift:'',
+      examShift: shiftOf(id),
       monthlyFee: feeOf(id),
+      // A start month typed by hand stays, unless the new class begins in another year.
+      ...(startOf(current.classGroup).startYear === startOf(id).startYear ? {} : startOf(id)),
     }));
 
   /* The hub's own enrolment form opens with its class already chosen, so the price is in the box before
@@ -229,6 +257,85 @@ function CenterStudentFormBody({
     else feedback = t('failure');
   }
 
+  /* These same boxes stand in the sections below, or fold under "More details" when a visitor is admitted. */
+  const loginFields = (
+    <>
+      <label>
+        {t('account.emailLabel')}
+        <input
+          className="admin-input"
+          type="email"
+          {...bind('email')}
+          maxLength={254}
+          autoComplete="off"
+          placeholder="student@example.com"
+          aria-describedby="center-email-help"
+          aria-invalid={bad('email')}
+        />
+        <small id="center-email-help" className="admin-help">
+          {t('account.emailHelp')}
+        </small>
+      </label>
+      <label>
+        {t('roll')}
+        <input className="admin-input" {...bind('roll')} maxLength={40} autoComplete="off" />
+      </label>
+    </>
+  );
+  const otherPhones = (
+    <>
+      <label>
+        <span className="csf-label-row">
+          <span>{t('studentPhone')}</span>
+          {values.guardianPhone.trim() && values.studentPhone !== values.guardianPhone && (
+            <button
+              type="button"
+              className="csf-inline-chip"
+              onClick={() => setValues((v) => ({ ...v, studentPhone: v.guardianPhone }))}>
+              {t('sameAsGuardian')}
+            </button>
+          )}
+        </span>
+        <input className="admin-input" {...bind('studentPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('studentPhone')} />
+      </label>
+      <label>
+        {t('altPhone')}
+        <input className="admin-input" {...bind('altPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('altPhone')} />
+      </label>
+    </>
+  );
+  const admissionDay = (
+    <>
+      <label>
+        {t('admissionDate')} *
+        <BanglaDate
+          name="admissionDate"
+          value={values.admissionDate}
+          onChange={(v) => setValues((x) => ({ ...x, admissionDate: v }))}
+          required
+        />
+      </label>
+    </>
+  );
+  const aboutFields = (
+    <>
+      <label>
+        {t('dob')}
+        <BanglaDate name="dob" value={values.dob} onChange={(v) => setValues((x) => ({ ...x, dob: v }))} />
+      </label>
+      <label>
+        {t('address')}
+        <textarea className="admin-textarea" rows={2} {...bind('address')} maxLength={500} />
+      </label>
+      <label className="csf-full">
+        {t('notes')}
+        <textarea className="admin-textarea" rows={2} {...bind('notes')} maxLength={3000} />
+      </label>
+    </>
+  );
+  const moreBad = ['email', 'roll', 'studentPhone', 'altPhone', 'admissionDate', 'dob', 'address', 'notes'].some(bad);
+  const joining = sourceLead && classes.find((entry) => entry.id === values.classGroup);
+
   return (
     <form
       ref={formRef}
@@ -240,7 +347,11 @@ function CenterStudentFormBody({
       className="admin-edit center-student-form"
       data-enroll-class={presetClassId || undefined}>
       <p className="admin-help csf-full">{t('required')}</p>
-      {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t('trialPrefill')}</p></>}
+      {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t(sourceLead.trial?'trialPrefill':'visitorPrefill')}</p>
+        {joining&&<p className="csf-full csf-joining" data-joining>{t('joining',{
+          place:[joining.name,formatNumber(joining.year,digits),sourceLead.batches[joining.id]].filter(Boolean).join(' - '),
+          month:`${names[Number(values.startMonth)-1]||''}${values.startYear===String(year)?'':` ${formatNumber(Number(values.startYear)||0,digits)}`}`,
+        })}</p>}</>}
       {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p>
         {sourceAdmission.status==='enrolled'&&state.status!=='ok'&&<p className="notice-box csf-full" data-admission-already-enrolled>{t('admissionAlreadyEnrolled')}</p>}
         <div className="csf-full csf-admission-class" data-admission-class-suggestions>
@@ -301,26 +412,7 @@ function CenterStudentFormBody({
           </select><small className="admin-help">{t('examShiftHelp')}</small>
         </label>;
       })()}
-      <label>
-        {t('account.emailLabel')}
-        <input
-          className="admin-input"
-          type="email"
-          {...bind('email')}
-          maxLength={254}
-          autoComplete="off"
-          placeholder="student@example.com"
-          aria-describedby="center-email-help"
-          aria-invalid={bad('email')}
-        />
-        <small id="center-email-help" className="admin-help">
-          {t('account.emailHelp')}
-        </small>
-      </label>
-      <label>
-        {t('roll')}
-        <input className="admin-input" {...bind('roll')} maxLength={40} autoComplete="off" />
-      </label>
+      {!sourceLead&&loginFields}
 
       <p className="csf-section">{t('sectionGuardian')}</p>
       <label>
@@ -341,35 +433,10 @@ function CenterStudentFormBody({
         />
       </label>
       <small id="center-phone-help" className="csf-full">{t('phoneHelp')}</small>
-      <label>
-        <span className="csf-label-row">
-          <span>{t('studentPhone')}</span>
-          {values.guardianPhone.trim() && values.studentPhone !== values.guardianPhone && (
-            <button
-              type="button"
-              className="csf-inline-chip"
-              onClick={() => setValues((v) => ({ ...v, studentPhone: v.guardianPhone }))}>
-              {t('sameAsGuardian')}
-            </button>
-          )}
-        </span>
-        <input className="admin-input" {...bind('studentPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('studentPhone')} />
-      </label>
-      <label>
-        {t('altPhone')}
-        <input className="admin-input" {...bind('altPhone')} inputMode="tel" maxLength={30} autoComplete="off" aria-invalid={bad('altPhone')} />
-      </label>
+      {!sourceLead&&otherPhones}
 
       <p className="csf-section">{t('sectionBilling')}</p>
-      <label>
-        {t('admissionDate')} *
-        <BanglaDate
-          name="admissionDate"
-          value={values.admissionDate}
-          onChange={(v) => setValues((x) => ({ ...x, admissionDate: v }))}
-          required
-        />
-      </label>
+      {!sourceLead&&admissionDay}
       {!item && (
         <>
           <label>
@@ -408,19 +475,22 @@ function CenterStudentFormBody({
         {t('school')}
         <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
       </label>
-      <p className="csf-section">{t('sectionMore')}</p>
-      <label>
-        {t('dob')}
-        <BanglaDate name="dob" value={values.dob} onChange={(v) => setValues((x) => ({ ...x, dob: v }))} />
-      </label>
-      <label>
-        {t('address')}
-        <textarea className="admin-textarea" rows={2} {...bind('address')} maxLength={500} />
-      </label>
-      <label className="csf-full">
-        {t('notes')}
-        <textarea className="admin-textarea" rows={2} {...bind('notes')} maxLength={3000} />
-      </label>
+      {sourceLead ? (
+        <details className="csf-full csf-more" open={moreBad || undefined} data-more-details>
+          <summary>{t('moreDetails')}</summary>
+          <div className="csf-more-body">
+            {loginFields}
+            {otherPhones}
+            {admissionDay}
+            {aboutFields}
+          </div>
+        </details>
+      ) : (
+        <>
+          <p className="csf-section">{t('sectionMore')}</p>
+          {aboutFields}
+        </>
+      )}
       {!item && <p className="admin-help center-account-hint csf-full">{t('account.autoCreateHint')}</p>}
       {state.status === 'duplicate' && (
         <label className="admin-check csf-full">

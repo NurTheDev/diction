@@ -332,7 +332,7 @@ async function run(){
     const more=rowOf(boss.page,FIRST).locator('[data-more-menu]');
     await more.waitFor({state:'visible',timeout:60000});
     const moreText=(await more.innerText()).replace(/\s+/g,' ');
-    for(const item of [t.row.sendSms,t.row.bookTrial,t.row.convert,t.row.notInterested,w.deleteAction])
+    for(const item of [t.row.sendSms,t.row.startTrial,t.row.convert,t.row.notInterested,w.deleteAction])
       assert.ok(moreText.includes(item),`the admin's ⋯ menu offers ${item} (${moreText})`);
     assert.equal(await more.locator('[data-row-delete]').count(),1,'Delete is in the menu for an admin…');
     assert.ok(moreText.includes(t.row.deleteHint),'and it says what Delete really does');

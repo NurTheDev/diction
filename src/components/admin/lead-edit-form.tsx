@@ -16,6 +16,7 @@ import {
   groupLabel,idleLeadForm,mediumLabel,shiftLabel,sourceLabel,statusLabel,type LeadRowView,
 } from '@/lib/leads/lead-ui';
 import {ClassSelect} from './class-select';
+import {TrialStatusHelp} from './trial-status-help';
 import {type Digits} from '@/lib/admin/format';
 
 /** The fields this form lets the operator type or pick — the ones the draft must keep. */
@@ -58,7 +59,8 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
     <label>{t('interested')}<input className="admin-input" name="interestedIn" value={draft.interestedIn} onChange={keepTyped} maxLength={200}/></label>
     <div className="lead-edit-grid">
       <label>{t('colStatus')}<select className="admin-select" name="status" value={draft.status} onChange={keepTyped}>
-        {LEAD_STATUS_OPTIONS.map(option=><option key={option} value={option}>{statusLabel(t,option)}</option>)}</select></label>
+        {LEAD_STATUS_OPTIONS.map(option=><option key={option} value={option}>{statusLabel(t,option)}</option>)}</select>
+        <TrialStatusHelp lead={row.id} running={row.trial?.open} status={draft.status}/></label>
       <label>{t('group')}<select className="admin-select" name="group" value={draft.group} onChange={keepTyped}>
         {LEAD_GROUP_OPTIONS.map(option=><option key={option} value={option}>{groupLabel(t,option)}</option>)}</select></label>
       <label>{t('shift')}<select className="admin-select" name="shift" value={draft.shift} onChange={keepTyped}>

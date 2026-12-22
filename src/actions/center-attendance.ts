@@ -4,6 +4,7 @@ import { after } from 'next/server';
 import { notifyAbsences } from '@/lib/attendance/notify';
 import { covers, progressScope } from '@/lib/progress/data';
 import { saveRoll } from '@/lib/attendance/data';
+import {markTrial} from '@/lib/leads/trial-roll';
 import {markAbsentCall} from '@/lib/attendance/absent-calls';
 import {requireTeacherFeature} from '@/lib/portal/teacher-record-access';
 import {requireArchiver} from '@/lib/admin/guard';
@@ -37,6 +38,21 @@ export async function saveRollAction(_: RollState, form: FormData): Promise<Roll
   } catch {
     return { status: 'error', code: 'FAILED' };
   }
+}
+
+/** One tap on a trial student: `trialId`, `classId`, `day`, `section` and `present` (yes|no). Every check is in `markTrial`. */
+export async function saveTrialMark(_:RollState,form:FormData):Promise<RollState>{
+  try{
+    const value=(key:string)=>String(form.get(key)||''),section=value('section'),present=value('present');
+    if(present!=='yes'&&present!=='no')return {status:'error',code:'FAILED'};
+    const result=await markTrial(await progressScope(),{section,trialId:value('trialId'),classId:value('classId'),day:value('day'),present:present==='yes'});
+    if(!result.ok)return {status:'error',code:result.code};
+    for(const locale of ['bn','en']){
+      revalidatePath(`/${locale}/${section==='teacher'?'teacher':'admin/students'}/attendance`);
+      revalidatePath(`/${locale}/admin/leads/${result.lead}/trial`);revalidatePath(`/${locale}/admin/leads`);
+    }
+    return {status:'ok',at:Date.now()};
+  }catch{return {status:'error',code:'FAILED'}}
 }
 
 /** Record one call outcome against a saved, currently absent mark. No parent notification is sent. */

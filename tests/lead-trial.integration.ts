@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight,testDbName} from './helpers/env-preflight';
+import {reopenTrial,startTrial} from '../src/lib/leads/trial-program';
+import {markLeadNotInterested,recordVisitorCall,updateLeadStatus} from '../src/lib/leads/leads';
 import {Lead} from '../src/models/Lead';
 import {LeadTrial} from '../src/models/LeadTrial';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
@@ -26,7 +28,7 @@ async function run(){
   const visitor=await Lead.create({leadId:`V-TRIAL-${suffix}`,date:'2026-12-06',studentName:'Trial learner',phones:[{original:'01712345678',normalized:'01712345678'}]});
   const days=['2026-12-07','2026-12-09','2026-12-11'].map(date=>({date,present:true,staffFeedback:{liked:true,comment:'Good',respondent:'staff',at:new Date(),by:actor._id}}));
   const trial=await LeadTrial.create({lead:visitor._id,classGroup:group._id,batch:batch._id,trialStart:'16:00',trialEnd:'17:30',days,status:'ready',createdBy:actor._id});
-  const studentIds=[];
+  const studentIds=[],extra=[];
   try{
     await User.init();await CenterStudent.init();await LeadTrial.init();await Student.init();
     const request=await ContactMessage.create({reference:`MSG-TRIAL-${suffix}`,name:'Trial learner',phone:'01712345678',message:'Please call',kind:'trial_request',trialGrade:'8',trialNote:'Please call',consent:true});
@@ -67,10 +69,54 @@ async function run(){
     assert.equal(await Student.countDocuments({batches:batch._id}),1,'a second attempt cannot duplicate the batch enrollment');
     console.log('Trial integration: unique trial, atomic visitor/trial/student/login links, rollback on account collision and duplicate admission.');
     await User.deleteOne({_id:original._id});
+
+    /* Start, say no, open again: the same trial all the way. 2026-12-08 is a Tuesday; the batch meets Mon, Wed, Fri. */
+    const now=new Date('2026-12-08T06:00:00Z');
+    const walkIn=async()=>{const row=await Lead.create({leadId:`V-FLOW-${suffix}-${extra.length}`,date:'2026-12-08',studentName:'Flow learner',phones:[{original:'01812345678',normalized:'01812345678'}]});extra.push(row._id);return row};
+    const start=(lead,days,more={})=>startTrial({lead:String(lead._id),classGroup:String(group._id),batch:'',days,...more},String(actor._id),'started',now);
+    const one=await walkIn();
+    assert.deepEqual(await start(one,['2026-12-07']),{ok:false,code:'past'});
+    assert.deepEqual(await start(one,['2026-12-10']),{ok:false,code:'batchDay'},'the only batch of the class is used by itself, and it does not meet on Thursday');
+    assert.deepEqual(await start(one,['2026-12-09','2026-12-11'],{classGroup:String(new mongoose.Types.ObjectId())}),{ok:false,code:'classClosed'});
+    assert.equal(await LeadTrial.countDocuments({lead:one._id}),0,'a refusal leaves no half trial');
+    assert.deepEqual(await start(one,['2026-12-09','2026-12-11']),{ok:true});
+    assert.deepEqual(await start(one,['2026-12-09']),{ok:false,code:'hasTrial'});
+    let running=await LeadTrial.findOne({lead:one._id}).lean();
+    assert.equal(String(running.batch),String(batch._id));
+    assert.equal((await Lead.findById(one._id)).status,'trial_booked');
+    await LeadTrial.updateOne({_id:running._id},{$set:{'days.0.present':true,feedbackTokenHash:'live-link'}});
+
+    assert.equal((await updateLeadStatus(String(one._id),'admitted',String(actor._id),now)).code,'TRIAL_PROGRAM','admitting goes through the Admit form');
+    assert.equal((await updateLeadStatus(String(one._id),'not_interested',String(actor._id),now)).ok,false,'closing a running trial needs a reason');
+    assert.equal((await LeadTrial.findById(running._id)).status,'active');
+    assert.equal((await markLeadNotInterested(String(one._id),'Too far from home',String(actor._id),now)).ok,true);
+    running=await LeadTrial.findById(running._id).lean();
+    assert.deepEqual([running.status,running.decisionReason,running.feedbackTokenHash],['declined','Too far from home',''],'the trial closes with the visitor, and the private link stops');
+    assert.equal((await Lead.findById(one._id)).status,'not_interested');
+
+    assert.deepEqual(await reopenTrial(String(one._id),String(actor._id),'opened again',now),{ok:true});
+    running=await LeadTrial.findById(running._id).lean();
+    assert.equal(running.status,'active');
+    assert.deepEqual(running.days.map(day=>day.date),['2026-12-09','2026-12-11','2026-12-14','2026-12-16','2026-12-18'],'old days stay; the next three meetings are added');
+    assert.equal(running.days[0].present,true);
+    assert.equal((await Lead.findById(one._id)).status,'trial_booked');
+    assert.deepEqual(await reopenTrial(String(one._id),String(actor._id),'twice',now),{ok:false,code:'changed'},'a running trial is not opened twice');
+
+    // The status menu and the call list close it the same way.
+    assert.equal((await updateLeadStatus(String(one._id),'not_interested',String(actor._id),now,'Chose another centre')).ok,true);
+    assert.equal((await LeadTrial.findById(running._id)).status,'declined');
+    const two=await walkIn();await start(two,['2026-12-09']);
+    await Lead.updateOne({_id:two._id},{$set:{nextFollowUp:'2026-12-08',status:'trial_booked'}});
+    assert.equal((await recordVisitorCall(String(two._id),'not_interested',String(actor._id),now,undefined,'')).ok,false,'the call list needs a reason too');
+    assert.equal((await recordVisitorCall(String(two._id),'not_interested',String(actor._id),now,undefined,'Parents said no')).ok,true);
+    const [closed,person]=[await LeadTrial.findOne({lead:two._id}).lean(),await Lead.findById(two._id).lean()];
+    assert.deepEqual([closed.status,person.status],['declined','not_interested'],'a no on the call list closes both');
+    console.log('Trial flow: start, decline from the visitor, the status menu and the call list, reopen.');
   }finally{
     await Student.deleteMany({batches:batch._id});
     await User.deleteMany({centerStudent:{$in:studentIds}});
     await CenterStudent.deleteMany({_id:{$in:studentIds}});
+    await LeadTrial.deleteMany({lead:{$in:extra}});await Lead.deleteMany({_id:{$in:extra}}).setOptions({recycleAny:true});
     await LeadTrial.deleteOne({_id:trial._id});
     await Lead.deleteOne({_id:visitor._id}).setOptions({recycleAny:true});
     await Batch.deleteOne({_id:batch._id});

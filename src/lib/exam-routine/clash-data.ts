@@ -3,6 +3,26 @@ import mongoose from 'mongoose';
 import { DailyRoutine, MasterRoutine } from '@/models/Routine';
 import { examClashes, type ExamClash } from './clashes';
 
+/** Days a class does not meet: its weekly days off (Friday when the routine says nothing about Friday) and its holidays from `from` on. */
+export async function classDaysOff(classIds: string[], from: string): Promise<Map<string, { offDays: number[]; holidays: string[] }>> {
+  const [week, days] = await Promise.all([
+    MasterRoutine.find({ classGroup: { $in: classIds }, active: true }).select('classGroup shift weekday dayType').lean<{ classGroup: unknown; shift: string; weekday: number; dayType?: string }[]>(),
+    DailyRoutine.find({ classGroup: { $in: classIds }, date: { $gte: from }, status: 'holiday' }).select('classGroup shift date').lean<{ classGroup: unknown; shift: string; date: string }[]>(),
+  ]);
+  return new Map(classIds.map((id) => {
+    const own = week.filter((row) => String(row.classGroup) === id), holidays = days.filter((row) => String(row.classGroup) === id);
+    // A class with two shifts is closed only when both shifts are.
+    const shifts = new Set(own.map((row) => row.shift)).size || 1;
+    return [id, {
+      offDays: [0, 1, 2, 3, 4, 5, 6].filter((weekday) => {
+        const rows = own.filter((row) => row.weekday === weekday);
+        return rows.length ? rows.every((row) => row.dayType === 'off') : weekday === 5;
+      }),
+      holidays: [...new Set(holidays.map((row) => row.date))].filter((date) => holidays.filter((row) => row.date === date).length >= shifts),
+    }];
+  }));
+}
+
 /** Roadmap #50 · read the class's holidays and weekly day off for the month, then apply the pure rule. */
 export async function examClashesFor(classId: string, shift: string, month: string, entries: { date: string; subject: string }[]): Promise<ExamClash[]> {
   if (!entries.length || !mongoose.isValidObjectId(classId)) return [];

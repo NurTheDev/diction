@@ -79,6 +79,7 @@ import {
 import { ClassSelect } from "./class-select";
 import { LeadEditForm } from "./lead-edit-form";
 import { LeadHandoff } from "./lead-handoff";
+import { TrialStatusHelp } from "./trial-status-help";
 import SmsDialogTrigger from "./sms-dialog-trigger";
 const IDLE_SEARCH: LeadSearchActionState = {
   status: "idle",
@@ -647,6 +648,7 @@ export function LeadRowControls({
     liftContactBlock,
     idleLeadForm,
   );
+  const [status, setStatus] = useState<string>(row.status);
   const busy = statusPending || followPending || liftPending;
   const states = [statusState, followState, liftState];
   const message =
@@ -666,14 +668,16 @@ export function LeadRowControls({
           id={`lead-status-${row.id}`}
           className="admin-select"
           name="status"
-          defaultValue={row.status}>
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}>
           {LEAD_STATUS_OPTIONS.map((option) => (
             <option key={option} value={option}>
               {statusLabel(t, option)}
             </option>
           ))}
         </select>
-        <button type="submit" className="admin-mini-button" disabled={busy}>
+        <TrialStatusHelp lead={row.id} running={row.trial?.open} status={status} />
+        <button type="submit" className="admin-mini-button" disabled={busy || (row.trial?.open && status === "admitted")}>
           {t("save")}
         </button>
       </form>
@@ -907,7 +911,6 @@ function LeadDetailBody({
           ))}
         </>
       )}
-      {!page&&<p><Link href={`/admin/leads/${seed.id}/trial`} className="admin-mini-button" data-visitor-trial="">{t('multiDayTrial')}</Link></p>}
       {/* R3.13 · the three hand-offs. Loaded with the detail, because whether an admission or a trial is
         already open is a fact about this row, not something the list carries. */}
       {detail && (

@@ -14,7 +14,7 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Batch,Student} from '@/models/Academic';
 import {Admission} from '@/models/Intake';
-import {readyForEnrollment} from '@/lib/leads/trial-program-rules';
+import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
 import {checkRateLimit} from '@/lib/rate-limit';
 import {duplicateAccountField,generateTemporaryPassword,preferredIdentifier,studentLoginId,
   type IssuedStudentCredentials} from '@/lib/center/student-account';
@@ -63,13 +63,14 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
   // An admission form becoming a student: admin-only (the generic path below), and claimed in the same transaction.
   const sourceAdmission=sourceLead?'':String(form.get('sourceAdmission')||'');
   // Generic enrollment stays admin-only. A staff member explicitly granted Students write access
-  // may admit ONLY from a ready trial; the transaction below rechecks that link before any write.
+  // may admit ONLY from an open trial; the transaction below rechecks that link before any write.
   const admin=sourceLead?await getFeaturePermission('students','write'):await requireAdmin();
   if(!admin||!['admin','superadmin','staff'].includes(admin.role))throw Error('UNAUTHORIZED');
   const v=centerStudentSchema.safeParse(Object.fromEntries(form));
   if(!v.success)return {status:'invalid',fields:v.error.issues.map(i=>String(i.path[0]))};
   const p=v.data;
-  const trialNote=sourceLead?(await getTranslations('trialProgram'))('enrolledNote'):'';
+  const admits=admin.role==='admin'||admin.role==='superadmin';
+  const leadText=sourceLead?await getTranslations('trialProgram'):null;
   if(sourceLead&&!mongoose.isValidObjectId(sourceLead))return {status:'invalid',fields:['sourceLead']};
   if(sourceAdmission&&!mongoose.isValidObjectId(sourceAdmission))return {status:'invalid',fields:['sourceAdmission']};
   await CenterStudent.init();
@@ -94,13 +95,20 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         await acquireCenterLocks([`class:${p.classGroup.toLowerCase()}`,identityLock(p.classGroup,p.nameBn,p.guardianPhone)],session);
         const current=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('name').session(session).lean<{name:{bn:string;en:string}}|null>();
         if(!current)throw new Error('Class unavailable');
-        let trialId:unknown=null;
+        let trialId:unknown=null,batch:{_id:unknown;grade:string}|null=null;
+        /* Without a trial the visitor must still be untouched: no admission form, no booked slot, no trial. */
+        const free={_id:sourceLead,student:null,admission:null,trialBooking:null,trialProgram:null};
         if(sourceLead){
-          const lead=await Lead.findOne({_id:sourceLead,student:null}).select('phones trialProgram').session(session).lean<{phones:{normalized:string}[];trialProgram:unknown}|null>();
-          const trial=await LeadTrial.findOne({lead:sourceLead,status:'ready',student:null}).select('days classGroup batch').session(session).lean<{_id:unknown;classGroup:unknown;batch:unknown;days:{date:string;present:boolean|null;staffFeedback?:{liked:boolean}|null;selfFeedback?:{liked:boolean}|null}[]}|null>();
-          if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||lead.phones?.[0]?.normalized!==p.guardianPhone||!readyForEnrollment(trial.days,dhakaDay())||String(trial.classGroup)!==p.classGroup)throw new Error('TRIAL_CHANGED');
-          if(trial.batch&&!await Batch.exists({_id:trial.batch,classGroup:p.classGroup,active:true}).session(session))throw new Error('TRIAL_CHANGED');
-          trialId=trial._id;
+          const lead=await Lead.findOne({_id:sourceLead,student:null}).select('phones admission trialBooking trialProgram').session(session).lean<{phones?:{normalized:string}[];admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>();
+          const trial=await LeadTrial.findOne({lead:sourceLead,status:{$in:OPEN_TRIAL},student:null}).select('batch').session(session).lean<{_id:unknown;batch:unknown}|null>();
+          // Any saved number of this visitor will do; a stranger's number means the wrong visitor is open.
+          if(!lead||!lead.phones?.some(phone=>phone.normalized===p.guardianPhone))throw new Error('TRIAL_CHANGED');
+          if(trial?String(lead.trialProgram)!==String(trial._id):!admits||!!(lead.admission||lead.trialBooking||lead.trialProgram))throw new Error('TRIAL_CHANGED');
+          trialId=trial?._id??null;
+          /* The trial's batch when it still runs in the class staff chose, else the class's only batch.
+             No batch, or several, must never stop an admission. */
+          const running=await Batch.find({classGroup:p.classGroup,active:true}).select('grade').session(session).lean<{_id:unknown;grade:string}[]>();
+          batch=running.find(row=>String(row._id)===String(trial?.batch))||(running.length===1?running[0]:null);
         }
         if(form.get('acceptDuplicate')!=='on'){
           const candidates=await CenterStudent.find({classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();
@@ -127,21 +135,18 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
           ...(p.email?{email:p.email}:{}),
           ...(p.studentPhone&&!phoneShared?{phone:p.studentPhone}:{}),
         }],{session});
-        if(sourceLead){
-          const confirmed=await LeadTrial.findById(trialId).select('batch').session(session).lean<{batch:unknown}|null>();
-          if(confirmed?.batch){
-            const teaching=await Batch.findOne({_id:confirmed.batch,active:true,classGroup:p.classGroup}).select('grade').session(session).lean<{grade:string}|null>();
-            if(!teaching)throw new Error('TRIAL_CHANGED');
-            await Student.create([{user:account._id,grade:teaching.grade,school:p.school||'',batches:[confirmed.batch]}],{session});
-          }
-        }
+        if(batch)await Student.create([{user:account._id,grade:batch.grade,school:p.school||'',batches:[batch._id]}],{session});
         created.portalAccount=account._id as typeof created.portalAccount;
         await created.save({session});
         id=String(created._id);
         if(sourceLead){
-          const moved=await Lead.updateOne({_id:sourceLead,student:null,trialProgram:trialId},{$set:{student:created._id,status:'admitted',convertedAt:new Date()},$push:{notes:{at:new Date(),by:admin.id,text:`${trialNote} ${code}`,outcome:'interested'}}},{session,runValidators:true});
-          const finished=await LeadTrial.updateOne({_id:trialId,lead:sourceLead,status:'ready',student:null},{$set:{student:created._id,status:'enrolled'}},{session});
-          if(moved.matchedCount!==1||finished.matchedCount!==1)throw new Error('TRIAL_CHANGED');
+          const moved=await Lead.updateOne(trialId?{_id:sourceLead,student:null,trialProgram:trialId}:free,{$set:{student:created._id,status:'admitted',convertedAt:new Date()},$push:{notes:{at:new Date(),by:admin.id,text:`${leadText!(trialId?'enrolledNote':'directNote')} ${code}`,outcome:'interested'}}},{session,runValidators:true});
+          if(moved.matchedCount!==1)throw new Error('TRIAL_CHANGED');
+          if(trialId){
+            const finished=await LeadTrial.updateOne({_id:trialId,lead:sourceLead,student:null,status:{$in:OPEN_TRIAL}},
+              {$set:{student:created._id,status:'enrolled',classGroup:p.classGroup,batch:batch?._id??null,feedbackTokenHash:'',feedbackExpiresAt:null}},{session});
+            if(finished.matchedCount!==1)throw new Error('TRIAL_CHANGED');
+          }
         }
         if(sourceAdmission){
           /* Claim the admission in the same transaction: a second enrolment of it (another tab, a double

@@ -54,7 +54,7 @@
     "test:lead:dup": "tsx tests/lead-dup.test.ts && tsx --conditions=react-server tests/lead-dup.integration.ts",
     "test:sms:staff": "tsx tests/sms-staff.test.ts && tsx --conditions=react-server tests/sms-staff.integration.ts",
     "test:lead:class-fix": "tsx --conditions=react-server tests/exam-class-fix.integration.ts",
-    "test:lead:trial:db": "tsx --conditions=react-server tests/lead-trial.integration.ts",
+    "test:lead:trial:db": "tsx --conditions=react-server tests/lead-trial.integration.ts && tsx --conditions=react-server tests/lead-admit.integration.ts && tsx --conditions=react-server tests/trial-roll.integration.ts",
     "test:lead:handoff": "tsx tests/lead-handoff.test.ts && tsx --conditions=react-server tests/lead-handoff.integration.ts",
     "test:lead:import": "tsx tests/lead-import.test.ts && tsx --conditions=react-server tests/lead-import.integration.ts",
     "test:lead:funnel": "tsx tests/lead-funnel.test.ts && tsx --conditions=react-server tests/lead-funnel.integration.ts",

@@ -11,6 +11,7 @@ import {
 import { VisitorCallQueue } from "@/components/admin/visitor-call-queue";
 import {parentCallbackQueue,type CallbackRow} from "@/lib/portal/parent-callback";
 import { LeadBulkBar, VisitorRows } from "@/components/admin/visitors-row";
+import { mayAdmit } from "@/lib/leads/may-admit";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatClass, formatNumber } from "@/lib/admin/format";
@@ -144,6 +145,7 @@ export default async function Leads({
   const canDelete = user.role === "admin" || user.role === "superadmin";
   const canArchive = ["superadmin", "admin", "staff"].includes(user.role);
   const seesNumbers = canArchive;
+  const may = await mayAdmit(user.role);
 
   const items = result.rows.map((row) => ({
     row: rowView(row),
@@ -499,6 +501,7 @@ export default async function Leads({
                   <VisitorRows
                     items={items}
                     canDelete={canDelete}
+                    canAdmitTrial={may.trial}
                     canArchive={canArchive}
                     sms={sms}
                     language={language}

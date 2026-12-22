@@ -51,10 +51,11 @@ import {
 } from "@/lib/leads/lead-ui";
 import { MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useEffect, useRef, type MutableRefObject } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Link } from "@/i18n/navigation";
 import { ArchiveRow } from "./archive-row";
 import { DeleteRow } from "./delete-row";
+import { NotInterestedDialog } from "./lead-handoff";
 import { LeadSmsCheck, useLeadSmsContext } from "./lead-sms";
 import { LeadDetailDrawer, type DrawerApi } from "./leads-ui";
 import { attr } from "./list-class";
@@ -102,8 +103,10 @@ const followWord = (t: (key: string) => string, key: string): string =>
         : t("row.nextWeek");
 
 /** The status badge is the menu: tap the badge, tap the new status, read the toast. Two taps. */
-export function StatusMenu({ row }: { row: LeadRowView }) {
+export function StatusMenu({ row, canAdmitTrial, language }: { row: LeadRowView; canAdmitTrial: boolean; language: Language }) {
   const t = useTranslations("leads");
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
   const [state, action] = useActionState<LeadFormState | null, FormData>(
     statusWrite,
     null,
@@ -115,6 +118,8 @@ export function StatusMenu({ row }: { row: LeadRowView }) {
       showRecycleToast({ state: { status: "error" }, success: "", error: state.message });
   }, [state]);
   return (
+    <>
+    <NotInterestedDialog leadId={row.id} language={language} open={asking} onClose={() => setAsking(false)} />
     <StatusChipMenu
       kind={KIND}
       value={row.status}
@@ -123,6 +128,10 @@ export function StatusMenu({ row }: { row: LeadRowView }) {
       labelOf={(option) => statusLabel(t, option)}
       badgeOf={(option) => statusBadge(option)}
       onPick={(option) => {
+        // While a trial runs, closing needs a reason and admitting needs the Admit form. Somebody who may
+        // not admit gets the server's own sentence.
+        if (row.trial?.open && option === "not_interested") return setAsking(true);
+        if (row.trial?.open && canAdmitTrial && option === "admitted") return router.push(`/admin/students?new=1&lead=${row.id}`);
         const form = new FormData();
         form.set("id", row.id);
         form.set("status", option);
@@ -136,7 +145,15 @@ export function StatusMenu({ row }: { row: LeadRowView }) {
         ) : null
       }
     />
+    </>
   );
+}
+
+/** "Start trial", or "Trial 1/3" while one runs. */
+export function trialWord(t: ReturnType<typeof useTranslations<"leads">>, trial: LeadRowView["trial"], digits: Digits): string {
+  return trial?.open
+    ? t("row.trialProgress", inDigits(digits)({ done: trial.done, total: trial.total }))
+    : trial ? t("row.trialClosed") : t("row.startTrial");
 }
 
 /**
@@ -255,16 +272,20 @@ export function FollowUpChip({
 export function RowMoreMenu({
   row,
   canDelete,
+  canAdmitTrial,
   canArchive,
   sms,
   language,
+  digits,
   drawer,
 }: {
   row: LeadRowView;
   canDelete: boolean;
+  canAdmitTrial: boolean;
   canArchive: boolean;
   sms: LeadSmsKit | null;
   language: Language;
+  digits: Digits;
   drawer: MutableRefObject<DrawerApi>;
 }) {
   const t = useTranslations("leads");
@@ -308,9 +329,16 @@ export function RowMoreMenu({
           </div>}
           <div className="pop-item" data-more-trial="">
             <Link className="admin-mini-button" role="menuitem" href={`/admin/leads/${row.id}/trial`}>
-              {t('row.bookTrial')}
+              {trialWord(t, row.trial, digits)}
             </Link>
           </div>
+          {row.phones.length > 0 && !row.linkedStudent && (row.trial ? row.trial.open && canAdmitTrial : !row.converted && canDelete) && (
+            <div className="pop-item" data-more-admit="">
+              <Link className="admin-mini-button" role="menuitem" href={`/admin/students?new=1&lead=${row.id}`}>
+                {t('admitNow')}
+              </Link>
+            </div>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -406,6 +434,7 @@ export function VisitorRow({
   row,
   fullPhone,
   canDelete,
+  canAdmitTrial,
   canArchive,
   sms,
   language,
@@ -415,6 +444,7 @@ export function VisitorRow({
   row: LeadRowView;
   fullPhone: string;
   canDelete: boolean;
+  canAdmitTrial: boolean;
   canArchive: boolean;
   sms: LeadSmsKit | null;
   language: Language;
@@ -479,7 +509,7 @@ export function VisitorRow({
         whatsappLabel={t("whatsapp")}
       />
       <Cell kind={KIND} part="status" label={t("colStatus")}>
-        <StatusMenu row={row} />
+        <StatusMenu row={row} canAdmitTrial={canAdmitTrial} language={language} />
       </Cell>
       <Cell kind={KIND} part="follow" label={t("colFollowUp")}>
         <FollowUpChip row={row} digits={digits} language={language} />
@@ -501,12 +531,20 @@ export function VisitorRow({
           <RowMoreMenu
             row={row}
             canDelete={canDelete}
+            canAdmitTrial={canAdmitTrial}
             canArchive={canArchive}
             sms={sms}
             language={language}
+            digits={digits}
             drawer={drawer}
           />
         }>
+        {/* A phone hides nothing useful in the ⋯ menu: the trial is one tap away. Wide screens keep the menu entry. */}
+        {!row.linkedStudent && (
+          <Link className="admin-mini-button visitor-trial-phone" data-row-trial="" href={`/admin/leads/${row.id}/trial`}>
+            {trialWord(t, row.trial, digits)}
+          </Link>
+        )}
         <LeadDetailDrawer
           seed={row}
           triggerless
@@ -531,6 +569,7 @@ export function VisitorRow({
 export function VisitorRows({
   items,
   canDelete,
+  canAdmitTrial,
   canArchive,
   sms,
   language,
@@ -539,6 +578,7 @@ export function VisitorRows({
 }: {
   items: { row: LeadRowView; fullPhone: string }[];
   canDelete: boolean;
+  canAdmitTrial: boolean;
   canArchive: boolean;
   sms: LeadSmsKit | null;
   language: Language;
@@ -553,6 +593,7 @@ export function VisitorRows({
           row={row}
           fullPhone={fullPhone}
           canDelete={canDelete}
+          canAdmitTrial={canAdmitTrial}
           canArchive={canArchive}
           sms={sms}
           language={language}

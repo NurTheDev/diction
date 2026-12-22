@@ -10,6 +10,8 @@ import { CenterClassGroup } from '@/models/CenterRecords';
 import { RollCallForm } from './roll-call';
 import {absentCallList,type AbsentCall} from '@/lib/attendance/absent-calls';
 import {AbsentCallList} from './absent-call-list';
+import {trialsForClass} from '@/lib/leads/trial-roll';
+import {TrialRoll} from './trial-roll';
 
 const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
 
@@ -23,7 +25,7 @@ export async function RollPage({ scope, section, locale, query, canCall }: { sco
   const classId = classes.some((c) => String(c._id) === query.class) ? String(query.class) : String(classes[0]._id);
   const today = dhakaDay();
   const day = query.day && /^\d{4}-\d{2}-\d{2}$/.test(query.day) && query.day <= today ? query.day : today;
-  const sheet = await rollSheet(classId, day);
+  const [sheet, trials] = await Promise.all([rollSheet(classId, day), trialsForClass(classId, day)]);
   let callRows:AbsentCall[]=[];let callFailed=false;
   if(canCall&&day===today&&sheet?.revision!==undefined&&sheet.revision>=0)try{callRows=await absentCallList(classId,day)}catch{callFailed=true}
   const base = section === 'teacher' ? '/teacher/attendance' : '/admin/students/attendance';
@@ -49,6 +51,7 @@ export async function RollPage({ scope, section, locale, query, canCall }: { sco
         {day !== today && <Link className="admin-mini-button" href={href(today)}>{t('today')}</Link>}
       </nav>
       {sheet && <>
+        <TrialRoll rows={trials} classId={classId} day={day} section={section} locale={locale} editable={rollDayAllowed(day, today, scope.role)} />
         <p className="roll-state">{sheet.revision >= 0 ? t('taken') : t('notTaken')}</p>
         <RollCallForm key={`${classId}:${day}`} sheet={sheet} section={section} locale={locale}
           editable={rollDayAllowed(day, today, scope.role)} />

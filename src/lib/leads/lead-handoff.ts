@@ -45,6 +45,8 @@ export interface HandoffLead{
   admission:string|null;
   trialBooking:string|null;
   trialProgram?:string|null;
+  /** False once the trial was declined: an admission form may then be opened again. */
+  trialOpen?:boolean;
 }
 
 export type HandoffRefusalCode='MISSING'|'BINNED'|'TRIAL_PROGRAM'|'ALREADY_CONVERTED'|'ALREADY_BOOKED'|'NO_PHONE'|'NO_REASON'|'REASON_TOO_SHORT'|'REASON_TOO_LONG'|'SLOT_FULL'|'SLOT_GONE'|'NO_CONSENT';
@@ -110,8 +112,8 @@ export function handoffReference(prefix:'ADM'|'TRI',now:Date=new Date()):string{
 }
 
 /** What stops a hand-off, read off the lead alone — the checks a screen can show before any write. */
-export function handoffBlock(lead:Pick<HandoffLead,'admission'|'trialBooking'|'phones'|'trialProgram'>,kind:'admission'|'trial'):HandoffRefusal|null{
-  if(lead.trialProgram)return refusal('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
+export function handoffBlock(lead:Pick<HandoffLead,'admission'|'trialBooking'|'phones'|'trialProgram'|'trialOpen'>,kind:'admission'|'trial'):HandoffRefusal|null{
+  if(lead.trialProgram&&(kind==='trial'||lead.trialOpen!==false))return refusal('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
   if(kind==='admission'&&lead.admission)return refusal('ALREADY_CONVERTED','errors.ALREADY_CONVERTED');
   if(kind==='trial'&&lead.trialBooking)return refusal('ALREADY_BOOKED','errors.ALREADY_BOOKED');
   if(!lead.phones.length)return refusal('NO_PHONE','errors.NO_PHONE');

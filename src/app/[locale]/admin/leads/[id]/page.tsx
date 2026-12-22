@@ -6,7 +6,8 @@ import {getArchiver} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {leadDetailByKey} from '@/lib/leads/leads';
 import {detailView,statusBadge,statusLabel} from '@/lib/leads/lead-ui';
-import {formatDate} from '@/lib/admin/format';
+import {formatDate,formatNumber} from '@/lib/admin/format';
+import {mayAdmit} from '@/lib/leads/may-admit';
 import {LeadDetailInline,LeadRowControls} from '@/components/admin/leads-ui';
 import {visitorSmsDialogData} from '@/lib/center/sms-dialog-data';
 export const dynamic='force-dynamic';
@@ -35,7 +36,7 @@ export default async function LeadDetailPage({params}:{params:Promise<{locale:st
    * never fill.
    */
   const sms=user.role==='admin'||user.role==='superadmin'||user.role==='staff'?await visitorSmsDialogData(user.role):null;
-  const detail=detailView(found);
+  const detail=detailView(found,await mayAdmit(user.role));
   const row=detail.row;
   return <div className="visitor-profile-page" data-visitor-profile="">
     <header className="admin-heading visitor-profile-heading">
@@ -45,7 +46,7 @@ export default async function LeadDetailPage({params}:{params:Promise<{locale:st
         <p>{formatDate(row.date,digits,language)} <span className={`admin-badge ${statusBadge(row.status)}`}>{statusLabel(t,row.status)}</span></p>
       </div>
       <div className="visitor-profile-heading-actions">
-        <Link className="button button-navy" href={`/admin/leads/${row.id}/trial`} data-visitor-trial-main="">{t('multiDayTrial')}</Link>
+        <Link className="button button-navy" href={`/admin/leads/${row.id}/trial`} data-visitor-trial-main="">{row.trial?.open?t('row.trialProgress',{done:formatNumber(row.trial.done,digits),total:formatNumber(row.trial.total,digits)}):t(row.trial?'row.trialClosed':'row.startTrial')}</Link>
         <Link className="admin-mini-button" href="/admin/leads"><ArrowLeft size={16} aria-hidden="true"/>{t('openLeads')}</Link>
       </div>
     </header>

@@ -116,12 +116,15 @@ export interface LeadFlagView{field:string;code:string;messageBn:string;messageE
 export function directAdmissionReady(row:Pick<LeadRowView,'status'|'converted'|'phones'>):boolean{
  return row.status==='interested'&&!row.converted&&row.phones.length>0;
 }
+/** How far a visitor's trial is: `open` while it runs, `done` marked days of `total`. */
+export type LeadTrialMark={open:boolean;done:number;total:number};
 export interface LeadRowView{
   id:string;leadId:string;date:string;studentName:string;guardianName:string;phones:LeadPhoneView[];
   classLabel:string;classGroup:number|null;school:string;group:string;shift:string;medium:string;
   source:string;interestedIn:string;status:LeadStatus;doNotContact:boolean;contactable:boolean;
   nextFollowUp:string|null;followUp:'none'|'today'|'overdue'|'later';
   flags:LeadFlagView[];noteCount:number;lastNote:LeadNoteText;converted:boolean;linkedStudent?:boolean;createdAt:Date;
+  trial?:LeadTrialMark|null;
 }
 export type LeadNoteText={at:Date;text:string;outcome:string}|null;
 export interface LeadNoteView{at:Date;text:string;outcome:string;byName:string}
@@ -143,6 +146,8 @@ export interface LeadHandoffView{
   blockedAdmission:HandoffRefusal|null;
   blockedTrial:HandoffRefusal|null;
   hasTrialProgram?:boolean;
+  /** This viewer may open the student form for this visitor right now. */
+  canAdmit?:boolean;
   /** `doNotContact` does not close a hand-off — a parent who said "stop calling" may still be admitted. */
   doNotContact:boolean;
   status:LeadStatus;
@@ -156,6 +161,7 @@ export interface LeadRowSource{
   doNotContact:boolean;contactable:boolean;nextFollowUp:string|null;
   followUp:'none'|'today'|'overdue'|'later';familyKey:string|null;flags:LeadFlagRowSource[];
   noteCount:number;lastNote:LeadNoteText;converted:boolean;linkedStudent?:boolean;createdAt:Date;
+  trial?:LeadTrialMark|null;
 }
 /** A flag as the rule layer stores it, raw text and all — `rowView()` is what takes the text back out. */
 export interface LeadFlagRowSource{field:string;code:string;original:string;messageBn:string;messageEn:string;suggested:string}
@@ -182,13 +188,13 @@ export function rowView(row:LeadRowSource):LeadRowView{
   return {...shown,phones:phoneViews(row.phones),flags:(row.flags||[]).map(({original:_original,...flag})=>flag)};
 }
 
-export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;outcome:string;byName:string}[];family:LeadRowSource[];dupMates?:LeadDupHolderView[];handoffSource?:{admission:string|null;trialBooking:string|null;trialProgram?:string|null}}):LeadDetailView{
+export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;outcome:string;byName:string}[];family:LeadRowSource[];dupMates?:LeadDupHolderView[];handoffSource?:{admission:string|null;trialBooking:string|null;trialProgram?:string|null}},may:{trial:boolean;direct:boolean}={trial:false,direct:false}):LeadDetailView{
   const row=detail.row;
   const handoffLead:HandoffLead={
     id:String(row.id),leadId:row.leadId,studentName:row.studentName,guardianName:row.guardianName,
     school:row.school,classGroup:row.classGroup,phones:row.phones||[],
     admission:detail.handoffSource?.admission||null,trialBooking:detail.handoffSource?.trialBooking||null,
-    trialProgram:detail.handoffSource?.trialProgram||null,
+    trialProgram:detail.handoffSource?.trialProgram||null,trialOpen:!!row.trial?.open||!!row.linkedStudent,
   };
   return {
     row:rowView(row),notes:detail.notes||[],family:(detail.family||[]).map(rowView),dupMates:detail.dupMates||[],
@@ -198,6 +204,7 @@ export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;
       blockedAdmission:handoffBlock(handoffLead,'admission'),
       blockedTrial:handoffBlock(handoffLead,'trial'),
       hasTrialProgram:!!handoffLead.trialProgram,
+      canAdmit:!row.linkedStudent&&!!row.phones?.length&&(row.trial?.open?may.trial:!row.converted&&may.direct),
       doNotContact:row.doNotContact,status:row.status,
     },
   };

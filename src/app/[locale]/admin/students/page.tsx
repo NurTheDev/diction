@@ -26,6 +26,11 @@ import mongoose from 'mongoose';
 import {notFound} from 'next/navigation';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
+import {Batch} from '@/models/Academic';
+import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
+import {matchClasses} from '@/lib/classes/class-catalog';
+import {mayAdmit} from '@/lib/leads/may-admit';
+import type {LeadPrefill} from '@/components/admin/center-forms';
 import { Admission } from "@/models/Intake";
 import { normalizePhone } from "@/lib/center/phone";
 import { admissionClassSuggestions } from "@/lib/center/admission-class-suggestions";
@@ -132,15 +137,28 @@ export default async function Students({
       </>
     );
   }
-  let sourceLead:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;classGroup:string}|undefined;
-  if(query.new==='1'&&query.lead&&canManage&&['admin','superadmin','staff'].includes(admin.role)){
+  let sourceLead:LeadPrefill|undefined;
+  const may=query.new==='1'&&query.lead?await mayAdmit(admin.role):null;
+  if(query.lead&&(may?.trial||may?.direct)){
     if(!mongoose.isValidObjectId(query.lead))notFound();
-    const [lead,trial]=await Promise.all([
-      Lead.findOne({_id:query.lead,student:null}).select('studentName guardianName phones school trialProgram').lean<{studentName:string;guardianName:string;phones:{normalized:string}[];school:string;trialProgram:unknown}|null>(),
-      LeadTrial.findOne({lead:query.lead,status:'ready',student:null}).select('classGroup').lean<{_id:unknown;classGroup:unknown}|null>(),
+    const [lead,trial,batches]=await Promise.all([
+      Lead.findOne({_id:query.lead,student:null}).select('studentName guardianName phones school shift classLabel classGroup admission trialBooking trialProgram')
+        .lean<{studentName:string;guardianName:string;phones?:{normalized:string}[];school:string;shift?:string;classLabel?:string;classGroup?:number|null;admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>(),
+      LeadTrial.findOne({lead:query.lead,status:{$in:OPEN_TRIAL},student:null}).select('classGroup batch').lean<{_id:unknown;classGroup:unknown;batch:unknown}|null>(),
+      Batch.find({active:true,classGroup:{$in:groups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean<{_id:unknown;titleBn:string;titleEn:string;classGroup:unknown}[]>(),
     ]);
-    if(!lead||!trial||String(lead.trialProgram)!==String(trial._id)||!lead.phones?.[0]?.normalized)notFound();
-    sourceLead={id:query.lead,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:lead.phones[0].normalized,school:lead.school||'',classGroup:String(trial.classGroup)};
+    const phone=lead?.phones?.find(row=>row.normalized)?.normalized;
+    if(!lead||!phone||(trial?!may.trial||String(lead.trialProgram)!==String(trial._id)
+      :!may.direct||!!(lead.admission||lead.trialBooking||lead.trialProgram)))notFound();
+    const fits=matchClasses(lead.classLabel||String(lead.classGroup||''),groups.map(g=>({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})));
+    sourceLead={id:query.lead,trial:!!trial,name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',
+      classGroup:trial?String(trial.classGroup):fits.length===1?fits[0].id:'',
+      // The batch the save will use: the trial's own, else the only one its class runs.
+      batches:Object.fromEntries(groups.flatMap(g=>{
+        const running=batches.filter(b=>String(b.classGroup)===String(g._id));
+        const batch=running.find(b=>String(b._id)===String(trial?.batch))||(running.length===1?running[0]:null);
+        return batch?[[String(g._id),(locale==='en'?batch.titleEn:batch.titleBn)||batch.titleBn]]:[];
+      }))};
   }
   let sourceAdmission:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string}|undefined;
   if(query.new==='1'&&!sourceLead&&query.admission&&['admin','superadmin'].includes(admin.role)){
@@ -152,7 +170,7 @@ export default async function Students({
     sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,status:form.status,
       suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name,year:g.academicYear})))};
   }
-  if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
+  if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || sourceLead))
     return (
       <>
         <AdminSectionTabs
@@ -169,7 +187,7 @@ export default async function Students({
             {t("back")}
           </Link>
         </div>
-        {canExamOnly&&<section className="admin-panel" data-student-admission-types>
+        {canExamOnly&&!sourceLead&&<section className="admin-panel" data-student-admission-types>
           <div className="admin-panel-head"><h2>{te('guest.chooseAdmissionType')}</h2></div>
           <div className="admin-panel-body">
             <strong>{te('guest.coachingAdmission')}</strong>
@@ -177,7 +195,7 @@ export default async function Students({
             <Link className="button button-navy" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')} →</Link>
           </div>
         </section>}
-        <p className="notice-box">{t("newDataNotice")}</p>
+        {!sourceLead&&<p className="notice-box">{t("newDataNotice")}</p>}
         {!choices.length && (
           <p className="admin-feedback error">{t("noClass")}</p>
         )}
@@ -187,7 +205,7 @@ export default async function Students({
             {canClass && <Link href="/admin/classes?setup=1">{classText("setup.missingLink")}</Link>}
           </p>
         )}
-        <CenterClassForm year={year} digits={digits} />
+        {(!sourceLead||!choices.length)&&<CenterClassForm year={year} digits={digits} />}
         <section className="admin-panel">
           <div className="admin-panel-body">
             <CenterStudentForm

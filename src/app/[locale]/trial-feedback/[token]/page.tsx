@@ -3,6 +3,7 @@ import {getTranslations,getMessages} from 'next-intl/server';
 import {NextIntlClientProvider} from 'next-intl';
 import {pickedMessages} from '@/i18n/client-namespaces';
 import {LeadTrial} from '@/models/LeadTrial';
+import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
 import {Lead} from '@/models/Lead';
 import {connectDB} from '@/lib/db';
 import {TrialFeedbackForm} from '@/components/public/trial-feedback-form';
@@ -13,7 +14,7 @@ export default async function FeedbackPage({params}:{params:Promise<{token:strin
   const {token}=await params,t=await getTranslations('trialProgram');
   if(!/^[\w-]{43}$/.test(token))return <main className="plain wrap"><h1>{t('feedbackTitle')}</h1><p>{t('linkUnavailable')}</p></main>;
   await connectDB();
-  const trial=await LeadTrial.findOne({feedbackTokenHash:createHash('sha256').update(token).digest('hex'),feedbackExpiresAt:{$gt:new Date()},status:'active'})
+  const trial=await LeadTrial.findOne({feedbackTokenHash:createHash('sha256').update(token).digest('hex'),feedbackExpiresAt:{$gt:new Date()},status:{$in:OPEN_TRIAL}})
     .select('lead days.date days.present days.selfFeedback').lean<{_id:unknown;lead:unknown;days:{date:string;present:boolean|null;selfFeedback:unknown}[]}|null>();
   const available=trial&&await Lead.exists({_id:trial.lead,trialProgram:trial._id});
   const today=dhakaDay();
