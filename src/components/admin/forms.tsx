@@ -1,5 +1,6 @@
 "use client";
 
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {
   cancelBooking,
   createSlot,
@@ -140,7 +141,7 @@ export function SlotCreator() {
               name="grade"
               value={values.grade}
               onChange={(e) => set("grade", e.target.value)}>
-              {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
+              {CLASS_GRADES.map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -263,7 +264,7 @@ export function SlotEditor({
           <label className="sl-field">
             <span className="sl-label">{t("class")}</span>
             <select name="grade" defaultValue={grade}>
-              {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
+              {CLASS_GRADES.map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>

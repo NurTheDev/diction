@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {CLASS_GRADES,examBatches} from '@/lib/classes/class-catalog';
 import {LEAD_SPECIAL_BATCHES} from '@/lib/leads/lead-class';
@@ -32,11 +32,14 @@ export function ClassSelect({name='classLabel',value,onChange,digits,language,id
   const translate=useTranslations('leads');
   const t:Label=(key,params)=>translate(key as 'colClass',params);
   const [typing,setTyping]=useState(false);
+  const select=useRef<HTMLSelectElement>(null);
+  // React resets a form after its action, and a controlled <select> then shows its first option.
+  useEffect(()=>{if(select.current)select.current.value=typing?'__custom__':value});
   const batches=examBatches(now);
   const options=new Set<string>([...CLASS_GRADES,...batches.map(batch=>batch.value),
     ...LEAD_SPECIAL_BATCHES.map(batch=>batch.value),...customClasses.map(option=>option.value)]);
   return <>
-    <select className="admin-select" id={id} name={typing?undefined:name}
+    <select ref={select} className="admin-select" id={id} name={typing?undefined:name}
       value={typing?'__custom__':value} required={required&&!typing}
       onChange={event=>{
         if(event.target.value==='__custom__'){

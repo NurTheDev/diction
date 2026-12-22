@@ -1,5 +1,6 @@
 "use client";
 
+import { sheetClassLabel } from "@/lib/content/sheet-meta";
 import { parsePracticeCsv } from "@/lib/practice-csv";
 import {
   practiceTestSchema,
@@ -7,6 +8,7 @@ import {
 } from "@/schemas/practice-test";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { ClassSelect } from "./class-select";
 import { DeleteRow } from "./delete-row";
 
 type Item = {
@@ -31,7 +33,10 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
   const [questions, setQuestions] = useState<PracticeQuestion[]>([empty()]),
     [items, setItems] = useState<Item[]>([]),
     [msg, setMsg] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [grade, setGrade] = useState("");
+  const language = locale === "en" ? "en" : "bn",
+    tClass = useTranslations("leads");
 
   const load = useCallback(async () => {
     try {
@@ -89,6 +94,7 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
       });
       if (!r.ok) throw Error();
       form.reset();
+      setGrade("");
       setQuestions([empty()]);
       await load();
       setMsg(t("msg.draftSaved"));
@@ -154,7 +160,7 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
           </label>
           <label className="pm-field">
             <span>{t("form.grade")}</span>
-            <input name="grade" maxLength={80} />
+            <ClassSelect key={items.length} name="grade" value={grade} onChange={setGrade} digits={language} language={language} />
           </label>
           <label className="pm-field pm-field-wide">
             <span>{t("form.importCsv")}</span>
@@ -285,7 +291,7 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
               <strong className="pm-item-title">{i.title}</strong>
               <div className="pm-meta">
                 {i.subject && <span className="pm-tag">{i.subject}</span>}
-                {i.grade && <span className="pm-tag">{i.grade}</span>}
+                {i.grade && <span className="pm-tag">{sheetClassLabel(i.grade, locale, tClass("colClass"))}</span>}
                 <span
                   className={`pm-tag ${i.published ? "pm-tag-on" : "pm-tag-off"}`}>
                   {i.published ? t("state.published") : t("state.draft")}

@@ -2,6 +2,7 @@
 import { PdfPreview } from "@/components/public/pdf-preview";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { ClassSelect } from "./class-select";
 import { DeleteRow } from "./delete-row";
 
 type Item = {
@@ -45,7 +46,9 @@ export function PublicSheetManager({
   const [items, setItems] = useState<Item[]>([]),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [loaded, setLoaded] = useState(false);
+    [loaded, setLoaded] = useState(false),
+    [className, setClassName] = useState("");
+  const language = locale === "en" ? "en" : "bn";
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +78,7 @@ export function PublicSheetManager({
       const d = await r.json();
       if (!r.ok) throw Error(d.error);
       form.reset();
+      setClassName("");
       await load();
       setMessage(t("msg.draftSaved"));
     } catch (err) {
@@ -138,7 +142,7 @@ export function PublicSheetManager({
           </label>
           <label className="psm-field">
             <span className="psm-label">{t("form.className")}</span>
-            <input name="className" maxLength={80} />
+            <ClassSelect key={items.length} name="className" value={className} onChange={setClassName} digits={language} language={language} />
           </label>
           <label className="psm-field psm-span-2">
             <span className="psm-label">{t("form.descriptionBn")}</span>

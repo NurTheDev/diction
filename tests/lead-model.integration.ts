@@ -32,6 +32,7 @@ import {
   LEAD_STATUSES,canContact,statusToFlags,nextFollowUpDay,followUpState,familyKeyFromPhones,
   CONTACTABLE_LEAD_FILTER,maskPhone,leadPath,
 } from '../src/lib/leads/vocab';
+import {createQuickLead,leadListFilter,updateLeadBasics} from '../src/lib/leads/leads';
 import {dhakaDay} from '../src/lib/admin/today';
 import {RECYCLE_RETENTION_DAYS} from '../src/models/recycle';
 import bnMessages from '../src/messages/bn.json';
@@ -215,6 +216,13 @@ async function run(){
     assert.equal((await softDelete('lead',String(lead._id),actorId,now)).status,'ok','and it can be binned like any other lead');
     assert.equal((await purgeOne('lead',String(lead._id),actorId)).status,'ok','then purged for good on demand');
     assert.equal(await Lead.findById(lead._id).setOptions({recycleAny:true}),null,'after which it is really gone');
+
+    // ---- 9b. The SSC/HSC filter of the list (and its export) reads the exam year, never the class number.
+    const old=new Date('2026-06-10T06:00:00Z');
+    for(const [studentName,classLabel,number] of [['Demo A','SSC 2027','01710000001'],['Demo B','10','01710000002'],['Demo C','SSC 2028','01710000003']] as const)
+      assert.equal((await createQuickLead({studentName,classLabel,phone:number},actorId,old)).ok,true);
+    assert.deepEqual((await Lead.find(leadListFilter({classGroup:'ssc-2027'},old))).map(row=>row.studentName),['Demo A']);
+    assert.deepEqual((await Lead.find({...leadListFilter({classGroup:'10'},old),studentName:/^Demo/})).map(row=>row.studentName).sort(),['Demo A','Demo B']);
 
     // ---- 10. A number is never in a URL or a log line, whatever the row holds.
     assert.equal(leadPath(String(minimal._id),'bn'),`/bn/admin/leads/${minimal._id}`);

@@ -1,4 +1,5 @@
 "use client";
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
@@ -20,7 +21,6 @@ type Option = { id: string; name: string };
 type BatchOption = Option & { grade: string };
 
 const initial: ActionState = { status: "idle" };
-const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 const STAFF_ROLES = [
   "superadmin",
   "admin",
@@ -132,7 +132,7 @@ function Options({ items }: { items: Option[] }) {
 function Grade() {
   return (
     <select className="admin-select" name="grade">
-      {GRADES.map((n) => (
+      {CLASS_GRADES.map((n) => (
         <option key={n} value={n}>
           {n}
         </option>
@@ -254,7 +254,7 @@ export function PortalAccountForm({
                 }}
               >
                 <option value="">{t("choose")}</option>
-                {GRADES.map((n) => (
+                {CLASS_GRADES.map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
@@ -348,7 +348,7 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
         </label>
         <label>
           {t("class")}
-          <select className="admin-select" name="grade" value={grade} onChange={event=>setGrade(event.target.value)}>{GRADES.map(n=><option key={n} value={n}>{n}</option>)}</select>
+          <select className="admin-select" name="grade" value={grade} onChange={event=>setGrade(event.target.value)}>{CLASS_GRADES.map(n=><option key={n} value={n}>{n}</option>)}</select>
         </label>
         <BatchTeacherPicker teachers={teachers} />
         <label>
@@ -409,7 +409,7 @@ export function EnrollmentForm({
             }}
           >
             <option value="">{t("choose")}</option>
-            {GRADES.map((n) => (
+            {CLASS_GRADES.map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

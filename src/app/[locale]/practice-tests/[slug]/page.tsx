@@ -1,5 +1,6 @@
 import { PracticeExam } from "@/components/public/practice-exam";
 import { practiceBySlug } from "@/lib/content/practice-tests";
+import { sheetClassLabel } from "@/lib/content/sheet-meta";
 import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
@@ -35,7 +36,7 @@ export default async function Page({
           slug={slug}
           title={t.title}
           subject={t.subject}
-          grade={t.grade}
+          grade={sheetClassLabel(t.grade, locale, (await getTranslations("leads"))("colClass"))}
           questions={t.questions.map((q) => ({
             prompt: q.prompt,
             options: q.options,

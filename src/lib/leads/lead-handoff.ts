@@ -22,6 +22,7 @@
  * components import these modules and a `node:` scheme in a browser bundle fails the production build.
  * The reference generator below uses Web Crypto for exactly that reason.
  */
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {maskPhone} from './vocab';
 import {renderLeadPair} from './lead-message';
 
@@ -50,8 +51,8 @@ export type HandoffRefusalCode='MISSING'|'BINNED'|'TRIAL_PROGRAM'|'ALREADY_CONVE
 export interface HandoffRefusal{ok:false;code:HandoffRefusalCode;messageKey:string;messageParams:Record<string,string|number>;messageBn:string;messageEn:string}
 const refusal=(code:HandoffRefusalCode,messageKey:string,messageParams:Record<string,string|number>={}):HandoffRefusal=>({ok:false,code,messageKey,messageParams,...renderLeadPair(messageKey,messageParams)});
 
-/** The admission grade list is the intake schema's own: classes 4–12, nothing invented above or below. */
-export const HANDOFF_GRADES=['4','5','6','7','8','9','10','11','12'] as const;
+/** The admission grade list is the intake schema's own: classes 1–12, nothing invented above or below. */
+export const HANDOFF_GRADES=CLASS_GRADES;
 export function handoffGrade(classGroup:number|null):string{return classGroup!==null&&HANDOFF_GRADES.includes(String(classGroup) as typeof HANDOFF_GRADES[number])?String(classGroup):''}
 
 export interface AdmissionPrefill{

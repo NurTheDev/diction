@@ -36,7 +36,7 @@ const lead=(over:Partial<HandoffLead>={}):HandoffLead=>({
 function run(){
   // 1. The three hand-offs land on statuses the vocabulary already carries. No fourth status is
   //    invented here, and no screen can drift into one: the words come from this table.
-  assert.deepEqual([...HANDOFF_GRADES],['4','5','6','7','8','9','10','11','12'],'the admission range is the intake schema\'s own');
+  assert.deepEqual([...HANDOFF_GRADES],['1','2','3','4','5','6','7','8','9','10','11','12'],'the admission range is the intake schema\'s own');
   for(const status of Object.values(HANDOFF_STATUS))
     assert.ok(LEAD_STATUSES.includes(status),`${status} is a status the vocabulary already has`);
   assert.equal(new Set(Object.values(HANDOFF_STATUS)).size,3,'three hand-offs, three distinct statuses');
@@ -64,11 +64,11 @@ function run(){
   assert.equal(empty.hasPhone,false);
   assert.equal(empty.phoneMask,'','no mask is invented for a lead with no number');
 
-  // 4. The class the admission form accepts starts at 4, so a lead in class 3 offers no grade at all
+  // 4. The admission form accepts classes 1–12, so any other number offers no grade at all
   //    rather than a grade the intake schema would reject.
-  assert.equal(handoffGrade(4),'4');
+  assert.equal(handoffGrade(1),'1');
   assert.equal(handoffGrade(12),'12');
-  assert.equal(handoffGrade(3),'','below the admission range');
+  assert.equal(handoffGrade(0),'','below the admission range');
   assert.equal(handoffGrade(13),'','above it');
   assert.equal(handoffGrade(null),'');
 

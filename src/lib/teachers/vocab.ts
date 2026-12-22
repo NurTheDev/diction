@@ -17,6 +17,7 @@
  *      CV has been sitting for a year without a hire; the list says so out loud and the bin stays the
  *      only way a CV leaves.
  */
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {asciiDigits} from '../admin/format';
 import {dhakaDay} from '@/lib/admin/today';
 
@@ -59,7 +60,7 @@ export const TEACHER_SUBJECT_LABEL_KEYS:Record<TeacherSubject,string>={
 };
 
 /** Specific classes 1–12: what a range on the sheet expands into, and what a filter asks for. */
-export const TEACHER_CLASS_LEVELS=['1','2','3','4','5','6','7','8','9','10','11','12'] as const;
+export const TEACHER_CLASS_LEVELS=CLASS_GRADES;
 export type TeacherClassLevel=typeof TEACHER_CLASS_LEVELS[number];
 
 export const TEACHER_NOTE_OUTCOMES=['no_response','call_back_later','interested','not_suitable'] as const;

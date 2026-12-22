@@ -147,9 +147,8 @@ export default async function Students({
     // Keep the same form mounted for its one-time credentials and new ID-card door.
     const form=await Admission.findOne({_id:query.admission,status:{$in:['pending','contacted','approved','enrolled']}}).select('studentName guardianName phone school dob grade status').lean<{studentName:string;guardianName:string;phone:string;school?:string;dob?:string;grade:string;status:string}|null>();
     if(!form)notFound();
-    const [bnLevels,enLevels]=await Promise.all([getTranslations({locale:'bn',namespace:'classAdmin'}),getTranslations({locale:'en',namespace:'classAdmin'})]);
     sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,status:form.status,
-      suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name})),{bn:bnLevels.raw('levels') as string[],en:enLevels.raw('levels') as string[]})};
+      suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name,year:g.academicYear})))};
   }
   if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || (sourceLead&&canManage&&admin.role==='staff')))
     return (

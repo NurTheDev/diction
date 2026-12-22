@@ -21,6 +21,7 @@ import {getArchiver} from '@/lib/admin/guard';
 import {audit} from '@/lib/admin/helpers';
 import {dhakaDay} from '@/lib/admin/today';
 import {formatClass} from '@/lib/admin/format';
+import {classFilterValues} from '@/lib/classes/class-catalog';
 import {checkRateLimit} from '@/lib/rate-limit';
 import {CSV_BOM,csvCell} from '@/lib/leads/funnel-csv';
 import {groupLabel,mediumLabel,shiftLabel,sourceLabel,statusLabel} from '@/lib/leads/lead-ui';
@@ -60,7 +61,7 @@ export async function GET(request:Request,{params}:{params:Promise<{locale:strin
   const filter=leadListFilter({
     q,
     status:first(get('status'),['new','called','interested','trial_booked','admitted','not_interested','no_answer','do_not_contact']),
-    classGroup:first(get('classGroup'),Array.from({length:12},(_,index)=>String(index+1))),
+    classGroup:first(get('classGroup'),classFilterValues()),
     group:first(get('group'),['science','arts','commerce','unknown']),
     shift:first(get('shift'),['morning','evening','any']),
     medium:first(get('medium'),['bangla','english_version','unknown']),

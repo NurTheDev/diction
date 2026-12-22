@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { practiceList } from "@/lib/content/practice-tests";
+import { sheetClassLabel } from "@/lib/content/sheet-meta";
 import { publicAlternates } from "@/lib/seo/site-url";
 import { ArrowRight, BookOpenCheck, Info } from "lucide-react";
 import type { Metadata } from "next";
@@ -23,9 +24,10 @@ export default async function Page({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  await params;
+  const { locale } = await params;
   const items = await practiceList();
   const pub = await getTranslations("publicPages.practice");
+  const classWord = (await getTranslations("leads"))("colClass");
   return (
     <>
       <section className="page-hero">
@@ -46,7 +48,7 @@ export default async function Page({
             <ul className="prl-grid">
               {items.map((i, idx) => {
                 const href = `/practice-tests/${i.slug}`;
-                const meta = [i.subject, i.grade].filter(Boolean) as string[];
+                const meta = [i.subject, sheetClassLabel(i.grade, locale, classWord)].filter(Boolean) as string[];
                 return (
                   <li key={i.slug} style={{ display: "contents" }}>
                     <article className="prl-card" data-tone={idx % 4}>

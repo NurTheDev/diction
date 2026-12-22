@@ -1,8 +1,9 @@
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {z} from 'zod';
 import {idSchema} from './admin';
 import {securePassword} from './recovery';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
-const grade=z.enum(['1','2','3','4','5','6','7','8','9','10','11','12']);
+const grade=z.enum(CLASS_GRADES);
 const title=z.string().trim().min(2).max(120);
 const subjectAssignments=z.array(z.object({
   subjectBn:z.string().trim().min(2).max(80),

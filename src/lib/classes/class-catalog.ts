@@ -17,6 +17,8 @@ const EXAM=/(ssc|hsc|এসএসসি|এইচএসসি)\s*[-–]?\s*(?:ba
 const NUMBERED=/(?:class|grade|std|শ্রেণি|ক্লাস)\s*[-–]?\s*(\d{1,2})(?!\d)(?!\s*(?:&|,|\/|-|–|and|to|ও|এবং)\s*\d)/i;
 const SSC=/^(ssc|এসএসসি)$/i;
 // i18n-scan-allow-end
+const WORDS=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const WORDED=new RegExp(`^(?:class\\s+)?(${WORDS.join('|')})(?:\\s+class)?$`,'i');
 
 export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassKey|null{
   const text=asciiDigits(String(raw||'')).trim().replace(/\s+/g,' ');
@@ -26,7 +28,7 @@ export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassK
   if(exam)return `${SSC.test(exam[1])?'ssc':'hsc'}-${exam[2].length===2?`20${exam[2]}`:exam[2]}`;
   const read=normalizeClassLabel(text,now).classGroup;
   if(read)return `c${read}`;
-  const grade=Number(NUMBERED.exec(text)?.[1]||0);
+  const grade=Number(NUMBERED.exec(text)?.[1]||0)||WORDS.indexOf(WORDED.exec(text)?.[1].toLowerCase()||'')+1;
   return grade>=1&&grade<=12?`c${grade}`:null;
 }
 
@@ -74,3 +76,6 @@ export function examBatches(now:Date=new Date()):{key:ClassKey;value:string;exam
     key:`${exam}-${year+step}`,value:`${exam.toUpperCase()} ${year+step}`,exam,year:year+step,
     grade:step?examGrade(exam,year+step,year):null})));
 }
+
+/** What the visitor list and its export accept as a class filter: "1"…"12" or an exam batch such as "ssc-2027". */
+export const classFilterValues=(now:Date=new Date()):string[]=>[...CLASS_GRADES,...examBatches(now).map(batch=>batch.key)];

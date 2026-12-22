@@ -1,3 +1,4 @@
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {Link} from '@/i18n/navigation';
 import {ArrowLeft,CalendarClock,Eye,Send} from 'lucide-react';
 import {getTranslations} from 'next-intl/server';
@@ -51,7 +52,7 @@ export default async function LeadSchedulesPage({params}:{params:Promise<{locale
   const total=counts.reduce((sum,row)=>sum+row.count,0);
   const classCounts=[
     {value:'',count:total},
-    ...Array.from({length:12},(_,index)=>index+1).map(value=>({value:String(value),count:byClass.get(value)||0})),
+    ...CLASS_GRADES.map(value=>({value,count:byClass.get(Number(value))||0})),
   ];
   const templates=kit.templates
     // `custom` is a catalog entry too; the form's own "write my own" is the single custom choice.

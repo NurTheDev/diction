@@ -1,3 +1,4 @@
+import { CLASS_GRADES, classFilterValues, examBatches } from "@/lib/classes/class-catalog";
 import { LeadSmsBar, LeadSmsPicker } from "@/components/admin/lead-sms";
 import { LeadQuickAdd, LeadSearch } from "@/components/admin/leads-ui";
 import { listTableClass } from "@/components/admin/list-class";
@@ -97,20 +98,7 @@ export default async function Leads({
     | "today"
     | "overdue"
     | "none";
-  const classGroup = one(first(query.classGroup), [
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "10",
-    "11",
-    "12",
-  ]);
+  const classGroup = one(first(query.classGroup), classFilterValues());
   const from = day(first(query.from));
   const to = day(first(query.to));
   const showClosed = first(query.closed) === "1";
@@ -308,13 +296,20 @@ export default async function Leads({
               name="classGroup"
               defaultValue={classGroup}>
               <option value="">{t("all")}</option>
-              {Array.from({ length: 12 }, (_, index) => index + 1).map(
-                (value) => (
-                  <option key={value} value={String(value)}>
-                    {formatClass(value, digits, language, t("colClass"))}
-                  </option>
-                ),
-              )}
+              {CLASS_GRADES.map((value) => (
+                <option key={value} value={value}>
+                  {formatClass(value, digits, language, t("colClass"))}
+                </option>
+              ))}
+              {(["ssc", "hsc"] as const).map((exam) => (
+                <optgroup key={exam} label={t(exam === "ssc" ? "classSsc" : "classHsc")}>
+                  {examBatches().filter((batch) => batch.exam === exam).map((batch) => (
+                    <option key={batch.key} value={batch.key}>
+                      {t(exam === "ssc" ? "classSsc" : "classHsc")} {formatNumber(batch.year, digits)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </label>
 

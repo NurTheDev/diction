@@ -536,6 +536,8 @@ export function leadListFilter(params:LeadListParams,now:Date=new Date()):Filter
   if((LEAD_SOURCES as readonly string[]).includes(String(params.source||'')))filter.source=params.source;
   const classGroup=Number(params.classGroup);
   if(Number.isInteger(classGroup)&&classGroup>=1&&classGroup<=12)filter.classGroup=classGroup;
+  const batch=/^(ssc|hsc)-(\d{4})$/.exec(String(params.classGroup||''));
+  if(batch){filter.exam=batch[1];filter.examYear=Number(batch[2])}
   if(params.familyKey)filter.familyKey=String(params.familyKey);
   const today=dhakaDay(now);
   if(params.followUp==='today')filter.nextFollowUp=today;

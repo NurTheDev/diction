@@ -1,5 +1,6 @@
 "use client";
 
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import { createModelTest, toggleModelTest } from "@/actions/model-test";
 import type { ActionState } from "@/actions/admin";
 import type { IQuestion } from "@/models/ModelTest";
@@ -177,9 +178,9 @@ export function TestBuilder() {
           <label>
             <span>{t("class")}</span>
             <select className="admin-select" name="grade">
-              {Array.from({ length: 9 }, (_, i) => i + 4).map((n) => (
+              {CLASS_GRADES.map((n) => (
                 <option key={n} value={n}>
-                  {digits(n)}
+                  {digits(Number(n))}
                 </option>
               ))}
             </select>

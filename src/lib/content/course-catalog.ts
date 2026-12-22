@@ -5,10 +5,9 @@
  * Pure and client-safe. The original 5 `subjectValues` in `src/lib/subjects.ts`
  * remain unchanged for Admissions, Trial Booking, and Public Sheets compatibility.
  */
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 
-export const COURSE_REGULAR_GRADES = [
-  '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
-] as const;
+export const COURSE_REGULAR_GRADES = CLASS_GRADES;
 
 export const COURSE_SPECIAL_GRADES = [
   'old-10',
@@ -18,9 +17,9 @@ export const COURSE_SPECIAL_GRADES = [
 ] as const;
 
 export const COURSE_BATCH_GRADES = [
-  '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+  ...CLASS_GRADES.slice(0, 10),
   'old-10', 'ssc-model-test',
-  '11', '12',
+  ...CLASS_GRADES.slice(10),
   'old-hsc', 'hsc-model-test',
 ] as const;
 

@@ -67,7 +67,6 @@ import {
   type LeadSearchHitView,
 } from "@/lib/leads/lead-ui";
 import { leadListQuery } from "@/lib/leads/vocab";
-import { LEAD_SPECIAL_BATCHES } from "@/lib/leads/lead-class";
 import { MessageCircle, Phone, Plus, Search, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -77,6 +76,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { ClassSelect } from "./class-select";
 import { LeadEditForm } from "./lead-edit-form";
 import { LeadHandoff } from "./lead-handoff";
 import SmsDialogTrigger from "./sms-dialog-trigger";
@@ -103,8 +103,8 @@ export function LeadQuickAdd({
   const [expanded, setExpanded] = useState(open),
     [more, setMore] = useState(false),
     [followUp, setFollowUp] = useState(""),
-    [classChoice, setClassChoice] = useState(""),
-    [customClass, setCustomClass] = useState("");
+    [classLabel, setClassLabel] = useState(""),
+    [saved, setSaved] = useState(0);
   const formRef = useRef<HTMLFormElement>(null),
     nameRef = useRef<HTMLInputElement>(null);
   // React resets a form when its server action commits — including the commit that ASKS the duplicate
@@ -126,8 +126,8 @@ export function LeadQuickAdd({
     if (state.status !== "ok") return;
     formRef.current?.reset();
     setFollowUp("");
-    setClassChoice("");
-    setCustomClass("");
+    setClassLabel("");
+    setSaved((count) => count + 1);
     nameRef.current?.focus();
     snapshot.current = {};
   }, [state]);
@@ -136,18 +136,6 @@ export function LeadQuickAdd({
     if (state.status !== "dup") return;
     const form = formRef.current;
     if (!form) return;
-    const savedClass = snapshot.current.classLabel ?? "";
-    const presetValues = new Set<string>([
-      ...Array.from({ length: 12 }, (_, index) => String(index + 1)),
-      ...LEAD_SPECIAL_BATCHES.map((batch) => batch.value),
-    ]);
-    if (savedClass && !presetValues.has(savedClass)) {
-      setClassChoice("__custom__");
-      setCustomClass(savedClass);
-    } else {
-      setClassChoice(savedClass);
-      setCustomClass("");
-    }
     for (const [key, value] of Object.entries(snapshot.current)) {
       if (key === "classLabel") continue;
       const el = form.querySelector<HTMLInputElement>(
@@ -219,47 +207,7 @@ export function LeadQuickAdd({
         </label>
         <label>
           {t("classLabel")}
-          <select
-            className="admin-select"
-            name={classChoice === "__custom__" ? undefined : "classLabel"}
-            value={classChoice}
-            onChange={(event) => {
-              const next = event.target.value;
-              setClassChoice(next);
-              if (next !== "__custom__") setCustomClass("");
-            }}
-            aria-describedby="lead-quick-class">
-            <option value="">{t("classSelectPlaceholder")}</option>
-            <optgroup label={t("classGroupRegular")}>
-              {Array.from({ length: 12 }, (_, index) => index + 1).map(
-                (value) => (
-                  <option key={value} value={String(value)}>
-                    {formatClass(value, digits, language, t("colClass"))}
-                  </option>
-                ),
-              )}
-            </optgroup>
-            <optgroup label={t("classGroupBatches")}>
-              {LEAD_SPECIAL_BATCHES.map((batch) => (
-                <option key={batch.value} value={batch.value}>
-                  {t(batch.labelKey)}
-                </option>
-              ))}
-            </optgroup>
-            <option value="__custom__">{t("classOther")}</option>
-          </select>
-          {classChoice === "__custom__" && (
-            <input
-              className="admin-input"
-              name="classLabel"
-              value={customClass}
-              onChange={(event) => setCustomClass(event.target.value)}
-              placeholder={t("classOtherPlaceholder")}
-              maxLength={60}
-              autoComplete="off"
-              autoFocus
-            />
-          )}
+          <ClassSelect key={saved} value={classLabel} onChange={setClassLabel} digits={digits} language={language} />
           <small id="lead-quick-class" className="admin-help">
             {t("classHint")}
           </small>

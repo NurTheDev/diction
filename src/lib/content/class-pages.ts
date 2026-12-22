@@ -1,5 +1,6 @@
 /** #27 · Class landing pages: `/courses/class-8`. A page exists only while a published course has that grade. */
-export const COURSE_GRADES=['4','5','6','7','8','9','10','11','12'] as const;
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+export const COURSE_GRADES=CLASS_GRADES;
 
 export function gradeFromParam(param:string):string|null{
   const m=/^class-(\d{1,2})$/.exec(param);

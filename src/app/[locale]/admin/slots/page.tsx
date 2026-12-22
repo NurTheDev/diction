@@ -1,4 +1,5 @@
 
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import { Pagination } from "@/components/admin/pagination";
 import { Link } from "@/i18n/navigation";
 import { requireArchiverPage } from "@/lib/admin/guard";
@@ -72,9 +73,9 @@ export default async function Slots({
               <option value="">
                 {m("class")} — {m("all")}
               </option>
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+              {CLASS_GRADES.map((n) => (
                 <option key={n} value={n}>
-                  {nf.format(n)}
+                  {nf.format(Number(n))}
                 </option>
               ))}
             </select>
