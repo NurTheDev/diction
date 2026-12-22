@@ -6,6 +6,7 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {CenterClassGroup,CenterExam,CenterExamAdmission,CenterExamParticipant,CenterExamResult} from '../src/models/CenterRecords';
 import {registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '../src/lib/exams/exam-only-roster';
+import {saveCenterExamMarksBatch} from '../src/lib/center/exam-batch';
 
 async function main(){
   const shared=process.env.TEST_MONGO_URI||'';
@@ -38,6 +39,14 @@ async function main(){
       'automatic registration includes a legacy class-wide exam and the matching shifted exam');
     for(const exam of [wrongShift,before,published])assert.equal(await CenterExamParticipant.countDocuments({exam:exam._id,admission:first._id}),0,
       'other shift, before start month and published exams stay excluded');
+    const guest=await CenterExamParticipant.findOne({exam:legacy._id,admission:first._id});
+    const fraction=await saveCenterExamMarksBatch({examId:String(legacy._id),rows:[{
+      studentId:String(guest!._id),version:-1,marks:[{subject:String(legacy.subjects[0]._id),obtained:6.5,absent:false}],
+    }]},String(actor));
+    assert.equal(fraction.saved,1,'a guest with a fractional score saves normally rather than only via the absent button');
+    const guestResult=await CenterExamResult.findOne({exam:legacy._id,student:guest!._id}).lean();
+    assert.equal(guestResult?.marks[0].obtained,6.5);
+    assert.equal(guestResult?.total,6.5,'the stored total retains the half mark');
 
     // Simulate an existing exam-only admission saved before a registration repair was available.
     second=await admit('01712345679');

@@ -41,6 +41,10 @@ const detailed=resultMessage({examName:exam,examDate:'2026-03-15',subjects:[{id:
   total:60,fullTotal:150,position:2});
 assert.deepEqual(detailed,{exam:'মাসিক পরীক্ষা (তারিখ: ১৫ মার্চ ২০২৬)',marks:'বাংলা ৪০/১০০, গণিত ২০/৫০',total:'৬০/১৫০',rank:'২'});
 assert.match(renderSmsTemplate(body,{student_name:'নমুনা ছাত্র',...detailed!}),/তারিখ: ১৫ মার্চ ২০২৬.*বাংলা ৪০\/১০০, গণিত ২০\/৫০/);
+const fractionalMessage=resultMessage({examName:exam,examDate:'2026-03-15',subjects:[{id:'bn',name:'বাংলা',full:100}],
+  marks:[{subject:'bn',obtained:6.5,absent:false}],total:6.5,fullTotal:100,position:1});
+assert.equal(fractionalMessage?.marks,'বাংলা ৬.৫/১০০','SMS keeps a fractional subject score');
+assert.equal(fractionalMessage?.total,'৬.৫/১০০','SMS total matches the stored fractional result');
 assert.equal(resultMessage({examName:exam,examDate:'2026-03-15',subjects:[{id:'bn',name:'বাংলা',full:100},{id:'math',name:'গণিত',full:50}],
   marks:[{subject:'bn',obtained:40,absent:false},{subject:'math',obtained:null,absent:true}],total:40,fullTotal:150,position:2})?.marks,
   'বাংলা ৪০/১০০, গণিত A/৫০','an absent subject keeps its absence and shows the available full mark');

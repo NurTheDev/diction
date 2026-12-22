@@ -17,7 +17,8 @@
  *     a sheet exported from a Bangla spreadsheet writes it too; both mean 80, and refusing either would
  *     be refusing the language the centre works in.
  */
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
+import {signPublishApproval,verifyPublishApproval} from '@/lib/exams/publish-sms-approval';
 import {revalidatePath} from 'next/cache';
 import {after} from 'next/server';
 import {examDetailView} from '@/lib/exams/exam-view';
@@ -29,15 +30,18 @@ import {getExamScope} from '@/lib/exams/exam-actor';
 import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch,setExamStudentSubjects} from '@/lib/center/exam-batch';
 import {CenterExam,CenterExamResult,CenterStudent,CenterClassGroup,CenterGradingScale} from '@/models/CenterRecords';
 import {audit} from '@/lib/admin/helpers';
-import {autoSendClassResults,batchCounts} from '@/lib/center/sms-dialog';
+import {runSmsDialog} from '@/lib/center/sms-dialog';
+import {createSmsProvider} from '@/lib/center/sms-provider';
+import {getFeaturePermission} from '@/lib/admin/guard';
 import {readWorkbook} from '@/lib/sheets/workbook';
 import {previewMarksSheet,type RosterEntry} from '@/lib/exams/grid';
 import {rangesToBands,bandsToRanges,DEFAULT_GRADING_RANGES,MAX_EXAM_SUBJECTS,MAX_EXAM_CLASSES,type GradeRange} from '@/lib/exams/vocab';
 import {validateRanges} from '@/lib/exams/grading';
-import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState} from '@/lib/exams/exam-state';
+import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState,PublishSmsQuote} from '@/lib/exams/exam-state';
 import {asciiDigits} from '@/lib/admin/format';
 import {applicableSubjects} from '@/lib/exams/subject-selection';
 import {publishSmsOutcome} from '@/lib/exams/exam-defaults';
+import type {SmsDialogInput,SmsPreviewBody} from '@/lib/center/sms-dialog';
 
 /** A sheet may be up to 5 MB: a class of 500 with eight subjects is nowhere near that. */
 const MAX_SHEET_BYTES=5*1024*1024;
@@ -248,26 +252,78 @@ export async function assignExamSubjectsAction(_:ExamState,form:FormData):Promis
   }catch(error){return refused((error as Error).message)}
 }
 
-/**
- * Publish: freeze the exam, write each class's positions, then send the result SMS **if the operator asked**.
- *
- * R5 slice 2 moved the question into the publish prompt, so the setting is no longer the decision: it only
- * says how the prompt's checkbox starts. A ticked box sends with `ignoreToggle`, because the person holding
- * the mouse has just consented to this exam's messages; an unticked one publishes and sends nothing. Either
- * way publishing itself must succeed, so a send stays best-effort and only logged — one class at a time,
- * since a result message is about a class's own students and their own positions.
- */
+/** Quote the paid SMS before publication, without writing a batch or sending anything. */
+const resultSmsInput=(exam:string,classGroup:string,requestId:string,mode:'preview'|'approve'|'send',approval?:string):SmsDialogInput=>({
+  source:'examResults',exam,classGroup,requestId,mode,approval,templateKey:'exam_result',target:'guardian',
+  groupSiblings:true,skipDuplicates:false,
+});
+
+export async function quotePublishSmsAction(examId:string):Promise<PublishSmsQuote>{
+  const actor=await scope(value=>value.publish);
+  if('state' in actor)return {status:'error',messageKey:'errors.unauthorized'};
+  if(!['admin','superadmin'].includes(actor.scope.role)||!await getFeaturePermission('sms','write'))return {status:'error',messageKey:'errors.smsUnavailable'};
+  try{
+    const provider=createSmsProvider();
+    if(!provider.configured||(provider.name==='bulksmsbd'&&process.env.CENTER_SMS_WRITE_ENABLED!=='true'))return {status:'error',messageKey:'errors.smsUnavailable'};
+    const exam=await CenterExam.findOne({_id:examId,status:'draft'}).select('classGroups').lean<{classGroups:unknown[]}|null>();
+    if(!exam||!scopeCovers(actor.scope,exam.classGroups))return {status:'error',messageKey:'errors.examUnavailable'};
+    if(!exam.classGroups.length||exam.classGroups.length>40)return {status:'error',messageKey:'errors.smsPreviewRequired'};
+    const names=await CenterClassGroup.find({_id:{$in:exam.classGroups}}).select('name').lean();
+    const byName=new Map(names.map(row=>[String(row._id),String(typeof row.name==='string'?row.name:(row.name as {bn?:string})?.bn||'')]));
+    const classes:NonNullable<PublishSmsQuote['classes']>=[];
+    for(const group of exam.classGroups){
+      const classGroup=String(group),requestId=randomUUID();
+      const response=await runSmsDialog(resultSmsInput(examId,classGroup,requestId,'preview'),actor.scope.userId,
+        {role:'admin',allowDraftResultPreview:true,smsOnlyResult:true,fullResultPreview:true});
+      if(response.status!==200)return {status:'error',messageKey:'errors.smsUnavailable'};
+      const preview=response.body.preview as SmsPreviewBody & {smsCount:number};
+      const daily=response.body.daily as {remaining:number}|null;
+      if(preview.blocked||preview.lowBalance||daily&&preview.smsCount>daily.remaining||preview.recipients.length>1000)
+        return {status:'error',messageKey:'errors.smsQuoteBlocked'};
+      classes.push({classGroup,name:byName.get(classGroup)||classGroup,requestId,
+        approval:String(response.body.approval),recipients:preview.smsCount,segments:preview.segments,cost:preview.cost,
+        skipped:preview.skippedCount,duplicates:preview.duplicates.length,balance:preview.balance,
+        balanceOk:preview.balanceOk,lowBalance:preview.lowBalance,quiet:preview.quiet,
+        samples:preview.recipients.map(row=>({studentName:row.studentName,phone:row.phone,message:row.preview}))});
+    }
+    const sending=classes.filter(row=>row.recipients>0);
+    if(!sending.length)return {status:'error',messageKey:'errors.smsQuoteBlocked'};
+    const expires=Math.min(...sending.map(row=>Number(row.approval.slice(0,13))));
+    const token=signPublishApproval({exam:examId,actor:actor.scope.userId,expires,classGroups:exam.classGroups.map(String),
+      classes:sending.map(({classGroup,requestId,approval})=>({classGroup,requestId,approval}))},process.env.NEXTAUTH_SECRET||'');
+    return {status:'ok',classes,token};
+  }catch(error){console.error('Result SMS quote failed',(error as Error).message);return {status:'error',messageKey:'errors.smsUnavailable'}}
+}
+
+/** Freeze the exam, then send only the exact paid plans approved while it was a draft. */
 export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamState>{
   const actor=await scope(scope_=>scope_.publish);
   if('state' in actor)return actor.state;
   if(form.get('confirm')!=='YES')return refused('CONFIRM');
   const id=String(form.get('exam')||'').trim();
   const sendResults=form.get('sendResults')==='on';
-  if(sendResults)return refused('SMS_PREVIEW_REQUIRED');
   const sendPush=form.get('sendPush')==='on';
-  const exam=await CenterExam.findById(id).select('classGroups').lean<{classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(id).select('classGroups status').lean<{classGroups:unknown[];status:string}|null>();
   if(!exam)return refused('EXAM_UNAVAILABLE');
   if(!scopeCovers(actor.scope,exam.classGroups))return refused('UNAUTHORIZED');
+  let approved:ReturnType<typeof verifyPublishApproval>=null;
+  if(sendResults&&exam.status==='draft'){
+    if(!['admin','superadmin'].includes(actor.scope.role)||!await getFeaturePermission('sms','write'))return refused('UNAUTHORIZED');
+    const provider=createSmsProvider();
+    if(!provider.configured||(provider.name==='bulksmsbd'&&process.env.CENTER_SMS_WRITE_ENABLED!=='true'))return refused('SMS_PREVIEW_REQUIRED');
+    approved=verifyPublishApproval(String(form.get('smsApproval')||''),process.env.NEXTAUTH_SECRET||'',id,actor.scope.userId,exam.classGroups.map(String));
+    if(!approved)return refused('SMS_PREVIEW_REQUIRED');
+    try{
+      for(const row of approved.classes){
+        const result=await runSmsDialog(resultSmsInput(id,row.classGroup,row.requestId,'approve',row.approval),actor.scope.userId,
+          {role:'admin',allowDraftResultPreview:true,smsOnlyResult:true});
+        if(result.status!==200)return refused('SMS_PREVIEW_REQUIRED');
+        const preview=result.body.preview as SmsPreviewBody & {smsCount:number};
+        const daily=result.body.daily as {remaining:number}|null;
+        if(preview.lowBalance||daily&&preview.smsCount>daily.remaining)return refused('SMS_PREVIEW_REQUIRED');
+      }
+    }catch{return refused('SMS_PREVIEW_REQUIRED')}
+  }
   try{
     const publication=await publishCenterExam(id,actor.scope.userId);
     // A concurrent/double submit did not create a new publication. Do not send SMS or push twice.
@@ -284,22 +340,22 @@ export async function publishExamAction(_:ExamState,form:FormData):Promise<ExamS
       }catch(error){console.error('Result push planning failed',(error as Error).message);pushOutcome='unavailable'}
     }
     let sent=0,queued=false,issue=false;
-    if(sendResults)for(const group of exam.classGroups){
+    if(sendResults&&approved)for(const row of approved.classes){
       try{
-        const outcome=await autoSendClassResults({exam:id,classGroup:String(group)},{ignoreToggle:true});
-        if(outcome.failed)issue=true;
-        if(outcome.batchId){
-          const counts=await batchCounts(outcome.batchId);
-          sent+=counts?.sent||0;
-          if(counts?.status==='queued')queued=true;
-          if(counts?.failed)issue=true;
-        }
+        // Rebuild after publication: rankings, recipients, text and price must still match the
+        // pre-publication signature. A changed plan is refused, never silently repriced.
+        const outcome=await runSmsDialog(resultSmsInput(id,row.classGroup,row.requestId,'send',row.approval),actor.scope.userId,
+          {role:'admin',smsOnlyResult:true});
+        if(outcome.status!==200){issue=true;continue}
+        sent+=Number(outcome.body.sent)||0;
+        if(Number(outcome.body.queued)>0)queued=true;
+        if(Number(outcome.body.failed)>0||!outcome.body.batchId)issue=true;
       }catch(error){
         issue=true;
-        console.error('Result SMS failed',(error as Error).message);
+        console.error('Approved result SMS failed',(error as Error).message);
       }
     }
-    const smsOutcome=publishSmsOutcome({requested:sendResults,sent,queued,issue});
+    const smsOutcome=publishSmsOutcome({requested:sendResults,sent,queued,issue:issue||(sendResults&&!approved)});
     refresh(id);
     return {status:'ok',id,smsOutcome,pushOutcome};
   }catch(error){return refused((error as Error).message)}

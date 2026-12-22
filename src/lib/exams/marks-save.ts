@@ -10,6 +10,13 @@ export function confirmedMarkRows(attempted:readonly string[],outcome:ExamState)
   return outcome.saved===confirmed.length?confirmed:[];
 }
 
+/** A successful response acknowledges the submitted version, not edits typed while it was in flight.
+ * Those later edits must remain dirty and be sent again against the newly stored revision. */
+export function unchangedConfirmedMarkRows(attempted:readonly string[],outcome:ExamState,
+  submitted:Readonly<Record<string,number>>,current:Readonly<Record<string,number>>):string[]{
+  return confirmedMarkRows(attempted,outcome).filter(id=>submitted[id]===current[id]);
+}
+
 export interface MissingRowCell{subjectId:string;part:number|null}
 
 /** The cells a partly typed row still lacks before the grid will write it. A row is written whole or

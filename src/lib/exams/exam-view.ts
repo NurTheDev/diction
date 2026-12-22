@@ -270,7 +270,7 @@ async function messageRows(examId:string,publishedOnly:boolean):Promise<ExamResu
       marks:(row.marks||[]).map(mark=>({subject:String(mark.subject),obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:mark.parts||[]})),
       // A stored total is quoted, never recomputed here: the message and the result table have to agree.
       total:absent?null:row.total??null,fullTotal:absent?null:row.fullTotal??null,
-      position:absent?null:row.position??draftPositions.get(String(row._id))??null,absent,
+      position:absent?null:(publishedOnly?row.position:draftPositions.get(String(row._id)))??null,absent,
     });
     if(!values)return [];
     return [{classId:String(row.classGroup||''),studentId:String(row.student),values}];

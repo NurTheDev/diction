@@ -123,11 +123,16 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       {!published&&readiness.ready&&<p className="notice-box" data-results-ready>
         {t('publish.readyBanner',{classes:view.classes.map(group=>group.name).join(', ')})}
       </p>}
-      {!published&&!readiness.ready&&<p className="admin-help" data-results-incomplete>
-        {view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}
-      </p>}
+      {!published&&!readiness.ready&&<div className="admin-help exam-detail-section-help" data-results-incomplete>
+        <p>{view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}</p>
+        {view.strictReadiness&&readiness.blockers.length>0&&<ul data-results-blockers>
+          {readiness.blockers.slice(0,5).map(student=><li key={student.id}>
+            <a href={`#exam-row-${student.id}`}>{student.name}</a> — {t(student.reason==='subjects'?'publish.chooseSubjectsPrompt':'publish.finishMarksPrompt')}
+          </li>)}
+        </ul>}
+      </div>}
       <div className="admin-panel-body"><PublishCenterExam exam={view.id} published={published} sms={sms} digits={digits}
-        ready={readiness.ready} blockIncomplete={view.strictReadiness&&!readiness.ready} pushAvailable={pushConfigured()}/></div>
+        ready={readiness.ready} blockIncomplete={view.strictReadiness&&!readiness.ready} pushAvailable={pushConfigured()} smsAllowed={canManageSms&&['admin','superadmin'].includes(scope.role)}/></div>
     </section>}
     {/* Only published results have a separate send-again action. The initial SMS decision is made
         in the publish prompt above, not in a disabled form for an unfinished draft. */}

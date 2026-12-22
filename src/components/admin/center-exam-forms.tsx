@@ -17,6 +17,7 @@
 import {
   createExamAction,
   publishExamAction,
+  quotePublishSmsAction,
   saveGradingScaleAction,
   unpublishExamAction,
   updateExamAction,
@@ -35,7 +36,7 @@ import {
   splitTotal,
   suggestExamName,
 } from "@/lib/exams/exam-defaults";
-import type { ExamState } from "@/lib/exams/exam-state";
+import type { ExamState, PublishSmsQuote } from "@/lib/exams/exam-state";
 import {
   DEFAULT_GRADING_RANGES,
   EXAM_TYPE_LABEL_KEYS,
@@ -872,12 +873,10 @@ export interface PublishSmsPrompt {
  * Publish, and the way back: unpublish.
  *
  * Publishing **asks first**. The spec's "Send result SMS now?" is a question with a moment to be asked in,
- * and that moment is the click: a modal carrying the review checkbox, the SMS checkbox and the number of
- * messages that would go out, counted the same way the send counts them. The setting is not the decision —
- * `autoResult` only says how the checkbox starts, so an unticked box publishes and sends nothing, and a
- * ticked one sends even when the setting is off, because the person holding the mouse just said so. The
- * count is part of the question for the same reason a price is: 212 messages and 4 messages are not the
- * same decision.
+ * and that moment is the click: a modal carrying the review checkbox and an optional paid-SMS
+ * quote. Checking SMS loads the live recipient list, exact messages and estimated cost; the operator
+ * approves that short-lived signed quote before publishing. Without it, the server refuses the paid
+ * send. The setting does not silently authorize spending.
  *
  * Unpublishing asks nothing new and keeps the confirmation it has always had.
  */
@@ -889,6 +888,7 @@ export function PublishCenterExam({
   ready,
   blockIncomplete=false,
   pushAvailable,
+  smsAllowed,
 }: {
   exam: string;
   published: boolean;
@@ -897,6 +897,7 @@ export function PublishCenterExam({
   ready:boolean;
   blockIncomplete?:boolean;
   pushAvailable:boolean;
+  smsAllowed:boolean;
 }) {
   const t = useTranslations("exams");
   const [state, submit, pending] = useActionState(publishExamAction, initial);
@@ -908,6 +909,19 @@ export function PublishCenterExam({
   // Push is free and offered by default only when the entire saved roster is ready.
   // SMS costs money and must always be an explicit tick on this dialog.
   const [send, setSend] = useState(false);
+  const [quote,setQuote]=useState<PublishSmsQuote|null>(null);
+  const [quoting,setQuoting]=useState(false);
+  const quoteSequence=useRef(0);
+  const loadQuote=async()=>{
+    const sequence=++quoteSequence.current;
+    setQuote(null);setQuoting(true);
+    try{
+      const answer=await quotePublishSmsAction(exam);
+      if(sequence===quoteSequence.current)setQuote(answer);
+    }catch{
+      if(sequence===quoteSequence.current)setQuote({status:'error',messageKey:'errors.smsUnavailable'});
+    }finally{if(sequence===quoteSequence.current)setQuoting(false)}
+  };
   const [push,setPush]=useState(ready&&pushAvailable);
   useEffect(()=>setPush(ready&&pushAvailable),[ready,pushAvailable,exam]);
   /* The answer has to outlive the branch it was given in: a successful publish swaps this component into
@@ -945,6 +959,8 @@ export function PublishCenterExam({
     () => common("saveFailed"),
   );
   const open = (): void => {
+    quoteSequence.current++;
+    setQuote(null);setSend(false);setQuoting(false);
     dialog.current?.showModal();
   };
 
@@ -996,9 +1012,10 @@ export function PublishCenterExam({
       {blockIncomplete&&<p className="exf-help" data-publish-subjects-required>{t('errors.resultsNotReady')}</p>}
       {pushNote&&pushNote!=='none'&&<p role="status" className="exf-msg" data-publish-push-status>{t(`publish.push.${pushNote}`)}</p>}
       <ExamError state={state} />
-      <dialog ref={dialog} className="exf-dialog" data-publish-dialog>
+      <dialog ref={dialog} className={`exf-dialog${send?" exf-dialog-sms":""}`} data-publish-dialog>
         <form action={submit} className="exf-dialog-form" data-publish-form>
           <input type="hidden" name="exam" value={exam} />
+          {send&&quote?.status==='ok'&&<input type="hidden" name="smsApproval" value={quote.token||''}/>}
           <h2>{t("publish.dialogTitle")}</h2>
           <label className="exf-confirm">
             <input
@@ -1022,9 +1039,14 @@ export function PublishCenterExam({
               name="sendResults"
               value="on"
               checked={send}
-              disabled
+              disabled={!smsAllowed||!sms?.possible||!count||blockIncomplete}
               data-publish-sms
-              onChange={(event) => setSend(event.target.checked)}
+              onChange={(event) => {
+                const checked=event.target.checked;
+                setSend(checked);
+                if(checked)void loadQuote();
+                else {quoteSequence.current++;setQuote(null);setQuoting(false)}
+              }}
             />
             <span>{t("publish.smsQuestion")}</span>
           </label>
@@ -1036,8 +1058,34 @@ export function PublishCenterExam({
               ? ` · ${t("publish.audienceNote", { count: formatNumber(count, digits), students: formatNumber(sms.students, digits), classes: formatNumber(sms.classes, digits) })}`
               : ""}
           </p>
-          <p className="exf-help">{t("errors.smsPreviewRequired")}</p>
-          <ResultSmsSample sample={sms?.sample} />
+          {!send&&<ResultSmsSample sample={sms?.sample} />}
+          {send&&<div className="exf-card" data-publish-sms-review aria-live="polite">
+            <strong>{t('publish.smsReviewTitle')}</strong>
+            {quoting&&<p>{t('publish.smsQuoting')}</p>}
+            {quote?.status==='error'&&<p role="alert" className="exf-msg exf-msg-err">{t(quote.messageKey||'errors.smsUnavailable')}
+              <button type="button" className="exf-mini" onClick={()=>void loadQuote()}>{t('publish.smsRefresh')}</button></p>}
+            {quote?.status==='ok'&&quote.classes&&<>
+              <p>{t('publish.smsQuoteTotal',{
+                count:formatNumber(quote.classes.reduce((n,row)=>n+row.recipients,0),digits),
+                segments:formatNumber(quote.classes.reduce((n,row)=>n+row.segments,0),digits),
+                cost:formatNumber(Math.round(quote.classes.reduce((n,row)=>n+row.cost,0)*100)/100,digits),
+              })}</p>
+              {quote.classes.map(row=><details key={row.classGroup} open={quote.classes?.length===1}>
+                <summary>{row.name} · {t('publish.smsClassTotal',{count:formatNumber(row.recipients,digits),cost:formatNumber(row.cost,digits)})}</summary>
+                <p className="exf-help">{t('publish.smsQuoteNotes',{
+                  skipped:formatNumber(row.skipped,digits),duplicates:formatNumber(row.duplicates,digits)})}</p>
+                {row.quiet&&<p className="exf-help">{t('publish.smsQuiet')}</p>}
+                <div className="exf-scroll"><table className="exf-table"><thead><tr>
+                  <th>{t('publish.smsRecipient')}</th><th>{t('publish.smsMessage')}</th>
+                </tr></thead><tbody>{row.samples.map((item,index)=><tr key={`${index}-${item.phone}`}>
+                  <td>{item.studentName}<br/>{item.phone}</td><td style={{whiteSpace:'pre-wrap'}}>{item.message}</td>
+                </tr>)}</tbody></table></div>
+              </details>)}
+              <p className="exf-help">{t('publish.smsApproveHelp')}</p>
+              <button type="button" className="exf-mini" onClick={()=>void loadQuote()}>{t('publish.smsRefresh')}</button>
+            </>}
+          </div>}
+          {!smsAllowed&&<p className="exf-help">{t('errors.unauthorized')}</p>}
           {sms && !sms.possible && (
             <p className="exf-help" data-publish-blocked>
               {sms.reason === "NO_TEMPLATE"
@@ -1057,9 +1105,9 @@ export function PublishCenterExam({
             <SubmitButton
               pending={pending}
               data-publish-submit
-              disabled={blockIncomplete}
+              disabled={blockIncomplete||(send&&(quoting||quote?.status!=='ok'))}
               busyLabel={t("grid.saving")}
-              label={t("publish.button")}
+              label={send?t("publish.smsApproveButton"):t("publish.button")}
             />
           </div>
         </form>

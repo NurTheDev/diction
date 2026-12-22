@@ -20,7 +20,9 @@ export function resultsReadiness(view:Pick<ExamDetailView,'students'|'results'|'
    });
   });
  };
- const missing=view.students.filter(student=>!complete(student)).length;
+ const incomplete=view.students.filter(student=>!complete(student));
+ const missing=incomplete.length;
  return {ready:!view.tooMany&&view.students.length>0&&view.subjects.length>0&&missing===0,
-  missing,students:view.students.length};
+  missing,students:view.students.length,
+  blockers:incomplete.map(student=>({id:student.id,name:student.name,reason:student.subjectsAssigned===false?'subjects':'marks' as 'subjects'|'marks'}))};
 }

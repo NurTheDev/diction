@@ -7,7 +7,7 @@
  *
  * The rules that matter:
  *
- *   • **A mark is an integer between 0 and the subject's full marks, or it is nothing.** A number above
+ *   • **A mark has at most two decimal places between 0 and full marks, or it is nothing.** A number above
  *     the full mark is refused rather than clipped, because clipping would write a mark nobody typed
  *     into a result somebody will read. Bangla digits are folded first: a sheet exported from a Bangla
  *     spreadsheet writes ৮০, and the operator who typed it meant 80.
@@ -25,11 +25,12 @@
  *     phone number or a comment, and reading either as a mark would be a lie about a person.
  */
 import {asciiDigits} from '../admin/format';
+import {validExamScore} from './score';
 import {isAbsentToken,STUDENT_COLUMN_HEADERS} from './vocab';
 import {parseCsvGrid} from '../leads/import-csv';
 import type {SheetGrid} from '../sheets/workbook';
 
-export type CellCode='EMPTY'|'NOT_A_NUMBER'|'NOT_AN_INTEGER'|'OUT_OF_RANGE';
+export type CellCode='EMPTY'|'NOT_A_NUMBER'|'TOO_PRECISE'|'OUT_OF_RANGE';
 
 export type CellRead=
   |{ok:true;obtained:number|null;absent:boolean}
@@ -37,7 +38,7 @@ export type CellRead=
 
 const CELL_MESSAGE_KEYS:Record<CellCode,string>={
   EMPTY:'grid.errors.empty',NOT_A_NUMBER:'grid.errors.notANumber',
-  NOT_AN_INTEGER:'grid.errors.notAnInteger',OUT_OF_RANGE:'grid.errors.outOfRange',
+  TOO_PRECISE:'grid.errors.tooPrecise',OUT_OF_RANGE:'grid.errors.outOfRange',
 };
 
 const refusedCell=(code:CellCode,params:Record<string,string|number>={}):CellRead=>
@@ -47,29 +48,29 @@ const refusedCell=(code:CellCode,params:Record<string,string|number>={}):CellRea
  * One cell as written → the mark it holds.
  *
  * A cell may arrive as a number (an XLSX cell keeps its type), as text with Bangla digits, as spaces,
- * or with a thousands separator a spreadsheet added for display. A decimal is refused rather than
- * rounded: the record stores integers, and rounding here would change a mark nobody asked to change.
+ * or with a thousands separator a spreadsheet added for display. Up to two decimal places are
+ * stored exactly; a more precise mark is refused, never silently rounded.
  */
 export function readMarkCell(raw:unknown,full:number):CellRead{
   if(typeof raw==='number'){
     if(!Number.isFinite(raw))return refusedCell('NOT_A_NUMBER');
-    if(!Number.isInteger(raw))return refusedCell('NOT_AN_INTEGER',{full});
     if(raw<0||raw>full)return refusedCell('OUT_OF_RANGE',{full});
-    return {ok:true,obtained:raw,absent:false};
+    if(!validExamScore(raw))return refusedCell('TOO_PRECISE',{full});
+    return {ok:true,obtained:Math.round(raw*100)/100,absent:false};
   }
   if(raw instanceof Date)return refusedCell('NOT_A_NUMBER');
   const text=String(raw??'').trim();
   if(!text)return refusedCell('EMPTY');
   if(isAbsentToken(text))return {ok:true,obtained:null,absent:true};
   const folded=asciiDigits(text).replace(/[,\s\u00a0]/g,'');
-  // A sign is not a mark, and a decimal is a mark the record cannot hold: the two get different
-  // sentences because "write a whole number" is an instruction and "that is not a number" is not.
+  // A sign is not a mark; a score more precise than hundredths must not be rounded away.
   if(folded.startsWith('-')||folded.startsWith('+'))return refusedCell('NOT_A_NUMBER');
   if(!/^\d+(\.\d+)?$/.test(folded))return refusedCell('NOT_A_NUMBER');
+  if(/\.\d{3,}$/.test(folded))return refusedCell('TOO_PRECISE',{full});
   const value=Number(folded);
-  if(!Number.isSafeInteger(value))return refusedCell('NOT_AN_INTEGER',{full});
+  if(!validExamScore(value))return refusedCell('TOO_PRECISE',{full});
   if(value<0||value>full)return refusedCell('OUT_OF_RANGE',{full});
-  return {ok:true,obtained:value,absent:false};
+  return {ok:true,obtained:Math.round(value*100)/100,absent:false};
 }
 
 /** A row of cells is writable only when every subject has a mark or an absence — never a hole. */

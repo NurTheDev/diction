@@ -1,7 +1,7 @@
 /**
  * The server contract behind SendSmsDialog (R2).
  *
- * One function, three modes — preview, send, retry — so the dialog has exactly one way to reach the
+ * One function for preview, approve, send and retry, so the dialog has exactly one way to reach the
  * provider and that way is testable without a browser. The route handler adds only what HTTP needs:
  * the session guard, the origin check and JSON decoding.
  *
@@ -44,14 +44,14 @@ import {buildSmsPlan,executeSmsPlan,loadSmsSettings,monthSmsTotals,retryFailedSm
 import {dailyLimitApplies,dailySmsLimitOf,dailyLimitReachedMessage} from './sms-staff';
 import {resolveSmsSource} from './sms-source';
 import {enteredNumberTopic,isSmsTemplateKey,numberTemplateFits} from './sms-templates';
-import {resultMessagesForExam} from '@/lib/exams/exam-view';
+import {resultMessagesForExam,resultMessagesIgnoringStatus} from '@/lib/exams/exam-view';
 import {examGuestSmsCandidates} from './exam-guests';
 import {
   autoProblemText,findAutoSmsProblem,noteAutoSmsRetryFailed,recordAutoSmsProblem,resolveAutoSmsProblem,
   type AutoSmsCause,type AutoSmsContext,type AutoSmsTrigger,
 } from './sms-auto-problems';
 
-export type SmsDialogMode='preview'|'send'|'retry'|'retry-quote';
+export type SmsDialogMode='preview'|'approve'|'send'|'retry'|'retry-quote';
 export type SmsDialogSource='dues'|'class'|'students'|'student'|'receipt'|'lead'|'leads'|'numbers'|'examResults'|'examIndividual';
 
 /** CenterSmsBatch.requestId is constrained to a 36-character UUID; anything else cannot be stored. */
@@ -112,6 +112,12 @@ export interface SmsDialogOptions{
    * not an operator's — a cron must never be stopped by somebody's allowance.
    */
   role?:string;
+  /** Server-action-only preview of an unpublished exam; never permits delivery before publishing. */
+  allowDraftResultPreview?:boolean;
+  /** Only the publish flow uses paid-SMS quotes; the normal dialog remains push-first. */
+  smsOnlyResult?:boolean;
+  /** Full recipient list is returned only to the scoped server-side publish quote. */
+  fullResultPreview?:boolean;
   /** Counting fake in integration tests; production always uses the push ledger. */
   pushDelivery?:typeof deliverPushChoices;
 }
@@ -137,8 +143,8 @@ function idList(value:unknown):string[]{
 
 type Plan=Awaited<ReturnType<typeof buildSmsPlan>>;
 
-/** The plan reduced to what the dialog shows: figures, the first three messages, skips with reasons. */
-export function previewOf(plan:Plan,names:Map<string,string>,channels?:Map<string,string>){
+/** The plan reduced to what the dialog shows; the publish quote alone requests every recipient. */
+export function previewOf(plan:Plan,names:Map<string,string>,channels?:Map<string,string>,all=false){
   return {
     phones:plan.recipientCount,
     messages:plan.recipientCount,
@@ -153,7 +159,7 @@ export function previewOf(plan:Plan,names:Map<string,string>,channels?:Map<strin
     blocked:plan.blocked,
     month:plan.month,
     body:plan.body,
-    recipients:plan.items.slice(0,3).map(item=>({phone:item.phone,studentName:item.studentName,preview:item.message,segments:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.segments,cost:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.cost,channel:channels?.get(`${item.phone}\0${item.message}`)||'sms'})),
+    recipients:(all?plan.items:plan.items.slice(0,3)).map(item=>({phone:item.phone,studentName:item.studentName,preview:item.message,segments:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.segments,cost:channels?.get(`${item.phone}\0${item.message}`)==='push'?0:item.cost,channel:channels?.get(`${item.phone}\0${item.message}`)||'sms'})),
     skipped:plan.skipped.map(item=>({reason:item.reason,labelKey:item.labelKey,studentName:item.studentName,phone:item.phone})),
     skippedCount:plan.skipped.length,
     groupingRefused:plan.groupingRefused.map(item=>({phone:item.phone,reason:item.reason})),
@@ -169,7 +175,7 @@ export type SmsPreviewBody=ReturnType<typeof previewOf>;
  */
 export async function runSmsDialog(input:SmsDialogInput,actor:string,options:SmsDialogOptions={}):Promise<SmsDialogOutcome>{
   const now=options.now||new Date();
-  const mode=(['send','retry','retry-quote'].includes(String(input.mode))?String(input.mode):'preview') as SmsDialogMode;
+  const mode=(['approve','send','retry','retry-quote'].includes(String(input.mode))?String(input.mode):'preview') as SmsDialogMode;
   const provider=options.provider||createSmsProvider();
 
   if(mode==='retry'||mode==='retry-quote'){
@@ -239,7 +245,8 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   let examClass='';
   if(isExam){
     if(!mongoose.isValidObjectId(examId)||templateKey!=='exam_result'||(text.trim()&&!input.editedTemplate)||target!=='guardian'||options.role!=='admin')return bad('exam');
-    const exam=await CenterExam.findOne({_id:examId,status:'published'}).select('classGroups').lean<{classGroups:unknown[]}|null>();
+    const draftPreview=source==='examResults'&&(mode==='preview'||mode==='approve')&&options.allowDraftResultPreview===true;
+    const exam=await CenterExam.findOne({_id:examId,status:draftPreview?'draft':'published'}).select('classGroups').lean<{classGroups:unknown[]}|null>();
     if(!exam)return bad('exam');
     if(source==='examResults')examClass=String(input.classGroup||'');
     else {
@@ -284,7 +291,8 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   },now);
   if(isExam){
     const guests=await examGuestSmsCandidates(examId,examClass);
-    const values=new Map((await resultMessagesForExam(examId)).map(entry=>[entry.studentId,entry.values]));
+    const values=new Map((await ((mode==='preview'||mode==='approve')&&options.allowDraftResultPreview
+      ?resultMessagesIgnoringStatus(examId):resultMessagesForExam(examId))).map(entry=>[entry.studentId,entry.values]));
     examGuestIds=guests.map(guest=>guest.id);
     const candidates=source==='examIndividual'
       ?[...resolved.candidates,...guests].filter(candidate=>candidate.id===String(input.id))
@@ -320,11 +328,15 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
     ?enteredNumberTopic(plan.items[0]?.message||chosenBody,subject):undefined;
   // Drop duplicate items from the displayed and approved split when the operator opted out.
   const visibleItems=skipDuplicates?plan.items.filter(item=>!item.studentIds.some(id=>plan.duplicates.includes(id))):plan.items;
-  const split=await splitDelivery({...plan,items:visibleItems});
+  const split=options.smsOnlyResult&&isExam
+    ?{push:[],sms:{...plan,items:visibleItems,recipientCount:visibleItems.length,
+        segmentCount:visibleItems.reduce((sum,item)=>sum+item.segments,0),
+        estimatedCost:plan.estimatedCost},configured:false}
+    :await splitDelivery({...plan,items:visibleItems});
   const channels=new Map(split.push.map(({item})=>[`${item.phone}\0${item.message}`,'push']));
   const preview=previewOf({...plan,items:visibleItems,recipientCount:visibleItems.length,
     segmentCount:split.sms.segmentCount,
-    estimatedCost:split.sms.estimatedCost,lowBalance:split.sms.lowBalance} as Plan,names,channels);
+    estimatedCost:split.sms.estimatedCost,lowBalance:split.sms.lowBalance} as Plan,names,channels,options.fullResultPreview&&isExam);
   preview.messages=split.sms.recipientCount;
   preview.phones=visibleItems.length;
   // Preview figures always represent paid SMS only, while the distinct split is shown alongside them.
@@ -336,12 +348,14 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   const remaining=Math.max(0,limit-sent);
   const daily=limit>0?{limit,sent,remaining}:null;
 
-  if(mode!=='send')return ok({mode:'preview',preview:splitPreview,
+  if(mode==='preview')return ok({mode:'preview',preview:splitPreview,
     approval:deliveryApproval(split,actor,requestId,now.getTime()+5*60_000),
     institutePhone:settings.institutePhone,className:resolved.className,daily});
   if(plan.blocked)return blocked(plan.blocked,{preview:splitPreview});
   if(!visibleItems.length&&!(skipDuplicates&&plan.items.length))return blocked('NO_RECIPIENTS',{preview:splitPreview});
   if(!approvalValid(input.approval,split,actor,requestId,now))return blocked('PREVIEW_CHANGED',{preview:splitPreview});
+  if(mode==='approve')return ok({mode:'approve',preview:splitPreview});
+  if(options.smsOnlyResult&&split.sms.lowBalance)return blocked('LOW_BALANCE',{preview:splitPreview});
   if(pushCount&&!split.configured)return blocked('PUSH_UNCONFIGURED',{preview:splitPreview});
   if(daily&&smsCount>remaining&&!(await smsBatchExists(plan.requestId))){
     return blocked('DAILY_LIMIT',{preview:splitPreview,daily,
@@ -350,10 +364,10 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   if(!await pinDelivery(split,actor,requestId))return blocked('REQUEST_SPLIT_CHANGED',{preview:splitPreview});
   // SMS alone owns the paid batch. The push ledger claims each grouped message once per requestId.
   // Push is not a fallback for SMS and SMS is never a fallback for a failed push.
-  const originalSms=skipDuplicates?await splitDelivery(plan):split;
-  const summary=originalSms.sms.items.length?await executeSmsPlan({...plan,items:originalSms.sms.items,recipientCount:originalSms.sms.recipientCount,
-    segmentCount:originalSms.sms.segmentCount,estimatedCost:originalSms.sms.estimatedCost,
-    lowBalance:originalSms.sms.lowBalance},{actor,provider,force,skipDuplicates,now}):null;
+  const originalSms=skipDuplicates?(options.smsOnlyResult&&isExam?plan:await splitDelivery(plan).then(value=>value.sms)):split.sms;
+  const summary=originalSms.items.length?await executeSmsPlan({...plan,items:originalSms.items,recipientCount:originalSms.recipientCount,
+    segmentCount:originalSms.segmentCount,estimatedCost:originalSms.estimatedCost,
+    lowBalance:originalSms.lowBalance},{actor,provider,force,skipDuplicates,now}):null;
   const pushed=await (options.pushDelivery||deliverPushChoices)(split,requestId);
   return ok({
     mode:'send',batchId:summary?.batchId||'',status:summary?.status||(pushed.failed&&!pushed.sent?'failed':'done'),

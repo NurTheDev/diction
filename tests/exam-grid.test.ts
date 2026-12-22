@@ -3,7 +3,7 @@
  *
  * Three doors lead into one record: typing, pasting out of Excel, and uploading a sheet. These are the
  * assertions that all three are read by the same rule — Bangla digits folded before they are parsed, a
- * decimal refused rather than rounded, a mark over the full mark refused rather than clipped, `A` read as
+ * more than two decimal places refused rather than rounded, a mark over the full mark refused rather than clipped, `A` read as
  * absence and never as a zero, a pasted block kept in its rows and columns, a sheet row matched to exactly
  * one student or listed rather than guessed, and a column that is not a subject of this exam left alone.
  *
@@ -40,8 +40,12 @@ async function run(){
   assert.deepEqual(readMarkCell('\u0985\u09a8\u09c1\u09aa\u09b8\u09cd\u09a5\u09bf\u09a4',100),{ok:true,obtained:null,absent:true},'and the Bangla word a Bangla sheet writes');
   assert.equal(readMarkCell('',100).ok,false,'an empty cell is not a mark');
   assert.equal((readMarkCell('',100) as {code:string}).code,'EMPTY','it is a hole, and it is named as one');
-  assert.equal((readMarkCell('৮০.৫',100) as {code:string}).code,'NOT_AN_INTEGER','a Bangla decimal is a decimal, and earns the same instruction as an English one');
-  assert.equal((readMarkCell('80.5',100) as {code:string}).code,'NOT_AN_INTEGER','a decimal is refused rather than rounded');
+  assert.deepEqual(readMarkCell('৮০.৫',100),{ok:true,obtained:80.5,absent:false},'Bangla fractional marks are accepted without rounding');
+  assert.deepEqual(readMarkCell('6.5',30),{ok:true,obtained:6.5,absent:false},'the screenshot’s fractional subject mark is a valid score');
+  assert.deepEqual(readMarkCell(6.25,30),{ok:true,obtained:6.25,absent:false},'XLSX fractions are preserved');
+  assert.equal((readMarkCell('6.555',30) as {code:string}).code,'TOO_PRECISE','more than two decimals are refused, not rounded');
+  assert.equal((readMarkCell(6.555,30) as {code:string}).code,'TOO_PRECISE','the same limit applies to XLSX numbers');
+  assert.equal((readMarkCell('31.5',30) as {code:string}).code,'OUT_OF_RANGE','fractions still cannot exceed full marks');
   assert.equal((readMarkCell('101',100) as {code:string}).code,'OUT_OF_RANGE','a mark over the full mark is refused, not clipped');
   assert.equal((readMarkCell(101,100) as {code:string}).code,'OUT_OF_RANGE','whatever way it arrived');
   assert.equal((readMarkCell('-5',100) as {code:string}).code,'NOT_A_NUMBER','a negative mark is not a mark');
@@ -133,6 +137,10 @@ async function run(){
   assert.equal(byRow(7).status,'invalid');
   assert.equal(byRow(7).refusals[0].messageKey,'grid.errors.outOfRange');
   assert.equal(byRow(8).status,'incomplete');
+  const decimalSheet=previewMarksSheet([{name:'Marks',grid:[['Student ID','বাংলা','গণিত'],['STD-3','6.5','২০.২৫']]}],
+    {subjects,roster,fileLabel:'decimal.csv'});
+  assert.equal(decimalSheet.rows[0].status,'ready','CSV uploads accept fractional scores by the same rule as typed cells');
+  assert.deepEqual(decimalSheet.rows[0].cells.map(cell=>(cell.read as {obtained:number}).obtained),[6.5,20.25]);
 
   // ── The dry run of a real XLSX upload ───────────────────────────────────────────────────────────
   const workbook=new ExcelJS.Workbook();

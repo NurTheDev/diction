@@ -22,6 +22,7 @@
  *     produces three 1st places, not one.
  */
 import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
+import {validExamScore,sumExamScores} from '@/lib/exams/score';
 import {positionOf} from '@/lib/exams/grading';
 import {applicableSubjects,subjectSelectionConfirmed} from '@/lib/exams/subject-selection';
 import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
@@ -46,8 +47,9 @@ const bandsWithPoints=(exam:Ex)=>{const bands=[...exam.gradeBands].sort((a,b)=>b
 const allowed=z.array(z.string()).optional();
 /* Group 3: a mark may carry its component scores. They are context the grid typed, checked here against
    the subject's own parts, and stored so a result can show how it was built — never graded twice. */
-const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:z.number().int().min(0).max(10000).nullable(),absent:z.boolean().optional()});
-const markShape=z.object({subject:id,obtained:z.number().int().min(0).nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
+const score=z.number().max(10000).refine(validExamScore).transform(value=>Math.round(value*100)/100);
+const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:score.nullable(),absent:z.boolean().optional()});
+const markShape=z.object({subject:id,obtained:score.nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(24)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(24)})).min(1).max(500)});
 type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[]}[]};
@@ -79,15 +81,15 @@ function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:strin
     const subject=exam.subjects.find(s=>String(s._id).toLowerCase()===mark.subject.toLowerCase());
     const defs=subject?.parts||[];
     if(mark.parts.length>defs.length)throw Error('INVALID_MARKS');
-    let sum=0;
+    const scoredParts:number[]=[];
     for(let i=0;i<mark.parts.length;i+=1){
       const got=mark.parts[i].obtained;
       if(mark.parts[i].absent){if(got!==null)throw Error('INVALID_MARKS');continue}
       if(got==null)continue;
-      if(got>defs[i].marks)throw Error('INVALID_MARKS');
-      sum+=got;
+      if(!validExamScore(got)||got>defs[i].marks)throw Error('INVALID_MARKS');
+      scoredParts.push(got);
     }
-    if(mark.obtained!=null&&mark.parts.every(part=>part.obtained!=null||part.absent)&&sum!==mark.obtained)throw Error('INVALID_MARKS');
+    if(mark.obtained!=null&&mark.parts.every(part=>part.obtained!=null||part.absent)&&sumExamScores(scoredParts)!==mark.obtained)throw Error('INVALID_MARKS');
   }
   const normalized=marks.map(m=>({...m,parts:m.parts||[],subject:m.subject.toLowerCase()})),bands=bandsWithPoints(exam);
   const calculated=calculateExam(exam.subjects.filter(s=>applicable.includes(String(s._id))).map(s=>({id:String(s._id),full:s.fullMarks,pass:s.passMarks})),bands,normalized);

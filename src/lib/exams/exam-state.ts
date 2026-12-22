@@ -16,6 +16,18 @@ import type {GradeBand,GradeRange} from './vocab';
 export interface ExamRefusal{studentId:string;reason:string;messageKey:string}
 
 /** What every exam action answers with. */
+export interface PublishSmsQuote{
+  status:'ok'|'error';
+  messageKey?:string;
+  token?:string;
+  classes?:{
+    classGroup:string;name:string;requestId:string;approval:string;
+    recipients:number;segments:number;cost:number;skipped:number;duplicates:number;
+    balance:number|null;balanceOk:boolean;lowBalance:boolean;quiet:boolean;
+    samples:{studentName:string;phone:string;message:string}[];
+  }[];
+}
+
 export interface ExamState{
   status:'idle'|'ok'|'error';
   messageKey?:string;
