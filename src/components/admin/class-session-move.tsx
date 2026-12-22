@@ -4,8 +4,9 @@ import {useLocale,useTranslations} from 'next-intl';
 import {Link,useRouter} from '@/i18n/navigation';
 import {previewSessionMove,saveSessionMove,undoSessionMove,type SessionReply} from '@/actions/center-session-move';
 import {formatNumber,type Digits} from '@/lib/admin/format';
+import {isNextClass} from '@/lib/classes/class-catalog';
 
-type Choice={id:string;name:string;year:number;active:boolean;fee:number;free:boolean};
+type Choice={id:string;name:string;year:number;active:boolean;fee:number;free:boolean;key:string|null};
 export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:string;digits:Digits}){
  const t=useTranslations('center.sessionMove'),locale=useLocale(),router=useRouter();
  const [source,setSource]=useState(''),[target,setTarget]=useState(''),[month,setMonth]=useState(''),[reason,setReason]=useState('');
@@ -14,6 +15,9 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
  const [busy,start]=useTransition();
  const from=classes.find(c=>c.id===source),to=classes.find(c=>c.id===target);
  const options=classes.filter(c=>c.active&&c.id!==source&&c.year===(from?.year||0)+1);
+ const suggested=from&&!target?options.find(c=>isNextClass(from,c)):undefined;
+ const pickTarget=(id:string)=>{const c=classes.find(x=>x.id===id);setTarget(id);
+  setMonth(c?(today>`${c.year}-01`?today:`${c.year}-01`):'');setSelected(null);setPreview(null);invalidate()};
  const invalidate=()=>{setConfirmed(false);setMessage('')};
  const form=()=>{const f=new FormData();f.set('source',source);f.set('target',target);f.set('month',month);f.set('reason',reason);f.set('locale',locale);
   if(selected===null)f.set('defaultAll','1');else f.set('selected',JSON.stringify(selected));return f};
@@ -31,10 +35,10 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
      <label>{t('source')}<select required value={source} data-session-source onChange={e=>{setSource(e.target.value);setTarget('');setMonth('');setSelected(null);setPreview(null);invalidate()}}>
       <option value="">{t('choose')}</option>{classes.filter(c=>c.active).map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)}</option>)}
      </select></label>
-     <label>{t('target')}<select required value={target} data-session-target onChange={e=>{const c=classes.find(x=>x.id===e.target.value);setTarget(e.target.value);
-       setMonth(c?(today>`${c.year}-01`?today:`${c.year}-01`):'');setSelected(null);setPreview(null);invalidate()}}>
+     <label>{t('target')}<select required value={target} data-session-target onChange={e=>pickTarget(e.target.value)}>
       <option value="">{t('choose')}</option>{options.map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)} · {c.free?t('free'):c.fee?formatNumber(c.fee,digits):t('unpriced')}</option>)}
-     </select></label>
+     </select>{suggested&&<button type="button" className="admin-mini-button" data-session-suggested onClick={()=>pickTarget(suggested.id)}>
+       {t('suggested',{name:`${suggested.name} · ${formatNumber(suggested.year,digits)}`})}</button>}</label>
      <label>{t('month')}<input required data-session-month type="month" value={month} min={to?`${to.year}-01`>today?`${to.year}-01`:today:today} max={to?`${to.year}-12`:undefined}
        onChange={e=>{setMonth(e.target.value);invalidate()}}/></label>
      <label>{t('reason')}<input required data-session-reason type="text" minLength={3} maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);invalidate()}}/></label>

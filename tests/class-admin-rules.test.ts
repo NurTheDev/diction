@@ -20,7 +20,10 @@ import assert from 'node:assert/strict';
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs';
 import {CenterClassGroup} from '../src/models/CenterRecords';
 import {Batch} from '../src/models/Academic';
-import {classGroupSchema,shiftsOf} from '../src/schemas/center';
+import {classGroupSchema,classYearSchema,shiftsOf} from '../src/schemas/center';
+import {isNextClass,cohortOf} from '../src/lib/classes/class-catalog';
+import {lastYearRows,setupKeys,yearCohorts} from '../src/lib/classes/class-setup';
+import {dhakaCalendar} from '../src/lib/center/month-status';
 import {CLASS_SHIFT_KEYS,isShiftKey,routineShiftWords,shiftWordsOf} from '../src/lib/classes/class-shared';
 
 const read=(file:string):string=>readFileSync(file,'utf8');
@@ -245,6 +248,27 @@ for(const file of walk('src')){
     `${file} is a "use server" module: the server loads it only when an action is called, and it `
     +`refuses to load a module that exports anything but async functions — ${offenders.join(', ')}`);
 }
+
+/* ── Set up classes for a year ── */
+const thisYear=dhakaCalendar(new Date()).year;
+assert.deepEqual(setupKeys(2027).slice(-3),['c12','ssc-2027','hsc-2027'],'SSC 2028 is Class 10 of 2027, so it is not offered twice');
+const saved=(level:string,year:number,active=true,fee=0)=>({id:level+year,name:{bn:level,en:''},level,year,active,fee});
+assert.ok(yearCohorts([saved('SSC 2027',2026)],2026).has(cohortOf('c10',2026)),'SSC 2027 saved under 2026 is Class 10 of 2026');
+assert.ok(!yearCohorts([saved('Class 8',2026,false)],2026).size,'an archived class does not count');
+assert.deepEqual([...lastYearRows([saved('Class 8',2026,true,900),saved('SSC 2026',2026),saved('Spoken',2026)],2027)],[['c8',900],['ssc-2027',0]]);
+const year=(patch:object)=>classYearSchema.safeParse({year:String(thisYear),rows:[{key:'c8',fee:'১২০০'}],...patch}).success;
+assert.equal(year({}),true);
+assert.equal(year({year:String(thisYear+2)}),false,'only this year or the next');
+assert.equal(year({rows:[]}),false);
+assert.equal(year({rows:[{key:'c13',fee:''}]}),false,'only the classes that year offers');
+assert.equal(year({rows:[{key:'c8',fee:'abc'}]}),false);
+const actionText=readFileSync('src/actions/class-admin.ts','utf8');
+const setupText=actionText.slice(actionText.indexOf('function setupClassYearAction'));
+assert.ok(setupText.indexOf("requireFeaturePermission('classes')")>0&&setupText.indexOf("requireFeaturePermission('classes')")<setupText.indexOf('setupClassYear('),
+  'the permission is asked before anything is written');
+const goes=(from:string|null,to:string|null)=>isNextClass({key:from,year:2026},{key:to,year:2027});
+assert.deepEqual([goes('c8','c9'),goes('c9','c10'),goes('c9','ssc-2028'),goes('c10','ssc-2027'),goes('c3','c4')],[true,true,true,true,true]);
+assert.deepEqual([goes('c8','c8'),goes('c10','c11'),goes(null,'c9'),goes('c12','c12')],[false,false,false,false]);
 
 console.log(`Class and batch management: a class holds its own room, its shifts and its month, a batch `+
   `holds the class it runs in, the three shift boxes are all counted and a word that is not one of them `+

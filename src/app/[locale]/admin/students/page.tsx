@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/admin/format";
 import { searchCenterStudents } from "@/actions/center-students";
 import { EnrollmentForm } from "@/components/admin/academic-forms";
 import {
@@ -65,7 +66,8 @@ export default async function Students({
     tx = await getTranslations("dataExports"),
     te = await getTranslations("exams"),
     ta = await getTranslations("academic"),
-    progress = await getTranslations("progress");
+    progress = await getTranslations("progress"),
+    classText = await getTranslations("classAdmin");
   const { year, month, day } = dhakaCalendar(new Date());
   const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const tMore =
@@ -178,6 +180,12 @@ export default async function Students({
         <p className="notice-box">{t("newDataNotice")}</p>
         {!choices.length && (
           <p className="admin-feedback error">{t("noClass")}</p>
+        )}
+        {!groups.some((g) => g.academicYear === year) && (
+          <p className="notice-box" data-class-year-missing>
+            {classText("setup.missing", { year: formatNumber(year, digits) })}{" "}
+            {canClass && <Link href="/admin/classes?setup=1">{classText("setup.missingLink")}</Link>}
+          </p>
         )}
         <CenterClassForm year={year} digits={digits} />
         <section className="admin-panel">

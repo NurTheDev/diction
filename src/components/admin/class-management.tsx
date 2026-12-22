@@ -31,6 +31,8 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { examBatches } from "@/lib/classes/class-catalog";
+import { ClassSetup } from "./class-setup";
 import { RowControls } from "./row-controls";
 import { SubmitButton } from "./submit-button";
 import { showRecycleToast } from "./toast-bus";
@@ -153,6 +155,9 @@ export interface ClassManagementProps {
   canOpenRoutine?: boolean;
   canArchive?: boolean;
   canDelete?: boolean;
+  /** November and December open the year setup on the next year. */
+  setupNextYear?: boolean;
+  setupOpen?: boolean;
 }
 
 /** The screen: a header with the one way in, then a card per class. */
@@ -163,7 +168,7 @@ export function ClassManagement({
   year,
   digits,
   canEdit,
-  canOpenHub=true,canOpenRoutine=true,canArchive=true,canDelete=true,
+  canOpenHub=true,canOpenRoutine=true,canArchive=true,canDelete=true,setupNextYear=false,setupOpen=false,
 }: ClassManagementProps) {
   const t = useTranslations("classAdmin");
   const [draft, setDraft] = useState<ClassDraft | null>(null);
@@ -196,6 +201,7 @@ export function ClassManagement({
             {t("cardsHelp")}
           </p>
         </div>
+        {canEdit && <ClassSetup cards={cards} year={year} nextFirst={setupNextYear} digits={digits} initialOpen={setupOpen} />}
         {canEdit && (
           <button
             type="button"
@@ -516,7 +522,7 @@ export function ClassEditorForm({
     setValue((current) => ({ ...current, ...patch }));
   const levels = useMemo(() => {
     const raw = t.raw("levels");
-    return Array.isArray(raw) ? raw.map((entry) => String(entry)) : [];
+    return [...(Array.isArray(raw) ? raw.map(String) : []), ...examBatches().map((batch) => batch.value)];
   }, [t]);
   /* Two editors can be open on one page — a board's sheet and a list's rows — so the level list they both
      offer is named for the class it belongs to rather than twice for the document. */

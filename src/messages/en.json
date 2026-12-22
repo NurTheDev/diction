@@ -2981,7 +2981,8 @@
         "historyTitle": "Recent session moves",
         "detailTitle": "Session move",
         "undoUntil": "Undo is available for 24 hours after the move, unless subsequent work needs review.",
-        "undoAlready": "This move has already been undone."
+        "undoAlready": "This move has already been undone.",
+      "suggested": "Suggested: {name}"
     },
     "classFee": {
       "title": "Change monthly fee from a month",
@@ -7273,14 +7274,18 @@
     "levelLabel": "Level or group",
     "levelHelp": "Pick from the list below, or write your own.",
     "levels": [
+      "Class 1",
+      "Class 2",
+      "Class 3",
+      "Class 4",
       "Class 5",
       "Class 6",
       "Class 7",
       "Class 8",
       "Class 9",
       "Class 10",
-      "SSC",
-      "HSC"
+      "Class 11",
+      "Class 12"
     ],
     "roomLabel": "Default room",
     "roomHelp": "Such as Room-1201 — the class's own room, shown on its card.",
@@ -7341,7 +7346,19 @@
     "feeFreeHelp": "Ticked, the class costs nothing a month. An empty box and a zero are not the same words: an empty box means the fee is not set yet.",
     "feeClearHelp": "To clear a fee that was set, empty the box and save.",
     "feeFreeWord": "Free of charge",
-    "backToStudents": "Students"
+    "backToStudents": "Students",
+    "setup": {
+      "open": "Set up classes for a year",
+      "title": "Set up classes for a year",
+      "allGrades": "Class 1–12",
+      "copyLast": "Copy last year’s list",
+      "already": "Already added",
+      "lastFee": "Last year: {amount}",
+      "save": "Add {count} selected classes",
+      "done": "Added {added}, already there {already}.",
+      "missing": "No class for {year} yet.",
+      "missingLink": "Set up classes"
+    }
   },
   "portalShortcuts": {
     "eyebrow": "YOUR WORKSPACE",

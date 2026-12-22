@@ -40,7 +40,8 @@ import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
-import {classGroupSchema,shiftsOf} from '@/schemas/center';
+import {classGroupSchema,classYearSchema,shiftsOf} from '@/schemas/center';
+import {setupClassYear} from '@/lib/classes/class-setup-db';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {Batch} from '@/models/Academic';
@@ -285,6 +286,22 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
     if(message==='MISSING')return {status:'error',classId:id,detail};
     return {status:(error as {code?:number}).code===11000?'duplicate':'error',classId:id,detail};
   }finally{await session?.endSession()}
+}
+
+/** Create every ticked class of one year. Classes the year already has are left exactly as they are. */
+export async function setupClassYearAction(_:ClassActionState,form:FormData):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    const parsed=classYearSchema.safeParse({year:form.get('year'),
+      rows:form.getAll('keys').map(key=>({key:String(key),fee:form.get(`fee:${String(key)}`)}))});
+    if(!parsed.success)return {status:'invalid'};
+    const shifts=shiftsOf(form),{year,rows}=parsed.data;
+    const result=await setupClassYear({year,shifts,shift:shiftOf(await classShiftWords(),shifts,''),
+      rows:rows.map(row=>({key:row.key,fee:row.fee??null}))},admin.id);
+    const t=await getTranslations('classAdmin'),digits=await languageOf();
+    refresh();
+    return {status:'ok',message:t('setup.done',{added:formatNumber(result.added,digits),already:formatNumber(result.already,digits)})};
+  }catch(error){return {status:(error as {code?:number}).code===11000?'duplicate':'error'}}
 }
 
 /**

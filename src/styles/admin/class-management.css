@@ -1157,3 +1157,10 @@ body:has(dialog.cm-modal[open]) {
   :is([data-session-move], [data-class-fee-change]) > .admin-panel-body { padding: 16px; }
   :is([data-session-move], [data-class-fee-change]) .center-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Set up classes for a year: one row per class, its fee box on the same line. */
+.cm-setup-quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cm-setup-rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cm-setup-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.cm-setup-rows .admin-check{flex:1}
+.cm-setup-rows .admin-input{width:140px}

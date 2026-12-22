@@ -1,9 +1,17 @@
 import {z} from 'zod';
 import {normalizePhone} from '@/lib/center/phone';
+import {dhakaCalendar} from '@/lib/center/month-status';
+import {setupKeys} from '@/lib/classes/class-setup';
 const required=z.string().trim().min(1).max(120),optional=z.string().trim().max(500),integer=(min:number,max:number)=>z.preprocess(v=>typeof v==='string'?v.trim().replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)):v,z.union([z.string().regex(/^\d+$/).transform(Number),z.number()]).pipe(z.number().int().min(min).max(max))); 
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`${v}T00:00:00Z`);return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v});
 const phone=z.string().transform((v,ctx)=>{const n=normalizePhone(v);if(!n){ctx.addIssue({code:'custom',message:'phone'});return z.NEVER}return n});
 const optPhone=z.string().transform((v,ctx)=>{if(!v.trim())return '';const n=normalizePhone(v);if(!n){ctx.addIssue({code:'custom',message:'phone'});return z.NEVER}return n});
+
+/* An empty fee box is null ("not decided yet"), never zero. */
+const feeBox=z.preprocess(v=>{const text=typeof v==='string'?v.trim().replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)):v;
+    return text===''||text===null||text===undefined?null:text},
+    z.union([z.null(),z.string().regex(/^\d+$/).transform(Number),z.number()])
+      .pipe(z.number().int().min(0).max(100000000).nullable()).optional());
 
 /**
  * O1 · one class as the class-and-batch screen writes it.
@@ -27,11 +35,14 @@ export const classGroupSchema=z.object({
   level:z.string().trim().max(80),
   room:z.string().trim().max(80),
   academicYear:integer(1900,2200),
-  monthlyFee:z.preprocess(v=>{const text=typeof v==='string'?v.trim().replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)):v;
-    return text===''||text===null||text===undefined?null:text},
-    z.union([z.null(),z.string().regex(/^\d+$/).transform(Number),z.number()])
-      .pipe(z.number().int().min(0).max(100000000).nullable()).optional()),
+  monthlyFee:feeBox,
 });
+
+/** One press of "Set up classes for a year": only this year or the next, and only the classes that year offers. */
+export const classYearSchema=z.object({
+  year:integer(1900,2200).refine(year=>[0,1].includes(year-dhakaCalendar(new Date()).year)),
+  rows:z.array(z.object({key:z.string().max(20),fee:feeBox})).min(1).max(30),
+}).refine(value=>value.rows.every(row=>setupKeys(value.year).includes(row.key)),{path:['rows']});
 
 /** The three shifts a class card offers, as the keys they are stored by. */
 export const CLASS_SHIFTS=['morning','day','evening'] as const;

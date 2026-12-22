@@ -79,3 +79,10 @@ export function examBatches(now:Date=new Date()):{key:ClassKey;value:string;exam
 
 /** What the visitor list and its export accept as a class filter: "1"…"12" or an exam batch such as "ssc-2027". */
 export const classFilterValues=(now:Date=new Date()):string[]=>[...CLASS_GRADES,...examBatches(now).map(batch=>batch.key)];
+
+/** Where a class goes at New Year: the same students from class 9 up, the next number below that. */
+export function isNextClass(from:{key:ClassKey|null;year:number},to:{key:ClassKey|null;year:number}):boolean{
+  if(!from.key||to.year!==from.year+1)return false;
+  const grade=Number(/^c([1-8])$/.exec(from.key)?.[1]||0);
+  return grade?cohortOf(to.key,to.year)===cohortOf(`c${grade+1}`,to.year):cohortOf(to.key,to.year)===cohortOf(from.key,from.year);
+}

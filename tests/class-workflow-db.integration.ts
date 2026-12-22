@@ -32,6 +32,7 @@ import {purgeRemovedStudents,removalWindow,studentPurgeAt} from '../src/lib/cent
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {MasterRoutine} from '../src/models/Routine';
+import {setupClassYear} from '../src/lib/classes/class-setup-db';
 import {routineClass,shiftsForClass} from '../src/lib/routine/read';
 
 const DAY=86400000;
@@ -133,6 +134,22 @@ async function run(){
     assert.equal(await duplicateOf(()=>CenterClassGroup.create({name:{bn:`${NAME} পুরোনো`,en:'This year'},
       academicYear:today.year,shift:'সন্ধ্যা',shifts:['evening'],active:true})),null,
       'so the archived class gives its name back on the database the centre is actually running');
+
+    /* ── 3b. "Set up classes for a year" creates what is missing, once ───────────────────────────── */
+    const setupYear=2150,rows=(...keys:string[])=>keys.map(key=>({key,fee:key==='c7'?1200:null}));
+    const wipeYear=()=>CenterClassGroup.collection.deleteMany({academicYear:setupYear});
+    await wipeYear();
+    await CenterClassGroup.create({name:{bn:'নবম শ্রেণি',en:''},academicYear:setupYear,shift:'সন্ধ্যা',shifts:['evening'],active:true});
+    const asked=rows('c7','c8','c9','c10',`ssc-${setupYear}`),setup={year:setupYear,shifts:['morning'],shift:'সকাল',rows:asked};
+    assert.deepEqual(await setupClassYear(setup,String(actor._id)),{added:4,already:1},'a class written by hand in Bangla stops a second Class 9');
+    assert.deepEqual(await setupClassYear(setup,String(actor._id)),{added:0,already:5},'a second press creates nothing');
+    const made=await CenterClassGroup.find({academicYear:setupYear}).sort({order:1}).lean<{name:{bn:string;en:string};level:string;order:number;monthlyFee:number;shift:string;shifts:string[]}[]>();
+    assert.deepEqual(made.map(row=>[row.name.bn,row.name.en,row.level,row.order,row.monthlyFee]),[
+      ['নবম শ্রেণি','','',0,0],['সপ্তম শ্রেণি','Class 7','Class 7',7,1200],['অষ্টম শ্রেণি','Class 8','Class 8',8,0],
+      ['দশম শ্রেণি','Class 10','Class 10',10,0],['এসএসসি ২১৫০','SSC 2150','SSC 2150',13,0]]);
+    assert.deepEqual([made[1].shift,made[1].shifts],['সকাল',['morning']]);
+    assert.equal(await CenterActivityLog.countDocuments({action:'class.create','after.academicYear':setupYear}),4,'one history row for each new class');
+    await wipeYear();await CenterActivityLog.collection.deleteMany({'after.academicYear':setupYear});
 
     /* ── 4. F-10 · the window a removal is kept for is the centre's own ──────────────────────────── */
     /* The centre's settings are one document the whole app shares, so this section reads what it is

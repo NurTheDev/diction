@@ -4,6 +4,8 @@ import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {canChangeArchivedKind} from '@/lib/admin/individual-permissions';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
+import {classKeyOfGroup} from '@/lib/classes/class-catalog';
+import {formatNumber} from '@/lib/admin/format';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
 import {ClassSessionMove} from '@/components/admin/class-session-move';
@@ -25,9 +27,9 @@ export const dynamic='force-dynamic';
  * The gate is the administrator's: a class is what a fee, a roll and a timetable all hang from, so the
  * screens that write one are the same ones that may — and the menu offers this door to nobody else.
  */
-export default async function Classes({params}:{params:Promise<{locale:string}>}){
+export default async function Classes({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{setup?:string}>}){
   const admin=await requireFeaturePage('classes');
-  const {locale}=await params;
+  const {locale}=await params,today=dhakaCalendar(new Date());
   const t=await getTranslations('classAdmin');
   const tx=await getTranslations('dataExports');
   const [digits,read]=await Promise.all([dashboardDigits(admin.id),
@@ -58,7 +60,7 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
     </p>}
     {canMove&&board&&<>
       <ClassSessionMove classes={board.cards.map(c=>({id:c.id,name:c.name,year:c.academicYear,
-        active:c.active,fee:c.monthlyFee,free:c.feeFree}))} today={(() => {const d=dhakaCalendar(new Date());return `${d.year}-${String(d.month).padStart(2,'0')}`})()} digits={digits}/>
+        active:c.active,fee:c.monthlyFee,free:c.feeFree,key:classKeyOfGroup({id:c.id,name:{bn:c.nameBn,en:c.nameEn},level:c.level})}))} today={`${today.year}-${String(today.month).padStart(2,'0')}`} digits={digits}/>
       {!!recent.length&&<section className="admin-panel" data-session-history>
         <div className="admin-panel-head"><h2>{sessionText('historyTitle')}</h2></div>
         <div className="admin-panel-body">{recent.map(item=><p key={String(item._id)}>
@@ -66,9 +68,11 @@ export default async function Classes({params}:{params:Promise<{locale:string}>}
         </p>)}</div>
       </section>}
     </>}
+    {board&&!board.cards.some(c=>c.active&&c.academicYear===today.year)&&<p className="notice-box" data-class-year-missing>
+      {t('setup.missing',{year:formatNumber(today.year,digits)})}</p>}
     <ClassManagement cards={board?.cards||[]} batchOptions={board?.batchOptions||[]}
       teacherOptions={board?.teacherOptions||[]}
-      year={dhakaCalendar(new Date()).year} digits={digits} canEdit={canEdit}
+      year={today.year} digits={digits} canEdit={canEdit} setupNextYear={today.month>10} setupOpen={(await searchParams).setup==='1'}
       canOpenHub={!!await getFeaturePermission('students','read')&&!!await getFeaturePermission('payments','read')}
       canOpenRoutine={!!await getFeaturePermission('schedule','read')}
       canDelete={admin.role==='admin'||admin.role==='superadmin'}
