@@ -55,6 +55,10 @@ assert.match(portalCss,/\.voice-recorder select\s*\{[^}]*width:\s*100%;[^}]*min-
   "voice-note class picker does not widen a phone viewport");
 assert.match(portalCss,/\.voice-recorder label\s*\{[^}]*min-width:\s*0;/);
 
+const routineOperationsCss = read("src/styles/admin/routine-operations.css");
+assert.ok(!routineOperationsCss.includes(".admin-exams summary::after"),
+  "sidebar groups use their SVG chevron, not a second CSS arrow");
+
 /* 3. Daily routine: single-baseline grid; BanglaDate's duplicate <small> preview hidden in this form. */
 const dailyCss = read("src/styles/admin/routine-daily-dispatch.css");
 assert.ok(dailyCss.includes("form[data-daily-form-filters]"));
