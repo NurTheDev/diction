@@ -135,8 +135,8 @@ async function run(){
     assert.equal(list.total,4,'four live CVs');
     const listRow=list.rows.find(row=>row.candidateId==='CV-2026-0001');
     assert.deepEqual(listRow.phones.map(phone=>phone.masked),['01****11'],'the list carries masks…');
-    assert.equal(listRow.phones[0].tel,`tel:+88${NUMBER.replace(/^0/,'')}`,'…a tel: destination…');
-    assert.equal(listRow.phones[0].whatsapp,`https://wa.me/88${NUMBER.replace(/^0/,'')}`,'…and a wa.me destination: the only two places a number appears');
+    assert.equal(listRow.phones[0].tel,`tel:+88${NUMBER}`,'…a tel: destination…');
+    assert.equal(listRow.phones[0].whatsapp,`https://wa.me/88${NUMBER}`,'…and a wa.me destination: the only two places a number appears');
     noNumber(list.rows.map(row=>({...row,phones:row.phones.map(phone=>phone.masked)})),'the list');
     const drawn=await candidateDetail(first.id,NOW);
     assert.equal(drawn.row.review,false,'a CV from this month does not need a second look');

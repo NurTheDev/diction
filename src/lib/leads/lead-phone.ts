@@ -75,12 +75,12 @@ export function parsePhoneCell(raw:unknown):PhoneCellResult{
   return {phones,flags,sawText};
 }
 
-/** `tel:` and `wa.me` — the only hrefs in R3 that carry a number. See the note at the top. */
+/** `tel:` and `wa.me` — the only hrefs in R3 that carry a number. The country code is 880, so the leading zero stays after 88. See the note at the top. */
 export function telHref(normalized:string):string{
-  return `tel:+88${normalized.replace(/^0/,'')}`;
+  return `tel:+88${normalized}`;
 }
 export function whatsappHref(normalized:string):string{
-  return `https://wa.me/88${normalized.replace(/^0/,'')}`;
+  return `https://wa.me/88${normalized}`;
 }
 
 /**

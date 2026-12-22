@@ -117,9 +117,9 @@ async function run(){
   /** A number may exist in the served HTML only as one of the two destinations the brief requires. */
   const onlyAsDestination=async(page:Page,number:string,label:string)=>{
     const html=await page.content();
-    const stripped=html.split(`tel:+88${number.slice(1)}`).join('').split(`https://wa.me/88${number.slice(1)}`).join('');
+    const stripped=html.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join('');
     assert.ok(!stripped.includes(number),`${label}: ${number} appears nowhere in the served HTML outside its tel: and wa.me destinations`);
-    assert.ok(html.includes(`tel:+88${number.slice(1)}`),`${label}: and the call destination it needs is there`);
+    assert.ok(html.includes(`tel:+88${number}`),`${label}: and the call destination it needs is there`);
   };
   /**
    * Owner review, 2026-11-15: the Visitors list prints the number for the signed-in roles that call
@@ -130,8 +130,8 @@ async function run(){
    */
   const printedForCallers=async(page:Page,number:string,label:string)=>{
     const html=await page.content();
-    assert.ok(html.includes(`tel:+88${number.slice(1)}`),`${label}: the call destination is there`);
-    assert.ok(html.includes(`https://wa.me/88${number.slice(1)}`),`${label}: and so is WhatsApp`);
+    assert.ok(html.includes(`tel:+88${number}`),`${label}: the call destination is there`);
+    assert.ok(html.includes(`https://wa.me/88${number}`),`${label}: and so is WhatsApp`);
     const printed=await page.locator('[data-visitor-phone]').allInnerTexts();
     assert.ok(printed.some(text=>ascii(text).includes(number)),`${label}: ${number} is printed in the row's number cell in the operator's preferred digits`);
     const hrefs=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
@@ -145,7 +145,7 @@ async function run(){
   /** The same rule, scoped to one piece of the page — the drawer and the search panel live on the list. */
   const maskedWithin=async(locator:{innerHTML():Promise<string>},number:string,label:string)=>{
     const html=await locator.innerHTML();
-    const stripped=html.split(`tel:+88${number.slice(1)}`).join('').split(`https://wa.me/88${number.slice(1)}`).join('');
+    const stripped=html.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join('');
     assert.ok(!stripped.includes(number),`${label}: ${number} appears nowhere here outside its tel: and wa.me destinations`);
   };
   const panel=(page:Page,heading:string)=>page.locator('section.admin-panel',{has:page.locator('h2',{hasText:heading})}).first();
@@ -227,8 +227,8 @@ async function run(){
     assert.ok(body.includes(statusLabel(lt,'new')),'with its status');
     assert.ok(body.includes(t.noPhone),'a lead with no number says so instead of leaving an empty cell');
     assert.ok(body.includes('প্রথম কল'),'the last note is on the row, so the queue can be read without opening anything');
-    assert.ok(await boss.page.locator(`a[href="tel:+88${P1.slice(1)}"]`).count()>0,'the call destination is a real link');
-    assert.ok(await boss.page.locator(`a[href="https://wa.me/88${P1.slice(1)}"]`).count()>0,'and so is WhatsApp');
+    assert.ok(await boss.page.locator(`a[href="tel:+88${P1}"]`).count()>0,'the call destination is a real link');
+    assert.ok(await boss.page.locator(`a[href="https://wa.me/88${P1}"]`).count()>0,'and so is WhatsApp');
     await printedForCallers(boss.page,P1,'the list');
     const wide=await noOverflow(boss.page,'the list at 1440');
     assert.ok(wide.clientWidth>=1200,'the desktop viewport really is desktop width');

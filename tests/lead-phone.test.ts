@@ -67,8 +67,8 @@ function run(){
   }
 
   // ---- 5. Where a number may appear: the two hrefs the brief asks for, and a mask. Nowhere else.
-  assert.equal(telHref('01712817090'),'tel:+881712817090','the call button is a tel: destination');
-  assert.equal(whatsappHref('01712817090'),'https://wa.me/881712817090','and the WhatsApp link goes to wa.me');
+  assert.equal(telHref('01712817090'),'tel:+8801712817090','the call button dials country code 880, not 88 and then 1');
+  assert.equal(whatsappHref('01712817090'),'https://wa.me/8801712817090','and the WhatsApp link goes to wa.me');
   assert.ok(!whatsappHref('01712817090').includes('/admin'),'neither is a route of this app');
   assert.ok(!telHref('01712817090').startsWith('/'),'so neither can end up in a server log as a path');
   assert.equal(maskedPhones(['01712817090']),'01712****90','a log line gets a mask');

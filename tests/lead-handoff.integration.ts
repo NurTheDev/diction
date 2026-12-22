@@ -226,7 +226,8 @@ async function run(){
     assert.equal(view.handoff.trial.phoneMask,maskPhone(P1));
     assert.equal(view.handoff.blockedAdmission.code,'ALREADY_CONVERTED','the button that is already done says so');
     assert.equal(view.handoff.blockedTrial,null,'a converted lead may still book a trial');
-    const served=JSON.stringify(view);
+    // The call and WhatsApp destinations are the two places a number may travel; everything else is a mask.
+    const served=[P1,P2].reduce((text,number)=>text.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join(''),JSON.stringify(view));
     assert.ok(!served.includes(P1)&&!served.includes(P2),'no hand-off view carries a number');
     assert.ok(!/familyKey/i.test(served),'and no family key anywhere in the drawer\'s answer');
     const freshView=detailView(await leadDetail(seventh.id,NOW));

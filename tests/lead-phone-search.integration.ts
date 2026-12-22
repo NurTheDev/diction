@@ -175,8 +175,8 @@ async function run(){
       for(const hit of result.hits){
         assert.ok(!leadPath(hit.leadId).match(/01[3-9]\d{8}/),'the app route to a lead carries no number');
         for(const phone of hit.phones){
-          assert.equal(phone.tel,`tel:+88${phone.normalized.slice(1)}`,'the only hrefs carrying a number are the two destinations the brief requires');
-          assert.ok(phone.whatsapp.startsWith('https://wa.me/88'));
+          assert.equal(phone.tel,`tel:+88${phone.normalized}`,'the only hrefs carrying a number are the two destinations the brief requires');
+          assert.ok(phone.whatsapp.startsWith('https://wa.me/8801'));
           assert.equal(phone.masked,maskPhone(phone.normalized),'and every row also carries its mask, for anywhere that must not show the number');
         }
       }
