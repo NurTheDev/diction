@@ -13,6 +13,9 @@ import {Batch} from '@/models/Academic';
 import {matchClasses} from '@/lib/classes/class-catalog';
 import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
 import {classDaysOff} from '@/lib/exam-routine/clash-data';
+import {isOpenTrial} from '@/lib/leads/trial-program-rules';
+import {whatsappHref} from '@/lib/leads/lead-phone';
+import {shortDate} from '@/components/admin/list-dates';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
 import {LeadTrialProgram} from '@/components/admin/lead-trial-program';
 import {TrialStart} from '@/components/admin/trial-start';
@@ -27,7 +30,7 @@ const feedback=(row:Feedback)=>row?{liked:row.liked,comment:row.comment,responde
 export default async function TrialPage({params}:{params:Promise<{id:string;locale:string}>}){
   const user=await requireArchiverPage();const {id,locale}=await params;
   if(!mongoose.isValidObjectId(id))notFound();
-  const lead=await Lead.findById(id).select('studentName leadId student admission classGroup classLabel').lean<{studentName:string;leadId:string;student:unknown;admission:unknown;classGroup:number|null;classLabel:string}|null>();
+  const lead=await Lead.findById(id).select('studentName leadId student admission classGroup classLabel phones status doNotContact').lean<{phones?:{normalized:string}[];status?:string;doNotContact?:boolean;studentName:string;leadId:string;student:unknown;admission:unknown;classGroup:number|null;classLabel:string}|null>();
   if(!lead)notFound();
   const [t,ta,digits,trial,access]=await Promise.all([getTranslations('trialProgram'),getTranslations('classAdmin'),dashboardDigits(user.id),
     LeadTrial.findOne({lead:id}).select('status days student classGroup batch trialStart trialEnd').lean<TrialRow|null>(),
@@ -56,9 +59,14 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
   }
   async function program(row:TrialRow){
     const [group,batch]=await Promise.all([
-      CenterClassGroup.findById(row.classGroup).select('name academicYear shift shifts').lean<Group|null>(),
+      CenterClassGroup.findById(row.classGroup).select('name academicYear shift shifts room').lean<(Group&{room?:string})|null>(),
       row.batch?Batch.findById(row.batch).select('titleBn titleEn').lean<{titleBn:string;titleEn:string}|null>():null]);
-    return <LeadTrialProgram lead={id} today={today} digits={digits} language={language} canEnroll={canEnroll} className={group?className(group):t('archivedClass')} batchName={batch?batchName(batch):''}
+    const left=row.days.filter(day=>day.date>=today).map(day=>shortDate(day.date,digits,language));
+    const phone=lead!.phones?.[0]?.normalized,silent=lead!.doNotContact||lead!.status==='do_not_contact';
+    const message=[t('whatsappText',{name:lead!.studentName,class:group?className(group):t('archivedClass'),dates:left.join(', ')}),
+      row.trialStart&&t('whatsappTime',{time:`${row.trialStart}–${row.trialEnd}`}),group?.room&&t('whatsappRoom',{room:group.room})].filter(Boolean).join('\n');
+    const whatsapp=isOpenTrial(row.status)&&left.length&&phone&&!silent?`${whatsappHref(phone)}?text=${encodeURIComponent(message)}`:'';
+    return <LeadTrialProgram lead={id} whatsapp={whatsapp} today={today} digits={digits} language={language} canEnroll={canEnroll} className={group?className(group):t('archivedClass')} batchName={batch?batchName(batch):''}
       trial={{status:row.status,student:row.student?String(row.student):null,time:row.trialStart?`${row.trialStart}–${row.trialEnd}`:'',
         days:row.days.map(day=>({date:day.date,present:day.present??null,staffFeedback:feedback(day.staffFeedback),selfFeedback:feedback(day.selfFeedback)}))}}/>;
   }

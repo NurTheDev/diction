@@ -50,7 +50,7 @@ function DayRow({lead,day,writable,today,digits,language}:Common&{day:Day;writab
   </tr>;
 }
 
-export function LeadTrialProgram({trial,className,batchName,canEnroll,...common}:Common&{trial:Trial;canEnroll:boolean;className:string;batchName:string}){
+export function LeadTrialProgram({trial,className,batchName,canEnroll,whatsapp,...common}:Common&{trial:Trial;whatsapp:string;canEnroll:boolean;className:string;batchName:string}){
   const t=useTranslations('trialProgram');const router=useRouter();
   const [linkState,issue,pendingLink]=useActionState(issueTrialFeedbackLink,initial);
   const [reopenState,reopen,pendingReopen]=useActionState(reopenLeadTrial,initial);
@@ -61,6 +61,7 @@ export function LeadTrialProgram({trial,className,batchName,canEnroll,...common}
       <p><span className="admin-badge pending">{t(open?'active':trial.status)}</span> <strong>{className}</strong>{batchName&&` · ${batchName}`}{trial.time&&` · ${trial.time}`}</p>
       {open&&<div className="trial-decide">
         {canEnroll?<Link className="button button-navy" href={`/admin/students?new=1&lead=${lead}`} data-trial-admit>{t('enroll')}</Link>:<p className="admin-help">{t('enrollPermission')}</p>}
+        {whatsapp&&<a className="admin-mini-button" href={whatsapp} target="_blank" rel="noopener noreferrer" title={t('whatsappHelp')} data-trial-whatsapp>{t('whatsapp')}</a>}
         <NotInterestedDialog leadId={lead} language={language} onDone={()=>router.refresh()}/>
       </div>}
       {trial.status==='declined'&&<form action={reopen}><input type="hidden" name="lead" value={lead}/>
