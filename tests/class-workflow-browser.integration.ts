@@ -29,7 +29,7 @@ import {chromium} from 'playwright';
 import type {Locator,Page} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
-import {CenterActivityLog,CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {CenterActivityLog,CenterClassGroup,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import bnMessages from '../src/messages/bn.json';
 import enMessages from '../src/messages/en.json';
@@ -102,6 +102,8 @@ async function run(){
   await CenterActivityLog.deleteMany({});
   await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
   const today=dhakaCalendar(new Date());
+  /* This suite counts its own five classes, so the year's standard classes are marked as already added. */
+  await CenterSettings.updateOne({key:'main'},{$addToSet:{classYearsReady:{$each:[today.year,today.year+1]}}},{upsert:true});
   const at=(back:number):{year:number;month:number}=>{
     const index=today.year*12+today.month-1-back;
     return {year:Math.floor(index/12),month:(index%12)+1};

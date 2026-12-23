@@ -437,8 +437,8 @@ async function run():Promise<void>{
       '25 of 30 is 83.33% and an A+ — never the F a grid that divided by 100 would have painted');
     assert.equal((await rows.nth(0).locator('[data-cell-point]').innerText()).trim(),'৫',
       'worth the five points the band carries');
-    assert.equal((await rows.nth(0).locator('[data-cell-total]').innerText()).trim(),'২৫',
-      'with the total beside it');
+    assert.equal((await rows.nth(0).locator('[data-cell-total]').innerText()).trim(),'২৫ / ৩০',
+      'with the total and the full marks beside it');
     assert.equal(await rows.nth(0).getAttribute('data-row-dirty'),'true',
       'and the row says it has not been sent yet');
     assert.equal(await rows.nth(0).locator('[data-cell-status]').getAttribute('data-cell-status'),'unsaved',
@@ -633,6 +633,8 @@ async function run():Promise<void>{
       }
     }
     assert.equal(await seeded.count(),1,'the class the centre already has is a card');
+    // Class 1-12 and the exam batches are here by themselves, beside the one this suite made.
+    const before=await page.locator('[data-class-card]').count();
     assert.ok((await seeded.locator('[data-class-name]').innerText()).includes(CLASS_BN),
       'named as the centre names it');
     assert.ok((await seeded.locator('[data-class-room]').innerText()).includes(ROOM),
@@ -796,7 +798,7 @@ async function run():Promise<void>{
     const newId=String(newCard?._id);
     await until('the new class to be a card on the board',async()=>
       await page.locator(`[data-class-card="${newId}"]`).count()===1,90000,page);
-    assert.equal(await page.locator('[data-class-card]').count(),2,'and the board now holds two classes');
+    assert.equal(await page.locator('[data-class-card]').count(),before+1,'and the board now holds one class more');
     assert.equal(await page.locator('[data-class-modal]').count(),0,
       'the sheet closed when its write landed, rather than staying open over the card it just made');
 

@@ -821,7 +821,8 @@
     background-color 0.15s ease;
 }
 
-.exf-field select {
+.exf-field select,
+.exf-field .bangla-date .bangla-date-parts .admin-select {
   padding-right: 36px;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -867,6 +868,12 @@
 .exf-field .bangla-date .bangla-date-parts .admin-select {
   height: 46px;
   min-height: 46px;
+  padding-inline: 8px 22px;
+  background-position: right 8px center;
+}
+/* The month has the longest word. */
+.exf-field .bangla-date .bangla-date-parts .admin-select:nth-child(2) {
+  flex-grow: 1.8;
 }
 
 /* date picker (BanglaDate) renders selects side by side */

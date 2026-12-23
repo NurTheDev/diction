@@ -33,10 +33,14 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const page=await context.newPage();page.setDefaultTimeout(90000);
   const panel=page.locator('[data-session-move]');
   const goto=async()=>{await page.goto(`${origin}/en/admin/classes`,{waitUntil:'domcontentloaded',timeout:180000});await panel.locator('summary').click()};
-  const choose=async()=>{await panel.locator('[data-session-source]').selectOption(String(source._id));await panel.locator('[data-session-target]').selectOption(String(target._id));
+  const choose=async()=>{await panel.locator('[data-session-source]').selectOption(String(source._id));
+   assert.equal(await panel.locator('[data-session-target]').inputValue(),String(target._id),'Class 8 goes to the one Class 9 of next year by itself');
+   await panel.locator('[data-session-target]').selectOption(String(target._id));
    await panel.locator('[data-session-month]').fill(monthWordOf(next));await panel.locator('[data-session-reason]').fill('New academic session')};
   const preview=async(canSave=true)=>{await panel.locator('[data-session-preview]').click();await panel.locator('[data-session-results]').waitFor();if(canSave)await panel.locator('[data-session-save]').waitFor()};
   const payment=async(receipt:string)=>CenterPayment.create({student:held._id,classGroupAtPayment:source._id,type:'monthly',academicYear:future.year,month:future.month,amount:500,receiptNo:receipt,paidOn:day,receivedBy:boss._id,groupId:receipt,status:'valid'});
+  // The page reads itself again after an undo, so its own "already undone" line may replace the message at once.
+  const undone=()=>page.locator('[data-session-detail]').getByText(/was undone|already been undone/).first().waitFor();
   await goto();
   assert.equal(await panel.locator('.center-form-grid').evaluate(el=>getComputedStyle(el).display),'grid',
     'new-session fields have a real form grid, not inline text');
@@ -68,7 +72,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   await CenterAttendance.create({classGroup:target._id,day,recordedBy:boss._id,marks:[{student:a._id,status:'present'}]});
   await page.locator('[data-session-undo] button').click();await page.locator('[data-session-undo-message]').filter({hasText:/Undo stopped/}).waitFor();
   await CenterAttendance.deleteMany({classGroup:target._id});
-  await page.locator('[data-session-undo] button').click();await page.locator('[data-session-undo-message]').filter({hasText:/was undone/}).waitFor();
+  await page.locator('[data-session-undo] button').click();await undone();
   assert.equal(String((await CenterStudent.findById(a._id).lean<{classGroup:mongoose.Types.ObjectId}>())?.classGroup),String(source._id));
   assert.equal((await CenterStudent.findById(a._id).lean<{feeHistory:unknown[]}>())?.feeHistory.length,1);
   // A second pass selects all, archives an emptied source, and undo reopens it.
@@ -77,7 +81,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   const archived=await CenterSessionMove.findOne({source:source._id,status:'applied'}).sort({createdAt:-1}).lean<{_id:mongoose.Types.ObjectId;archivedSource:boolean}|null>();
   assert(archived?.archivedSource);assert.equal((await CenterClassGroup.findById(source._id).lean<{active:boolean}>())?.active,false);
   await page.goto(`${origin}/en/admin/classes/session/${archived._id}`,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-session-undo] button').click();await page.locator('[data-session-undo-message]').filter({hasText:/was undone/}).waitFor();
+  await page.locator('[data-session-undo] button').click();await undone();
   assert.equal((await CenterClassGroup.findById(source._id).lean<{active:boolean}>())?.active,true);
   assert.equal(await CenterStudent.countDocuments({classGroup:source._id,status:{$in:['active','on_hold']}}),3);
   await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-8-session-undo.png',fullPage:true});

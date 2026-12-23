@@ -194,7 +194,7 @@ Vercel's schedules are **UTC**. In Dhaka time (UTC+6) that is:
 
 | Job | UTC | Asia/Dhaka | What it does |
 | --- | --- | --- | --- |
-| `/api/admin/jobs/daily` | 19:00 | **01:00** | Purges Recycle Bin rows whose 30 days are up (Cloudinary assets first), trims SMS and activity logs older than 12 months, sends the automatic due reminder when that toggle is on, queues the owner's morning summary SMS when that toggle is on (one message a day, held by quiet hours until the 07:05 flush), and flushes queued SMS |
+| `/api/admin/jobs/daily` | 19:00 | **01:00** | Adds the year's standard classes once (next year's from December), purges Recycle Bin rows whose 30 days are up (Cloudinary assets first), trims SMS and activity logs older than 12 months, sends the automatic due reminder when that toggle is on, queues the owner's morning summary SMS when that toggle is on (one message a day, held by quiet hours until the 07:05 flush), and flushes queued SMS |
 | `/api/admin/jobs/sms-flush` | 01:05 | **07:05** | Sends the batches that quiet hours queued, once the quiet window has closed |
 | `/api/admin/jobs/month-end-dues` | 17:55 on days 28–31 | **23:55** on days 28–31 | Captures the final local day's dues snapshot only in the last five minutes of that day; calls on earlier days return without writing |
 

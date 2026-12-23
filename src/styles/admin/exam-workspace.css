@@ -282,7 +282,8 @@
 }
 .exam-create-panel .exf-field input:not([type="hidden"]):not([type="checkbox"]),
 .exam-create-panel .exf-field select {
-  background: #fbfcff;
+  /* Not the shorthand: it would wipe the arrow of a drop-down. */
+  background-color: #fbfcff;
   border-color: #d5dfee;
   border-radius: 10px;
 }

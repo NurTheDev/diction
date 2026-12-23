@@ -34,6 +34,18 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  await second.fill('A');await rows.nth(1).locator('[data-cell-status="absent"] [data-row-saved-tick]').waitFor();
  const absence=await CenterExamResult.findOne({exam:exam._id,student:b._id}).lean<{grade:string;marks:{absent:boolean;obtained:number|null}[]}|null>();assert.equal(absence?.grade,'ABSENT','one key saves absence');assert.equal(absence?.marks[0]?.absent,true);assert.equal(absence?.marks[0]?.obtained,null);
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-2-keyboard-marks.png',fullPage:true});
+ // A fraction is a mark like any other, and a student can be left out of the exam and brought back.
+ await page.reload({waitUntil:'networkidle'});await first.fill('11.5');await first.press('Enter');
+ await rows.nth(0).locator('[data-cell-status="saved"] [data-row-saved-tick]').waitFor();
+ await assert.doesNotReject(async()=>{for(let i=0;i<40;i++){const row=await CenterExamResult.findOne({exam:exam._id,student:a._id}).lean<{total:number}|null>();if(row?.total===11.5)return;await new Promise(r=>setTimeout(r,250))}throw Error('11.5 was not saved')});
+ await page.locator(`[data-exam-participation="exclude"][data-participant="${b._id}"]:visible`).first().click();
+ const out=page.locator(`[data-left-out="${b._id}"]`);await out.waitFor();assert.equal(await rows.count(),1,'a left-out student has no row');
+ await page.setViewportSize({width:1366,height:900});await out.scrollIntoViewIfNeeded();await page.screenshot({path:'screenshots/speed-ideas/exam-left-out.png',fullPage:true});
+ await page.setViewportSize({width:360,height:740});await page.screenshot({path:'screenshots/speed-ideas/exam-left-out-360.png',fullPage:true});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'the page is not wider than a phone');
+ await page.locator(`[data-exam-participation="include"][data-participant="${b._id}"]:visible`).first().click();
+ await rows.nth(1).waitFor();assert.equal(await out.count(),0);
+ assert.equal((await CenterExamResult.findOne({exam:exam._id,student:b._id}).lean<{grade:string}|null>())?.grade,'ABSENT','their saved marks come back with them');
  await ctx.close();console.log('Keyboard marks: Enter and arrow navigation, Bangla digits, overfull red correction, autosaved tick and A-absence tick.');
  }catch(e){console.error('Keyboard marks browser failed:',e,'server:',logs);throw e}finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});
