@@ -41,7 +41,8 @@ import {revalidatePath} from 'next/cache';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,classYearSchema,shiftsOf} from '@/schemas/center';
-import {setupClassYear} from '@/lib/classes/class-setup-db';
+import {classKeyOfGroup,namesClash} from '@/lib/classes/class-catalog';
+import {setupClassYear,setupName} from '@/lib/classes/class-setup-db';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {Batch} from '@/models/Academic';
@@ -182,6 +183,10 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
     return {status:'invalid',fields:fields.length?fields:undefined};
   }
   const value=parsed.data;
+  if(namesClash({bn:value.nameBn,en:value.nameEn}))return {status:'invalid',fields:['nameEn']};
+  /* A class called "Class 8" is of level Class 8; nobody has to write it twice. */
+  const known=value.level?null:classKeyOfGroup({id:'',name:{bn:value.nameBn,en:value.nameEn}});
+  if(known&&!known.startsWith('special:'))value.level=setupName(known).en;
   const shifts=shiftsOf(form);
   if(shifts.length>CLASS_SHIFT_KEYS.length)return {status:'invalid',fields:['shifts']};
   const active=form.get('active')==='on';

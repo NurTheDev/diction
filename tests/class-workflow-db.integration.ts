@@ -32,7 +32,7 @@ import {purgeRemovedStudents,removalWindow,studentPurgeAt} from '../src/lib/cent
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import {CenterDueFollowUp} from '../src/models/CenterDueFollowUp';
 import {MasterRoutine} from '../src/models/Routine';
-import {setupClassYear} from '../src/lib/classes/class-setup-db';
+import {ensureClassYears,setupClassYear} from '../src/lib/classes/class-setup-db';
 import {routineClass,shiftsForClass} from '../src/lib/routine/read';
 
 const DAY=86400000;
@@ -150,6 +150,33 @@ async function run(){
     assert.deepEqual([made[1].shift,made[1].shifts],['সকাল',['morning']]);
     assert.equal(await CenterActivityLog.countDocuments({action:'class.create','after.academicYear':setupYear}),4,'one history row for each new class');
     await wipeYear();await CenterActivityLog.collection.deleteMany({'after.academicYear':setupYear});
+
+    /* ── 3c. The year's classes arrive by themselves, once ───────────────────────────────────────── */
+    const autoYears=[setupYear,setupYear+1],december=new Date(`${setupYear}-12-15T06:00:00Z`);
+    const wipeAuto=async()=>{await CenterClassGroup.collection.deleteMany({academicYear:{$in:[setupYear-1,...autoYears]}});
+      await CenterActivityLog.collection.deleteMany({'after.academicYear':{$in:autoYears}});
+      await CenterSettings.collection.updateMany({key:'main'},{$pull:{classYearsReady:{$in:autoYears}}} as never)};
+    const hadSettings=await CenterSettings.exists({key:'main'});
+    await wipeAuto();
+    const klass=(bn:string,en:string,extra:object={})=>CenterClassGroup.create({name:{bn,en},academicYear:setupYear,shift:'',shifts:[],active:true,...extra});
+    await klass('নবম শ্রেণি','Class 10');                                   // could be Class 9 or 10: neither is added beside it
+    await klass('অষ্টম শ্রেণি','Class 8',{shift:'সকাল',shifts:['morning','evening'],monthlyFee:900});
+    await klass('পঞ্চম শ্রেণি','Class 5',{active:false});                    // closed by the owner
+    const deleted=await klass('তৃতীয় শ্রেণি','Class 3');await CenterClassGroup.updateOne({_id:deleted._id},{$set:{deletedAt:new Date()}});
+    await klass('স্পোকেন','Spoken');
+    const added=await Promise.all([ensureClassYears(december),ensureClassYears(december,String(actor._id))]);
+    const levels=async(year:number)=>(await CenterClassGroup.find({academicYear:year,active:true,level:{$ne:''}}).sort({order:1}).lean<Stored[]>()).map(row=>row.level);
+    assert.deepEqual(await levels(setupYear),['1','2','4','6','7','11','12'].map(grade=>`Class ${grade}`),
+      'only what the year misses: not the closed, the deleted, the unclear or the existing ones');
+    assert.deepEqual(await levels(setupYear+1),[...Array.from({length:12},(_,at)=>`Class ${at+1}`),`SSC ${setupYear+1}`,`HSC ${setupYear+1}`],
+      'and in December the whole of next year, with the batch that Class 10 becomes');
+    assert.equal(added[0]+added[1],7+14,'two people opening the page at once add it once');
+    const nextEight=await CenterClassGroup.findOne({academicYear:setupYear+1,level:'Class 8'}).lean<Stored|null>();
+    assert.deepEqual([nextEight?.shift,nextEight?.shifts,nextEight?.monthlyFee,nextEight?.feeFree],['সকাল',['morning','evening'],0,false],
+      'it starts with last year\'s shifts; the fee is never guessed');
+    await CenterClassGroup.updateOne({_id:nextEight!._id},{$set:{active:false}});
+    assert.equal(await ensureClassYears(december),0,'a class the owner closes does not come back');
+    await wipeAuto();if(!hadSettings)await CenterSettings.deleteOne({key:'main'});
 
     /* ── 4. F-10 · the window a removal is kept for is the centre's own ──────────────────────────── */
     /* The centre's settings are one document the whole app shares, so this section reads what it is

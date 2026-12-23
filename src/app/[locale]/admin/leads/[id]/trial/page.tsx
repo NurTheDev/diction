@@ -10,7 +10,7 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {Batch} from '@/models/Academic';
-import {matchClasses} from '@/lib/classes/class-catalog';
+import {matchClasses,runningYearFirst} from '@/lib/classes/class-catalog';
 import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
 import {classDaysOff} from '@/lib/exam-routine/clash-data';
 import {isOpenTrial} from '@/lib/leads/trial-program-rules';
@@ -44,7 +44,7 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
   const canEnroll=!!access&&['admin','superadmin','staff'].includes(access.role);
 
   async function start(){
-    const groups=await CenterClassGroup.find({active:true}).select('name level academicYear shift shifts').sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>();
+    const groups=runningYearFirst(await CenterClassGroup.find({active:true}).select('name level academicYear shift shifts').sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>());
     const ids=groups.map(group=>String(group._id));
     const [batches,off]=await Promise.all([
       Batch.find({active:true,classGroup:{$in:ids}}).select('titleBn titleEn classGroup trialWeekdays trialStart trialEnd').limit(500).lean(),

@@ -18,6 +18,8 @@ import mongoose from 'mongoose';
 import {CenterClassGroup,CenterStudent} from '../../models/CenterRecords';
 import {Batch} from '../../models/Academic';
 import {User} from '../../models/User';
+import {dhakaCalendar} from '../center/month-status';
+import {gradeOfGroup} from './class-catalog';
 import {CLASS_SHIFT_KEYS,feeStateOf,feeUnset,isShiftKey,shiftKeyOfWord,shiftWordsOf,
   type BatchOption,type ClassBoardView,type ClassCardView,type ClassFeeState,type ClassShiftKey,
   type TeacherOption} from './class-shared';
@@ -45,7 +47,7 @@ const localName=(name:{bn:string;en?:string},language:string):string=>
 /**
  * The class board, in one read.
  *
- * Live classes come first and in the order the centre reads them — session, then name — because an
+ * Live classes come first and in the order the centre reads them — the running year, then Class 1 to 12 — because an
  * archived class is a fact about last year rather than a card to work from. Both counts are grouped in
  * the database and matched by id here, so a centre with forty classes costs four queries rather than
  * eighty-one.
@@ -73,7 +75,12 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
   const studentCount=new Map(studentRows.map(row=>[String(row._id),row.n]));
   const batchCount=new Map(batchRows.map(row=>[String(row._id),row.n]));
   const teacherName=new Map(teacherRows.map(row=>[String(row._id),row.name]));
-  const cards:ClassCardView[]=groups.map(group=>{
+  const {year}=dhakaCalendar(new Date());
+  const rank=(group:GroupDoc)=>[group.active===false?1:0,Number(group.academicYear)===year?0:1,-group.academicYear,
+    gradeOfGroup({id:'',name:group.name,level:group.level,year:group.academicYear})??99];
+  const ordered=groups.map(group=>({group,at:rank(group)}))
+    .sort((a,b)=>a.at.map((value,i)=>value-b.at[i]).find(Boolean)||0).map(row=>row.group);
+  const cards:ClassCardView[]=ordered.map(group=>{
     const id=String(group._id);
     return {
       id,nameBn:group.name.bn,nameEn:group.name.en||'',name:localName(group.name,language),

@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import mongoose from 'mongoose';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {CenterClassGroup,CenterSettings,CenterStudent} from '@/models/CenterRecords';
@@ -13,8 +14,8 @@ export async function operatorScope(){const user=await getCurrentUser(),scope=aw
 }
 export async function groupsFor(scope:{classGroups:string[]|null}){
   const query={active:true,...(scope.classGroups?{_id:{$in:scope.classGroups}}:{})};
-  const rows=await CenterClassGroup.find(query).select('name academicYear shift shifts').sort({academicYear:-1,'name.bn':1}).limit(200).lean();
-  return rows.map(row=>({id:String(row._id),name:row.name as {bn:string;en?:string},year:Number(row.academicYear),shifts:shiftsOf(row as {shift?:string;shifts?:string[]})}));
+  const rows=await CenterClassGroup.find(query).select('name academicYear shift shifts').sort({academicYear:-1,'name.bn':1}).limit(200).lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string;shifts?:string[]}[]>();
+  return runningYearFirst(rows).map(row=>({id:String(row._id),name:row.name,year:Number(row.academicYear),shifts:shiftsOf(row)}));
 }
 export async function scheduleFor(classId:string,shift:string,month:string){
   if(!mongoose.isValidObjectId(classId)||!shift||!validMonth(month))return [];

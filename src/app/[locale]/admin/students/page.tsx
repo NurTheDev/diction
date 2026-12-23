@@ -28,7 +28,7 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Batch} from '@/models/Academic';
 import {isOpenTrial} from '@/lib/leads/trial-program-rules';
-import {matchClasses} from '@/lib/classes/class-catalog';
+import {matchClasses,runningYearFirst} from '@/lib/classes/class-catalog';
 import {mayAdmit} from '@/lib/leads/may-admit';
 import type {LeadPrefill} from '@/components/admin/center-forms';
 import { Admission } from "@/models/Intake";
@@ -81,11 +81,11 @@ export default async function Students({
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
   const canPay=!!await getFeaturePermission('payments','read');
-  const groups = await CenterClassGroup.find({ active: true })
+  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
     .select("name academicYear shift shifts monthlyFee feeFree level")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
-    .lean<Group[]>();
+    .lean<Group[]>());
   const choices = groups.map((g) => ({
     id: String(g._id),
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,

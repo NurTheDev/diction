@@ -7,12 +7,14 @@ import {setupClassYearAction,type ClassActionState} from '@/actions/class-admin'
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {CLASS_GRADES,cohortOf} from '@/lib/classes/class-catalog';
 import {CLASS_SHIFT_KEYS} from '@/lib/classes/class-shared';
-import {lastYearRows,setupKeys,yearCohorts} from '@/lib/classes/class-setup';
+import {lastYearRows,setupKeys,standardKeys,yearCohorts} from '@/lib/classes/class-setup';
 import type {ClassCardView} from '@/lib/classes/class-shared';
 import {SubmitButton} from './submit-button';
 import {showRecycleToast} from './toast-bus';
 
 const SHIFT_LABEL={morning:'shiftMorning',day:'shiftDay',evening:'shiftEvening'} as const;
+
+const yearClass=(card:ClassCardView)=>({id:card.id,name:{bn:card.nameBn,en:card.nameEn},level:card.level,year:card.academicYear,active:card.active,fee:card.monthlyFee});
 
 /** "Set up classes for a year": tick the classes the center teaches, press once. */
 export function ClassSetup({cards,year,nextFirst,digits,initialOpen=false}:{
@@ -20,6 +22,10 @@ export function ClassSetup({cards,year,nextFirst,digits,initialOpen=false}:{
 }){
   const t=useTranslations('classAdmin');
   const [open,setOpen]=useState(initialOpen);
+  // The year's classes arrive by themselves; this door is for bringing back one that was closed or deleted.
+  const classes=cards.map(yearClass),month=nextFirst?12:1;
+  const missing=(of:number)=>{const have=yearCohorts(classes,of);return standardKeys(of,{year,month}).some(key=>!have.has(cohortOf(key,of)))};
+  if(!initialOpen&&!open&&!missing(year)&&!(nextFirst&&missing(year+1)))return null;
   return <>
     <button type="button" className="cm-btn cm-btn-ghost cm-head-action" data-class-setup onClick={()=>setOpen(true)}>
       <ListPlus size={17} aria-hidden="true"/>{t('setup.open')}</button>
@@ -40,7 +46,7 @@ function SetupDialog({cards,years,first,digits,onClose}:{cards:ClassCardView[];y
     return next;
   },{status:'idle'});
   useEffect(()=>{if(dialog.current&&!dialog.current.open)dialog.current.showModal()},[]);
-  const classes=cards.map(card=>({id:card.id,name:{bn:card.nameBn,en:card.nameEn},level:card.level,year:card.academicYear,active:card.active,fee:card.monthlyFee}));
+  const classes=cards.map(yearClass);
   const taken=yearCohorts(classes,year),last=lastYearRows(classes,year);
   const exists=(key:string)=>taken.has(cohortOf(key,year));
   const label=(key:string)=>{

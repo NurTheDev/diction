@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
 import {CenterClassGroup,CenterExam} from '@/models/CenterRecords';
@@ -47,7 +48,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     CenterClassGroup.find({active:true,...scopeFilter(scope)}).select('name academicYear shift').sort({academicYear:-1,order:1}).limit(200)
       .lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string}[]>(),
   ]);
-  const choices=groups.map(group=>({
+  const choices=runningYearFirst(groups).map(group=>({
     id:String(group._id),
     name:`${(locale==='en'?group.name.en||group.name.bn:group.name.bn)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,digits)}`,
   }));

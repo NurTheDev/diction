@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import { MonthUnpaidList } from "@/components/admin/month-unpaid-list";
 import { liveThisMonthUnpaid } from "@/lib/center/this-month-unpaid";
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
@@ -70,11 +71,11 @@ export default async function Dues({
   const canEditStudents=onlyFollowUps&&!!await getFeaturePermission('students','write');
   const canViewStudents=canEditStudents||(onlyFollowUps&&!!await getFeaturePermission('students','read'));
 
-  const groups = await CenterClassGroup.find({ active: true })
+  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
     .select("name academicYear shift monthlyFee order")
     .sort({ academicYear: -1, order: 1, "name.bn": 1, _id: 1 })
     .limit(201)
-    .lean<Group[]>();
+    .lean<Group[]>());
   const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
   if(q.view==='month'){

@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import { CenterPrintButton } from "@/components/admin/center-print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -54,7 +55,7 @@ export default async function Grid({
 
   const months = monthNames(common.raw("monthsShort") as MonthTable);
 
-  const groups = await CenterClassGroup.find({ active: true })
+  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
     .select("name academicYear shift")
     .sort({ academicYear: -1, order: 1, "name.bn": 1 })
     .limit(200)
@@ -63,7 +64,7 @@ export default async function Grid({
       name: { bn: string; en?: string };
       academicYear: number;
       shift: string;
-    }[]>();
+    }[]>());
   const selected = groups.find((g) => String(g._id) === q.class);
   const now = dhakaCalendar(new Date());
   const year = Number.isSafeInteger(Number(q.year))

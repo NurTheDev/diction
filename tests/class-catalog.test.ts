@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
+import {batchesFor,namesClash,runningYearFirst,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
 import {normalizeClassLabel} from '../src/lib/leads/lead-class';
 const dec=new Date('2026-12-22T06:00:00Z'),jan=new Date('2027-01-05T06:00:00Z');
 const same:Record<string,string|null>={'9':'c9','৯':'c9','Class 9':'c9','Class 11 (XI)':'c11','XII':'c12','Class 9 BS':'c9','Class 9 Science':'c9','নবম শ্রেণি':'c9','পঞ্চম':'c5','অষ্টম শ্রেণি':'c8','ক্লাস ৭':'c7',
@@ -22,7 +22,21 @@ assert.deepEqual([grade('SSC 2027',jan),grade('SSC 2028',jan),grade('SSC 2029',j
 assert.deepEqual([cohortOf('c10',2026),cohortOf('c9',2026),cohortOf('c10',2027),cohortOf('c12',2026),cohortOf('c8',2026)],['ssc-2027','ssc-2028','ssc-2028','hsc-2027','c8']);
 assert.deepEqual([gradeOfKey('c8',2026),gradeOfKey('ssc-2027',2026),gradeOfKey('ssc-2027',2027),gradeOfKey('ssc-2025',2026),gradeOfKey('special:old 10',2026),gradeOfKey(null,2026)],[8,10,10,null,null,null]);
 const year=[{id:'ten26',name:{bn:'দশম শ্রেণি',en:'Class 10'},year:2026},{id:'ten27',name:{bn:'দশম শ্রেণি',en:'Class 10'},year:2027},{id:'ssc27',name:{bn:'এসএসসি ২০২৭',en:'SSC 2027'},year:2027},{id:'eight',name:{bn:'অষ্টম শ্রেণি',en:'Class 8'},year:2026}];
-assert.deepEqual(matchClasses('SSC 2027',year,dec).map(g=>g.id),['ssc27','ten26'],'both are the same students, so staff choose');
+// Next year's classes are there from December, so the class that runs NOW is the one a visitor joins.
+assert.deepEqual(matchClasses('SSC 2027',year,dec).map(g=>g.id),['ten26'],'the running year wins');
+assert.deepEqual(matchClasses('SSC 2027',year,jan).map(g=>g.id),['ssc27'],'and after New Year it is the SSC batch');
+assert.deepEqual(matchClasses('SSC 2027',[year[2]],dec).map(g=>g.id),['ssc27'],'next year is still found when this year has none');
+assert.deepEqual(matchClasses('SSC 2027',[year[0],{...year[0],id:'b'}],dec).length,2,'two in one year: staff choose');
+assert.deepEqual(runningYearFirst([{academicYear:2027},{academicYear:2026},{academicYear:2025}],dec).map(g=>g.academicYear),[2026,2027,2025]);
+assert.deepEqual([namesClash({bn:'নবম শ্রেণি',en:'Class 10'}),namesClash({bn:'নবম শ্রেণি',en:'Class 9'}),namesClash({bn:'নবম শ্রেণি',en:''}),namesClash({bn:'বিশেষ',en:'Class 9'})],[true,false,false,false]);
+// The batch boxes of one class: its own, and the free ones that name it. Never another class's batch.
+const batch=(id:string,grade:string,classId='')=>({id,grade,classId,name:id});
+const boxes=[batch('own','9','eight'),batch('free8','Class 8'),batch('free9','9'),batch('taken8','8','other'),batch('spoken','Spoken')];
+const offer=(id:string,key:string|null)=>{const {mine,others}=batchesFor({id,key,year:2026},boxes);return [mine.map(b=>b.id),others.map(b=>b.id)]};
+assert.deepEqual(offer('eight','c8'),[['own','free8'],['spoken']],'its own batch always shows, so saving cannot drop it unseen');
+assert.deepEqual(offer('nine','c9'),[['free9'],['spoken']]);
+assert.deepEqual(offer('custom',null),[['spoken'],['free8','free9']]);
+assert.deepEqual(batchesFor({id:'x',key:'c10',year:2026},[batch('ssc','SSC 2027')]).mine.length,1,'SSC 2027 is Class 10 of 2026');
 assert.deepEqual(matchClasses('SSC 2027',[year[0],year[1]],dec).map(g=>g.id),['ten26'],'never the 2027 class 10, those are SSC 2028');
 assert.deepEqual(matchClasses('SSC 2028',year,jan).map(g=>g.id),['ten27']);
 assert.deepEqual(matchClasses('8',year,dec).map(g=>g.id),['eight']);

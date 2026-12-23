@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamParticipant,CenterExamResult,CenterExamAdmission,CenterActivityLog} from '@/models/CenterRecords';
 import {classShiftWords} from '@/lib/classes/shift-words';
@@ -12,7 +13,7 @@ export async function examOnlyClasses(locale:string):Promise<ExamOnlyClassChoice
   const labels=await classShiftWords();
   const groups=await CenterClassGroup.find({active:true}).select('name academicYear shift shifts')
     .sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>();
-  return groups.map(group=>({id:String(group._id),name:`${(locale==='en'?group.name.en:group.name.bn)||group.name.bn} · ${group.academicYear}`,
+  return runningYearFirst(groups).map(group=>({id:String(group._id),name:`${(locale==='en'?group.name.en:group.name.bn)||group.name.bn} · ${group.academicYear}`,
     shifts:routineShiftWords({shifts:group.shifts||[],shift:group.shift||''},labels)}));
 }
 

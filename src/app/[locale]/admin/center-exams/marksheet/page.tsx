@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import mongoose from 'mongoose';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
@@ -46,7 +47,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
   const months=marksheetMonths();
   const groups=await CenterClassGroup.find({active:true}).select('name academicYear shift')
     .sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>();
-  const choices=groups.filter(group=>scopeCoversClass(scope,group._id));
+  const choices=runningYearFirst(groups).filter(group=>scopeCoversClass(scope,group._id));
   const classId=String(query.class||'');
   const chosen=choices.find(group=>String(group._id)===classId);
   const asked=String(query.month||'');

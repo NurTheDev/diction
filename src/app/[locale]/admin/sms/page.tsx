@@ -1,3 +1,5 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {classNameYear} from '@/lib/classes/class-shared';
 import {Fragment} from "react";
 import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
 import SmsNewMessage from "@/components/admin/sms-new-message";
@@ -125,11 +127,11 @@ export default async function SmsPage({
       : null,
     tab === "send"
       ? CenterClassGroup.find({ active: true })
-          .select("name")
+          .select("name academicYear")
           .sort({ academicYear: -1, order: 1 })
           .limit(200)
           .lean<
-            { _id: mongoose.Types.ObjectId; name: { bn: string; en?: string } }[]
+            { _id: mongoose.Types.ObjectId; name: { bn: string; en?: string }; academicYear: number }[]
           >()
       : [],
   ]);
@@ -330,9 +332,9 @@ export default async function SmsPage({
                 en={!bn}
                 digits={digits}
                 institutePhone={settings.institutePhone}
-                classes={groups.map((group) => ({
+                classes={runningYearFirst(groups).map((group) => ({
                   id: String(group._id),
-                  name: (bn ? group.name.bn : group.name.en) || group.name.bn,
+                  name: classNameYear((bn ? group.name.bn : group.name.en) || group.name.bn, group.academicYear, formatNumber(group.academicYear, digits)),
                 }))}
                 numberTemplates={templates.filter(row =>
                   (row.active || row.key === "custom") && numberTemplateFits(row.body,namedTemplateBlanks(row.body))

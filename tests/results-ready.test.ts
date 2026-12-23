@@ -9,8 +9,8 @@ const row=(studentId:string,obtained:number|null,absent=false,part:number|null=o
 const view:Pick<ExamDetailView,'students'|'results'|'subjects'|'tooMany'>={students:[a,b,c],subjects:[subject],results:[],tooMany:false};
 assert.deepEqual(resultsReadiness(view),{ready:false,missing:3,students:3,
   blockers:['a','b','c'].map(id=>({id,name:id.toUpperCase(),reason:'marks'}))});
-assert.deepEqual(resultsReadiness({...view,results:[row('a',70),row('b',null,true)]}),{ready:false,missing:1,students:3},'exam-only participants also need explicit completion');
-assert.deepEqual(resultsReadiness({...view,results:[row('a',70),row('b',null,true),row('c',55)]}),{ready:true,missing:0,students:3},'saved scored and explicit absent marks count');
+assert.deepEqual(resultsReadiness({...view,results:[row('a',70),row('b',null,true)]}),{ready:false,missing:1,students:3,blockers:[{id:'c',name:'C',reason:'marks'}]},'exam-only participants also need explicit completion');
+assert.deepEqual(resultsReadiness({...view,results:[row('a',70),row('b',null,true),row('c',55)]}),{ready:true,missing:0,students:3,blockers:[]},'saved scored and explicit absent marks count');
 assert.equal(resultsReadiness({...view,results:[row('a',70),row('b',null,true),row('c',55,false,null)]}).ready,false,'missing component is not complete');
 assert.equal(resultsReadiness({...view,students:[],results:[]}).ready,false,'an empty cohort is never ready');
 assert.equal(resultsReadiness({...view,results:[row('a',70),row('b',null,true),row('c',55)],tooMany:true}).ready,false,'truncated roster cannot claim readiness');

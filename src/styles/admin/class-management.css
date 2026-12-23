@@ -306,6 +306,33 @@
   border-color: var(--cm-border);
 }
 
+.cm-year {
+  grid-column: 1 / -1;
+  margin: 6px 0 -4px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--cm-ink);
+}
+.cm-clash {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--admin-danger, #b42318);
+}
+.cm-new-help {
+  margin: 0 0 14px;
+}
+.cm-other-batches {
+  flex-basis: 100%;
+  margin-top: 6px;
+}
+.cm-other-batches summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cm-muted);
+}
+
 .cm-status {
   flex: none;
   display: inline-flex;

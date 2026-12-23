@@ -41,6 +41,18 @@ export function classKeyOfGroup(group:ClassLike,now?:Date):ClassKey|null{
   return level||bn||en;
 }
 
+/** "Class 9" in one language and "Class 10" in the other: nobody can tell which class this is. */
+export function namesClash(name:{bn:string;en?:string}):boolean{
+  const bn=classKeyOf(name.bn),en=classKeyOf(name.en);
+  return bn!==en&&/^c/.test(bn||'')&&/^c/.test(en||'');
+}
+
+/** Dropdown order: the year that is running now, then the order the list came in. */
+export function runningYearFirst<T extends {academicYear:number}>(groups:readonly T[],now:Date=new Date()):T[]{
+  const {year}=dhakaCalendar(now),rank=(group:T)=>Number(group.academicYear)===year?0:1;
+  return [...groups].sort((a,b)=>rank(a)-rank(b));
+}
+
 /** The students behind a class in one year. Class 10 of 2026 and SSC 2027 are the SAME students: "ssc-2027". */
 export function cohortOf(key:ClassKey|null,year:number):ClassKey|null{
   const grade=Number(/^c(\d+)$/.exec(key||'')?.[1]||0);
@@ -63,16 +75,19 @@ export const gradeOfGroup=(group:ClassLike&{year:number}):number|null=>gradeOfKe
 
 /**
  * Running classes that fit what a visitor said: the same name first, then the same students under another
- * name (SSC 2027 fits "Class 10" of 2026). Select one automatically ONLY when exactly one comes back.
+ * name (SSC 2027 fits "Class 10" of 2026). Next year's classes exist before the year starts and last
+ * year's stay open for a while after it, so a fit in the running year wins over the others.
+ * Select one automatically ONLY when exactly one comes back.
  */
 export function matchClasses<T extends ClassLike>(label:string,groups:readonly T[],now:Date=new Date()):T[]{
   const key=classKeyOf(label,now);
   if(!key)return [];
-  const cohort=cohortOf(key,dhakaCalendar(now).year);
+  const {year}=dhakaCalendar(now),cohort=cohortOf(key,year);
   const exact=groups.filter(group=>classKeyOfGroup(group,now)===key);
   const same=groups.filter(group=>group.year&&!exact.includes(group)&&/^(ssc|hsc)-/.test(cohort||'')
     &&cohortOf(classKeyOfGroup(group,now),group.year)===cohort);
-  return [...exact,...same];
+  const all=[...exact,...same],running=all.filter(group=>group.year===year);
+  return running.length?running:all;
 }
 
 /** Exam batches offered now: this year and the next two. Moves forward by itself every 1 January.
@@ -92,4 +107,16 @@ export function isNextClass(from:{key:ClassKey|null;year:number},to:{key:ClassKe
   if(!from.key||to.year!==from.year+1)return false;
   const grade=Number(/^c([1-8])$/.exec(from.key)?.[1]||0);
   return grade?cohortOf(to.key,to.year)===cohortOf(`c${grade+1}`,to.year):cohortOf(to.key,to.year)===cohortOf(from.key,from.year);
+}
+
+/**
+ * The batches a class may be given: its own, and the ones without a class that name this class.
+ * `others` are the ones without a class whose own words do not say where they belong. A batch of another
+ * class is in neither list, so nobody takes it away by mistake.
+ */
+export function batchesFor<T extends {classId:string;grade:string;name:string}>(group:{id:string;key:ClassKey|null;year:number},batches:readonly T[]):{mine:T[];others:T[]}{
+  const own=cohortOf(group.key,group.year),keyOf=(batch:T)=>cohortOf(classKeyOf(batch.grade)||classKeyOf(batch.name),group.year);
+  const free=batches.filter(batch=>!batch.classId);
+  return {mine:batches.filter(batch=>batch.classId===group.id||(!batch.classId&&keyOf(batch)===own)),
+    others:free.filter(batch=>keyOf(batch)!==own&&(own===null||keyOf(batch)===null))};
 }

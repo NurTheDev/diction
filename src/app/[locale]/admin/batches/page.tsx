@@ -11,7 +11,7 @@ import { pageNumber } from "@/lib/admin/helpers";
 import { Batch } from "@/models/Academic";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { nextBatchTitles } from "@/lib/academic/batch-name";
-import { gradeOfGroup } from "@/lib/classes/class-catalog";
+import { gradeOfGroup, runningYearFirst } from "@/lib/classes/class-catalog";
 import { User } from "@/models/User";
 import { getTranslations } from "next-intl/server";
 
@@ -48,7 +48,7 @@ export default async function Batches({
       .limit(20)
       .lean(),
     canEdit && showNew ? teacherAccountOptions() : Promise.resolve([]),
-    canEdit && showNew ? CenterClassGroup.find({active:true}).select('name level academicYear').sort({academicYear:-1,order:1,'name.bn':1}).limit(500).lean() : Promise.resolve([]),
+    canEdit && showNew ? CenterClassGroup.find({active:true}).select('name level academicYear').sort({academicYear:-1,order:1,'name.bn':1}).limit(500).lean<{_id:unknown;name:{bn:string;en?:string};level?:string;academicYear:number}[]>().then(rows=>runningYearFirst(rows)) : Promise.resolve([]),
   ]);
   const [named, nameBn, nameEn] = showNew ? await Promise.all([
     Batch.find({classGroup:{$in:classGroups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean(),

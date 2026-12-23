@@ -755,6 +755,8 @@ const settingsSchema = new Schema(
     /* R6 slice 2: the backup reminder on Overview is a promise kept in writing — the month counter starts
      from the last export the owner actually took, not from a guess. */
     lastBackupAt: { type: Date, default: undefined },
+    /* The school years whose standard classes were already added by themselves (see ensureClassYears). */
+    classYearsReady: { type: [Number], default: [] },
   },
   { timestamps: true },
 );

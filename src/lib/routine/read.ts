@@ -24,7 +24,9 @@ import {historyViews,type HistoryView,type StoredHistoryEntry} from './history';
 import {dhakaDay} from '@/lib/admin/today';
 import {hasPassed,shiftDate,weekdayOf,type Language} from './time';
 import {roomKey,type RoutineSlot} from './conflicts';
-import {routineShiftWords} from '@/lib/classes/class-shared';
+import {formatDigits} from '@/lib/admin/format';
+import {dhakaCalendar} from '@/lib/center/month-status';
+import {classNameYear,routineShiftWords} from '@/lib/classes/class-shared';
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {examShiftForRoutine,linkedExamsForDate,linkedExamsForNotice,type LinkedExam} from './linked-exams';
 
@@ -154,7 +156,7 @@ export interface AssignmentView{
   updatedAt:string;
 }
 
-type ClassDoc={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:string;shifts?:string[];active?:boolean;order?:number};
+type ClassDoc={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:string;shifts?:string[];active?:boolean;order?:number;academicYear?:number};
 type UserDoc={_id:mongoose.Types.ObjectId;name:string};
 type StoredPeriod={_id:mongoose.Types.ObjectId;start:string;end:string;subject:{bn:string;en?:string};
   teacher?:mongoose.Types.ObjectId|null;room?:string;jointWith?:mongoose.Types.ObjectId|null;order?:number;
@@ -172,10 +174,15 @@ type AssignmentDoc={_id:mongoose.Types.ObjectId;teacher:mongoose.Types.ObjectId;
 
 /** The classes a routine can be written for, in the order the owner reads them. */
 export async function routineClasses(language:Language):Promise<RoutineClass[]>{
-  const docs=await CenterClassGroup.find({}).sort({active:-1,order:1,'name.bn':1}).limit(300).lean<ClassDoc[]>();
+  const {year}=dhakaCalendar(new Date()),rank=(doc:ClassDoc)=>doc.active===false?2:doc.academicYear===year?0:1;
+  const docs=(await CenterClassGroup.find({}).sort({active:-1,order:1,'name.bn':1}).limit(300).lean<ClassDoc[]>())
+    .sort((a,b)=>rank(a)-rank(b));
+  // The same class of two years is told apart by its year; a class of the running year needs none.
   return docs.map(doc=>({
     id:String(doc._id),nameBn:doc.name.bn,nameEn:doc.name.en||'',
-    name:(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
+    name:doc.academicYear&&doc.academicYear!==year&&docs.some(other=>other!==doc&&other.name.bn===doc.name.bn)
+      ?classNameYear((language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,doc.academicYear,formatDigits(String(doc.academicYear),language))
+      :(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
     shift:doc.shift||'',shifts:(doc.shifts||[]).map(value=>String(value)).filter(Boolean),
     active:doc.active!==false,
   }));

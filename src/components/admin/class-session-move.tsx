@@ -18,6 +18,9 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
  const suggested=from&&!target?options.find(c=>isNextClass(from,c)):undefined;
  const pickTarget=(id:string)=>{const c=classes.find(x=>x.id===id);setTarget(id);
   setMonth(c?(today>`${c.year}-01`?today:`${c.year}-01`):'');setSelected(null);setPreview(null);invalidate()};
+ /* One class fits next year: it is chosen, and staff can still change it. */
+ const pickSource=(id:string)=>{const source=classes.find(c=>c.id===id);setSource(id);
+  const next=source?classes.filter(c=>c.active&&isNextClass(source,c)):[];pickTarget(next.length===1?next[0].id:'')};
  const invalidate=()=>{setConfirmed(false);setMessage('')};
  const form=()=>{const f=new FormData();f.set('source',source);f.set('target',target);f.set('month',month);f.set('reason',reason);f.set('locale',locale);
   if(selected===null)f.set('defaultAll','1');else f.set('selected',JSON.stringify(selected));return f};
@@ -32,7 +35,7 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
     }catch{setMessage(t('error'))}
    })}}>
     <div className="center-form-grid">
-     <label>{t('source')}<select required value={source} data-session-source onChange={e=>{setSource(e.target.value);setTarget('');setMonth('');setSelected(null);setPreview(null);invalidate()}}>
+     <label>{t('source')}<select required value={source} data-session-source onChange={e=>pickSource(e.target.value)}>
       <option value="">{t('choose')}</option>{classes.filter(c=>c.active).map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)}</option>)}
      </select></label>
      <label>{t('target')}<select required value={target} data-session-target onChange={e=>pickTarget(e.target.value)}>

@@ -6,6 +6,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classKeyOfGroup} from '@/lib/classes/class-catalog';
 import {formatNumber} from '@/lib/admin/format';
+import {ensureClassYears} from '@/lib/classes/class-setup-db';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
 import {ClassSessionMove} from '@/components/admin/class-session-move';
@@ -32,13 +33,16 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
   const {locale}=await params,today=dhakaCalendar(new Date());
   const t=await getTranslations('classAdmin');
   const tx=await getTranslations('dataExports');
+  const canEdit=!!await getFeaturePermission('classes','write');
+  /* The daily job adds the year's classes too; doing it here means nobody waits until tomorrow to see them. */
+  if(canEdit)await ensureClassYears(new Date(),admin.id).catch(error=>console.error('[classes] year classes',error));
   const [digits,read]=await Promise.all([dashboardDigits(admin.id),
     /* A board that cannot be read says so, with the reason beside it, rather than arriving as an empty
        screen — an empty screen and a broken read look the same to the person standing at the desk, and
        only one of them is a fact about the centre. */
     classBoard(locale).then(board=>({board,failure:''})).catch(error=>
       ({board:null,failure:String((error as Error)?.message||error)}))]);
-  const board=read.board,canEdit=!!await getFeaturePermission('classes','write');
+  const board=read.board;
   const canMove=canEdit&&!!await getFeaturePermission('students','write')&&!!await getFeaturePermission('payments','write');
   const recent=canMove?await CenterSessionMove.find({createdAt:{$gt:new Date(Date.now()-24*60*60*1000)}})
     .select('_id createdAt status source target').sort({createdAt:-1}).limit(10)

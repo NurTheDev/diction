@@ -1,3 +1,4 @@
+import {runningYearFirst} from '@/lib/classes/class-catalog';
 import {getTranslations} from 'next-intl/server';
 import {BookOpen, CalendarDays, GraduationCap, History, UserRound, Wallet, Clock3} from 'lucide-react';
 import {notFound} from 'next/navigation';
@@ -33,7 +34,7 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
     at; the pause the sheet may not offer a resume inside is the open one. */
  /* F-07 · the price each class advertises travels with the class, so the move door and the fee door can
     quote it and an enrolment can start from it rather than from an empty box. */
- const choices=(await CenterClassGroup.find({active:true}).select('name academicYear shift monthlyFee feeFree')
+ const choices=runningYearFirst(await CenterClassGroup.find({active:true}).select('name academicYear shift monthlyFee feeFree')
    .sort({academicYear:-1,order:1,'name.bn':1}).limit(200)
    .lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string;monthlyFee?:number;feeFree?:boolean}[]>())
    .map(group=>({id:String(group._id),name:(locale==='en'?group.name.en:group.name.bn)||group.name.bn,year:group.academicYear,shift:group.shift||'',

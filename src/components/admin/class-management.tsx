@@ -30,8 +30,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { examBatches } from "@/lib/classes/class-catalog";
+import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { batchesFor, classKeyOfGroup, examBatches, namesClash, type ClassKey } from "@/lib/classes/class-catalog";
 import { ClassSetup } from "./class-setup";
 import { RowControls } from "./row-controls";
 import { SubmitButton } from "./submit-button";
@@ -160,6 +160,10 @@ export interface ClassManagementProps {
   setupOpen?: boolean;
 }
 
+/** Which class a card or a draft is, whatever language its name was typed in. */
+const keyOfClass = (item: { id: string; nameBn: string; nameEn: string; level: string }): ClassKey | null =>
+  classKeyOfGroup({ id: item.id, name: { bn: item.nameBn, en: item.nameEn }, level: item.level });
+
 /** The screen: a header with the one way in, then a card per class. */
 export function ClassManagement({
   cards,
@@ -224,9 +228,15 @@ export function ClassManagement({
         </div>
       ) : (
         <div className="cm-cards" data-class-cards>
-          {cards.map((card) => (
+          {cards.map((card, at) => (
+            <Fragment key={card.id}>
+            {(card.academicYear !== cards[at - 1]?.academicYear || card.active !== cards[at - 1]?.active) && (
+              <h3 className="cm-year" data-class-year-head={card.academicYear}>
+                {t("yearLabel")}: {formatNumber(card.academicYear, digits)}
+                {card.active ? "" : ` · ${t("statusArchived")}`}
+              </h3>
+            )}
             <ClassCard
-              key={card.id}
               card={card}
               batchCount={batchCounts.get(card.id) || 0}
               digits={digits}
@@ -234,6 +244,7 @@ export function ClassManagement({
               canOpenHub={canOpenHub} canOpenRoutine={canOpenRoutine} canArchive={canArchive} canDelete={canDelete}
               onEdit={() => setDraft(draftOf(card))}
             />
+            </Fragment>
           ))}
         </div>
       )}
@@ -277,7 +288,11 @@ function ClassCard({
      because it is theirs — see `shiftWordsOf`. */
   const words = shiftWordsOf(card);
   const room = card.room.trim();
-  const level = card.level.trim();
+  const key = keyOfClass(card);
+  const level = card.level.trim() || (key?.startsWith("c")
+    ? (t.raw("levels") as string[])[Number(key.slice(1)) - 1]
+    : key?.startsWith("special:") ? "" : key?.replace("-", " ").toUpperCase() || "");
+  const clash = namesClash({ bn: card.nameBn, en: card.nameEn });
   const feeState =
     card.monthlyFee > 0 ? "set" : card.feeFree ? "free" : "unset";
 
@@ -299,6 +314,7 @@ function ClassCard({
             data-class-level>
             {level ? level : t("levelNone")}
           </span>
+          {clash && <span className="cm-clash" data-class-names-clash>{t("namesClash")}</span>}
         </div>
         <span
           className="cm-status"
@@ -622,6 +638,9 @@ export function ClassEditorForm({
             value={value.nameEn}
             onChange={(event) => write({ nameEn: event.target.value })}
           />
+          {namesClash({ bn: value.nameBn, en: value.nameEn }) && (
+            <small className="cm-clash" role="alert" data-class-names-clash>{t("namesClash")}</small>
+          )}
         </label>
         <label className="cm-field">
           {t("levelLabel")}
@@ -834,9 +853,6 @@ export function ClassEditorForm({
             {t("close")}
           </button>
         )}
-        {isNew && variant === "dialog" && (
-          <span className="cm-actions-help">{t("desc")}</span>
-        )}
         {!isNew && variant === "dialog" && (
           <span className="cm-actions-help">
             {t("yearLabel")}: {formatNumber(Number(value.year) || year, digits)}
@@ -879,6 +895,7 @@ function ClassModal({
   const t = useTranslations("classAdmin");
   const dialog = useRef<HTMLDialogElement>(null);
   const why = (state: ClassActionState): string => whyOf(state, t);
+  const offered = useMemo(() => batchesFor({ id: draft.id, key: keyOfClass(draft), year: Number(draft.year) }, batchOptions), [draft, batchOptions]);
 
   const batches = useMemo(
     () =>
@@ -917,6 +934,27 @@ function ClassModal({
        after the re-open and runs onClose, unmounting the modal at once. Unmounting removes it anyway. */
   }, []);
 
+  const batchBox = (batch: BatchOption) => (
+    <label className="admin-check cm-chip-check" key={batch.id}>
+      <input
+        type="checkbox"
+        name="batchIds"
+        value={batch.id}
+        data-class-batch-box={batch.id}
+        checked={picked.includes(batch.id)}
+        onChange={() =>
+          setPicked((current) =>
+            current.includes(batch.id)
+              ? current.filter((entry) => entry !== batch.id)
+              : [...current, batch.id],
+          )
+        }
+      />
+      {batch.name}
+      {batch.grade ? ` · ${batch.grade}` : ""}
+    </label>
+  );
+
   return (
     <dialog
       ref={dialog}
@@ -943,6 +981,7 @@ function ClassModal({
       </header>
 
       <div className="cm-modal-scroll">
+        {isNew && <p className="cm-help cm-new-help" data-class-new-help>{t("newHelp")}</p>}
         <ClassEditorForm
           draft={draft}
           isNew={isNew}
@@ -971,31 +1010,18 @@ function ClassModal({
               <small className="admin-help" data-class-batch-help>
                 {t("batchesHelp")}
               </small>
-              {batchOptions.length === 0 && (
+              {offered.mine.length === 0 && (
                 <p className="admin-help" data-class-batch-none>
                   {t("noBatchOptions")}
                 </p>
               )}
-              {batchOptions.map((batch) => (
-                <label className="admin-check cm-chip-check" key={batch.id}>
-                  <input
-                    type="checkbox"
-                    name="batchIds"
-                    value={batch.id}
-                    data-class-batch-box={batch.id}
-                    checked={picked.includes(batch.id)}
-                    onChange={() =>
-                      setPicked((current) =>
-                        current.includes(batch.id)
-                          ? current.filter((entry) => entry !== batch.id)
-                          : [...current, batch.id],
-                      )
-                    }
-                  />
-                  {batch.name}
-                  {batch.grade ? ` · ${batch.grade}` : ""}
-                </label>
-              ))}
+              {offered.mine.map(batchBox)}
+              {offered.others.length > 0 && (
+                <details className="cm-other-batches" data-class-batch-others>
+                  <summary>{t("otherBatches", { count: formatNumber(offered.others.length, digits) })}</summary>
+                  {offered.others.map(batchBox)}
+                </details>
+              )}
             </fieldset>
             {batchState.status === "ok" && (
               <p

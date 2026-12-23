@@ -22,7 +22,7 @@ import {CenterClassGroup} from '../src/models/CenterRecords';
 import {Batch} from '../src/models/Academic';
 import {classGroupSchema,classYearSchema,shiftsOf} from '../src/schemas/center';
 import {isNextClass,cohortOf} from '../src/lib/classes/class-catalog';
-import {lastYearRows,setupKeys,yearCohorts} from '../src/lib/classes/class-setup';
+import {lastYearShifts,standardKeys,lastYearRows,setupKeys,yearCohorts} from '../src/lib/classes/class-setup';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import {CLASS_SHIFT_KEYS,isShiftKey,routineShiftWords,shiftWordsOf} from '../src/lib/classes/class-shared';
 
@@ -256,6 +256,12 @@ const saved=(level:string,year:number,active=true,fee=0)=>({id:level+year,name:{
 assert.ok(yearCohorts([saved('SSC 2027',2026)],2026).has(cohortOf('c10',2026)),'SSC 2027 saved under 2026 is Class 10 of 2026');
 assert.ok(!yearCohorts([saved('Class 8',2026,false)],2026).size,'an archived class does not count');
 assert.deepEqual([...lastYearRows([saved('Class 8',2026,true,900),saved('SSC 2026',2026),saved('Spoken',2026)],2027)],[['c8',900],['ssc-2027',0]]);
+// The classes nobody has to add: 1-12 always, this year's SSC and HSC batch until their exam season is over.
+assert.equal(standardKeys(2026,{year:2026,month:12}).length,12);
+assert.deepEqual(standardKeys(2026,{year:2026,month:3}).slice(-2),['ssc-2026','hsc-2026']);
+assert.deepEqual(standardKeys(2027,{year:2026,month:12}).slice(-2),['ssc-2027','hsc-2027']);
+assert.deepEqual([...lastYearShifts([{...saved('Class 8',2026),shifts:['morning']},{...saved('Class 8',2026),shifts:['evening']},{...saved('Class 9',2026,false),shifts:['day']}],2027)]
+  .map(([key,shifts])=>[key,[...shifts]]),[['c8',['morning','evening']]],'every shift of last year, but not of a closed class');
 const year=(patch:object)=>classYearSchema.safeParse({year:String(thisYear),rows:[{key:'c8',fee:'১২০০'}],...patch}).success;
 assert.equal(year({}),true);
 assert.equal(year({year:String(thisYear+2)}),false,'only this year or the next');
