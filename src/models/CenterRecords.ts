@@ -406,6 +406,10 @@ const examSchema = new Schema(
     subjects: [subject],
     requireSubjectSelection: {type: Boolean, default: false},
     subjectSelections: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, subjects: [Schema.Types.ObjectId] }],
+    /* A student left out of this exam. Their saved result is moved in here (never deleted) so no reader
+       of CenterExamResult can count, rank or text it, and bringing them back puts the same marks back. */
+    excludedStudents: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, classGroup: Schema.Types.ObjectId,
+      guest: {type: Boolean, default: false}, by: Schema.Types.ObjectId, at: Date, result: Schema.Types.Mixed }],
     // Only routine-created exams have a shift. Existing class-wide exams remain unchanged.
     examShift: { type: String, trim: true, maxlength: 100, default: "" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },

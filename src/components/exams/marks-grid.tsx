@@ -35,6 +35,7 @@ import {sumExamScores} from '@/lib/exams/score';
 import {isAbsentToken} from '@/lib/exams/vocab';
 import {saveMarksBatchAction,previewMarksAction,commitMarksAction,assignExamSubjectsAction} from '@/actions/center-exams';
 import {SubmitButton} from '@/components/admin/submit-button';
+import {ExamParticipationButton,LeftOutStudents} from './exam-participation';
 /* The bus, not the host: this grid is also rendered on a teacher's own exam page, which ships the
    `exams` catalog alone and carries no host — see `admin/toast-bus.ts`. */
 import {showRecycleToast} from '@/components/admin/toast-bus';
@@ -235,6 +236,12 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
     setStale({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[signature]);
+
+  /** A student left out of the exam has no row to save: drop what was typed but never sent. */
+  const forget=(studentId:string):void=>{
+    setDirty(current=>{const next={...current};delete next[studentId];return next});
+    setErrors(current=>Object.fromEntries(Object.entries(current).filter(([key])=>!key.startsWith(`${studentId}::`))));
+  };
 
   /** Bring a cell into the grid's view — and, when asked, put the cursor in it — so a cell past the
       right edge of a wide exam is revealed instead of quietly holding a row back. An already
@@ -622,7 +629,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
           <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small>
             {student.subjectsAssigned===false&&<small>{t('grid.assignmentRequired')}</small>}
             {missing.length>0&&<small data-row-missing>{t('grid.rowMissing',{subjects:missingSubjects})}</small>}
-            {editable&&<SubjectPicker key={student.applicable?.join(',')} examId={examId} student={student} subjects={subjects} disabled={!!dirty[student.id]||pending}/>}</th>
+            {editable&&<SubjectPicker key={student.applicable?.join(',')} examId={examId} student={student} subjects={subjects} disabled={!!dirty[student.id]||pending}/>}
+            {editable&&<ExamParticipationButton examId={examId} studentId={student.id} name={student.name} takesPart={false} onDone={()=>forget(student.id)}/>}</th>
           {columns.map((column,columnIndex)=>{
             const subject=subjects.find(entry=>entry.id===column.subject);
             if(!subject)return null;
@@ -782,8 +790,8 @@ function SubjectPicker({examId,student,subjects,disabled}:{examId:string;student
 }
 
 /** The grid plus its upload door, wired to re-read the class after an import lands. */
-export function ExamMarksPanel({examId,subjects,students,bands,canWrite,digits,published}:{
-  examId:string;subjects:GridSubject[];students:GridStudent[];
+export function ExamMarksPanel({examId,subjects,students,excluded,bands,canWrite,digits,published}:{
+  examId:string;subjects:GridSubject[];students:GridStudent[];excluded:{id:string;name:string;roll:string;hasMarks:boolean}[];
   bands:{min:number;label:string;point:number}[];canWrite:boolean;digits:Digits;published:boolean;
 }){
   const router=useRouter();
@@ -794,5 +802,6 @@ export function ExamMarksPanel({examId,subjects,students,bands,canWrite,digits,p
       importDoor={!published&&canWrite
         ? <MarksImport examId={examId} digits={digits} onImported={()=>{setReload(count=>count+1);router.refresh()}}/>
         : null}/>
+    <LeftOutStudents examId={examId} students={excluded} editable={canWrite&&!published} digits={digits}/>
   </div>;
 }

@@ -27,7 +27,7 @@ import {notifyPublishedResults,resultPublicationId} from '@/lib/exams/result-pus
 import {pushConfigured} from '@/lib/push/send';
 import {scopeClasses,scopeCovers,type ExamScope} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
-import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch,setExamStudentSubjects} from '@/lib/center/exam-batch';
+import {createCenterExam,updateCenterExam,publishCenterExam,unpublishCenterExam,saveCenterExamMarksBatch,setExamStudentSubjects,setExamParticipation} from '@/lib/center/exam-batch';
 import {CenterExam,CenterExamResult,CenterStudent,CenterClassGroup,CenterGradingScale} from '@/models/CenterRecords';
 import {audit} from '@/lib/admin/helpers';
 import {runSmsDialog} from '@/lib/center/sms-dialog';
@@ -252,6 +252,23 @@ export async function assignExamSubjectsAction(_:ExamState,form:FormData):Promis
   }catch(error){return refused((error as Error).message)}
 }
 
+/** Leave a student out of a draft exam, or bring them back: whoever marks the class may do it. */
+export async function examParticipationAction(_:ExamState,form:FormData):Promise<ExamState>{
+  const actor=await scope(scope_=>scope_.write===true);
+  if('state' in actor)return actor.state;
+  const examId=String(form.get('exam')||''),studentId=String(form.get('student')||''),takesPart=String(form.get('takesPart')||'');
+  if(!['yes','no'].includes(takesPart))return refused('INVALID_REQUEST');
+  try{
+    const exam=await CenterExam.findById(examId).select('classGroups').lean<{classGroups:unknown[]}|null>();
+    if(!exam)return refused('EXAM_UNAVAILABLE');
+    const allowed=scopeClasses(actor.scope,exam.classGroups);
+    if(!allowed.length)return refused('UNAUTHORIZED');
+    await setExamParticipation(examId,studentId,takesPart==='yes',actor.scope.userId,actor.scope.classGroups?allowed:undefined);
+    refresh(examId);
+    return {status:'ok'};
+  }catch(error){return refused((error as Error).message)}
+}
+
 /** Quote the paid SMS before publication, without writing a batch or sending anything. */
 const resultSmsInput=(exam:string,classGroup:string,requestId:string,mode:'preview'|'approve'|'send',approval?:string):SmsDialogInput=>({
   source:'examResults',exam,classGroup,requestId,mode,approval,templateKey:'exam_result',target:'guardian',
@@ -435,14 +452,14 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections').lean<{examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections excludedStudents.student').lean<{excludedStudents?:{student:unknown}[];examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]}[]>();
+  const students=await CenterStudent.find({classGroup:{$in:classes},_id:{$nin:(exam.excludedStudents||[]).map(entry=>entry.student)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]}[]>();
   const marks=await CenterExamResult.find({exam:examId,student:{$in:students.map(student=>student._id)}}).select('student marks.subject').lean<{student:unknown;marks:{subject:unknown}[]}[]>();
   const byStudent=new Map(marks.map(row=>[String(row.student),row.marks.map(mark=>String(mark.subject))]));
   const selections=(exam.subjectSelections||[]).map(row=>({student:String(row.student),subjects:row.subjects.map(String)}));

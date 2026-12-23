@@ -50,7 +50,7 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
   },
   marks:async()=>{
    if(teacher&&!classIds.length)return {count:0,href:'/teacher/exams'};
-   const exams=await CenterExam.find({status:'draft',date:{$lte:day},...(teacher?{classGroups:{$in:classIds}}:{})}).select('classGroups').sort({date:1,_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId;classGroups:mongoose.Types.ObjectId[]}[]>();
+   const exams=await CenterExam.find({status:'draft',date:{$lte:day},...(teacher?{classGroups:{$in:classIds}}:{})}).select('classGroups excludedStudents.student').sort({date:1,_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId;classGroups:mongoose.Types.ObjectId[];excludedStudents?:{student:mongoose.Types.ObjectId}[]}[]>();
    if(exams.length>200)throw Error('TOO_MANY_EXAMS');
    if(!exams.length)return {count:0,href:teacher?'/teacher/exams':'/admin/center-exams'};
    const relevant=new Set(exams.flatMap(x=>x.classGroups.map(String)).filter(id=>!teacher||classIds.includes(id)));
@@ -59,7 +59,8 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
    const byClass=new Map<string,number>();for(const s of students)byClass.set(String(s.classGroup),(byClass.get(String(s.classGroup))||0)+1);
    const marked=await CenterExamResult.aggregate<{_id:mongoose.Types.ObjectId;count:number}>([{$match:{exam:{$in:exams.map(x=>x._id)},student:{$in:students.map(x=>x._id)}}},{$group:{_id:'$exam',count:{$sum:1}}}]);
    const counts=new Map(marked.map(x=>[String(x._id),x.count]));
-   const waiting=exams.filter(x=>x.classGroups.filter(g=>relevant.has(String(g))).reduce((sum,g)=>sum+(byClass.get(String(g))||0),0)>(counts.get(String(x._id))||0));
+   const onRoster=new Set(students.map(s=>String(s._id)));
+   const waiting=exams.filter(x=>x.classGroups.filter(g=>relevant.has(String(g))).reduce((sum,g)=>sum+(byClass.get(String(g))||0),0)-(x.excludedStudents||[]).filter(e=>onRoster.has(String(e.student))).length>(counts.get(String(x._id))||0));
    return {count:waiting.length,href:waiting[0]?`${teacher?'/teacher/exams':'/admin/center-exams'}/${waiting[0]._id}`:teacher?'/teacher/exams':'/admin/center-exams'};
   },
   tasks:async()=>({count:assignedTasks??await myDueTaskCount(actor.id,day),href:teacher?'/teacher/tasks':'/admin/tasks'}),

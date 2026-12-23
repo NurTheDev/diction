@@ -1994,6 +1994,12 @@
   background: #f1f5f9;
   font-weight: 700;
 }
+.center-exam-grid tbody th > [data-exam-participation] { margin-top: 6px; }
+.exam-left-out { margin-top: 16px; padding: 12px 14px; border: 1px solid #d7dfed; border-radius: 8px; background: #f7f9fd; }
+.exam-left-out h3 { margin: 0 0 4px; font-size: 1rem; }
+.exam-left-out ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.exam-left-out li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.exam-left-out li small { margin-left: 8px; color: #5a6b8c; }
 .exam-subject-picker { margin-top: 6px; font-weight: 400; font-size: .84rem; }
 .exam-subject-picker summary { cursor: pointer; color: #354ca5; font-weight: 700; }
 .exam-subject-picker form { display: grid; gap: 5px; margin-top: 8px; padding: 9px; background: #f5f7fc; border-radius: 8px; }

@@ -5334,6 +5334,15 @@
     "familyBack": "Back to one student"
   },
   "exams": {
+    "leftOut": {
+      "exclude": "Leave out of exam",
+      "excludeLabel": "Leave {student} out of this exam",
+      "include": "Bring back",
+      "includeLabel": "Bring {student} back into this exam",
+      "heading": "Left out of this exam ({count})",
+      "help": "No marks are needed for them. They are not in the results, ranking, SMS or push. You can bring them back any time before publishing.",
+      "marksKept": "Earlier marks are kept"
+    },
     "copyLast": {"source": "Most recent exam: {name}", "date": "Exam date: {date}", "button": "Copy from last exam", "startBlank": "Start blank instead", "help": "Classes, type, subjects, pass marks, components and the exact grading bands are copied for review. Date starts today; the title is regenerated. No marks or results are copied.", "unavailableClasses": "An archived or unavailable class was not copied; choose an active class."},
     "list": {
       "title": "Exams & results",
@@ -5466,7 +5475,7 @@
       "readyBanner": "Results ready for {classes} — publish and send a free push to students and parents?",
       "mixedIncomplete": "{count} students still need a completed saved result or subject selection. Finish them before publishing this mixed-subject exam.",
       "chooseSubjectsPrompt": "Choose and save their subjects, then enter a mark or A for absence in every applicable subject.",
-      "finishMarksPrompt": "Enter a mark or A for absence in every applicable subject and save the result.",
+      "finishMarksPrompt": "Enter a mark or A for absence in every applicable subject and save the result. If they are not taking the exam, leave them out.",
       "incompleteBanner": "{count} participant(s) still need complete saved marks or an explicit absent mark. The free result push is not offered yet. Publishing still follows the existing review process.",
       "pushQuestion": "Send free push to students and parents when publishing",
       "pushHelp": "On by default when every eligible result is complete. Only linked accounts with an active browser subscription receive a free push; there is no automatic SMS fallback.",

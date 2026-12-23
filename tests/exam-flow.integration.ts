@@ -21,9 +21,10 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterStudent,CenterClassGroup,CenterExam,CenterExamResult,CenterActivityLog,CenterGradingScale} from '../src/models/CenterRecords';
-import {createCenterExam,updateCenterExam,saveCenterExamMarks,saveCenterExamMarksBatch,publishCenterExam,unpublishCenterExam} from '../src/lib/center/exam-batch';
+import {createCenterExam,updateCenterExam,saveCenterExamMarks,saveCenterExamMarksBatch,publishCenterExam,unpublishCenterExam,setExamParticipation,setExamStudentSubjects} from '../src/lib/center/exam-batch';
 import {teacherClassGroups,scopeClasses,scopeCovers,scopeCoversClass,scopeFilter,type ExamScope} from '../src/lib/exams/exam-scope';
 import {examDetailView,examListView,gradingScales} from '../src/lib/exams/exam-view';
+import {resultsReadiness} from '../src/lib/exams/results-ready';
 import {DEFAULT_GRADING_RANGES,rangesToBands} from '../src/lib/exams/vocab';
 
 const bands=rangesToBands(DEFAULT_GRADING_RANGES);
@@ -281,6 +282,49 @@ async function run(){
     assert.equal(emptyView.results.length,0);
     assert.equal(emptyView.summary.average,null,'and an empty class says nothing to average, not 0');
     assert.equal(emptyView.canWrite,true);
+
+    // ── Fraction marks publish, and a student can be left out and brought back ───────────────────
+    const parts=[{name:'লিখিত',marks:20},{name:'এমসিকিউ',marks:40}];
+    const mixed=await createCenterExam({requestId:randomUUID(),classIds:[String(classA._id)],name:'ভগ্নাংশ পরীক্ষা',date:'2026-04-01',type:'monthly',
+      subjects:[{name:'বাংলা',full:60,pass:20,parts}],bands},String(owner._id));
+    const mixedSubject=String((await CenterExam.findById(mixed.id).lean()).subjects[0]._id);
+    const scored=(written,mcq)=>[{subject:mixedSubject,obtained:written+mcq,absent:false,parts:[{name:'লিখিত',obtained:written},{name:'এমসিকিউ',obtained:mcq}]}];
+    // Choosing subjects for one student is what makes every other student block publishing.
+    await setExamStudentSubjects(mixed.id,String(a1._id),[mixedSubject],false,String(owner._id));
+    const halves=await saveCenterExamMarksBatch({examId:mixed.id,rows:[
+      {studentId:String(a1._id),version:-1,marks:scored(11.5,30)},{studentId:String(a2._id),version:-1,marks:scored(2.5,38.25)},
+    ]},String(teacherA._id));
+    assert.equal(halves.saved,2,'11.5 and 2.5 are saved');
+    const waiting=resultsReadiness(await examDetailView(mixed.id,ownerScope,'bn'));
+    assert.deepEqual(waiting.blockers.map(row=>row.id),[String(a3._id)],'only the student with no marks blocks, never the fractions');
+    await assert.rejects(()=>publishCenterExam(mixed.id,String(owner._id)),/RESULTS_NOT_READY/);
+    await setExamParticipation(mixed.id,String(a3._id),false,String(teacherA._id),[String(classA._id)]);
+    await setExamParticipation(mixed.id,String(a3._id),false,String(teacherA._id),[String(classA._id)]);
+    const without=await examDetailView(mixed.id,ownerScope,'bn');
+    assert.equal(resultsReadiness(without).ready,true,'leaving them out makes the exam ready');
+    assert.deepEqual([without.students.length,without.summary.students,without.excluded.map(row=>row.id)],[2,2,[String(a3._id)]],'pressed twice, listed once');
+    const refusedRow=await saveCenterExamMarksBatch({examId:mixed.id,rows:[{studentId:String(a3._id),version:-1,marks:scored(5,5)}]},String(teacherA._id));
+    assert.equal(refusedRow.rows[0].reason,'STUDENT_UNAVAILABLE','a left-out student takes no marks');
+    await assert.rejects(()=>setExamParticipation(mixed.id,String(a1._id),false,String(teacherB._id),[String(classB._id)]),/STUDENT_UNAVAILABLE/,'a teacher cannot leave out another class’s student');
+    // Saved marks leave the results but not the database.
+    await setExamParticipation(mixed.id,String(a1._id),false,String(owner._id));
+    assert.equal(await CenterExamResult.countDocuments({exam:mixed.id,student:a1._id}),0,'no reader of results can count or text them');
+    assert.equal((await examDetailView(mixed.id,ownerScope,'bn')).excluded.find(row=>row.id===String(a1._id)).hasMarks,true);
+    await publishCenterExam(mixed.id,String(owner._id));
+    assert.deepEqual((await CenterExamResult.find({exam:mixed.id}).lean()).map(row=>[String(row.student),row.total,row.position]),[[String(a2._id),40.75,1]],'the rest is published and ranked, fraction and all');
+    await assert.rejects(()=>setExamParticipation(mixed.id,String(a1._id),true,String(owner._id)),/EXAM_PUBLISHED/);
+    await unpublishCenterExam(mixed.id,String(owner._id));
+    await setExamParticipation(mixed.id,String(a1._id),true,String(owner._id));
+    const back=await CenterExamResult.findOne({exam:mixed.id,student:a1._id}).lean();
+    assert.deepEqual([back.total,back.marks[0].parts.map(part=>part.obtained),back.grade],[41.5,[11.5,30],'A-'],'bringing them back returns the very same marks');
+    await publishCenterExam(mixed.id,String(owner._id));
+    assert.equal((await CenterExamResult.findOne({exam:mixed.id,student:a1._id}).lean()).position,1,'and they are ranked again');
+    // Marks kept for a left-out student still lock the subjects they point at.
+    const lone=await createCenterExam({requestId:randomUUID(),classIds:[String(classA._id)],name:'একজনের',date:'2026-04-02',type:'monthly',subjects:[{name:'বাংলা',full:60,pass:20}],bands},String(owner._id));
+    const loneSubject=String((await CenterExam.findById(lone.id).lean()).subjects[0]._id);
+    await saveCenterExamMarks({examId:lone.id,studentId:String(a1._id),version:-1,marks:[{subject:loneSubject,obtained:50,absent:false}]},String(owner._id));
+    await setExamParticipation(lone.id,String(a1._id),false,String(owner._id));
+    await assert.rejects(()=>updateCenterExam({examId:lone.id,classIds:[String(classA._id)],name:'একজনের',date:'2026-04-02',type:'monthly',subjects:[{name:'গণিত',full:60,pass:20}],bands},String(owner._id)),/SUBJECTS_LOCKED/);
 
     console.log('Exam flow: teacher class scope with no payment field anywhere, one exam over two classes, batched marks with a stale row named, per-class positions with ties and absence, publish and unpublish, what an edit may change, and the saved grading scales passed.');
   }finally{

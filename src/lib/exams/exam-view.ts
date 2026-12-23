@@ -40,6 +40,7 @@ interface ExamDoc{
   scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[]}[];
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
+  excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;result?:unknown}[];
 }
 interface ResultDoc{
   _id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
@@ -58,6 +59,8 @@ export interface ExamDetailView{
   id:string;name:string;type:string;date:string;status:string;scaleName:string;examShift:string;
   classes:ViewClass[];subjects:ViewSubject[];bands:ViewBand[];strictReadiness:boolean;
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
+  /** Left out of this exam: on no roster, never ranked or texted, and one press away from coming back. */
+  excluded:{id:string;name:string;roll:string;hasMarks:boolean}[];
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
   tooMany:boolean;
   /** True when this actor may enter marks: the exam is a draft and the class is theirs. */
@@ -114,6 +117,15 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
   const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId}[]>();
   students.push(...guests.map(guest=>({_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
+  const leftOut=(exam.excludedStudents||[]).filter(entry=>!entry.classGroup||classIds.some(id=>String(id)===String(entry.classGroup)));
+  const outIds=leftOut.map(entry=>entry.student),outSet=new Set(outIds.map(String));
+  for(let index=students.length-1;index>=0;index-=1)if(outSet.has(String(students[index]._id)))students.splice(index,1);
+  // Read by id alone: a student who has since left the class can still be brought back.
+  const outPeople=outIds.length?[
+    ...await CenterStudent.find({_id:{$in:outIds}}).select('name roll').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};roll?:string}[]>(),
+    ...guests.filter(guest=>outSet.has(String(guest._id))).map(guest=>({_id:guest._id,name:{bn:guest.name},roll:guest.roll}))]:[];
+  const excluded=outPeople.map(person=>({id:String(person._id),name:localName(person.name,locale),roll:String(person.roll||''),
+    hasMarks:!!leftOut.find(entry=>String(entry.student)===String(person._id))?.result})).sort(compareRoster);
   const results=await CenterExamResult.find({exam:exam._id,classGroup:{$in:classIds},
     ...(exam.examShift?{student:{$in:students.map(student=>student._id)}}:{})})
     .select('student classGroup marks total fullTotal percentage grade point position revision')
@@ -161,6 +173,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     subjects,strictReadiness:!!exam.requireSubjectSelection||selections.length>0,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),
     students:viewStudents,results:viewResults,summary:classSummary(summaryRows,subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass})),viewStudents.length),
+    excluded,
     tooMany:students.length>MAX_GRID_ROWS||results.length>MAX_GRID_ROWS,
     canWrite:exam.status==='draft',
   };

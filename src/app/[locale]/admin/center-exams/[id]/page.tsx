@@ -10,6 +10,7 @@ import {resultSmsAudience} from '@/lib/center/exam-result-audience';
 import {EXAM_TYPE_LABEL_KEYS,EXAM_STATUS_LABEL_KEYS,type ExamType,type ExamStatus} from '@/lib/exams/vocab';
 import {ExamShapeForm,PublishCenterExam} from '@/components/admin/center-exam-forms';
 import {ExamMarksPanel} from '@/components/exams/marks-grid';
+import {ExamParticipationButton} from '@/components/exams/exam-participation';
 import {SendExamResults} from '@/components/admin/exam-result-send';
 import {ExamGuestForm,SyncExamOnlyRoster,IndividualResultSend} from '@/components/admin/exam-participants';
 import {CenterExamAdmission,CenterExamParticipant} from '@/models/CenterRecords';
@@ -111,7 +112,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       <div className="admin-panel-body">
         {canCollect&&!published&&<SyncExamOnlyRoster exam={view.id} digits={digits}/>}
         {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={availableClasses} examShift={view.examShift} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan,classGroup:String(row.classGroup||''),examShift:row.examShift||''}))} currentMonth={currentMonth}/>}
-        <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} bands={view.bands}
+        <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} excluded={view.excluded} bands={view.bands}
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>
@@ -125,9 +126,10 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       </p>}
       {!published&&!readiness.ready&&<div className="admin-help exam-detail-section-help" data-results-incomplete>
         <p>{view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}</p>
-        {view.strictReadiness&&readiness.blockers.length>0&&<ul data-results-blockers>
+        {readiness.blockers.length>0&&<ul data-results-blockers>
           {readiness.blockers.slice(0,5).map(student=><li key={student.id}>
             <a href={`#exam-row-${student.id}`}>{student.name}</a> — {t(student.reason==='subjects'?'publish.chooseSubjectsPrompt':'publish.finishMarksPrompt')}
+            {scope.write===true&&<> <ExamParticipationButton examId={view.id} studentId={student.id} name={student.name} takesPart={false}/></>}
           </li>)}
         </ul>}
       </div>}
