@@ -125,7 +125,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
         {t('publish.readyBanner',{classes:view.classes.map(group=>group.name).join(', ')})}
       </p>}
       {!published&&!readiness.ready&&<div className="admin-help exam-detail-section-help" data-results-incomplete>
-        <p>{view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}</p>
+        <p>{!view.students.length?t('publish.noStudents'):view.strictReadiness?t('publish.mixedIncomplete',{count:formatNumber(readiness.missing,digits)}):t('publish.incompleteBanner',{count:formatNumber(readiness.missing,digits)})}</p>
         {readiness.blockers.length>0&&<ul data-results-blockers>
           {readiness.blockers.slice(0,5).map(student=><li key={student.id}>
             <a href={`#exam-row-${student.id}`}>{student.name}</a> — {t(student.reason==='subjects'?'publish.chooseSubjectsPrompt':'publish.finishMarksPrompt')}

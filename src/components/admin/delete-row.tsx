@@ -31,6 +31,7 @@ export function DeleteRow({
   canDelete = true,
   canArchive = true,
   compact = false,
+  note,
   onDone,
 }: {
   kind: RecycleKind;
@@ -39,6 +40,8 @@ export function DeleteRow({
   canDelete?: boolean;
   canArchive?: boolean;
   compact?: boolean;
+  /** What else goes with it, in this record's own numbers. */
+  note?: string;
   onDone?: () => void;
 }) {
   const dialogId = useId(),
@@ -120,6 +123,7 @@ export function DeleteRow({
         </span>
         <h2 id={dialogId}>{t("deleteNamed", { name })}</h2>
         <p>{t("softBody")}</p>
+        {note && <p data-delete-note>{note}</p>}
         <div className="dr-actions">
           <button
             type="button"

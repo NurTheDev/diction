@@ -35,8 +35,8 @@ assert.match(reader,/\.select\('date subject syllabus fullMarks passMarks exam r
 assert.match(reader,/portalResultStudents\(\{id:userId,role\}\)/);
 assert.doesNotMatch(reader,/\.select\('[^']*(guardianPhone|fees|payments|dues)/);
 assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/name:'examRoutines'/);
-assert.match(readFileSync('src/lib/admin/recycle.ts','utf8'),/CenterExamRoutine.countDocuments\(\{exam:id\}\)/,
-  'a linked draft cannot be recycled while its public schedule exists');
+assert.match(readFileSync('src/lib/admin/recycle.ts','utf8'),/bin:id=>CenterExamRoutine.deleteMany\(\{exam:id\}\)/,
+  'recycling an exam takes its public schedule line with it, so no student is sent to a deleted exam');
 const marksEngine=readFileSync('src/lib/center/exam-batch.ts','utf8');
 assert.match(marksEngine,/ex\.examShift\?\{examShift:ex\.examShift\}/,
   'marks writes cannot target a child in another shift');

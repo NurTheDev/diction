@@ -38,6 +38,7 @@ export interface PortalStudent{id:string;name:string;relation:'self'|'child'}
 interface ExamDoc{
   _id:mongoose.Types.ObjectId;name:{bn:string;en?:string};type:string;date:string;status:string;
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number}[];
+  pastClasses?:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:string}[];
 }
 interface RowDoc{
   _id:mongoose.Types.ObjectId;exam:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
@@ -100,7 +101,7 @@ export async function studentReportCard(studentId:string,examId:string,locale:st
   if(!result)return none('NOT_PUBLISHED');
   const group=await CenterClassGroup.findById(row.classGroup||student.classGroup).select('name shift')
     .lean<{name:{bn:string;en?:string};shift?:string}>();
-  return {card:{result,student:{name:localName(student.name,locale),idLabel:String(student.studentId||''),roll:String(student.roll||''),className:group?className(group,locale):''}},reason:null};
+  return {card:{result,student:{name:localName(student.name,locale),idLabel:String(student.studentId||''),roll:String(student.roll||''),className:group?className(group,locale):result.className}},reason:null};
 }
 
 /**
@@ -156,7 +157,7 @@ async function assembleResults(rows:RowDoc[],locale:string):Promise<StudentResul
   if(!rows.length)return [];
   const examIds=[...new Set(rows.map(row=>String(row.exam)))];
   const exams=await CenterExam.find({_id:{$in:examIds},status:'published'})
-    .select('name type date subjects').lean<ExamDoc[]>();
+    .select('name type date subjects pastClasses').lean<ExamDoc[]>();
   const byExam=new Map(exams.map(exam=>[String(exam._id),exam]));
   const groupIds=[...new Set(rows.map(row=>String(row.classGroup||'')).filter(Boolean))];
   const groups=await CenterClassGroup.find({_id:{$in:groupIds}}).select('name shift')
@@ -169,7 +170,7 @@ async function assembleResults(rows:RowDoc[],locale:string):Promise<StudentResul
     // Absence is the grade the engine writes; the row itself has no absent flag.
     const absent=row.grade==='ABSENT';
     const marks=new Map((row.marks||[]).map(mark=>[String(mark.subject),mark]));
-    const group=row.classGroup?byGroup.get(String(row.classGroup)):undefined;
+    const group=row.classGroup?byGroup.get(String(row.classGroup))||exam.pastClasses?.find(past=>String(past._id)===String(row.classGroup)):undefined;
     out.push({
       examId:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,
       className:group?className(group,locale):'',

@@ -410,6 +410,10 @@ const examSchema = new Schema(
        of CenterExamResult can count, rank or text it, and bringing them back puts the same marks back. */
     excludedStudents: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, classGroup: Schema.Types.ObjectId,
       guest: {type: Boolean, default: false}, by: Schema.Types.ObjectId, at: Date, result: Schema.Types.Mixed }],
+    /* A class can be deleted while its old exams stay: the name it wore is kept here. */
+    pastClasses: [{ _id: Schema.Types.ObjectId, name: {bn: String, en: String}, shift: String, academicYear: Number }],
+    /* The monthly-routine line of a binned exam, waiting for a restore (recycle.ts). */
+    routineLine: Schema.Types.Mixed,
     // Only routine-created exams have a shift. Existing class-wide exams remain unchanged.
     examShift: { type: String, trim: true, maxlength: 100, default: "" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },

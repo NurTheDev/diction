@@ -32,7 +32,8 @@ import {HeroBanner} from '@/models/HeroBanner';
 import {AchievementRecord} from '@/models/AchievementRecord';
 import {PracticeTest} from '@/models/PracticeTest';
 import {PublicSheet} from '@/models/PublicSheet';
-import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterExam,CenterExamAdmission,CenterExamParticipant,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
+import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {Admission,ContactMessage,Slot,TrialBooking} from '@/models/Intake';
 import {User} from '@/models/User';
@@ -65,6 +66,10 @@ export interface RecycleKindDef{
   assets?:(doc:AnyDoc)=>CloudAsset[];
   /** Public routes that render this kind, so delete/restore/purge can revalidate them. */
   publicPaths?:(doc:AnyDoc)=>string[];
+  /** Extra fields saved in the same write that bins the record: what a restore needs to put back. */
+  keep?:(id:string)=>Promise<Record<string,unknown>>;
+  /** Rows that belong to the record and go where it goes. */
+  follow?:{bin?:(id:string)=>Promise<unknown>;restore?:(id:string)=>Promise<unknown>;purge?:(id:string)=>Promise<unknown>};
   /** How to archive/hide instead of deleting (the staff floor). Undefined = no archive path. */
   archiveSet?:Record<string,unknown>;
 }
@@ -105,23 +110,41 @@ export const recycleRegistry:RecycleKindDef[]=[
    publicPaths:d=>d.slug?['/lecture-sheets',`/lecture-sheets/${d.slug}`]:['/lecture-sheets'],archiveSet:{published:false}},
   {kind:'classGroup',labelKey:'kindNames.classGroup',model:()=>CenterClassGroup,nameOf:d=>`${localized(d,'name')||'class'} ${d.academicYear||''}`.trim(),
    archiveSet:{active:false},
+   /* Only people hold a class. Its old exams stay, and carry the class's name from here on. */
    references:async id=>{
-     const [students,exams,trials]=await Promise.all([
+     const [students,examOnly,trials]=await Promise.all([
        CenterStudent.countDocuments({classGroup:id,status:{$ne:'removed'}}),
-       CenterExam.countDocuments({classGroups:id,...liveFilter}),
-       LeadTrial.countDocuments({classGroup:id}),
+       CenterExamAdmission.countDocuments({classGroup:id,status:'active'}),
+       LeadTrial.countDocuments({classGroup:id,status:{$in:OPEN_TRIAL}}),
      ]);
      const refs:ReferenceCount[]=[];
      if(students)refs.push({count:students,messageKey:'recycleBin.kinds.classStudents'});
-     if(exams)refs.push({count:exams,messageKey:'recycleBin.kinds.classExams'});
+     if(examOnly)refs.push({count:examOnly,messageKey:'recycleBin.kinds.classExamOnly'});
      if(trials)refs.push({count:trials,messageKey:'recycleBin.kinds.classTrials'});
      return refs;
-   }},
+   },
+   follow:{bin:async id=>{
+     const past=await CenterClassGroup.findOne({_id:id,...binFilter}).select('name shift academicYear').lean<AnyDoc>();
+     if(!past)return;
+     const every={classGroups:id,deletedAt:{$nin:[]}};
+     await CenterExam.updateMany(every,{$pull:{pastClasses:{_id:past._id}}});
+     await CenterExam.updateMany(every,{$push:{pastClasses:{_id:past._id,name:past.name,shift:past.shift||'',academicYear:past.academicYear}}});
+   }}},
   {kind:'centerExam',labelKey:'kindNames.centerExam',model:()=>CenterExam,nameOf:d=>localized(d,'name'),
-   references:async id=>{
-     const [results,routines]=await Promise.all([CenterExamResult.countDocuments({exam:id}),CenterExamRoutine.countDocuments({exam:id})]);
-     return [...(results?[{count:results,messageKey:'recycleBin.kinds.examResults'}]:[]),
-       ...(routines?[{count:routines,messageKey:'recycleBin.kinds.examRoutineInUse'}]:[])];
+   /* The marks stay where they are: every reader asks for a live exam first, so a binned exam shows no
+      result anywhere, and a restore brings all of them back. Its line in the monthly routine would send
+      students to an exam that is gone, so it waits inside the exam. */
+   keep:async id=>({routineLine:await CenterExamRoutine.findOne({exam:id}).lean()}),
+   follow:{
+     bin:id=>CenterExamRoutine.deleteMany({exam:id}),
+     restore:async id=>{
+       const line=(await CenterExam.findById(id).select('routineLine').lean<AnyDoc>())?.routineLine;
+       if(!line)return;
+       // The same day and subject may have been given to another exam meanwhile; the exam itself still returns.
+       await CenterExamRoutine.create(line).catch(error=>{if(error?.code!==11000)throw error});
+       await CenterExam.updateOne({_id:id},{$unset:{routineLine:1}});
+     },
+     purge:id=>Promise.all([CenterExamResult.deleteMany({exam:id}),CenterExamParticipant.deleteMany({exam:id})]),
    }},
   // ── second wave (§E6): the record types that had no destructive control at all ────────────
   {kind:'slot',labelKey:'kindNames.slot',model:()=>Slot,
@@ -249,15 +272,20 @@ function recycleText(language:'bn'|'en',key:string,params:Record<string,unknown>
 }
 
 /** The blocked-delete sentence, in one language, with the counts in that language's digits. */
-export function blockedMessage(refs:ReferenceCount[],language:'bn'|'en'='bn'):string{
+export function blockedMessage(refs:ReferenceCount[],language:'bn'|'en'='bn',archivable=true):string{
   const digits:Digits=language==='bn'?'bn':'en';
-  const parts=refs.map(ref=>`${formatNumber(ref.count,digits)} ${recycleText(language,ref.messageKey.replace('recycleBin.',''))}`).join('; ');
-  return recycleText(language,'blocked',{parts});
+  const parts=refs.map(ref=>{
+    const count=formatNumber(ref.count,digits),key=ref.messageKey.replace('recycleBin.',''),text=recycleText(language,key,{count});
+    // A sentence that places its own {count} is left alone; the others start with it.
+    return text===recycleText(language,key)?`${count} ${text}`:text;
+  }).join('; ');
+  // "Archive it instead" is said only where an archive exists.
+  return recycleText(language,archivable?'blocked':'blockedOnly',{parts});
 }
 
 /** Both languages at once: a caller that stores or forwards the refusal keeps the pair. */
-export function blockedMessagePair(refs:ReferenceCount[]):{messageBn:string;messageEn:string}{
-  return {messageBn:blockedMessage(refs,'bn'),messageEn:blockedMessage(refs,'en')};
+export function blockedMessagePair(refs:ReferenceCount[],archivable=true):{messageBn:string;messageEn:string}{
+  return {messageBn:blockedMessage(refs,'bn',archivable),messageEn:blockedMessage(refs,'en',archivable)};
 }
 
 export type SoftDeleteResult=
@@ -270,7 +298,7 @@ export async function softDelete(kind:RecycleKind,id:string,actor:string,now:Dat
   const def=kindDef(kind);
   const refs=def.references?await def.references(id):[];
   const blocking=refs.filter(ref=>ref.count>0);
-  if(blocking.length)return {status:'blocked',refs:blocking,message:blockedMessage(blocking,language),...blockedMessagePair(blocking)};
+  if(blocking.length)return {status:'blocked',refs:blocking,message:blockedMessage(blocking,language,!!def.archiveSet),...blockedMessagePair(blocking,!!def.archiveSet)};
   const purgeAt=purgeAtFor(now);
   const doc=await def.model().findById(id).lean<AnyDoc>();
   // Achievement records forbid query updates: their consent and draft lifecycle must pass
@@ -282,9 +310,10 @@ export async function softDelete(kind:RecycleKind,id:string,actor:string,now:Dat
     record.set({deletedAt:now,deletedBy:new Types.ObjectId(actor),purgeAt});
     await record.save();
   }else{
-    const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{deletedAt:now,deletedBy:actor,purgeAt}});
+    const updated=await def.model().updateOne({_id:id,...liveFilter},{$set:{...await def.keep?.(id),deletedAt:now,deletedBy:actor,purgeAt}});
     if(!updated.matchedCount)return {status:'missing'};
   }
+  await def.follow?.bin?.(id);
   await audit(actor,`recycle.delete:${kind}`,id);
   revalidateKind(kind,doc);
   return {status:'ok',purgeAt,name:def.nameOf(doc||({} as AnyDoc))};
@@ -309,6 +338,7 @@ export async function restoreRecord(kind:RecycleKind,id:string,actor:string):Pro
     const live=await def.model().exists({_id:id,...liveFilter});
     return live?{status:'not-in-bin'}:{status:'missing'};
   }
+  await def.follow?.restore?.(id);
   await audit(actor,`recycle.restore:${kind}`,id);
   revalidateKind(kind,await def.model().findById(id).lean<AnyDoc>());
   return {status:'ok'};
@@ -344,6 +374,7 @@ export async function purgeOne(kind:RecycleKind,id:string,actor:string):Promise<
     }catch(error){console.error(`Cloudinary destroy unavailable for ${asset.publicId}: ${(error as Error).message}`)}
   }
   revalidateKind(kind,doc);
+  await def.follow?.purge?.(id);
   await def.model().deleteOne({_id:doc._id},{recycleAny:true} as never);
   await audit(actor,`recycle.purge:${kind}`,id);
   return {status:'ok',name:def.nameOf(doc)};
@@ -382,6 +413,7 @@ export async function purgeExpired(now:Date=new Date(),actor?:string):Promise<Pu
         }catch{assetFailures++}
       }
       revalidateKind(def.kind,doc);
+      await def.follow?.purge?.(String(doc._id));
       await def.model().deleteOne({_id:doc._id},{recycleAny:true} as never);
       // AdminAudit.actor is a required User ref, so the unattended daily job records its totals in
       // its own report/log; a human-triggered purge (Super Admin "delete forever") names the actor.

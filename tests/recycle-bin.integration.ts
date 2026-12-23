@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {Editorial} from '../src/models/Editorial';
-import {CenterClassGroup,CenterStudent,CenterExam,CenterExamResult,CenterSmsLog} from '../src/models/CenterRecords';
+import {CenterClassGroup,CenterStudent,CenterExam,CenterExamAdmission,CenterExamResult,CenterSmsLog} from '../src/models/CenterRecords';
+import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
+import {studentResultHistory} from '../src/lib/exams/student-results';
+import {examListView} from '../src/lib/exams/exam-view';
 import {GET as dailyJob} from '../src/app/api/admin/jobs/daily/route';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {SiteSettingsContent} from '../src/models/PublicContent';
@@ -98,10 +101,24 @@ async function run(){
     const keptMilestones=(await SiteSettingsContent.findOne({key:'main'}).lean())?.proof?.milestones||[];
     assert.equal(keptMilestones.length,2,'the live and the still-restorable milestone survive the purge');
 
-    const examBlocked=await softDelete('centerExam',String(exam._id),actorId);
-    assert.equal(examBlocked.status,'blocked');
-    assert.ok(examBlocked.messageBn.includes('১')&&/মুছে ফেলা যাবে না/.test(examBlocked.messageBn),'the exam refusal counts its saved results');
-
+    // The exam goes with its marks, out of every reader's sight, and one restore brings all of it back.
+    const actorOid=actor._id;
+    await CenterExamRoutine.create({requestId:'11111111-1111-4111-8111-111111111111',classGroup:group._id,shift:'morning',month:'2026-01',date:'2026-01-02',subject:'বাংলা',subjectKey:'বাংলা',syllabus:'১ম অধ্যায়',fullMarks:100,passMarks:33,exam:exam._id,createdBy:actorOid,updatedBy:actorOid});
+    const sat=String((await CenterStudent.findOne({studentId:'SYNTH-R1'}).lean())._id);
+    await CenterExam.updateOne({_id:exam._id},{$set:{status:'published'}});
+    assert.equal((await studentResultHistory(sat,'bn')).results.length,1);
+    assert.equal((await softDelete('centerExam',String(exam._id),actorId)).status,'ok','an exam with marks and a routine line can be deleted');
+    assert.equal((await studentResultHistory(sat,'bn')).results.length,0,'a binned exam shows no result');
+    assert.equal((await examListView({role:'admin',userId:actorId,classGroups:null},{},1,'bn')).exams.some(row=>row.id===String(exam._id)),false);
+    assert.equal(await CenterExamRoutine.countDocuments({}),0,'its routine line goes with it');
+    assert.equal(await CenterExamResult.countDocuments({exam:exam._id}),1,'the marks themselves wait untouched');
+    assert.equal((await restoreRecord('centerExam',String(exam._id),actorId)).status,'ok');
+    assert.equal((await studentResultHistory(sat,'bn')).results[0].total,80,'the same result is back');
+    assert.equal((await CenterExamRoutine.findOne({exam:exam._id}).lean())?.syllabus,'১ম অধ্যায়','and so is the routine line');
+    // After 30 days the marks go too, so nothing is left pointing at an exam that no longer exists.
+    assert.equal((await softDelete('centerExam',String(exam._id),actorId)).status,'ok');
+    await purgeExpired(new Date(Date.now()+31*86400000));
+    assert.equal(await CenterExamResult.countDocuments({exam:exam._id}),0);
     // 6. Every successful move wrote its audit row; bin queries never see live rows.
     for(const action of ['recycle.delete:classGroup','recycle.restore:classGroup','recycle.delete:editorial']){
       assert.equal(await AdminAudit.countDocuments({action}),1,`audit row for ${action}`);
@@ -115,7 +132,14 @@ async function run(){
     const exam3=await CenterExam.create({...examShape,name:{bn:'populate নমুনা'},date:'2026-02-02',classGroups:[group3._id]});
     const livePopulated=await CenterExam.findById(exam3._id).populate('classGroups').lean();
     assert.equal((livePopulated!.classGroups as unknown[]).length,1,'populate of a live reference still works');
-    assert.equal((await softDelete('classGroup',String(group3._id),actorId)).status,'blocked','a live exam still uses the class, so it cannot be binned');
+    const guest=await CenterExamAdmission.create({requestId:'22222222-2222-4222-8222-222222222222',name:'অতিথি',guardianPhone:'01733333333',classGroup:group3._id,plan:'one_time',amount:500,startMonth:'2026-01',admittedBy:actor._id});
+    const held=await softDelete('classGroup',String(group3._id),actorId);
+    assert.equal(held.status,'blocked','an exam-only student still holds the class');
+    assert.match(held.messageBn,/১ জন শুধু-পরীক্ষার/);
+    await CenterExamAdmission.updateOne({_id:guest._id},{$set:{status:'closed'}});
+    assert.equal((await softDelete('classGroup',String(group3._id),actorId)).status,'ok','old exams never hold an empty class');
+    const listed=(await examListView({role:'admin',userId:actorId,classGroups:null},{},1,'bn')).exams.find(row=>row.id===String(exam3._id));
+    assert.deepEqual(listed.classes,['তৃতীয় ক্লাস ২০২৭'],'the old exam still says which class sat it');
 
     const group4=await CenterClassGroup.create({name:{bn:'চতুর্থ ক্লাস'},academicYear:2027});
     assert.equal((await softDelete('classGroup',String(group4._id),actorId)).status,'ok');

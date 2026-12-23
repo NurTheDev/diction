@@ -41,7 +41,9 @@ interface ExamDoc{
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
   excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;result?:unknown}[];
+  pastClasses?:ClassDoc[];
 }
+interface ClassDoc{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string}
 interface ResultDoc{
   _id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
   revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];
@@ -110,7 +112,9 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   if(!exam)return null;
   const classIds=visibleClasses(scope,exam.classGroups);
   if(!classIds.length)return null;
-  const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string}[]>();
+  const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift').lean<ClassDoc[]>();
+  // A deleted class is still named on its old exams.
+  groups.push(...(exam.pastClasses||[]).filter(past=>classIds.some(id=>String(id)===String(past._id))&&!groups.some(group=>String(group._id)===String(past._id))));
   /* The class list arrives in roll order, because that is the order the grid is marked in — see
      `compareRoster` for what a roll that is not a number does. */
   const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects')
@@ -153,6 +157,9 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     };
   });
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
+  // Somebody who sat this exam and has since left the class still has a name beside the result.
+  const gone=results.filter(row=>!names.has(String(row.student))).map(row=>row.student);
+  if(gone.length)for(const person of await CenterStudent.find({_id:{$in:gone}}).select('name').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>())names.set(String(person._id),localName(person.name,locale));
   const viewResults:ViewResult[]=results.map(row=>({
     id:String(row._id),studentId:String(row.student),
     name:names.get(String(row.student))||'',classId:String(row.classGroup||''),examOnly:guestIds.has(String(row.student)),
@@ -198,16 +205,17 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
   }else if(filters.classId&&mongoose.isValidObjectId(filters.classId))where.classGroups=filters.classId;
   const perPage=20,safePage=Math.min(Math.max(1,Number.isSafeInteger(page)?page:1),10000);
   const [docs,total]=await Promise.all([
-    CenterExam.find(where).select('name date type status classGroups subjects.name').sort({date:-1,_id:-1})
+    CenterExam.find(where).select('name date type status classGroups pastClasses subjects.name').sort({date:-1,_id:-1})
       .skip((safePage-1)*perPage).limit(perPage).lean<ExamDoc[]>(),
     CenterExam.countDocuments(where),
   ]);
   const ids=[...new Set(docs.flatMap(doc=>doc.classGroups.map(group=>String(group))))]
     .filter(id=>scopeCoversClass(scope,id));
   const groups=ids.length
-    ? await CenterClassGroup.find({_id:{$in:ids}}).select('name academicYear').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number}[]>()
+    ? await CenterClassGroup.find({_id:{$in:ids}}).select('name academicYear').lean<ClassDoc[]>()
     : [];
-  const names=new Map(groups.map(group=>[String(group._id),`${localName(group.name,locale)} ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`.trim()]));
+  const past=docs.flatMap(doc=>doc.pastClasses||[]).filter(group=>ids.includes(String(group._id)));
+  const names=new Map([...past,...groups].map(group=>[String(group._id),`${localName(group.name,locale)} ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`.trim()]));
   const counts=new Map(
     (await CenterExamResult.aggregate<{_id:mongoose.Types.ObjectId;count:number}>([
       {$match:{exam:{$in:docs.map(doc=>doc._id)}}},{$group:{_id:'$exam',count:{$sum:1}}},

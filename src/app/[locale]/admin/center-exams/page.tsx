@@ -150,7 +150,8 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
           <td data-label={t('col.date')}>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
           <td data-label={t('col.status')}><span className="exam-list-status" data-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as keyof typeof EXAM_STATUS_LABEL_KEYS]||'status.draft')}</span></td>
           <td data-label={t('col.results')}><span className="exam-list-results" data-has-results={exam.results>0}>{formatNumber(exam.results,digits)}</span></td>
-          {canDelete&&<td className="exam-list-delete" data-label={t('col.delete')}><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false} compact/></td>}
+          {canDelete&&<td className="exam-list-delete" data-label={t('col.delete')}><DeleteRow kind="centerExam" id={exam.id} name={exam.name} canArchive={false} compact
+            note={exam.results?t('list.deleteNote',{count:formatNumber(exam.results,digits)}):undefined}/></td>}
         </tr>)}</tbody>
       </table></div>
       {!list.exams.length&&<div className="ux-empty" role="status">

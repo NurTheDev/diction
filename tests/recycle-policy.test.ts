@@ -15,8 +15,8 @@ assert.equal(blockedMessage(students,'bn'),`১৪ ${resolve(bnMessages.recycleB
 assert.equal(blockedMessage(students,'en'),'14 '+resolve(enMessages.recycleBin,'kinds.classStudents')+' — cannot be deleted. Archive it instead.');
 
 // Several reasons are joined, and Bangla digits are used for Bangla.
-const two:ReferenceCount[]=[students[0],{count:3,messageKey:'recycleBin.kinds.classExams'}];
-assert.equal(blockedMessage(two,'bn'),`১৪ ${resolve(bnMessages.recycleBin,'kinds.classStudents')}; ৩ ${resolve(bnMessages.recycleBin,'kinds.classExams')} — মুছে ফেলা যাবে না। আর্কাইভ করুন।`);
+const two:ReferenceCount[]=[students[0],{count:3,messageKey:'recycleBin.kinds.classExamOnly'}];
+assert.equal(blockedMessage(two,'bn'),`১৪ ${resolve(bnMessages.recycleBin,'kinds.classStudents')}; ৩ ${resolve(bnMessages.recycleBin,'kinds.classExamOnly')} — মুছে ফেলা যাবে না। আর্কাইভ করুন।`);
 
 // Retention is 30 days, computed from the moment of deletion.
 assert.equal(RECYCLE_RETENTION_DAYS,30);
@@ -38,12 +38,15 @@ for(const entry of recycleRegistry){
   assert.ok(resolve(enMessages.recycleBin,entry.labelKey).trim(),`${entry.kind} is named in English`);
   assert.equal(typeof entry.nameOf,'function');
 }
-for(const blocking of ['classGroup','centerExam','media'] as const){
+for(const blocking of ['classGroup','media'] as const){
   assert.equal(typeof kindDef(blocking).references,'function',`${blocking} must count its references before delete`);
 }
 for(const simple of ['editorial','course','portalNotice','faq','facility','practiceTest','publicSheet','material','achievementRecord'] as const){
   assert.equal(kindDef(simple).references,undefined,`${simple} is simple content: delete goes straight to the bin`);
 }
+// Owner's decision: an exam is never blocked by its own marks. It takes them along and gives them back.
+assert.equal(kindDef('centerExam').references,undefined);
+for(const step of ['bin','restore','purge'] as const)assert.equal(typeof kindDef('centerExam').follow?.[step],'function');
 assert.throws(()=>kindDef('nope' as never));
 
 // Cloudinary assets are destroyed at purge, and only for cloudinary-backed media.
