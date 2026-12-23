@@ -1133,7 +1133,7 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "security": "Account security",
     "mailSubject": "Diction Coaching Center: reset your password",
-    "mailBody": "Use this link to reset your password (valid for 30 minutes):\\n{link}\\n\\nIf you did not request this, ignore this message.",
+    "mailBody": "Use this link to reset your password (valid for 30 minutes):\n{link}\n\nIf you did not request this, ignore this message.",
     "forcedTitle": "Set your own password to continue",
     "forcedDesc": "You signed in with a temporary password. Choose a new password below; you will then sign in again to open your dashboard."
   },
