@@ -10,6 +10,8 @@ import { Link } from '@/i18n/navigation';
 import { BanglaDate } from './bangla-date';
 import { createCenterStudent, updateCenterStudent, type CenterActionState } from '@/actions/center-students';
 import { ClassEditorForm, newClassDraft, type TeacherOption } from './class-management';
+import { StudentGroupFields } from './student-group-fields';
+import type { GroupChoice, SubjectPlan } from '@/lib/exams/subject-groups';
 import { StudentCredentialsCard } from './student-credentials';
 import { formatNumber, type Digits } from '@/lib/admin/format';
 
@@ -27,6 +29,8 @@ export type ClassChoice = {
   shifts?: string[];
   monthlyFee: number;
   feeFree: boolean;
+  /** Class 9 and up: the form asks Science, Commerce or Arts. */
+  splits?: boolean;
 };
 export type StudentValue = {
   id: string;
@@ -46,6 +50,7 @@ export type StudentValue = {
   admissionDate: string;
   examShift?: string;
   notes: string;
+  groups?: GroupChoice;
 };
 
 /**
@@ -99,6 +104,7 @@ export type LeadPrefill = {
   guardianPhone: string;
   school: string;
   shift: string;
+  group: string;
   classGroup: string;
   batches: Record<string, string>;
 };
@@ -126,6 +132,8 @@ export function CenterStudentForm(props: {
   sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
+  /** The subject list of each group. Left out for a class that has no groups. */
+  plan?: SubjectPlan;
 }) {
   /* UX-D · "Add another student" remounts the action state while keeping class, fee and start date,
      so enrolling siblings or a queue of new admissions only re-types who the child is. */
@@ -156,6 +164,7 @@ function CenterStudentFormBody({
   sourceLead,
   sourceAdmission,
   shiftChoices,
+  plan,
   carry,
   onAddAnother,
 }: {
@@ -170,6 +179,7 @@ function CenterStudentFormBody({
   sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
+  plan?: SubjectPlan;
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
 }) {
@@ -416,6 +426,9 @@ function CenterStudentFormBody({
           </select><small className="admin-help">{t('examShiftHelp')}</small>
         </label>;
       })()}
+      {plan && (item || classes.find((entry) => entry.id === values.classGroup)?.splits) && (
+        <StudentGroupFields plan={plan} saved={item ? item.groups : { group: sourceLead?.group }} />
+      )}
       {!sourceLead&&loginFields}
 
       <p className="csf-section">{t('sectionGuardian')}</p>

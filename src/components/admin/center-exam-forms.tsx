@@ -169,6 +169,8 @@ export function ExamShapeForm(props: {
   digits: Digits;
   /** UX-D: a class filter (or class hub) can pre-check the class the exam belongs to. */
   presetClassId?: string;
+  /** The subjects on the group list: one press each, spelled exactly as the list has them. */
+  subjectNames?: string[];
 }) {
   /* Remounting on "Create another" clears every controlled field, chip and checkbox at once. */
   const [epoch, setEpoch] = useState(0);
@@ -188,6 +190,7 @@ function ExamShapeFormBody({
   value,
   digits,
   presetClassId,
+  subjectNames,
   onReset,
 }: {
   mode: "create" | "edit";
@@ -196,6 +199,7 @@ function ExamShapeFormBody({
   value: ExamShapeValue;
   digits: Digits;
   presetClassId?: string;
+  subjectNames?: string[];
   onReset: () => void;
 }) {
   const t = useTranslations("exams");
@@ -340,7 +344,7 @@ function ExamShapeFormBody({
   };
 
   /* Subject names already in the centre's public catalog ("other" is a fallback, not a subject chip). */
-  const subjectPresets = (
+  const subjectPresets = subjectNames || (
     (pagesT.raw("subjects") as string[] | undefined) || []
   ).slice(0, 4);
   const pickSubject = (subjectName: string) => {
@@ -516,6 +520,7 @@ function ExamShapeFormBody({
       <fieldset className="exf-card" id="exam-subjects" data-exam-step="subjects">
         <legend className="exf-legend"><span className="exf-section-number" aria-hidden="true">{formatNumber(3,digits)}</span>{t("form.subjectsLegend")}</legend>
         <p className="exf-help">{t('form.subjectsHint')}</p>
+        <p className="exf-help">{t('groups.formHint')}</p>
         {mode === "create" && subjectPresets.length > 0 && (
           <div className="exf-presets" role="group" aria-label={t("form.quickSubjectsLabel")}>
             <span className="exf-presets-label">{t("form.quickSubjectsLabel")}</span>

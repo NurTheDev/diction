@@ -59,7 +59,7 @@ export default async function TeacherExamDetail({params}:{params:Promise<{locale
         {view.tooMany&&<p role="alert" className="admin-feedback error">{t('detail.tooManyRecords')}</p>}
         <p className="admin-help">{published?t('teacher.publishedNote'):t('teacher.draftNote')}</p>
         <NextIntlClientProvider messages={gridMessages}>
-          <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} excluded={view.excluded} bands={view.bands}
+          <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} excluded={view.excluded} notSitting={view.notSitting} unlisted={view.unlisted} bands={view.bands}
             canWrite={scope.write===true&&!published} digits={digits} published={published}/>
         </NextIntlClientProvider>
       </section>

@@ -23,6 +23,7 @@ export function screenPlan(_milestone:string):ScreenTarget[]{
     {path:'/bn/admin/students/dues',label:'due-list'},
     {path:'/bn/admin/students/import',label:'workbook-import'},
     {path:'/bn/admin/students/removed',label:'removed-students'},
+    {path:'/bn/admin/students/groups',label:'student-groups'},
     {path:'/bn/admin/center-exams',label:'center-exams'},
     {path:'/bn/admin/admissions',label:'admissions'},
     // R3 wave B: the Visitors list, the same list with quick-add already open (`?new=1` is what the

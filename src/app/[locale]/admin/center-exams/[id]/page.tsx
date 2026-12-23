@@ -55,6 +55,7 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
   const sms=scope.publish?await resultSmsAudience(view.id,new Date(),published):undefined;
   const canManageSms=scope.publish&&!!await getFeaturePermission('sms','write');
   const canSms=published&&canManageSms;
+  const canGroup=!!await getFeaturePermission('students','write');
   const canSeeFees=scope.publish&&!!await getFeaturePermission('payments','read');
   const canCollect=canSeeFees&&!!await getFeaturePermission('payments','write');
   const [availableAdmissions,unlinked]=canCollect?await Promise.all([
@@ -112,7 +113,8 @@ export default async function ExamDetail({params,searchParams}:{params:Promise<{
       <div className="admin-panel-body">
         {canCollect&&!published&&<SyncExamOnlyRoster exam={view.id} digits={digits}/>}
         {canCollect&&(!published||unlinked>0)&&<ExamGuestForm exam={view.id} classes={availableClasses} examShift={view.examShift} admissions={availableAdmissions.map(row=>({id:String(row._id),name:row.name,guardianPhone:row.guardianPhone,plan:row.plan,classGroup:String(row.classGroup||''),examShift:row.examShift||''}))} currentMonth={currentMonth}/>}
-        <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} excluded={view.excluded} bands={view.bands}
+        <ExamMarksPanel examId={view.id} subjects={view.subjects} students={view.students} excluded={view.excluded} notSitting={view.notSitting} unlisted={view.unlisted}
+          groupsHref={canGroup?`/admin/students/groups${view.classes.length===1?`?class=${view.classes[0].id}`:''}`:undefined} bands={view.bands}
           canWrite={scope.write===true} digits={digits} published={published}/>
       </div>
     </section>

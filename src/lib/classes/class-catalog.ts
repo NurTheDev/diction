@@ -73,6 +73,14 @@ export function gradeOfKey(key:ClassKey|null,year:number):number|null{
 /** The class 1-12 of a saved class in its own year, or null for a custom class. */
 export const gradeOfGroup=(group:ClassLike&{year:number}):number|null=>gradeOfKey(classKeyOfGroup(group),group.year);
 
+/** Do students of this class have Science, Commerce or Arts? Yes from class 9 up, no below; null for a custom class. */
+export function splitsIntoGroups(group:ClassLike&{year:number}):boolean|null{
+  const key=classKeyOfGroup(group);
+  if(!key)return null;
+  const grade=gradeOfKey(key,group.year);
+  return grade===null||grade>=9;
+}
+
 /**
  * Running classes that fit what a visitor said: the same name first, then the same students under another
  * name (SSC 2027 fits "Class 10" of 2026). Next year's classes exist before the year starts and last

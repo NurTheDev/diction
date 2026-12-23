@@ -22,6 +22,8 @@ import {duplicateAccountField,generateTemporaryPassword,preferredIdentifier,stud
    take plain records, so what a change means is proved without a database and without this door. */
 import {monthIndexOf,monthWordOf,planClassTransfer,planFeeChange,planHold,planLift,readMonthWord,
   settledMonthInRange} from '@/lib/center/student-changes';
+import {groupFromForm,type GroupChoice} from '@/lib/exams/subject-groups';
+import {subjectPlan} from '@/lib/exams/subject-plan';
 import {shiftsOf as examShiftsOf} from '@/lib/exam-routine/rules';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {dhakaDay} from '@/lib/admin/today';
@@ -85,7 +87,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
   /* Hashing outside the transaction keeps the write window short; a retry reuses the same issued secret
      unless a student-ID collision forced a new code (in which case the new code is what's returned). */
   const temporaryPassword=generateTemporaryPassword();
-  const passwordHash=await bcrypt.hash(temporaryPassword,12);
+  const passwordHash=await bcrypt.hash(temporaryPassword,12),groupFields=groupFromForm(form,await subjectPlan());
   for(let attempt=0;attempt<3;attempt++){
     const code=`DC-${randomInt(10000000,100000000)}`,session=await mongoose.startSession();
     try{
@@ -123,7 +125,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
         pref.kind=resolved.kind;pref.value=resolved.value;
         const start={year:p.startYear,month:p.startMonth};
-        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes}],{session});
+        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes,...groupFields}],{session});
         const [account]=await User.create([{
           name:(p.nameEn||p.nameBn).slice(0,120),
           role:'student',
@@ -188,7 +190,7 @@ export async function updateCenterStudent(_:CenterActionState,form:FormData):Pro
   const parsed=centerStudentEditSchema.safeParse(Object.fromEntries(form));
   if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(i=>String(i.path[0]))};
   const p=parsed.data;
-  const savedMessage=(await getTranslations('center'))('editSaved');
+  const savedMessage=(await getTranslations('center'))('editSaved'),plan=await subjectPlan();
   /* The class this student is on, lifted out of the transaction so the class's own page can be
      re-read after the write commits. */
   let classGroup='';
@@ -223,7 +225,7 @@ export async function updateCenterStudent(_:CenterActionState,form:FormData):Pro
       const result=await CenterStudent.findOneAndUpdate(
         {_id:id,updatedAt:before.updatedAt,...(version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:version})},
         /* `dob` is written only when the form carried it, so an edit that never showed the field cannot clear it. */
-        {$set:{name:{bn:p.nameBn,en:p.nameEn},email:p.email,examShift:selectedShift,roll:p.roll,school:p.school,...(p.dob===undefined?{}:{dob:p.dob}),guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes},$inc:{revision:1}},
+        {$set:{name:{bn:p.nameBn,en:p.nameEn},email:p.email,examShift:selectedShift,roll:p.roll,school:p.school,...(p.dob===undefined?{}:{dob:p.dob}),guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,notes:p.notes,...groupFromForm(form,plan,before as GroupChoice)},$inc:{revision:1}},
         {new:true,runValidators:true,session},
       ).lean();
       if(!result)throw new Error('STALE');

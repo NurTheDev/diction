@@ -17,7 +17,10 @@ import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
 import {asciiDigits,formatNumber} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
-import {applicableSubjects,subjectSelectionConfirmed} from './subject-selection';
+import {applicableSubjects,choicesOf,subjectSelectionConfirmed} from './subject-selection';
+import {groupMatters,groupSubjectIds,isStudentGroup,unlistedSubjects,type GroupChoice} from './subject-groups';
+import {guestGroups,subjectPlan} from './subject-plan';
+import {splitsIntoGroups} from '../classes/class-catalog';
 import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
@@ -26,6 +29,8 @@ export interface ViewSubject{id:string;name:string;full:number;pass:number;parts
 export interface ViewBand{min:number;label:string;point:number}
 export interface ViewStudent{
   id:string;name:string;studentId:string;roll:string;version:number;examOnly?:boolean;applicable?:string[];subjectsAssigned?:boolean;
+  /** Science, Commerce or Arts; `needsGroup` marks a class 9–12 student this exam cannot choose subjects for. */
+  group?:string;needsGroup?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
 export interface ViewResult{
@@ -37,19 +42,19 @@ export interface ExamListView{id:string;name:string;type:string;date:string;stat
 
 interface ExamDoc{
   _id:mongoose.Types.ObjectId;name:{bn:string;en?:string};type:string;date:string;status:string;
-  scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[]}[];
+  scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];
   subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
   excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;result?:unknown}[];
   pastClasses?:ClassDoc[];
 }
-interface ClassDoc{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string}
+interface ClassDoc{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;level?:string}
 interface ResultDoc{
   _id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;
   revision?:number;marks:{subject:mongoose.Types.ObjectId;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];
   total:number;fullTotal:number;percentage:number;grade:string;point?:number;position?:number;
 }
-interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string;defaultExamSubjects?:string[]}
+interface StudentDoc{_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:mongoose.Types.ObjectId;examShift?:string;defaultExamSubjects?:string[];group?:string;subjectsOff?:string[];subjectsOn?:string[]}
 
 const localName=(name:{bn:string;en?:string},locale:string):string=>(locale==='en'?name.en||name.bn:name.bn)||name.bn;
 
@@ -63,6 +68,10 @@ export interface ExamDetailView{
   students:ViewStudent[];results:ViewResult[];summary:ClassSummary;
   /** Left out of this exam: on no roster, never ranked or texted, and one press away from coming back. */
   excluded:{id:string;name:string;roll:string;hasMarks:boolean}[];
+  /** Their group has no subject in this exam, so they are on no roster. A hand choice brings one in. */
+  notSitting:ViewStudent[];
+  /** Subjects the group list does not know: everybody is given them. */
+  unlisted:string[];
   /** True when the class is bigger than the grid is willing to hold at once (500 rows). */
   tooMany:boolean;
   /** True when this actor may enter marks: the exam is a draft and the class is theirs. */
@@ -112,15 +121,16 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   if(!exam)return null;
   const classIds=visibleClasses(scope,exam.classGroups);
   if(!classIds.length)return null;
-  const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift').lean<ClassDoc[]>();
+  const groups=await CenterClassGroup.find({_id:{$in:classIds}}).select('name academicYear shift level').lean<ClassDoc[]>();
   // A deleted class is still named on its old exams.
   groups.push(...(exam.pastClasses||[]).filter(past=>classIds.some(id=>String(id)===String(past._id))&&!groups.some(group=>String(group._id)===String(past._id))));
   /* The class list arrives in roll order, because that is the order the grid is marked in — see
      `compareRoster` for what a roll that is not a number does. */
-  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects')
+  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn')
     .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
-  const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId}[]>();
-  students.push(...guests.map(guest=>({_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
+  const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup admission').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
+  const [plan,guestGroup]=await Promise.all([subjectPlan(),guestGroups(guests)]);
+  students.push(...guests.map(guest=>({...guestGroup.get(String(guest._id)),_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
   const leftOut=(exam.excludedStudents||[]).filter(entry=>!entry.classGroup||classIds.some(id=>String(id)===String(entry.classGroup)));
   const outIds=leftOut.map(entry=>entry.student),outSet=new Set(outIds.map(String));
   for(let index=students.length-1;index>=0;index-=1)if(outSet.has(String(students[index]._id)))students.splice(index,1);
@@ -140,22 +150,27 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   }));
   const byResult=new Map(results.map(row=>[String(row.student),row]));
   const guestIds=new Set(guests.map(guest=>String(guest._id)));
-  const selections=(exam.subjectSelections||[]).map(entry=>({student:String(entry.student),subjects:entry.subjects.map(String)}));
-  const viewStudents:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
+  const selections=choicesOf(exam),examSubjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));
+  const subjectNames=examSubjects.map(subject=>subject.name),matters=groupMatters(plan,subjectNames);
+  const senior=new Set(groups.filter(group=>splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})).map(group=>String(group._id)));
+  const everyone:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
     {roll:String(a.roll||''),name:localName(a.name,locale)},{roll:String(b.roll||''),name:localName(b.name,locale)}),
   ).map(student=>{
-    const row=byResult.get(String(student._id));
+    const row=byResult.get(String(student._id)),group=groupSubjectIds(plan,student as GroupChoice,examSubjects);
     return {
       id:String(student._id),name:localName(student.name,locale),studentId:String(student.studentId||''),
       roll:String(student.roll||''),version:row?row.revision??0:-1,examOnly:guestIds.has(String(student._id)),
       // A saved result already identifies exactly which subjects this student sat. Do not force
       // staff to reselect that same set after adding other students' subjects to a draft.
-      subjectsAssigned:subjectSelectionConfirmed(!!exam.requireSubjectSelection,selections.some(entry=>entry.student===String(student._id)),row?.marks||[]),
-      applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects||[],
-        (row?.marks||[]).map(mark=>String(mark.subject))),
+      group:student.group||'',needsGroup:!group&&matters&&senior.has(String(student.classGroup))&&!selections.some(entry=>entry.student===String(student._id)),
+      subjectsAssigned:subjectSelectionConfirmed(!!exam.requireSubjectSelection,!!group||selections.some(entry=>entry.student===String(student._id)),row?.marks||[]),
+      applicable:applicableSubjects(examSubjects,String(student._id),selections,student.defaultExamSubjects||[],
+        (row?.marks||[]).map(mark=>String(mark.subject)),group),
       marks:Object.fromEntries((row?.marks||[]).map(mark=>[String(mark.subject),{obtained:mark.absent?null:mark.obtained,absent:!!mark.absent,parts:(mark.parts||[]).map(part=>({name:part.name,obtained:part.obtained,absent:!!part.absent}))}])),
     };
   });
+  const absentGroup=(student:ViewStudent)=>isStudentGroup(student.group)&&!student.applicable?.length;
+  const viewStudents=everyone.filter(student=>!absentGroup(student)),notSitting=everyone.filter(absentGroup);
   const names=new Map(students.map(student=>[String(student._id),localName(student.name,locale)]));
   // Somebody who sat this exam and has since left the class still has a name beside the result.
   const gone=results.filter(row=>!names.has(String(row.student))).map(row=>row.student);
@@ -180,7 +195,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
     subjects,strictReadiness:!!exam.requireSubjectSelection||selections.length>0,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),
     students:viewStudents,results:viewResults,summary:classSummary(summaryRows,subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass})),viewStudents.length),
-    excluded,
+    excluded,notSitting,unlisted:unlistedSubjects(plan,subjectNames),
     tooMany:students.length>MAX_GRID_ROWS||results.length>MAX_GRID_ROWS,
     canWrite:exam.status==='draft',
   };

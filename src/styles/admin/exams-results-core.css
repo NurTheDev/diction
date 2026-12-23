@@ -2005,3 +2005,15 @@
 .exam-subject-picker form { display: grid; gap: 5px; margin-top: 8px; padding: 9px; background: #f5f7fc; border-radius: 8px; }
 .exam-subject-picker label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .exam-subject-picker input { accent-color: #354ca5; }
+/* Groups: one chip row of classes, one bar of actions, and the four subject lists side by side. */
+.group-missing { color: #9a4b00; font-weight: 700; }
+.student-groups-classes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.admin-content .student-groups-classes .admin-mini-button[aria-current] { background: #222a65; color: #fff; border-color: #222a65; }
+.student-groups-classes [aria-current] .group-missing { color: #ffd9a8; }
+.student-groups-bar { position: sticky; top: 0; z-index: 2; }
+.student-groups-bar ~ .admin-feedback { margin-bottom: 12px; }
+.student-groups-table th:first-child, .student-groups-table td:first-child { width: 44px; }
+.student-group-subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #d7dfed; border-radius: 8px; }
+.student-group-subjects legend { padding: 0 4px; }
+.admin-content .student-group-subjects label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.exam-left-out > summary { cursor: pointer; font-weight: 700; }

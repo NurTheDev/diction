@@ -28,9 +28,11 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Batch} from '@/models/Academic';
 import {isOpenTrial} from '@/lib/leads/trial-program-rules';
-import {matchClasses,runningYearFirst} from '@/lib/classes/class-catalog';
+import {matchClasses,runningYearFirst,splitsIntoGroups} from '@/lib/classes/class-catalog';
 import {mayAdmit} from '@/lib/leads/may-admit';
 import type {LeadPrefill} from '@/components/admin/center-forms';
+import {isStudentGroup} from '@/lib/exams/subject-groups';
+import {subjectPlan} from '@/lib/exams/subject-plan';
 import { Admission } from "@/models/Intake";
 import { normalizePhone } from "@/lib/center/phone";
 import { admissionClassSuggestions } from "@/lib/center/admission-class-suggestions";
@@ -94,6 +96,7 @@ export default async function Students({
     shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
     monthlyFee: canPay ? Number(g.monthlyFee) || 0 : 0,
     feeFree: g.feeFree === true,
+    splits: splitsIntoGroups({ id: String(g._id), name: g.name, level: g.level, year: g.academicYear }) !== false,
   }));
   const canManage=!!await getFeaturePermission('students','write');
   const canClass=!!await getFeaturePermission('classes','read');
@@ -142,8 +145,8 @@ export default async function Students({
   if(query.lead&&(may?.trial||may?.direct)){
     if(!mongoose.isValidObjectId(query.lead))notFound();
     const [lead,trial,batches]=await Promise.all([
-      Lead.findById(query.lead).select('student studentName guardianName phones school shift classLabel classGroup admission trialBooking trialProgram')
-        .lean<{student:unknown;studentName:string;guardianName:string;phones?:{normalized:string}[];school:string;shift?:string;classLabel?:string;classGroup?:number|null;admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>(),
+      Lead.findById(query.lead).select('student studentName guardianName phones school shift group classLabel classGroup admission trialBooking trialProgram')
+        .lean<{student:unknown;studentName:string;guardianName:string;phones?:{normalized:string}[];school:string;shift?:string;group?:string;classLabel?:string;classGroup?:number|null;admission:unknown;trialBooking:unknown;trialProgram:unknown}|null>(),
       LeadTrial.findOne({lead:query.lead}).select('status classGroup batch').lean<{_id:unknown;status:string;classGroup:unknown;batch:unknown}|null>(),
       Batch.find({active:true,classGroup:{$in:groups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean<{_id:unknown;titleBn:string;titleEn:string;classGroup:unknown}[]>(),
     ]);
@@ -153,7 +156,7 @@ export default async function Students({
     if(!lead||!phone||!lead.student&&(trial?!may.trial||!isOpenTrial(trial.status)||String(lead.trialProgram)!==String(trial._id)
       :!may.direct||!!(lead.admission||lead.trialBooking||lead.trialProgram)))notFound();
     const fits=matchClasses(lead.classLabel||String(lead.classGroup||''),groups.map(g=>({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})));
-    sourceLead={id:query.lead,trial:!!trial,student:lead.student?String(lead.student):'',name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',
+    sourceLead={id:query.lead,trial:!!trial,student:lead.student?String(lead.student):'',name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',group:isStudentGroup(lead.group)?lead.group:'',
       classGroup:trial?String(trial.classGroup):fits.length===1?fits[0].id:'',
       // The batch the save will use: the trial's own, else the only one its class runs.
       batches:Object.fromEntries(groups.flatMap(g=>{
@@ -217,6 +220,7 @@ export default async function Students({
               today={today}
               digits={digits}
               initialName={(query.name || "").trim().slice(0, 120) || undefined}
+              plan={await subjectPlan()}
               sourceLead={sourceLead}
               sourceAdmission={sourceAdmission}
               presetClassId={sourceAdmission?undefined:sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
@@ -255,6 +259,7 @@ export default async function Students({
             <summary>{tMore("more")}</summary>
             <div className="admin-more-body">
               {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
+              <Link href="/admin/students/groups" data-groups-link="">{te("groups.title")}</Link>
               <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
               {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
               {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">

@@ -7,6 +7,8 @@ import {scopeFilter} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {examListView,gradingScales} from '@/lib/exams/exam-view';
+import {planSubjects} from '@/lib/exams/subject-groups';
+import {subjectPlan} from '@/lib/exams/subject-plan';
 import {EXAM_TYPES,EXAM_TYPE_LABEL_KEYS,EXAM_STATUSES,EXAM_STATUS_LABEL_KEYS} from '@/lib/exams/vocab';
 import {ExamShapeForm} from '@/components/admin/center-exam-forms';
 import {DeleteRow} from '@/components/admin/delete-row';
@@ -118,7 +120,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
       {copying&&copied&&<p className="admin-help" data-copy-last-note>{t('copyLast.help')}
         {copied.classIds.length<latest!.classGroups.length?` ${t('copyLast.unavailableClasses')}`:''}</p>}
       <div className="admin-panel-body"><ExamShapeForm key={copying?'copied':'blank'} mode="create" groups={choices} scales={scales}
-        value={copied||fresh} presetClassId={copying?undefined:query.classId} digits={digits}/></div>
+        value={copied||fresh} presetClassId={copying?undefined:query.classId} subjectNames={planSubjects(await subjectPlan())} digits={digits}/></div>
     </section>:<>
     <section className="admin-panel exam-list-panel">
       <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span className="exam-list-count" data-exam-total>{formatNumber(list.total,digits)}</span></div>

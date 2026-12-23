@@ -1,11 +1,12 @@
 'use client';
 import {useState} from 'react';
 import {useTranslations} from 'next-intl';
+import {GroupSelect} from './student-group-fields';
 import type {ExamOnlyClassChoice} from '@/lib/exams/exam-only-roster';
 
 /** Class and actual exam shift belong to the admission, never to coaching attendance. */
-export function ExamOnlyCohortFields({classes,initialClass='',initialShift='',examShift}:{
-  classes:ExamOnlyClassChoice[];initialClass?:string;initialShift?:string;examShift?:string;
+export function ExamOnlyCohortFields({classes,initialClass='',initialShift='',initialGroup='',examShift}:{
+  classes:ExamOnlyClassChoice[];initialClass?:string;initialShift?:string;initialGroup?:string;examShift?:string;
 }){
   const t=useTranslations('exams');
   const [classId,setClassId]=useState(initialClass);
@@ -22,6 +23,7 @@ export function ExamOnlyCohortFields({classes,initialClass='',initialShift='',ex
       <option value="">{choices.length?t('guest.chooseShift'):t('guest.noShift')}</option>
       {choices.map(value=><option key={value} value={value}>{value}</option>)}
     </select></label>
+    {current?.splits&&<GroupSelect defaultValue={initialGroup}/>}
     {!choices.length&&<input type="hidden" name="examShift" value=""/>}
   </>;
 }

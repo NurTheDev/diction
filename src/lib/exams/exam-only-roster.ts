@@ -1,19 +1,20 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {runningYearFirst,splitsIntoGroups} from '@/lib/classes/class-catalog';
 import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamParticipant,CenterExamResult,CenterExamAdmission,CenterActivityLog} from '@/models/CenterRecords';
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {routineShiftWords} from '@/lib/classes/class-shared';
 import {historicalExamOnlyCohortMatches} from './exam-only-cohort';
 
-export type ExamOnlyClassChoice={id:string;name:string;shifts:string[]};
-type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;shifts?:string[]};
+export type ExamOnlyClassChoice={id:string;name:string;shifts:string[];splits?:boolean};
+type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;level?:string;shift?:string;shifts?:string[]};
 
 /** Use the same canonical shift words as the routine and its shift-specific exams. */
 export async function examOnlyClasses(locale:string):Promise<ExamOnlyClassChoice[]>{
   const labels=await classShiftWords();
-  const groups=await CenterClassGroup.find({active:true}).select('name academicYear shift shifts')
+  const groups=await CenterClassGroup.find({active:true}).select('name level academicYear shift shifts')
     .sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>();
   return runningYearFirst(groups).map(group=>({id:String(group._id),name:`${(locale==='en'?group.name.en:group.name.bn)||group.name.bn} · ${group.academicYear}`,
+    splits:splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})!==false,
     shifts:routineShiftWords({shifts:group.shifts||[],shift:group.shift||''},labels)}));
 }
 

@@ -75,6 +75,7 @@ export default async function GradingScalePage({
         </Link>
         <h1>{t("scale.title")}</h1>
         <p>{t("scale.desc")}</p>
+        <Link href="/admin/students/groups#subjects" className="gs-back">{t("groups.planTitle")} →</Link>
       </header>
 
       <section className="gs-panel">

@@ -39,7 +39,9 @@ import {rangesToBands,bandsToRanges,DEFAULT_GRADING_RANGES,MAX_EXAM_SUBJECTS,MAX
 import {validateRanges} from '@/lib/exams/grading';
 import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState,PublishSmsQuote} from '@/lib/exams/exam-state';
 import {asciiDigits} from '@/lib/admin/format';
-import {applicableSubjects} from '@/lib/exams/subject-selection';
+import {applicableSubjects,choicesOf} from '@/lib/exams/subject-selection';
+import {groupSubjectIds,isStudentGroup,type GroupChoice} from '@/lib/exams/subject-groups';
+import {subjectPlan} from '@/lib/exams/subject-plan';
 import {publishSmsOutcome} from '@/lib/exams/exam-defaults';
 import type {SmsDialogInput,SmsPreviewBody} from '@/lib/center/sms-dialog';
 
@@ -452,27 +454,27 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections excludedStudents.student').lean<{excludedStudents?:{student:unknown}[];examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections excludedStudents.student').lean<{excludedStudents?:{student:unknown}[];examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[];offered?:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},_id:{$nin:(exam.excludedStudents||[]).map(entry=>entry.student)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects').sort({studentId:1}).lean<{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]}[]>();
+  const students=await CenterStudent.find({classGroup:{$in:classes},_id:{$nin:(exam.excludedStudents||[]).map(entry=>entry.student)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn').sort({studentId:1}).lean<(GroupChoice&{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]})[]>();
   const marks=await CenterExamResult.find({exam:examId,student:{$in:students.map(student=>student._id)}}).select('student marks.subject').lean<{student:unknown;marks:{subject:unknown}[]}[]>();
   const byStudent=new Map(marks.map(row=>[String(row.student),row.marks.map(mark=>String(mark.subject))]));
-  const selections=(exam.subjectSelections||[]).map(row=>({student:String(row.student),subjects:row.subjects.map(String)}));
+  const selections=choicesOf(exam),plan=await subjectPlan(),subjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));
   return {
     // The slice travels back with the roster, so a commit narrows its write by the same answer that
     // narrowed the match — one question, asked once, used for both.
     classes,
     subjects:exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn,nameEn:subject.name.en,full:subject.fullMarks})),
-    entries:students.map(student=>({
+    entries:students.map(student=>({group:student.group,
       id:String(student._id),studentId:String(student.studentId||''),
       name:String(student.name?.bn||''),nameEn:String(student.name?.en||''),roll:String(student.roll||''),
-      applicable:applicableSubjects(exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn})),String(student._id),selections,student.defaultExamSubjects,byStudent.get(String(student._id))),
-    })),
+      applicable:applicableSubjects(subjects,String(student._id),selections,student.defaultExamSubjects,byStudent.get(String(student._id)),groupSubjectIds(plan,student,subjects)),
+    })).filter(entry=>entry.applicable.length||!isStudentGroup(entry.group)),
   };
 }
 

@@ -10,6 +10,7 @@ import {normalizePhone} from '@/lib/center/phone';
 import {acquireCenterLocks,identityLock,normalizedReceipt,receiptLock} from '@/lib/center/import-locks';
 import {currentExamMonth} from '@/lib/center/exam-admissions';
 import {examOnlyPaymentAllowed,examOnlyStopAllowed,type ExamOnlyAdmission,type ExamOnlyPayment} from '@/lib/exams/exam-only-fees';
+import {isStudentGroup,STUDENT_GROUPS} from '@/lib/exams/subject-groups';
 import {validExamOnlyClass,linkedExamOnlyCohortMatches,registerExamOnlyDrafts,registerExamAdmissionsForNewDraft,replaceExamOnlyClass} from '@/lib/exams/exam-only-roster';
 import {CenterExam,CenterExamAdmission,CenterExamFeePayment,CenterExamParticipant,CenterStudent,CenterPayment,CenterActivityLog} from '@/models/CenterRecords';
 
@@ -20,7 +21,8 @@ const amountOf=(raw:FormDataEntryValue|null)=>{const text=asciiDigits(String(raw
 const monthIndex=(value:string)=>Number(value.slice(0,4))*12+Number(value.slice(5,7))-1;
 const previousMonth=(value:string)=>{const index=monthIndex(value)-1;return `${Math.floor(index/12)}-${String(index%12+1).padStart(2,'0')}`};
 const error=(reason:string):ExamAdmissionState=>({status:'error',reason});
-type NewAdmission={requestId:string;name:string;guardianPhone:string;plan:'one_time'|'monthly';amount:number;startMonth:string;smsOptOut:boolean;classGroup:string;examShift:string};
+type NewAdmission={requestId:string;name:string;guardianPhone:string;plan:'one_time'|'monthly';amount:number;startMonth:string;smsOptOut:boolean;classGroup:string;examShift:string;group:string};
+const groupOf=(form:FormData)=>{const group=String(form.get('group')||'');return isStudentGroup(group)?group:''};
 function parseNewAdmission(form:FormData):NewAdmission|null{
   const requestId=String(form.get('requestId')||'').toLowerCase();
   const name=String(form.get('name')||'').trim(),guardianPhone=normalizePhone(String(form.get('phone')||''));
@@ -29,10 +31,10 @@ function parseNewAdmission(form:FormData):NewAdmission|null{
   if(!uuid.test(requestId)||!name||name.length>200||!guardianPhone||(plan!=='one_time'&&plan!=='monthly')||
      !mongoose.isValidObjectId(classGroup)||examShift.length>100||!Number.isSafeInteger(amount)||amount<1||amount>100000000||!month.test(startMonth)||
      monthIndex(startMonth)>monthIndex(currentExamMonth())||monthIndex(startMonth)<2020*12)return null;
-  return {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut:form.get('consent')!=='YES'};
+  return {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,group:groupOf(form),smsOptOut:form.get('consent')!=='YES'};
 }
 async function createOrReplayAdmission(input:NewAdmission,actor:string,session:mongoose.ClientSession){
-  const {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut}=input;
+  const {requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,group,smsOptOut}=input;
   await validExamOnlyClass(classGroup,examShift,session);
   const replay=await CenterExamAdmission.findOne({requestId}).session(session)
     .lean<{_id:mongoose.Types.ObjectId;name:string;guardianPhone:string;plan:string;amount:number;startMonth:string;classGroup?:mongoose.Types.ObjectId;examShift?:string}|null>();
@@ -42,7 +44,7 @@ async function createOrReplayAdmission(input:NewAdmission,actor:string,session:m
   }
   if(await CenterExamAdmission.exists({name,guardianPhone,status:'active'}).session(session))throw Error('DUPLICATE');
   if(await CenterStudent.exists({'name.bn':name,guardianPhone,status:{$ne:'removed'}}).session(session))throw Error('DUPLICATE');
-  const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,smsOptOut,admittedBy:actor}],{session});
+  const [created]=await CenterExamAdmission.create([{requestId,name,guardianPhone,plan,amount,startMonth,classGroup,examShift,group,smsOptOut,admittedBy:actor}],{session});
   await CenterActivityLog.create([{actor,action:'exam-only.admit',target:created._id,after:{plan,amount,startMonth,classGroup,examShift}}],{session});
   return created;
 }
@@ -106,6 +108,8 @@ export async function admitExamOnly(_:ExamAdmissionState,form:FormData):Promise<
         admission={...admission,classGroup:new mongoose.Types.ObjectId(classGroup),examShift:assignedShift};
       }
       id=String(admission!._id);
+      // Joining an exam may add a missing group; it never replaces one.
+      if(existingId&&groupOf(form))await CenterExamAdmission.updateOne({_id:existingId,group:{$nin:STUDENT_GROUPS}},{$set:{group:groupOf(form)}},{session,runValidators:true});
       const prior=await CenterExamParticipant.findOne({exam:examId,admission:id}).session(session).lean<{_id:mongoose.Types.ObjectId}|null>();
       if(prior){await registerExamOnlyDrafts(admission!,scope.userId,session);return;}
       // Old exam-only attendees had no fee plan. Linking their exact registration keeps their marks
@@ -172,6 +176,11 @@ export async function assignExamOnlyClass(_:ExamAdmissionState,form:FormData):Pr
     }
     const cohortChanged=String(admission.classGroup||'')!==classGroup||String(admission.examShift||'')!==examShift;
     if(cohortChanged)await replaceExamOnlyClass(admission,classGroup,examShift,scope.userId,session);
+    // A changed group forgets the old differences. A class without groups does not ask, so nothing is written.
+    if(form.has('group')){
+      const changed=await CenterExamAdmission.updateOne({_id:id,group:groupOf(form)?{$ne:groupOf(form)}:{$in:STUDENT_GROUPS}},{$set:{group:groupOf(form),subjectsOff:[],subjectsOn:[]}},{session,runValidators:true});
+      if(changed.modifiedCount)await CenterActivityLog.create([{actor:scope.userId,action:'student.group',target:admission._id,after:{group:groupOf(form)}}],{session});
+    }
     if(identityChanged){
       await CenterExamAdmission.updateOne({_id:id},{$set:{name,guardianPhone}},{session,runValidators:true});
       const linked=await CenterExamParticipant.find({admission:id}).select('exam').session(session)

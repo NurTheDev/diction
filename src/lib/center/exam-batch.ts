@@ -21,10 +21,12 @@
  *     share a position, and an absent student is left out entirely — so an exam covering three classes
  *     produces three 1st places, not one.
  */
-import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
+import mongoose from 'mongoose';import {z} from 'zod';import {CenterExam,CenterExamResult,CenterExamParticipant,CenterExamAdmission,CenterStudent,CenterClassGroup,CenterActivityLog} from '@/models/CenterRecords';import {acquireCenterLocks,studentLock} from './import-locks';import {calculateExam,validateBands} from './exam-marks';import {pointFor} from '@/lib/exams/grading';
 import {validExamScore,sumExamScores} from '@/lib/exams/score';
 import {positionOf} from '@/lib/exams/grading';
-import {applicableSubjects,subjectSelectionConfirmed} from '@/lib/exams/subject-selection';
+import {applicableSubjects,choicesOf,subjectSelectionConfirmed} from '@/lib/exams/subject-selection';
+import {groupSubjectIds,isStudentGroup,rememberChoice,type GroupChoice,type SubjectPlan} from '@/lib/exams/subject-groups';
+import {guestGroups,subjectPlan} from '@/lib/exams/subject-plan';
 import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const id=z.string().regex(/^[a-f0-9]{24}$/i),uuid=z.string().uuid(),validDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>{const d=new Date(x+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===x});
 const subjectInput=z.object({name:z.string().trim().min(1).max(100),full:z.number().int().min(1).max(10000),pass:z.number().int().min(0).max(10000),parts:z.array(z.object({name:z.string().trim().min(1).max(100),marks:z.number().int().min(1).max(10000)})).max(8).default([])});
@@ -52,7 +54,7 @@ const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:score.
 const markShape=z.object({subject:id,obtained:score.nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(24)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(24)})).min(1).max(500)});
-type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
+type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
 type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];total?:number;grade?:string;percentage?:number;position?:number};
 /** An exam may be asked for one class at a time (the old single-class form) or several at once (R5). */
 export function classIdsOf(input:unknown):string[]{const raw=(input as {classIds?:unknown;classId?:unknown})||{};const list=Array.isArray(raw.classIds)?raw.classIds:raw.classId?[raw.classId]:[];return [...new Set(list.map(x=>String(x).toLowerCase()))]}
@@ -108,9 +110,12 @@ function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:strin
   if(calculated.grade!=='ABSENT'&&normalized.some(m=>m.parts?.some(p=>p.absent))){calculated.grade='FAIL';calculated.failed=true}
   return {value:{classGroup,marks:normalized,total:calculated.total,fullTotal:calculated.fullTotal,percentage:calculated.percentage,grade:calculated.grade,point:pointFor(bands,calculated.percentage,calculated.grade),recordedBy:actor},calculated,bands,normalized};
 }
-function subjectsFor(exam:Ex,studentId:string,defaults:string[]=[],savedMarks:string[]=[]):string[]{
-  return applicableSubjects(exam.subjects.map(s=>({id:String(s._id),name:s.name.bn})),studentId,
-    (exam.subjectSelections||[]).map(entry=>({student:String(entry.student),subjects:entry.subjects.map(String)})),defaults,savedMarks);
+type Person={defaultExamSubjects?:string[]}&GroupChoice;
+const PERSON_FIELDS='_id classGroup defaultExamSubjects group subjectsOff subjectsOn';
+const namedSubjects=(exam:Ex)=>exam.subjects.map(s=>({id:String(s._id),name:s.name.bn}));
+function subjectsFor(exam:Ex,plan:SubjectPlan,studentId:string,person:Person|null|undefined,savedMarks:string[]=[]):string[]{
+  const subjects=namedSubjects(exam);
+  return applicableSubjects(subjects,studentId,choicesOf(exam),person?.defaultExamSubjects,savedMarks,groupSubjectIds(plan,person,subjects));
 }
 export async function createCenterExam(input:unknown,actor:string){
   if(!mongoose.isValidObjectId(actor))throw Error('INVALID_ACTOR');
@@ -177,10 +182,13 @@ export async function updateCenterExam(input:unknown,actor:string){
       const groups=await CenterClassGroup.find({_id:{$in:classIds},active:true}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
       if(groups.length!==classIds.length)throw Error('CLASS_UNAVAILABLE');
       const bands=validateBands(p.bands.map(b=>({min:b.min,label:b.label}))).map(b=>({...b,point:p.bands.find(x=>x.min===b.min)?.point??0}));
+      // A subject that keeps its name keeps its id, so the subjects chosen for a student still point at it.
+      const oldIds=new Map(exam.subjects.map(s=>[s.name.bn,s._id]));
+      const keptId=(name:string)=>{const _id=oldIds.get(name);oldIds.delete(name);return _id?{_id}:{}};
       const bandsChanged=JSON.stringify(bands)!==JSON.stringify(before.bands.map(b=>({min:b.min,label:b.label,point:b.point})));
       // Subjects are written only while no result exists: once a mark is stored it points at a subject
       // id, and a subject that moved would leave that mark describing something else.
-      await CenterExam.updateOne({_id:exam._id,status:'draft'},{$set:{name:{bn:p.name,en:''},date:p.date,type:p.type,scaleName:p.scaleName,classGroups:groups.map(g=>g._id),gradeBands:bands,...(hasMarks&&!sameSubjects?{requireSubjectSelection:true}:{}),...(hasMarks&&sameSubjects?{}:{subjects:[...(hasMarks?exam.subjects:[]),...p.subjects.slice(hasMarks?exam.subjects.length:0).map(s=>({name:{bn:s.name,en:''},fullMarks:s.full,passMarks:s.pass,parts:(s.parts||[]).map(part=>({name:{bn:part.name,en:''},marks:part.marks}))}))]})}},{session,runValidators:true});
+      await CenterExam.updateOne({_id:exam._id,status:'draft'},{$set:{name:{bn:p.name,en:''},date:p.date,type:p.type,scaleName:p.scaleName,classGroups:groups.map(g=>g._id),gradeBands:bands,...(hasMarks&&!sameSubjects?{requireSubjectSelection:true}:{}),...(hasMarks&&sameSubjects?{}:{subjects:[...(hasMarks?exam.subjects:[]),...p.subjects.slice(hasMarks?exam.subjects.length:0).map(s=>({...(hasMarks?{}:keptId(s.name)),name:{bn:s.name,en:''},fullMarks:s.full,passMarks:s.pass,parts:(s.parts||[]).map(part=>({name:{bn:part.name,en:''},marks:part.marks}))}))]})}},{session,runValidators:true});
       // A boundary that moved moves every grade already stored: recompute inside the same transaction so
       // the exam never holds two different ideas of what 79% is worth.
       let recomputed=0;
@@ -212,13 +220,14 @@ export async function saveCenterExamMarks(input:unknown,actor:string){
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,studentLock(p.studentId)],session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup defaultExamSubjects').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;defaultExamSubjects?:string[]}>();
-      const guest=student?null:await CenterExamParticipant.findOne({_id:p.studentId,exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+      const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select(PERSON_FIELDS).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person>();
+      const guest=student?null:await CenterExamParticipant.findOne({_id:p.studentId,exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}>();
       if(!student&&!guest||leftOut(ex).has(p.studentId.toLowerCase()))throw Error('STUDENT_UNAVAILABLE');
       const participant=student||guest!;
       const current=await CenterExamResult.findOne({exam:p.examId,student:p.studentId}).session(session).lean<Row>();
       if((current?(current.revision??0):-1)!==p.version)throw Error('STALE_RESULT');
-      const applied=applyMarks(ex,p.studentId,p.version,p.marks,actor,String(participant.classGroup),subjectsFor(ex,p.studentId,student?.defaultExamSubjects,(current?.marks||[]).map(m=>String(m.subject)))),value={exam:ex._id,student:p.studentId,...applied.value};
+      const person=student||(await guestGroups([guest!],session)).get(String(guest!._id));
+      const applied=applyMarks(ex,p.studentId,p.version,p.marks,actor,String(participant.classGroup),subjectsFor(ex,await subjectPlan(session),p.studentId,person,(current?.marks||[]).map(m=>String(m.subject)))),value={exam:ex._id,student:p.studentId,...applied.value};
       if(current){
         const updated=await CenterExamResult.updateOne({_id:current._id,...(p.version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:p.version})},{$set:value,$inc:{revision:1}},{session,runValidators:true});
         if(updated.modifiedCount!==1)throw Error('STALE_RESULT');
@@ -252,8 +261,9 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,...students.map(studentLock)].sort(),session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select('_id classGroup defaultExamSubjects').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;defaultExamSubjects?:string[]}[]>();
-      const guests=await CenterExamParticipant.find({_id:{$in:students},exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+      const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select(PERSON_FIELDS).lean<({_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person)[]>();
+      const guests=await CenterExamParticipant.find({_id:{$in:students},exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
+      const plan=await subjectPlan(session),people=new Map<string,Person>([...roster.map(s=>[String(s._id),s] as const),...await guestGroups(guests,session)]);
       const byId=new Map([...roster,...guests].map(s=>[String(s._id).toLowerCase(),s]));
       const out=leftOut(ex);
       const enrolled=new Set(roster.map(s=>String(s._id).toLowerCase()));
@@ -266,7 +276,7 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
         const current=currentByStudent.get(key);
         if((current?(current.revision??0):-1)!==row.version){rows.push({studentId:row.studentId,status:'stale',reason:'STALE_RESULT'});continue}
         try{
-          const applied=applyMarks(ex,row.studentId,row.version,row.marks,actor,String(student.classGroup),subjectsFor(ex,row.studentId,('defaultExamSubjects' in student?student.defaultExamSubjects as string[]:[])||[],(current?.marks||[]).map(m=>String(m.subject)))),value={exam:ex._id,student:student._id,...applied.value};
+          const applied=applyMarks(ex,row.studentId,row.version,row.marks,actor,String(student.classGroup),subjectsFor(ex,plan,key,people.get(key),(current?.marks||[]).map(m=>String(m.subject)))),value={exam:ex._id,student:student._id,...applied.value};
           if(current){
             const updated=await CenterExamResult.updateOne({_id:current._id,...(row.version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:row.version})},{$set:value,$inc:{revision:1}},{session,runValidators:true});
             if(updated.modifiedCount!==1){rows.push({studentId:row.studentId,status:'stale',reason:'STALE_RESULT'});continue}
@@ -302,15 +312,17 @@ export async function publishCenterExam(examId:string,actor:string){
       if(!results.length)throw Error('NO_RESULTS');
       if(exam.requireSubjectSelection||(exam.subjectSelections||[]).length){
         const enrolled=await CenterStudent.find({classGroup:{$in:exam.classGroups},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})})
-          .session(session).select('_id defaultExamSubjects').lean<{_id:mongoose.Types.ObjectId;defaultExamSubjects?:string[]}[]>();
-        const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:exam.classGroups}}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+          .session(session).select(PERSON_FIELDS).lean<({_id:mongoose.Types.ObjectId}&Person)[]>();
+        const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:exam.classGroups}}).session(session).select('_id admission').lean<{_id:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
+        const plan=await subjectPlan(session),fromAdmission=await guestGroups(guests,session);
         const byStudent=new Map(results.map(row=>[String(row.student),row]));
         const out=leftOut(exam);
-        for(const student of [...enrolled,...guests]){
+        for(const student of [...enrolled,...guests.map(guest=>({...fromAdmission.get(String(guest._id)),_id:guest._id}) as {_id:mongoose.Types.ObjectId}&Person)]){
           if(out.has(String(student._id)))continue;
           const row=byStudent.get(String(student._id));
-          if(!subjectSelectionConfirmed(!!exam.requireSubjectSelection,(exam.subjectSelections||[]).some(entry=>String(entry.student)===String(student._id)),row?.marks||[]))throw Error('RESULTS_NOT_READY');
-          const applicable=subjectsFor(exam,String(student._id),'defaultExamSubjects' in student?student.defaultExamSubjects as string[]:[],(row?.marks||[]).map(mark=>String(mark.subject)));
+          const applicable=subjectsFor(exam,plan,String(student._id),student,(row?.marks||[]).map(mark=>String(mark.subject)));
+          if(!applicable.length&&isStudentGroup(student.group))continue; // their group has no subject in this exam
+          if(!subjectSelectionConfirmed(!!exam.requireSubjectSelection,isStudentGroup(student.group)||(exam.subjectSelections||[]).some(entry=>String(entry.student)===String(student._id)),row?.marks||[]))throw Error('RESULTS_NOT_READY');
           if(!applicable.length||!row?.grade||row.marks?.length!==applicable.length||
              row.marks.some(mark=>{
                const subject=exam.subjects.find(entry=>String(entry._id)===String(mark.subject));
@@ -392,21 +404,27 @@ export async function setExamStudentSubjects(examId:string,studentId:string,subj
       const available=new Set(exam.subjects.map(subject=>String(subject._id)));
       if(subjectIds.some(subject=>!available.has(subject)))throw Error('INVALID_REQUEST');
       const student=await CenterStudent.findOne({_id:studentId,classGroup:{$in:reachable(exam,allowedClasses)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})})
-        .session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+        .session(session).select(PERSON_FIELDS).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person>();
       const guest=student?null:await CenterExamParticipant.findOne({_id:studentId,exam:exam._id,classGroup:{$in:reachable(exam,allowedClasses)}})
-        .session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+        .session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}>();
       if(!student&&!guest||leftOut(exam).has(studentId.toLowerCase()))throw Error('STUDENT_UNAVAILABLE');
-      if(saveDefault&&!student)throw Error('STUDENT_UNAVAILABLE');
+      const person=student||(await guestGroups([guest!],session)).get(String(guest!._id)),plan=await subjectPlan(session);
+      if(saveDefault&&!student&&!isStudentGroup(person?.group))throw Error('STUDENT_UNAVAILABLE');
       const previous=(exam.subjectSelections||[]).filter(entry=>String(entry.student)!==studentId);
-      await CenterExam.updateOne({_id:examId,status:'draft'},{$set:{subjectSelections:[...previous,{student:studentId,subjects:subjectIds}]}},{session,runValidators:true});
-      if(saveDefault)await CenterStudent.updateOne({_id:studentId},{$set:{defaultExamSubjects:exam.subjects.filter(s=>subjectIds.includes(String(s._id))).map(s=>s.name.bn)}}, {session,runValidators:true});
+      await CenterExam.updateOne({_id:examId,status:'draft'},{$set:{subjectSelections:[...previous,{student:studentId,subjects:subjectIds,offered:exam.subjects.map(s=>s._id)}]}},{session,runValidators:true});
+      if(saveDefault&&person&&isStudentGroup(person.group)){
+        // With a group, "from now on" is the difference from the group, so new exams stay automatic.
+        const change={$set:rememberChoice(plan,person,exam.subjects.map(s=>({name:s.name.bn,taken:subjectIds.includes(String(s._id))})))};
+        if(student)await CenterStudent.updateOne({_id:studentId},change,{session,runValidators:true});
+        else await CenterExamAdmission.updateOne({_id:guest!.admission},change,{session,runValidators:true});
+      }else if(saveDefault)await CenterStudent.updateOne({_id:studentId},{$set:{defaultExamSubjects:exam.subjects.filter(s=>subjectIds.includes(String(s._id))).map(s=>s.name.bn)}}, {session,runValidators:true});
       const row=await CenterExamResult.findOne({exam:examId,student:studentId}).session(session).lean<Row>();
       if(row){
         const marks=(row.marks||[]).filter(mark=>subjectIds.includes(String(mark.subject)));
         await CenterExamResult.updateOne({_id:row._id},{$set:{marks,...derived(exam,subjectIds,marks)},
           $unset:{position:1},$inc:{revision:1}},{session,runValidators:true});
       }
-      await CenterActivityLog.create([{actor,action:'exam.subjects.assign',target:exam._id,before:{student:studentId,subjects:subjectsFor(exam,studentId,[],(row?.marks||[]).map(m=>String(m.subject)))},after:{student:studentId,subjects:subjectIds,saveDefault}}],{session});
+      await CenterActivityLog.create([{actor,action:'exam.subjects.assign',target:exam._id,before:{student:studentId,subjects:subjectsFor(exam,plan,studentId,person,(row?.marks||[]).map(m=>String(m.subject)))},after:{student:studentId,subjects:subjectIds,saveDefault}}],{session});
     });
   }finally{await session.endSession()}
 }

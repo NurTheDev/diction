@@ -13,8 +13,10 @@ import {dhakaCalendar} from '@/lib/center/month-status';
 import {liveClassDues} from '@/lib/center/dues-query';
 import {feeInMonth} from '@/lib/center/student-changes';
 import {formatNumber} from '@/lib/admin/format';
+import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {subjectPlan} from '@/lib/exams/subject-plan';
 export const dynamic='force-dynamic';
-type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;
+type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};level?:string;academicYear:number;shift?:string;
   active:boolean;monthlyFee?:number;feeFree?:boolean;updatedAt:Date};
 type RollRow={feeHistory:{amount:number;effectiveFrom:{year:number;month:number}}[]};
 
@@ -43,6 +45,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   const canExams=!!await getFeaturePermission('centerExams','read');
   const t=await getTranslations('center');
   const tx=await getTranslations('dataExports');
+  const te=await getTranslations('exams');
   /* F-15 · an address that names no class is a wrong turn, not a dead end. A hard 404 tells an operator
      who followed a stale link — or typed an id from a printed list — that the centre has nothing, when
      what it has is every other class. So the page falls back to the roll it can always read, says which
@@ -95,8 +98,9 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
   /* F-07 · the enrolment form standing in this class opens with this class's own price in the fee box,
      so the operator confirms a number rather than remembering one. A class the centre runs for free
      starts its students at zero; a class nobody has priced leaves the box to the operator. */
+  const splits=splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})!==false;
   const choice={id:String(group._id),name,year:group.academicYear,shift:group.shift||'',
-    monthlyFee:Number(group.monthlyFee)||0,feeFree:group.feeFree===true};
+    monthlyFee:Number(group.monthlyFee)||0,feeFree:group.feeFree===true,splits};
   return <>
     <div className="admin-heading" data-class-hub={String(group._id)}>
       <div>
@@ -116,6 +120,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
             <Link href={`/admin/students/dues?class=${String(group._id)}`}>{t('hub.dueList')}</Link>
             {canExams&&<Link href="/admin/center-exams">{t('hub.exams')}</Link>}
             {canExams&&<Link href={`/admin/center-exams/marksheet?class=${String(group._id)}`}>{t('hub.marksheet')}</Link>}
+            {splits&&<Link href={`/admin/students/groups?class=${String(group._id)}`}>{te('groups.title')}</Link>}
             <Link href="/admin/students">{t('hub.allStudents')}</Link>
           </div>
         </details>
@@ -145,7 +150,7 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
           <summary><strong>+ {t('hub.addStudent')}</strong></summary>
           <div className="admin-panel-body">
             <p className="admin-help">{t('hub.addStudentHelp',{name})}</p>
-            <CenterStudentForm classes={[choice]} presetClassId={String(group._id)} year={year} month={month} today={today} digits={digits}/>
+            <CenterStudentForm classes={[choice]} presetClassId={String(group._id)} year={year} month={month} today={today} digits={digits} plan={await subjectPlan()}/>
           </div>
         </details>
       : !group.active?<section className="admin-panel" data-class-archived>

@@ -12,6 +12,7 @@ import "server-only";
  */
 import type mongoose from "mongoose";
 import { getExamScope } from "@/lib/exams/exam-actor";
+import { notSittingCounts } from "@/lib/exams/subject-plan";
 import {
   classPerformancePipeline,
   meanPercent,
@@ -195,11 +196,15 @@ export async function getTeacherPulse(
     active: g.active !== false,
   }));
 
+  const notSitting = await notSittingCounts([...upcomingDocs, ...draftDocs].map((d) => d._id), groupIds).catch(() => {
+    degraded = true;
+    return new Map<string, number>();
+  });
   const ownClassesOf = (exam: LeanExam): string[] =>
     (exam.classGroups || []).map(String).filter((id) => allowedSet.has(id));
   const countFor = (exam: LeanExam): number =>
     ownClassesOf(exam).reduce((sum, id) => sum + (studentCounts.get(id) ?? 0) -
-      (exam.excludedStudents || []).filter((row) => !row.guest && String(row.classGroup) === id).length, 0);
+      (exam.excludedStudents || []).filter((row) => !row.guest && String(row.classGroup) === id).length, 0) - (notSitting.get(String(exam._id)) ?? 0);
   const namesFor = (exam: LeanExam): string =>
     ownClassesOf(exam)
       .map((id) => classNames.get(id))

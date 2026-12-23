@@ -164,6 +164,13 @@ const hold = new Schema(
   },
   { _id: false },
 );
+/* Science, Commerce or Arts, set once. `subjectsOff` / `subjectsOn` hold only where this student differs
+   from their group (no 4th subject, or one taken from another group). See lib/exams/subject-groups.ts. */
+const groupFields = {
+  group: { type: String, enum: ["", "science", "commerce", "arts"], default: "" },
+  subjectsOff: { type: [String], default: [] },
+  subjectsOn: { type: [String], default: [] },
+};
 const studentSchema = new Schema(
   {
     revision: {
@@ -208,6 +215,7 @@ const studentSchema = new Schema(
     },
     examShift: { type: String, trim: true, maxlength: 100, default: '' },
     defaultExamSubjects: { type: [String], default: [] },
+    ...groupFields,
     startMonth: { type: ym(), required: true },
     feeHistory: {
       type: [history],
@@ -405,7 +413,9 @@ const examSchema = new Schema(
     classGroups: [ref("CenterClassGroup")],
     subjects: [subject],
     requireSubjectSelection: {type: Boolean, default: false},
-    subjectSelections: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, subjects: [Schema.Types.ObjectId] }],
+    subjectSelections: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, subjects: [Schema.Types.ObjectId],
+      /* What the exam held when this was chosen: a subject added later is decided by the student's group. */
+      offered: [Schema.Types.ObjectId] }],
     /* A student left out of this exam. Their saved result is moved in here (never deleted) so no reader
        of CenterExamResult can count, rank or text it, and bringing them back puts the same marks back. */
     excludedStudents: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, classGroup: Schema.Types.ObjectId,
@@ -441,6 +451,7 @@ const examAdmissionSchema = new Schema({
   startMonth: {type:String,required:true,match:/^\d{4}-(0[1-9]|1[0-2])$/},
   status: {type:String,enum:['active','closed'],default:'active'},
   endMonth: {type:String,match:/^\d{4}-(0[1-9]|1[0-2])$/},
+  ...groupFields,
   admittedBy: ref('User'),
 }, {timestamps:true});
 examAdmissionSchema.index({requestId:1},{unique:true});
@@ -761,6 +772,8 @@ const settingsSchema = new Schema(
     lastBackupAt: { type: Date, default: undefined },
     /* The school years whose standard classes were already added by themselves (see ensureClassYears). */
     classYearsReady: { type: [Number], default: [] },
+    /* Which subjects each group sits. Empty until the owner changes the built-in list. */
+    subjectGroups: { common: [String], science: [String], commerce: [String], arts: [String] },
   },
   { timestamps: true },
 );

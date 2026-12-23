@@ -27,6 +27,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState,useTransition,
   type ClipboardEvent,type KeyboardEvent,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
+import {Link} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
 import {formatNumber,inDigits,type Digits} from '@/lib/admin/format';
 import {calculateResult,classSummary,positionOf,type ExamSubject,type MarkEntry,type SummaryRow} from '@/lib/exams/grading';
@@ -49,7 +50,7 @@ export interface GridStudent{
       a teacher marking from a paper roll reads down a column of numbers, not a column of names. */
   roll:string;
   version:number;
-  applicable?:string[];subjectsAssigned?:boolean;
+  applicable?:string[];subjectsAssigned?:boolean;group?:string;needsGroup?:boolean;
   examOnly?:boolean;
   marks:Record<string,{obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}>;
 }
@@ -626,7 +627,8 @@ export function MarksGrid({examId,subjects,students,bands,canWrite,digits,publis
         const missingSubjects=[...new Set(missing.map(cell=>subjects.find(entry=>entry.id===cell.subjectId)?.name||''))].filter(Boolean).join(', ');
         return <tr key={student.id} id={`exam-row-${student.id}`} data-row={student.id} data-row-stale={stale[student.id]?'true':undefined} data-row-dirty={dirty[student.id]?'true':undefined}>
           <td data-cell-roll>{student.roll||'—'}</td>
-          <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}</small>
+          <th scope="row">{student.name}<small>{student.examOnly?t('guest.badge'):student.studentId}{student.group?` · ${t(`groups.${student.group}`)}`:''}</small>
+            {student.needsGroup&&<small className="group-missing" data-needs-group>{t('groups.missing')}</small>}
             {student.subjectsAssigned===false&&<small>{t('grid.assignmentRequired')}</small>}
             {missing.length>0&&<small data-row-missing>{t('grid.rowMissing',{subjects:missingSubjects})}</small>}
             {editable&&<SubjectPicker key={student.applicable?.join(',')} examId={examId} student={student} subjects={subjects} disabled={!!dirty[student.id]||pending}/>}
@@ -782,7 +784,7 @@ function SubjectPicker({examId,student,subjects,disabled}:{examId:string;student
     }}>
       {subjects.map(subject=><label key={subject.id}><input type="checkbox" name="subject" value={subject.id}
         defaultChecked={!student.applicable||student.applicable.includes(subject.id)} disabled={disabled||busy}/>{subject.name}</label>)}
-      {!student.examOnly&&<label><input type="checkbox" name="saveDefault" value="yes" disabled={disabled||busy}/>{t('grid.saveDefaultSubjects')}</label>}
+      {(!student.examOnly||student.group)&&<label><input type="checkbox" name="saveDefault" value="yes" disabled={disabled||busy}/>{t('grid.saveDefaultSubjects')}</label>}
       <button type="submit" className="admin-mini-button" disabled={disabled||busy}>{t('grid.applySubjects')}</button>
       {message&&<span role="alert">{message}</span>}
     </form>
@@ -790,18 +792,40 @@ function SubjectPicker({examId,student,subjects,disabled}:{examId:string;student
 }
 
 /** The grid plus its upload door, wired to re-read the class after an import lands. */
-export function ExamMarksPanel({examId,subjects,students,excluded,bands,canWrite,digits,published}:{
+/** Students whose group has no subject in this exam. Nothing waits for them; one can still be brought in by hand. */
+function NotSitting({examId,students,subjects,editable,digits}:{examId:string;students:GridStudent[];subjects:GridSubject[];editable:boolean;digits:Digits}){
+  const t=useTranslations('exams');
+  if(!students.length)return null;
+  return <details className="exam-left-out" data-not-sitting>
+    <summary>{t('groups.notSitting',{count:formatNumber(students.length,digits)})}</summary>
+    <p className="admin-help">{t('groups.notSittingHelp')}</p>
+    <ul>{students.map(student=><li key={student.id} data-not-sitting-student={student.id}>
+      <span>{student.roll?`${student.roll} · `:''}<strong>{student.name}</strong><small>{t(`groups.${student.group}`)}</small></span>
+      {editable&&<SubjectPicker examId={examId} student={student} subjects={subjects} disabled={false}/>}
+    </li>)}</ul>
+  </details>;
+}
+
+export function ExamMarksPanel({examId,subjects,students,excluded,notSitting=[],unlisted=[],groupsHref,bands,canWrite,digits,published}:{
+  notSitting?:GridStudent[];unlisted?:string[];
+  /** Where a group or the subject list is changed; left out for a reader who may not. */
+  groupsHref?:string;
   examId:string;subjects:GridSubject[];students:GridStudent[];excluded:{id:string;name:string;roll:string;hasMarks:boolean}[];
   bands:{min:number;label:string;point:number}[];canWrite:boolean;digits:Digits;published:boolean;
 }){
   const router=useRouter();
+  const t=useTranslations('exams');
   const [reload,setReload]=useState(0);
+  const missing=students.filter(student=>student.needsGroup).length,open=canWrite&&!published;
   return <div className="center-exam-panel">
+    {open&&missing>0&&<p className="notice-box" data-groups-missing>{t('groups.missingNotice',{count:formatNumber(missing,digits)})}{groupsHref&&<> <Link className="text-link" href={groupsHref}>{t('groups.missingLink')}</Link></>}</p>}
+    {open&&unlisted.length>0&&students.some(student=>student.group)&&<p className="admin-help" data-unlisted-subjects>{t('groups.unlisted',{subjects:unlisted.join(', ')})}{groupsHref&&<> <Link className="text-link" href={`${groupsHref}#subjects`}>{t('groups.unlistedLink')}</Link></>}</p>}
     <MarksGrid key={reload} examId={examId} subjects={subjects} students={students} bands={bands}
       canWrite={canWrite} digits={digits} published={published}
       importDoor={!published&&canWrite
         ? <MarksImport examId={examId} digits={digits} onImported={()=>{setReload(count=>count+1);router.refresh()}}/>
         : null}/>
+    <NotSitting examId={examId} students={notSitting} subjects={subjects} editable={canWrite&&!published} digits={digits}/>
     <LeftOutStudents examId={examId} students={excluded} editable={canWrite&&!published} digits={digits}/>
   </div>;
 }

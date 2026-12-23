@@ -106,7 +106,7 @@ function ExamOnlyClassEditor({row,classes}:{row:ExamAdmissionRow;classes:ExamOnl
         <input type="hidden" name="admission" value={row.id}/>
         <label>{t('guest.name')}<input className="admin-input" name="name" value={name} onChange={e=>setName(e.target.value)} maxLength={200} required/></label>
         <label>{t('guest.phone')}<input className="admin-input" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} inputMode="tel" required/></label>
-        <ExamOnlyCohortFields classes={classes} initialClass={row.classGroup} initialShift={row.examShift}/>
+        <ExamOnlyCohortFields classes={classes} initialClass={row.classGroup} initialShift={row.examShift} initialGroup={row.group}/>
         <button className="button button-navy" disabled={pending||!classes.length}>{t('guest.saveDetails')}</button>
       </form>
       <p className="admin-help">{t('guest.feeEditHelp')}</p>
