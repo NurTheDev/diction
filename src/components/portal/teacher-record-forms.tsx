@@ -8,7 +8,7 @@ export function TeacherContactForm({student,en}:{student:{id:string;revision:num
   const [state,action,pending]=useActionState(saveTeacherContact,idle);
   const t=useTranslations('teacherRecords');
   return <form action={action} className="tr-form" key={`${student.id}:${student.revision}`}><input type="hidden" name="id" value={student.id}/><input type="hidden" name="revision" value={student.revision}/>
-    <label>{t('guardianName')}<input name="guardianName" required maxLength={120} defaultValue={student.guardianName}/></label>
+    <label>{t('guardianName')}<input name="guardianName" maxLength={120} defaultValue={student.guardianName}/></label>
     <label>{t('guardianPhone')}<input name="guardianPhone" required inputMode="tel" defaultValue={student.guardianPhone}/></label>
     <label>{t('address')}<input name="address" maxLength={500} defaultValue={student.address}/></label>
     <label>{t('notes')}<textarea name="notes" maxLength={3000} defaultValue={student.notes}/></label>

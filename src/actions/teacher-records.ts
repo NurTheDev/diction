@@ -8,7 +8,7 @@ import {CenterStudent} from '@/models/CenterRecords';
 import {audit} from '@/lib/admin/helpers';
 
 export type TeacherRecordState={status:'idle'|'ok'|'invalid'|'denied'};
-const contact=z.object({id:z.string().regex(/^[a-f\d]{24}$/i),revision:z.coerce.number().int().min(0),guardianName:z.string().trim().min(1).max(120),guardianPhone:z.string(),address:z.string().trim().max(500),notes:z.string().trim().max(3000)});
+const contact=z.object({id:z.string().regex(/^[a-f\d]{24}$/i),revision:z.coerce.number().int().min(0),guardianName:z.string().trim().max(120),guardianPhone:z.string(),address:z.string().trim().max(500),notes:z.string().trim().max(3000)});
 function refresh(){for(const lang of ['bn','en'])revalidatePath(`/${lang}/teacher/records`)}
 export async function saveTeacherContact(_:TeacherRecordState,form:FormData):Promise<TeacherRecordState>{
   const parsed=contact.safeParse(Object.fromEntries(form));

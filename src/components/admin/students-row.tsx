@@ -367,7 +367,7 @@ export function StudentRow({student,kit}:{student:CenterSearchItem;kit:StudentRo
             <label>{t('nameEn')}<input className="admin-input" name="nameEn" onChange={keepTyped} value={draft.nameEn} maxLength={120}/></label>
             <label>{t('roll')}<input className="admin-input" name="roll" onChange={keepTyped} value={draft.roll} maxLength={40} inputMode="numeric"/></label>
             <label>{t('school')}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" onChange={keepTyped} value={draft.school} maxLength={160}/></label>
-            <label>{t('guardian')}<input className="admin-input" name="guardianName" onChange={keepTyped} value={draft.guardianName} required maxLength={120}/></label>
+            <label>{t('guardian')}<input className="admin-input" name="guardianName" onChange={keepTyped} value={draft.guardianName} maxLength={120}/></label>
             <label>{t('guardianPhone')}<input className="admin-input" name="guardianPhone" onChange={keepTyped} value={draft.guardianPhone} required inputMode="tel"/></label>
             <label>{t('studentPhone')}<input className="admin-input" name="studentPhone" onChange={keepTyped} value={draft.studentPhone} inputMode="tel"/></label>
             <label>{t('altPhone')}<input className="admin-input" name="altPhone" onChange={keepTyped} value={draft.altPhone} inputMode="tel"/></label>

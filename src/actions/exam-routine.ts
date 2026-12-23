@@ -5,7 +5,7 @@ import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
 import {getCurrentUser} from '@/lib/current-user';
 import {getExamScope} from '@/lib/exams/exam-actor';
-import {CenterActivityLog,CenterClassGroup,CenterExam,CenterExamResult,CenterSettings,CenterStudent} from '@/models/CenterRecords';
+import {CenterActivityLog,CenterClassGroup,CenterExam,CenterExamResult,CenterSettings} from '@/models/CenterRecords';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {rangesToBands,DEFAULT_GRADING_RANGES} from '@/lib/exams/vocab';
 import {keyOf,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
@@ -81,26 +81,4 @@ export async function saveExamRoutine(form:FormData):Promise<void>{
     refresh();
   }catch(e){const code=e instanceof Error?e.message:'FAILED';failure=errors.has(code)?code:(e instanceof Error&&('code' in e)&&e.code===11000?'DUPLICATE':'FAILED');console.error('Exam routine change refused:',failure)}
   redirect(`/${locale}/${role}/exam-routine?class=${encodeURIComponent(classId)}&shift=${encodeURIComponent(shift)}&month=${encodeURIComponent(month)}`+(failure?`&error=${failure}`:'&notice=saved'));
-}
-/** Assign an actual shift to an enrolled child; never infer one for a multi-shift class. */
-export async function assignStudentExamShift(form:FormData):Promise<void>{
-  const locale=get(form,'locale')==='en'?'en':'bn',id=get(form,'student'),shift=get(form,'shift');let error='';
-  try{
-    const scope=await actor();if(!['admin','superadmin'].includes(scope.role)||!mongoose.isValidObjectId(id))throw Error('INVALID_SCOPE');
-    const student=await CenterStudent.findOne({_id:id,status:{$ne:'removed'}}).select('classGroup examShift revision');
-    if(!student)throw Error('UNAVAILABLE');
-    const group=await CenterClassGroup.findById(student.classGroup).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
-    if(!group||!shiftsOf(group).includes(shift))throw Error('INVALID_SCOPE');
-    const old=String(student.examShift||'');
-    if(old!==shift){
-      const revision=Number(student.revision||0);
-      const changed=await CenterStudent.updateOne({_id:student._id,classGroup:student.classGroup,status:{$ne:'removed'},
-        ...(revision===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision})},
-        {$set:{examShift:shift},$inc:{revision:1}},{runValidators:true});
-      if(changed.modifiedCount!==1)throw Error('STALE');
-      await CenterActivityLog.create({actor:scope.userId,action:'student.examShift',target:student._id,before:{shift:old},after:{shift}});
-    }
-    for(const language of ['en','bn']){revalidatePath(`/${language}/admin/students/${id}`);revalidatePath(`/${language}/dashboard`);revalidatePath(`/${language}/dashboard/exam-routine`)}
-  }catch{error='INVALID_SCOPE'}
-  redirect(`/${locale}/admin/students/${encodeURIComponent(id)}`+(error?`?examShiftError=${error}`:'?examShiftSaved=1'));
 }

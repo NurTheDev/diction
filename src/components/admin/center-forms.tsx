@@ -433,8 +433,8 @@ function CenterStudentFormBody({
 
       <p className="csf-section">{t('sectionGuardian')}</p>
       <label>
-        {t('guardian')} *
-        <input className="admin-input" {...bind('guardianName')} required maxLength={120} aria-invalid={bad('guardianName')} autoComplete="off" />
+        {t('guardian')}
+        <input className="admin-input" {...bind('guardianName')} maxLength={120} aria-invalid={bad('guardianName')} autoComplete="off" />
       </label>
       <label>
         {t('guardianPhone')} *

@@ -1167,20 +1167,6 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.exam-routine-shift-form {
-  display: flex;
-  align-items: end;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  margin: 0.5rem 0;
-}
-.exam-routine-shift-form label {
-  display: grid;
-  gap: 0.3rem;
-}
-.exam-routine-shift-form .admin-input {
-  min-width: 180px;
-}
 @media (max-width: 690px) {
   .exam-routine-filter {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1311,10 +1297,6 @@
 
   .exam-routine-filter {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .exam-routine-shift-form .admin-input {
-    min-width: 0;
   }
 }
 

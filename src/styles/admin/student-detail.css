@@ -327,48 +327,6 @@
   font-size: 0.8rem;
   line-height: 1.55;
 }
-.student-detail-current-label {
-  margin: 0;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--sd-muted);
-}
-.student-detail-current-value {
-  margin: 3px 0 8px;
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: var(--sd-ink);
-}
-.student-detail .exam-routine-shift-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 9px;
-  margin: 12px 0 0;
-}
-.student-detail .exam-routine-shift-form label {
-  min-width: 0;
-  color: var(--sd-muted);
-  font-weight: 700;
-  font-size: 0.75rem;
-}
-.student-detail .exam-routine-shift-form .admin-input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  margin-top: 5px;
-  min-height: 42px;
-  font-size: 0.88rem;
-}
-.student-detail .exam-routine-shift-form button {
-  min-height: 42px;
-  background: #233f70;
-  color: #fff;
-  font-size: 0.8rem;
-}
-.student-detail .exam-routine-shift-form button:hover {
-  background: #172d53;
-}
 .student-detail [data-student-account-panel] .admin-panel-body .admin-help {
   margin-bottom: 12px;
 }
@@ -537,12 +495,6 @@
   }
   .student-detail-fact dd {
     font-size: 0.88rem;
-  }
-  .student-detail .exam-routine-shift-form {
-    grid-template-columns: 1fr;
-  }
-  .student-detail .exam-routine-shift-form button {
-    justify-self: start;
   }
 }
 @media (max-width: 360px) {

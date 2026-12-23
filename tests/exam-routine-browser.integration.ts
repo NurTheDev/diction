@@ -140,10 +140,14 @@ async function run(){
   await staffPage.getByRole('status').getByText('Routine updated').waitFor({timeout:30000});
   const evening=await CenterExamRoutine.findOne({classGroup:group._id,shift:'evening',month}).lean<{syllabus:string}|null>();
   assert.equal(evening?.syllabus,'Evening only: shapes');
-  const adminPage=await login(admin,`/en/admin/students/${s2._id}`);
-  await adminPage.locator('.exam-routine-shift-form select[name=shift]').selectOption('evening');
-  await adminPage.getByRole('button',{name:'Save shift'}).click();
-  await adminPage.getByRole('status').getByText('Exam shift saved').waitFor({timeout:30000});
+  const adminPage=await login(admin,`/en/admin/students/${s2._id}?edit=1`);
+  await adminPage.locator('select[name=examShift]').selectOption('evening');
+  await adminPage.locator('form').filter({has:adminPage.locator('select[name=examShift]')}).locator('button.button-navy').click();
+  await adminPage.getByRole('status').first().waitFor({timeout:30000});
+  for(let i=0;i<60&&(await CenterStudent.findById(s2._id).lean<{examShift?:string}|null>())?.examShift!=='evening';i++)await new Promise(done=>setTimeout(done,500));
+  await goto(adminPage,`/en/admin/students/${s2._id}`);
+  assert.match(await adminPage.locator('[data-profile-overview]').innerText(),/Evening/,'the profile shows the shift as a plain fact');
+  assert.equal(await adminPage.locator('main select[name=shift]').count(),0,'the shift has one editor, the edit form');
   // Historical batch exam rows remain stored, but no longer spawn a parallel marks/results UI.
   const oldBatch=await LegacyBatch.create({titleBn:'পুরোনো ব্যাচ',titleEn:'Legacy batch',grade:'9',teacher:teacher._id,active:true});
   const oldProfile=await LegacyStudent.create({user:child._id,parent:guardian._id,grade:'9',school:'',batches:[oldBatch._id]});
