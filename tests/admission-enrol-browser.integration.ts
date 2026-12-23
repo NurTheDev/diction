@@ -57,7 +57,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  await form.locator('[data-print-enrolled-id-card]').click();await page.locator('[data-id-card]').waitFor({state:'visible'});
  assert((await page.locator('[data-id-card]').innerText()).includes('Class Nine'));
  assert.equal(await page.locator('[data-id-card-code]').innerText(),String((await CenterStudent.findById(enrolled._id).select('studentId').lean<{studentId:string}>())?.studentId));
- await context.close();console.log('Admission enrolment browser: this year's class suggested first, no auto-selection, class fee review, atomic enrolment, and direct printable ID card.');
+ await context.close();console.log('Admission enrolment browser: running year suggested first, no auto-selection, class fee review, atomic enrolment, and direct printable ID card.');
  }catch(error){console.error('Admission enrolment browser failed:',error,'page:',activePage?.url(),'feedback:',await activePage?.locator('.admin-feedback').allTextContents().catch(()=>[]),'invalid:',await activePage?.locator('[aria-invalid="true"]').evaluateAll(els=>els.map(el=>el.getAttribute('name'))).catch(()=>[]),'server:',logs);throw error}
  finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});
