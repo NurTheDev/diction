@@ -786,6 +786,8 @@
   padding: 0 16px 16px;
 }
 .admin-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   border: 0;
   border-radius: 12px;
   padding: 20px;
@@ -794,6 +796,12 @@
 }
 .admin-dialog::backdrop {
   background: #11132d99;
+}
+.admin-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
 }
 .admin-dialog h2 {
   font-size: 18px;

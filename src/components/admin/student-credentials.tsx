@@ -226,17 +226,6 @@ export function StudentAccountDoor({
         {state.status === 'ok' && state.credentials && (
           <StudentCredentialsCard credentials={state.credentials} />
         )}
-        {state.status !== 'idle' && state.status !== 'ok' && (
-          <p className="admin-feedback error" role="alert">
-            {state.fields?.includes('email') && state.status === 'conflict'
-              ? t('account.emailTaken')
-              : state.status === 'conflict'
-                ? t('account.alreadyExists')
-                : state.status === 'invalid'
-                  ? t('account.invalidEmail')
-                  : t('failure')}
-          </p>
-        )}
       </div>
 
       <dialog
@@ -256,7 +245,8 @@ export function StudentAccountDoor({
             </button>
           </div>
           <input type="hidden" name="id" value={id} />
-          {resetMode && <input type="hidden" name="reset" value="1" />}
+          {/* Never name a field `reset`: it hides form.reset(), which React calls after the action. */}
+          {resetMode && <input type="hidden" name="renewPassword" value="1" />}
           <p className="admin-help">
             {resetMode ? t('account.resetConfirmHelp') : t('account.createHelp')}
           </p>
@@ -285,6 +275,17 @@ export function StudentAccountDoor({
               />
               <span>{t('account.resetAcknowledge')}</span>
             </label>
+          )}
+          {state.status !== 'idle' && state.status !== 'ok' && (
+            <p className="admin-feedback error" role="alert">
+              {state.fields?.includes('email') && state.status === 'conflict'
+                ? t('account.emailTaken')
+                : state.status === 'conflict'
+                  ? t('account.alreadyExists')
+                  : state.status === 'invalid'
+                    ? t('account.invalidEmail')
+                    : t('failure')}
+            </p>
           )}
           <div className="overview-drawer-actions">
             <button

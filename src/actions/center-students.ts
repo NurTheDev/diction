@@ -251,7 +251,7 @@ export async function updateCenterStudent(_:CenterActionState,form:FormData):Pro
  */
 export async function provisionStudentAccount(_:CenterActionState,form:FormData):Promise<CenterActionState>{
   const admin=await requireAdmin();
-  const id=String(form.get('id')||''),reset=form.get('reset')==='1';
+  const id=String(form.get('id')||''),reset=form.get('renewPassword')==='1';
   if(!mongoose.isValidObjectId(id))return {status:'invalid'};
   if(!await checkRateLimit(`student-account-provision:${admin.id}`,20))return {status:'error'};
   const emailParsed=optEmail.safeParse(form.get('email'));

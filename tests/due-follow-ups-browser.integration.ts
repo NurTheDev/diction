@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
-import {chromium} from 'playwright';
+import {chromium,type Page} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {CenterClassGroup,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
@@ -17,6 +17,13 @@ import {liveClassDues} from '../src/lib/center/dues-query';
 import {dueFollowUpBoard,saveDueContact,saveDueFamilyContact} from '../src/lib/center/due-follow-ups';
 import {purgeRemovedStudents} from '../src/lib/center/student-purge';
 import bn from '../src/messages/bn.json';
+
+/** On a phone the Overview keeps this board folded; open it the way a person does. */
+async function openBoard(page:Page){
+  const fold=page.locator('details[data-phone-fold][data-ready]:has([data-due-followup-board])');
+  await fold.waitFor({state:'attached',timeout:90000});
+  if(await fold.getAttribute('open')===null)await fold.locator('> summary').click();
+}
 
 async function run(){
   const origin=process.env.TEST_ORIGIN||'http://127.0.0.1:3100';
@@ -135,6 +142,7 @@ async function run(){
     // Advance the saved follow-up into today's work without changing the system clock.
     await CenterDueFollowUp.updateOne({student:owing._id},{$set:{nextDay:today,'latest.nextDay':today}});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    await openBoard(boss.page);
     const board=boss.page.locator('[data-due-followup-board]');
     await board.waitFor({timeout:90000});
     assert.ok((await board.locator('[data-due-followup-count]').innerText()).includes('১'),'one promise is due today');
@@ -196,6 +204,7 @@ async function run(){
       'not_due','the server refuses to schedule a paid student');
     // Work the remaining student directly from Overview, without opening the dues list.
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    await openBoard(boss.page);
     const heldCard=boss.page.locator(`[data-due-followup-card="${held._id}"]`);
     await heldCard.waitFor({timeout:90000});
     assert.equal(await heldCard.locator('[data-due-followup-last]').count(),0,'an uncontacted student has no invented history');
@@ -311,6 +320,7 @@ async function run(){
     assert.equal(await takeDueCallClaim(String(noNumber._id),String(actor._id)),'not_due',
       'a missing-number correction task cannot be claimed through a direct action');
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    await openBoard(boss.page);
     const correctionLink=boss.page.locator('[data-due-followup-board] [data-due-phone-correction-link]');
     assert.ok((await correctionLink.innerText()).includes('১'),'Overview points to the uncallable debtor');
     assert.equal(await boss.page.locator(`[data-due-followup-card="${noNumber._id}"]`).count(),0,
@@ -392,6 +402,7 @@ async function run(){
     assert.ok(fullMobile.scroll<=fullMobile.width+1&&fullMobile.box.right<=fullMobile.width+1,
       'the complete shared-number worklist fits a 360px screen');
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    await openBoard(boss.page);
     const familyCard=boss.page.locator('.due-followup-family').filter({has:boss.page.locator(`[data-due-followup-person="${held._id}"]`)});
     await familyCard.waitFor({timeout:90000});
     await boss.page.setViewportSize({width:360,height:900});
@@ -466,6 +477,7 @@ async function run(){
       Object.defineProperty(window, '__dueQueueTimerCount', {get: () => active.size});
     })();`});
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
+    await openBoard(boss.page);
     assert.equal(await boss.page.locator('[data-due-followup-board] .due-followup-list > li').count(),4,
       'Overview intentionally previews only four calling cards');
     await boss.page.goto(`${list}?followUp=due`,{waitUntil:'domcontentloaded',timeout:180000});

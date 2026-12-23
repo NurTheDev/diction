@@ -27,6 +27,10 @@ button {
 img {
   max-width: 100%;
 }
+/* Tailwind's reset removes the browser's centring; drawers set their own margin. */
+dialog {
+  margin: auto;
+}
 .wrap {
   width: min(1200px, calc(100% - 48px));
   margin: auto;
