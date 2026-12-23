@@ -4,7 +4,6 @@ import {
   Bell,
   BookOpen,
   Bot,
-  CalendarCheck,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -40,9 +39,9 @@ import {
  * UX-G · Six task-based sections, in the order the day happens.
  *
  * The owner asked for every job to live in ONE place rather than being split across sections:
- *   1. `daily`         — Overview, all five Visitors screens (folded), Admissions, Trial bookings, Trial times.
+ *   1. `daily`         — Overview, all five Visitors screens (folded), Admissions.
  *   2. `students`      — Classes & batches, Students, portal Batches, weekly/daily Routine, Exams & tests (folded).
- *   3. `finance`       — Collect fee, Due list, Monthly fee sheet, older Fee invoices, and all money Reports (folded).
+ *   3. `finance`       — Collect fee, Due list, Monthly fee sheet, and all money Reports (folded).
  *   4. `communication` — SMS, contact Messages, Portal notices, public Notices.
  *   5. `website`       — Courses, Learning materials, Lecture sheets, public Faculty profiles, Website CMS (folded).
  *   6. `system`        — Portal logins (teacher/student/parent), Teacher CVs, Intake settings, Roles, AI, Data & history (folded).
@@ -69,10 +68,7 @@ export const navGroups = [
       ["/admin/leads/schedules", "leadSchedules", CalendarClock],
       ["/admin/leads/funnel", "leadsFunnel", TrendingUp],
       ["/admin/leads/import", "importLeads", FileUp],
-      /* Walk-in / web intake and historical one-off booking records stay together. */
       ["/admin/admissions", "admissions", ClipboardList],
-      ["/admin/bookings", "bookings", CalendarCheck],
-      ["/admin/slots", "slots", CalendarDays],
       ["/admin/intake-setup", "intake", ShieldCheck],
       ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
     ],
@@ -94,14 +90,13 @@ export const navGroups = [
       ["/admin/practice-tests", "practice", ClipboardCheck],
     ],
   },
-  /* Every money screen in one section: taking a fee, who owes, the month's grid, older invoices, reports. */
+  /* Every money screen in one section: taking a fee, who owes, the month's grid, reports. */
   {
     key: "finance",
     items: [
       ["/admin/students/collect", "centerDailyCash", Wallet],
       ["/admin/students/dues", "centerDues", Wallet],
       ["/admin/students/fees-grid", "centerSheetView", FileText],
-      ["/admin/fees", "fees", Wallet],
       ["/admin/reports", "reportsHub", TrendingUp],
       ["/admin/reports/daily", "reportsDaily", Wallet],
       ["/admin/reports/monthly", "reportsMonthly", CalendarRange],

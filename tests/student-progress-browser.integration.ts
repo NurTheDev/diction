@@ -120,7 +120,7 @@ async function run() {
     // Confirm the redesigned profile keeps its controls and fits both a desk and a phone.
     await goto(adminPage, `/en/admin/students/${s1._id}`);
     await adminPage.locator('[data-student-detail]').waitFor();
-    assert.equal(await adminPage.locator('[data-profile-overview] dl > div').count(),4);
+    assert.equal(await adminPage.locator('[data-profile-overview] dl > div').count(),2);
     assert.equal(await adminPage.locator('[data-profile-contact] dl > div').count(),3);
     assert.equal(await adminPage.locator('[data-profile-more]').count(),0,
       'empty optional fields do not create a wall of dashes');

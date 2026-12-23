@@ -2,11 +2,11 @@ import {Link} from '@/i18n/navigation';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {BRIEFING_LIMIT,type BriefingItem} from '@/lib/admin/briefing';
 import {getTranslations} from 'next-intl/server';
-import {AlarmClock,Ban,Banknote,CalendarCheck,CalendarClock,CalendarDays,ChevronRight,CircleCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareWarning,PenLine,PhoneCall,PhoneMissed,Wallet,type LucideIcon} from 'lucide-react';
+import {AlarmClock,Ban,Banknote,CalendarClock,CalendarDays,ChevronRight,CircleCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareWarning,PenLine,PhoneCall,PhoneMissed,UserX,Wallet,type LucideIcon} from 'lucide-react';
 
 const ICONS:Record<string,LucideIcon>={
   leadsOverdue:PhoneMissed,tasksOverdue:AlarmClock,smsProblems:MessageSquareWarning,smsLow:Wallet,tasksBlocked:Ban,
-  backup:DatabaseBackup,leadsToday:PhoneCall,trialsToday:CalendarCheck,admissions:ClipboardList,tasksReported:ListChecks,
+  backup:DatabaseBackup,leadsToday:PhoneCall,absences:UserX,admissions:ClipboardList,tasksReported:ListChecks,
   marks:PenLine,messages:Mail,dues:Banknote,classesToday:CalendarClock,examsSoon:CalendarDays,fees:Wallet,
 };
 
@@ -14,7 +14,7 @@ const ICONS:Record<string,LucideIcon>={
  * Today's briefing: the ranked "do this next" list. The admin dashboard and the teacher/student/parent
  * homes share it; `namespace` holds that screen's sentences (title, allClear, more, open, tones, keys).
  */
-export async function TodayBriefing({items,digits,namespace='adminRedesign.briefing'}:{items:BriefingItem[];digits:Digits;namespace?:string}){
+export async function TodayBriefing({items,digits,namespace='adminRedesign.briefing',incomplete=false}:{items:BriefingItem[];digits:Digits;namespace?:string;/** A read failed: say so, instead of claiming that all is done. */incomplete?:boolean}){
   const t=await getTranslations(namespace);
   const row=(item:BriefingItem)=>{
     const Icon=ICONS[item.key]||ListChecks;
@@ -36,6 +36,7 @@ export async function TodayBriefing({items,digits,namespace='adminRedesign.brief
     {items.length?<>
       <ol className="brf-list">{items.slice(0,BRIEFING_LIMIT).map(row)}</ol>
       {rest.length>0&&<details className="brf-more"><summary>{t('more',{count:formatNumber(rest.length,digits),n:rest.length})}</summary><ol className="brf-list">{rest.map(row)}</ol></details>}
-    </>:<p className="brf-clear"><CircleCheck size={18} aria-hidden/>{t('allClear')}</p>}
+    </>:!incomplete&&<p className="brf-clear"><CircleCheck size={18} aria-hidden/>{t('allClear')}</p>}
+    {incomplete&&<p className="morning-jobs-unknown" role="alert">{t('incomplete')}</p>}
   </section>;
 }

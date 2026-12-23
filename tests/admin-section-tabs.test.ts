@@ -137,7 +137,6 @@ for (const [section, tabs] of Object.entries(SECTION_TABS) as [
 for (const key of [
   "leadSchedules",
   "classes",
-  "fees",
   "materials",
   "intake",
 ])

@@ -128,14 +128,6 @@ main:focus {
 .login-box .availability-card h2 {
   font-size: 18px;
 }
-.notice-retry {
-  border: 0;
-  background: transparent;
-  color: #292d76;
-  text-decoration: underline;
-  font-weight: 700;
-  cursor: pointer;
-}
 .noscript-note {
   background: #fff4db;
   color: #634300;

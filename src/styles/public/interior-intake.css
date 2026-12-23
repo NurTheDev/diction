@@ -897,45 +897,12 @@
   letter-spacing: 0.04em;
   font-size: 18px;
 }
-.slot-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 12px 0 20px;
-}
-.slot-option {
-  border: 1px solid #dfe3ee;
-  border-radius: 9px;
-  padding: 12px;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.slot-option.selected {
-  border-color: var(--palette-indigo);
-  background: #f4f5fe;
-}
-.slot-option input {
-  accent-color: var(--palette-indigo);
-  margin-top: 4px;
-}
-.slot-option small {
-  display: block;
-  color: var(--palette-green);
-}
 .contact-form-section {
   padding-top: 0;
 }
 .trial-shell {
   max-width: 760px;
   margin: auto;
-}
-.trial-divider {
-  height: 1px;
-  background: #edf0f6;
-  margin: 25px 0;
 }
 .notice-box {
   font-size: 13px;
@@ -990,8 +957,5 @@
   }
   .field.full {
     grid-column: auto;
-  }
-  .slot-list {
-    grid-template-columns: 1fr;
   }
 }

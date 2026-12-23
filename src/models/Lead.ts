@@ -104,7 +104,8 @@ const leadSchema=new Schema({
   // What this lead became. Optional and separate, so a converted lead still shows its own history and
   // the Recycle Bin can refuse to delete something an admission or a student now depends on.
   admission:{type:Schema.Types.ObjectId,ref:'Admission',default:null},
-  trialBooking:{type:Schema.Types.ObjectId,ref:'TrialBooking',default:null},
+  /** Set only on visitors who booked in the retired slot system; kept so their history still counts. */
+  trialBooking:{type:Schema.Types.ObjectId,default:null},
   trialProgram:{type:Schema.Types.ObjectId,ref:'LeadTrial',default:null},
   student:{type:Schema.Types.ObjectId,ref:'CenterStudent',default:null},
   convertedAt:{type:Date,default:null},

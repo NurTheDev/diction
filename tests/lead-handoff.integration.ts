@@ -22,21 +22,17 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
-import {Admission,Slot,TrialBooking} from '../src/models/Intake';
+import {Admission} from '../src/models/Intake';
 import {softDelete} from '../src/lib/admin/recycle';
 import {
-  bookLeadTrial,convertLeadToAdmission,createQuickLead,createSheetLead,leadDetail,markLeadNotInterested,
-  trialSlotsForLead,
+  convertLeadToAdmission,createQuickLead,createSheetLead,leadDetail,markLeadNotInterested,
 } from '../src/lib/leads/leads';
 import {detailView} from '../src/lib/leads/lead-ui';
 import {maskPhone} from '../src/lib/leads/vocab';
 
 const P1='01712817090';
 const P2='01811223344';
-const P3='01933445566';
 const NOW=new Date('2026-11-12T05:00:00.000Z');
-const FUTURE=new Date('2026-11-20T10:00:00.000Z');
-const PAST=new Date('2026-11-01T10:00:00.000Z');
 
 const ADMISSION_INPUT={
   studentName:'রাহুল হাসান',guardianName:'করিম হাসান',grade:'9',school:'ঢাকা কলেজ',
@@ -56,10 +52,6 @@ async function run(){
     const actorId=String(actor._id);
     const read=(id)=>Lead.findById(id).setOptions({recycleAny:true}).lean();
     const audits=(action)=>AdminAudit.find({action}).lean();
-
-    // A slot the centre actually runs, and two seats on it.
-    const slot=await Slot.create({grade:'9',subject:'bangla',startAt:FUTURE,endAt:new Date(FUTURE.getTime()+3600000),capacity:2,booked:0,enabled:true});
-    const slotId=String(slot._id);
 
     // ── 1. Convert to admission: one write, two rows.
     const first=await createQuickLead({studentName:'রাহুল হাসান',guardianName:'করিম হাসান',phone:P1,classLabel:'নবম',school:'ঢাকা কলেজ'},actorId,NOW);
@@ -96,74 +88,14 @@ async function run(){
     assert.ok(again.messageBn.includes('ভর্তি')&&again.messageEn.toLowerCase().includes('admission'));
     assert.equal(await Admission.countDocuments({}),1,'no second application behind one visitor');
 
-    // ── 3. Book a trial: the seat is taken and the lead moves.
+    // ── 3. A visitor who still carries an old one-off booking keeps it: the link is history, not a dead reference.
     const second=await createQuickLead({studentName:'সাদিয়া আক্তার',guardianName:'জলিল আক্তার',phone:P2,classLabel:'নবম'},actorId,NOW);
-    const booked=await bookLeadTrial(second.id,{
-      slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'সাদিয়া আক্তার',consent:true,email:'',
-    },actorId,NOW);
-    assert.equal(booked.ok,true,`an open seat books: ${JSON.stringify(booked)}`);
-    assert.match(booked.reference,/^TRI-\d{4}-[A-F\d]{12}$/);
-    const booking=await TrialBooking.findById(booked.id).lean();
-    assert.equal(String(booking.slot),slotId);
-    assert.equal(booking.phone,P2,'again the lead\'s own number');
-    assert.equal(booking.status,'booked');
-    assert.equal((await Slot.findById(slotId).lean()).booked,1,'the seat count moved with it');
-    const leadBooked=await read(second.id);
-    assert.equal(leadBooked.status,'trial_booked');
-    assert.equal(String(leadBooked.trialBooking),booked.id);
-    assert.ok(leadBooked.notes.some(row=>row.text.includes(booked.reference)),'and the timeline names the class');
-    assert.equal((await audits('lead.trial')).length,1);
+    const oldBooking=new mongoose.Types.ObjectId();
+    await Lead.updateOne({_id:second.id},{$set:{trialBooking:oldBooking,status:'trial_booked'}});
+    assert.equal(detailView(await leadDetail(second.id,NOW)).handoff.blockedTrial.code,'ALREADY_BOOKED');
+    assert.equal(String((await read(second.id)).trialBooking),String(oldBooking));
 
-    // ── 4. A trial already booked refuses a second one — one visitor, one seat.
-    const secondBooking=await bookLeadTrial(second.id,{
-      slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'সাদিয়া আক্তার',consent:true,email:'',
-    },actorId,NOW);
-    assert.equal(secondBooking.ok,false);
-    assert.equal(secondBooking.code,'ALREADY_BOOKED');
-    assert.equal((await Slot.findById(slotId).lean()).booked,1,'and no seat was taken by a refusal');
-
-    // ── 5. The seat list a dialog is handed: bookable slots only, with what is left on them.
-    const full=await Slot.create({grade:'9',subject:'bangla',startAt:new Date(FUTURE.getTime()+7200000),endAt:new Date(FUTURE.getTime()+10800000),capacity:1,booked:1,enabled:true});
-    const off=await Slot.create({grade:'9',subject:'bangla',startAt:new Date(FUTURE.getTime()+14400000),endAt:new Date(FUTURE.getTime()+18000000),capacity:3,booked:0,enabled:false});
-    const gone=await Slot.create({grade:'9',subject:'bangla',startAt:PAST,endAt:new Date(PAST.getTime()+3600000),capacity:3,booked:0,enabled:true});
-    const offered=await trialSlotsForLead('9','bangla',NOW);
-    const ids=offered.map(row=>row.id);
-    assert.ok(ids.includes(slotId),'the slot with a seat left is offered');
-    assert.equal(ids.includes(String(full._id)),false,'a full class is not');
-    assert.equal(ids.includes(String(off._id)),false,'a class the centre switched off is not');
-    assert.equal(ids.includes(String(gone._id)),false,'and a class that already started is not');
-    assert.equal(offered.find(row=>row.id===slotId).seatsLeft,1,'one seat of two is left');
-    assert.ok(!JSON.stringify(offered).includes(P1)&&!JSON.stringify(offered).includes(P2),'a seat list carries no visitor at all');
-
-    // ── 6. The refusals a slot can give: full, and gone.
-    const third=await createQuickLead({studentName:'নিপুণ রায়',phone:P3,classLabel:'নবম'},actorId,NOW);
-    const oneSeat=await Slot.create({grade:'9',subject:'bangla',startAt:new Date(FUTURE.getTime()+21600000),endAt:new Date(FUTURE.getTime()+25200000),capacity:1,booked:0,enabled:true});
-    const takenByThird=await bookLeadTrial(third.id,{
-      slotId:String(oneSeat._id),slotStartAt:oneSeat.startAt.toISOString(),slotEndAt:oneSeat.endAt.toISOString(),
-      grade:'9',subject:'bangla',studentName:'নিপুণ রায়',consent:true,email:'',
-    },actorId,NOW);
-    assert.equal(takenByThird.ok,true,'the last seat goes to the first hand-off that asks for it');
-    const fourth=await createQuickLead({studentName:'তানভীর আহমেদ',phone:'01611998877',classLabel:'নবম'},actorId,NOW);
-    const noSeat=await bookLeadTrial(fourth.id,{
-      slotId:String(oneSeat._id),slotStartAt:oneSeat.startAt.toISOString(),slotEndAt:oneSeat.endAt.toISOString(),
-      grade:'9',subject:'bangla',studentName:'তানভীর আহমেদ',consent:true,email:'',
-    },actorId,NOW);
-    assert.equal(noSeat.ok,false);
-    assert.equal(noSeat.code,'SLOT_FULL');
-    assert.ok(noSeat.messageBn.includes('আসন'),'the Bangla refusal says it is the seats');
-    assert.equal((await Slot.findById(String(oneSeat._id)).lean()).booked,1,'never oversold');
-    assert.equal((await read(fourth.id)).status,'new','and a refused hand-off leaves the lead where it was');
-    const pastSlot=await bookLeadTrial(fourth.id,{
-      slotId:String(gone._id),slotStartAt:PAST.toISOString(),slotEndAt:new Date(PAST.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'তানভীর আহমেদ',consent:true,email:'',
-    },actorId,NOW);
-    assert.equal(pastSlot.ok,false);
-    assert.equal(pastSlot.code,'SLOT_GONE','a class that started is not a class to book');
-    assert.equal(await TrialBooking.countDocuments({}),2,'two bookings in all: the refusals wrote nothing');
-
-    // ── 7. Not interested will not close a row without saying why.
+    // ── 4. Not interested will not close a row without saying why.
     const fifth=await createQuickLead({studentName:'মেহেদী হাসান',phone:'01511778899',classLabel:'দশম'},actorId,NOW);
     const noReason=await markLeadNotInterested(fifth.id,'',actorId,NOW);
     assert.equal(noReason.ok,false);
@@ -186,44 +118,31 @@ async function run(){
     assert.equal(closedAudit[0].target,leadClosed.leadId);
     assert.ok(!JSON.stringify(closedAudit).includes('01511778899'),'the reason is on the lead, not in the audit');
 
-    // ── 8. A binned lead hands nothing over: the operator's next move is the Recycle Bin, not a form.
+    // ── 5. A binned lead hands nothing over: the operator's next move is the Recycle Bin, not a form.
     const sixth=await createQuickLead({studentName:'বিনে যাওয়া লিড',phone:'01722334455',classLabel:'নবম'},actorId,NOW);
     await softDelete('lead',sixth.id,actorId,NOW);
     assert.equal((await convertLeadToAdmission(sixth.id,ADMISSION_INPUT,actorId,NOW)).code,'BINNED');
-    assert.equal((await bookLeadTrial(sixth.id,{
-      slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'বিনে যাওয়া লিড',consent:true,email:'',
-    },actorId,NOW)).code,'BINNED');
     assert.equal((await markLeadNotInterested(sixth.id,'কারণ লিখেছি',actorId,NOW)).code,'BINNED');
     assert.equal((await read(sixth.id)).status,'new','nothing moved while it sat in the bin');
 
-    // ── 9. A lead with no number cannot be handed over either way.
+    // ── 6. A lead with no number cannot be handed over either way.
     // Quick-add refuses a missing number, so this one arrives the only way it still can: a sheet import.
     const seventh=await createSheetLead({date:NOW.toISOString().slice(0,10),studentName:'নাম্বারবিহীন',classLabel:'নবম'},actorId,NOW);
     assert.equal(seventh.ok,true);
     assert.equal((await convertLeadToAdmission(seventh.id,ADMISSION_INPUT,actorId,NOW)).code,'NO_PHONE');
-    assert.equal((await bookLeadTrial(seventh.id,{
-      slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'নাম্বারবিহীন',consent:true,email:'',
-    },actorId,NOW)).code,'NO_PHONE');
     assert.equal((await markLeadNotInterested(seventh.id,'যোগাযোগের নাম্বার নেই',actorId,NOW)).ok,true,'but it can still be closed with a reason');
 
-    // ── 10. Consent is not a checkbox the server trusts: without it neither hand-off writes.
+    // ── 7. Consent is not a checkbox the server trusts: without it neither hand-off writes.
     const eighth=await createQuickLead({studentName:'সম্মতিবিহীন',phone:'01733445566',classLabel:'নবম'},actorId,NOW);
     assert.equal((await convertLeadToAdmission(eighth.id,{...ADMISSION_INPUT,consent:false},actorId,NOW)).code,'NO_CONSENT');
-    assert.equal((await bookLeadTrial(eighth.id,{
-      slotId,slotStartAt:FUTURE.toISOString(),slotEndAt:new Date(FUTURE.getTime()+3600000).toISOString(),
-      grade:'9',subject:'bangla',studentName:'সম্মতিবিহীন',consent:false,email:'',
-    },actorId,NOW)).code,'NO_CONSENT');
     assert.equal(await Admission.countDocuments({}),1,'and nothing was written while it asked');
 
-    // ── 11. What a drawer is handed: masks, prefills and refusals — never a number or a family key.
+    // ── 8. What a drawer is handed: masks, prefills and refusals — never a number or a family key.
     const detail=await leadDetail(first.id,NOW);
     const view=detailView(detail);
     assert.equal(view.handoff.admission.phoneMask,maskPhone(P1),'the prefill shows the mask');
     assert.equal(view.handoff.admission.studentName,'রাহুল হাসান','and what the lead already knows');
     assert.equal(view.handoff.admission.grade,'9');
-    assert.equal(view.handoff.trial.phoneMask,maskPhone(P1));
     assert.equal(view.handoff.blockedAdmission.code,'ALREADY_CONVERTED','the button that is already done says so');
     assert.equal(view.handoff.blockedTrial,null,'a converted lead may still book a trial');
     // The call and WhatsApp destinations are the two places a number may travel; everything else is a mask.
@@ -234,7 +153,7 @@ async function run(){
     assert.equal(freshView.handoff.blockedAdmission.code,'NO_PHONE','a lead with no number says so before the form opens');
     assert.equal(freshView.handoff.admission.phoneMask,'');
 
-    console.log('Lead hand-offs: converting a visitor writes one admission and moves the lead in the same breath — the reference is the intake screen\'s own ADM shape, the number on the application is the lead\'s own because no form ever posted one, the status becomes admitted with the day recorded, the timeline names the application and the audit names the readable id and no digit; converting twice refuses itself as ALREADY_CONVERTED and writes no second row; booking a trial takes the seat with the guarded increment, moves the lead to trial_booked and names the class in the timeline, and a second booking for the same visitor refuses as ALREADY_BOOKED without taking a seat; the list a dialog is offered holds only slots that are switched on, still ahead and not full, with what is left on each and no visitor on any of them; a full class refuses as SLOT_FULL and a class that already started as SLOT_GONE, leaving the lead where it was and never overselling; "not interested" refuses an empty reason and a two-character one, files a real reason trimmed as one note tagged not_interested against the operator who wrote it, and moves the status; a binned lead refuses all three as BINNED with nothing moved, a lead with no number refuses both hand-offs as NO_PHONE but may still be closed with a reason, and neither hand-off writes without consent; and the view a drawer is handed carries masks, prefills and refusals with no number and no family key in any of it.');
+    console.log('Lead hand-offs: converting a visitor writes one admission and moves the lead in the same breath — the reference is the intake screen\'s own ADM shape, the number on the application is the lead\'s own because no form ever posted one, the status becomes admitted with the day recorded, the timeline names the application and the audit names the readable id and no digit; converting twice refuses itself as ALREADY_CONVERTED and writes no second row; an old one-off booking stays on its visitor; "not interested" refuses an empty reason and a two-character one, files a real reason trimmed as one note tagged not_interested against the operator who wrote it, and moves the status; a binned lead refuses as BINNED with nothing moved, a lead with no number refuses the hand-off as NO_PHONE but may still be closed with a reason, and it never writes without consent; and the view a drawer is handed carries masks, prefills and refusals with no number and no family key in any of it.');
   }finally{
     await mongoose.disconnect();
     await mongo.stop();

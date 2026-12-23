@@ -88,7 +88,7 @@ zip and the screenshots under `screenshots/`.
 | Module | Where | What lives there |
 | --- | --- | --- |
 | students | `src/app/[locale]/admin/students/`, `src/lib/center/dues.ts` | student records, profiles, the cash desk (`students/collect`) |
-| fees | `src/app/[locale]/admin/fees/`, `src/lib/fees.ts`, `src/lib/center/cash-batch.ts` | monthly assessments, payments, receipts, waivers, cash batches |
+| fees | `src/app/[locale]/admin/students/dues/`, `src/lib/center/dues.ts`, `src/lib/center/cash-batch.ts` | monthly dues, payments, receipts, waivers, cash batches |
 | sms | `src/app/[locale]/admin/sms/`, `src/lib/center/sms-*.ts` | templates, audiences, quiet hours, provider adapter, send engine, logs |
 | leads | `src/app/[locale]/admin/leads/`, `src/lib/leads/` | visitor sheets, lead statuses, follow-ups, do-not-contact |
 | teachers | `src/app/[locale]/admin/faculty/`, `teacher-cvs/`, `src/lib/content/` | faculty profiles, CVs, class-group assignments (`src/lib/exams/exam-scope.ts`) |

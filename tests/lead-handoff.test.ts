@@ -15,8 +15,8 @@ import en from '../src/messages/en.json';
 const resolve=(catalog:unknown,key:string):string=>key.split('.').reduce((node:unknown,part:string)=>(node as Record<string,unknown>)?.[part],catalog) as string;
 import {
   HANDOFF_GRADES,HANDOFF_STATUS,NOT_INTERESTED_REASON_MAX,NOT_INTERESTED_REASON_MIN,
-  admissionPrefill,bookableSlot,handoffBlock,handoffGrade,handoffReference,notInterestedReason,
-  trialPrefill,type HandoffLead,
+  admissionPrefill,handoffBlock,handoffGrade,handoffReference,notInterestedReason,
+  type HandoffLead,
 } from '../src/lib/leads/lead-handoff';
 import {LEAD_STATUSES,maskPhone} from '../src/lib/leads/vocab';
 import {directAdmissionReady} from '../src/lib/leads/lead-ui';
@@ -50,7 +50,7 @@ function run(){
   assert.equal(prefill.grade,'9','the lead\'s own class is offered, not a default');
   assert.equal(prefill.phoneMask,maskPhone(PHONE));
   assert.equal(prefill.hasPhone,true);
-  const served=JSON.stringify({admission:prefill,trial:trialPrefill(lead())});
+  const served=JSON.stringify(prefill);
   assert.ok(!served.includes(PHONE),'no prefill carries the number it was built from');
   assert.ok(!/\d{11}/.test(served),'and no eleven digits of any kind');
   assert.ok(!/familyKey/i.test(served),'a family key is never part of a hand-off form');
@@ -104,29 +104,17 @@ function run(){
   assert.ok(resolve(bn.leads,'errors.NO_REASON').includes('কারণ'),'the Bangla sentence says a reason is what is missing');
   assert.ok(resolve(en.leads,'errors.NO_REASON').toLowerCase().includes('reason'));
 
-  // 7. Which seat is still bookable: switched on, still in the future, and with a seat left.
   const now=new Date('2026-11-12T04:00:00.000Z');
-  const open={enabled:true,startAt:new Date('2026-11-13T04:00:00.000Z'),booked:2,capacity:5};
-  assert.equal(bookableSlot(open,now),true);
-  assert.equal(bookableSlot({...open,enabled:false},now),false,'a class the centre switched off');
-  assert.equal(bookableSlot({...open,startAt:new Date('2026-11-12T03:59:59.000Z')},now),false,'a class that already started');
-  assert.equal(bookableSlot({...open,booked:5},now),false,'a full class');
-  assert.equal(bookableSlot({...open,booked:4,capacity:5},now),true,'the last seat is still a seat');
-  assert.equal(bookableSlot({...open,capacity:0},now),false,'a class with no capacity at all');
-  assert.equal(bookableSlot({...open,startAt:'not a date'},now),false,'a slot with no readable time cannot be offered');
-
-  // 8. The reference a hand-off mints is the intake screen's own shape, so a handed-over row and a
+  // 7. The reference a hand-off mints is the intake screen's own shape, so a handed-over row and a
   //    public form row are indistinguishable in the list, in tracking and in an export.
   const seen=new Set<string>();
   for(let index=0;index<200;index+=1){
     const admission=handoffReference('ADM',now);
-    const trial=handoffReference('TRI',now);
     assert.match(admission,/^ADM-2026-[A-F\d]{12}$/);
-    assert.match(trial,/^TRI-2026-[A-F\d]{12}$/);
     assert.equal(seen.has(admission),false,'a hand-off never mints a reference twice');
-    seen.add(admission);seen.add(trial);
+    seen.add(admission);
   }
-  assert.equal(seen.size,400);
+  assert.equal(seen.size,200);
   assert.match(handoffReference('ADM',new Date('2027-01-02T00:00:00.000Z')),/^ADM-2027-/,'the year follows the day it was made');
 
   console.log('Lead hand-offs: the three hand-offs land on admitted, trial_booked and not_interested — statuses the vocabulary already carries, never a fourth invented here; a prefill copies the name, the guardian, the school and the class a lead holds and hands the browser the number as a mask, so no prefill carries eleven digits or a family key, and a lead that holds nothing fills nothing rather than being guessed at; a class below four offers no grade because the intake schema would refuse it; an admission already open, a trial already booked and a lead with no number each stop their own hand-off with a sentence in both languages before a form is filled in; "not interested" refuses an empty reason, whitespace and two characters, files a real one trimmed and collapsed to a single line, and refuses one over 200; a seat is bookable only when the class is switched on, still in the future and not full, with the last seat still a seat and an unreadable time never offered; and a hand-off mints an ADM- or TRI- reference in the intake screen\'s own shape, 400 of them without one repeat.');

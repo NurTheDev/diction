@@ -37,7 +37,7 @@ import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
-import {Admission,TrialBooking} from '../src/models/Intake';
+import {Admission} from '../src/models/Intake';
 import {CenterClassGroup} from '../src/models/CenterRecords';
 import {LeadTrial} from '../src/models/LeadTrial';
 import {createQuickLead} from '../src/lib/leads/leads';
@@ -70,7 +70,6 @@ async function run(){
   // trial can be booked into. Nothing else in the running app's database is touched.
   await Lead.deleteMany({studentName:{$in:[H_ADM,H_TRIAL,H_CLOSED]}});
   await Admission.deleteMany({phone:{$in:[PH1,PH2,PH3]}});
-  await TrialBooking.deleteMany({phone:{$in:[PH1,PH2,PH3]}});
   await LeadTrial.deleteMany({});
   await AdminAudit.deleteMany({action:/^lead\./});
   await mongoose.connection.collection('ratelimits').deleteMany({}).catch(()=>{});
@@ -256,7 +255,7 @@ async function run(){
     const trialRow=await LeadTrial.findOne({lead:trialLead.id}).lean<{classGroup:unknown;days:unknown[]}>();
     assert.equal(String(trialRow!.classGroup),String(trialClass._id),'in the regular class the operator saw');
     assert.equal(trialRow!.days.length,3,'for three days');
-    assert.equal(await TrialBooking.countDocuments({phone:PH2}),0,'and no separate trial booking is made');
+    assert.equal(await mongoose.connection.db.collection('trialbookings').countDocuments({phone:PH2}),0,'and no separate trial booking is made');
     assert.equal((await Lead.findById(trialLead.id).lean()).status,'trial_booked','as the lead\u2019s own status');
 
     // ---- 5. Not interested at 1440 px: no reason, no close — and the reason lands in the timeline.

@@ -23,7 +23,7 @@ import {chromium} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {Editorial} from '../src/models/Editorial';
-import {Slot,ContactMessage} from '../src/models/Intake';
+import {ContactMessage} from '../src/models/Intake';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {AdminAudit} from '../src/models/AdminAudit';
 import {binFilter} from '../src/models/recycle';
@@ -266,18 +266,7 @@ async function run(){
     await sheetCard.waitFor({timeout:60000});
     assert.equal(await mongoose.connection.db.collection('publicsheets').countDocuments({_id:new mongoose.Types.ObjectId(sheetId),deletedAt:{$type:'date'}}),0,'Undo brought the sheet back into the client-fetched list');
 
-    // ── 10. trial slots are read-only history; contact messages get the same dialog and Undo ─
-    const slotStart=new Date(Date.now()+2*24*60*60*1000);
-    const slot=await Slot.create({grade:'6',subject:'math',startAt:slotStart,endAt:new Date(slotStart.getTime()+3600*1000),capacity:2});
-    await su.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    const slotRow=su.page.locator('table.sl-table tbody tr').first();
-    await slotRow.waitFor({timeout:60000});
-    assert.equal(await su.page.locator('.sl-more, .sl-td-act').count(),0,'read-only slot history mounts no action menu');
-    assert.equal(await slotRow.getByRole('button',{name:'Delete',exact:true}).count(),0,'one-off slots can no longer be deleted from the page');
-    assert.equal(await slotRow.getByRole('button',{name:'Archive',exact:true}).count(),0,'one-off slots can no longer be archived from the page');
-    assert.ok(await su.page.locator('a[href*="/admin/batches"]').count()>0,'read-only slot history points to regular teaching batches');
-    assert.equal((await Slot.findById(slot._id).lean())?.enabled,true,'viewing the slot page does not close the historical slot');
-
+    // ── 10. contact messages get the same dialog and Undo ─
     await ContactMessage.create({reference:'RCM-SECOND-WAVE',name:'Message Sender',message:'A second-wave contact message.',consent:true});
     await su.page.goto(`${origin}/en/admin/messages`,{waitUntil:'domcontentloaded',timeout:180000});
     const messageCard=su.page.locator('article.msg-item').first();
@@ -299,7 +288,7 @@ async function run(){
 
     // ── 8b. no overflow at 360 / 768 / 1440 on both pages ────────────────────────────────────
     for(const width of [360,768,1440]){
-      for(const path of ['/en/admin/content?kind=blog','/en/admin/recycle-bin','/en/admin/students/classes','/en/admin/slots','/en/admin/messages']){
+      for(const path of ['/en/admin/content?kind=blog','/en/admin/recycle-bin','/en/admin/students/classes','/en/admin/messages']){
         await su.page.setViewportSize({width,height:900});
         await su.page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:180000});
         const size=await su.page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
@@ -334,12 +323,6 @@ async function run(){
     await staff.page.locator('.rc-menu summary').first().click();
     await staff.page.getByRole('button',{name:'Archive',exact:true}).first().waitFor({state:'visible',timeout:60000});
     assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on class management either');
-    await staff.page.goto(`${origin}/en/admin/slots`,{waitUntil:'domcontentloaded',timeout:180000});
-    await staff.page.locator('table.sl-table tbody tr').first().waitFor({timeout:60000});
-    assert.equal(await staff.page.locator('.sl-more, .sl-td-act').count(),0,'read-only slot history shows no action menu to staff');
-    assert.equal(await staff.page.getByRole('button',{name:'Delete',exact:true}).count(),0,'staff sees no Delete on trial slots');
-    assert.equal(await staff.page.getByRole('button',{name:'Archive',exact:true}).count(),0,'staff sees no Archive control on read-only trial slots');
-    assert.equal(await staff.page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,'the read-only slot history never scrolls the phone page sideways');
     assert.deepEqual(staff.errors,[],`page errors as staff: ${staff.errors.join(' | ')}`);
     await staff.context.close();
 

@@ -1,5 +1,5 @@
 /**
- * Screenshot polish guards (slots More menu, daily-routine filter baseline, model-test accordion,
+ * Screenshot polish guards (account menu, daily-routine filter baseline, model-test accordion,
  * fees-grid January column, compact home FAQ, public AI workspace, uncropped editorial/achievement
  * cards and localized lecture sheets). Static + pure — no browser or database needed.
  */
@@ -22,27 +22,10 @@ assert.ok(clarity.includes(".admin-shell .editorial-grid"));
 assert.match(clarity,/@media \(max-width: 760px\)\s*\{\s*\.admin-help-popover\s*\{[^}]*position:\s*fixed;[^}]*left:\s*16px;[^}]*right:\s*16px;/,
   "help popover stays within both sides of a phone viewport");
 
-/* 2. Slots: one-off slot history is read-only; new trials are configured on teaching batches. */
+/* 2. The account menu on a phone. */
 const topHeaderCss = read("src/styles/admin/top-header.css");
 assert.match(topHeaderCss,/@media \(max-width: 760px\)\s*\{\s*\.admin-top\.tph \.tph-drop\s*\{[^}]*position:\s*fixed;[^}]*left:\s*16px;[^}]*right:\s*16px;/,
   "account menu stays within both sides of a phone viewport");
-const slotsPage = read("src/app/[locale]/admin/slots/page.tsx");
-assert.ok(!slotsPage.includes("<SlotRowActions"), "read-only slot history mounts no row actions");
-assert.ok(!slotsPage.includes("SlotCreator"), "read-only slot history mounts no creator");
-assert.ok(!slotsPage.includes("<SlotControls"));
-assert.ok(!slotsPage.includes("<SlotEditor"));
-assert.ok(!slotsPage.includes("<RowControls"), "read-only slot history mounts no destructive controls");
-assert.ok(slotsPage.includes('href="/admin/batches"'), "the retired slot page points to regular batches");
-assert.ok(slotsPage.includes("trialBatchSetup"), "the retired slot page links to batch trial setup");
-const forms = read("src/components/admin/forms.tsx");
-assert.ok(!forms.includes("export function SlotRowActions"), "retired slot More menu stays removed");
-const slotsCss = read("src/styles/admin/public-sheets-slots-sms-roles.css");
-assert.ok(slotsCss.includes(".sl-more-body"));
-assert.ok(slotsCss.includes(".sl-scroll:has(.sl-more[open])"));
-assert.match(slotsCss,/\.sl-table tbody td\.sl-td-act\s*\{[^}]*width:\s*100%/,
-  "the mobile slot action cell fills its card instead of keeping the 128px desktop width");
-assert.match(slotsCss,/\.sl-table \.sl-when\s*\{[^}]*white-space:\s*normal/,
-  "long slot dates may wrap inside a phone card");
 // Visitors, students and the due list share one phone card.
 const cardCss = read("src/styles/admin/exams-results-core.css");
 assert.ok(cardCss.includes('"who who check"'),"the mobile name and checkbox share a row");

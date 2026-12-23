@@ -36,11 +36,9 @@ export async function DailyOperations({
   digits,
   role,
   currency,
-  part = "all",
   canAddStudent = false,
   canCreateExam = false,
 }: {
-  part?: "all" | "actions";
   canAddStudent?: boolean;
   canCreateExam?: boolean;
   data: Operations;
@@ -125,7 +123,7 @@ export async function DailyOperations({
       icon: MessageSquare,
       label: t("operations.sms"),
       value: data.sms.balance.ok
-        ? formatNumber(data.sms.balance.balance, digits)
+        ? money(data.sms.balance.balance)
         : t("operations.smsUnreadable"),
       tone:
         data.sms.problems > 0 ? "alert" : data.sms.balance.ok ? "good" : "warn",
@@ -172,12 +170,12 @@ export async function DailyOperations({
 
   return (
     <section className="dops" data-daily-operations="">
-      {part === "all" && <div className="dops-head">
+      <div className="dops-head">
         <h2>{t("operations.title")}</h2>
         <p>{t("operations.lede")}</p>
-      </div>}
+      </div>
 
-      {part === "all" && <div className="dops-cards">
+      <div className="dops-cards">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -207,7 +205,7 @@ export async function DailyOperations({
             </Link>
           );
         })}
-      </div>}
+      </div>
 
       {verbs.length > 0 && (
         <nav

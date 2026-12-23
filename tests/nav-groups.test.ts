@@ -53,7 +53,6 @@ for (const [key, why] of [
   ["leads", "the visitors are called"],
   ["followUps", "the promises due today are kept"],
   ["admissions", "walk-in and web applications are answered"],
-  ["bookings", "trial classes are seated"],
 ] as const)
   assert.ok(daily.includes(key), `${key} is daily work — ${why}`);
 assert.equal(daily[0], "overview", "the Overview leads the daily group");
@@ -79,8 +78,8 @@ assert.equal(
    (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. */
 assert.equal(
   keys.length,
-  58,
-  `the menu now carries all 58 screens (found ${keys.length})`,
+  55,
+  `the menu now carries all 55 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -165,13 +164,12 @@ assert.equal(
   "an exam manager's screens share one group",
 );
 
-/* UX-G: every money screen sits in ONE group; trial times sit beside trial bookings and admissions;
+/* UX-G: every money screen sits in ONE group; admissions sit in Daily operations;
    courses, learning materials and lecture sheets sit together; logins sit in System; CV applicants and intake setup live with daily intake. */
 for (const key of [
   "centerDailyCash",
   "centerDues",
   "centerSheetView",
-  "fees",
   "reportsHub",
   "reportsDaily",
   "reportsMonthly",
@@ -179,7 +177,7 @@ for (const key of [
   "reportsYear",
 ])
   assert.equal(groupOf(key), "finance", `${key} sits in Fees & accounts`);
-for (const key of ["admissions", "bookings", "slots", "teacherCvs", "intake"])
+for (const key of ["admissions", "teacherCvs", "intake"])
   assert.equal(
     groupOf(key),
     "daily",

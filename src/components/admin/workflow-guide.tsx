@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
 export type WorkflowKind = "materials" | "sheets" | "model" | "practice" |
-  "batchNotice" | "publicNotice" | "invoices";
+  "batchNotice" | "publicNotice";
 const destinations: Record<WorkflowKind, string> = {
   materials: "/admin/public-sheets",
   sheets: "/admin/materials",
@@ -10,10 +10,9 @@ const destinations: Record<WorkflowKind, string> = {
   practice: "/admin/model-tests",
   batchNotice: "/admin/content?kind=notice",
   publicNotice: "/admin/portal-notices",
-  invoices: "/admin/students/collect",
 };
 
-/** Explain different audiences and ledgers without pretending these screens share records. */
+/** Explain different audiences without pretending these screens share records. */
 export async function WorkflowGuide({ kind }: { kind: WorkflowKind }) {
   const t = await getTranslations("workflowGuide");
   return (

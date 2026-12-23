@@ -7,8 +7,8 @@
  *     holds, and never its number: the phone is masked on the form and copied from the lead's own
  *     record on the server when the operator presses the button. A prefill that printed digits would
  *     put them into served HTML, which is exactly what R3.8 proved the Visitors screens do not do.
- *   • what stops a hand-off before it writes? A binned lead, a lead that was already handed over, a
- *     trial slot that is full or in the past or switched off, and — for "not interested" — an empty
+ *   • what stops a hand-off before it writes? A binned lead, a lead that was already handed over,
+ *     and — for "not interested" — an empty
  *     reason, because a status that closes a promise without saying why is a row nobody can work.
  *   • which status does each hand-off land on? The vocabulary already carries all three
  *     (`admitted`, `trial_booked`, `not_interested`); this module names them in one place so a screen
@@ -39,7 +39,7 @@ export interface HandoffLead{
   studentName:string;
   guardianName:string;
   school:string;
-  /** 1–12 or null; the admission and booking grades are strings over the same range. */
+  /** 1–12 or null; the admission grades are strings over the same range. */
   classGroup:number|null;
   phones:{normalized:string;original:string}[];
   admission:string|null;
@@ -49,7 +49,7 @@ export interface HandoffLead{
   trialOpen?:boolean;
 }
 
-export type HandoffRefusalCode='MISSING'|'BINNED'|'TRIAL_PROGRAM'|'ALREADY_CONVERTED'|'ALREADY_BOOKED'|'NO_PHONE'|'NO_REASON'|'REASON_TOO_SHORT'|'REASON_TOO_LONG'|'SLOT_FULL'|'SLOT_GONE'|'NO_CONSENT';
+export type HandoffRefusalCode='MISSING'|'BINNED'|'TRIAL_PROGRAM'|'ALREADY_CONVERTED'|'ALREADY_BOOKED'|'NO_PHONE'|'NO_REASON'|'REASON_TOO_SHORT'|'REASON_TOO_LONG'|'NO_CONSENT';
 export interface HandoffRefusal{ok:false;code:HandoffRefusalCode;messageKey:string;messageParams:Record<string,string|number>;messageBn:string;messageEn:string}
 const refusal=(code:HandoffRefusalCode,messageKey:string,messageParams:Record<string,string|number>={}):HandoffRefusal=>({ok:false,code,messageKey,messageParams,...renderLeadPair(messageKey,messageParams)});
 
@@ -74,12 +74,6 @@ export function admissionPrefill(lead:HandoffLead):AdmissionPrefill{
   };
 }
 
-export interface TrialPrefill{studentName:string;grade:string;phoneMask:string;hasPhone:boolean}
-export function trialPrefill(lead:HandoffLead):TrialPrefill{
-  const first=lead.phones[0]?.normalized||'';
-  return {studentName:lead.studentName,grade:handoffGrade(lead.classGroup),phoneMask:first?maskPhone(first):'',hasPhone:!!first};
-}
-
 /** The reason behind "not interested": required, trimmed, and bounded. */
 export function notInterestedReason(raw:unknown):{ok:true;reason:string}|HandoffRefusal{
   const reason=String(raw||'').trim().replace(/\s+/g,' ');
@@ -89,20 +83,11 @@ export function notInterestedReason(raw:unknown):{ok:true;reason:string}|Handoff
   return {ok:true,reason};
 }
 
-/** A slot an operator may book: switched on, still in the future, and with a seat left. */
-export function bookableSlot(slot:{enabled?:boolean|null;startAt:Date|number|string;booked?:number|null;capacity?:number|null},now:Date=new Date()):boolean{
-  const start=new Date(slot.startAt);
-  if(slot.enabled===false)return false;
-  if(Number.isNaN(start.getTime()))return false;
-  if(start.getTime()<=now.getTime())return false;
-  return (Number(slot.booked)||0)<(Number(slot.capacity)||0);
-}
-
 /**
- * The reference an admission or a booking gets: the intake screen's own shape (`ADM-2026-…`), so a
+ * The reference an admission gets: the intake screen's own shape (`ADM-2026-…`), so a
  * hand-off row and a public form row are indistinguishable in the list, in tracking and in export.
  */
-export function handoffReference(prefix:'ADM'|'TRI',now:Date=new Date()):string{
+export function handoffReference(prefix:'ADM',now:Date=new Date()):string{
   // Web crypto on purpose, not `node:crypto`: this module is imported by a client component for its
   // constants, and a `node:` scheme in a browser bundle fails the production build outright.
   const bytes=new Uint8Array(6);

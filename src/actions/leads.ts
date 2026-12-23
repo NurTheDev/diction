@@ -27,8 +27,8 @@ import {getFeaturePermission,requireArchiver} from '@/lib/admin/guard';
 import {mayAdmit} from '@/lib/leads/may-admit';
 import {NO_FAMILY,phoneFamily,type PhoneFamily} from '@/lib/leads/phone-family';
 import {
-  addLeadNote,bookLeadTrial,convertLeadToAdmission,createQuickLead,leadDetailByKey,markLeadNotInterested,
-  mergeLeads,recordVisitorCall,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,trialSlotsForLead,
+  addLeadNote,convertLeadToAdmission,createQuickLead,leadDetailByKey,markLeadNotInterested,
+  mergeLeads,recordVisitorCall,searchLeadsByPhone,setContactPermission,setLeadFollowUp,tieLeadFamily,
   updateLeadBasics,updateLeadStatus,
 } from '@/lib/leads/leads';
 import {archiveItem,softDeleteItem} from '@/actions/recycle';
@@ -285,11 +285,6 @@ export async function submitLeadAdmission(_:LeadFormState|null,form:FormData):Pr
   }catch(error){return await refused(error)}
 }
 
-export async function submitLeadTrial(_:LeadFormState|null,_form:FormData):Promise<LeadFormState>{
-  await requireArchiver();
-  return {status:'error',message:(await getTranslations('trialProgram'))('legacyDisabled')};
-}
-
 export async function submitLeadNotInterested(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
@@ -301,15 +296,9 @@ export async function submitLeadNotInterested(_:LeadFormState|null,form:FormData
   }catch(error){return await refused(error)}
 }
 
-/** The trial dialog asks for the slots it may offer when it opens: a seat is a fact of the moment. */
-export async function loadLeadTrialSlots(grade:string,subject:string):Promise<{id:string;startAt:string;endAt:string;grade:string;subject:string;seatsLeft:number}[]>{
-  await requireArchiver();
-  return trialSlotsForLead(grade,subject);
-}
-
-/** Admissions and trials both change when a lead is handed over, in either locale. */
+/** The admission list changes when a lead is handed over, in either locale. */
 function refreshIntake():void{
-  for(const locale of ['bn','en']){revalidatePath(`/${locale}/admin/admissions`);revalidatePath(`/${locale}/admin/trials`)}
+  for(const locale of ['bn','en'])revalidatePath(`/${locale}/admin/admissions`);
 }
 
 /** The Edit drawer's Save: every field, one write, the rule layer validating each. */

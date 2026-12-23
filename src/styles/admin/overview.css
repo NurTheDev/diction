@@ -1,5 +1,4 @@
-/* ── Dashboard Overview · the heading, compact KPI strip, panels, admissions table and today's trials. ── */
-.ov,
+/* ── Dashboard Overview · the heading, panels and admissions table. ── */
 .ov-heading,
 .db-page {
   --ov-ink: var(--ink);
@@ -49,137 +48,12 @@
   opacity: 0.5;
 }
 
-/* ---------- KPI strip (compact) ---------- */
-.ov-kpis {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  margin-block-end: 20px;
-}
-.ov-kpi {
-  --tone: var(--ov-brand);
-  --tone-bg: #eef2ff;
-  position: relative;
-  display: grid;
-  align-items: center;
-  column-gap: 14px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "icon label arrow" "icon value arrow" "hint hint hint";
-  padding: 14px 16px;
-  background: var(--ov-surface);
-  border: 1px solid var(--ov-line);
-  border-radius: var(--ov-radius);
-  box-shadow: var(--ov-shadow);
-  color: var(--ov-ink);
-  text-decoration: none;
-  overflow: hidden;
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    border-color 0.18s ease;
-}
-.ov-kpi::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 4px;
-  background: var(--tone);
-  opacity: 0.85;
-}
-.ov-kpi[data-tone="amber"] {
-  --tone: #d97706;
-  --tone-bg: #fef3c7;
-}
-.ov-kpi[data-tone="blue"] {
-  --tone: #2563eb;
-  --tone-bg: #dbeafe;
-}
-.ov-kpi[data-tone="rose"] {
-  --tone: #e11d48;
-  --tone-bg: #ffe4e6;
-}
-.ov-kpi[data-tone="green"] {
-  --tone: var(--success);
-  --tone-bg: #d1fae5;
-}
-.ov-kpi:hover {
-  transform: translateY(-2px);
-  border-color: var(--tone);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 0.09);
-}
-.ov-kpi:focus-visible,
 .ov-link:focus-visible,
 .ov-phone:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--ov-brand) 45%, transparent);
   outline-offset: 2px;
 }
-.ov-kpi-icon {
-  grid-area: icon;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--tone-bg);
-  color: var(--tone);
-}
-.ov-kpi-label {
-  grid-area: label;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ov-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ov-kpi-value {
-  grid-area: value;
-  font-size: 1.75rem;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-/* A zero is a calm state, not a headline: quieter so cards with real work stand out. */
-.ov-kpi-value[data-zero] {
-  color: var(--muted);
-}
-.ov-kpi-view {
-  grid-area: arrow;
-  display: grid;
-  place-items: center;
-  color: var(--tone);
-  opacity: 0.55;
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
-}
-.ov-kpi:hover .ov-kpi-view {
-  opacity: 1;
-  transform: translateX(3px);
-}
-.ov-kpi-hint {
-  grid-area: hint;
-  margin-block-start: 10px;
-  padding: 4px 10px;
-  width: fit-content;
-  max-width: 100%;
-  border-radius: 999px;
-  background: var(--ov-soft);
-  color: var(--ov-muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ---------- Panels (equal height) ---------- */
-.ov-columns {
-  display: grid;
-  gap: 20px;
-  align-items: stretch;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
 .ov-panel {
   display: flex;
   flex-direction: column;
@@ -309,64 +183,6 @@
   text-align: end;
 }
 
-/* ---------- Today's trials ---------- */
-.ov-timeline {
-  list-style: none;
-  margin: 0;
-  padding: 8px 12px 12px;
-  display: grid;
-  gap: 4px;
-}
-.ov-booking {
-  display: grid;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 12px 8px;
-  border-radius: 12px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "time main badge" "time actions actions";
-  transition: background 0.12s ease;
-}
-.ov-booking:hover {
-  background: var(--ov-soft);
-}
-.ov-time {
-  grid-area: time;
-  align-self: start;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.ov-booking-main {
-  grid-area: main;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ov-booking-main strong {
-  color: var(--ov-ink);
-  overflow-wrap: anywhere;
-}
-.ov-booking-main span {
-  color: var(--ov-muted);
-  font-size: 0.85rem;
-}
-.ov-booking > .admin-badge {
-  grid-area: badge;
-  justify-self: end;
-}
-.ov-actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block-start: 6px;
-}
-
 /* ---------- Empty states (centred in whatever height the panel has) ---------- */
 .ov-empty {
   flex: 1;
@@ -391,31 +207,7 @@
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1100px) {
-  .ov-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 720px) {
-  .ov-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .ov-kpi {
-    padding: 12px;
-    column-gap: 10px;
-  }
-  .ov-kpi-icon {
-    width: 36px;
-    height: 36px;
-  }
-  .ov-kpi-value {
-    font-size: 1.45rem;
-  }
-  .ov-kpi-view,
-  .ov-kpi-hint {
-    display: none;
-  }
 
   .ov-table thead {
     position: absolute;
@@ -472,15 +264,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ov-kpi,
-  .ov-kpi-view,
-  .ov-table tbody tr,
-  .ov-booking {
+  .ov-table tbody tr {
     transition: none;
-  }
-  .ov-kpi:hover,
-  .ov-kpi:hover .ov-kpi-view {
-    transform: none;
   }
 }
 
@@ -1391,9 +1176,6 @@
 .db-page .ov-heading {
   margin: 0;
 }
-.db-page .ov-kpis {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .db-page .dops {
   gap: 0;
 }
@@ -1432,9 +1214,6 @@
 }
 .db-focus .db-rows {
   padding: 8px var(--db-pad) 12px;
-}
-.db-focus .db-dues {
-  padding: 16px var(--db-pad) 12px;
 }
 .db-focus .db-mini {
   margin-inline: var(--db-pad);
@@ -1483,19 +1262,6 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.db-dues {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-bottom: 12px;
-}
-.db-dues strong {
-  font-size: 1.75rem;
-  line-height: 1.15;
-  color: #1e1b4b;
-}
-.db-dues span,
 .db-mini {
   font-size: 0.85rem;
   color: #475569;
@@ -1681,11 +1447,6 @@
     animation: none;
   }
 }
-@media (max-width: 1050px) {
-  .db-page .ov-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 720px) {
   .db-page {
     --db-pad: 15px;
@@ -1700,12 +1461,6 @@
   .db-rows li {
     gap: 8px;
   }
-  .db-page .ov-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.db-page .ov-kpis {
-  margin-block-end: 0;
 }
 
 /* ── Final accessibility, resilience and reduced-motion refinements ── */
@@ -1716,10 +1471,8 @@
 .ov-page > *,
 .db-page,
 .db-page > *,
-.ov-columns > *,
 .db-exams > *,
-.dops-cards > *,
-.ov-kpis > * {
+.dops-cards > * {
   min-width: 0;
 }
 
@@ -1749,7 +1502,6 @@
 /* Let tables and dense card content remain usable at narrow container widths. */
 .db-page .db-rows li > :first-child,
 .db-page .mec-list li > :first-child,
-.ov-booking-main,
 .ov-person {
   min-width: 0;
 }
@@ -1809,8 +1561,6 @@
     transition: none !important;
   }
 
-  .ov-kpi:hover,
-  .ov-kpi:hover .ov-kpi-view,
   .dops-card:hover,
   .dops-action:hover,
   .dops-card:hover .dops-view svg,
@@ -1821,7 +1571,6 @@
 }
 
 @media (forced-colors: active) {
-  .ov-kpi,
   .dops-card,
   .dops-action,
   .sm-link,
@@ -1832,7 +1581,6 @@
     border: 1px solid CanvasText;
   }
 
-  .ov-kpi:focus-visible,
   .ov-link:focus-visible,
   .ov-phone:focus-visible,
   .db-page
@@ -1849,7 +1597,6 @@
     outline-offset: 2px;
   }
 
-  .ov-kpi::before,
   .dops-card::before {
     background: Highlight;
   }
@@ -1861,7 +1608,6 @@
     gap: 12px;
   }
 
-  .ov-kpi,
   .dops-card,
   .ov-panel,
   .lf,
@@ -1875,7 +1621,6 @@
     overflow: visible;
   }
 
-  .ov-kpi,
   .dops-card,
   .sm-link {
     color: #000;
@@ -2043,91 +1788,6 @@
   border-color: var(--db-brand-deep);
 }
 
-/* ---------- 3 · The four headline numbers: one segmented rail ---------- */
-.db-page .db-kpis {
-  min-width: 0;
-  border: 1px solid var(--db-line);
-  border-radius: var(--db-radius);
-  background: var(--db-line);
-  box-shadow: var(--db-shadow);
-  overflow: hidden;
-}
-.db-page .db-kpis .ov-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  background: var(--db-line);
-}
-.db-page .db-kpis .ov-kpi {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "icon label"
-    "icon value"
-    "hint hint";
-  align-content: center;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 1px;
-  padding: 14px 18px;
-  border: 0;
-  border-radius: 0;
-  background: var(--db-surface);
-  box-shadow: none;
-  color: var(--db-ink);
-}
-.db-page .db-kpis .ov-kpi::before {
-  display: none;
-}
-.db-page .db-kpis .ov-kpi:hover {
-  transform: none;
-  border-color: transparent;
-  background: #fbfcff;
-  box-shadow: none;
-}
-.db-page .db-kpis .ov-kpi-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-}
-.db-page .db-kpis .ov-kpi-icon svg {
-  width: 18px;
-  height: 18px;
-}
-.db-page .db-kpis .ov-kpi-label {
-  color: var(--db-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: normal;
-}
-.db-page .db-kpis .ov-kpi-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  font-variant-numeric: tabular-nums;
-}
-.db-page .db-kpis .ov-kpi-view {
-  display: none;
-}
-.db-page .db-kpis .ov-kpi:focus-visible {
-  outline-offset: -3px;
-}
-.db-page .db-kpis .ov-kpi-hint {
-  max-width: 100%;
-  margin-block-start: 3px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--db-faint);
-  font-size: 0.7rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ---------- 4 · Panels: one surface, one header rhythm ---------- */
 .db-page .ov-panel {
   border-color: var(--db-line);
@@ -2215,22 +1875,6 @@
   color: var(--db-ink-2);
   font-weight: 600;
   white-space: nowrap;
-}
-.db-page .db-focus .db-dues {
-  gap: 4px;
-  padding: 16px 18px 10px;
-}
-.db-page .db-dues strong {
-  color: var(--db-ink);
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.db-page .db-dues span {
-  color: var(--db-muted);
-  font-size: 0.74rem;
 }
 .db-page .db-focus .db-mini {
   margin-inline: 18px;
@@ -2348,10 +1992,6 @@
 }
 
 /* ---------- 6 · Intake panels: a quieter table and a brand-tinted time chip ---------- */
-.db-page .ov-columns {
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 16px;
-}
 .db-page .ov-table th {
   padding: 9px 16px;
   border-block-end: 1px solid var(--db-line);
@@ -2390,25 +2030,6 @@
   color: var(--db-ink-2);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-}
-.db-page .ov-time {
-  padding: 4px 8px;
-  background: var(--db-brand-soft);
-  color: var(--db-brand);
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.db-page .ov-booking {
-  padding: 10px 8px;
-}
-.db-page .ov-booking-main strong {
-  color: var(--db-ink);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-.db-page .ov-booking-main span {
-  font-size: 0.74rem;
 }
 .db-page .lf-avatar {
   width: 34px;
@@ -2477,9 +2098,6 @@
   .db-page .db-duo {
     grid-template-columns: minmax(0, 1fr);
   }
-  .db-page .db-kpis .ov-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 720px) {
   .db-page {
@@ -2491,21 +2109,6 @@
   .db-page .dops-actions {
     max-width: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .db-page .db-kpis .ov-kpi {
-    column-gap: 8px;
-    padding: 12px 14px;
-  }
-  .db-page .db-kpis .ov-kpi-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .db-page .db-kpis .ov-kpi-value {
-    font-size: 1.2rem;
-  }
-  .db-page .db-kpis .ov-kpi-hint {
-    font-size: 0.66rem;
   }
   .db-page .db-work {
     grid-template-columns: minmax(0, 1fr);
@@ -2544,17 +2147,11 @@
   .db-page .db-focus .db-rows {
     padding-inline: 14px;
   }
-  .db-page .db-focus .db-dues {
-    padding-inline: 14px;
-  }
   .db-page .db-focus .db-mini {
     margin-inline: 14px;
   }
   .db-page .db-focus > .ov-link {
     margin-inline: 14px;
-  }
-  .db-page .db-dues strong {
-    font-size: 1.35rem;
   }
   .db-page .mec-summary,
   .db-page .mec-chips {
@@ -2567,13 +2164,9 @@
   .db-page .mec-list {
     margin-inline: 14px;
   }
-  .db-page .ov-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media print {
-  .db-page .ov-panel,
-  .db-page .db-kpis {
+  .db-page .ov-panel {
     box-shadow: none;
   }
 }

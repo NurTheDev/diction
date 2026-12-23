@@ -13,7 +13,7 @@ assert.equal(createStaffSchema.safeParse({name:'Front desk',email:'desk@example.
 assert.equal(updateStaffSchema.safeParse({role:'staff',active:true}).success,true);
 
 // Visibility: staff reach every admin list an admin reaches, except the super-admin-only screens.
-for(const key of ['overview','blog','courses','students','fees','media','slots','admissions']){
+for(const key of ['overview','blog','courses','students','media','admissions']){
   assert.equal(permitted(key,'staff'),true,`staff can open ${key}`);
   assert.equal(permitted(key,'admin'),true);
 }

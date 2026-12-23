@@ -2,7 +2,7 @@ import "server-only";
 import { readBackupStale } from "@/lib/admin/backup-stale";
 import { buildBriefing, LOW_SMS_BALANCE_TAKA, morningSummaryText } from "@/lib/admin/briefing";
 import { loadDailyOperations } from "@/lib/admin/daily-operations";
-import { dhakaDay, dhakaToday } from "@/lib/admin/today";
+import { dhakaDay } from "@/lib/admin/today";
 import { loadWorkspacePulse } from "@/lib/admin/workspace-pulse";
 import { normalizePhone } from "@/lib/center/phone";
 import type { SmsProvider } from "@/lib/center/sms-provider";
@@ -10,7 +10,7 @@ import { autoRequestId } from "@/lib/center/sms-dialog";
 import { buildSmsPlan, executeSmsPlan, smsBatchExists } from "@/lib/center/sms-send";
 import { adminTaskPulse } from "@/lib/work-task-board";
 import { CenterSettings } from "@/models/CenterRecords";
-import { Admission, ContactMessage, Slot, TrialBooking } from "@/models/Intake";
+import { Admission, ContactMessage } from "@/models/Intake";
 
 export type MorningSummaryResult =
   | { ran: false; reason: "off" | "no_phone" | "already_sent" | "blocked" }
@@ -34,21 +34,18 @@ export async function runMorningSummary(options: { now?: Date; provider?: SmsPro
   const requestId = autoRequestId("morning-summary", day);
   if (await smsBatchExists(requestId)) return { ran: false, reason: "already_sent" };
 
-  const { start, end } = dhakaToday(now);
-  const slots = await Slot.find({ startAt: { $gte: start, $lt: end } }).select("_id").lean();
   // A read that fails leaves its line out (same rule as the dashboard), rather than claiming zero.
-  const [ops, pulse, tasks, backupStale, pendingAdmissions, trialsToday, unreadMessages] = await Promise.all([
+  const [ops, pulse, tasks, backupStale, pendingAdmissions, unreadMessages] = await Promise.all([
     loadDailyOperations("en", now).catch(() => undefined),
     loadWorkspacePulse("en").catch(() => undefined),
     adminTaskPulse().catch(() => undefined),
     readBackupStale().catch(() => false),
     Admission.countDocuments({ status: "pending" }),
-    TrialBooking.countDocuments({ slot: { $in: slots.map((s) => s._id) }, status: "booked" }),
     ContactMessage.countDocuments({ read: false }),
   ]);
   const balance = ops?.sms.balance;
   const items = buildBriefing({
-    intake: { pendingAdmissions, trialsToday, unreadMessages },
+    intake: { pendingAdmissions, unreadMessages },
     backupStale,
     leads: ops && !ops.leads.error ? ops.leads : undefined,
     tasks,

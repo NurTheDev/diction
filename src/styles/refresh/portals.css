@@ -170,11 +170,6 @@
 }
 
 /* ---------- Portal cards and section titles ---------- */
-.private-motion-disabled :is(.portal-card, .fee-panel) {
-  border-color: var(--rf-line);
-  border-radius: var(--rf-radius-lg);
-  box-shadow: var(--rf-shadow-1);
-}
 .private-motion-disabled .portal-area :is(h2, h3) {
   color: var(--rf-ink);
   font-weight: 650;
@@ -182,44 +177,6 @@
 }
 :lang(bn) .private-motion-disabled .portal-area :is(h2, h3) {
   letter-spacing: 0;
-}
-
-/* ---------- Fees page: real title weight; a small tone dot replaces the 4px side stripe ---------- */
-.fee-heading h1 {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-:lang(bn) .fee-heading h1 {
-  letter-spacing: 0;
-}
-.fee-stat {
-  padding-inline-start: 16px;
-}
-.fee-stat::before {
-  display: none;
-}
-.fee-stat > span:first-child {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 7px;
-  text-align: start;
-}
-.fee-stat > span:first-child::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 0.45em;
-  border-radius: 50%;
-  background: var(--tone);
-}
-.fee-stat {
-  justify-items: start;
-  text-align: start;
-}
-.fee-panel-head h2 {
-  color: var(--rf-ink);
-  font-weight: 650;
 }
 
 /* Admin panels reused inside the portals: their help line and empty state sat flush on the card edge. */
@@ -331,10 +288,6 @@
 }
 
 /* KPI strip, panels, doors: one plane language. */
-.private-motion-disabled :is(.ph-kpis, .ph-panel, .ph-id-strip, .study-entry, .portal-card, .fee-panel, .fee-stat) {
-  border-color: var(--rf-line);
-  box-shadow: var(--rf-shadow-1);
-}
 .private-motion-disabled .ph-kpi-icon {
   border-radius: 50%;
   background: var(--rf-brand-tint);
@@ -344,29 +297,6 @@
   color: var(--rf-ink);
   font-weight: 700;
 }
-
-.private-motion-disabled:has(> .fee-page.plain) {
-  background: var(--rf-canvas);
-}
-/* Fee pages borrow the public `.plain` message class: drop its 100px top band and centred text. */
-.fee-page.plain {
-  padding-block: 28px 72px;
-}
-.fee-page.plain > .fee-heading {
-  text-align: start;
-}
-.fee-page.plain > .fee-heading .fee-tag {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.fee-page.plain > .fee-heading h1 {
-  font-size: clamp(1.6rem, 1.25rem + 1vw, 2.05rem);
-}
-
 /* One authored moment, shared with admin: the work settles in once. */
 @keyframes rf-portal-in {
   from {
@@ -376,8 +306,7 @@
     opacity: 1;
   }
 }
-.private-motion-disabled .portal-area > .wrap,
-.fee-page.plain {
+.private-motion-disabled .portal-area > .wrap {
   animation: rf-portal-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 

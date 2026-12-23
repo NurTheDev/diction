@@ -293,7 +293,7 @@ export default async function SmsPage({
             <span>{ts("page.creditLeft")}</span>
             <strong>
               {balance.ok
-                ? formatNumber(balance.balance, digits)
+                ? cost(balance.balance)
                 : ts("page.balanceUnreadable")}
             </strong>
             <small>{ts("page.creditNote")}</small>
@@ -713,7 +713,7 @@ export default async function SmsPage({
                   <dt>{ts("page.balance")}</dt>
                   <dd>
                     {balance.ok
-                      ? formatNumber(balance.balance, digits)
+                      ? cost(balance.balance)
                       : ts("page.balanceUnreadable")}
                     {balance.ok === false && "code" in balance && balance.code
                       ? ` (${balance.code})`

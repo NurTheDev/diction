@@ -4,7 +4,6 @@ import type { Digits } from "@/lib/admin/format";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { CancelBooking } from "./forms";
 export function CopyReference({
   reference,
   digits = "bn",
@@ -41,14 +40,12 @@ export function OverviewDetail({
   phone,
   whatsapp,
   admissionId,
-  bookingId,
 }: {
   title: string;
   fields: [string, string][];
   phone?: string;
   whatsapp?: string;
   admissionId?: string;
-  bookingId?: string;
 }) {
   const t = useTranslations("adminRedesign"),
     dialog = useRef<HTMLDialogElement>(null),
@@ -111,7 +108,6 @@ export function OverviewDetail({
               {t("detail")}
             </Link>
           )}
-          {bookingId && <CancelBooking id={bookingId} />}
         </div>
       </dialog>
     </>

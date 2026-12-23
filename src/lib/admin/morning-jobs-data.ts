@@ -17,6 +17,17 @@ import type {PermissionOverrides} from './individual-permissions';
 export type MorningResult={items:MorningJob[];incomplete:boolean;day:string};
 export type MorningActor={id:string;role:string;featurePermissions?:PermissionOverrides};
 type Work={count:number;href:string};
+/** Absent students nobody has called about today, over every class or only a teacher's own. */
+export async function absenceWork(now=new Date(),classIds?:string[]):Promise<Work>{
+ const day=dhakaDay(now),page=classIds?'/teacher/attendance':'/admin/students/attendance';
+ if(classIds&&!classIds.length)return {count:0,href:page};
+ const rolls=await CenterAttendance.find(classIds?{day,classGroup:{$in:classIds}}:{day}).select('classGroup').limit(201).lean<{classGroup:mongoose.Types.ObjectId}[]>();
+ if(rolls.length>200)throw Error('TOO_MANY_ROLLS');
+ const active=await CenterClassGroup.find({_id:{$in:rolls.map(r=>r.classGroup)},active:true}).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+ const pending=await Promise.all(active.map(async g=>({id:String(g._id),count:(await absentCallList(String(g._id),day,now)).filter(row=>!row.outcome).length})));
+ const count=pending.reduce((n,row)=>n+row.count,0),first=pending.find(row=>row.count>0)?.id;
+ return {count,href:`${page}${first?`?class=${first}&day=${day}`:''}`};
+}
 /** No counts from a role the user cannot perform; failed reads are explicitly unknown, never zero. */
 export async function loadMorningJobs(actor:MorningActor,now=new Date(),assignedTasks?:number):Promise<MorningResult>{
  const day=dhakaDay(now),access=morningAccess(actor.role,actor.featurePermissions),teacher=actor.role==='teacher';
@@ -29,16 +40,7 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
    const due=await liveClassDueSummary(now,undefined,{held:false});if(due.rows.some(x=>x.partial))throw Error('INCOMPLETE_DUES');return {count:due.rows.reduce((sum,x)=>sum+x.owing,0),href:'/admin/students/collect'};
   },
   visitors:async()=>({count:await Lead.countDocuments(visitorCallFilter(now)),href:'/admin/leads#visitor-calls'}),
-  absences:async()=>{
-   const filter=teacher?{day,classGroup:{$in:classIds}}:{day};
-   if(teacher&&!classIds.length)return {count:0,href:'/teacher/attendance'};
-   const rolls=await CenterAttendance.find(filter).select('classGroup').limit(201).lean<{classGroup:mongoose.Types.ObjectId}[]>();
-   if(rolls.length>200)throw Error('TOO_MANY_ROLLS');
-   const active=await CenterClassGroup.find({_id:{$in:rolls.map(r=>r.classGroup)},active:true}).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
-   const pending=await Promise.all(active.map(async g=>({id:String(g._id),count:(await absentCallList(String(g._id),day,now)).filter(row=>!row.outcome).length})));
-   const count=pending.reduce((n,row)=>n+row.count,0),first=pending.find(row=>row.count>0)?.id;
-   return {count,href:`${teacher?'/teacher/attendance':'/admin/students/attendance'}${first?`?class=${first}&day=${day}`:''}`};
-  },
+  absences:()=>absenceWork(now,teacher?classIds:undefined),
   homework:async()=>{
    if(!classIds.length)return {count:0,href:'/teacher/homework'};
    const homework=await CenterHomework.find({classGroup:{$in:classIds},dueDate:day}).select('classGroup submitted').sort({_id:1}).limit(501).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;submitted:mongoose.Types.ObjectId[]}[]>();

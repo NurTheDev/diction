@@ -35,7 +35,7 @@ import {PublicSheet} from '@/models/PublicSheet';
 import {CenterClassGroup,CenterExam,CenterExamAdmission,CenterExamParticipant,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
 import {OPEN_TRIAL} from '@/lib/leads/trial-program-rules';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
-import {Admission,ContactMessage,Slot,TrialBooking} from '@/models/Intake';
+import {Admission,ContactMessage} from '@/models/Intake';
 import {User} from '@/models/User';
 import {Exam,Result,Student as AcademicStudent} from '@/models/Academic';
 import {ModelTest,TestAttempt} from '@/models/ModelTest';
@@ -147,14 +147,6 @@ export const recycleRegistry:RecycleKindDef[]=[
      purge:id=>Promise.all([CenterExamResult.deleteMany({exam:id}),CenterExamParticipant.deleteMany({exam:id})]),
    }},
   // ── second wave (§E6): the record types that had no destructive control at all ────────────
-  {kind:'slot',labelKey:'kindNames.slot',model:()=>Slot,
-   nameOf:d=>[d.grade,d.subject,d.startAt?new Date(d.startAt).toISOString().slice(0,10):''].filter(Boolean).join(' · '),
-   publicPaths:()=>['/trial-class'],archiveSet:{enabled:false},
-   references:async id=>{
-     const bookings=await TrialBooking.countDocuments({slot:id,status:'booked'});
-     return bookings?[{count:bookings,messageKey:'recycleBin.kinds.slotBookings'}]:[];
-   }},
-  {kind:'trialBooking',labelKey:'kindNames.trialBooking',model:()=>TrialBooking,nameOf:d=>d.studentName||d.reference},
   {kind:'admission',labelKey:'kindNames.admission',model:()=>Admission,nameOf:d=>d.studentName||d.reference,
    references:async id=>{
      const doc=await Admission.findById(id).select('status').lean<AnyDoc>();

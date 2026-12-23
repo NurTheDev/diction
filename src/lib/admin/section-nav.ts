@@ -31,8 +31,6 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
   ],
   intake: [
     { href: "/admin/admissions", key: "admissions" },
-    { href: "/admin/bookings", key: "bookings" },
-    { href: "/admin/slots", key: "slots" },
     { href: "/admin/intake-setup", key: "intake", roles: ADMINS },
   ],
   academics: [
@@ -58,7 +56,6 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       key: "centerSheetView",
       roles: ADMINS,
     },
-    { href: "/admin/fees", key: "fees", roles: ADMINS },
     { href: "/admin/reports", key: "reportsHub" },
     { href: "/admin/reports/daily", key: "reportsDaily" },
     { href: "/admin/reports/monthly", key: "reportsMonthly" },

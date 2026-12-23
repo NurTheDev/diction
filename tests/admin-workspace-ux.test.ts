@@ -176,7 +176,7 @@ assert.ok(!/AdminCommandBar|OverviewExams|DailyOperations/.test(staffBranch), "a
 
 // The standalone dashboard cards must share the original panel tokens, not copy or omit them.
 const dashboardCss = read("src/styles/admin/overview.css");
-const panelTokens = dashboardCss.match(/\.ov,\s*\.ov-heading,\s*\.db-page\s*\{([^}]+)\}/)?.[1] || "";
+const panelTokens = dashboardCss.match(/\.ov-heading,\s*\.db-page\s*\{([^}]+)\}/)?.[1] || "";
 for (const token of ["--ov-ink", "--ov-muted", "--ov-line", "--ov-surface", "--ov-brand", "--ov-radius", "--ov-shadow"])
   assert.ok(panelTokens.includes(token + ":"), `dashboard shares ${token} with the old cards`);
 assert.ok(/\.db-focus \.ov-panel-head,\s*\.mec \.ov-panel-head\s*\{\s*margin:\s*0/.test(dashboardCss), "new cards reuse the prior panel header without double padding");

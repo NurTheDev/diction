@@ -2,11 +2,11 @@ import { RecycleToastHost } from "@/components/admin/recycle-toast-host";
 import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";
 import { getStaff } from "@/lib/admin/guard";
-import { dhakaDay, dhakaToday } from "@/lib/admin/today";
+import { dhakaDay } from "@/lib/admin/today";
 import { followUpBoard } from "@/lib/leads/leads";
 import { WorkTask } from "@/models/WorkTask";
 import {managerTaskBadgeQuery} from "@/lib/work-task-board";
-import { Admission, ContactMessage, Slot, TrialBooking } from "@/models/Intake";
+import { Admission, ContactMessage } from "@/models/Intake";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { cookies } from "next/headers";
@@ -38,23 +38,15 @@ export default async function Layout({
   let counts: Record<string, number> | undefined;
   if (admin.role === "admin" || admin.role === "superadmin") {
     try {
-      const { start, end } = dhakaToday();
-      const [admissions, messages, slots, followUps] = await Promise.all([
+      const [admissions, messages, followUps] = await Promise.all([
         Admission.countDocuments({ status: "pending" }),
         ContactMessage.countDocuments({ read: false }),
-        Slot.find({ startAt: { $gte: start, $lt: end } })
-          .select("_id")
-          .lean(),
         followUpBoard(new Date(), 0),
       ]);
-      const bookings = await TrialBooking.countDocuments({
-        slot: { $in: slots.map((s) => s._id) },
-        status: "booked",
-      }); // The badge on “Follow-ups” is the queue itself: due today plus the promises whose day has passed.
+      // The badge on “Follow-ups” is the queue itself: due today plus the promises whose day has passed.
       counts = {
         admissions,
         messages,
-        bookings,
         followUps: followUps.today + followUps.overdue,
       };
     } catch {

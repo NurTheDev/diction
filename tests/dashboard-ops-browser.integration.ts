@@ -648,7 +648,7 @@ async function run() {
     const order = await page.evaluate(() => {
       const heading = document.querySelector(".ov-heading");
       const ops = document.querySelector("[data-daily-operations]");
-      const intake = document.querySelector(".db-kpis .ov-kpis");
+      const intake = document.querySelector(".db-duo");
       const site = document.querySelector("[data-site-management]");
       if (!heading || !ops || !intake || !site) return null;
       const following = Node.DOCUMENT_POSITION_FOLLOWING;
@@ -662,7 +662,7 @@ async function run() {
     });
     assert.ok(
       order,
-      "the dashboard paints its heading, both tiers and the intake panels",
+      "the dashboard paints its heading, the day's tier, classes with money, and the site tier",
     );
     assert.deepEqual(
       order,
@@ -797,7 +797,7 @@ async function run() {
     );
     const DASHBOARD_CREDIT = card("sms").number;
     assert.ok(
-      /^\D*[\u09e6-\u09ef]+$/.test(DASHBOARD_CREDIT),
+      /^\u09f3\s?[\u09e6-\u09ef,]+(\.[\u09e6-\u09ef]+)?$/.test(DASHBOARD_CREDIT),
       `the credit is a number in the operator's digits (${DASHBOARD_CREDIT})`,
     );
 
@@ -1162,9 +1162,9 @@ async function run() {
       "no site tier",
     );
     assert.equal(
-      await deskSession.page.locator(".db-kpis .ov-kpis").count(),
+      await deskSession.page.locator(".db-duo, [data-briefing]").count(),
       0,
-      "and none of the intake counters",
+      "and none of the owner's money or briefing",
     );
     assert.equal(
       await deskSession.page.locator(".ov-heading").count(),

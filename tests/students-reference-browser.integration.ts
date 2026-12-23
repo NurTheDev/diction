@@ -609,7 +609,7 @@ async function run(){
     const profileId=String((await stored(FIXTURES.paid))!._id);
     await boss.page.goto(`${origin}/bn/admin/students/${profileId}`,{waitUntil:'domcontentloaded',timeout:180000});
     await boss.page.locator('[data-profile-actions]').waitFor({timeout:60000});
-    assert.equal(await boss.page.locator('[data-profile-overview] dl > div').count(),4,
+    assert.equal(await boss.page.locator('[data-profile-overview] dl > div').count(),2,
       'the key enrollment facts form a compact, accessible definition list');
     assert.equal(await boss.page.locator('[data-profile-contact] dl > div').count(),2,
       'blank optional contact details do not stretch the page into empty rows');

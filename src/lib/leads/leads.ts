@@ -36,7 +36,7 @@ import {
   type LeadDupDoc,type LeadDupNote,type LeadMergePlan,
 } from './lead-dup';
 import {restoreRecord,softDelete} from '@/lib/admin/recycle';
-import {Admission,Slot,TrialBooking} from '@/models/Intake';
+import {Admission} from '@/models/Intake';
 import {
   HANDOFF_GRADES,HANDOFF_STATUS,handoffBlock,handoffReference,notInterestedReason,
   type HandoffRefusal,
@@ -987,55 +987,6 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
   }catch(error){return (error as Error).message==='TRIAL_PROGRAM'?refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM'):writeRefusal(error)}finally{await session.endSession()}
 }
 
-export interface HandoffTrialInput{
-  slotId:string;slotStartAt:string;slotEndAt:string;grade:string;subject:string;consent:boolean;email?:string;
-  studentName:string;
-}
-export async function bookLeadTrial(leadId:string,input:HandoffTrialInput,actorId:string,now:Date=new Date(),language:'bn'|'en'='bn'):Promise<HandoffWriteOk|Refusal|HandoffRefusal>{
-  if(!input.consent)return refuse('NO_CONSENT','errors.NO_CONSENT_TRIAL');
-  const lead=await handoffLead(leadId);
-  if(!lead)return refuse('MISSING','errors.MISSING');
-  if(lead.deletedAt)return refuse('BINNED','errors.BINNED_TRIAL');
-  const block=handoffBlock({admission:lead.admission?String(lead.admission):null,trialBooking:lead.trialBooking?String(lead.trialBooking):null,trialProgram:lead.trialProgram?String(lead.trialProgram):null,phones:lead.phones||[]},'trial');
-  if(block)return block;
-  const slot=await Slot.findById(input.slotId).select('enabled startAt endAt booked capacity grade subject').lean<{enabled:boolean;startAt:Date;endAt:Date;booked:number;capacity:number;grade:string;subject:string}|null>();
-  if(!slot||slot.enabled===false||new Date(slot.startAt).getTime()<=now.getTime())
-    return refuse('SLOT_GONE','errors.SLOT_GONE');
-  if((slot.booked||0)>=(slot.capacity||0))
-    return refuse('SLOT_FULL','errors.SLOT_FULL');
-  const reference=handoffReference('TRI',now);
-  const phone=(lead.phones||[])[0]?.normalized||'';
-  const session=await mongoose.startSession();
-  try{
-    let bookingId='';
-    await session.withTransaction(async()=>{
-      // The seat is taken with the same guarded increment the public booking uses, so a hand-off can
-      // never oversell a class the public form is also filling.
-      const taken=await Slot.findOneAndUpdate(
-        {_id:input.slotId,enabled:true,startAt:{$gt:now},$expr:{$lt:['$booked','$capacity']}},
-        {$inc:{booked:1}},{new:true,session});
-      if(!taken)throw Object.assign(new Error('SLOT_FULL'),{code:'SLOT_FULL'});
-      const row=await TrialBooking.create([{
-        reference,slot:input.slotId,studentName:input.studentName,phone,grade:input.grade,subject:input.subject,
-        email:String(input.email||''),consent:true,status:'booked',
-      }],{session});
-      bookingId=String(row[0]._id);
-      const moved=await Lead.updateOne({_id:leadId,trialProgram:null,trialBooking:null,student:null},{
-        $set:{trialBooking:row[0]._id,status:HANDOFF_STATUS.trial},
-        $push:{notes:{at:now,by:actorId,text:renderLeadText(language,'noteTemplates.trialBooked',{reference}),outcome:'interested'}},
-      },{runValidators:true,session});
-      if(moved.matchedCount!==1)throw Error('TRIAL_PROGRAM');
-    });
-    await audit(actorId,'lead.trial',lead.leadId);
-    return {ok:true,id:bookingId,leadId:lead.leadId,reference};
-  }catch(error){
-    if((error as {message?:string}).message==='SLOT_FULL')
-      return refuse('SLOT_FULL','errors.SLOT_FULL');
-    if((error as Error).message==='TRIAL_PROGRAM')return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');
-    return writeRefusal(error);
-  }finally{await session.endSession()}
-}
-
 export async function markLeadNotInterested(leadId:string,rawReason:unknown,actorId:string,now:Date=new Date()):Promise<{ok:true;leadId:string;noteCount:number}|Refusal|HandoffRefusal>{
   const reason=notInterestedReason(rawReason);
   if(!reason.ok)return reason;
@@ -1048,25 +999,6 @@ export async function markLeadNotInterested(leadId:string,rawReason:unknown,acto
   if(!updated)return refuse('MISSING','errors.MISSING');
   await audit(actorId,'lead.not_interested',updated.leadId);
   return {ok:true,leadId:updated.leadId,noteCount:(updated.notes||[]).length};
-}
-
-/**
- * The trial slots a hand-off may offer. Filtered by the same seat test the rule layer applies to a
- * booking, and graded by the lead's own class when the operator has not chosen otherwise — the list is
- * what the dialog shows, so a slot that is full or already past never reaches the screen as an option.
- */
-export async function trialSlotsForLead(grade:string,subject:string,now:Date=new Date(),limit=40):Promise<{id:string;startAt:string;endAt:string;grade:string;subject:string;seatsLeft:number}[]>{
-  const filter:Record<string,unknown>={enabled:true,startAt:{$gt:now},$expr:{$lt:['$booked','$capacity']}};
-  if(grade&&HANDOFF_GRADES.includes(grade as typeof HANDOFF_GRADES[number]))filter.grade=grade;
-  if(subject)filter.subject=subject;
-  const rows=await Slot.find(filter).sort({startAt:1}).limit(limit)
-    .select('startAt endAt grade subject booked capacity')
-    .lean<{_id:unknown;startAt:Date;endAt:Date;grade:string;subject:string;booked:number;capacity:number}[]>();
-  return rows.map(row=>({
-    id:String(row._id),startAt:new Date(row.startAt).toISOString(),endAt:new Date(row.endAt).toISOString(),
-    grade:String(row.grade||''),subject:String(row.subject||''),
-    seatsLeft:Math.max(0,(Number(row.capacity)||0)-(Number(row.booked)||0)),
-  }));
 }
 
 /**

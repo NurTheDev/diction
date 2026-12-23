@@ -9,8 +9,8 @@
 // A type-only import: it is erased at compile time, so this file stays client-safe (see the header).
 import type {LeadSearchHit} from './leads';
 import {
-  admissionPrefill,handoffBlock,trialPrefill,
-  type AdmissionPrefill,type HandoffLead,type HandoffRefusal,type TrialPrefill,
+  admissionPrefill,handoffBlock,
+  type AdmissionPrefill,type HandoffLead,type HandoffRefusal,
 } from './lead-handoff';
 import {leadListQuery,maskPhone} from './vocab';
 import {telHref,whatsappHref} from './lead-phone';
@@ -144,7 +144,6 @@ export interface LeadDetailView{
 /** The hand-off strip's own view: prefills, and the refusal each hand-off would already meet. */
 export interface LeadHandoffView{
   admission:AdmissionPrefill;
-  trial:TrialPrefill;
   blockedAdmission:HandoffRefusal|null;
   blockedTrial:HandoffRefusal|null;
   hasTrialProgram?:boolean;
@@ -202,7 +201,6 @@ export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;
     row:rowView(row),notes:detail.notes||[],family:(detail.family||[]).map(rowView),dupMates:detail.dupMates||[],
     handoff:{
       admission:admissionPrefill(handoffLead),
-      trial:trialPrefill(handoffLead),
       blockedAdmission:handoffBlock(handoffLead,'admission'),
       blockedTrial:handoffBlock(handoffLead,'trial'),
       hasTrialProgram:!!handoffLead.trialProgram,

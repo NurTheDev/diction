@@ -328,8 +328,7 @@
 .admin-shell .db-page .dops-action[data-primary]:hover {
   background: var(--rf-brand-hover);
 }
-.admin-shell .student-count-item strong,
-.admin-shell .ov-kpi-value {
+.admin-shell .student-count-item strong {
   font-variant-numeric: tabular-nums;
 }
 

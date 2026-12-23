@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildBriefing,buildFamilyBriefing,buildTeacherBriefing,morningSummaryText,MORNING_SMS_MAX} from '../src/lib/admin/briefing';
 
-const quiet={intake:{pendingAdmissions:0,trialsToday:0,unreadMessages:0}};
+const quiet={intake:{pendingAdmissions:0,unreadMessages:0}};
 
 // Nothing to do: nothing to say.
 assert.deepEqual(buildBriefing(quiet),[]);
@@ -11,15 +11,16 @@ assert.deepEqual(buildBriefing({...quiet,leads:undefined,tasks:undefined,sms:und
 
 // Ranking: broken promises before blockers before today's queue, whatever order the input arrives in.
 const items=buildBriefing({
-  intake:{pendingAdmissions:2,trialsToday:1,unreadMessages:4},
+  intake:{pendingAdmissions:2,unreadMessages:4},
   owingStudents:30,
   examsAwaitingMarks:1,
   tasks:{overdue:1,blocked:2,reported:3},
+  absences:{count:2,href:'/admin/today'},
   sms:{problems:0,lowBalance:true},
   leads:{overdue:5,dueToday:6},
   backupStale:true,
 });
-assert.deepEqual(items.map(i=>i.key),['leadsOverdue','tasksOverdue','smsLow','tasksBlocked','backup','leadsToday','trialsToday','admissions','tasksReported','marks','messages','dues']);
+assert.deepEqual(items.map(i=>i.key),['leadsOverdue','tasksOverdue','absences','smsLow','tasksBlocked','backup','leadsToday','admissions','tasksReported','marks','messages','dues']);
 assert.equal(items[0].count,5);
 assert.equal(items[0].tone,'urgent');
 assert.equal(items[0].href,'/admin/leads?followUp=overdue');
@@ -29,6 +30,7 @@ for(const locale of ['bn','en']){
   const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;
   for(const item of items)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`);
   assert.equal(typeof t.smsProblems,'string');
+  assert.equal(typeof t.incomplete,'string',`${locale} says so when a count could not be read`);
 }
 console.log('briefing: ok');
 
@@ -57,7 +59,7 @@ console.log('portal briefing: ok');
 assert.equal(morningSummaryText([],'2026-12-17'),'Diction 2026-12-17: all clear, nothing waiting.');
 const sms=morningSummaryText(items,'2026-12-17');
 assert.ok(sms.length<=MORNING_SMS_MAX,sms);
-assert.ok(sms.startsWith('Diction 2026-12-17: 5 overdue calls, 1 overdue tasks, SMS balance low'),sms);
+assert.ok(sms.startsWith('Diction 2026-12-17: 5 overdue calls, 1 overdue tasks, 2 absentees to call'),sms);
 assert.match(sms,/\+\d+ more\.$/);
 assert.ok(/^[\x20-\x7E]+$/.test(sms),'GSM-safe ASCII only');
 console.log('morning summary: ok');
