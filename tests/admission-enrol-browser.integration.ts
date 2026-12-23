@@ -33,7 +33,8 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  const form=page.locator('form.center-student-form');await form.locator('[data-admission-class-suggestions]').waitFor({state:'visible'});
  assert.equal(await form.locator('[data-enroll-class-select]').inputValue(),'','admission suggestions do not silently choose');
  assert.equal(await form.locator('[data-enroll-fee]').inputValue(),'','fee is not invented before class choice');
- assert.equal(await form.locator('[data-suggested-class]').count(),2,'both academic-year matches are offered');
+ assert.deepEqual(await form.locator('[data-suggested-class]').evaluateAll(items=>items.map(item=>item.getAttribute('data-suggested-class'))),[String(preferred._id)],'the running year is suggested before next year');
+ assert.equal(await form.locator(`[data-enroll-class-select] option[value="${other._id}"]`).count(),1,"next year's class can still be chosen by hand");
  assert.equal(await form.locator('[data-suggested-class]').filter({hasText:'Class Ten'}).count(),0);
  await form.locator(`[data-suggested-class="${preferred._id}"]`).click();
  assert.equal(await form.locator('[data-enroll-class-select]').inputValue(),String(preferred._id));
@@ -56,7 +57,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  await form.locator('[data-print-enrolled-id-card]').click();await page.locator('[data-id-card]').waitFor({state:'visible'});
  assert((await page.locator('[data-id-card]').innerText()).includes('Class Nine'));
  assert.equal(await page.locator('[data-id-card-code]').innerText(),String((await CenterStudent.findById(enrolled._id).select('studentId').lean<{studentId:string}>())?.studentId));
- await context.close();console.log('Admission enrolment browser: two grade suggestions, no auto-selection, class fee review, atomic enrolment, and direct printable ID card.');
+ await context.close();console.log('Admission enrolment browser: this year's class suggested first, no auto-selection, class fee review, atomic enrolment, and direct printable ID card.');
  }catch(error){console.error('Admission enrolment browser failed:',error,'page:',activePage?.url(),'feedback:',await activePage?.locator('.admin-feedback').allTextContents().catch(()=>[]),'invalid:',await activePage?.locator('[aria-invalid="true"]').evaluateAll(els=>els.map(el=>el.getAttribute('name'))).catch(()=>[]),'server:',logs);throw error}
  finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});
