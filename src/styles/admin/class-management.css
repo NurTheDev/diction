@@ -42,6 +42,9 @@
   --cm-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.center-class-box + .cm-board {
+  margin-top: 18px;
+}
 .cm-board {
   display: grid;
   gap: 20px;

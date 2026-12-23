@@ -289,7 +289,9 @@ function ClassCard({
   const words = shiftWordsOf(card);
   const room = card.room.trim();
   const key = keyOfClass(card);
-  const level = card.level.trim() || (key?.startsWith("c")
+  const written = card.level.trim();
+  /* "Class 8" is the program's own word for the level, so it is read in the operator's language. */
+  const level = (/^class \d+$/i.test(written) ? "" : written) || (key?.startsWith("c")
     ? (t.raw("levels") as string[])[Number(key.slice(1)) - 1]
     : key?.startsWith("special:") ? "" : key?.replace("-", " ").toUpperCase() || "");
   const clash = namesClash({ bn: card.nameBn, en: card.nameEn });

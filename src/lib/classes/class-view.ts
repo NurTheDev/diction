@@ -19,7 +19,8 @@ import {CenterClassGroup,CenterStudent} from '../../models/CenterRecords';
 import {Batch} from '../../models/Academic';
 import {User} from '../../models/User';
 import {dhakaCalendar} from '../center/month-status';
-import {gradeOfGroup} from './class-catalog';
+import {classKeyOfGroup,gradeOfGroup} from './class-catalog';
+import {setupKeys} from './class-setup';
 import {CLASS_SHIFT_KEYS,feeStateOf,feeUnset,isShiftKey,shiftKeyOfWord,shiftWordsOf,
   type BatchOption,type ClassBoardView,type ClassCardView,type ClassFeeState,type ClassShiftKey,
   type TeacherOption} from './class-shared';
@@ -76,8 +77,10 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
   const batchCount=new Map(batchRows.map(row=>[String(row._id),row.n]));
   const teacherName=new Map(teacherRows.map(row=>[String(row._id),row.name]));
   const {year}=dhakaCalendar(new Date());
-  const rank=(group:GroupDoc)=>[group.active===false?1:0,Number(group.academicYear)===year?0:1,-group.academicYear,
-    gradeOfGroup({id:'',name:group.name,level:group.level,year:group.academicYear})??99];
+  /* Class 1 to 12, then the SSC and HSC batch of that year, then the center's own special classes. */
+  const place=(group:GroupDoc)=>{const item={id:'',name:group.name,level:group.level,year:group.academicYear};
+    const at=setupKeys(item.year).indexOf(classKeyOfGroup(item)||'');return at<0?(gradeOfGroup(item)??99)-1:at};
+  const rank=(group:GroupDoc)=>[group.active===false?1:0,Number(group.academicYear)===year?0:1,-group.academicYear,place(group)];
   const ordered=groups.map(group=>({group,at:rank(group)}))
     .sort((a,b)=>a.at.map((value,i)=>value-b.at[i]).find(Boolean)||0).map(row=>row.group);
   const cards:ClassCardView[]=ordered.map(group=>{

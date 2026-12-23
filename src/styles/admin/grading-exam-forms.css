@@ -783,6 +783,8 @@
 
 .exf-field {
   display: grid;
+  /* A neighbour with a hint under it is taller; the label and the box stay at the top. */
+  align-content: start;
   gap: 6px;
   min-width: 0;
 }
@@ -859,6 +861,12 @@
   background-color: #eef0f6;
   color: var(--gs-primary);
   font-weight: 800;
+}
+
+/* The three date boxes are as tall as the box beside them. */
+.exf-field .bangla-date .bangla-date-parts .admin-select {
+  height: 46px;
+  min-height: 46px;
 }
 
 /* date picker (BanglaDate) renders selects side by side */

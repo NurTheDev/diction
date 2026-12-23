@@ -1,10 +1,11 @@
 /**
- * The layout guard: ten busy screens at phone, tablet, laptop and desktop width, in Bangla and English.
+ * The layout guard: twelve busy screens at phone, tablet, laptop and desktop width, in Bangla and English.
  *
  *  1. no page is wider than the window;
  *  2. the help box and the account menu open inside the window;
  *  3. the number and the buttons of a list row are never cut off, and neither is the CV table's;
- *  4. two links or badges in one table cell never touch.
+ *  4. two links or badges in one table cell never touch;
+ *  5. form fields beside each other start at the same height, and the student menu reads from the left with nothing outside it.
  *
  * It adds a few made-up rows with awkward long names, and removes only those at the end.
  *
@@ -25,7 +26,7 @@ import {TeacherCandidate} from '../src/models/TeacherCandidate';
 import {dhakaDay} from '../src/lib/admin/today';
 
 const WIDTHS=[360,768,1366,1600,1920],LANGUAGES=['bn','en'] as const,AT_ONCE=4;
-const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1'];
+const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1','/admin/classes','/admin/center-exams?new=1'];
 const TEACHER_PAGE='/teacher/voice-notes';
 /** Pages whose rows must be there, or the cell check would pass on an empty table. */
 const ROWS:Record<string,string>={'/admin/leads':'.list-table tbody tr.list-row','/admin/students':'.list-table tbody tr.list-row','/admin/students/dues':'.list-table tbody tr.list-row','/admin/teacher-cvs':'[data-cv-row]','/admin/teacher-cvs/find?subject=math':'[data-cv-find-rows] tbody tr','/admin/batches':'.admin-table tbody tr:has([data-batch-unlinked])'};
@@ -81,6 +82,7 @@ async function run(){
         await page.goto(`${origin}/${language}${path}`,{waitUntil:'load',timeout:120000});
         assert.equal(new URL(page.url()).pathname,`/${language}${path.split('?')[0]}`,`${where}: the page opens`);
         await page.locator('main').first().waitFor();
+        if(path.startsWith('/admin/center-exams'))await page.locator('#exam-basics .exf-field select:visible').first().waitFor();
         if(ROWS[path])await page.locator(ROWS[path]).first().waitFor();
         await page.evaluate(()=>document.fonts.ready.then(()=>undefined));
         const sideways=()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
@@ -103,6 +105,26 @@ async function run(){
         }).slice(0,3));
         if(touching.length)fail(`stuck together: ${touching.join(', ')}`);
         if(cut.length)fail(`cut off: ${cut.join(', ')}`);
+        const uneven=await page.evaluate(()=>[...document.querySelectorAll('.exf-grid')].flatMap(grid=>{
+          const fields=[...grid.querySelectorAll<HTMLElement>(':scope > .exf-field')].map(field=>({at:field.getBoundingClientRect(),
+            box:field.querySelector('select,input:not([type=hidden])')!.getBoundingClientRect(),name:field.querySelector('.exf-label')?.textContent||''}));
+          return fields.slice(1).filter(({at,box},index)=>Math.abs(at.top-fields[index].at.top)<2
+            &&(Math.abs(box.top-fields[index].box.top)>1||Math.abs(box.height-fields[index].box.height)>1)).map(field=>field.name);
+        }));
+        if(uneven.length)fail(`not in line with the field beside it: ${uneven.join(', ')}`);
+        if(path==='/admin/students'){
+          await page.locator('.student-table .pop-more:visible button, .student-table .pop-more:visible summary').first().click();
+          await page.locator('[data-more-remove-toggle]:visible').first().click();
+          await page.locator('[data-month-choose=leave]:visible').first().waitFor();
+          const odd=await page.evaluate(()=>{
+            const form=[...document.querySelectorAll<HTMLElement>('.student-menu-remove .pop-inline')].find(item=>item.offsetWidth>0)!,box=form.getBoundingClientRect();
+            return [...(getComputedStyle(form).textAlign==='right'?['the menu text is on the right']:[]),
+              ...[...form.querySelectorAll<HTMLElement>('*')].filter(item=>{const at=item.getBoundingClientRect();
+                return at.width>0&&(at.right>box.right+1||at.left<box.left-1)}).map(item=>`outside the menu: ${item.innerText||item.tagName}`)].slice(0,3);
+          });
+          if(odd.length)fail(odd.join(', '));
+          await page.keyboard.press('Escape');
+        }
         if(path!==TEACHER_PAGE)for(const [name,button,box] of [
           ['the help box','.tph details.admin-help-panel > summary:visible','.admin-help-popover:visible'],
           ['the account menu','.tph-user > summary:visible','.tph-drop:visible'],
@@ -119,7 +141,7 @@ async function run(){
     };
     await Promise.all(Array.from({length:AT_ONCE},async()=>{for(let job=jobs.shift();job;job=jobs.shift())await look(job)}));
     assert.deepEqual(wrong,[],`${wrong.length} layout faults`);
-    console.log(`Layout guard: ${looked} screens looked at — ten pages, five widths, two languages. None is wider than its window, the help box and the account menu open inside it, no number or row button is cut off, and nothing in a table cell touches its neighbour.`);
+    console.log(`Layout guard: ${looked} screens looked at — twelve pages, five widths, two languages. None is wider than its window, the help box and the account menu open inside it, no number or row button is cut off, and nothing in a table cell touches its neighbour.`);
   }finally{
     await browser.close();
     const mine=new RegExp(tag);

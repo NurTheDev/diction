@@ -963,6 +963,8 @@
 }
 .student-table .pop-more .pop-menu {
   gap: 0;
+  /* The menu sits in the last table cell, whose text is right-aligned. */
+  text-align: start;
 }
 .student-menu-head {
   position: sticky;
@@ -1145,6 +1147,14 @@
   border-radius: 9px;
   background: #fff;
   font-size: 0.86rem;
+}
+.student-table .pop-more .student-menu-disclosure .pop-day-field {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.student-table .pop-more .student-menu-disclosure .pop-day-view {
+  flex: 1 1 110px;
 }
 .student-table .pop-more .student-menu-disclosure .pop-inline textarea {
   min-height: 74px;
