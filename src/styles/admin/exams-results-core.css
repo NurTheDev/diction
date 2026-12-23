@@ -2015,5 +2015,5 @@
 .student-groups-table th:first-child, .student-groups-table td:first-child { width: 44px; }
 .student-group-subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #d7dfed; border-radius: 8px; }
 .student-group-subjects legend { padding: 0 4px; }
-.admin-content .student-group-subjects label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.admin-shell .admin-content .student-group-subjects label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .exam-left-out > summary { cursor: pointer; font-weight: 700; }
