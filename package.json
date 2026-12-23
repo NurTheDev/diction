@@ -147,7 +147,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@sentry/nextjs": "^11.27.0",
+    "@sentry/nextjs": "^11.29.0",
     "@tiptap/extension-link": "^3.33.0",
     "@tiptap/react": "^3.33.0",
     "@tiptap/starter-kit": "^3.33.0",

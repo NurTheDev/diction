@@ -109,15 +109,19 @@ question "may this person write?" is answered by role and by the class groups a 
 (`src/lib/exams/exam-scope.ts`), which is an answer a flag cannot give — a flag that is off in production
 and on in CI protects nothing and hides a real refusal. An old `.env` may still name it; it does nothing.
 
-**Optional: error monitoring (Sentry).** Leave both empty and Sentry stays fully off.
+**Optional: error monitoring (Sentry).** Leave the DSNs empty and Sentry stays fully off. `next.config.ts`
+already names the `diction-5g` / `diction-coaching` project, so the variables below are all that is needed
+to turn it on.
 
 | Variable | Value | Notes |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SENTRY_DSN` | the DSN from Sentry → *Project settings → Client Keys* | reports browser crashes; a DSN is an address, not a secret, so the `NEXT_PUBLIC_` prefix is fine |
 | `SENTRY_DSN` | the same DSN | reports server errors (pages, actions, route handlers); falls back to the public one |
+| `SENTRY_AUTH_TOKEN` | an organization token with the `org:ci` scope from Sentry → *Organization Settings → Auth Tokens* | build-time only (Vercel/CI); uploads source maps so production stack traces are readable. Secret; never `NEXT_PUBLIC_` and never committed. Leave empty to skip the upload |
 
 Errors only: no performance tracing, no session replay, no cookies, headers, query strings or user
-details are sent, so the free Sentry plan is enough. In Sentry, turn on *Alerts → issue alerts* to get an
+details are sent, so the free Sentry plan is enough. The build sets the release from the git revision and
+the SDK picks up `environment` from Vercel/`NODE_ENV`. In Sentry, turn on *Alerts → issue alerts* to get an
 email the first time a new error appears.
 
 **Optional: phone notifications (free web push).** Leave all three empty and push stays off (no
@@ -368,7 +372,8 @@ another when it comes back. Nothing in the app sends this alert, so it costs no 
 **Crashes.** With the Sentry variables from §2 set, every server error and every browser crash that
 reaches an error screen is reported to Sentry with its page. The error screens themselves are
 `src/app/[locale]/**/error.tsx` and, when the root layout fails, `src/app/global-error.tsx` (both
-languages, no stylesheet needed).
+languages, no stylesheet needed). With `SENTRY_AUTH_TOKEN` set at build time, `withSentryConfig` uploads
+source maps so production stack traces show the original source lines instead of minified code.
 
 **Content-Security-Policy.** Set in `next.config.ts`: scripts only from this site, frames only from
 YouTube and Google Maps, browser connections only to this site and Sentry's intake. If you embed a new
