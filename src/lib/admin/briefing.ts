@@ -15,6 +15,16 @@ export type BriefingInput = {
   backupStale?: boolean;
   /** Absent students whose guardians nobody has called yet today, and where to call them from. */
   absences?: { count: number; href: string };
+  /** Roll calls nobody took in the last three days, and where to take the oldest. */
+  rolls?: { count: number; href: string };
+  /** Students absent three or more roll calls in a row. */
+  atRisk?: number;
+  /** Parents who asked the office for a call. */
+  callbacks?: number;
+  /** Booked visitor calls for today or earlier. */
+  calls?: number;
+  /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
+  jobs?: number;
 };
 
 /** Below this many taka the next reminder batch may not go out. Shared with the morning SMS. */
@@ -26,8 +36,13 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
   // Listed in priority order: broken promises to families first, then anything that blocks work, then today's queue.
   const all: (BriefingItem | false)[] = [
     !!leads?.overdue && { key: 'leadsOverdue', tone: 'urgent', count: leads.overdue, href: '/admin/leads?followUp=overdue' },
+    !!input.callbacks && { key: 'callbacks', tone: 'urgent', count: input.callbacks, href: '/admin/leads' },
     !!tasks?.overdue && { key: 'tasksOverdue', tone: 'urgent', count: tasks.overdue, href: '/admin/tasks' },
     !!input.absences?.count && { key: 'absences', tone: 'warn', ...input.absences },
+    !!input.atRisk && { key: 'atRisk', tone: 'warn', count: input.atRisk, href: '/admin/students/at-risk' },
+    !!input.calls && { key: 'calls', tone: 'warn', count: input.calls, href: '/admin/leads/calls' },
+    !!input.rolls?.count && { key: 'rolls', tone: 'warn', ...input.rolls },
+    !!input.jobs && { key: 'jobs', tone: 'warn', count: input.jobs, href: '/admin/backup' },
     !!sms?.problems && { key: 'smsProblems', tone: 'warn', count: sms.problems, href: '/admin/sms' },
     !!sms?.lowBalance && { key: 'smsLow', tone: 'warn', count: 0, href: '/admin/sms' },
     !!tasks?.blocked && { key: 'tasksBlocked', tone: 'warn', count: tasks.blocked, href: '/admin/tasks?view=blocked' },
@@ -67,7 +82,8 @@ const SMS_LABELS: Record<string, string> = {
   leadsOverdue: 'overdue calls', tasksOverdue: 'overdue tasks', absences: 'absentees to call', smsProblems: 'SMS failed', smsLow: 'SMS balance low',
   tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today',
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
-  dues: 'students owe',
+  dues: 'students owe', callbacks: 'parents want a call', atRisk: 'students absent 3+ times', calls: 'booked calls', rolls: 'roll calls missed',
+  jobs: 'automatic jobs failed',
 };
 export const MORNING_SMS_MAX = 160;
 

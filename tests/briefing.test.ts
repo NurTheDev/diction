@@ -32,6 +32,13 @@ for(const locale of ['bn','en']){
   assert.equal(typeof t.smsProblems,'string');
   assert.equal(typeof t.incomplete,'string',`${locale} says so when a count could not be read`);
 }
+// The lines nobody else shows: a parent's request is as urgent as a broken promise; zero says nothing.
+const more=buildBriefing({...quiet,leads:{overdue:1,dueToday:1},absences:{count:1,href:'/a'},callbacks:2,atRisk:3,calls:1,rolls:{count:2,href:'/admin/students/attendance?class=x&day=y'},jobs:1});
+assert.deepEqual(more.map(i=>i.key),['leadsOverdue','callbacks','absences','atRisk','calls','rolls','jobs','leadsToday']);
+assert.equal(more.find(i=>i.key==='rolls')!.href,'/admin/students/attendance?class=x&day=y');
+assert.deepEqual(buildBriefing({...quiet,callbacks:0,atRisk:0,calls:0,rolls:{count:0,href:'/x'},jobs:0}),[]);
+for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of more)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
+const moreSms=morningSummaryText(more,'2026-12-17');assert.ok(moreSms.length<=MORNING_SMS_MAX&&moreSms.includes('2 parents want a call'),moreSms);
 console.log('briefing: ok');
 
 // Teacher home: marks first; a teacher who may not write marks (undefined) gets no marks line.

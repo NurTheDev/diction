@@ -2,6 +2,7 @@ import "server-only";
 import { readBackupStale } from "@/lib/admin/backup-stale";
 import { buildBriefing, LOW_SMS_BALANCE_TAKA, morningSummaryText } from "@/lib/admin/briefing";
 import { loadDailyOperations } from "@/lib/admin/daily-operations";
+import { officeWaiting } from "@/lib/admin/office-waiting";
 import { dhakaDay } from "@/lib/admin/today";
 import { loadWorkspacePulse } from "@/lib/admin/workspace-pulse";
 import { normalizePhone } from "@/lib/center/phone";
@@ -35,18 +36,20 @@ export async function runMorningSummary(options: { now?: Date; provider?: SmsPro
   if (await smsBatchExists(requestId)) return { ran: false, reason: "already_sent" };
 
   // A read that fails leaves its line out (same rule as the dashboard), rather than claiming zero.
-  const [ops, pulse, tasks, backupStale, pendingAdmissions, unreadMessages] = await Promise.all([
+  const [ops, pulse, tasks, backupStale, pendingAdmissions, unreadMessages, more] = await Promise.all([
     loadDailyOperations("en", now).catch(() => undefined),
     loadWorkspacePulse("en").catch(() => undefined),
     adminTaskPulse().catch(() => undefined),
     readBackupStale().catch(() => false),
     Admission.countDocuments({ status: "pending" }),
     ContactMessage.countDocuments({ read: false }),
+    officeWaiting(true, now),
   ]);
   const balance = ops?.sms.balance;
   const items = buildBriefing({
     intake: { pendingAdmissions, unreadMessages },
     backupStale,
+    ...more.waiting,
     leads: ops && !ops.leads.error ? ops.leads : undefined,
     tasks,
     sms: ops && !ops.sms.error ? { problems: ops.sms.problems, lowBalance: !!balance?.ok && balance.balance < LOW_SMS_BALANCE_TAKA } : undefined,

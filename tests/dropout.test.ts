@@ -16,5 +16,6 @@ assert.deepEqual(out.get('d'), { absences: 4, since: '2026-12-01' });
 assert.equal(absentStreaks([]).size, 0);
 const page = readFileSync('src/app/[locale]/admin/students/at-risk/page.tsx', 'utf8');
 assert.ok(page.includes("requireFeaturePage('students')"), 'same guard as the student list');
-assert.ok(page.includes("status: 'active'"), 'only active students are listed');
+assert.ok(page.includes('await atRiskStudents()'), 'the page and "Do next" read the same list');
+assert.ok(readFileSync('src/lib/attendance/follow-up.ts', 'utf8').includes("status: 'active'"), 'only active students are listed');
 console.log('dropout: ok');

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cleanMarks,monthTotals,rollDayAllowed,TEACHER_BACK_DAYS} from '../src/lib/attendance/rules';
+import {cleanMarks,missedRolls,monthTotals,rollDayAllowed,TEACHER_BACK_DAYS} from '../src/lib/attendance/rules';
 
 // 1. Which days may be marked.
 assert.equal(rollDayAllowed('2026-12-16','2026-12-16','teacher'),true,'today');
@@ -23,6 +23,16 @@ assert.deepEqual(monthTotals(rolls,'a'),{daysHeld:3,daysAttended:2},'late counts
 assert.deepEqual(monthTotals(rolls,'b'),{daysHeld:2,daysAttended:1},'a day without this student is not held for them');
 assert.deepEqual(monthTotals(rolls,'c'),{daysHeld:null,daysAttended:null},'nothing recorded stays "not entered", not 0 of 0');
 console.log('Attendance rules: today and the role window only, no future or impossible days; strangers and unknown statuses dropped with the last tap winning; month totals count only days the student was on the roll, late as attended, and nothing recorded stays unknown.');
+
+// 4. A roll nobody took (24 December 2026 is a Thursday; Friday 18 December is the weekly day off).
+const roll=(classGroup:string,...days:string[])=>days.map(day=>({classGroup,day}));
+const none=new Map<string,{offDays:number[];holidays:string[]}>();
+assert.deepEqual(missedRolls('2026-12-24',roll('a','2026-12-16','2026-12-15'),none),[{classGroup:'a',day:'2026-12-22'},{classGroup:'a',day:'2026-12-23'}],'the same weekday a week earlier had a roll; oldest first');
+assert.deepEqual(missedRolls('2026-12-24',roll('a','2026-12-09','2026-12-23'),none),[],'taken yesterday: nothing is missing');
+assert.deepEqual(missedRolls('2026-12-24',roll('a','2026-12-09'),none),[{classGroup:'a',day:'2026-12-23'}],'two weeks back also shows the class meets that day');
+assert.deepEqual(missedRolls('2026-12-24',roll('a','2026-12-17'),none),[],'today is not late yet');
+assert.deepEqual(missedRolls('2026-12-24',roll('a','2026-12-16','2026-12-15'),new Map([['a',{offDays:[2],holidays:['2026-12-23']}]])),[],'a day off and a holiday are not missed rolls');
+console.log('Missed rolls: only a weekday the class really meets, never a day off, a holiday or today.');
 
 // 5. The roll form (found in a browser run): a save bumps the revision, so it must not be in the form's key
 // (the form remounted and the "Saved" line vanished), and the form must not be reset after its action (React

@@ -1,10 +1,10 @@
 /** Morning job slots and role gates. No client request or link can grant access: each destination rechecks the live actor. */
 import {featureAccess,canWriteScopedExam,type PermissionOverrides} from './individual-permissions';
 
-export type MorningKey='dues'|'visitors'|'absences'|'homework'|'marks'|'tasks';
+export type MorningKey='dues'|'visitors'|'absences'|'homework'|'marks'|'tasks'|'callbacks'|'rolls'|'admissions'|'messages';
 export type MorningJob={key:MorningKey;count:number;href:string};
 export type MorningAccess=Record<MorningKey,boolean>;
-export const MORNING_ORDER:MorningKey[]=['absences','visitors','dues','homework','marks','tasks'];
+export const MORNING_ORDER:MorningKey[]=['callbacks','absences','visitors','rolls','admissions','messages','dues','homework','marks','tasks'];
 export function morningAccess(role:string,permissions?:PermissionOverrides):MorningAccess{
  const office=['admin','superadmin','staff'].includes(role);
  const teacher=role==='teacher';
@@ -13,6 +13,7 @@ export function morningAccess(role:string,permissions?:PermissionOverrides):Morn
   visitors:office,
   absences:office?featureAccess(role,permissions,'students','read'):teacher&&featureAccess(role,permissions,'students','read'),
   homework:teacher,
+  callbacks:office,admissions:office,messages:office,rolls:office||teacher,
   marks:['admin','superadmin','staff','exam_manager','teacher'].includes(role)&&featureAccess(role,permissions,'centerExams','read')&&canWriteScopedExam(role,permissions),
   tasks:['admin','superadmin','staff','content_editor','exam_manager','teacher'].includes(role),
  };

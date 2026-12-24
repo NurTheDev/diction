@@ -4,9 +4,9 @@ import { requireFeaturePage } from '@/lib/admin/guard';
 import { dashboardDigits } from '@/lib/admin/digits';
 import { formatDate, formatDigits, formatNumber } from '@/lib/admin/format';
 import { connectDB } from '@/lib/db';
-import { AT_RISK_MIN_ABSENCES, absentStreaks } from '@/lib/attendance/dropout';
-import { CenterAttendance } from '@/models/CenterAttendance';
-import { CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
+import { AT_RISK_MIN_ABSENCES } from '@/lib/attendance/dropout';
+import { atRiskStudents } from '@/lib/attendance/follow-up';
+import { CenterClassGroup } from '@/models/CenterRecords';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,24 +19,13 @@ export default async function AtRiskStudents({ params }: { params: Promise<{ loc
   const lang = locale === 'en' ? 'en' : 'bn';
   const [t, digits] = await Promise.all([getTranslations('center.atRisk'), dashboardDigits(admin.id)]);
   await connectDB();
-  const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-  const marks = await CenterAttendance.aggregate<{ day: string; student: unknown; status: string }>([
-    { $match: { day: { $gte: since } } },
-    { $unwind: '$marks' },
-    { $project: { _id: 0, day: 1, student: '$marks.student', status: '$marks.status' } },
-  ]);
-  const streaks = absentStreaks(marks.map((m) => ({ day: m.day, student: String(m.student), status: m.status })));
-  const students = streaks.size
-    ? await CenterStudent.find({ _id: { $in: [...streaks.keys()] }, status: 'active' }).select('studentId name classGroup guardianPhone')
-      .lean<{ _id: unknown; studentId: string; name: Name; classGroup?: unknown; guardianPhone?: string }[]>()
-    : [];
+  const students = await atRiskStudents();
   const groups = students.length
     ? await CenterClassGroup.find({ _id: { $in: students.map((s) => s.classGroup) } }).select('name').lean<{ _id: unknown; name: Name }[]>()
     : [];
   const pick = (n?: Name) => (lang === 'en' && n?.en) || n?.bn || '';
   const classNames = new Map(groups.map((g) => [String(g._id), pick(g.name)]));
-  const rows = students.map((s) => ({ ...s, id: String(s._id), ...streaks.get(String(s._id))! }))
-    .sort((a, b) => b.absences - a.absences || a.since.localeCompare(b.since));
+  const rows = students.map((s) => ({ ...s, id: String(s._id) }));
   return <>
     <div className="admin-heading"><div>
       <Link href="/admin/students" className="text-link">← {t('back')}</Link>

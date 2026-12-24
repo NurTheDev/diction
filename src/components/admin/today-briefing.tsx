@@ -2,12 +2,13 @@ import {Link} from '@/i18n/navigation';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {BRIEFING_LIMIT,type BriefingItem} from '@/lib/admin/briefing';
 import {getTranslations} from 'next-intl/server';
-import {AlarmClock,Ban,Banknote,CalendarClock,CalendarDays,ChevronRight,CircleCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareWarning,PenLine,PhoneCall,PhoneMissed,UserX,Wallet,type LucideIcon} from 'lucide-react';
+import {AlarmClock,Ban,Banknote,CalendarClock,CalendarDays,ChevronRight,CircleCheck,ClipboardCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareWarning,PenLine,PhoneCall,PhoneIncoming,PhoneMissed,TimerOff,TriangleAlert,UserX,Wallet,type LucideIcon} from 'lucide-react';
 
 const ICONS:Record<string,LucideIcon>={
   leadsOverdue:PhoneMissed,tasksOverdue:AlarmClock,smsProblems:MessageSquareWarning,smsLow:Wallet,tasksBlocked:Ban,
   backup:DatabaseBackup,leadsToday:PhoneCall,absences:UserX,admissions:ClipboardList,tasksReported:ListChecks,
   marks:PenLine,messages:Mail,dues:Banknote,classesToday:CalendarClock,examsSoon:CalendarDays,fees:Wallet,
+  callbacks:PhoneIncoming,calls:PhoneCall,rolls:ClipboardCheck,atRisk:TriangleAlert,jobs:TimerOff,
 };
 
 /**

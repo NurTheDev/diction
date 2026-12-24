@@ -56,3 +56,21 @@ export function newlyAbsent(before: { student: string; status: string }[], after
   const was = new Set(before.filter((m) => m.status === 'absent').map((m) => m.student));
   return after.filter((m) => m.status === 'absent' && !was.has(m.student)).map((m) => m.student);
 }
+
+/** How many past days are checked for a roll nobody took. */
+export const MISSED_BACK_DAYS = 3;
+const shiftDay = (day: string, by: number) => new Date((dayNumber(day) + by) * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Class days with no roll in the last three days, oldest first. A day counts only when the class took a roll
+ * on the same weekday one or two weeks earlier, and is not off or on holiday that day: a class that never
+ * uses the roll call is not nagged. Today is left out, the class may not have met yet.
+ */
+export function missedRolls(today: string, rolls: { classGroup: string; day: string }[], off: ReadonlyMap<string, { offDays: number[]; holidays: string[] }>): { classGroup: string; day: string }[] {
+  const taken = new Set(rolls.map((roll) => `${roll.classGroup}:${roll.day}`));
+  const classes = [...new Set(rolls.map((roll) => roll.classGroup))];
+  return Array.from({ length: MISSED_BACK_DAYS }, (_, index) => shiftDay(today, index - MISSED_BACK_DAYS)).flatMap((day) => classes
+    .filter((id) => !taken.has(`${id}:${day}`) && [7, 14].some((back) => taken.has(`${id}:${shiftDay(day, -back)}`))
+      && !off.get(id)?.holidays.includes(day) && !off.get(id)?.offDays.includes(new Date(dayNumber(day) * 86400000).getUTCDay()))
+    .map((classGroup) => ({ classGroup, day })));
+}

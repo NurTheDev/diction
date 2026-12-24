@@ -6,6 +6,9 @@ import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/mode
 import {CenterHomework} from '@/models/CenterHomework';
 import {Lead} from '@/models/Lead';
 import {absentCallList} from '@/lib/attendance/absent-calls';
+import {missedRollWork} from '@/lib/attendance/follow-up';
+import {parentCallbackQueue} from '@/lib/portal/parent-callback';
+import {Admission,ContactMessage} from '@/models/Intake';
 import {liveClassDues,liveClassDueSummary} from '@/lib/center/dues-query';
 import {visitorCallFilter} from '@/lib/leads/leads';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
@@ -32,7 +35,7 @@ export async function absenceWork(now=new Date(),classIds?:string[]):Promise<Wor
 export async function loadMorningJobs(actor:MorningActor,now=new Date(),assignedTasks?:number):Promise<MorningResult>{
  const day=dhakaDay(now),access=morningAccess(actor.role,actor.featurePermissions),teacher=actor.role==='teacher';
  const rows:Partial<Record<MorningKey,Work>>={};let incomplete=false;
- const classIds=teacher&&Object.entries(access).some(([key,value])=>value&&['dues','absences','homework','marks'].includes(key))
+ const classIds=teacher&&Object.entries(access).some(([key,value])=>value&&['dues','absences','homework','marks','rolls'].includes(key))
   ?await teacherClassGroups(actor.id).catch(()=>{incomplete=true;return [] as string[]}):[];
  const work:Partial<Record<MorningKey,()=>Promise<Work>>>= {
   dues:async()=>{
@@ -41,6 +44,10 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
   },
   visitors:async()=>({count:await Lead.countDocuments(visitorCallFilter(now)),href:'/admin/leads#visitor-calls'}),
   absences:()=>absenceWork(now,teacher?classIds:undefined),
+  rolls:()=>missedRollWork(now,teacher?classIds:undefined),
+  callbacks:async()=>({count:(await parentCallbackQueue(now)).length,href:'/admin/leads'}),
+  admissions:async()=>({count:await Admission.countDocuments({status:'pending'}),href:'/admin/admissions?status=pending'}),
+  messages:async()=>({count:await ContactMessage.countDocuments({read:false}),href:'/admin/messages'}),
   homework:async()=>{
    if(!classIds.length)return {count:0,href:'/teacher/homework'};
    const homework=await CenterHomework.find({classGroup:{$in:classIds},dueDate:day}).select('classGroup submitted').sort({_id:1}).limit(501).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;submitted:mongoose.Types.ObjectId[]}[]>();

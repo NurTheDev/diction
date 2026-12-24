@@ -17,6 +17,7 @@ import { TodayBriefing } from "@/components/admin/today-briefing";
 import { MorningJobs } from "@/components/admin/morning-jobs";
 import { absenceWork, loadMorningJobs } from "@/lib/admin/morning-jobs-data";
 import { buildBriefing, LOW_SMS_BALANCE_TAKA } from "@/lib/admin/briefing";
+import { officeWaiting } from "@/lib/admin/office-waiting";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
@@ -300,16 +301,16 @@ async function TaskRead({read,digits}:{read:Promise<Awaited<ReturnType<typeof ad
 }
 /** Today's briefing waits for the reads the cards below already make; a failed read is said in words, never shown as done. */
 async function BriefingRead({operations,exams,tasks,absences,intake,superadmin,digits}:{operations:Promise<OperationsData>;exams:Promise<WorkspacePulse>;tasks:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;absences:Promise<Awaited<ReturnType<typeof absenceWork>>|undefined>;intake:{pendingAdmissions:number;unreadMessages:number};superadmin:boolean;digits:Digits}){
-  const [ops,pulse,taskPulse,absenceCalls,backupStale]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false]);
+  const [ops,pulse,taskPulse,absenceCalls,backupStale,more]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false,officeWaiting(superadmin)]);
   const balance=ops.sms.balance;
   const items=buildBriefing({
-    intake,backupStale,absences:absenceCalls,
+    intake,backupStale,absences:absenceCalls,...more.waiting,
     leads:ops.leads.error?undefined:ops.leads,
     tasks:taskPulse,
     sms:ops.sms.error?undefined:{problems:ops.sms.problems,lowBalance:balance.ok&&balance.balance<LOW_SMS_BALANCE_TAKA},
     examsAwaitingMarks:pulse&&!pulse.error?pulse.awaitingMarks.length:undefined,
     owingStudents:ops.dues.error?undefined:ops.dues.students,
   });
-  const incomplete=ops.leads.error||ops.sms.error||ops.dues.error||!pulse||pulse.error||!taskPulse||!absenceCalls;
+  const incomplete=ops.leads.error||ops.sms.error||ops.dues.error||!pulse||pulse.error||!taskPulse||!absenceCalls||more.incomplete;
   return <TodayBriefing items={items} digits={digits} incomplete={!!incomplete}/>;
 }
