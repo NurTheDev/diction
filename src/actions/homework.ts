@@ -6,10 +6,12 @@
 import mongoose from 'mongoose';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { getLocale } from 'next-intl/server';
 import { getPortalUser } from '@/lib/portal-guard';
 import { connectDB } from '@/lib/db';
 import { teacherClassGroups } from '@/lib/exams/exam-scope';
+import { notifyHomework } from '@/lib/push/portal';
 import { softDelete } from '@/lib/admin/recycle';
 import { CenterHomework } from '@/models/CenterHomework';
 import { CenterActivityLog, CenterStudent } from '@/models/CenterRecords';
@@ -34,6 +36,7 @@ export async function addHomework(form: FormData): Promise<void> {
   if (!parsed.success || !me.classes.includes(parsed.data.classGroup)) return back('/teacher/homework', 'error=invalid');
   const row = await CenterHomework.create({ ...parsed.data, createdBy: me.id, createdByName: me.name.slice(0, 120) });
   await CenterActivityLog.create({ actor: me.id, action: 'homework.add', target: row._id, after: { ...parsed.data } });
+  after(() => notifyHomework(String(row._id)));
   return back('/teacher/homework', 'saved=1');
 }
 

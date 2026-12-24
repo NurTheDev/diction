@@ -22,7 +22,7 @@ export type WeeklyResult = { ran: false; reason: 'off' | 'not_today' } | { ran: 
  * nothing recalculated), and exams in the next seven days. Each person is claimed once per ISO week before
  * anything is sent, so a re-run never repeats it. Never SMS.
  */
-export async function runWeeklySummary(options: { now?: Date; force?: boolean } = {}): Promise<WeeklyResult> {
+export async function runWeeklySummary(options: { now?: Date; force?: boolean; deadline?: number } = {}): Promise<WeeklyResult> {
   const now = options.now || new Date();
   if (!pushConfigured()) return { ran: false, reason: 'off' };
   if (!options.force && dhakaWeekday(now) !== WEEKLY_DAY) return { ran: false, reason: 'not_today' };
@@ -31,11 +31,11 @@ export async function runWeeklySummary(options: { now?: Date; force?: boolean } 
   const subscribed = await PushSubscription.distinct('user', { active: true });
   const people = await User.find({ _id: { $in: subscribed }, role: { $in: ['parent', 'student'] }, active: true })
     .select('_id role').limit(2000).lean<{ _id: unknown; role: string }[]>();
-  const started = Date.now();
+  const deadline = options.deadline ?? Date.now() + 45_000;
   let sent = 0, skipped = 0, failed = 0;
   for (const person of people) {
-    // shortcut: one 60-second job; past ~45 s the rest wait for next week. Batch by cursor if families pass ~1,500.
-    if (Date.now() - started > 45_000) break;
+    // shortcut: one 60-second job; past the deadline the rest wait for next week. Batch by cursor if families pass ~1,500.
+    if (Date.now() > deadline) break;
     const user = { id: String(person._id), role: person.role };
     try {
       const children = await portalResultStudents(user);

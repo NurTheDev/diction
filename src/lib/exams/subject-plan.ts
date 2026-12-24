@@ -19,12 +19,12 @@ export async function guestGroups(guests:readonly {_id:Id;admission?:Id}[],sessi
   return new Map(linked.flatMap(guest=>{const row=byId.get(String(guest.admission));return row?[[String(guest._id),row] as const]:[]}));
 }
 
-/** For counters: per exam, how many active students of these classes have no subject in it. */
-export async function notSittingCounts(examIds:readonly Id[],classIds:readonly (Id|string)[]):Promise<Map<string,number>>{
-  const counts=new Map<string,number>();
-  if(!examIds.length||!classIds.length)return counts;
+/** Per exam, the active students of these classes who have no subject in it. */
+export async function notSitting(examIds:readonly Id[],classIds:readonly (Id|string)[]):Promise<Map<string,string[]>>{
+  const away=new Map<string,string[]>();
+  if(!examIds.length||!classIds.length)return away;
   const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',group:{$in:STUDENT_GROUPS}}).select('classGroup group subjectsOff subjectsOn').limit(5001).lean<(GroupChoice&{_id:Id;classGroup:Id})[]>();
-  if(!students.length)return counts;
+  if(!students.length)return away;
   const [plan,exams]=await Promise.all([subjectPlan(),CenterExam.find({_id:{$in:examIds}}).select('classGroups subjects._id subjects.name subjectSelections.student excludedStudents.student')
     .lean<{_id:Id;classGroups:Id[];subjects:{_id:Id;name:{bn:string}}[];subjectSelections?:{student:Id}[];excludedStudents?:{student:Id}[]}[]>()]);
   const out=exams.map(exam=>{
@@ -32,9 +32,13 @@ export async function notSittingCounts(examIds:readonly Id[],classIds:readonly (
     const subjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));
     return {exam:exam._id,students:students.filter(student=>classes.has(String(student.classGroup))&&!decided.has(String(student._id))&&!groupSubjectIds(plan,student,subjects)?.length).map(student=>student._id)};
   }).filter(row=>row.students.length);
-  if(!out.length)return counts;
+  if(!out.length)return away;
   // Marks saved before the group was known still put a student on the roster.
   const marked=new Set((await CenterExamResult.find({exam:{$in:out.map(row=>row.exam)},student:{$in:out.flatMap(row=>row.students)}}).select('exam student').lean<{exam:Id;student:Id}[]>()).map(row=>`${row.exam}:${row.student}`));
-  for(const row of out)counts.set(String(row.exam),row.students.filter(id=>!marked.has(`${row.exam}:${id}`)).length);
-  return counts;
+  for(const row of out)away.set(String(row.exam),row.students.filter(id=>!marked.has(`${row.exam}:${id}`)).map(String));
+  return away;
+}
+/** For counters: how many they are. */
+export async function notSittingCounts(examIds:readonly Id[],classIds:readonly (Id|string)[]):Promise<Map<string,number>>{
+  return new Map([...await notSitting(examIds,classIds)].map(([exam,students])=>[exam,students.length]));
 }

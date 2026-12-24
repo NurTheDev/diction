@@ -24,6 +24,17 @@ import {databaseName} from '../src/lib/center/data-mode';
 import {notifyAbsences} from '../src/lib/attendance/notify';
 import {pushToUsers} from '../src/lib/push/send';
 import {watchAction} from '../src/lib/admin/watch';
+import {runExamReminders,runFeeReceived,runHomeworkReminders,runStaffMorning} from '../src/lib/push/morning';
+import {notifyHomework,notifyMeeting,notifyNotice} from '../src/lib/push/portal';
+import {notifyOffice} from '../src/lib/push/office';
+import {recordJob} from '../src/lib/admin/job-runs';
+import {JobRun} from '../src/models/JobRun';
+import {CenterHomework} from '../src/models/CenterHomework';
+import {CenterCashBatch,CenterPayment} from '../src/models/CenterRecords';
+import {PortalNotice} from '../src/models/PortalNotice';
+import {Student} from '../src/models/Academic';
+import {WorkTask} from '../src/models/WorkTask';
+import {NextResponse} from 'next/server';
 
 const sent:{endpoint:string;payload:{title:string;body:string;url:string}}[]=[];
 (webpush as unknown as {sendNotification:unknown}).sendNotification=async(sub:{endpoint:string},payload:string)=>{
@@ -151,7 +162,83 @@ async function run(){
     assert.equal(sent.find(s=>s.endpoint.endsWith('/mum'))!.payload.url,'/bn/parent/fees');
     const dueSent=sent.length;await runDuePush({now:new Date('2026-12-11T09:00:00+06:00')});
     assert.equal(sent.length,dueSent,'a second run the same month reminds nobody again');
-    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year; unusual office actions reach the other active super admins only; the dues push goes the morning after the due day, to owing families only, once a month.');
+    // 9. Tomorrow's exams: one message per student with every exam in it, only to those who sit it, once.
+    const names=()=>sent.map(x=>x.endpoint.split('/').pop()).sort();
+    const to=(who:string)=>sent.find(x=>x.endpoint.endsWith(`/${who}`))!.payload;
+    const tomorrow=dhakaDay(new Date(now.getTime()+86400000)),family=['dad','kid','mum'];
+    const second=await CenterStudent.findOne({studentId:'P-2'}).select('_id').lean<{_id:mongoose.Types.ObjectId}>();
+    const exam=(bnName:string,enName:string,extra={})=>CenterExam.create({requestId:randomUUID(),createdBy:mum._id,name:{bn:bnName,en:enName},date:tomorrow,type:'monthly',status:'draft',
+      classGroups:[group._id],examShift:'',subjects:[{name:{bn:'বাংলা'},fullMarks:100,passMarks:33}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES),...extra});
+    await exam('বাংলা পরীক্ষা','Bangla test',{excludedStudents:[{student:second!._id,at:now,by:mum._id}]});await exam('গণিত পরীক্ষা','Math test',{excludedStudents:[{student:second!._id,at:now,by:mum._id}]});
+    sent.length=0;
+    assert.deepEqual(await runExamReminders({now}),{ran:true,sent:3,failed:0});
+    assert.deepEqual(names(),family,'the student left out of both exams, and their parent, hear nothing');
+    assert.deepEqual([to('dad').title,to('dad').body,to('dad').url],['Push Kid: exam tomorrow','Bangla test, Math test','/en/parent/exam-routine']);
+    assert.equal(to('kid').url,'/en/dashboard/exam-routine');assert.equal(to('mum').title,'পুশ ছাত্র: আগামীকাল পরীক্ষা');
+    await runExamReminders({now});assert.equal(sent.length,3,'a second run repeats nothing');
+    // 10. Homework: when it is given, and the morning before it is due to those not ticked yet.
+    sent.length=0;
+    const work=await CenterHomework.create({classGroup:group._id,title:'Chapter 4',dueDate:tomorrow,createdBy:mum._id});
+    await notifyHomework(String(work._id));
+    assert.deepEqual(names(),[...family,'other'].sort(),'the whole class');
+    assert.equal(to('dad').title,'Push Kid: new homework');assert.match(to('dad').body,/^Chapter 4\. Due /);assert.equal(to('mum').url,'/bn/parent/homework');
+    sent.length=0;await runHomeworkReminders({now});assert.equal(sent.length,0,'given today: already told today');
+    await CenterHomework.collection.updateOne({_id:work._id},{$set:{createdAt:new Date(now.getTime()-2*86400000),submitted:[second!._id]}});
+    await runHomeworkReminders({now});assert.deepEqual(names(),family,'a student who handed it in is left alone');
+    assert.equal(to('kid').title,'Push Kid: homework due tomorrow');
+    await runHomeworkReminders({now});assert.equal(sent.length,3);
+    // 11. Fee received: the net taka of the lines still valid; a voided receipt or a late-typed old one says nothing.
+    sent.length=0;
+    const pay=async(receiptNo:string,lines:{student:unknown;amount:number;discount?:number;status?:string;month:number}[],extra={})=>{
+      const docs=await CenterPayment.create(lines.map(line=>({type:'monthly',academicYear:2026,classGroupAtPayment:group._id,receiptNo,receiptKey:receiptNo,paidOn:today,groupId:'a'.repeat(32),receivedBy:clerk._id,status:'valid',...line})),{ordered:true});
+      return CenterCashBatch.create({requestId:randomUUID(),planHash:'a'.repeat(64),student:lines[0].student,receiptNo,receiptKey:receiptNo,paidOn:today,actor:clerk._id,paymentIds:docs.map(d=>d._id),...extra});
+    };
+    await pay('R-1',[{student:child._id,amount:1000,discount:100,month:1},{student:child._id,amount:1000,month:2},{student:child._id,amount:700,month:3,status:'void'},{student:second!._id,amount:500,month:1}]);
+    await pay('R-2',[{student:child._id,amount:1000,month:4,status:'void'}],{status:'void'});
+    await pay('R-3',[{student:child._id,amount:1000,month:5}],{paidOn:'2026-01-05'});
+    const next=new Date(now.getTime()+86400000);
+    await runFeeReceived({now:next});
+    assert.deepEqual(names(),[...family,'other'].sort(),'one message per family for one receipt');
+    assert.match(to('dad').body,/^Tk 1,?900 · receipt R-1 · .+\. Thank you\.$/,'1000 less 100, plus 1000; the voided line is out');
+    assert.match(to('other').body,/^৳৫০০ · রসিদ R-১ · /,'a brother or sister paid on the same receipt sees only their own part');
+    assert.equal(to('mum').url,'/bn/parent/fees');
+    await runFeeReceived({now:next});assert.equal(sent.length,4,'once per receipt');
+    // 12. A published notice reaches the batch's own readers once; a draft reaches nobody.
+    sent.length=0;
+    const batch=new mongoose.Types.ObjectId();
+    await Student.collection.insertOne({user:kidLogin._id,parent:mum._id,batches:[batch]} as never);
+    const notice=await PortalNotice.create({batch,title:{bn:'ছুটি',en:'Holiday'},body:{bn:'কাল বন্ধ',en:'Closed tomorrow'},published:false,createdBy:owner._id,idempotencyKey:randomUUID()});
+    await notifyNotice(String(notice._id));assert.equal(sent.length,0,'a draft says nothing');
+    await PortalNotice.updateOne({_id:notice._id},{$set:{published:true}});
+    await notifyNotice(String(notice._id));await notifyNotice(String(notice._id));
+    assert.deepEqual(names(),['kid','mum']);assert.deepEqual([to('kid').title,to('kid').body,to('kid').url],['Holiday','Closed tomorrow','/en/dashboard/notices']);assert.equal(to('mum').title,'ছুটি');
+    // 13. Meetings, and a family waiting for the office: the right people, no phone number, no name on an office alert.
+    sent.length=0;
+    await notifyMeeting({to:dad._id,what:'removed',student:'Push Kid',startAt:new Date('2026-12-26T10:05:00Z')});
+    assert.deepEqual(names(),['dad']);assert.equal(to('dad').url,'/en/parent/meetings');assert.match(to('dad').body,/^Push Kid · .+ · 16:05$/);
+    sent.length=0;await notifyOffice('admission');
+    assert.deepEqual(names(),['clerk','owner','owner2'],'active office accounts, never a family or a switched-off account');
+    assert.equal(to('owner').body,'A new admission request has arrived.');assert.equal(to('owner').url,'/en/admin/admissions?status=pending');
+    // 14. The staff list: only a person with work waiting is told, once a day.
+    sent.length=0;
+    await WorkTask.create({title:'Call the printer',assignee:clerk._id,assignedBy:owner._id,dueDay:today,status:'open'});
+    const staff=await runStaffMorning({now});assert.ok(staff.ran&&!staff.failed);
+    assert.ok(names().includes('clerk')&&!names().some(name=>['retired',...family].includes(name!)),'staff only');
+    assert.match(to('clerk').body,/নির্ধারিত কাজ বাকি · ১/);assert.equal(to('clerk').url,'/bn/admin');
+    const told=sent.length;await runStaffMorning({now});assert.equal(sent.length,told,'once a day');
+    // 15. A failed or missing automatic job reaches the super admins only; a good one says nothing.
+    sent.length=0;await JobRun.init();
+    await recordJob('daily',async()=>NextResponse.json({ok:true}));assert.equal(sent.length,0);
+    await recordJob('daily',async()=>NextResponse.json({error:'partial_failure',failed:['trim']},{status:503}));
+    assert.deepEqual(names(),['owner','owner2']);assert.equal(to('owner').body,'Night work (1 am): Some parts failed');assert.equal(to('owner').url,'/en/admin/backup');
+    await JobRun.deleteMany({});await JobRun.create({job:'daily',startedAt:new Date(Date.now()-30*3600000),finishedAt:new Date(Date.now()-30*3600000),ok:true});
+    sent.length=0;await recordJob('smsFlush',async()=>NextResponse.json({ok:true}));
+    assert.equal(to('owner').body,'Night work (1 am): Did not run on time','the morning job notices that the night job is missing');
+    // 16. No settings, no messages: every new sender stays silent.
+    delete process.env.VAPID_SUBJECT;sent.length=0;
+    for(const run of [runExamReminders,runHomeworkReminders,runFeeReceived,runStaffMorning])assert.deepEqual(await run({now}),{ran:false});
+    await notifyOffice('trial');await notifyHomework(String(work._id));assert.equal(sent.length,0);
+    console.log('Push (DB): off without VAPID keys; an absence reaches only the child\'s parents (guardian and alternate numbers, any stored phone shape), in each browser\'s language, never a stranger or a switched-off browser; gone browsers are switched off, never deleted; taps stay on this site; the weekly summary goes once a week to linked families only, Fridays only; birthday wishes reach the child and parents once a year; unusual office actions reach the other active super admins only; the dues push goes the morning after the due day, to owing families only, once a month; exam, homework and fee messages go to the right families once, a voided receipt says nothing; notices, meetings, office alerts, the staff list and failed automatic jobs each reach only their own people.');
   }finally{
     await mongoose.disconnect();await mongo.stop();
   }
