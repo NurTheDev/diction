@@ -100,14 +100,14 @@ export function WhoCell({kind,label,name,flags,sub,preview}:{kind:string;label:s
 }
 
 /** The number cell: the number printed for the roles that call, and the two destinations beside it. */
-export function PhoneCell({kind,label,destination,printed,masked,noPhone,callLabel,whatsappLabel}:{
-  kind:string;label:string;destination:{tel:string;whatsapp:string}|null;printed?:string;masked?:string;
+export function PhoneCell({kind,label,destination,printed,noPhone,callLabel,whatsappLabel}:{
+  kind:string;label:string;destination:{tel:string;whatsapp:string}|null;printed?:string;
   noPhone:string;callLabel:string;whatsappLabel:string;
 }){
   return <td className={cls(kind,'call')} data-label={label}>
     {destination
       ?<span className={cls(kind,'phone')}>
-        <span className={cls(kind,'number')} {...attr(`data-${kind}-phone`)}>{printed||masked}</span>
+        <span className={cls(kind,'number')} {...attr(`data-${kind}-phone`)}>{printed}</span>
         <a className={`admin-mini-button ${cls(kind,'dial')}`} href={destination.tel} title={callLabel} {...attr(`data-${kind}-call`)}>
           <Phone size={15} aria-hidden="true"/><span className="list-dial-text">{callLabel}</span></a>
         <a className={`admin-mini-button ${cls(kind,'dial')}`} href={destination.whatsapp} target="_blank" rel="noreferrer"

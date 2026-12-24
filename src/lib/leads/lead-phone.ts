@@ -190,8 +190,3 @@ export function phoneSearchMask(digits:string):string{
   if(value.length<8)return '****';
   return `${value.slice(0,2)}****${value.slice(-2)}`;
 }
-
-/** What a log line or an audit row gets: never a number, and not enough of one to dial. */
-export function maskedPhones(phones:(string|null|undefined)[]):string{
-  return phones.filter(Boolean).map(phone=>`${String(phone).slice(0,5)}****${String(phone).slice(-2)}`).join(', ')||'—';
-}

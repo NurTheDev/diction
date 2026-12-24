@@ -7,12 +7,12 @@
  *  1. "শিক্ষক সিভি" is in the sidebar for an admin and is NOT there for a staff account, and a staff
  *     account that types the address is sent to the dashboard instead of being shown a CV;
  *  2. the admin-only list shows each full dialable candidate phone alongside status, rating and subjects,
- *     while duplicate hints stay masked and phone-shaped searches never become URL parameters;
+ *     duplicate hints included, while phone-shaped searches never become URL parameters;
  *  3. the twelve-month review is a banner with a count, and the row that needs it carries a badge — no CV
  *     was deleted to make the number smaller;
  *  4. quick-add reads the brief's own messy subject cell AS IT IS TYPED — the classes and subjects appear
  *     as chips, the word no table knows is announced and travels as a tag — and Enter saves it;
- *  5. a second CV sharing a number is asked about, with the CV it found named by readable id and mask,
+ *  5. a second CV sharing a number is asked about, with the CV it found named by readable id and number,
  *     and is written only when a hand says these are two people;
  *  6. the drawer changes status and rating, files a note with its outcome, schedules an interview (which
  *     moves the status), and hires: one unpublished Teacher profile carrying the candidate's own name,
@@ -52,7 +52,6 @@ import {TeacherContent} from '../src/models/PublicContent';
 import {addCandidateNote,createCandidate,hireCandidate,scheduleInterview,updateCandidate,teacherListFilter} from '../src/lib/teachers/candidates';
 import {saveNeed} from '../src/lib/teachers/needs';
 import {dhakaDay} from '../src/lib/admin/today';
-import {phoneSearchMask} from '../src/lib/leads/lead-phone';
 import {outcomeLabel,ratingLabel,shiftLabel,statusLabel,subjectLabel} from '../src/lib/teachers/cv-ui';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
@@ -67,7 +66,6 @@ const FIXTURE=path.join('tests','fixtures','Teacher-CV-FAKE-SAMPLE.xlsx');
 const LIST='/bn/admin/teacher-cvs',FIND='/bn/admin/teacher-cvs/find',IMPORT='/bn/admin/teacher-cvs/import';
 
 const P1='01712817090',P2='01811223344',P3='01933445566';
-const MASK_2=phoneSearchMask(P2);
 const RAHIM='নমুনা শিক্ষক রহিম',KARIM='নমুনা শিক্ষক করিম',JAMAL='নমুনা শিক্ষক জামাল',TYPED='নমুনা শিক্ষক টাইপ করা';
 const MESSY='6, 7, 8 (Math, Eng) 9-GS, Other';
 const day=(offset:number):string=>dhakaDay(new Date(Date.now()+offset*86400000));
@@ -316,7 +314,7 @@ async function run(){
     await dup.waitFor({state:'visible',timeout:60000});
     const dupText=await dup.innerText();
     assert.ok(dupText.includes(TYPED),'the question names the CV already on file…');
-    assert.ok(dupText.includes(phoneSearchMask(P3)),'…by mask, never by number');
+    assert.ok(dupText.replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)).includes(P3),'…with its number in full');
     assert.ok(dupText.includes(typedDoc.candidateId),'…and by the readable id an operator would recognise');
     assert.ok(dupText.includes(t.drawer.dupMatchPhone),'saying it was the number that matched');
     assert.equal(await TeacherCandidate.countDocuments({name:`${TYPED} আবার`}),0,'and nothing was written while the question stands');
@@ -369,7 +367,7 @@ async function run(){
     assert.ok(drawerText.includes(KARIM),'the drawer is about the CV whose row was tapped');
     assert.ok(drawerText.includes('নমুনা টীকা: আগ্রহী, সাক্ষাৎকার দরকার'),'and its timeline note is there, word for word');
     assert.ok(drawerText.includes(outcomeLabel(ct,'interested')),'with the outcome it was filed under');
-    assert.ok(drawerText.includes(t.drawer.dupNone)||drawerText.includes(MASK_2),'the duplicates section answers either way');
+    assert.ok(drawerText.includes(t.drawer.dupNone)||drawerText.replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6)).includes(P2),'the duplicates section answers either way');
     assert.ok(drawerText.includes(P2),'and the admin can read the full number in the drawer');
     await drawer.locator('[data-cv-status]').selectOption('shortlisted');
     await drawer.locator('[data-cv-rating]').selectOption('excellent');

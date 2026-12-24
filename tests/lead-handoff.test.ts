@@ -18,9 +18,9 @@ import {
   admissionPrefill,handoffBlock,handoffGrade,handoffReference,notInterestedReason,
   type HandoffLead,
 } from '../src/lib/leads/lead-handoff';
-import {LEAD_STATUSES,maskPhone} from '../src/lib/leads/vocab';
+import {LEAD_STATUSES} from '../src/lib/leads/vocab';
 import {directAdmissionReady} from '../src/lib/leads/lead-ui';
-const readyRow={status:'interested' as const,converted:false,phones:[{masked:'mask',tel:'tel:example',whatsapp:'https://example.test'}]};
+const readyRow={status:'interested' as const,converted:false,phones:[{number:'01712345678',tel:'tel:example',whatsapp:'https://example.test'}]};
 assert.equal(directAdmissionReady(readyRow),true,'only an interested, unconverted lead with a number gets one-tap admission');
 assert.equal(directAdmissionReady({...readyRow,status:'new'}),false);
 assert.equal(directAdmissionReady({...readyRow,converted:true}),false);
@@ -41,20 +41,18 @@ function run(){
     assert.ok(LEAD_STATUSES.includes(status),`${status} is a status the vocabulary already has`);
   assert.equal(new Set(Object.values(HANDOFF_STATUS)).size,3,'three hand-offs, three distinct statuses');
 
-  // 2. A prefill copies what the lead holds and MASKS the number. This is the privacy proof: the same
-  //    lead that the write path reads a real number from hands the browser a mask and nothing else.
+  // 2. A prefill copies what the lead holds and shows the number in full (owner, 2026-12-24). The form
+  //    prints it read-only; the server still copies it from the lead itself.
   const prefill=admissionPrefill(lead());
   assert.equal(prefill.studentName,'রহিম উদ্দিন');
   assert.equal(prefill.guardianName,'করিম উদ্দিন');
   assert.equal(prefill.school,'ঢাকা কলেজ');
   assert.equal(prefill.grade,'9','the lead\'s own class is offered, not a default');
-  assert.equal(prefill.phoneMask,maskPhone(PHONE));
+  assert.equal(prefill.phone,PHONE);
   assert.equal(prefill.hasPhone,true);
   const served=JSON.stringify(prefill);
-  assert.ok(!served.includes(PHONE),'no prefill carries the number it was built from');
-  assert.ok(!/\d{11}/.test(served),'and no eleven digits of any kind');
+  assert.ok(!served.includes('*'),'no star hides a digit');
   assert.ok(!/familyKey/i.test(served),'a family key is never part of a hand-off form');
-  assert.ok(served.includes(maskPhone(PHONE)),'the mask is there, so the operator can see a number exists');
 
   // 3. A lead that holds nothing fills nothing: an empty prefill is honest, a guessed one is not.
   const empty=admissionPrefill(lead({guardianName:'',school:'',classGroup:null,phones:[]}));
@@ -62,7 +60,7 @@ function run(){
   assert.equal(empty.school,'');
   assert.equal(empty.grade,'');
   assert.equal(empty.hasPhone,false);
-  assert.equal(empty.phoneMask,'','no mask is invented for a lead with no number');
+  assert.equal(empty.phone,'','no number is invented for a lead without one');
 
   // 4. The admission form accepts classes 1–12, so any other number offers no grade at all
   //    rather than a grade the intake schema would reject.

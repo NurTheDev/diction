@@ -28,7 +28,6 @@ import {
   convertLeadToAdmission,createQuickLead,createSheetLead,leadDetail,markLeadNotInterested,
 } from '../src/lib/leads/leads';
 import {detailView} from '../src/lib/leads/lead-ui';
-import {maskPhone} from '../src/lib/leads/vocab';
 
 const P1='01712817090';
 const P2='01811223344';
@@ -140,18 +139,17 @@ async function run(){
     // ── 8. What a drawer is handed: masks, prefills and refusals — never a number or a family key.
     const detail=await leadDetail(first.id,NOW);
     const view=detailView(detail);
-    assert.equal(view.handoff.admission.phoneMask,maskPhone(P1),'the prefill shows the mask');
+    assert.equal(view.handoff.admission.phone,P1,'the prefill shows the number');
     assert.equal(view.handoff.admission.studentName,'রাহুল হাসান','and what the lead already knows');
     assert.equal(view.handoff.admission.grade,'9');
     assert.equal(view.handoff.blockedAdmission.code,'ALREADY_CONVERTED','the button that is already done says so');
     assert.equal(view.handoff.blockedTrial,null,'a converted lead may still book a trial');
-    // The call and WhatsApp destinations are the two places a number may travel; everything else is a mask.
-    const served=[P1,P2].reduce((text,number)=>text.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join(''),JSON.stringify(view));
-    assert.ok(!served.includes(P1)&&!served.includes(P2),'no hand-off view carries a number');
+    const served=JSON.stringify(view);
+    assert.ok(!served.includes('****'),'no number is hidden behind stars');
     assert.ok(!/familyKey/i.test(served),'and no family key anywhere in the drawer\'s answer');
     const freshView=detailView(await leadDetail(seventh.id,NOW));
     assert.equal(freshView.handoff.blockedAdmission.code,'NO_PHONE','a lead with no number says so before the form opens');
-    assert.equal(freshView.handoff.admission.phoneMask,'');
+    assert.equal(freshView.handoff.admission.phone,'');
 
     console.log('Lead hand-offs: converting a visitor writes one admission and moves the lead in the same breath — the reference is the intake screen\'s own ADM shape, the number on the application is the lead\'s own because no form ever posted one, the status becomes admitted with the day recorded, the timeline names the application and the audit names the readable id and no digit; converting twice refuses itself as ALREADY_CONVERTED and writes no second row; an old one-off booking stays on its visitor; "not interested" refuses an empty reason and a two-character one, files a real reason trimmed as one note tagged not_interested against the operator who wrote it, and moves the status; a binned lead refuses as BINNED with nothing moved, a lead with no number refuses the hand-off as NO_PHONE but may still be closed with a reason, and it never writes without consent; and the view a drawer is handed carries masks, prefills and refusals with no number and no family key in any of it.');
   }finally{

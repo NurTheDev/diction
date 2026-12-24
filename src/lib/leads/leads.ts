@@ -102,7 +102,7 @@ export interface LeadWriteOk{
  * A holder of a number, as a screen may see it (R3.10): the name, both ids, the status, the day and the
  * MASK. Never the digits and never the family key — the key IS a number with a prefix on it.
  */
-export interface LeadDupHolder{id:string;leadId:string;studentName:string;status:LeadStatus;date:string;masked:string}
+export interface LeadDupHolder{id:string;leadId:string;studentName:string;status:LeadStatus;date:string;phone:string}
 
 /**
  * Quick-add's question instead of a write: this number is already on the list, here is who holds it, and
@@ -189,8 +189,8 @@ export async function leadsWithPhone(phone:string):Promise<{id:string;leadId:str
 
 /**
  * Who already holds these numbers (R3.10) — the warning behind quick-add and the "shares a number with"
- * block in the drawer. Live rows only, newest writing last, and the number comes back as a MASK: this
- * answer is rendered straight into a screen. `excludeFamilyKey` filters out the leads the drawer already
+ * block in the drawer. Live rows only, newest writing last, with the number they share: staff read it on
+ * the screen (owner, 2026-12-24). `excludeFamilyKey` filters out the leads the drawer already
  * lists as family, so the block shows only the mates the family list does not.
  */
 export async function duplicateHolders(phones:(string|null|undefined)[],options:{excludeId?:string;excludeFamilyKey?:string|null}={}):Promise<LeadDupHolder[]>{
@@ -204,7 +204,7 @@ export async function duplicateHolders(phones:(string|null|undefined)[],options:
     .filter(row=>options.excludeFamilyKey===undefined||row.familyKey!==options.excludeFamilyKey)
     .map(row=>{
       const matched=norms.find(norm=>(row.phones||[]).some(phone=>phone.normalized===norm))||norms[0];
-      return {id:String(row._id),leadId:row.leadId,studentName:row.studentName,status:row.status,date:row.date,masked:maskPhone(matched)};
+      return {id:String(row._id),leadId:row.leadId,studentName:row.studentName,status:row.status,date:row.date,phone:matched};
     });
 }
 

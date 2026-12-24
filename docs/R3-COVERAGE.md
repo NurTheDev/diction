@@ -30,6 +30,10 @@ document is written against a screen that does not exist yet.
 
 ---
 
+> **Changed 2026-12-24 (owner):** visitor screens print the number in full. Wherever this file says a screen
+> shows a mask, read "the full number". Audit rows and logs still get a mask, and no address of this app
+> carries a number.
+
 ## 1. Vocabulary and the three standing rules (`src/lib/leads/vocab.ts`) — R3.1
 
 The brief's lists, as one vocabulary both the server and the screens read:
@@ -57,7 +61,7 @@ cannot drift from the predicate a single send uses. R3.5 asserts the two agree f
 like a number — in Bangla digits too — returning `refusedPhone:true` so the caller posts the search
 instead of putting it in the query string, where it would land in browser history and the host's access
 log. A name or a school stays a URL parameter, because that is what makes a filtered list shareable
-between two admins. `maskPhone()` / `maskedPhones()` are what a log line gets.
+between two admins. `maskPhone()` is what a log line gets.
 
 The same call also returns `numberShaped`, and the two answers are different questions. `refusedPhone`
 is *"may this travel in an address bar?"* — number-ish text of at least `PHONE_SEARCH_MIN_DIGITS`

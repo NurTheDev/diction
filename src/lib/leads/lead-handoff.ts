@@ -4,9 +4,8 @@
  * questions a screen or a test can ask on its own:
  *
  *   • what may a hand-off form show BEFORE the operator writes anything? Only what the lead already
- *     holds, and never its number: the phone is masked on the form and copied from the lead's own
- *     record on the server when the operator presses the button. A prefill that printed digits would
- *     put them into served HTML, which is exactly what R3.8 proved the Visitors screens do not do.
+ *     holds. The phone is shown read-only and never submitted: the server copies it from the lead's own
+ *     record when the operator presses the button.
  *   • what stops a hand-off before it writes? A binned lead, a lead that was already handed over,
  *     and — for "not interested" — an empty
  *     reason, because a status that closes a promise without saying why is a row nobody can work.
@@ -23,7 +22,6 @@
  * The reference generator below uses Web Crypto for exactly that reason.
  */
 import {CLASS_GRADES} from '@/lib/classes/class-catalog';
-import {maskPhone} from './vocab';
 import {renderLeadPair} from './lead-message';
 
 /** The statuses the three hand-offs land on — the vocabulary's own words, not new ones. */
@@ -60,7 +58,7 @@ export function handoffGrade(classGroup:number|null):string{return classGroup!==
 export interface AdmissionPrefill{
   studentName:string;guardianName:string;school:string;grade:string;
   /** Printed, never submitted: the number the server will copy from the lead. */
-  phoneMask:string;hasPhone:boolean;
+  phone:string;hasPhone:boolean;
 }
 export function admissionPrefill(lead:HandoffLead):AdmissionPrefill{
   const first=lead.phones[0]?.normalized||'';
@@ -69,7 +67,7 @@ export function admissionPrefill(lead:HandoffLead):AdmissionPrefill{
     guardianName:lead.guardianName,
     school:lead.school,
     grade:handoffGrade(lead.classGroup),
-    phoneMask:first?maskPhone(first):'',
+    phone:first,
     hasPhone:!!first,
   };
 }

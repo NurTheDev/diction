@@ -3333,7 +3333,7 @@
     "handoffTrial": "Book a trial",
     "handoffNotInterested": "Not interested",
     "handoffBlocked": "This hand-off cannot be opened right now",
-    "handoffPhoneMask": "Phone (from the lead)",
+    "handoffPhone": "Phone (from the lead)",
     "handoffPhoneNote": "The number is copied from the lead — nothing to type here.",
     "handoffConsent": "Guardian consent was taken",
     "handoffReason": "Reason (required)",

@@ -2,6 +2,7 @@ import { Link } from "@/i18n/navigation";
 import {
   formatClass,
   formatDate,
+  formatDigits,
   formatNumber,
   type Digits,
 } from "@/lib/admin/format";
@@ -89,7 +90,7 @@ export async function LeadFollowUps({
                   {view.phones.length ? (
                     view.phones.map((phone, index) => (
                       <span key={index} className="list-row-actions lf-phone">
-                        <span className="admin-badge">{phone.masked}</span>
+                        <span className="admin-badge">{formatDigits(phone.number, digits)}</span>
                         <a className="admin-mini-button" href={phone.tel}>
                           <Phone size={15} aria-hidden="true" />
                           {t("call")}

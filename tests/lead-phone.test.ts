@@ -10,7 +10,7 @@
  * `wa.me` href the brief asks for, and in a mask — never in a route of this app, a log or an audit row.
  */
 import assert from 'node:assert/strict';
-import {parsePhoneCell,telHref,whatsappHref,maskedPhones,phoneSearchDigits,phoneSearchMask,isNumberAttempt,PHONE_SEARCH_MIN_DIGITS,PHONE_SEARCH_MAX_DIGITS,PHONE_ATTEMPT_MAX_LENGTH} from '../src/lib/leads/lead-phone';
+import {parsePhoneCell,telHref,whatsappHref,phoneSearchDigits,phoneSearchMask,isNumberAttempt,PHONE_SEARCH_MIN_DIGITS,PHONE_SEARCH_MAX_DIGITS,PHONE_ATTEMPT_MAX_LENGTH} from '../src/lib/leads/lead-phone';
 
 const read=(raw:unknown)=>parsePhoneCell(raw);
 const numbers=(raw:unknown)=>read(raw).phones.map(phone=>phone.normalized);
@@ -71,10 +71,6 @@ function run(){
   assert.equal(whatsappHref('01712817090'),'https://wa.me/8801712817090','and the WhatsApp link goes to wa.me');
   assert.ok(!whatsappHref('01712817090').includes('/admin'),'neither is a route of this app');
   assert.ok(!telHref('01712817090').startsWith('/'),'so neither can end up in a server log as a path');
-  assert.equal(maskedPhones(['01712817090']),'01712****90','a log line gets a mask');
-  assert.equal(maskedPhones(['01712817090','01911223344']),'01712****90, 01911****44','both numbers, both masked');
-  assert.equal(maskedPhones([]),'—','and an empty list is a dash, not an empty string');
-  assert.ok(!maskedPhones(['01712817090']).includes('01712817090'),'the mask is not the number');
 
   // ---- Searching BY NUMBER: reading what the operator typed, without ever echoing it back.
   // phoneSearchDigits returns a discriminated union, so each helper narrows before it reads — the trap

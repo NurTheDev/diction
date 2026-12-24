@@ -883,9 +883,9 @@ Tests: `npx tsx tests/copy-exam-setup.test.ts`; hosted `speed-idea-copy-exam` bu
 
 ### Speed idea #20 — Direct visitor → admission entry
 
-The guarded visitor-to-admission conversion already exists in the visitor drawer: name, guardian, school and grade are prefilled, the real phone is masked in the browser and copied only by the server on confirmed save. On a visitor whose status is **Interested**, who has a number and no previous conversion, the row's usual **Open** slot now reads **Start admission**. One tap opens that same existing handoff form directly; it **does not save** until staff completes and confirms the remaining required admission fields. To keep the row's five-control limit, **Open** moves into the row's ⋯ menu for these interested visitors. All other visitors retain the ordinary Open button. Live handoff blockers and atomic conversion/replay safeguards remain unchanged.
+The guarded visitor-to-admission conversion already exists in the visitor drawer: name, guardian, school and grade are prefilled, the phone is shown in full but read-only, and copied by the server on confirmed save. On a visitor whose status is **Interested**, who has a number and no previous conversion, the row's usual **Open** slot now reads **Start admission**. One tap opens that same existing handoff form directly; it **does not save** until staff completes and confirms the remaining required admission fields. To keep the row's five-control limit, **Open** moves into the row's ⋯ menu for these interested visitors. All other visitors retain the ordinary Open button. Live handoff blockers and atomic conversion/replay safeguards remain unchanged.
 
-Tests: `npx tsx tests/lead-handoff.test.ts`; hosted `speed-idea-visitor-admission` checks one-tap phone-width opening, masked prefill, zero writes before submit and the existing single admission/visitor status after confirmation in disposable MongoDB/Chromium.
+Tests: `npx tsx tests/lead-handoff.test.ts`; hosted `speed-idea-visitor-admission` checks one-tap phone-width opening, the prefill with the full number, zero writes before submit and the existing single admission/visitor status after confirmation in disposable MongoDB/Chromium.
 
 ### Speed idea #21 — Saturday visitor report
 

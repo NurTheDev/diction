@@ -86,7 +86,6 @@ const flatten = (raw: RawQuery): Query =>
  *     asks for a reminder, and the Recycle Bin is the only door out.
  *   • **An admin can read and dial a full candidate number.** The search box still refuses a
  *     phone-shaped search: a number in a URL would enter browser history and proxy logs.
- *     Duplicate suggestions remain masked.
  *
  * Nothing here queries `TeacherCandidate`: rows, counts and refusals all come from
  * `src/lib/teachers/candidates.ts`, so this page cannot disagree with the rule layer, the importer or a

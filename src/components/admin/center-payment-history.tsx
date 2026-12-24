@@ -6,6 +6,7 @@ import {monthNames,type MonthTable} from '@/lib/admin/months';
 import {reviseCenterPayment} from '@/actions/center-payment-history';
 import type {loadCashStudent} from '@/actions/center-daily';
 import {formatNumber,formatDate} from '@/lib/admin/format';
+import {typeLabelKey} from '@/lib/reports/vocab';
 
 type Student=Awaited<ReturnType<typeof loadCashStudent>>;
 type Mode='void'|'edit';
@@ -43,6 +44,7 @@ export function PaymentHistory({
     useTranslations('common').raw('monthsShort') as MonthTable,
   );
   const h=useTranslations('payHistory');
+  const r=useTranslations('reports');
   const [error,setError]=useState('');
   const [pending,start]=useTransition();
   const router=useRouter();
@@ -73,7 +75,7 @@ export function PaymentHistory({
         {error&&<p role="alert">{error}</p>}
         <div className="pay-strip">
           <span className="pay-stat pay-stat-collected">
-            {h('stat.collected')}: {formatNumber(totalCollected,digits)} {h('taka')}
+            {h('stat.collected')}: {h('taka')}{formatNumber(totalCollected,digits)}
           </span>
           <span className="pay-stat pay-stat-paid">
             {formatNumber(paidMonths,digits)} {h('stat.paidMonths')}
@@ -124,12 +126,12 @@ export function PaymentHistory({
                 <tbody>
                   {student.ledger.map((p)=>(
                     <tr key={p.id}>
-                      <td>{p.type}</td>
+                      <td>{r(typeLabelKey(p.type))}</td>
                       <td>
-                        {p.year}{p.month?` / ${months[p.month-1]}`:''}
+                        {p.month?`${months[p.month-1]} `:''}{formatNumber(p.year,digits)}
                       </td>
                       <td>{p.receipt||'—'}</td>
-                      <td>{formatNumber(p.amount,digits)}</td>
+                      <td>{h('taka')}{formatNumber(p.amount,digits)}</td>
                       <td>{formatDate(p.date,digits,language)}</td>
                       <td>
                         {p.status==='void'

@@ -327,7 +327,7 @@ export async function scheduleInterview(id:string,iso:string|null,actorId:string
   return {ok:true,interviewAt:at,status:'interview_scheduled'};
 }
 
-export interface CandidateDupHolder{id:string;candidateId:string;name:string;status:string;receivedDate:string;masked:string;match:'phone'|'email'}
+export interface CandidateDupHolder{id:string;candidateId:string;name:string;status:string;receivedDate:string;phone:string;match:'phone'|'email'}
 
 /**
  * Duplicate detection by phone OR email. A CV that is already on file is a question for the operator,
@@ -351,7 +351,7 @@ export async function duplicateCandidates(phones:(string|null|undefined)[],email
     const byPhone=normalized.some(number=>(doc.phones||[]).some((phone:CandidatePhoneRow)=>phone.normalized===number));
     return {
       id:String(doc._id),candidateId:String(doc.candidateId),name:String(doc.name),status:String(doc.status),
-      receivedDate:String(doc.receivedDate),masked:phoneSearchMask(String((doc.phones||[])[0]?.normalized||'')),
+      receivedDate:String(doc.receivedDate),phone:String((doc.phones||[])[0]?.normalized||''),
       match:byPhone?'phone' as const:'email' as const,
     };
   });

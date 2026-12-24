@@ -503,7 +503,6 @@ export function VisitorRow({
         kind={KIND}
         label={t("colContact")}
         printed={fullPhone ? formatDigits(fullPhone, digits) : fullPhone}
-        masked={row.phones[0]?.masked}
         destination={
           row.phones.length
             ? { tel: row.phones[0].tel, whatsapp: row.phones[0].whatsapp }

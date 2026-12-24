@@ -8,14 +8,12 @@
  * the `decisions` JSON beside the same file, so the commit re-runs the very preview that is on screen and
  * writes exactly those rows.
  *
- * Two things this screen refuses to do, because the brief says so:
+ * One thing this screen refuses to do, because the brief says so:
  *
  *   • **It never blocks a row on a reading it could not make.** A subject cell the parser could not
  *     settle is printed as a flag with the words kept beside it, and the row is still written. The only
  *     rows that are not written are the ones with no name at all, and the ones this same sheet already
  *     carried — both printed in words, both counted.
- *   • **It never paints a number.** Every phone on the preview is the mask the rule layer computed; the
- *     digits exist in the row only so the commit can match them, exactly as the Visitors wizard does.
  *
  * Nothing here chooses a language: every painted word is a `teacherCvs` catalog key, including each row's
  * stored doubt, which is why the same preview reads Bangla on /bn and English on /en.
@@ -28,7 +26,7 @@ import {emptyCvImportState,type CvImportDecision,type CvImportRow,type CvImportS
 import type {CvImportBatchRow} from '@/lib/teachers/import-commit';
 import {CV_SHEET_FIELDS,CV_SHEET_FIELD_LABEL_KEYS} from '@/lib/teachers/cv-columns';
 import {subjectLabel,shiftLabel,type CvTranslator} from '@/lib/teachers/cv-ui';
-import {formatNumber,type Digits} from '@/lib/admin/format';
+import {formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 
 export function CvImportWizard({history,digits='bn'}:{history:CvImportBatchRow[];digits?:Digits}){
   const t=useTranslations('teacherCvs'),ti=useTranslations('teacherCvs.import');
@@ -180,8 +178,7 @@ function WizardRow({row,decisions,setAccept,setSkip,digits='bn'}:{
         <label><input type="radio" name={`accept-${row.key}`} checked={choice==='keep'} onChange={()=>setAccept(row.key,'keep')}/>{ti('decideKeep')}</label>
       </span>}
     </td>
-    {/* Masks only: the digits are in the row so the commit can match them, never so the screen can print them. */}
-    <td data-label={ti('phone')}>{row.phones.length?row.phones.map(phone=><span key={phone.normalized} className="admin-badge">{phone.masked}</span>):<span className="admin-help">{t('noPhone')}</span>}</td>
+    <td data-label={ti('phone')}>{row.phones.length?row.phones.map(phone=><span key={phone.normalized} className="admin-badge">{formatDigits(phone.normalized,digits)}</span>):<span className="admin-help">{t('noPhone')}</span>}</td>
     <td data-label={ti('subjectsText')}>{row.subjectsText||'—'}</td>
     <td data-label={ti('subjects')}>{row.subjects.length?row.subjects.map(key=>subject(key)).join(' · '):<span className="admin-help">{t('noSubjectRead')}</span>}</td>
     <td data-label={ti('classes')}>{row.classLevels.length?row.classLevels.map(level=>formatNumber(Number(level),digits)).join(' · '):'—'}</td>

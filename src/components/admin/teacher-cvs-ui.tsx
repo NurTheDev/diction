@@ -11,8 +11,7 @@
  *     replaced: the form posts `subjectsText` exactly as typed plus the suggested subjects and classes, and
  *     a word the parser could not settle is printed as a tag suggestion rather than dropped.
  *  2. **An authorised admin can read the phone number and contact the candidate.** The dial
- *     destination supplies the displayed digits without adding the phone to search URLs or audit logs;
- *     duplicate suggestions still use masks.
+ *     destination supplies the displayed digits without adding the phone to search URLs or audit logs.
  *  3. **The drawer writes through the actions, then re-reads.** Every write answers with one sentence in
  *     the operator's language; a timeline note, a hire or an interview change re-reads the CV so what is on
  *     screen is what is stored, not what the form hoped for.
@@ -35,7 +34,7 @@ import {
   TEACHER_STATUSES,TEACHER_SUBJECTS,
 } from '@/lib/teachers/vocab';
 import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
-import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
+import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 import SmsDialogTrigger from './sms-dialog-trigger';
 import {DeleteRow} from './delete-row';
 import {DayField} from './popover';
@@ -219,7 +218,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
         <ul className="cv-notes">{(state.duplicates||[]).map(holder=><li key={holder.id}>
           <strong>{holder.name}</strong>{' '}
           <span className="admin-help">{holder.candidateId} · {statusLabel(t,holder.status)} · {formatDate(holder.receivedDate,digits,language)}</span>{' '}
-          <span className="admin-badge">{holder.masked}</span>{' '}
+          <span className="admin-badge">{formatDigits(holder.phone,digits)||'—'}</span>{' '}
           <span className="admin-help">{holder.match==='phone'?t('drawer.dupMatchPhone'):t('drawer.dupMatchEmail')}</span>
         </li>)}</ul>
         <div className="cv-form-foot">
@@ -528,7 +527,7 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
       ?<ul className="cv-notes" data-cv-dups="">{detail.duplicates.map(holder=><li key={holder.id}>
         <strong>{holder.name}</strong>{' '}
         <span className="admin-help">{holder.candidateId} · {statusLabel(t,holder.status)} · {formatDate(holder.receivedDate,digits,language)}</span>{' '}
-        <span className="admin-badge">{holder.masked}</span>{' '}
+        <span className="admin-badge">{formatDigits(holder.phone,digits)||'—'}</span>{' '}
         <span className="admin-help">{holder.match==='phone'?t('drawer.dupMatchPhone'):t('drawer.dupMatchEmail')}</span>{' '}
         <Link className="admin-mini-button" href={{pathname:'/admin/teacher-cvs',query:{q:holder.candidateId}}}>{t('drawer.dupOpen')}</Link>
       </li>)}</ul>

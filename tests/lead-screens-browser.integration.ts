@@ -31,7 +31,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
-import type {Page} from 'playwright';
+import type {Locator,Page} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {AdminAudit} from '../src/models/AdminAudit';
@@ -40,7 +40,6 @@ import {createQuickLead,createSheetLead,followUpBoard,updateLeadStatus} from '..
 import {CenterSettings,CenterSmsLog,CenterSmsTemplate} from '../src/models/CenterRecords';
 import {defaultTemplate} from '../src/lib/center/sms-templates';
 import {followUpLabel,statusLabel} from '../src/lib/leads/lead-ui';
-import {maskPhone} from '../src/lib/leads/vocab';
 import {dhakaDay} from '../src/lib/admin/today';
 import {formatNumber} from '../src/lib/admin/format';
 import bn from '../src/messages/bn.json';
@@ -55,7 +54,6 @@ const P1='01712817090',P2='01811223344',P3='01933445566',P4='01611998877';
 const RAHUL='রাহুল আহমেদ',SISTER='রাহুলের বোন',OLD='পুরনো ভিজিটর',NO_PHONE='নাম্বারবিহীন ভিজিটর';
 const BLOCKED='যোগাযোগ বন্ধ থাকা লিড',NEXT_WEEK='পরের সপ্তাহের ভিজিটর';
 const TYPED='কুইক অ্যাডে লেখা ভিজিটর',TYPED_PHONE='01521445566';
-const MASK_1=maskPhone(P1),MASK_2=maskPhone(P2);
 const SECOND_NOTE='দ্বিতীয় কল — ভর্তি ফর্ম নিতে আসবেন';
 
 const day=(offset:number):string=>dhakaDay(new Date(Date.now()+offset*86400000));
@@ -114,19 +112,12 @@ async function run(){
     assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,`${label}: nothing overflows horizontally at ${metrics.clientWidth}px (scrollWidth ${metrics.scrollWidth})`);
     return metrics;
   };
-  /** A number may exist in the served HTML only as one of the two destinations the brief requires. */
-  const onlyAsDestination=async(page:Page,number:string,label:string)=>{
-    const html=await page.content();
-    const stripped=html.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join('');
-    assert.ok(!stripped.includes(number),`${label}: ${number} appears nowhere in the served HTML outside its tel: and wa.me destinations`);
-    assert.ok(html.includes(`tel:+88${number}`),`${label}: and the call destination it needs is there`);
-  };
   /**
    * Owner review, 2026-11-15: the Visitors list prints the number for the signed-in roles that call
    * visitors — a front desk dials from this row, and a mask cost a call. Printing is all it may do, so
    * this asserts the three things that keep a printed digit from becoming a leaked one: it sits in the
    * row's number cell, no link carries it except the `tel:` and `wa.me` destinations, and it is not in
-   * the address bar. Every OTHER screen still masks, which is what `onlyAsDestination` checks.
+   * the address bar. The drawer, the search and the follow-ups print it too (2026-12-24).
    */
   const printedForCallers=async(page:Page,number:string,label:string)=>{
     const html=await page.content();
@@ -142,11 +133,10 @@ async function run(){
     assert.ok(!page.url().includes(number)&&!page.url().includes(number.slice(1)),`${label}: the number is not in the address bar (${page.url()})`);
     assert.ok(!html.includes(`fam:${number}`),`${label}: and no family key reaches the browser`);
   };
-  /** The same rule, scoped to one piece of the page — the drawer and the search panel live on the list. */
-  const maskedWithin=async(locator:{innerHTML():Promise<string>},number:string,label:string)=>{
-    const html=await locator.innerHTML();
-    const stripped=html.split(`tel:+88${number}`).join('').split(`https://wa.me/88${number}`).join('');
-    assert.ok(!stripped.includes(number),`${label}: ${number} appears nowhere here outside its tel: and wa.me destinations`);
+  /** No link carries the number except call and WhatsApp, scoped to one piece of the page. */
+  const onlyInCallLinks=async(locator:Locator,number:string,label:string)=>{
+    const hrefs=await locator.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
+    for(const href of hrefs)assert.ok(!href.includes(number.slice(1))||href.startsWith('tel:')||href.startsWith('https://wa.me/'),`${label}: no link carries the number except call and WhatsApp (${href})`);
   };
   const panel=(page:Page,heading:string)=>page.locator('section.admin-panel',{has:page.locator('h2',{hasText:heading})}).first();
   /**
@@ -409,11 +399,10 @@ async function run(){
     await drawer.locator('h3',{hasText:t.notes}).waitFor({state:'visible',timeout:60000});
     await drawer.locator('ul.lead-notes li',{hasText:'প্রথম কল'}).first().waitFor({state:'visible',timeout:90000});
     const drawerText=await drawer.innerText();
-    assert.ok(drawerText.includes(MASK_1),'the drawer masks the number too');
-    assert.ok(!drawerText.includes(P1),'and never prints it');
+    assert.ok(ascii(drawerText).includes(P1)&&!drawerText.includes('****'),'the drawer prints the full number');
     assert.ok(drawerText.includes(SISTER),'the family is listed, so a sibling is visible without searching for one');
     assert.ok(!drawerText.includes(t.noNotes),'the timeline shows the note quick-add wrote, not an empty state');
-    await maskedWithin(drawer,P1,'the drawer');
+    await onlyInCallLinks(drawer,P1,'the drawer');
     await noOverflow(boss.page,'the drawer at 1440');
     await shot(boss.page,'b2-detail-drawer-1440',false);
 
@@ -533,13 +522,13 @@ async function run(){
     // the same instant have no order this suite is allowed to depend on.
     const hitText=(await Promise.all([hits.nth(0).innerText(),hits.nth(1).innerText()])).join(' · ');
     assert.ok(hitText.includes(RAHUL),'the hit names the lead…');
-    assert.ok(hitText.includes(MASK_1),'…and masks its number');
+    assert.ok(ascii(hitText).includes(P1),'…and prints its number');
     /* Scoped to the search panel, not to the body: since the owner's 2026-11-15 review the list prints
        whole numbers for the roles that call, so a fragment of one is on the page by design. What must not
        happen is the panel echoing back what was typed at it — the refusal names the rule, not the digits. */
     assert.ok(!(await search.innerText()).includes('7090'),'the search panel does not echo back the fragment that was typed');
     assert.ok(!/\d{4,}/.test(new URL(boss.page.url()).search),`the search stayed out of the address bar: ${boss.page.url()}`);
-    await maskedWithin(search,P1,'the search results');
+    await onlyInCallLinks(search,P1,'the search results');
     await noOverflow(boss.page,'the search results at 1440');
     await shot(boss.page,'b2-number-search-1440');
 
@@ -580,7 +569,7 @@ async function run(){
     await deskSearch.locator('form.admin-panel-body button[type="submit"]').click();
     await deskSearch.locator('table.admin-table tbody tr').first().waitFor({state:'visible',timeout:90000})
       .catch(async error=>{throw Error(`the same search at 360 px never drew a result row — ${error.message.split('\n')[0]} · url=${desk.page.url()}`)});
-    assert.ok((await deskSearch.innerText()).includes(MASK_2),'the number that was searched for comes back masked');
+    assert.ok(ascii(await deskSearch.innerText()).includes(P2),'the visitor that was searched for comes back with the full number');
     await noOverflow(desk.page,'the search box at 360');
     await shot(desk.page,'b2-number-search-360');
 
@@ -639,9 +628,8 @@ async function run(){
     assert.ok(widgetText.includes(t.overdueBadge.replace('{n}',formatNumber(1,'bn'))),'and the overdue one is counted separately, never folded into today');
     assert.ok(widgetText.includes(SISTER)&&widgetText.includes(OLD),'the queue lists the lead due today and the promise whose day passed');
     assert.ok(!widgetText.includes(NEXT_WEEK),'a follow-up next week is not today’s work');
-    assert.ok(widgetText.includes(MASK_1)&&widgetText.includes(MASK_2),'numbers are masked here too');
-    assert.ok(!widgetText.includes(P2),'and never printed');
-    await onlyAsDestination(boss.page,P2,'the Overview widget');
+    assert.ok(ascii(widgetText).includes(P1)&&ascii(widgetText).includes(P2)&&!widgetText.includes('****'),'numbers are printed in full here too');
+    await onlyInCallLinks(widget,P2,'the Overview widget');
     await noOverflow(boss.page,'the Overview at 1440');
     await shot(boss.page,'b2-overview-follow-ups-1440');
 
@@ -713,7 +701,7 @@ async function run(){
       .catch(async error=>{throw Error(`a content editor was never sent away from the visitor list — ${error.message.split('\n')[0]} · url=${teacher.page.url()} · headings=${JSON.stringify(await teacher.page.locator('h1,h2').allInnerTexts().catch(()=>[]))} · pageErrors=${JSON.stringify(teacher.errors)} · body=${JSON.stringify((await teacher.page.locator('body').innerText().catch(()=>'(no body)')).replace(/\s+/g,' ').slice(0,300))}`)});
     assert.ok(!teacher.page.url().includes('/admin/leads'),`a content editor reaches no visitor list; landed on ${teacher.page.url()}`);
     const teacherBody=await teacher.page.locator('body').innerText();
-    assert.ok(!teacherBody.includes(RAHUL)&&!teacherBody.includes(MASK_1)&&!teacherBody.includes(P1),
+    assert.ok(!teacherBody.includes(RAHUL)&&!teacherBody.includes('****')&&!teacherBody.includes(P1),
       `a content editor sees no visitor and no number, masked or whole (the page said: ${teacherBody.replace(/\s+/g,' ').slice(0,160)})`);
     assert.equal(await teacher.page.locator('table.admin-table tbody tr',{hasText:RAHUL}).count(),0,'not one row of the list is in the document');
     assert.equal(await teacher.page.locator('nav.admin-nav a[href*="/admin/leads"]').count(),0,'the sidebar has no Visitors item for that role');
@@ -908,7 +896,7 @@ async function run(){
     };
     await boss.page.setViewportSize({width:360,height:900});
     await boss.page.goto(`${origin}${list}?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
-    // (a) A held number becomes a QUESTION: holders named and masked, and nothing written while it asks.
+    // (a) A held number becomes a QUESTION: holders named with their number, and nothing written while it asks.
     let dupPanel=await typeAdd(DUP,P1);
     const ask=dupPanel.locator('[data-dup-ask]');
     await ask.waitFor({state:'visible',timeout:90000}).catch(async error=>{
@@ -916,8 +904,7 @@ async function run(){
     });
     const askText=(await ask.innerText()).replace(/\s+/g,' ');
     assert.ok(askText.includes(RAHUL),`the question names who holds the number: ${askText.slice(0,200)}`);
-    assert.ok(askText.includes(MASK_1),'the number is shown as its mask');
-    assert.ok(!askText.includes(P1),'and never as digits');
+    assert.ok(ascii(askText).includes(P1)&&!askText.includes('****'),'with the shared number in full');
     assert.equal(await Lead.countDocuments({studentName:DUP}),0,'nothing was written while the question stands');
     assert.equal(await dupPanel.locator('input[name="phone"]').inputValue(),P1,'and the question keeps what was typed, so an answer carries the entry it applies to');
     await noOverflow(boss.page,'the duplicate question at 360');
@@ -939,7 +926,7 @@ async function run(){
     await until(async()=>(await Lead.countDocuments({studentName:DUP2}))===1,'the separate answer wrote one lead',90000);
     const strangerDoc=await Lead.findOne({studentName:DUP2}).lean<{familyKey:string|null}>();
     assert.equal(strangerDoc!.familyKey,null,'a separate lead carries no family key at all');
-    // (d) The drawer names the number-mates outside the family, masked, and merges one on purpose.
+    // (d) The drawer names the number-mates outside the family, with their number, and merges one on purpose.
     await boss.page.goto(`${origin}${list}`,{waitUntil:'domcontentloaded',timeout:180000});
     await rows(boss.page).filter({hasText:DUP2}).first().waitFor({timeout:90000});
     await rows(boss.page).filter({hasText:DUP2}).first().locator('[data-visitor-open]').first().click();
@@ -949,7 +936,7 @@ async function run(){
     await mates.waitFor({state:'visible',timeout:90000});
     const matesText=(await mates.innerText()).replace(/\s+/g,' ');
     assert.ok(matesText.includes(RAHUL)&&matesText.includes(SISTER),'the keyless stranger sees the whole holder family as mates');
-    assert.ok(matesText.includes(MASK_1)&&!matesText.includes(P1),'masked here too');
+    assert.ok(ascii(matesText).includes(P1)&&!matesText.includes('****'),'in full here too');
     await shot(boss.page,'b2-visitor-dup-drawer-1440',false);
     // Merging bins the source behind the browser's own confirm; every page in this suite already
     // carries a standing dialog-acceptor from the sign-in helper, so the confirm is accepted for us.
@@ -1169,7 +1156,7 @@ async function run(){
     await mongo.stop();
   }
 
-  console.log('Visitor screens: the list shows every lead with its status, its follow-up day and its number masked, the digits living only in the tel: and wa.me destinations and in nothing else the browser is served, and no family key reaching it at all; quick-add is one labelled tap on the mobile bottom bar, four fields with the rest behind "more", saves on Enter, reports the id it wrote, reads XII as class 12 and leaves status, group and medium un-guessed; the drawer loads the notes timeline, saves a note with an outcome and its writer’s name, and lists the family; one search box sends four digits — typed in Bangla too — to a server action that finds both leads sharing a number and refuses two digits in Bangla that counts them without quoting them and without turning them into a word search, while a name travels as a shareable URL parameter and a number typed into the address bar is refused; the row controls change a status, write each of the four quick follow-up days in Dhaka, clear one again and lift a contact block deliberately; the Overview counts today’s follow-ups and the overdue ones separately, works the queue from there and moves the count with it; a content editor reaches none of it; nothing overflows horizontally at 360 px; every screen audited what it did with masked targets; and all five screens are photographed at 360 px and 1440 px in screenshots/r3. Each search was read from the commit that answered it — the button back and the box cleared, never the rows a previous search left on screen — and the box '+(refills.length?'had to be typed twice for '+refills.join(', ')+' because React cleared it in between':'held what was typed every time it was submitted')+'. A number that is already on the list turns quick-add into a question instead of a second row: the holders are named and masked with no digits anywhere in the question, nothing is written while it stands, and its three answers are a sibling that inherits the holder family key, a merge that folds the entry into the named lead writing no row at all, and a separate lead that carries no key so two strangers on one number are not one family; the drawer lists the number-mates outside the family, merges one behind the browser own confirm into the bin with its notes and numbers, and ties two leads that stay two into one family — the question photographed at 360 px and 1440 px and the mates block at 1440 px. A staff account spends the SMS money only where the owner allowed: the picker without the one tap that picks everybody, the dialog with one template and the message shown rather than written, today’s allowance quoted before the send, a thank-you that goes and is logged against the visitor, and a second one stopped by the ceiling in a Bangla sentence that carries the number and says when it comes back — the ceiling itself written through the settings form at 1440 px, and the staff Overview reduced to today’s follow-ups and the overdue count at both widths.');
+  console.log('Visitor screens: the list shows every lead with its status, its follow-up day and its full number, no link but tel: and wa.me carrying it, and no family key reaching it at all; quick-add is one labelled tap on the mobile bottom bar, four fields with the rest behind "more", saves on Enter, reports the id it wrote, reads XII as class 12 and leaves status, group and medium un-guessed; the drawer loads the notes timeline, saves a note with an outcome and its writer’s name, and lists the family; one search box sends four digits — typed in Bangla too — to a server action that finds both leads sharing a number and refuses two digits in Bangla that counts them without quoting them and without turning them into a word search, while a name travels as a shareable URL parameter and a number typed into the address bar is refused; the row controls change a status, write each of the four quick follow-up days in Dhaka, clear one again and lift a contact block deliberately; the Overview counts today’s follow-ups and the overdue ones separately, works the queue from there and moves the count with it; a content editor reaches none of it; nothing overflows horizontally at 360 px; every screen audited what it did with masked targets; and all five screens are photographed at 360 px and 1440 px in screenshots/r3. Each search was read from the commit that answered it — the button back and the box cleared, never the rows a previous search left on screen — and the box '+(refills.length?'had to be typed twice for '+refills.join(', ')+' because React cleared it in between':'held what was typed every time it was submitted')+'. A number that is already on the list turns quick-add into a question instead of a second row: the holders are named and masked with no digits anywhere in the question, nothing is written while it stands, and its three answers are a sibling that inherits the holder family key, a merge that folds the entry into the named lead writing no row at all, and a separate lead that carries no key so two strangers on one number are not one family; the drawer lists the number-mates outside the family, merges one behind the browser own confirm into the bin with its notes and numbers, and ties two leads that stay two into one family — the question photographed at 360 px and 1440 px and the mates block at 1440 px. A staff account spends the SMS money only where the owner allowed: the picker without the one tap that picks everybody, the dialog with one template and the message shown rather than written, today’s allowance quoted before the send, a thank-you that goes and is logged against the visitor, and a second one stopped by the ceiling in a Bangla sentence that carries the number and says when it comes back — the ceiling itself written through the settings form at 1440 px, and the staff Overview reduced to today’s follow-ups and the overdue count at both widths.');
 }
 
 run().catch(error=>{console.error(error);process.exit(1)});

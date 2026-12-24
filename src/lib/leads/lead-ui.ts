@@ -12,7 +12,7 @@ import {
   admissionPrefill,handoffBlock,
   type AdmissionPrefill,type HandoffLead,type HandoffRefusal,
 } from './lead-handoff';
-import {leadListQuery,maskPhone} from './vocab';
+import {leadListQuery} from './vocab';
 import {telHref,whatsappHref} from './lead-phone';
 import {
   FOLLOW_UP_LABEL_KEYS,FOLLOW_UP_OPTIONS,LEAD_GROUP_LABEL_KEYS,LEAD_MEDIUM_LABEL_KEYS,LEAD_NOTE_OUTCOME_LABEL_KEYS,
@@ -44,7 +44,7 @@ export type LeadFormState={
  * A duplicate-phone holder as a screen may see it (R3.10): name, both ids, status, day and the MASK.
  * No digits and no family key — the same two absences `LeadRowView` keeps, for the same reason.
  */
-export interface LeadDupHolderView{id:string;leadId:string;studentName:string;status:LeadStatus;date:string;masked:string}
+export interface LeadDupHolderView{id:string;leadId:string;studentName:string;status:LeadStatus;date:string;phone:string}
 
 export const idleLeadForm:LeadFormState={status:'idle',message:''};
 
@@ -103,17 +103,17 @@ export function statusBadge(status:LeadStatus|string):string{return STATUS_BADGE
 export function followUpBadge(state:'none'|'today'|'overdue'|'later'):string{return FOLLOW_UP_BADGE[state]??''}
 
 /**
- * What a screen may carry. Three things are deliberately NOT here, because each one is a number:
+ * What a screen may carry. Three things are deliberately NOT here, because each can hide another number:
  *
  *  - `familyKey`, which IS the smallest normalized number of a family with a prefix on it;
  *  - a flag's `original`, the raw cell text, which can hold a second number that is perfectly valid;
  *  - a phone's `original`, the number exactly as it was written.
  *
  * All three stay in the database, where the importer's report and an audit row can use them. A screen
- * gets the mask and the two destinations the brief requires — `tel:` and `wa.me` — and nothing else, so
- * no served HTML, no flight payload and no screenshot can carry a number that could be copied out.
+ * gets the clean number and the two destinations the brief requires — `tel:` and `wa.me`. Staff read and
+ * dial it, so it is printed in full (owner, 2026-12-24); audit rows and logs still get `maskPhone()`.
  */
-export interface LeadPhoneView{masked:string;tel:string;whatsapp:string}
+export interface LeadPhoneView{number:string;tel:string;whatsapp:string}
 export interface LeadFlagView{field:string;code:string;messageBn:string;messageEn:string;suggested:string}
 export function directAdmissionReady(row:Pick<LeadRowView,'status'|'converted'|'phones'>):boolean{
  return row.status==='interested'&&!row.converted&&row.phones.length>0;
@@ -179,11 +179,11 @@ export interface LeadDrawerSeed{
 
 export function phoneViews(phones:{normalized:string;original:string}[]):LeadPhoneView[]{
   return (phones||[]).map(phone=>({
-    masked:maskPhone(phone.normalized),tel:telHref(phone.normalized),whatsapp:whatsappHref(phone.normalized),
+    number:phone.normalized,tel:telHref(phone.normalized),whatsapp:whatsappHref(phone.normalized),
   }));
 }
 
-/** One call, so a screen cannot forget to mask a number, build a `tel:` from raw text, or hand over a key. */
+/** One call, so a screen cannot build a `tel:` from raw text or hand over a key. */
 export function rowView(row:LeadRowSource):LeadRowView{
   const {familyKey:_familyKey,...shown}=row;
   return {...shown,phones:phoneViews(row.phones),flags:(row.flags||[]).map(({original:_original,...flag})=>flag)};
@@ -216,8 +216,8 @@ export function detailView(detail:{row:LeadRowSource;notes:{at:Date;text:string;
  * 'use server' module may export nothing but async functions.
  *
  * A hit is the rule layer's `LeadSearchHit` with its phones replaced by views. The rule layer keeps the
- * normalized number — that is what it matched on, and its own integration test reads it — while the
- * browser is handed the mask and the two destinations, so the digits cross no wire they do not have to.
+ * whole phone row, `original` text included, while the browser is handed the clean number and the two
+ * destinations.
  */
 export type LeadSearchHitView=Omit<LeadSearchHit,'phones'>&{phones:LeadPhoneView[]};
 

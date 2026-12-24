@@ -114,8 +114,7 @@ async function run(){
     assert.equal(question.holders.length,1);
     assert.equal(question.holders[0].match,'phone');
     assert.equal(question.holders[0].candidateId,'CV-2026-0001','the CV it found is named by its readable id…');
-    assert.equal(question.holders[0].masked,'01****11','…and its number as a mask');
-    noNumber(question.holders,'the duplicate question');
+    assert.equal(question.holders[0].phone,NUMBER,'…and its number in full');
     assert.ok(question.messageBn&&question.messageEn,'and the question arrives in both languages');
     // The email half of the question needs a CV on file that really holds that email, so the third CV is
     // given one through the same update path the drawer uses — and the address is matched case-blind.

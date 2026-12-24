@@ -63,10 +63,9 @@ async function run(){
     assert.equal(asked.holders.length,1,'the holder is shown');
     assert.equal(asked.holders[0].leadId,first.leadId);
     assert.equal(asked.holders[0].studentName,'রাহুল');
-    assert.equal(asked.holders[0].masked,'01712****90','as a mask, never as digits');
+    assert.equal(asked.holders[0].phone,P1,'with the number they share, in full');
     const wired=JSON.stringify(asked);
-    assert.ok(!wired.includes(P1),'no normalized number travels in the question');
-    assert.ok(!wired.includes('fam:'),'and no family key either — the key IS a number');
+    assert.ok(!wired.includes('fam:'),'and no family key — an internal key is not for a screen');
 
     // ── 3. "Add as sibling": a second lead, in the holder's family.
     const sibling=await createQuickLead({studentName:'রাহুলের বোন',phone:P1,classLabel:'অষ্টম',dupChoice:'sibling'},actorId,now);

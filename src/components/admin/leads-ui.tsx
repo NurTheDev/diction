@@ -9,9 +9,8 @@
  *     `nextFollowUpDay()` in `src/lib/leads/vocab.ts` turns it into a Dhaka day; the status dropdown
  *     sends a value the vocabulary already contains and `updateLeadStatus()` owns "do not contact" being
  *     sticky. A screen that computed a date in the browser would disagree with the cron job by six hours.
- *  2. A number is never printed. Rows are handed `LeadPhoneView`s, which carry a mask plus the `tel:` and
- *     `wa.me` destinations the brief requires; the search answers with masks only, so nothing here can
- *     echo back the digits somebody typed.
+ *  2. A number is printed in full beside its `tel:` and `wa.me` links (owner, 2026-12-24), and appears in
+ *     no address bar, audit row or log.
  *  3. The space above the list stays empty. Quick-add and the search are two buttons until they are
  *     opened, the optional fields are behind a `<details>`, and Enter in the name field saves — the front
  *     desk writes a queue of people, so a saved lead clears the panel and puts the cursor back on the name.
@@ -37,6 +36,7 @@ import {
   asciiDigits,
   formatClass,
   formatDate,
+  formatDigits,
   formatNumber,
   formatTime,
   type Digits,
@@ -370,7 +370,7 @@ export function LeadQuickAdd({
                     {holder.leadId} · {statusLabel(t, holder.status)} ·{" "}
                     {formatDate(holder.date, digits, language)}
                   </span>{" "}
-                  <span className="admin-badge">{holder.masked}</span>
+                  <span className="admin-badge">{formatDigits(holder.phone, digits)}</span>
                   <button
                     type="submit"
                     name="dupMerge"
@@ -485,14 +485,14 @@ function seedOf(hit: LeadSearchHitView): LeadDrawerSeed {
   };
 }
 
-function ContactLinks({ phones }: { phones: LeadPhoneView[] }) {
+function ContactLinks({ phones, digits }: { phones: LeadPhoneView[]; digits: Digits }) {
   const t = useTranslations("leads");
   if (!phones.length) return <span className="admin-help">{t("noPhone")}</span>;
   return (
     <span className="overview-row-actions">
       {phones.map((phone, index) => (
         <span key={index} className="admin-inline">
-          <span className="admin-badge">{phone.masked}</span>
+          <span className="admin-badge">{formatDigits(phone.number, digits)}</span>
           <a className="admin-mini-button" href={phone.tel}>
             <Phone size={15} aria-hidden="true" />
             {t("call")}
@@ -669,7 +669,7 @@ export function LeadSearch({
                     </td>
                     <td data-label={t("colContact")}>
                       <div>
-                        <ContactLinks phones={hit.phones} />
+                        <ContactLinks phones={hit.phones} digits={digits} />
                       </div>
                     </td>
                     <td data-label={t("colStatus")}>
@@ -912,8 +912,7 @@ function LeadDetailBody({
         {phones.length ? (
           phones.map((phone, index) => (
             <span key={index} className="admin-inline">
-              {/* The mask is what is printed; the number itself exists only as a dial or WhatsApp destination. */}
-              <span className="admin-badge">{phone.masked}</span>
+              <span className="admin-badge">{formatDigits(phone.number, digits)}</span>
               <a className="admin-mini-button" href={phone.tel}>
                 <Phone size={15} aria-hidden="true" />
                 {t("call")}
@@ -1106,7 +1105,7 @@ function LeadDetailBody({
                 <span className="admin-help">
                   {mate.leadId} · {statusLabel(t, mate.status)}
                 </span>{" "}
-                <span className="admin-badge">{mate.masked}</span>
+                <span className="admin-badge">{formatDigits(mate.phone, digits)}</span>
                 <span className="admin-inline">
                   <form action={tieAction} className="admin-inline">
                     <input type="hidden" name="id" value={seed.id} />

@@ -32,7 +32,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal(await form.locator('[name=studentName]').inputValue(),'Interested learner');
  assert.equal(await form.locator('[name=guardianName]').inputValue(),'Guardian');
  assert.equal(await form.locator('[data-handoff-grade]').inputValue(),'9');
- assert.equal(await form.locator('[data-handoff-phone-mask]').inputValue().then(value=>value.includes('01711111111')),false,'never expose full phone in the prefill');
+ assert.equal(await form.locator('[data-handoff-phone]').inputValue().then(value=>value.replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6))),'01711111111','the full number is shown, read-only');
  assert.equal(await Admission.countDocuments(),0,'opening a prefilled form does not create an admission');
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-20-direct-admission.png',fullPage:true});
  for(const [index,value] of ['1','3','2012'].entries())await form.locator('[data-handoff-dob] select').nth(index).selectOption(value);
@@ -40,7 +40,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  await page.locator('[data-visitor-row]').filter({hasText:'Interested learner'}).waitFor({state:'detached',timeout:90000});
  assert.equal(await Admission.countDocuments({studentName:'Interested learner',phone:'01711111111',grade:'9'}),1,'existing atomic handoff copies the real phone only on server');
  assert.equal((await Lead.findById(interested._id).lean<{status:string}>())?.status,'admitted');
- await context.close();console.log('Direct visitor admission browser: eligible row opens the existing prefilled masked form in one tap; nothing saves until confirmation; server claims once.');
+ await context.close();console.log('Direct visitor admission browser: eligible row opens the existing prefilled form with the full number in one tap; nothing saves until confirmation; server claims once.');
  }catch(error){console.error('Direct visitor admission browser failed:',error,'server:',logs);throw error}
  finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});

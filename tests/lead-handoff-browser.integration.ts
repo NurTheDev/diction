@@ -41,7 +41,7 @@ import {Admission} from '../src/models/Intake';
 import {CenterClassGroup} from '../src/models/CenterRecords';
 import {LeadTrial} from '../src/models/LeadTrial';
 import {createQuickLead} from '../src/lib/leads/leads';
-import {maskPhone} from '../src/lib/leads/vocab';
+const ascii=(text:string):string=>text.replace(/[\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-0x09e6));
 import bn from '../src/messages/bn.json';
 
 const t=bn.leads;
@@ -171,9 +171,8 @@ async function run(){
     };
     const privateDialog=async(dialog:Locator,number:string,label:string)=>{
       const html=await dialog.innerHTML();
-      assert.ok(!html.includes(number),`${label}: the dialog carries no digit of the visitor's number`);
-      assert.ok(!html.includes('fam:'),`${label}: and no family key either`);
-      assert.ok(html.includes(maskPhone(number)),`${label}: what it shows instead is the mask`);
+      assert.ok(!html.includes('****'),`${label}: ${number} is not hidden behind stars`);
+      assert.ok(!html.includes('fam:'),`${label}: and no family key reaches the browser`);
     };
 
     // ---- 1. The admission form at 360 px: prefilled from the lead, number masked, nothing overflowing.
@@ -183,11 +182,11 @@ async function run(){
     assert.equal(await dialog.locator('input[name="guardianName"]').inputValue(),GUARDIAN,'and so is the guardian');
     assert.equal(await dialog.locator('input[name="school"]').inputValue(),SCHOOL,'and the school');
     assert.equal(await dialog.locator('[data-handoff-grade]').inputValue(),'9','and the class the lead was written with');
-    assert.equal(await dialog.locator('[data-handoff-phone-mask]').inputValue(),maskPhone(PH1),'while the number is only its mask');
+    assert.equal(await dialog.locator('[data-handoff-phone]').inputValue().then(ascii),PH1,'and the full number, read-only');
     // A missing catalogue key paints its own path instead of a word, and an operator cannot click a
     // key path. Every label on a hand-off screen has to come from the catalogue the screen reads.
     const admissionText=await dialog.innerText();
-    assert.ok(admissionText.includes(t.handoffPhoneMask),'the mask is labelled in the operator\u2019s own words');
+    assert.ok(admissionText.includes(t.handoffPhone),'the number is labelled in the operator\u2019s own words');
     assert.ok(!admissionText.includes('leads.'),'and no untranslated key path is painted on the form');
     await privateDialog(dialog,PH1,'the admission form at 360');
     await noOverflow(desk.page,'the admission hand-off at 360');

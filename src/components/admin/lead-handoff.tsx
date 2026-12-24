@@ -29,7 +29,7 @@ import {leadFormMessage,type LeadFormState,type LeadHandoffView} from '@/lib/lea
 import {HANDOFF_GRADES,NOT_INTERESTED_REASON_MAX,NOT_INTERESTED_REASON_MIN} from '@/lib/leads/lead-handoff';
 import {subjectValues} from '@/schemas/intake';
 import {toastOnWrite} from '@/components/admin/recycle-toast-host';
-import {formatClass,formatNumber,type Digits} from '@/lib/admin/format';
+import {formatClass,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 
 /* Two of these three writes file the visitor away — an admission makes it admitted, a reason makes it
    not interested — and the refresh that follows unmounts the row, and this dialog with it, before React
@@ -184,9 +184,9 @@ function AdmissionBody({leadId,handoff,language,digits,subjectLabels,genders,med
       <input className="admin-input" name="studentName" defaultValue={prefill.studentName} required minLength={2} maxLength={120}/></label>
     <label><span>{f('guardianName')} *</span>
       <input className="admin-input" name="guardianName" defaultValue={prefill.guardianName} required minLength={2} maxLength={120}/></label>
-    <label><span>{t('handoffPhoneMask')}</span>
-      {/* Read-only and masked: the operator can see a number is there, and cannot read it. */}
-      <input className="admin-input" value={prefill.phoneMask} readOnly data-handoff-phone-mask="true"/>
+    <label><span>{t('handoffPhone')}</span>
+      {/* Read-only: the server copies the number from the lead itself. */}
+      <input className="admin-input" value={formatDigits(prefill.phone,digits)} readOnly data-handoff-phone="true"/>
       <small>{t('handoffPhoneNote')}</small></label>
     <label><span>{f('grade')} *</span>
       <select className="admin-select" name="grade" defaultValue={prefill.grade||'4'} data-handoff-grade="true">

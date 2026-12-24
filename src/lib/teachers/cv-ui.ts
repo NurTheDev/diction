@@ -52,10 +52,10 @@ export function candidateListView(result:TeacherListResult):CandidateListView{
   return {rows:result.rows.map(candidateRowView),total:result.total,page:result.page,pages:result.pages,perPage:result.perPage};
 }
 
-export interface CandidateDupView{id:string;candidateId:string;name:string;status:string;receivedDate:string;masked:string;match:'phone'|'email'}
+export interface CandidateDupView{id:string;candidateId:string;name:string;status:string;receivedDate:string;phone:string;match:'phone'|'email'}
 
 export function dupViews(holders:CandidateDupHolder[]):CandidateDupView[]{
-  return (holders||[]).map(({id,candidateId,name,status,receivedDate,masked,match})=>({id,candidateId,name,status,receivedDate,masked,match}));
+  return (holders||[]).map(({id,candidateId,name,status,receivedDate,phone,match})=>({id,candidateId,name,status,receivedDate,phone,match}));
 }
 
 export interface CandidateDetailView{

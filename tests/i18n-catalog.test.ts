@@ -443,4 +443,8 @@ assert.deepEqual(KNOWN_UNCOVERED_ROUTES.filter(route=>!stillUncovered(route)).so
   'every route on the debt list is still uncovered — strike it off the moment it is fixed');
 console.log(`Provider chain: ${pages.length} pages walked against the layouts above them; every group a client component reads is shipped by the route that renders it, apart from ${KNOWN_UNCOVERED_ROUTES.length} named as debt.`);
 
+// Punjabi or Hindi look-alike letters slip into Bangla text and paint a dotted circle (the danda । ॥ is shared).
+for(const [locale,messages] of Object.entries({bn:bnMessages,en:enMessages}))
+  assert.deepEqual(JSON.stringify(messages).match(/[\u0900-\u0963\u0966-\u097f\u0a00-\u0dff]/g),null,`${locale}: only Bangla letters in Bangla text`);
+
 console.log('A.7 · the catalogs are whole: parity both ways, no mis-nested keys, no leftover templates, every key src/ asks for resolves in both languages, and Bangla inside an English value only where a language names itself, and the browser receives no secret and no group only a server reads.');

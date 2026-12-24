@@ -10,8 +10,7 @@
  *
  * Nothing here chooses a language: every painted word is a `leads` catalog key, including the stored
  * doubt on each row (`flag.messageKey`), which is why the same preview reads Bangla on /bn and English
- * on /en. Numbers appear only as masks — `maskedPhones` — because R3.8 proved the Visitors screens keep
- * digits out of painted text, and an import preview is a Visitors screen.
+ * on /en. Numbers are printed in full, so they can be checked against the sheet.
  */
 import {
   commitVisitorImport,
@@ -29,7 +28,6 @@ import {
   LEAD_SHEET_FIELDS,
   LEAD_SHEET_FIELD_LABEL_KEYS,
 } from "@/lib/leads/lead-columns";
-import { maskedPhones } from "@/lib/leads/lead-phone";
 import { Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -384,7 +382,7 @@ const WizardRow = memo(function WizardRow({
         )}
       </td>
       <td className="import-cell-phone">
-        {maskedPhones(row.phones.map((phone) => phone.normalized)) || "—"}
+        {row.phones.map((phone) => phone.normalized).join(", ") || "—"}
       </td>
       <td>
         {row.classLabel || "—"}

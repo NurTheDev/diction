@@ -3332,7 +3332,7 @@
     "handoffTrial": "ট্রায়াল বুক",
     "handoffNotInterested": "আগ্রহী নন",
     "handoffBlocked": "এই হ্যান্ড-অফ এখন খোলা যাবে না",
-    "handoffPhoneMask": "মোবাইল (লিড থেকে)",
+    "handoffPhone": "মোবাইল (লিড থেকে)",
     "handoffPhoneNote": "নম্বর লিড থেকেই বসবে — এখানে লিখতে হবে না।",
     "handoffConsent": "অভিভাবকের সম্মতি নেওয়া হয়েছে",
     "handoffReason": "কারণ (অবশ্যই দিন)",
@@ -6608,7 +6608,7 @@
     },
     "section": {
       "months": "মাসিক অবস্থা",
-      "ledger": "পਾਵতি তালিকা"
+      "ledger": "পেমেন্টের তালিকা"
     },
     "ledger": {
       "empty": "এই বছর পেমেন্ট রেকর্ড নেই"
