@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {cronAuthorized} from '@/lib/admin/cron';
+import {recordJob} from '@/lib/admin/job-runs';
 import {purgeExpired} from '@/lib/admin/recycle';
 import {syncClassIndexes,trimOldLogs} from '@/lib/admin/cron';
 import {purgeRemovedStudents} from '@/lib/center/student-purge';
@@ -35,6 +36,9 @@ export async function GET(request:Request){
   if(!cronAuthorized(request.headers.get('authorization'),process.env.CRON_SECRET)){
     return NextResponse.json({error:'unauthorized'},{status:401});
   }
+  return recordJob('daily',runDaily);
+}
+async function runDaily(){
   // Work continues when one independent task fails. In particular, the SMS flush
   // still runs *after* the reminder step even if that step rejected.
   const {results,failures}=await runDailySteps({
