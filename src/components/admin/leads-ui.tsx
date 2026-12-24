@@ -769,7 +769,7 @@ export function LeadRowControls({
       </form>
       <form action={followAction} className="list-row-actions">
         <input type="hidden" name="id" value={row.id} />
-        {profile && <span className="admin-help visitor-profile-follow-label">{t("nextFollowUp")}</span>}
+        {profile && <span className="admin-help visitor-profile-follow-label" data-profile-follow-up="">{t("nextFollowUp")}: {row.nextFollowUp ? formatDate(row.nextFollowUp, digits, language) : t("followUpNone")}</span>}
         {FOLLOW_UP_KEYS.filter((key) => key !== "custom").map((key) => (
           <button
             key={key}
@@ -887,17 +887,25 @@ function LeadDetailBody({
   const classText = row?.classGroup
     ? formatClass(row.classGroup, digits, language, t("colClass"))
     : row?.classLabel || seed.classLabel || "";
-  const fields: [string, string][] = [
-    [t("leadId"), seed.leadId],
-    [t("date"), formatDate(seed.date, digits, language)],
+  // A box that only says "unknown" tells the desk nothing, so an answer nobody gave is left out.
+  const about: [string, string][] = [
     [t("guardianName"), row?.guardianName || seed.guardianName || ""],
     [t("classLabel"), classText],
     [t("school"), row?.school || seed.school || ""],
-    [t("group"), row ? groupLabel(t, row.group) : ""],
-    [t("shift"), row ? shiftLabel(t, row.shift) : ""],
-    [t("medium"), row ? mediumLabel(t, row.medium) : ""],
+    [t("group"), row && row.group !== "unknown" ? groupLabel(t, row.group) : ""],
+    [t("shift"), row && row.shift !== "any" ? shiftLabel(t, row.shift) : ""],
+    [t("medium"), row && row.medium !== "unknown" ? mediumLabel(t, row.medium) : ""],
+  ];
+  const journey: [string, string][] = [
     [t("source"), row ? sourceLabel(t, row.source) : ""],
     [t("interestedIn"), row?.interestedIn || ""],
+  ];
+  // The drawer has no heading of its own; the page already shows these four in its heading and work rail.
+  const fields: [string, string][] = [
+    [t("leadId"), seed.leadId],
+    [t("date"), formatDate(seed.date, digits, language)],
+    ...about,
+    ...journey,
     [t("colStatus"), statusLabel(t, seed.status)],
     [
       t("nextFollowUp"),
@@ -960,9 +968,9 @@ function LeadDetailBody({
       {page ? (
         <div className="visitor-profile-data">
           {([
-            ["profileAbout", fields.slice(0, 5)],
-            ["profileJourney", fields.slice(5)],
-          ] as const).map(([heading, entries]) => (
+            ["profileAbout", about],
+            ["profileJourney", journey],
+          ] as const).map(([heading, entries]) => entries.some(([, value]) => value) && (
             <section className="visitor-profile-data-section" key={heading}>
               <h3>{t(heading)}</h3>
               <dl>
@@ -1004,6 +1012,7 @@ function LeadDetailBody({
           digits={digits}
           onDone={reload}
           autoOpenAdmission={autoOpenAdmission}
+          showTrial={!page}
         />
       )}
       <h3>{t("notes")}</h3>

@@ -48,8 +48,10 @@ const COURSE_TYPES=['individual','package'] as const;
  * The hand-off strip. `handoff` arrives with the drawer's detail: prefills already masked, plus the
  * refusal a hand-off would already meet (`ALREADY_CONVERTED`, `ALREADY_BOOKED`, `NO_PHONE`).
  */
-export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmission=false}:{
+export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmission=false,showTrial=true}:{
   leadId:string;handoff:LeadHandoffView|null;language:'bn'|'en';digits:Digits;onDone?:()=>void;autoOpenAdmission?:boolean;
+  /** Off on the visitor's own page, where the heading already carries the trial button. */
+  showTrial?:boolean;
 }){
   const t=useTranslations('leads');
   const f=useTranslations('forms');
@@ -76,7 +78,7 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
   },[]);
 
   if(!handoff)return null;
-  const blocked=handoff.blockedAdmission||handoff.blockedTrial;
+  const blocked=handoff.blockedAdmission||(showTrial?handoff.blockedTrial:null);
   const blockedTitle=(code:string)=>code==='ALREADY_CONVERTED'
     ?t('handoff.alreadyAdmission')
     :code==='ALREADY_BOOKED'?t('handoff.alreadyBooked')
@@ -95,10 +97,10 @@ export function LeadHandoff({leadId,handoff,language,digits,onDone,autoOpenAdmis
           onClick={()=>show('admission')}>
           <FilePlus2 size={15} aria-hidden="true"/>{t('handoffAdmission')}
         </button>
-        {handoff.blockedTrial&&!handoff.hasTrialProgram?<button type="button" className="admin-mini-button" data-handoff-open="trial"
+        {showTrial&&(handoff.blockedTrial&&!handoff.hasTrialProgram?<button type="button" className="admin-mini-button" data-handoff-open="trial"
           disabled title={blockedTitle(handoff.blockedTrial.code)}><CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</button>
           :<Link className="admin-mini-button" data-handoff-open="trial" href={`/admin/leads/${leadId}/trial`}>
-            <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</Link>}
+            <CalendarCheck size={15} aria-hidden="true"/>{t('handoffTrial')}</Link>)}
         <button type="button" className="admin-mini-button" data-handoff-open="not-interested"
           onClick={()=>show('not-interested')}>
           <XCircle size={15} aria-hidden="true"/>{t('handoffNotInterested')}

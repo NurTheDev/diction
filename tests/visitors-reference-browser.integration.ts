@@ -303,6 +303,7 @@ async function run(){
     await rowOf(boss.page,FIRST).locator('[data-follow-option="tomorrow"]').click();taps++;
     assert.ok(taps<=2,`a follow-up change costs ${taps} taps`);
     await boss.page.locator('.admin-toast[role="status"]',{hasText:'\u09ab\u09b2\u09cb-\u0986\u09aa'}).first().waitFor({state:'visible',timeout:60000});
+    assert.ok(!/\d{4}-\d{2}-\d{2}/.test(await boss.page.locator('.admin-toast[role="status"]').first().innerText()),'and names the day in words, not as 2026-12-24');
     await until(async()=>(await stored(FIRST))!.nextFollowUp===day(1),'tomorrow to be written');
     await rowOf(boss.page,FIRST).locator('[data-follow-chip="tomorrow"]').waitFor({timeout:90000});
 

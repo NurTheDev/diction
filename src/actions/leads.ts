@@ -21,7 +21,7 @@
  */
 import {cookies} from 'next/headers';
 import {getLocale,getTranslations} from 'next-intl/server';
-import {formatNumber} from '@/lib/admin/format';
+import {formatDate,formatNumber} from '@/lib/admin/format';
 import {revalidatePath} from 'next/cache';
 import {getFeaturePermission,requireArchiver} from '@/lib/admin/guard';
 import {mayAdmit} from '@/lib/leads/may-admit';
@@ -211,7 +211,7 @@ export async function chooseLeadFollowUp(_:LeadFormState|null,form:FormData):Pro
     const result=await setLeadFollowUp(text(form,'id'),key as FollowUpKey|typeof FOLLOW_UP_CLEAR,String(staff.id),new Date(),text(form,'customDay')||undefined);
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();
-    return {status:'ok',message:await leadMsg({messageKey:result.nextFollowUp?'success.FOLLOW_UP_SET':'success.FOLLOW_UP_CLEARED',messageParams:result.nextFollowUp?{day:result.nextFollowUp}:{}},digits)};
+    return {status:'ok',message:await leadMsg({messageKey:result.nextFollowUp?'success.FOLLOW_UP_SET':'success.FOLLOW_UP_CLEARED',messageParams:result.nextFollowUp?{day:formatDate(result.nextFollowUp,digits,await leadLanguage())}:{}},digits)};
   }catch(error){return await refused(error)}
 }
 
