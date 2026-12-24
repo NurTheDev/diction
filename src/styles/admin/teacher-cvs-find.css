@@ -2755,6 +2755,8 @@
   align-items: start;
   min-width: 0;
 }
+/* The shared 220px minimum pushed the note out of the panel on a tablet. */
+.cvf-need-form form.list-filter .admin-input { min-width: 0; max-width: 100%; }
 .cvf-need-form > [data-cv-need-form] {
   overflow: hidden;
 }

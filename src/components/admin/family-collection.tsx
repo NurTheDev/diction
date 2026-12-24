@@ -49,7 +49,7 @@ export function FamilyCollection({studentId,today,onSaved}:{studentId:string;tod
     <div className="daily-payment-details"><label>{t('receipt')} <input className="admin-input" inputMode="numeric" value={receipt} onChange={e=>{setReceipt(e.target.value);setError('')}}/></label><label>{t('date')} <BanglaDate value={date} onChange={setDate} required/></label></div>
     <p data-family-total>{t('gross')} {currency}{money(gross)} · {t('discount')} {currency}{money(deduction)} · <strong>{t('cash')} {currency}{money(net)}</strong></p>
     {error&&<p role="alert" className="admin-feedback error">{error}</p>}
-    <button className="button" disabled={busy}>{busy?t('saving'):t('save')}</button>
+    <button className="button button-navy" disabled={busy}>{busy?t('saving'):t('save')}</button>
    </form>}
    {saved&&<div className="daily-print" data-family-print><img src="/brand/logo.png" alt="Diction"/><h1>{t('printTitle')}</h1><p>{t('receipt')} {dg(receipt)} · {dg(date)}</p>
     {draft.members.map(m=>{const rows=active.filter(l=>l.student===m.id);return rows.length?<div key={m.id} className="family-print-child"><h2>{m.name} · {dg(m.studentId)}</h2>{rows.map(l=><p key={lineKey(l)}>{title(l)} · {currency}{money(Number(ascii(l.amount)))}{Number(ascii(l.discount))>0?` · ${t('discount')} ${currency}${money(Number(ascii(l.discount)))}`:''}</p>)}</div>:null})}

@@ -7,6 +7,8 @@ const periods:Record<string,string>={morning:'সকাল',noon:'দুপু�
 assert.equal(formatTime(t,'bn','bn',k=>periods[k]),'সকাল ১১:২৫');
 assert.equal(formatTime(t,'en','en',k=>periods[k]),'11:25');
 assert.equal(formatTime('2026-11-10T12:25:00.000Z','bn','bn',k=>periods[k]),'সন্ধ্যা ৬:২৫');
+assert.equal(formatTime('2026-12-24T01:05:00Z','en','en'),'07:05','English digits are padded with an English zero');
+assert.equal(formatTime('2026-12-24T01:05:00Z','bn','bn'),'সকাল ৭:০৫','a caller that passes no words still gets Bangla, never the key');
 assert.equal(formatClass('10','bn','bn','শ্রেণি'),'শ্রেণি ১০');
 assert.equal(formatClass('10','en','en','Class'),'Class 10');
 assert.equal(formatNumber(99),'৯৯');

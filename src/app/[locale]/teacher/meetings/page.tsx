@@ -41,12 +41,12 @@ export default async function TeacherMeetings({ params, searchParams }: { params
       </section>
       <section className="portal-card">
         <div className="portal-card-head"><div><span>{t('listHeading')}</span><h2>{formatNumber(slots.length, digits)}</h2></div></div>
-        {slots.length ? <div className="admin-table-wrap"><table className="admin-table" data-teacher-meetings>
+        {slots.length ? <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-teacher-meetings>
           <thead><tr><th>{t('when')}</th><th>{t('place')}</th><th>{t('bookedFor')}</th><th /></tr></thead>
           <tbody>{slots.map((s) => <tr key={s.id}>
-            <td>{when(s.startAt)} ({formatNumber(s.minutes, digits)} {t('min')})</td>
-            <td>{s.place || '—'}</td>
-            <td>{s.booked ? <strong>{s.studentName}</strong> : t('free')}</td>
+            <td data-label={t('when')}>{when(s.startAt)} ({formatNumber(s.minutes, digits)} {t('min')})</td>
+            <td data-label={t('place')}>{s.place || '—'}</td>
+            <td data-label={t('bookedFor')}>{s.booked ? <strong>{s.studentName}</strong> : t('free')}</td>
             <td><form action={removeMeetingSlot}><input type="hidden" name="id" value={s.id} /><button type="submit" className="admin-mini-button">{t('remove')}</button></form></td>
           </tr>)}</tbody>
         </table></div> : <p className="admin-empty">{t('empty')}</p>}

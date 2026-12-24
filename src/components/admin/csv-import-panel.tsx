@@ -58,8 +58,8 @@ export function CsvImportPanel(){
       {done&&<p className="admin-feedback success" role="status">{t('done',{created:done.created,updated:done.updated})}</p>}
       {preview&&<div className="csv-import-review">
         <p role="status">{t('summary',{created:preview.summary.created,updated:preview.summary.updated,invalid:preview.summary.invalid})}</p>
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{t('row')}</th><th>{t('identifier')}</th><th>{t('action')}</th><th>{t('problems')}</th></tr></thead><tbody>
-          {preview.rows.map(row=><tr key={row.row}><td>{row.row}</td><td>{row.identity}</td><td>{t(row.action)}</td><td>{row.issues.map(issue=>`${issue.field}: ${t(`issues.${issue.code}`)}`).join('; ')||'—'}</td></tr>)}
+        <div className="admin-table-wrap"><table className="admin-table admin-responsive-table"><thead><tr><th>{t('row')}</th><th>{t('identifier')}</th><th>{t('action')}</th><th>{t('problems')}</th></tr></thead><tbody>
+          {preview.rows.map(row=><tr key={row.row}><td data-label={t('row')}>{row.row}</td><td data-label={t('identifier')}>{row.identity}</td><td data-label={t('action')}>{t(row.action)}</td><td data-label={t('problems')}>{row.issues.map(issue=>`${issue.field}: ${t(`issues.${issue.code}`)}`).join('; ')||'—'}</td></tr>)}
         </tbody></table></div>
         {preview.token&&<div className="csv-import-confirm">
           <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{t('confirm')}</label>

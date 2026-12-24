@@ -86,11 +86,14 @@ export function dayPeriodKey(hour: number): DayPeriodKey {
           ? "evening"
           : "night";
 }
+/** The same words as `common.dayPeriod`, for the callers that pass none. */
+const BN_PERIODS: Record<DayPeriodKey, string> = { morning: "সকাল", noon: "দুপুর", afternoon: "বিকাল", evening: "সন্ধ্যা", night: "রাত" }; // i18n-scan-allow: five fixed words of the Bangla clock
+const padded = (value: number, digits: Digits) => formatNumber(value, digits).padStart(2, formatNumber(0, digits));
 export function formatTime(
   value: Date | string | null | undefined,
   digits: Digits = "bn",
   language: "bn" | "en" = "bn",
-  periodWord: (key: DayPeriodKey) => string = (k) => k,
+  periodWord: (key: DayPeriodKey) => string = (key) => BN_PERIODS[key],
 ) {
   if (value == null || Number.isNaN(new Date(value).getTime())) return "—";
   const dt = new Date(value);
@@ -103,10 +106,10 @@ export function formatTime(
   const h = Number(parts.find((p) => p.type === "hour")?.value),
     m = Number(parts.find((p) => p.type === "minute")?.value);
   const hour = formatNumber(h % 12 || 12, digits),
-    minute = formatNumber(m, digits).padStart(2, BN_DIGITS[0]);
+    minute = padded(m, digits);
   return language === "bn"
     ? `${periodWord(dayPeriodKey(h))} ${hour}:${minute}`
-    : `${formatNumber(h, digits).padStart(2, BN_DIGITS[0])}:${minute}`;
+    : `${padded(h, digits)}:${minute}`;
 }
 /** The class word is the caller's translated label, so each locale reads its own word for class. */
 export function formatClass(

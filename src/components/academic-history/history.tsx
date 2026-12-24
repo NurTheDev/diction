@@ -29,11 +29,11 @@ export async function AcademicHistory({role,userId,locale,page}:{role:'student'|
       <h1>{t('title')}</h1><p>{t('description')}</p></div></div>
     <div className="notice-box">{t('note')}</div>
     <section className="admin-panel"><div className="admin-panel-head"><h2>{t('attendance')}</h2></div>
-      {attendance.length?<div className="admin-table-wrap"><table className="admin-table">
+      {attendance.length?<div className="admin-table-wrap"><table className="admin-table admin-responsive-table">
         <thead><tr>{role==='parent'&&<th>{t('student')}</th>}<th>{t('batch')}</th><th>{t('date')}</th><th>{t('status')}</th></tr></thead>
         <tbody>{attendance.map(row=><tr key={String(row._id)}>
-          {role==='parent'&&<td>{names.get(String(row.student))||'—'}</td>}
-          <td>{batchNames.get(String(row.batch))||'—'}</td><td>{row.day}</td><td>{academic(row.status)}</td>
+          {role==='parent'&&<td data-label={t('student')}>{names.get(String(row.student))||'—'}</td>}
+          <td data-label={t('batch')}>{batchNames.get(String(row.batch))||'—'}</td><td data-label={t('date')}>{row.day}</td><td data-label={t('status')}>{academic(row.status)}</td>
         </tr>)}</tbody>
       </table></div>:<p className="admin-empty">{t('noAttendance')}</p>}
       <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>

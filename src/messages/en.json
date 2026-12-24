@@ -1990,7 +1990,12 @@
       "tasksReported": "{n, plural, one {# finished task is waiting for your check} other {# finished tasks are waiting for your check}}",
       "marks": "{n, plural, one {# exam still needs marks} other {# exams still need marks}}",
       "messages": "{n, plural, one {# unread message} other {# unread messages}}",
-      "dues": "{n, plural, one {# student owes fees; see the call list} other {# students owe fees; see the call list}}"
+      "dues": "{n, plural, one {# student owes fees; see the call list} other {# students owe fees; see the call list}}",
+      "callbacks": "{n, plural, one {# parent asked for a call} other {# parents asked for a call}}",
+      "calls": "{n, plural, one {# booked call is} other {# booked calls are}} for today or earlier",
+      "rolls": "{n, plural, one {# roll call was} other {# roll calls were}} missed in the last 3 days",
+      "atRisk": "{n, plural, one {# student has} other {# students have}} missed 3 or more classes in a row",
+      "jobs": "{n, plural, one {# automatic job} other {# automatic jobs}} did not run properly"
     },
     "groups": {
       "daily": "Daily operations",
@@ -3058,7 +3063,64 @@
     "joining": "Joining: {place}. Fee starts: {month}",
     "visitorPrefill": "Visitor details are filled in. Check the class, monthly fee and start month, then save.",
     "leadAlreadyStudent": "This visitor is already a student.",
-    "examShiftGeneral": "No shift"
+    "examShiftGeneral": "No shift",
+    "autoWork": {
+      "title": "Automatic work",
+      "desc": "These jobs run by themselves. If one fails, super admins get a free notification on their phone.",
+      "job": "Job",
+      "state": "State",
+      "last": "Last run",
+      "problem": "What was not done",
+      "none": "No problem",
+      "alertTitle": "Automatic work has a problem",
+      "jobs": {
+        "daily": "Night work (1 am)",
+        "smsFlush": "Morning messages (7 am)",
+        "monthEnd": "Month-end dues record"
+      },
+      "states": {
+        "ok": "Fine",
+        "running": "Running",
+        "failed": "Some parts failed",
+        "stopped": "Stopped halfway",
+        "late": "Did not run on time",
+        "never": "Has not run yet"
+      },
+      "steps": {
+        "purge": "Emptying the Recycle Bin",
+        "purge_assets": "Deleting old pictures",
+        "trim": "Deleting old logs",
+        "proofMilestones": "Deleting old proof files",
+        "autoDue": "Automatic dues SMS",
+        "routine": "Tidying the routine",
+        "students": "Deleting removed students",
+        "students_records": "Deleting some removed students",
+        "indexes": "Keeping the class database right",
+        "classYears": "Making the new year’s classes",
+        "morningSummary": "The owner’s morning SMS",
+        "flush": "Sending waiting SMS",
+        "staffMorning": "Staff morning list",
+        "exams": "Exam tomorrow messages",
+        "homework": "Homework messages",
+        "fees": "Fee received messages",
+        "birthdays": "Birthday wishes",
+        "duesPush": "Free dues messages",
+        "weekly": "Weekly report",
+        "other": "The main work"
+      },
+      "phones": "Free phone notifications",
+      "phonesOn": "On. Each person taps “Turn on” once on their own phone to get free messages.",
+      "phonesOff": "Not on yet. The server needs three VAPID settings (docs/DEPLOYMENT.md, 8c).",
+      "people": "Who",
+      "reach": "Turned on",
+      "of": "{on} of {total}",
+      "roles": {
+        "parent": "Parents",
+        "student": "Students",
+        "teacher": "Teachers",
+        "office": "Office"
+      }
+    }
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -4199,7 +4261,8 @@
       "HASH_CHANGED": "That file changed between the preview and the save. Read it again.",
       "BATCH_NOT_FOUND": "No such import batch.",
       "UNDO_REASON": "Write a reason of at least three letters before undoing.",
-      "importUndecided": "{count} row(s) still have a date you have not decided. Choose “use” or “keep as written” on each, then save."
+      "importUndecided": "{count} row(s) still have a date you have not decided. Choose “use” or “keep as written” on each, then save.",
+      "DUPLICATE": "A CV with this number or email is already here ({candidateId}). Choose below how to keep {name}."
     },
     "success": {
       "saved": "CV saved as {candidateId}.",
@@ -6831,7 +6894,11 @@
         "supplies": "Stationery and supplies",
         "marketing": "Marketing and printing",
         "other": "Other"
-      }
+      },
+      "repeatTitle": "Every month’s expenses",
+      "repeatHelp": "Last month’s salaries, rent and bills not yet written this month. Keep the tick if it is paid, correct the amount, then save all at once.",
+      "repeatButton": "Save ticked expenses",
+      "repeated": "{n, plural, one {# expense saved.} other {# expenses saved.}}"
     },
     "visits": {
       "title": "Website visits",
@@ -7187,7 +7254,9 @@
       "printHelp": "The routine of every class on one sheet of paper, for the notice board.",
       "printTitle": "Daily routine",
       "noticeCount": "The routine of {count} classes",
-      "noClasses": "No class has a routine written for this date."
+      "noClasses": "No class has a routine written for this date.",
+      "examSubject": "Exam subject: {subject}",
+      "examOnly": "Only the exam runs; there are no classes."
     },
     "portal": {
       "entryTitle": "My routine",
@@ -7993,10 +8062,10 @@
     "resultBody": "{name}'s result is published. Open the app to see it.",
     "title": "Notifications on this phone",
     "help": {
-      "parent": "A free alert when your child is marked absent, straight to this phone. No SMS cost.",
-      "student": "A free alert on this phone for important news from the centre.",
-      "teacher": "A free alert on this phone for important news from the office.",
-      "office": "A free alert on this phone when your account signs in on a new device. Super admins also get alerts about unusual office activity (large payment voids or corrections, late-night deletes, very large SMS sends)."
+      "parent": "Free messages on this phone: absence, homework, tomorrow’s exam, results, notices, and fees due or received. No SMS cost.",
+      "student": "Free messages on this phone: homework, tomorrow’s exam, results, notices, and fees due or received.",
+      "teacher": "Free messages on this phone: your to-do list each morning, and when a parent books or cancels a meeting.",
+      "office": "Free messages on this phone: your to-do list each morning, a new admission request, message or call request, and a sign-in to your account on a new device. Super admins also get alerts about unusual office activity (large payment voids or corrections, late-night deletes, very large SMS sends) and about automatic work that failed."
     },
     "turnOn": "Turn on",
     "turnOff": "Turn off",
@@ -8016,7 +8085,26 @@
     "absentTitle": "{name} is absent today",
     "absentBody": "Marked absent in today's roll call ({className}). If this is a mistake, please call the centre.",
     "duesTitle": "{name}: fees due",
-    "duesBody": "{count} month(s) unpaid, Tk {amount} in total. Please pay at the centre soon."
+    "duesBody": "{count} month(s) unpaid, Tk {amount} in total. Please pay at the centre soon.",
+    "examTitle": "{name}: exam tomorrow",
+    "homeworkTitle": "{name}: new homework",
+    "homeworkBody": "{title}. Due {date}",
+    "homeworkDueTitle": "{name}: homework due tomorrow",
+    "feeTitle": "{name}: fee received",
+    "feeBody": "Tk {amount} · receipt {receipt} · {date}. Thank you.",
+    "office": {
+      "title": "New work at the office",
+      "admission": "A new admission request has arrived.",
+      "trial": "Someone asked for a trial class.",
+      "message": "A new message came from the website.",
+      "practice": "Someone asked for a call after an online test.",
+      "callback": "A parent asked for a call."
+    },
+    "meeting": {
+      "booked": "Meeting booked",
+      "cancelled": "Meeting cancelled",
+      "removed": "The teacher cancelled this meeting time"
+    }
   },
   "attendance": {
     "quickCard": {"title": "Student quick card", "close": "Close", "loading": "Loading student…", "guardian": "Guardian phone", "dues": "Due now", "attendance": "Last saved attendance", "present": "Present", "absent": "Absent", "late": "Late", "notAvailable": "Not available"},
@@ -8326,6 +8414,11 @@
     "marks": "Enter missing exam marks · {count} exams",
     "tasks": "Assigned tasks due · {count}",
     "clear": "Nothing waiting in your available jobs.",
-    "unavailable": "Some job counts could not be checked. Open the work screens to confirm."
+    "unavailable": "Some job counts could not be checked. Open the work screens to confirm.",
+    "pushTitle": "To do today",
+    "callbacks": "Call parents who asked for a call · {count}",
+    "rolls": "Take missed roll calls · {count}",
+    "admissions": "Look at new admission requests · {count}",
+    "messages": "Unread messages · {count}"
   }
 }
