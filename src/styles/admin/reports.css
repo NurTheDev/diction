@@ -1447,11 +1447,18 @@
 .profit-cards .is-loss strong{color:#b42318}
 .profit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.75rem;align-items:end}
 .profit-form label{display:grid;gap:.3rem}
+/* The shared 220px minimum is wider than these cells: the boxes covered each other. */
+:is(.profit-form,.profit-repeat li) .admin-input{width:100%;min-width:0}
+.profit-repeat{margin-top:.75rem;display:grid;gap:.75rem;justify-items:start}
+.profit-repeat ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;width:100%;max-width:40rem}
+.profit-repeat li{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,9rem);gap:.75rem;align-items:center}
+.profit-repeat li label{display:flex;gap:.6rem;align-items:center;min-height:44px}
+.profit-repeat>label{display:grid;gap:.3rem}
 .profit-void{display:flex;gap:.4rem;align-items:center}
 .profit-void .admin-input{min-width:8rem}
 .admin-table tr.is-void td{opacity:.55;text-decoration:line-through}
 .admin-table tr.is-void td:last-child{text-decoration:none}
-@media print{.profit-form,.profit-void{display:none}}
+@media print{.profit-form,.profit-repeat,.profit-void{display:none}}
 @media (max-width:640px){
   .expense-table,.expense-table tbody,.expense-table tr,.expense-table td{display:block;width:100%}
   .expense-table thead{display:none}

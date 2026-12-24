@@ -1,11 +1,12 @@
 /**
- * The layout guard: twelve busy screens at phone, tablet, laptop and desktop width, in Bangla and English.
+ * The layout guard: thirteen busy screens at phone, tablet, laptop and desktop width, in Bangla and English.
  *
  *  1. no page is wider than the window;
  *  2. the help box and the account menu open inside the window;
  *  3. the number and the buttons of a list row are never cut off, and neither is the CV table's;
  *  4. two links or badges in one table cell never touch;
  *  5. form fields beside each other start at the same height, and the student menu reads from the left with nothing outside it.
+ *  6. no box to type in covers the next one or runs out of its panel.
  *
  * It adds a few made-up rows with awkward long names, and removes only those at the end.
  *
@@ -23,10 +24,12 @@ import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {Lead} from '../src/models/Lead';
 import {Batch} from '../src/models/Academic';
 import {TeacherCandidate} from '../src/models/TeacherCandidate';
+import {CenterExpense} from '../src/models/CenterExpense';
 import {dhakaDay} from '../src/lib/admin/today';
+import {monthBefore} from '../src/lib/reports/profit';
 
 const WIDTHS=[360,768,1366,1600,1920],LANGUAGES=['bn','en'] as const,AT_ONCE=4;
-const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1','/admin/classes','/admin/center-exams?new=1'];
+const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1','/admin/classes','/admin/center-exams?new=1','/admin/reports/profit'];
 const TEACHER_PAGE='/teacher/voice-notes';
 /** Pages whose rows must be there, or the cell check would pass on an empty table. */
 const ROWS:Record<string,string>={'/admin/leads':'.list-table tbody tr.list-row','/admin/students':'.list-table tbody tr.list-row','/admin/students/dues':'.list-table tbody tr.list-row','/admin/teacher-cvs':'[data-cv-row]','/admin/teacher-cvs/find?subject=math':'[data-cv-find-rows] tbody tr','/admin/batches':'.admin-table tbody tr:has([data-batch-unlinked])'};
@@ -56,6 +59,7 @@ async function run(){
       university:'Shahjalal University of Science and Technology',department:'Applied Chemistry and Chemical Engineering',receivedDate:day,status:'new',
       subjectsText:'x',subjects:['math','physics','chemistry','biology','english'],classLevels:['8','9','10'],expectedSalary:8000})));
 
+    await CenterExpense.create({paidOn:`${monthBefore(day.slice(0,7))}-01`,category:'salary',amount:12000,payee:`${long} ${tag}`,recordedBy:admin._id});
     await Batch.create({titleBn:`সকল বিষয় ${tag}`,titleEn:`All subjects ${tag}`,grade:'4',teacher:teacher._id,active:true});
 
     const signIn=async(role:'admin'|'teacher'):Promise<BrowserContext>=>{
@@ -112,6 +116,16 @@ async function run(){
             &&(Math.abs(box.top-fields[index].box.top)>1||Math.abs(box.height-fields[index].box.height)>1)).map(field=>field.name);
         }));
         if(uneven.length)fail(`not in line with the field beside it: ${uneven.join(', ')}`);
+        const covered=await page.evaluate(()=>{
+          const boxes=[...document.querySelectorAll<HTMLInputElement>('main :is(input,select,textarea):not([type=hidden],[type=checkbox],[type=radio],[type=file])')]
+            .filter(item=>item.checkVisibility()&&item.offsetWidth>8).map(item=>({item,name:item.name||item.id,at:item.getBoundingClientRect()}));
+          return boxes.flatMap(({item,name,at})=>{
+            const panel=item.closest('.admin-panel')?.getBoundingClientRect();
+            return [...(panel&&at.right>panel.right+1&&!item.closest('.admin-table-wrap')?[`${name} runs out of its panel`]:[]),
+              ...boxes.filter(next=>next.item!==item&&at.left<next.at.left&&at.right>next.at.left+2&&at.top<next.at.bottom-2&&at.bottom>next.at.top+2).map(next=>`${name} covers ${next.name}`)];
+          }).slice(0,3);
+        });
+        if(covered.length)fail(covered.join(', '));
         if(path==='/admin/students'){
           await page.locator('.student-table .pop-more:visible button, .student-table .pop-more:visible summary').first().click();
           await page.locator('[data-more-remove-toggle]:visible').first().click();
@@ -141,12 +155,12 @@ async function run(){
     };
     await Promise.all(Array.from({length:AT_ONCE},async()=>{for(let job=jobs.shift();job;job=jobs.shift())await look(job)}));
     assert.deepEqual(wrong,[],`${wrong.length} layout faults`);
-    console.log(`Layout guard: ${looked} screens looked at — twelve pages, five widths, two languages. None is wider than its window, the help box and the account menu open inside it, no number or row button is cut off, and nothing in a table cell touches its neighbour.`);
+    console.log(`Layout guard: ${looked} screens looked at — thirteen pages, five widths, two languages. None is wider than its window, the help box and the account menu open inside it, no number or row button is cut off, and nothing in a table cell touches its neighbour, and no form box covers the next one.`);
   }finally{
     await browser.close();
     const mine=new RegExp(tag);
     await Promise.all([User.collection.deleteMany({email:mine}),CenterClassGroup.collection.deleteMany({'name.en':mine}),CenterStudent.collection.deleteMany({studentId:mine}),
-      Lead.collection.deleteMany({leadId:mine}),TeacherCandidate.collection.deleteMany({candidateId:mine}),Batch.collection.deleteMany({titleEn:mine})]);
+      Lead.collection.deleteMany({leadId:mine}),TeacherCandidate.collection.deleteMany({candidateId:mine}),Batch.collection.deleteMany({titleEn:mine}),CenterExpense.collection.deleteMany({payee:mine})]);
     await mongoose.disconnect();
   }
 }

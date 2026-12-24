@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { profitSummary } from '../src/lib/reports/profit';
+import { monthBefore, profitSummary, regularExpenses } from '../src/lib/reports/profit';
 import { CenterExpense } from '../src/models/CenterExpense';
 import { expenseSchema, voidExpenseSchema } from '../src/schemas/expense';
 
@@ -37,9 +37,17 @@ const doc = new CenterExpense({ paidOn: '2026-12-10', category: 'rent', amount: 
 assert.ok(doc.validateSync()?.errors.amount, 'zero taka refused');
 assert.equal((CenterExpense.schema as any).path('deletedAt'), undefined);
 
+// Every month's expenses: only salary, rent and bills of last month that this month does not have yet.
+const paid = (id: string, category: string, payee: string, amount: number, status = 'valid') => ({ id, category, payee, amount, status });
+const last = [paid('1', 'salary', 'Rahim', 6000), paid('2', 'salary', 'Rahim', 6000), paid('3', 'rent', '', 10000), paid('4', 'supplies', 'Shop', 300), paid('5', 'utilities', 'DESCO', 900, 'void')];
+assert.deepEqual(regularExpenses(last, []).map((r) => r.id), ['1', '2', '3'], 'not supplies, not a voided bill');
+assert.deepEqual(regularExpenses(last, [paid('9', 'salary', ' rahim ', 5000)]).map((r) => r.id), ['2', '3'], 'one half written, the other half still waits');
+assert.deepEqual(regularExpenses(last, [paid('9', 'salary', 'Rahim', 5000), paid('8', 'salary', 'Rahim', 5000), paid('7', 'rent', '', 1, 'void')]).map((r) => r.id), ['3'], 'a voided row does not count as written');
+assert.equal(monthBefore('2027-01'), '2026-12'); assert.equal(monthBefore('2026-12'), '2026-11');
+
 // Wiring: admins only, audited, never deleted, income from the existing monthly report.
 const actions = readFileSync(new URL('../src/actions/center-expenses.ts', import.meta.url), 'utf8');
-assert.equal((actions.match(/await requireAdmin\(\)/g) || []).length, 2, 'both actions are admin-only');
+assert.equal((actions.match(/await requireAdmin\(\)/g) || []).length, 3, 'all three actions are admin-only');
 assert.doesNotMatch(actions, /delete(One|Many)|findOneAndDelete|softDelete/, 'expenses are voided, never deleted');
 assert.match(actions, /action: 'expense\.add'/); assert.match(actions, /action: 'expense\.void'/);
 assert.match(actions, /paidOn > dhakaDay\(\)/, 'no expense dated in the future');

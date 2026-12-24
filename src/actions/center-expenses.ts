@@ -5,6 +5,7 @@ import { getLocale } from 'next-intl/server';
 import { requireAdmin } from '@/lib/admin/guard';
 import { connectDB } from '@/lib/db';
 import { dhakaDay } from '@/lib/admin/today';
+import { repeatRegularExpenses } from '@/lib/reports/regular-expenses';
 import { CenterExpense } from '@/models/CenterExpense';
 import { CenterActivityLog } from '@/models/CenterRecords';
 import { expenseSchema, voidExpenseSchema } from '@/schemas/expense';
@@ -26,6 +27,16 @@ export async function addExpense(form: FormData): Promise<void> {
   const row = await CenterExpense.create({ ...parsed.data, recordedBy: admin.id });
   await CenterActivityLog.create({ actor: admin.id, action: 'expense.add', target: row._id, after: { ...parsed.data } });
   return back(parsed.data.paidOn.slice(0, 7), 'saved=1');
+}
+
+/** Last month's salaries, rent and bills again, each one ticked by a person, with this month's amounts. */
+export async function repeatExpenses(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const paidOn = String(form.get('paidOn') || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) return back(dhakaDay().slice(0, 7), 'error=invalid');
+  await connectDB();
+  const added = await repeatRegularExpenses(paidOn, form.getAll('pick').slice(0, 200).map((id) => ({ id: String(id), amount: form.get(`amount-${id}`) })), admin.id);
+  return back(paidOn.slice(0, 7), added === null ? 'error=invalid' : `repeated=${added}`);
 }
 
 /** A wrong expense is voided with a reason, never deleted: the row and the reason stay in the book. */

@@ -22,3 +22,25 @@ export function profitSummary(income: number, rows: ExpenseRow[], year: number, 
   if (!Number.isSafeInteger(income) || !Number.isSafeInteger(expenses)) throw Error('PROFIT_UNSAFE');
   return { income, expenses, profit: income - expenses, byCategory };
 }
+
+/** What a centre pays every month. Supplies, marketing and "other" differ each time, so they are never offered. */
+const REGULAR: readonly string[] = ['salary', 'rent', 'utilities'];
+export type RegularExpense = { id: string; category: string; payee: string; amount: number; status: string };
+/**
+ * Last month's regular expenses that this month does not have yet: same type and same payee. Each row of this
+ * month answers for one row of last month, so a salary paid in two halves is offered until both are written.
+ * A suggestion only: nothing is recorded until a person ticks it and saves.
+ */
+export function regularExpenses(last: RegularExpense[], current: Omit<RegularExpense, 'id'>[]): RegularExpense[] {
+  const key = (row: { category: string; payee: string }) => `${row.category}|${row.payee.trim().toLowerCase()}`;
+  const written = new Map<string, number>();
+  for (const row of current) if (row.status === 'valid') written.set(key(row), (written.get(key(row)) || 0) + 1);
+  return last.filter((row) => {
+    if (row.status !== 'valid' || !REGULAR.includes(row.category)) return false;
+    const left = written.get(key(row)) || 0;
+    if (left) written.set(key(row), left - 1);
+    return !left;
+  });
+}
+/** '2027-01' → '2026-12'. */
+export const monthBefore = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);

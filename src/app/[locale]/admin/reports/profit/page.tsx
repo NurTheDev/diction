@@ -1,14 +1,15 @@
 import { getTranslations } from 'next-intl/server';
 import { AdminSectionTabs } from '@/components/admin/section-tabs';
-import { addExpense, voidExpense } from '@/actions/center-expenses';
+import { addExpense, repeatExpenses, voidExpense } from '@/actions/center-expenses';
 import { dashboardDigits } from '@/lib/admin/digits';
-import { formatNumber } from '@/lib/admin/format';
+import { formatDigits, formatNumber } from '@/lib/admin/format';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { monthNames, type MonthTable } from '@/lib/admin/months';
 import { dhakaDay } from '@/lib/admin/today';
 import { connectDB } from '@/lib/db';
 import { loadMonthlyReport } from '@/lib/reports/collections-data';
 import { profitSummary } from '@/lib/reports/profit';
+import { missingRegularExpenses } from '@/lib/reports/regular-expenses';
 import { CenterExpense, EXPENSE_CATEGORIES } from '@/models/CenterExpense';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ type Row = { _id: unknown; paidOn: string; category: string; amount: number; pay
 /** Roadmap #7 · income (the monthly collection report's own total) minus money paid out = the month's profit. */
 export default async function ProfitReport({ params, searchParams }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ year?: string; month?: string; saved?: string; voided?: string; error?: string }>;
+  searchParams: Promise<{ year?: string; month?: string; saved?: string; repeated?: string; voided?: string; error?: string }>;
 }) {
   const admin = await requireAdminPage();
   const [{ locale }, query, t, common, digits] = await Promise.all([params, searchParams, getTranslations('reports'), getTranslations('common'), dashboardDigits(admin.id)]);
@@ -32,16 +33,17 @@ export default async function ProfitReport({ params, searchParams }: {
   const month = num(query.month, 1, 12, Number(today.slice(5, 7)));
   const prefix = `${year}-${String(month).padStart(2, '0')}`;
   await connectDB();
-  const [{ matrix }, rows] = await Promise.all([
+  const [{ matrix }, rows, regular] = await Promise.all([
     loadMonthlyReport({ year, month, locale }),
     CenterExpense.find({ paidOn: { $regex: `^${prefix}-` } }).sort({ paidOn: 1, _id: 1 }).limit(1000).lean<Row[]>(),
+    prefix <= today.slice(0, 7) ? missingRegularExpenses(prefix) : [],
   ]);
   const summary = profitSummary(matrix.grand, rows, year, month);
   const months = monthNames(common.raw('months') as MonthTable);
   const currency = common('currency');
   const money = (value: number) => `${value < 0 ? '−' : ''}${currency}${formatNumber(Math.abs(value), digits)}`;
   const defaultDay = today.startsWith(prefix) ? today : `${prefix}-01`;
-  const notice = query.saved ? t('profit.saved') : query.voided ? t('profit.voided') : query.error ? t(`profit.error.${query.error === 'reason' ? 'reason' : query.error === 'gone' ? 'gone' : 'invalid'}`) : '';
+  const notice = query.saved ? t('profit.saved') : query.repeated ? t('profit.repeated', { count: formatNumber(num(query.repeated, 0, 1000, 0), digits), n: num(query.repeated, 0, 1000, 0) }) : query.voided ? t('profit.voided') : query.error ? t(`profit.error.${query.error === 'reason' ? 'reason' : query.error === 'gone' ? 'gone' : 'invalid'}`) : '';
   return (
     <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/profit" />
       <div className="admin-heading"><div>
@@ -90,6 +92,21 @@ export default async function ProfitReport({ params, searchParams }: {
           </form>
         </div>
       </section>
+
+      {regular.length > 0 && <section className="admin-panel" data-regular-expenses>
+        <div className="admin-panel-body">
+          <h2>{t('profit.repeatTitle')}</h2>
+          <p className="admin-help">{t('profit.repeatHelp')}</p>
+          <form action={repeatExpenses} className="profit-repeat">
+            <ul>{regular.map((row) => <li key={row.id}>
+              <label><input type="checkbox" name="pick" value={row.id} defaultChecked /><span>{t(`profit.cat.${row.category}`)}{row.payee && <strong> · {row.payee}</strong>}</span></label>
+              <input className="admin-input" name={`amount-${row.id}`} inputMode="numeric" required pattern={"[0-9\u09e6-\u09ef]+"} defaultValue={formatDigits(String(row.amount), digits)} aria-label={`${t('profit.amount')}: ${row.payee || t(`profit.cat.${row.category}`)}`} />
+            </li>)}</ul>
+            <label>{t('profit.date')}<input className="admin-input" type="date" name="paidOn" required min={`${prefix}-01`} max={today.startsWith(prefix) ? today : `${prefix}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`} defaultValue={defaultDay} /></label>
+            <button className="button button-navy" type="submit">{t('profit.repeatButton')}</button>
+          </form>
+        </div>
+      </section>}
 
       <section className="admin-panel">
         <div className="admin-panel-body">
