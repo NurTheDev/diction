@@ -54,12 +54,12 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
    {preview?.rows&&<div data-session-results>
     <p><strong>{t('count',{count:formatNumber(selected?.length||0,digits)})}</strong> · {t('targetFee',{fee:formatNumber(to?.free?0:to?.fee||0,digits)})}</p>
     <p className="admin-help">{t('scope')}</p>
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{t('include')}</th><th>{t('student')}</th><th>{t('before')}</th><th>{t('after')}</th><th>{t('effective')}</th><th>{t('review')}</th></tr></thead><tbody>
+    <div className="admin-table-wrap"><table className="admin-table admin-responsive-table"><thead><tr><th>{t('include')}</th><th>{t('student')}</th><th>{t('before')}</th><th>{t('after')}</th><th>{t('effective')}</th><th>{t('review')}</th></tr></thead><tbody>
      {preview.rows.map(r=><tr key={r.id} data-session-student={r.studentId}>
-      <td><input type="checkbox" aria-label={`${t('include')} ${r.name}`} checked={selected?.includes(r.id)||false} onChange={e=>{const list=e.target.checked?[...(selected||[]),r.id]:(selected||[]).filter(id=>id!==r.id);setSelected(list);invalidate()}}/></td>
-      <td>{r.name} · {r.studentId} · {r.status==='on_hold'?t('held'):t('active')}</td>
-      <td>{formatNumber(r.before,digits)}</td><td>{formatNumber(r.after,digits)}</td><td>{r.from.year}-{String(r.from.month).padStart(2,'0')}</td>
-      <td>{r.paidMonth?t('paid',{month:r.paidMonth}):r.futureClassPlan?t('plannedClass'):r.replacedFees.length?t('replaced',{count:formatNumber(r.replacedFees.length,digits)}):'—'}</td>
+      <td data-label={t('include')}><input type="checkbox" aria-label={`${t('include')} ${r.name}`} checked={selected?.includes(r.id)||false} onChange={e=>{const list=e.target.checked?[...(selected||[]),r.id]:(selected||[]).filter(id=>id!==r.id);setSelected(list);invalidate()}}/></td>
+      <td data-label={t('student')}>{r.name} · {r.studentId} · {r.status==='on_hold'?t('held'):t('active')}</td>
+      <td data-label={t('before')}>{formatNumber(r.before,digits)}</td><td data-label={t('after')}>{formatNumber(r.after,digits)}</td><td data-label={t('effective')}>{r.from.year}-{String(r.from.month).padStart(2,'0')}</td>
+      <td data-label={t('review')}>{r.paidMonth?t('paid',{month:r.paidMonth}):r.futureClassPlan?t('plannedClass'):r.replacedFees.length?t('replaced',{count:formatNumber(r.replacedFees.length,digits)}):'—'}</td>
      </tr>)}
     </tbody></table></div>
     {!confirmed&&<p className="admin-help">{t('again')}</p>}

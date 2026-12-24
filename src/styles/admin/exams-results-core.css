@@ -730,7 +730,8 @@
   .admin-table thead {
     display: none;
   }
-  .admin-table tbody tr {
+  /* `:where` keeps the weight of the rule: a labelled table has its own card in clarity-typography.css. */
+  .admin-table:where(:not(.admin-responsive-table)) tbody tr {
     display: block;
     border: 1px solid var(--palette-line);
     border-radius: 10px;
@@ -738,23 +739,34 @@
     padding: 10px 12px;
     margin: 0 0 10px;
   }
-  .admin-table tbody td {
+  .admin-table:where(:not(.admin-responsive-table)) tbody td {
     display: block;
     border: 0;
     padding: 2px 0;
   }
-  /* The visitor list is the one admin table with its OWN phone layout a few rules below: seven cells as
-     a card, each labelled, in an order the row chose. Collapsing its fourth-to-last cells here would hide
-     the status, the follow-up and the note on every phone — the three cells a desk actually works from. */
-  .admin-table:not(.list-table) tbody td:nth-child(n + 4):not(:last-child) {
-    display: none;
-  }
+  /* No cell is ever hidden here: a payment list without its amount and date is not a payment list. A
+     table with many columns names each cell with `data-label` + `.admin-responsive-table`. */
   .admin-table:not(.list-table) tbody td:last-child {
     display: flex;
     gap: 8px;
     justify-content: flex-end;
     align-items: center;
     padding-top: 8px;
+  }
+  /* A grid (days or exams across, one line for each class or student) stays a grid and scrolls sideways. */
+  .admin-table:is(.matrix-table, .scroll-table) thead {
+    display: table-header-group;
+  }
+  .admin-table:is(.matrix-table, .scroll-table) tbody tr {
+    display: table-row;
+    border: 0;
+    border-radius: 0;
+  }
+  .admin-table:is(.matrix-table, .scroll-table) tbody td,
+  .admin-table:is(.matrix-table, .scroll-table) tbody td:last-child {
+    display: table-cell;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--palette-line);
   }
   .admin-row-direct {
     display: none;

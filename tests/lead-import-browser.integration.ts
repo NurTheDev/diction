@@ -10,8 +10,8 @@
  * Photographed at 360 px and 1440 px in both languages into screenshots/r3, with the dry run on screen:
  * the owner reads this wizard on a phone at the desk.
  *
- * While it runs, three privacy and safety rules are asserted: no normalized number appears in the
- * painted preview (only masks), the commit button stays off while a date decision is open, and the
+ * While it runs, three rules are asserted: the preview prints every number in full (the owner's
+ * decision of 2026-12-24), the commit button stays off while a date decision is open, and the
  * second upload of the same file would match rather than double (proved in the DB suite; here the
  * commit's own counts say `0 already on file` the first time and the undo removes exactly eight).
  */
@@ -68,9 +68,10 @@ async function run(){
       assert.ok(body.includes('9 '+ti.countsLine.split(':')[0].replace('{total}','').trim()),`the counts line names the nine rows: ${body.slice(0,200)}`);
       assert.ok(body.includes(ti.status.decide),`two dates wait for a hand: ${ti.status.decide}`);
       assert.ok(body.includes(ti.flags.siblingInFile.split('(')[0].trim()),'the sibling rows are flagged together');
-      // no normalized number is painted anywhere in the preview
+      // the desk checks the numbers against its sheet, so the preview prints them in full
       const table=await page.locator('.admin-table').first().innerText();
-      for(const number of ['01711111111','01812345678','01911111111','01622222222'])assert.ok(!table.includes(number),`the preview paints a mask, never ${number}`);
+      for(const number of ['01711111111','01812345678','01911111111','01622222222'])assert.ok(table.includes(number),`the preview prints ${number} in full`);
+      assert.ok(!table.includes('****'),'and hides none');
       // the commit stays off while a date decision is open
       assert.equal(await page.getByRole('button',{name:ti.commitButton}).isDisabled(),true);
       for(const width of [1440,360]){

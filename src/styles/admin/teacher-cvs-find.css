@@ -3030,11 +3030,6 @@
     vertical-align: top;
     font-size: 0.9rem;
   }
-  /* The shared admin-table phone rule hides columns four through six.
-     Candidates need those columns for subjects, contact and status. */
-  .cv-bank .admin-table.cv-table tbody td:nth-child(n + 4):not(:last-child) {
-    display: block;
-  }
   .cv-bank .cv-table tbody td::before {
     display: none;
   }

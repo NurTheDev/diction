@@ -238,6 +238,20 @@
   background: var(--palette-indigo-tint);
 }
 
+/* The payment year: one tap back or forward, no typing. */
+.year-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+}
+.year-step a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
 .profile-panel {
   margin-top: 16px;
 }

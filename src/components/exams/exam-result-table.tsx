@@ -18,7 +18,7 @@ export async function ExamResultsTable({results,subjects,digits,showClass}:{
   const t=await getTranslations('exams');
   const number=(value:number|null):string=>value===null?'—':formatNumber(value,digits);
   if(!results.length)return <p className="admin-empty" data-results-empty>{t('detail.noResults')}</p>;
-  return <div className="admin-table-wrap"><table className="admin-table" data-exam-results>
+  return <div className="admin-table-wrap"><table className="admin-table scroll-table" data-exam-results>
     <thead><tr>
       <th>{t('col.student')}</th>
       {showClass&&<th>{t('col.class')}</th>}

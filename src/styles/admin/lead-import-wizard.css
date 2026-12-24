@@ -577,6 +577,16 @@
   }
 }
 
+/* The shared phone card takes over from the wide table at 760px */
+@media (max-width: 760px) {
+  .lead-import .import-table tbody td {
+    white-space: normal;
+  }
+  .lead-import .import-table .import-skip-col {
+    width: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lead-import .import-drop,
   .lead-import .import-drop input[type="file"]::file-selector-button,

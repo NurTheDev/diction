@@ -36,12 +36,12 @@ export function ClassFeeChange({classId,currentMonth,digits}:{classId:string;cur
         <p><strong>{t('count',{count:formatNumber(preview.rows.length,digits)})}</strong></p>
         <p className="admin-help">{t('scope')}</p>
         {month>currentMonth&&<p className="admin-help" data-class-fee-future-preset>{t('futurePreset')}</p>}
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr>
+        <div className="admin-table-wrap"><table className="admin-table admin-responsive-table"><thead><tr>
           <th>{t('student')}</th><th>{t('before')}</th><th>{t('after')}</th><th>{t('from')}</th><th>{t('review')}</th>
         </tr></thead><tbody>{preview.rows.map(row=><tr key={row.id} data-class-fee-student={row.studentId}>
-          <td>{row.name} · {row.studentId}</td><td>{formatNumber(row.before,digits)}</td><td>{formatNumber(row.after,digits)}</td>
-          <td>{formatNumber(row.from.year,digits)}-{formatNumber(row.from.month,digits).padStart(2,formatNumber(0,digits))}</td>
-          <td>{row.paidMonth?t('paid',{month:row.paidMonth}):row.replaced.length?t('replaced',{count:formatNumber(row.replaced.length,digits)}):'—'}</td>
+          <td data-label={t('student')}>{row.name} · {row.studentId}</td><td data-label={t('before')}>{formatNumber(row.before,digits)}</td><td data-label={t('after')}>{formatNumber(row.after,digits)}</td>
+          <td data-label={t('from')}>{formatNumber(row.from.year,digits)}-{formatNumber(row.from.month,digits).padStart(2,formatNumber(0,digits))}</td>
+          <td data-label={t('review')}>{row.paidMonth?t('paid',{month:row.paidMonth}):row.replaced.length?t('replaced',{count:formatNumber(row.replaced.length,digits)}):'—'}</td>
         </tr>)}</tbody></table></div>
         {preview.status==='ok'&&<button type="button" className="button button-navy" data-class-fee-save disabled={busy}
           onClick={()=>start(async()=>{

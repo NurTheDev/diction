@@ -44,13 +44,13 @@ export default async function TeacherHomework({ params, searchParams }: { params
       </section> : <p className="notice-box">{t('noClasses')}</p>}
       <section className="portal-card">
         <div className="portal-card-head"><div><span>{t('listHeading')}</span><h2>{formatNumber(items.length, digits)}</h2></div></div>
-        {items.length ? <div className="admin-table-wrap"><table className="admin-table" data-teacher-homework>
+        {items.length ? <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-teacher-homework>
           <thead><tr><th>{t('title')}</th><th>{t('class')}</th><th>{t('dueDate')}</th><th>{t('submitted')}</th><th /></tr></thead>
           <tbody>{items.map((h) => <tr key={h.id}>
-            <td><Link className="text-link" href={`/teacher/homework/${h.id}`}>{h.title}</Link></td>
-            <td>{h.className}</td>
-            <td>{formatDate(h.dueDate, digits, lang)}</td>
-            <td>{formatNumber(h.submitted, digits)}</td>
+            <td data-label={t('title')}><Link className="text-link" href={`/teacher/homework/${h.id}`}>{h.title}</Link></td>
+            <td data-label={t('class')}>{h.className}</td>
+            <td data-label={t('dueDate')}>{formatDate(h.dueDate, digits, lang)}</td>
+            <td data-label={t('submitted')}>{formatNumber(h.submitted, digits)}</td>
             <td><form action={removeHomework}><input type="hidden" name="id" value={h.id} /><button type="submit" className="admin-mini-button">{t('remove')}</button></form></td>
           </tr>)}</tbody>
         </table></div> : <p className="admin-empty">{t('empty')}</p>}

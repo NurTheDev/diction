@@ -811,8 +811,7 @@
     padding: 0;
     font-size: 0.9rem;
   }
-  /* The shared admin-table phone rule otherwise hides columns four and five entirely and
-     right-justifies the last cell. This list deliberately keeps status and date. */
+  /* The shared admin-table phone rule right-justifies the last cell; this list lays its cells out itself. */
   .admissions-panel
     .admin-table.admissions-table:not(.list-table)
     tbody
@@ -1270,9 +1269,12 @@
 .visitor-profile-work .lead-row > form:first-child button { min-height:40px; }
 .visitor-profile-work .lead-row > form:nth-of-type(2) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .visitor-profile-work .visitor-profile-follow-label { grid-column:1/-1; color:#43536c; font-weight:750; }
-.visitor-profile-work .lead-row > form:nth-of-type(2) :is(button,input) { width:100%; min-width:0; min-height:42px; margin:0; }
+.visitor-profile-work .lead-row > form:nth-of-type(2) > :is(button,input), .visitor-profile-work .lead-row .pop-date > .pop-anchor { width:100%; min-width:0; min-height:42px; margin:0; }
 .visitor-profile-work .lead-row > form:nth-of-type(2) input[type=date] { grid-column:1/-1; }
 .visitor-profile-work .lead-row > form:nth-of-type(2) button { justify-content:center; text-align:center; white-space:normal; }
+.visitor-profile-work .lead-row .pop-date { display:flex; }
+.visitor-profile-work .lead-row .pop-date > .pop-anchor { padding:0; }
+.visitor-profile-work .lead-row .pop-date > .pop-anchor > .admin-mini-button { display:flex; flex:1; align-items:center; justify-content:center; min-height:42px; }
 @media (max-width:1020px) { .visitor-profile-layout { grid-template-columns:minmax(0,1fr) minmax(260px,310px); } .visitor-profile-data-section dl { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) { .visitor-profile-page > .visitor-profile-heading { padding:18px; align-items:stretch; flex-direction:column; } .visitor-profile-heading-actions { width:100%; } .visitor-profile-heading-actions > * { flex:1 1 180px; } .visitor-profile-layout { grid-template-columns:minmax(0,1fr); } .visitor-profile-aside { order:-1; } .visitor-profile-record > .admin-panel-body { padding:16px; } }
 @media (max-width:520px) { .visitor-profile-data-section dl { grid-template-columns:minmax(0,1fr); } .visitor-profile-record form.list-filter { grid-template-columns:minmax(0,1fr); } .visitor-profile-record form.list-filter .lead-form-foot { grid-column:auto; } .visitor-profile-heading-actions > * { flex:1 1 100%; } }

@@ -69,7 +69,7 @@ export default async function AdminModelTests({
         </div>
         {tests.length ? (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-responsive-table">
               <thead>
                 <tr>
                   <th>{t("title")}</th>
@@ -83,17 +83,17 @@ export default async function AdminModelTests({
               <tbody>
                 {tests.map((test) => (
                   <tr key={String(test._id)}>
-                    <td>{locale === "bn" ? test.titleBn : test.titleEn}</td>
-                    <td>{digits(Number(test.grade))}</td>
-                    <td>{digits(test.questions?.length ?? 0)}</td>
-                    <td>{digits(test.minutes)}</td>
-                    <td>
+                    <td data-label={t("title")}>{locale === "bn" ? test.titleBn : test.titleEn}</td>
+                    <td data-label={t("class")}>{digits(Number(test.grade))}</td>
+                    <td data-label={t("questionColumn")}>{digits(test.questions?.length ?? 0)}</td>
+                    <td data-label={t("minutes")}>{digits(test.minutes)}</td>
+                    <td data-label={a("status")}>
                       <span
                         className={`admin-badge ${test.published ? "enabled" : "pending"}`}>
                         {t(test.published ? "published" : "draft")}
                       </span>
                     </td>
-                    <td>
+                    <td data-label={a("action")}>
                       <div className="admin-bin-actions">
                         {canWrite && <TestPublish
                           id={String(test._id)}

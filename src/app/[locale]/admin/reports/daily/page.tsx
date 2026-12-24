@@ -165,7 +165,7 @@ export default async function DailyReport({
                           {formatDigits(row.receiptNo, digits) || "—"}
                         </span>
                       </td>
-                      <td data-label={t("daily.student")}>
+                      <td data-label={t("daily.student")}><div>
                         <span className="daily-student">{row.studentName}</span>{" "}
                         {row.studentId ? (
                           <span className="daily-student-id">
@@ -174,7 +174,7 @@ export default async function DailyReport({
                         ) : (
                           ""
                         )}
-                      </td>
+                      </div></td>
                       <td data-label={t("daily.class")}>
                         {row.classLabel || "—"}
                       </td>

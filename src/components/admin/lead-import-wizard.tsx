@@ -245,7 +245,7 @@ export function LeadImportWizard({
                 </div>
               )}
               <div className="admin-table-wrap import-scroll">
-                <table className="admin-table import-table">
+                <table className="admin-table admin-responsive-table import-table">
                   <thead>
                     <tr>
                       <th>{ti("colRow")}</th>
@@ -349,11 +349,11 @@ const WizardRow = memo(function WizardRow({
     <tr
       data-status={row.status}
       className={`import-row${needsDecision ? " needs-decision" : ""}${skipped ? " is-skipped" : ""}`}>
-      <td className="import-cell-row">
+      <td className="import-cell-row" data-label={ti("colRow")}>
         {row.sheet} · {row.row}
       </td>
-      <td className="import-cell-name">{row.name || "—"}</td>
-      <td>
+      <td className="import-cell-name" data-label={ti("colName")}>{row.name || "—"}</td>
+      <td data-label={ti("colDate")}><div>
         <span className="import-date">
           {row.dateRaw || "—"}
           {row.dateDay ? ` → ${row.dateDay}` : ""}
@@ -380,16 +380,16 @@ const WizardRow = memo(function WizardRow({
             </label>
           </span>
         )}
-      </td>
-      <td className="import-cell-phone">
+      </div></td>
+      <td className="import-cell-phone" data-label={ti("colContact")}>
         {row.phones.map((phone) => phone.normalized).join(", ") || "—"}
       </td>
-      <td>
+      <td data-label={ti("colClass")}>
         {row.classLabel || "—"}
         {row.classGroup ? ` · ${row.classGroup}` : ""}
         {row.newSession ? " *" : ""}
       </td>
-      <td>
+      <td data-label={ti("colStatus")}><div>
         <span className="import-status">
           {t(row.statusKey, row.statusParams)}
           {row.matchedLabel
@@ -403,8 +403,8 @@ const WizardRow = memo(function WizardRow({
             ))}
           </ul>
         )}
-      </td>
-      <td className="import-skip-col">
+      </div></td>
+      <td className="import-skip-col" data-label={ti("colSkip")}>
         <input
           type="checkbox"
           aria-label={ti("skipLabel")}

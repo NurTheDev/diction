@@ -54,7 +54,7 @@ export async function ResultHistory({history,digits,language,reportHref}:{
       {history.results.length===0
         ? <p className="portal-empty" data-result-empty>{t('results.empty')}</p>
         : <div className="admin-table-wrap">
-            <table className="admin-table" data-result-table>
+            <table className="admin-table admin-responsive-table" data-result-table>
               <thead><tr>
                 <th>{t('col.exam')}</th><th>{t('col.date')}</th><th>{t('col.class')}</th>
                 <th>{t('col.subject')}</th><th>{t('col.total')}</th><th>{t('col.percentage')}</th>
@@ -63,15 +63,15 @@ export async function ResultHistory({history,digits,language,reportHref}:{
               <tbody>
                 {history.results.map(result=>(
                   <tr key={result.examId} data-result-row={result.examId}>
-                    <td>{result.name}<br/><small>{t(EXAM_TYPE_LABEL_KEYS[result.type as ExamType]||'typeLabels.other')}</small></td>
-                    <td>{formatDate(result.date,digits,language)}</td>
-                    <td>{result.className||'—'}</td>
-                    <td><SubjectMarks result={result} digits={digits} absentWord={absentWord}/></td>
-                    <td data-result-total>{result.absent?'—':`${formatNumber(result.total,digits)}/${formatNumber(result.fullTotal,digits)}`}</td>
-                    <td data-result-percent>{result.absent?'—':formatNumber(Math.round(result.percentage*100)/100,digits)}</td>
-                    <td data-result-grade>{result.grade}</td>
-                    <td data-result-position>{result.position?formatNumber(result.position,digits):t('results.positionNone')}</td>
-                    <td><Link className="admin-mini-button" href={reportHref(result.examId)} data-report-link={result.examId}>{t('results.reportLink')}</Link></td>
+                    <td data-label={t('col.exam')}><div>{result.name}<br/><small>{t(EXAM_TYPE_LABEL_KEYS[result.type as ExamType]||'typeLabels.other')}</small></div></td>
+                    <td data-label={t('col.date')}>{formatDate(result.date,digits,language)}</td>
+                    <td data-label={t('col.class')}>{result.className||'—'}</td>
+                    <td data-label={t('col.subject')}><SubjectMarks result={result} digits={digits} absentWord={absentWord}/></td>
+                    <td data-label={t('col.total')} data-result-total>{result.absent?'—':`${formatNumber(result.total,digits)}/${formatNumber(result.fullTotal,digits)}`}</td>
+                    <td data-label={t('col.percentage')} data-result-percent>{result.absent?'—':formatNumber(Math.round(result.percentage*100)/100,digits)}</td>
+                    <td data-label={t('col.grade')} data-result-grade>{result.grade}</td>
+                    <td data-label={t('col.rank')} data-result-position>{result.position?formatNumber(result.position,digits):t('results.positionNone')}</td>
+                    <td data-label={t('results.report')}><Link className="admin-mini-button" href={reportHref(result.examId)} data-report-link={result.examId}>{t('results.reportLink')}</Link></td>
                   </tr>
                 ))}
               </tbody>

@@ -38,17 +38,17 @@ export default async function TeacherResults({params}:{params:Promise<{locale:st
           <div><span>{t('teacher.resultsHeading')}</span><h2>{formatNumber(rows.length,digits)}</h2></div>
         </div>
         <p className="admin-help">{t('teacher.resultsHelp')}</p>
-        <div className="admin-table-wrap"><table className="admin-table" data-teacher-results>
+        <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-teacher-results>
           <thead><tr>
             <th>{t('col.exam')}</th><th>{t('col.date')}</th><th>{t('summary.counted')}</th>
             <th>{t('teacher.averagePercent')}</th><th>{t('summary.passRate')}</th><th>{t('teacher.change')}</th></tr></thead>
           <tbody>{rows.map(row=><tr key={row.id} data-teacher-result-row={row.id}>
-            <td><Link className="text-link" href={`/teacher/exams/${row.id}`}>{row.name}</Link></td>
-            <td>{formatDate(row.date,digits,locale==='en'?'en':'bn')}</td>
-            <td>{formatNumber(row.counted,digits)}</td>
-            <td>{pct(row.averagePercent)}</td>
-            <td>{pct(row.passRate)}</td>
-            <td data-change={row.change===null?'none':row.change>0?'up':row.change<0?'down':'same'}>
+            <td data-label={t('col.exam')}><Link className="text-link" href={`/teacher/exams/${row.id}`}>{row.name}</Link></td>
+            <td data-label={t('col.date')}>{formatDate(row.date,digits,locale==='en'?'en':'bn')}</td>
+            <td data-label={t('summary.counted')}>{formatNumber(row.counted,digits)}</td>
+            <td data-label={t('teacher.averagePercent')}>{pct(row.averagePercent)}</td>
+            <td data-label={t('summary.passRate')}>{pct(row.passRate)}</td>
+            <td data-label={t('teacher.change')} data-change={row.change===null?'none':row.change>0?'up':row.change<0?'down':'same'}>
               {row.change===null?'—':`${row.change>0?'+':''}${formatNumber(row.change,digits)}`}</td>
           </tr>)}</tbody>
         </table></div>

@@ -42,16 +42,16 @@ export default async function TeacherExams({params,searchParams}:{params:Promise
         <div className="portal-card-head"><div className="portal-icon"><ClipboardCheck size={20}/></div>
           <div><span>{t('teacher.listHeading')}</span><h2 data-teacher-exam-total>{formatNumber(list.total,digits)}</h2></div>
         </div>
-        <div className="admin-table-wrap"><table className="admin-table" data-teacher-exams>
+        <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-teacher-exams>
           <thead><tr>
             <th>{t('col.exam')}</th><th>{t('col.type')}</th><th>{t('col.class')}</th>
             <th>{t('col.date')}</th><th>{t('col.status')}</th><th/></tr></thead>
           <tbody>{list.exams.map(exam=><tr key={exam.id} data-teacher-exam-row={exam.id}>
-            <td>{exam.name}</td>
-            <td>{t(EXAM_TYPE_LABEL_KEYS[exam.type as ExamType]||'typeLabels.other')}</td>
-            <td>{exam.classes.join(', ')}</td>
-            <td>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
-            <td data-teacher-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as ExamStatus]||'status.draft')}</td>
+            <td data-label={t('col.exam')}>{exam.name}</td>
+            <td data-label={t('col.type')}>{t(EXAM_TYPE_LABEL_KEYS[exam.type as ExamType]||'typeLabels.other')}</td>
+            <td data-label={t('col.class')}>{exam.classes.join(', ')}</td>
+            <td data-label={t('col.date')}>{formatDate(exam.date,digits,locale==='en'?'en':'bn')}</td>
+            <td data-label={t('col.status')} data-teacher-exam-status={exam.status}>{t(EXAM_STATUS_LABEL_KEYS[exam.status as ExamStatus]||'status.draft')}</td>
             <td><Link className="admin-mini-button" href={`/teacher/exams/${exam.id}`} data-teacher-open={exam.id}>
               {exam.status==='draft'&&scope.write?t('teacher.enterMarks'):t('teacher.viewMarks')}
             </Link></td>

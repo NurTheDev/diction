@@ -111,7 +111,7 @@ export function PaymentHistory({
             <div className="pay-empty">{h('ledger.empty')}</div>
           ) : (
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className="admin-table admin-responsive-table" data-payment-list>
                 <thead>
                   <tr>
                     <th>{h('thFee')}</th>
@@ -126,19 +126,19 @@ export function PaymentHistory({
                 <tbody>
                   {student.ledger.map((p)=>(
                     <tr key={p.id}>
-                      <td>{r(typeLabelKey(p.type))}</td>
-                      <td>
+                      <td data-label={h('thFee')}>{r(typeLabelKey(p.type))}</td>
+                      <td data-label={h('thMonth')}>
                         {p.month?`${months[p.month-1]} `:''}{formatNumber(p.year,digits)}
                       </td>
-                      <td>{p.receipt||'—'}</td>
-                      <td>{h('taka')}{formatNumber(p.amount,digits)}</td>
-                      <td>{formatDate(p.date,digits,language)}</td>
-                      <td>
+                      <td data-label={h('thReceipt')}>{p.receipt||'—'}</td>
+                      <td data-label={h('thAmount')}>{h('taka')}{formatNumber(p.amount,digits)}</td>
+                      <td data-label={h('thDate')}>{formatDate(p.date,digits,language)}</td>
+                      <td data-label={h('thStatus')}>
                         {p.status==='void'
                           ?`${h('void')} · ${p.reason}`
                           :h('status.valid')}
                       </td>
-                      <td>
+                      <td data-label={h('thAction')}>
                         {canWrite&&p.status==='valid'&&(
                           <>
                             <button

@@ -43,14 +43,14 @@ export default async function AtRiskStudents({ params }: { params: Promise<{ loc
       <h1>{t('title')}</h1><p>{t('desc', { count: formatNumber(AT_RISK_MIN_ABSENCES, digits) })}</p>
     </div></div>
     <section className="admin-panel"><div className="admin-panel-body">
-      {rows.length ? <div className="admin-table-wrap"><table className="admin-table" data-at-risk>
+      {rows.length ? <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-at-risk>
         <thead><tr><th>{t('student')}</th><th>{t('class')}</th><th>{t('absences')}</th><th>{t('since')}</th><th>{t('guardian')}</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.id} data-at-risk-row={r.id}>
-          <td><Link className="text-link" href={`/admin/students/${r.id}`}>{pick(r.name)}</Link> <small>{r.studentId}</small></td>
-          <td>{classNames.get(String(r.classGroup)) || '—'}</td>
-          <td><strong>{formatNumber(r.absences, digits)}</strong></td>
-          <td>{formatDate(r.since, digits, lang)}</td>
-          <td>{r.guardianPhone ? <a className="text-link" href={`tel:${r.guardianPhone}`}>{formatDigits(r.guardianPhone, digits)}</a> : '—'}</td>
+          <td data-label={t('student')}><div><Link className="text-link" href={`/admin/students/${r.id}`}>{pick(r.name)}</Link> <small>{r.studentId}</small></div></td>
+          <td data-label={t('class')}>{classNames.get(String(r.classGroup)) || '—'}</td>
+          <td data-label={t('absences')}><strong>{formatNumber(r.absences, digits)}</strong></td>
+          <td data-label={t('since')}>{formatDate(r.since, digits, lang)}</td>
+          <td data-label={t('guardian')}>{r.guardianPhone ? <a className="text-link" href={`tel:${r.guardianPhone}`}>{formatDigits(r.guardianPhone, digits)}</a> : '—'}</td>
         </tr>)}</tbody>
       </table></div> : <p className="admin-empty">{t('empty', { count: formatNumber(AT_RISK_MIN_ABSENCES, digits) })}</p>}
     </div></section>

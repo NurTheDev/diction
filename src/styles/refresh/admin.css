@@ -1196,7 +1196,7 @@
 
 /* Phone cards: the field label keeps its distance from the value beside it */
 @media (max-width: 760px) {
-  .admin-shell .admin-responsive-table td::before {
+  .admin-responsive-table td::before {
     flex: none;
     margin-inline-end: auto;
     padding-inline-end: 12px;
