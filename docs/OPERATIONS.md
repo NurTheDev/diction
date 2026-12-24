@@ -70,5 +70,7 @@ When the site changes hands, hand over this list and nothing secret:
   any credential that appeared in a chat, screenshot or email is rotated the same day.
 - The cron table: `/api/admin/jobs/daily` at 01:00 and `/api/admin/jobs/sms-flush` at 07:05
   (Asia/Dhaka), both bearer-protected by `CRON_SECRET`; a run without the secret answers 401.
+- **Did they run?** `/admin/backup` → *Automatic work* (super admin) shows the last run of each job and what
+  failed. Super admins with notifications on are told by free push when a job fails or does not run.
 - The feature gates and their owners (`.env.example`), the SMS automatic switches and who may pull
   the emergency brake, and the date and place of the last two offline backups.

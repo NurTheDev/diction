@@ -400,6 +400,8 @@ Free: the browser makers carry the messages, so there is no per-message cost and
    first step before the paid SMS; see SMS settings).
    Every morning at 07:05, students whose date of birth (optional, on the student form) is today, and
    their parents, get a birthday wish, once a year.
+   Exams, homework, fees received, notices, meetings, the staff to-do list and office alerts are sent too:
+   the full table is "Automatic messages and work" in `docs/FEATURES.md`.
    Office accounts get the same switch on **/account/security**. It sends new-device sign-in alerts and, for
    super admins, unusual-activity alerts (a big payment void or correction, a delete after hours, a very
    large SMS send).

@@ -418,7 +418,7 @@ School fields offer an instant local list (also on the public admission form). S
 - A teacher opens meeting times on `/teacher/meetings` (Dhaka date and time, 5–120 minutes, optional place or call link) and sees who booked each. Removing a time sends it to the Recycle Bin (kind `meeting`).
 - A parent opens `/parent/meetings` (link on the parent home). For each linked child they see future free times of that child's class teachers, and book one. Booking is one atomic update on a free slot, so two parents can never hold the same time; the loser sees "someone booked that time just now".
 - A parent can cancel their own future booking; the time opens again for others.
-- No SMS is sent. Model `CenterMeeting`; logic in `src/lib/meetings/data.ts`; writes in `src/actions/meetings.ts`.
+- No SMS is sent. The teacher gets a free push when a parent books or cancels; the parent gets one when the teacher removes a booked future time. Model `CenterMeeting`; logic in `src/lib/meetings/data.ts`; writes in `src/actions/meetings.ts`.
 - Test: `npm run test:meetings:db`.
 
 ## Homework (roadmap #13)
@@ -429,7 +429,8 @@ Each homework has a class list where the teacher ticks who handed it in (`/teach
 Remove sends it to the recycle bin (the office can restore it for 30 days). Students
 (`/dashboard/homework`, shortcut on the home) and parents (`/parent/homework`, one list per child) see
 their class's work due from two weeks ago onward, soonest first, marked "Handed in" when ticked. A
-teacher can never post to, tick or remove another class's homework. No SMS or push is sent.
+teacher can never post to, tick or remove another class's homework. No SMS is sent; families with
+notifications on get a free push (see "Automatic messages and work").
 Code: `src/lib/homework/data.ts`, `src/actions/homework.ts`, model `CenterHomework`.
 
 ## Admission → student in one click (roadmap #3)
@@ -472,6 +473,38 @@ Parents are matched by the child's guardian or alternate number. Sending happens
 Code: `src/lib/push/{rules,send}.ts`, `src/actions/push.ts`, `src/components/push/*`,
 `src/lib/attendance/notify.ts`, `public/sw.js` (`push`, `notificationclick`). Tests: `npm run test:push`
 (in `npm test`) and `npm run test:push:db` (push service stubbed, no network).
+
+## Automatic messages and work
+
+All free web push, never SMS, and only to people who tapped **Turn on**. Each automatic message is claimed in
+`PushLedger`, so a second run repeats nothing. One that fails never stops the others or the save that caused it.
+
+| When | Who | What |
+| --- | --- | --- |
+| 07:05, the day before | student, parents | tomorrow's exams in one message; not for a student left out of the exam or with no subject in it |
+| at once | student, parents | new homework |
+| 07:05, the day before | student, parents | homework due tomorrow, if the teacher has not ticked it |
+| 07:05, the next morning | student, parents | fee received: taka after discount, receipt number, date. Waiting a night lets a wrong receipt be undone first; voided lines are left out, and a receipt dated more than a week ago is silent |
+| at once | the batch's students, parents | a published portal notice |
+| at once | teacher / parent | meeting booked or cancelled / booked time removed |
+| 07:05 | teachers, office | their own *To do today* list; nothing when it is empty |
+| at once | super admin, admin, front desk | admission request, trial request, message, call request (parent or online test). No name or number in the text |
+
+**To do today** also shows missed roll calls (teacher: own classes), and for the office the parents who want a call,
+new admission requests and unread messages. **Do next** (owner and admin) also shows parents who want a call, booked
+calls for today or earlier, missed roll calls, students at risk and, for super admins, automatic jobs that failed.
+A *missed roll* is one of the last three days on which the class took a roll one or two weeks earlier on the same
+weekday, is not off or on holiday, and has no roll (`missedRolls` in `src/lib/attendance/rules.ts`).
+
+**Automatic work** (super admin, `/admin/backup`): each scheduled job writes a `JobRun` when it starts and when it
+ends (kept 90 days), with the names of the steps that failed. States: fine, running, some parts failed, stopped
+halfway, did not run on time (26 hours), has not run yet. A failure reaches the super admins' phones, and the night
+job and the morning job each notice when the other is missing. The same page shows how many parents, students,
+teachers and office people have notifications on.
+
+Code: `src/lib/push/{family,morning,portal,office}.ts`, `src/lib/admin/{job-runs,job-health,office-waiting}.ts`,
+`src/lib/attendance/follow-up.ts`. Tests: `npm run test:push:db`, `npm run test:automation:db`,
+`tests/job-health.test.ts`, `tests/attendance-rules.test.ts`.
 
 ## Portals install as phone apps (roadmap #18)
 
@@ -706,7 +739,9 @@ Code: `src/lib/center/receipt-check.ts`, `src/lib/center/receipt-verify.ts`, `sr
 - **Fixing a mistake:** a wrong expense is **voided with a reason**, never deleted. It stays in the list, crossed out, and counts for nothing. Adding and voiding are both written to the activity log.
 - **Not in the bin:** expenses are a financial record, so they never go to the Recycle Bin.
 
-Code: `src/models/CenterExpense.ts`, `src/lib/reports/profit.ts`, `src/actions/center-expenses.ts`. Tests: `tests/profit.test.ts` (in `npm test` and `npm run test:report:math`).
+- **Every month's expenses:** last month's valid salary, rent and utility rows that this month does not have yet (same type and payee) are listed with a tick, last month's amount and one date. The office corrects the amounts and saves them together. Nothing is recorded by itself. The list is worked out again under a lock when saving, so a double tap or an old tab writes nothing twice; one wrong amount writes nothing at all; each row is audited as `expense.add`.
+
+Code: `src/models/CenterExpense.ts`, `src/lib/reports/{profit,regular-expenses}.ts`, `src/actions/center-expenses.ts`. Tests: `tests/profit.test.ts` (in `npm test` and `npm run test:report:math`), `npm run test:automation:db`.
 
 ## Dues reminder ladder (roadmap #9)
 
