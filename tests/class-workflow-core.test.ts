@@ -202,7 +202,7 @@ assert.ok(purge.includes('CenterStudent.deleteOne')&&!purge.includes('CenterPaym
   +'nobody can audit');
 
 /* ── 8. F-06/F-15 · the class page answers for a closed class and for a wrong address ─────────────── */
-const hub=read('src/app/[locale]/admin/students/classes/[id]/page.tsx');
+const hub=read('src/app/[locale]/admin/classes/[id]/page.tsx');
 assert.ok(!hub.includes('notFound()'),
   'a class page no longer answers a wrong address with a dead end');
 assert.ok(hub.includes('data-class-unknown')&&hub.includes("t('hub.unknownNote')"),

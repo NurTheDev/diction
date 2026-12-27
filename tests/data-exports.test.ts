@@ -145,7 +145,7 @@ assert.ok(
 const exportPage = readFileSync("src/app/[locale]/admin/exports/page.tsx", "utf8");
 assert.ok(exportPage.includes('name="class"') && exportPage.includes('method="get"'),
   "the download screen offers a real per-class CSV selection");
-assert.ok(readFileSync("src/app/[locale]/admin/students/classes/[id]/page.tsx", "utf8").includes("data-class-export"),
+assert.ok(readFileSync("src/app/[locale]/admin/classes/[id]/page.tsx", "utf8").includes("data-class-export"),
   "each class hub offers its own student CSV");
 assert.ok(
   /["']Cache-Control["']:\s*["']private, no-store["']/.test(route) &&

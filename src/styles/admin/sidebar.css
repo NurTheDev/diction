@@ -582,6 +582,14 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* Phones keep the icon; the button's name stays in its aria-label. */
+@media (max-width: 420px) {
+  .admin-mobilebar .sbx-menu-btn {
+    gap: 0;
+    padding: 0 10px;
+    font-size: 0;
+  }
+}
 .sbx-menu-btn:active {
   transform: scale(0.97);
 }

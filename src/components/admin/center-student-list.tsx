@@ -103,14 +103,14 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
   /* What the panel's own summary says while a filter is on: a collapsed panel must never be the only
      sign that the list in front of the operator is not the whole list. */
   const active=[
-    classId?classes.find(c=>c.id===classId)?.name||t('class'):'',
+    classId&&!lockClassId?classes.find(c=>c.id===classId)?.name||t('class'):'',
     status?t(status==='on_hold'?'onHold':status==='removed'?'removed':'active'):'',
     removed?t('row.removedShown'):'',
   ].filter(Boolean).join(' · ');
   const pages=Math.max(1,Math.ceil(result.total/PER_PAGE));
 
   return <>
-    <ListFilters kind="student" label={t('row.filters')} active={active}>
+    <ListFilters kind="student" label={t('row.filters')} active={active} defaultOpen={!lockClassId}>
       <form className="admin-filter list-filter" onSubmit={event=>{event.preventDefault();search(1)}}>
         <label><span>{t('searchLabel')}</span>
           <input name="q" className="admin-input" value={q} onChange={event=>setQ(event.target.value)} placeholder={t('search')}/></label>

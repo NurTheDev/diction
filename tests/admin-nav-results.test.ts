@@ -38,8 +38,8 @@ const examDoors=items.filter(item=>['centerExams','examRoutine','modelTests','pr
 const hub=items.filter(item=>item.key==='centerExams');
 assert.equal(hub.length,1,'exactly one menu item leads to the exam hub');
 assert.equal(hub[0].href,'/admin/center-exams','and it leads to the screen that holds every exam and its marks');
-assert.equal(hub[0].group,'students','inside the students and academics group, beside the roll it grades');
-assert.equal(examDoors.every(item=>item.group==='students'),true,
+assert.equal(hub[0].group,'exams','inside the exams section');
+assert.equal(examDoors.every(item=>item.group==='exams'),true,
   'every exam screen is in that one group, so a collapsed group never hides half a subject');
 
 const bnItems=(bn as {adminRedesign:{items:Record<string,string>}}).adminRedesign.items;
@@ -53,9 +53,8 @@ assert.ok(bnDescriptions.centerExams.length>0,'the exam hub keeps its fold descr
 
 // ── 2. The sidebar folds by one list ──────────────────────────────────────────────────────────────
 const sidebar=read('src/components/admin/sidebar.tsx');
-const examFold=NAV_FOLDS.find(f=>f.key==='exams');
-assert.deepEqual(examFold?.items,['centerExams','examRoutine','gradingScale','modelTests','practice'],
-  'the exam fold is one entry in NAV_FOLDS, and the legacy hub is not in it');
+assert.deepEqual(examDoors.map(item=>item.key).sort(),['centerExams','examRoutine','gradingScale','modelTests','practice'],
+  'the exam section holds the five exam screens, and the legacy hub is not in it');
 assert.equal(/EXAM_FOLD|'academics'/.test(sidebar),false,
   'no copy of the old exam array survives in the sidebar — it reads NAV_FOLDS from nav-items.ts');
 assert.ok(sidebar.includes('foldOfItem(key)')&&sidebar.includes('NAV_FOLDS.filter('),
@@ -85,7 +84,7 @@ assert.equal(/redirect\(/.test(hubPage),false,'/admin/center-exams is the screen
 const classDoor=items.filter(item=>item.key==='classes');
 assert.equal(classDoor.length,1,'class and batch management is one menu item');
 assert.equal(classDoor[0].href,'/admin/classes','at its own address');
-assert.equal(classDoor[0].group,'students','under শিক্ষার্থী ও একাডেমিক, where the roll and the timetable are');
+assert.equal(classDoor[0].group,'classes','the main screen of the classes section');
 assert.ok(existsSync('src/app/[locale]/admin/classes/page.tsx'),'/admin/classes has a page');
 for(const role of ['admin','superadmin'])
   assert.equal(permitted('classes',role),true,`${role} may open the class screen — it writes what a roll hangs from`);

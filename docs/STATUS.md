@@ -1,6 +1,6 @@
 # STATUS — Diction Coaching Center
 
-Last updated: **2026-12-27** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
+Last updated: **2026-12-28** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
 
 **Status vocabulary (agreed with the owner):** *code complete, awaiting owner verification* until the
 owner runs `npm run verify` and sends back an all-PASS report; *verified* only after that. Never
@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-28 (new menu, class page, student page):** The admin menu has eight sections: Today, Visitors, Students, Classes, Exams, Money, Messages, Website and settings. Every page has a find box and a "+ New" button. Everything about a class is on `/admin/classes/[id]` in seven tabs, and the student page has the same header with due, fee, attendance and last exam at the top (FEATURES, "Admin menu, class page and student page"). Who may see what did not change (`tests/nav-groups.test.ts`).
+>
 > **Update 2026-12-27 (one Teachers page, each class once):** `/admin/faculty` shows every teacher once, with classes, website profile and login; a new teacher and the login are one form, and the site makes the first password (FEATURES, "Teachers"). `/admin/accounts` keeps students and parents. Class lists no longer offer Class 9, SSC 2028 and "New 9" as separate lines (FEATURES, "Year rule"). A class saved twice is joined by the site, next year's classes wait until 1 January, and every list has one order (FEATURES, "One class list").
 >
 > **Update 2026-12-27 (redesign, parts 1–3):** Adding or editing opens a box in the middle of the list (`FormBox`, `docs/LIST-PATTERN.md`); only what must be filled shows. The AI helper is open to every signed-in student. Class notices and class PDFs go to a class, and if wanted one shift; class teachers can send them to their own classes (FEATURES, "Class notices and class PDFs"). Nothing makes a new batch any more; old ones stay readable. A parent login must have a mobile number, because that number joins the parent to the child.

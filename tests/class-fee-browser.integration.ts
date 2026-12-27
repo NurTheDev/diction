@@ -34,7 +34,7 @@ async function main(){
   const auth=await req('/api/auth/callback/credentials',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},body:new URLSearchParams({csrfToken:csrf.csrfToken,identifier:String(boss.email),password,callbackUrl:origin+'/en/admin'})});assert([200,302,303].includes(auth.status));
   const context=await browser.newContext();await context.addCookies([...cookies].map(([name,value])=>({name,value,url:origin})).concat([{name:`diction_digits_${String(boss._id)}`,value:'en',url:origin}]));
   const page=await context.newPage();page.setDefaultTimeout(90000);
-  await page.goto(`${origin}/en/admin/students/classes/${group._id}`,{waitUntil:'domcontentloaded',timeout:180000});
+  await page.goto(`${origin}/en/admin/classes/${group._id}?tab=fees`,{waitUntil:'domcontentloaded',timeout:180000});
   const panel=page.locator('[data-class-fee-change]');await panel.locator('summary').click();
   assert.equal(await panel.locator('.center-form-grid').evaluate(el=>getComputedStyle(el).display),'grid',
     'class fee fields are arranged as controls, not inline text');
@@ -71,7 +71,7 @@ async function main(){
   assert.equal((await CenterStudent.findById(removed._id).lean<{feeHistory:{amount:number}[]}>())?.feeHistory[0].amount,1000);
   assert.equal((await CenterClassGroup.findById(group._id).lean<{monthlyFee:number}>())?.monthlyFee,1000,'future change leaves enrolment preset untouched');
   // Re-open after server refresh. A new payment after preview must prevent the second save too.
-  await page.goto(`${origin}/en/admin/students/classes/${group._id}`,{waitUntil:'domcontentloaded'});await panel.locator('summary').click();
+  await page.goto(`${origin}/en/admin/classes/${group._id}?tab=fees`,{waitUntil:'domcontentloaded'});await panel.locator('summary').click();
   await fill(monthWordOf(today),'1100');await preview();await pay(b,today,'CF-2');
   await panel.locator('[data-class-fee-save]').click();await panel.locator('[data-class-fee-message]').filter({hasText:/No fees were changed/}).waitFor();
   assert.equal((await CenterClassGroup.findById(group._id).lean<{monthlyFee:number}>())?.monthlyFee,1000);

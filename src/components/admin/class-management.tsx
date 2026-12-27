@@ -5,19 +5,16 @@ import {
   type ClassActionState,
 } from "@/actions/class-admin";
 import { Link } from "@/i18n/navigation";
-import { formatNumber, type Digits } from "@/lib/admin/format";
+import { formatDigits, formatNumber, type Digits } from "@/lib/admin/format";
 import {
   feeStateOf,
   shiftWordsOf,
   type BatchOption,
   type ClassCardView,shownShift,CLASS_SHIFT_KEYS} from "@/lib/classes/class-shared";
 import {
-  CalendarClock,
-  Clock,
   DoorOpen,
   GraduationCap,
   Layers,
-  ListChecks,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -29,7 +26,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { batchesFor, classKeyOfGroup, examBatches, namesClash, type ClassKey } from "@/lib/classes/class-catalog";
+import { batchesFor, classBadge, classKeyOfGroup, examBatches, namesClash, type ClassKey } from "@/lib/classes/class-catalog";
 import { ClassSetup } from "./class-setup";
 import { RowControls } from "./row-controls";
 import { SubmitButton } from "./submit-button";
@@ -198,19 +195,13 @@ export function ClassManagement({
   return (
     <section className="cm-board" data-class-board>
       <header className="cm-head">
-        <span className="cm-head-icon" aria-hidden="true">
-          <School size={22} />
-        </span>
-        <div className="cm-head-text">
+        <div className="sr-only">
           <div className="cm-head-title">
             <h2>{t("section")}</h2>
             <span className="cm-count" data-class-count>
               {formatNumber(cards.length, digits)}
             </span>
           </div>
-          <p className="cm-help" data-class-cards-help>
-            {t("cardsHelp")}
-          </p>
         </div>
         {canEdit && <ClassSetup cards={cards} year={year} nextFirst={setupNextYear} digits={digits} initialOpen={setupOpen} />}
         {canEdit && (
@@ -280,6 +271,22 @@ export function ClassManagement({
   );
 }
 
+/** The same edit box, opened from the class's own page. */
+export function ClassEditButton({card,batchOptions,teacherOptions,year,digits}:{card:ClassCardView}&Pick<ClassManagementProps,"batchOptions"|"teacherOptions"|"year"|"digits">) {
+  const t = useTranslations("classAdmin");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="admin-mini-button" data-class-edit={card.id} onClick={() => setOpen(true)}>
+        <Pencil size={15} aria-hidden="true" />
+        {t("edit")}
+      </button>
+      {open && <ClassModal draft={draftOf(card)} isNew={false} year={year} digits={digits}
+        teacherOptions={teacherOptions} batchOptions={batchOptions} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 /** One class: its name, the four facts, and the three ways in. */
 function ClassCard({
   card,
@@ -300,69 +307,28 @@ function ClassCard({
      because it is theirs — see `shiftWordsOf`. */
   const words = shiftWordsOf(card);
   const room = card.room.trim();
-  const key = keyOfClass(card);
-  const written = card.level.trim();
-  /* "Class 8" is the program's own word for the level, so it is read in the operator's language. */
-  const level = (/^class \d+$/i.test(written) ? "" : written) || (key?.startsWith("c")
-    ? (t.raw("levels") as string[])[Number(key.slice(1)) - 1]
-    : key?.startsWith("special:") ? "" : key?.replace("-", " ").toUpperCase() || "");
   const clash = namesClash({ bn: card.nameBn, en: card.nameEn });
   const feeState =
     card.monthlyFee > 0 ? "set" : card.feeFree ? "free" : "unset";
 
+  const badge = classBadge({ id: card.id, name: { bn: card.nameBn, en: card.nameEn }, level: card.level, year: card.academicYear });
+
+  /* The whole card opens the class's own page: the name's link is stretched over it, and the pencil and the
+     ⋯ menu sit above that link. */
   return (
     <article
       className="cm-card"
       data-class-card={card.id}
       data-class-active={card.active ? "true" : "false"}>
       <header className="cm-card-head">
+        <span className="cm-badge" aria-hidden="true">{formatDigits(badge, digits)}</span>
         <div className="cm-card-title">
           <h2 data-class-name>
-            {card.name}
-            {card.nameEn && card.nameEn !== card.nameBn ? (
-              <small> ({card.nameEn})</small>
-            ) : null}
+            {canOpenHub
+              ? <Link className="cm-card-link" data-class-students-link={card.id} href={`/admin/classes/${card.id}`}>{card.name}</Link>
+              : card.name}
           </h2>
-          {level && ![card.name, card.nameBn, card.nameEn].includes(level) && <span className="cm-level">{level}</span>}
-          {clash && <span className="cm-clash" data-class-names-clash>{t("namesClash")}</span>}
-        </div>
-        <span
-          className="cm-status"
-          data-class-status={card.active ? "active" : "archived"}>
-          {card.active ? t("statusActive") : t("statusArchived")}
-        </span>
-      </header>
-
-      <div className="cm-stats">
-        <div className="cm-stat cm-stat-students" data-class-students>
-          <span className="cm-stat-icon" aria-hidden="true">
-            <Users size={18} />
-          </span>
-          <span className="cm-stat-text">
-            <b>{t("students")}:</b>
-            <span>
-              {t("studentsCount", {
-                count: formatNumber(card.students, digits),
-              })}
-            </span>
-          </span>
-        </div>
-        {card.batches > 0 && <div className="cm-stat cm-stat-batches" data-class-batches>
-          <span className="cm-stat-icon" aria-hidden="true">
-            <Layers size={18} />
-          </span>
-          <span className="cm-stat-text">
-            <b>{t("batches")}:</b>
-            <span>{t("batchesCount", { count: formatNumber(card.batches, digits) })}</span>
-          </span>
-        </div>}
-      </div>
-
-      <ul className="cm-info">
-        <li>
-          <Clock size={16} aria-hidden="true" />
-          <span data-class-shifts={words.length ? "yes" : "none"}>
-            <b>{t("shifts")}:</b>{" "}
+          <p data-class-shifts={words.length ? "yes" : "none"}>
             {words.length ? (
               <span className="cm-chips">
                 {words.map((word) => (
@@ -374,77 +340,27 @@ function ClassCard({
             ) : (
               <span className="cm-dim">{t("noShifts")}</span>
             )}
-          </span>
-        </li>
-        <li>
-          <DoorOpen size={16} aria-hidden="true" />
-          <span data-class-room={room ? "yes" : "none"}>
-            <b>{t("room")}:</b>{" "}
-            {room ? room : <span className="cm-dim">{t("noRoom")}</span>}
-          </span>
-        </li>
-        {/* F-16 · three facts, three sentences: a price, a class the centre runs for free, and a class
-            nobody has priced yet. Two of them used to read as one. */}
-        <li>
-          <Wallet size={16} aria-hidden="true" />
-          <span
-            className={`cm-fee cm-fee-${feeState}`}
-            data-class-fee={feeState}>
-            {card.monthlyFee > 0
-              ? t("feeWord", { amount: formatNumber(card.monthlyFee, digits) })
-              : card.feeFree
-                ? t("feeFreeWord")
-                : t("feeNone")}
-          </span>
-        </li>
-        <li>
-          <GraduationCap size={16} aria-hidden="true" />
-          <span
-            className={card.teachers.length ? "" : "cm-dim"}
-            data-class-teachers>
-            {card.teachers.length
-              ? card.teachers.join(" · ")
-              : t("teacherNone")}
-          </span>
-        </li>
-      </ul>
-
-      <div className="cm-card-actions">
-        <div className="cm-links">
-          {canOpenHub&&<Link
-            className="cm-btn cm-btn-ghost cm-btn-sm"
-            data-class-students-link={card.id}
-            href={`/admin/students/classes/${card.id}`}>
-            <ListChecks size={15} aria-hidden="true" />
-            {t("viewStudents")}
-          </Link>}
-          {canOpenRoutine&&<Link
-            className="cm-btn cm-btn-ghost cm-btn-sm"
-            data-class-routine-link={card.id}
-            href={`/admin/routine/master?classId=${card.id}`}>
-            <CalendarClock size={15} aria-hidden="true" />
-            {t("viewRoutine")}
-          </Link>}
+          </p>
         </div>
         <div className="cm-manage">
           {canEdit && (
             <button
               type="button"
-              className="cm-btn cm-btn-soft cm-btn-sm cm-manage-edit"
+              className="cm-icon"
               data-class-edit={card.id}
+              aria-label={`${t("edit")}: ${card.name}`}
+              title={t("edit")}
               onClick={onEdit}>
-              <Pencil size={15} aria-hidden="true" />
-              {t("edit")}
+              <Pencil size={16} aria-hidden="true" />
             </button>
           )}
           <details className="cm-more" data-class-more={card.id}>
-            <summary className="cm-btn cm-btn-ghost cm-btn-sm">
-              <MoreHorizontal size={16} aria-hidden="true" />
-              {t("more")}
+            <summary className="cm-icon" aria-label={`${t("more")}: ${card.name}`} title={t("more")}>
+              <MoreHorizontal size={18} aria-hidden="true" />
             </summary>
             <div className="cm-more-body">
-              {canOpenHub&&<Link href={`/admin/students/classes/${card.id}`}>
-                {t("viewHub")}
+              {canOpenRoutine&&<Link data-class-routine-link={card.id} href={`/admin/routine/master?classId=${card.id}`}>
+                {t("viewRoutine")}
               </Link>}
               {(canArchive||canDelete)&&<div className="cm-row-controls" data-class-id={card.id}>
                 <RowControls
@@ -459,7 +375,37 @@ function ClassCard({
             </div>
           </details>
         </div>
-      </div>
+      </header>
+      {clash && <span className="cm-clash" data-class-names-clash>{t("namesClash")}</span>}
+      <ul className="cm-facts">
+        <li data-class-students>
+          <Users size={15} aria-hidden="true" />
+          <strong>{t("studentsCount", { count: formatNumber(card.students, digits) })}</strong>
+        </li>
+        {/* F-16 · three facts, three sentences: a price, a class the centre runs for free, and a class
+            nobody has priced yet. Two of them used to read as one. */}
+        <li className={`cm-fee cm-fee-${feeState === "unset" && !card.students ? "none" : feeState}`} data-class-fee={feeState}>
+          <Wallet size={15} aria-hidden="true" />
+          {card.monthlyFee > 0
+            ? t("feeWord", { amount: formatNumber(card.monthlyFee, digits) })
+            : card.feeFree
+              ? t("feeFreeWord")
+              : t("feeNone")}
+        </li>
+        <li className={card.teachers.length ? "cm-fact-wide" : "cm-fact-wide cm-dim"} data-class-teachers>
+          <GraduationCap size={15} aria-hidden="true" />
+          <span>{card.teachers.length ? card.teachers.join(", ") : t("teacherNone")}</span>
+        </li>
+        {room && <li className="cm-fact-wide" data-class-room="yes">
+          <DoorOpen size={15} aria-hidden="true" />{t("room")}: {room}
+        </li>}
+        {card.batches > 0 && <li className="cm-fact-wide" data-class-batches>
+          <Layers size={15} aria-hidden="true" />{t("batchesCount", { count: formatNumber(card.batches, digits) })}
+        </li>}
+      </ul>
+      <span className={card.active ? "sr-only" : "cm-status"} data-class-status={card.active ? "active" : "archived"}>
+        {card.active ? t("statusActive") : t("statusArchived")}
+      </span>
     </article>
   );
 }

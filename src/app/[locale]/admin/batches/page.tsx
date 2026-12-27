@@ -50,7 +50,7 @@ export default async function Batches({
   return (
     <>
       <AdminSectionTabs
-        section="academics"
+        section="classes"
         role={viewer.role}
         pathname="/admin/batches"
       />

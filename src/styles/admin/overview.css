@@ -1389,10 +1389,26 @@
   color: #047857;
   font-weight: 700;
 }
+/* Drawn here, because the browser paints an empty bar dark grey and it reads as full. */
 .mec-progress {
   display: block;
   height: 7px;
-  accent-color: #4f46e5;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: var(--rf-line);
+  appearance: none;
+}
+.mec-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.mec-progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: var(--rf-brand);
+}
+.mec-progress::-moz-progress-bar {
+  border-radius: 99px;
+  background: var(--rf-brand);
 }
 .mec-chips {
   display: flex;
@@ -1679,12 +1695,10 @@
   gap: 18px;
 }
 
-/* ---------- 1 · Page header: greeting, date and search on one baseline ---------- */
+/* ---------- 1 · Page header: greeting and date ---------- */
 .db-page .db-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
-  align-items: end;
-  gap: 16px 32px;
+  gap: 14px;
 }
 .db-page .db-top > * {
   min-width: 0;
@@ -1722,41 +1736,6 @@
 .db-page .ov-dot {
   display: none;
 }
-.db-page .db-search {
-  justify-self: end;
-  width: 100%;
-}
-.db-page .db-search .wcb {
-  --wcb-ink: var(--db-ink);
-  --wcb-muted: var(--db-muted);
-  --wcb-line: var(--db-line);
-  --wcb-brand: var(--db-brand);
-}
-.db-page .db-search .wcb-box {
-  min-height: 44px;
-  border-radius: var(--db-radius-sm);
-  background: var(--db-soft);
-  box-shadow: none;
-}
-.db-page .db-search .wcb-box:focus-within {
-  background: var(--db-surface);
-  border-color: var(--db-brand);
-  box-shadow: var(--db-ring);
-}
-.db-page .db-search .wcb-input {
-  font-size: 0.88rem;
-}
-.db-page .db-search .wcb-kbd {
-  border-color: var(--db-line);
-  background: var(--db-surface);
-  color: var(--db-muted);
-}
-.db-page .db-search .wcb-hint {
-  margin-block-start: 6px;
-  color: var(--db-faint);
-  font-size: 0.7rem;
-}
-
 /* ---------- 2 · The morning verbs read as one toolbar ---------- */
 .db-page .dops-actions {
   max-width: 720px;
@@ -1915,7 +1894,6 @@
 .db-page .mec-progress {
   width: calc(100% - 36px);
   margin: 10px 18px;
-  accent-color: var(--db-brand);
 }
 .db-page .mec-chips {
   gap: 6px;
@@ -2090,13 +2068,6 @@
 
 /* ---------- Responsive: pair, then stack, never overflow ---------- */
 @media (max-width: 1050px) {
-  .db-page .db-top {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .db-page .db-search {
-    justify-self: stretch;
-  }
   .db-page .db-duo {
     grid-template-columns: minmax(0, 1fr);
   }

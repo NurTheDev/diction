@@ -435,7 +435,7 @@ async function run(){
       'so the next editor that opens on this class opens with the box ticked — the word and the keys agree');
 
     /* ── 3. Bangla · the hub: a price, a free class, a closed one, a wrong address, a second page ── */
-    await goto(page,`/bn/admin/students/classes/${nineId}`,'[data-class-hub]');
+    await goto(page,`/bn/admin/classes/${nineId}`,'[data-class-hub]');
     assert.equal((await page.locator('[data-class-name]').innerText()).trim(),NINE,
       'the class page names the class it is standing in');
     assert.equal(await page.locator('[data-class-fee]').getAttribute('data-class-fee'),'set',
@@ -445,9 +445,8 @@ async function run(){
     assert.equal(ascii(await page.locator('[data-class-enrolled]').innerText()),'1',
       'counting the children running on it');
     /* F-07 · the enrolment form standing in a class opens with that class's own price in the fee box. */
-    const enrol=page.locator('[data-class-enroll]');
-    await enrol.locator('> summary').click();
-    const enrolForm=enrol.locator('form.center-student-form');
+    await page.locator('[data-class-enroll]').click();
+    const enrolForm=page.locator('[data-form-box] form.center-student-form');
     await enrolForm.locator('[data-enroll-class-select]').waitFor({state:'visible',timeout:60000});
     assert.equal(await enrolForm.locator('[data-enroll-class-select]').inputValue(),nineId,
       'the class is already chosen, because the operator is standing in it');
@@ -455,18 +454,19 @@ async function run(){
       'and the fee box opens with the price the class advertises — a number to confirm, not to remember');
     await shot(page,'s2-class-hub-fee-bn-1440');
 
-    await goto(page,`/bn/admin/students/classes/${freeId}`,'[data-class-hub]');
+    await goto(page,`/bn/admin/classes/${freeId}`,'[data-class-hub]');
     assert.equal(await page.locator('[data-class-fee]').getAttribute('data-class-fee'),'free',
       'a class the centre runs for free says so on its own page');
     assert.equal((await page.locator('[data-class-fee]').innerText()).trim(),hubBn.feeFree,
       'in the word the catalogs hold for it');
-    await page.locator('[data-class-enroll] > summary').click();
+    await page.locator('[data-class-enroll]').click();
+    await page.locator('[data-enroll-fee]').waitFor({state:'visible',timeout:60000});
     assert.equal(await page.locator('[data-enroll-fee]').inputValue(),'0',
       'and a child enrolled onto it starts at zero taka, which is a price rather than a gap');
 
     /* F-06 · a closed class is a record, not a door: the enrolment form is what put children on a class
        nobody is running. */
-    await goto(page,`/bn/admin/students/classes/${closedId}`,'[data-class-hub]');
+    await goto(page,`/bn/admin/classes/${closedId}`,'[data-class-hub]');
     const banner=page.locator('[data-class-archived]');
     await banner.waitFor({state:'visible',timeout:60000});
     assert.equal((await banner.locator('[data-class-archived-title]').innerText()).trim(),hubBn.archivedBanner,
@@ -485,7 +485,7 @@ async function run(){
 
     /* F-15 · an address that names no class is a wrong turn, not a dead end. */
     for(const address of ['000000000000000000000000','not-a-class']){
-      await goto(page,`/bn/admin/students/classes/${address}`,'[data-class-unknown]');
+      await goto(page,`/bn/admin/classes/${address}`,'[data-class-unknown]');
       assert.equal((await page.locator('[data-class-unknown]').innerText()).trim(),hubBn.unknownClass,
         `a class the address does not name says so (${address})`);
       assert.equal((await page.locator('[data-class-unknown-note]').innerText()).trim(),hubBn.unknownNote,
@@ -500,7 +500,7 @@ async function run(){
 
     /* F-14 · the roll below the hub is paged by the number the server used, and F-11 · a write re-reads
        the page the operator walked to instead of dropping them back at the top. */
-    await goto(page,`/bn/admin/students/classes/${tenId}`,'[data-class-hub]');
+    await goto(page,`/bn/admin/classes/${tenId}`,'[data-class-hub]');
     const pager=page.locator('[data-list-page]');
     assert.equal(await pager.getAttribute('data-list-total'),String(ROLL_COUNT),
       'the roll says how many children the class holds');
@@ -513,8 +513,8 @@ async function run(){
       'and the rest of the roll on the second');
     await shot(page,'s2-list-page2-bn-1440');
     /* A class nobody has priced leaves the fee box to the operator, and says so in the box's own words. */
-    await page.locator('[data-class-enroll] > summary').click();
-    const tenForm=page.locator('[data-class-enroll] form.center-student-form');
+    await page.locator('[data-class-enroll]').click();
+    const tenForm=page.locator('[data-form-box] form.center-student-form');
     assert.equal(await tenForm.locator('[data-enroll-fee]').inputValue(),'',
       'a class nobody has priced fills nothing in: an empty box is not a zero');
     assert.equal(await tenForm.locator('[data-enroll-fee]').getAttribute('placeholder'),BN.center.feeNotSet,
@@ -644,7 +644,7 @@ async function run(){
     await shot(en,'s2-archive-refused-en-1440');
     await enModal.locator('[data-class-cancel]').click();
 
-    await goto(en,`/en/admin/students/classes/${closedId}`,'[data-class-archived]');
+    await goto(en,`/en/admin/classes/${closedId}`,'[data-class-archived]');
     assert.equal((await en.locator('[data-class-archived-title]').innerText()).trim(),hubEn.archivedBanner,
       'a closed class says so in English');
     assert.equal((await en.locator('[data-class-archived-note]').innerText()).trim(),hubEn.archivedNote,
@@ -659,7 +659,8 @@ async function run(){
       'and says what it shows instead');
 
     await goto(en,'/en/admin/students/classes/'+nineId,'[data-class-hub]');
-    await en.locator('[data-class-enroll] > summary').click();
+    await en.locator('[data-class-enroll]').click();
+    await en.locator('[data-enroll-fee]').waitFor({state:'visible',timeout:60000});
     assert.equal(await en.locator('[data-enroll-fee]').inputValue(),String(FEE),
       'the price a class advertises fills the box on an English screen too');
     assert.equal(await en.locator('[data-enroll-class-select]').inputValue(),nineId,
@@ -702,10 +703,10 @@ async function run(){
     await shot(small,'s2-class-editor-bn-360');
     await smallModal.locator('[data-class-cancel]').click();
 
-    await goto(small,`/bn/admin/students/classes/${nineId}`,'[data-class-hub]');
+    await goto(small,`/bn/admin/classes/${nineId}`,'[data-class-hub]');
     await noOverflow(small,'the class hub on a phone');
     await shot(small,'s2-class-hub-bn-360',true);
-    await goto(small,`/bn/admin/students/classes/${closedId}`,'[data-class-archived]');
+    await goto(small,`/bn/admin/classes/${closedId}`,'[data-class-archived]');
     await noOverflow(small,'a closed class on a phone');
     await goto(small,'/bn/admin/students/removed','details.center-preview-row');
     await noOverflow(small,'the removed list on a phone');

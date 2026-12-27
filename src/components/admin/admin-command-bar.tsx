@@ -1,17 +1,17 @@
 "use client";
 /**
- * UX-D · Overview command bar.
- *
- * One box to find a student (and take their fee in one tap) or jump to an exam, beside the two doors an
- * administrator opens most: Add student and New exam. Ctrl/⌘+K focuses it from anywhere on the dashboard;
- * "/" stays the sidebar's menu search. Stale responses are dropped by a monotonic request counter so a
- * slow earlier keystroke can never overwrite a newer query.
+ * The find-anything box: one search for students (with their fee one tap away), visitors, exams and receipts,
+ * and under it the things the desk starts most. It opens over every admin page from the top bar, the phone's
+ * bottom bar, Ctrl/⌘+K, or `/admin?find=words`; "/" stays the sidebar's menu search. Stale responses are dropped
+ * by a monotonic request counter so a slow earlier keystroke can never overwrite a newer query.
  */
 import {
   quickWorkspaceSearch,
   type WorkspaceSearchResult,
 } from "@/actions/admin-workspace";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
+import type { PermissionOverrides } from "@/lib/admin/individual-permissions";
+import { FIND_EVENT, quickActionsFor, type FindRequest } from "@/lib/admin/quick-actions";
 import {
   formatDate,
   formatDigits,
@@ -19,65 +19,84 @@ import {
 } from "@/lib/admin/format";
 import {
   AlertCircle,
-  CalendarCheck,
+  Bell,
   ClipboardCheck,
   Contact,
+  FileText,
   Loader2,
-  Plus,
+  MessageSquare,
   Receipt,
   Search,
+  UserCheck,
   UserPlus,
   Wallet,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  student: UserPlus, fee: Wallet, visitor: Contact, attendance: UserCheck,
+  exam: ClipboardCheck, notice: Bell, pdf: FileText, sms: MessageSquare,
+};
+
 export function AdminCommandBar({
-  canAddStudent,
-  canCreateExam,
+  role,
+  individualPermissions,
   digits,
-  showCreate = true,
-  initialQuery = "",
 }: {
-  showCreate?: boolean;
-  initialQuery?: string;
-  canAddStudent: boolean;
-  canCreateExam: boolean;
+  role: string;
+  individualPermissions?: PermissionOverrides;
   digits: Digits;
 }) {
+  const actions = quickActionsFor(role, individualPermissions);
+  const canAddStudent = actions.some((action) => action.key === "student");
   const t = useTranslations("adminRedesign.workspace");
   const menuT = useTranslations("adminRedesign");
+  const closeT = useTranslations("formBox");
   const centerT = useTranslations("center");
   const examsT = useTranslations("exams");
   const locale = useLocale();
   const lang = locale === "en" ? "en" : "bn";
-  const [query, setQuery] = useState(initialQuery);
-  const [open, setOpen] = useState(!!initialQuery);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<WorkspaceSearchResult | null>(null);
   const [retryTick, setRetryTick] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDialogElement>(null);
+  const path = usePathname();
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
-  /* Ctrl+K / Cmd+K focuses workspace search from anywhere except when already typing in a field. */
+  /* Ctrl+K / Cmd+K opens it from anywhere; so does any button that fires FIND_EVENT. */
   useEffect(() => {
+    const show = ({ query: words, create }: FindRequest) => {
+      if (words !== undefined) setQuery(words);
+      setOpen(true);
+      if (root.current && !root.current.open) root.current.showModal();
+      /* On a phone the keyboard would cover the tiles somebody pressed "+" for. */
+      if (!create || window.matchMedia("(pointer: fine)").matches) {
+        input.current?.focus();
+        input.current?.select();
+      } else root.current?.focus();
+    };
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        input.current?.focus();
-        input.current?.select();
-        setOpen(true);
+        show({});
       }
     };
+    const onFind = (e: Event) => show((e as CustomEvent<FindRequest>).detail);
+    const asked = new URLSearchParams(window.location.search).get("find");
+    if (asked) show({ query: asked.slice(0, 80) });
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener(FIND_EVENT, onFind);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(FIND_EVENT, onFind);
+    };
   }, []);
-
-  useEffect(() => {
-    if (initialQuery) input.current?.focus();
-  }, [initialQuery]);
 
   useEffect(() => {
     const q = query.trim();
@@ -102,14 +121,10 @@ export function AdminCommandBar({
     return () => window.clearTimeout(timer);
   }, [query, lang, retryTick]);
 
+  /* Going to another page closes it, whichever way that happened. */
   useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
+    root.current?.close();
+  }, [path]);
 
   const q = query.trim();
   const ready = q.length >= 2;
@@ -140,17 +155,10 @@ export function AdminCommandBar({
     } else if (e.key === "ArrowUp" && showPanel) {
       e.preventDefault();
       focusResult(-1);
-    } else if (e.key === "Escape") {
-      e.stopPropagation();
-      if (query) setQuery("");
-      else {
-        setOpen(false);
-        input.current?.blur();
-      }
     }
   }
 
-  const close = () => setOpen(false);
+  const close = () => root.current?.close();
   const initialOf = (name: string) => Array.from(name.trim())[0] ?? "?";
   const hasHits =
     !!result?.ok &&
@@ -160,8 +168,20 @@ export function AdminCommandBar({
       result.receipts.length > 0);
 
   return (
-    <section className="wcb" aria-label={t("searchLabel")}>
-      <div className="wcb-bar" ref={root}>
+    <dialog
+      ref={root}
+      className="wcb"
+      tabIndex={-1}
+      aria-label={t("searchLabel")}
+      onClose={() => {
+        setOpen(false);
+        setQuery("");
+      }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+      data-finder>
+      <div className="wcb-bar">
         <div className="wcb-box" data-loading={loading || undefined}>
           <Search size={18} aria-hidden="true" className="wcb-lead" />
           <input
@@ -174,7 +194,6 @@ export function AdminCommandBar({
               setQuery(e.target.value);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchLabel")}
@@ -197,29 +216,31 @@ export function AdminCommandBar({
               <X size={15} aria-hidden="true" />
             </button>
           ) : (
-            <kbd className="wcb-kbd" aria-hidden="true">
-              Ctrl K
-            </kbd>
+            <button type="button" className="wcb-clear" onClick={close} aria-label={closeT("close")} data-finder-close>
+              <X size={16} aria-hidden="true" />
+            </button>
           )}
           {loading && (
             <Loader2 size={16} className="wcb-spin" aria-hidden="true" />
           )}
         </div>
 
-        {showCreate && (canAddStudent || canCreateExam) && (
-          <div className="wcb-create">
-            {canAddStudent && (
-              <Link href="/admin/students?new=1" className="wcb-btn wcb-btn-primary">
-                <UserPlus size={17} aria-hidden="true" />
-                <span>{t("addStudent")}</span>
-              </Link>
-            )}
-            {canCreateExam && (
-              <Link href="/admin/center-exams?new=1" className="wcb-btn wcb-btn-outline">
-                <Plus size={17} aria-hidden="true" />
-                <span>{t("newExam")}</span>
-              </Link>
-            )}
+        {!ready && (
+          <div className="wcb-start">
+            <p className="wcb-group-title">{menuT("start.title")}</p>
+            <ul className="wcb-tiles">
+              {actions.map(({ key, href }) => {
+                const Icon = ACTION_ICONS[key];
+                return (
+                  <li key={key}>
+                    <Link href={href} className="wcb-tile" data-quick={key} onClick={close}>
+                      <span className="wcb-avatar" aria-hidden="true"><Icon size={18} /></span>
+                      {menuT(`start.${key}`)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
 
@@ -413,10 +434,6 @@ export function AdminCommandBar({
           </div>
         )}
       </div>
-      <p className="wcb-hint">
-        <CalendarCheck size={13} aria-hidden="true" />
-        <span>{t("searchHint")}</span>
-      </p>
-    </section>
+    </dialog>
   );
 }

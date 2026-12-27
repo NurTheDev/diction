@@ -50,7 +50,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;
 
-  if(!chosen)return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
+  if(!chosen)return <><AdminSectionTabs section="classes" role={admin.role} pathname="/admin/routine/master" search={query} />
     <div className="admin-heading"><div>
       <span className="section-tag">✦ &nbsp; {t('master.title')}</span>
       <h1>{t('master.title')}</h1><p className="admin-help">{t('master.sub')}</p>
@@ -90,7 +90,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const involved=new Set(own.filter(slot=>slot.teacher).map(slot=>String(slot.teacher))).size;
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
-  return <><AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/master" search={query} />
+  return <><AdminSectionTabs section="classes" role={admin.role} pathname="/admin/routine/master" search={query} />
     <div className="routine-master-overview">
     <div className="admin-heading" data-routine-master={chosen.id}>
       <div>

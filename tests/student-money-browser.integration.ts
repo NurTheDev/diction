@@ -586,6 +586,7 @@ async function run(){
     await profileHold.locator('[data-hold-close]').click();
     await until(async()=>await profileHold.count()===0,'the sheet to go when the operator leaves it');
     assert.equal((await stored(PAUSE_STUDENT))!.status,'active','and closing a sheet writes nothing');
+    await boss.page.locator('[data-profile-more-menu] > summary').click();
     await boss.page.locator('[data-profile-transfer]').click();
     const profileMove=boss.page.locator('[data-transfer-dialog]');
     await profileMove.waitFor({state:'visible',timeout:60000});

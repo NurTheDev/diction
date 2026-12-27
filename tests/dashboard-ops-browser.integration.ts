@@ -972,7 +972,7 @@ async function run() {
     await nothingUnderTheBar(page, "the Bangla dashboard at 360px");
     await shot(page, "g2-dashboard-bn-360");
 
-    /* The drawer: five groups, painted from the Bangla catalogue, every target a real one. */
+    /* The drawer: eight groups (a waiting count may follow a name), painted from the Bangla catalogue, every target a real one. */
     await page.locator(".admin-mobilebar button[aria-expanded]").click();
     await page
       .locator("aside.admin-sidebar.open")
@@ -981,7 +981,7 @@ async function run() {
       .locator(".admin-nav .admin-group-toggle")
       .allInnerTexts();
     assert.deepEqual(
-      drawerGroups.map((text) => text.replace(/[＋−]/g, "").trim()),
+      drawerGroups.map((text) => text.trim().split("\n")[0].trim()),
       navGroups
         .filter((group) =>
           group.items.some(([, key]) => permitted(key as string, "admin")),
@@ -992,7 +992,7 @@ async function run() {
               group.key as keyof typeof bn.adminRedesign.groups
             ],
         ),
-      "the drawer lists the six operator groups, in the order the day happens, in Bangla",
+      "the drawer lists the eight operator groups, in the order the day happens, in Bangla",
     );
     const drawerLinks = await page
       .locator("aside.admin-sidebar.open nav.admin-nav a")
@@ -1003,19 +1003,22 @@ async function run() {
         })),
       );
     assert.ok(
-      drawerLinks.length >= 6,
+      drawerLinks.length >=
+        navGroups[0].items.filter(([, key]) => permitted(key as string, "admin")).length,
       `the open group's doors are painted (${drawerLinks.length})`,
     );
     assert.ok(
       drawerLinks.every((link) => link.tall >= 44),
       "every door in the drawer is a 44px target",
     );
-    assert.ok(
-      drawerLinks.some((link) =>
-        link.text.includes(bn.adminRedesign.items.leadsFunnel),
-      ),
-      "the funnel is in the open Daily operations drawer, inside the Visitors fold beside the list it counts",
-    );
+    /* The Visitors section holds the funnel, beside the list it counts. */
+    await page.locator('.admin-group-toggle[data-group="visitors"]').click();
+    await page
+      .locator("aside.admin-sidebar.open nav.admin-nav a", {
+        hasText: bn.adminRedesign.items.leadsFunnel,
+      })
+      .first()
+      .waitFor({ state: "visible", timeout: 30000 });
     await shot(page, "g2-dashboard-drawer-bn-360");
     await page.locator('.admin-group-toggle[data-group="finance"]').click();
     const financeLinks = await page
@@ -1030,11 +1033,11 @@ async function run() {
       financeLinks.some((link) =>
         link.text.includes(bn.adminRedesign.items.centerDailyCash),
       ),
-      "opening Fees & accounts in the drawer shows the cash desk",
+      "opening Money in the drawer shows the cash desk",
     );
     assert.ok(
       financeLinks.every((link) => link.tall >= 44),
-      "every door inside Fees & accounts is a 44px target too",
+      "every door inside Money is a 44px target too",
     );
     await page.locator(".admin-drawer-close").click();
     await page
@@ -1117,14 +1120,14 @@ async function run() {
       .locator(".admin-nav .admin-group-toggle")
       .allInnerTexts();
     assert.deepEqual(
-      enGroups.map((text) => text.replace(/[＋−]/g, "").trim()),
+      enGroups.map((text) => text.trim().split("\n")[0].trim()),
       navGroups.map(
         (group) =>
           en.adminRedesign.groups[
             group.key as keyof typeof en.adminRedesign.groups
           ],
       ),
-      "the sidebar's six groups read English on an English address",
+      "the sidebar's eight groups read English on an English address",
     );
     await noOverflow(enSession.page, "the English dashboard at 1440px");
     await shot(enSession.page, "g2-dashboard-en-1440");
@@ -1193,7 +1196,7 @@ async function run() {
       await deskSession.page
         .locator(".admin-nav .admin-group-toggle")
         .allInnerTexts()
-    ).map((text) => text.replace(/[＋−]/g, "").trim());
+    ).map((text) => text.trim().split("\n")[0].trim());
     assert.deepEqual(
       deskGroups,
       navGroups

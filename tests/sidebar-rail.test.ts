@@ -3,7 +3,7 @@
  *
  * Holds the Phase (c) contract without needing a browser:
  *   - every operator group has an icon, permissions and item lists still come only from nav-items.ts;
- *   - one group opens at a time (accordion) so all six section headers stay on one screen;
+ *   - one group opens at a time (accordion) so all eight section headers stay on one screen;
  *   - icon-only rail is driven by one CSS variable shared by the aside and shell, persisted, and
  *     reachable by mouse and keyboard ("[" toggles, "/" opens search, Escape / ArrowRight in flyout);
  *   - flyouts are clamped inside the viewport;
@@ -29,17 +29,17 @@ import en from "../src/messages/en.json";
 const keys = navGroups.map((g) => g.key);
 
 // 1. Accordion: opening a section folds the rest; clicking it again folds it too.
-let state = activeGroupState(keys, "daily");
+let state = activeGroupState(keys, "today");
 assert.deepEqual(
   Object.entries(state)
     .filter(([, closed]) => !closed)
     .map(([k]) => k),
-  ["daily"],
+  ["today"],
   "only the active route's group starts open",
 );
 state = nextGroupState(keys, state, "students");
 assert.equal(state.students, false, "tapping a closed group opens it");
-assert.equal(state.daily, true, "and folds the group that was open before it");
+assert.equal(state.today, true, "and folds the group that was open before it");
 assert.equal(
   Object.values(state).filter((closed) => !closed).length,
   1,

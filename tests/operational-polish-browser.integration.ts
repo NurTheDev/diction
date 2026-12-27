@@ -650,7 +650,7 @@ async function run():Promise<void>{
     assert.ok((await seeded.locator('[data-class-fee]').innerText()).includes('১২০০'),
       'with the month it costs');
     assert.ok(String(await seeded.locator('[data-class-students-link]').getAttribute('href'))
-      .includes(`/admin/students/classes/${classId}`),'a card leads to its own roll');
+      .includes(`/admin/classes/${classId}`),'a card leads to its own roll');
     assert.ok(String(await seeded.locator('[data-class-routine-link]').getAttribute('href'))
       .includes(`/admin/routine/master?classId=${classId}`),'and to the timetable written for it');
 

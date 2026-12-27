@@ -252,7 +252,7 @@ export default async function Dues({
                     <tr key={row.classId} data-dues-summary-row={row.classId}>
                       <th scope="row" className="dq-name">
                         <Link
-                          href={`/admin/students/classes/${row.classId}`}
+                          href={`/admin/classes/${row.classId}`}
                           className="dq-link">
                           {(bn ? row.name.bn : row.name.en) || row.name.bn}
                         </Link>

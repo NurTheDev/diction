@@ -52,7 +52,7 @@ const refresh=(keepSourceForm=false)=>{for(const lang of ['bn','en']){
   if(!keepSourceForm)revalidatePath(`/${lang}/admin/students`);
   revalidatePath(`/${lang}/admin/students/dues`);revalidatePath(`/${lang}/admin/students/classes`);revalidatePath(`/${lang}/admin/classes`)}};
 /** Group 3: a class has its own page, so a write to a student re-reads the class that student is on. */
-const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/classes/${classId}`)};
+const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/classes/${classId}`)};
 
 /** The shift a form chose for this class, or null when it has to be asked. Any of the four fits any class. */
 type ShiftClass={shift?:string;shifts?:string[]};

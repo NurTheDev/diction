@@ -3,6 +3,7 @@ import { startTransition, useActionState, useState, useEffect } from 'react';
 import {useRouter} from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { saveRollAction, type RollState } from '@/actions/center-attendance';
+import { formatNumber } from '@/lib/admin/format';
 import type { RollSheet } from '@/lib/attendance/data';
 import type { RollStatus } from '@/lib/attendance/rules';
 import {initialRollMarks} from '@/lib/attendance/roll-draft';
@@ -23,6 +24,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
   useEffect(()=>{if(state.status==='ok')router.refresh()},[state,router]);
   const [marks, setMarks] = useState<Record<string, RollStatus | null>>(() => initialRollMarks(sheet.students,sheet.revision,editable));
   const markable = sheet.students.filter((s) => !s.onHold);
+  const digits = (value: number) => formatNumber(value, locale === 'en' ? 'en' : 'bn');
   const count = (status: RollStatus) => markable.filter((s) => marks[s.id] === status).length;
   const unmarked = markable.filter((s) => !marks[s.id]).length;
   const revision = state.status === 'ok' && state.revision !== undefined ? state.revision : sheet.revision;
@@ -41,7 +43,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
       {editable&&sheet.revision<0&&<p className="roll-note" data-roll-exception-help>{t('exceptionHelp')}</p>}
       <div className="roll-head">
         <p className="roll-summary" aria-live="polite">
-          {t('summary', { present: count('present'), absent: count('absent'), late: count('late'), unmarked })}
+          {t('summary', { present: digits(count('present')), absent: digits(count('absent')), late: digits(count('late')), unmarked: digits(unmarked) })}
         </p>
         {editable && <button type="button" className="admin-mini-button" data-roll-all-present
           onClick={() => setMarks((m) => Object.fromEntries(Object.entries(m).map(([id, v]) => [id, v ?? (markable.some((s) => s.id === id) ? 'present' : null)])))}>

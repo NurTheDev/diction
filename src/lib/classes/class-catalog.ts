@@ -97,6 +97,11 @@ export function placeOf(group:ClassLike&{year:number}):ClassPlace|null{
   const grade=gradeOfKey(key,group.year);
   return grade?`c${grade}`:null;
 }
+/** The one short word on a class's tile: 9, SSC, HSC, or the first letter of a class the center named itself. */
+export function classBadge(group:ClassLike&{year:number}):string{
+  const place=placeOf(group);
+  return place?place.startsWith('c')?place.slice(1):place.toUpperCase():[...group.name.bn.trim()][0]||'•';
+}
 /** Rows in the order every list uses: Class 1-12, the Model Tests, the center's own classes; the newer year first. */
 export function inClassOrder<T>(rows:readonly T[],classOf:(row:T)=>ClassLike&{year:number}):T[]{
   const rank=(row:T)=>{const group=classOf(row),place=placeOf(group);return [place?CLASS_PLACES.indexOf(place):99,-group.year]};

@@ -2,6 +2,7 @@ import {getTranslations} from 'next-intl/server';
 import {FormBox} from '@/components/admin/form-box';
 import {Pagination} from '@/components/admin/pagination';
 import {Link} from '@/i18n/navigation';
+import {listHref} from '@/lib/admin/form-box-href';
 import {formatDate} from '@/lib/admin/helpers';
 import {postAudienceNames,postClasses,readablePosts} from '@/lib/portal/class-posts';
 import {markNoticesSeen,noticeReachFor} from '@/lib/portal/notice-reads';
@@ -13,15 +14,17 @@ const HOME:Record<string,string>={teacher:'/teacher/notices',student:'/dashboard
 
 /** One list for everybody. The office sees every notice; a teacher sees what reached their classes and their own drafts;
     students and parents see what was sent to their class or shift. */
-export async function NoticeLibrary({user,locale,page,adding=false}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean}){
+export async function NoticeLibrary({user,locale,page,adding=false,classId,closed}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean;
+  /** Set on a class's own page: only what was sent to that class, and the box already names it. */classId?:string;closed?:boolean}){
   const [t,academic]=await Promise.all([getTranslations('portalNotices'),getTranslations('academic')]);
   const admin=user.role==='admin'||user.role==='superadmin',writes=admin||user.role==='teacher';
-  const path=HOME[user.role]||'/admin/portal-notices',lang=locale==='bn'?'bn':'en';
-  const filter=admin?{}:{$and:[user.role==='teacher'?{$or:[{published:true},{createdBy:user.id}]}:{published:true},await readablePosts(user)]};
+  const path=classId?`/admin/classes/${classId}`:HOME[user.role]||'/admin/portal-notices',lang=locale==='bn'?'bn':'en';
+  const query=classId?{tab:'notices'}:undefined,back=listHref(path,query||{});
+  const filter=admin?classId?{classGroup:classId}:{}:{$and:[user.role==='teacher'?{$or:[{published:true},{createdBy:user.id}]}:{published:true},await readablePosts(user)]};
   const [total,items,classes]=await Promise.all([
     PortalNotice.countDocuments(filter),
     PortalNotice.find(filter).select('title body batch classGroup shift published createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
-    writes&&adding?postClasses(user,locale):[],
+    writes&&adding?postClasses(user,locale).then(all=>classId?all.filter(item=>item.id===classId):all):[],
   ]);
   /* Roadmap #20: a portal reader's visit marks what it shows as seen; the office sees how far each notice reached. */
   const published=items.filter(i=>i.published).map(i=>({id:String(i._id),batch:i.batch&&String(i.batch),classGroup:i.classGroup&&String(i.classGroup),shift:i.shift}));
@@ -30,15 +33,16 @@ export async function NoticeLibrary({user,locale,page,adding=false}:{user:{id:st
     postAudienceNames(items,locale),
     admin?Promise.resolve():markNoticesSeen(user.id,published.map(n=>n.id)),
   ]);
+  const Heading=classId?'h2':'h1';
   return <div className={admin?'':'plain wrap'}>
     <div className="admin-heading">
       <div>
         {!admin&&<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}
-        <h1>{t('title')}</h1><p>{t(writes?'writerHelp':'description')}</p>
+        <Heading>{t('title')}</Heading>{!classId&&<p>{t(writes?'writerHelp':'description')}</p>}
       </div>
-      {writes&&<Link className="button button-navy" href={`${path}?new=1`} data-notice-new>{t('newTitle')}</Link>}
+      {writes&&!closed&&<Link className="button button-navy" href={listHref(path,query||{},{new:'1'})} data-notice-new>{t('newTitle')}</Link>}
     </div>
-    {adding&&writes&&<FormBox title={t('newTitle')} closeHref={path}>
+    {adding&&writes&&<FormBox title={t('newTitle')} closeHref={back}>
       {classes.length?<NoticeCreate classes={classes}/>:<p className="admin-empty">{t('noClass')}</p>}
     </FormBox>}
     <section className="admin-panel">
@@ -55,7 +59,7 @@ export async function NoticeLibrary({user,locale,page,adding=false}:{user:{id:st
             <NoticeControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>
           </div>}
         </article>})}</div>:<p className="admin-empty">{t('empty')}</p>}
-      <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>
+      {(!classId||total>20)&&<Pagination path={path} query={query} page={page} totalPages={Math.ceil(total/20)}/>}
     </section>
   </div>;
 }

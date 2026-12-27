@@ -98,7 +98,7 @@ export async function saveClassFee(form:FormData):Promise<ClassFeeReply>{
     });
     for(const lang of ['bn','en']){
       revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);
-      revalidatePath(`/${lang}/admin/students/classes/${id}`);revalidatePath(`/${lang}/admin/classes`);
+      revalidatePath(`/${lang}/admin/classes/${id}`);revalidatePath(`/${lang}/admin/classes`);
     }
     return {status:'ok'};
   }catch(error){

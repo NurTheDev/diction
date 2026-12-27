@@ -38,33 +38,19 @@ const items = navGroups.flatMap((group) =>
 );
 const keys = items.map((item) => item.key);
 
-// ── 1. Six task-based groups (UX-G), in the order the day happens ─────────────────────────────────
+// ── 1. Eight sections, in the order the day happens ─────────────────────────────────
 assert.deepEqual(
   navGroups.map((group) => group.key),
-  ["daily", "students", "finance", "communication", "website", "system"],
-  "the menu is six task-based groups, and the day's work is the first of them",
+  ["today", "visitors", "students", "classes", "exams", "finance", "communication", "settings"],
+  "the owner's eight sections, in the order they approved",
 );
 
-const daily = items
-  .filter((item) => item.group === "daily")
-  .map((item) => item.key);
-for (const [key, why] of [
-  ["overview", "the morning starts here"],
-  ["leads", "the visitors are called"],
-  ["followUps", "the promises due today are kept"],
-  ["admissions", "walk-in and web applications are answered"],
-] as const)
-  assert.ok(daily.includes(key), `${key} is daily work — ${why}`);
-assert.equal(daily[0], "overview", "the Overview leads the daily group");
-const finance = items
-  .filter((item) => item.group === "finance")
-  .map((item) => item.key);
-assert.equal(
-  finance[0],
-  "centerDailyCash",
-  "taking a fee leads Fees & accounts",
+/* A click on a section opens its first screen, so the first item is the one used most. */
+assert.deepEqual(
+  navGroups.map((group) => group.items[0][1]),
+  ["overview", "leads", "centerStudents", "classes", "centerExams", "centerDailyCash", "sms", "siteSettings"],
+  "each section opens on its main screen",
 );
-
 // ── 2. One item, one place, one real destination ───────────────────────────────────────────────────
 assert.equal(
   new Set(keys).size,
@@ -109,95 +95,17 @@ for (const { href, key } of items) {
 // ── 3. Screens that belong together are in one group ───────────────────────────────────────────────
 const groupOf = (key: string): string | undefined =>
   items.find((item) => item.key === key)?.group;
-for (const key of [
-  "leads",
-  "followUps",
-  "leadCalls",
-  "leadSchedules",
-  "leadsFunnel",
-  "importLeads",
-])
-  assert.equal(
-    groupOf(key),
-    "daily",
-    `${key} sits with the visitor list — a collapsed group hides its items`,
-  );
-for (const key of ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"])
-  assert.equal(
-    groupOf(key),
-    "students",
-    `${key} folds into the exams section of one group`,
-  );
-/* The class screen sits with the roll and the timetable it leads to, and the exam hub is the ONE door
-   to exams and results — an address that forwards is not a menu item. */
-assert.equal(
-  groupOf("classes"),
-  "students",
-  "a class sits with the students it holds",
-);
-assert.equal(
-  groupOf("centerExams"),
-  "students",
-  "the exam hub stays in the students group",
-);
-/* R9: the timetable is a students screen, and the week and its day are never separated. */
-for (const key of ["routineMaster", "routineDaily"])
-  assert.equal(
-    groupOf(key),
-    "students",
-    `${key} sits with the batches and slots it is written for`,
-  );
-assert.equal(
-  groupOf("routineMaster"),
-  groupOf("routineDaily"),
-  "the week and the day that runs it stay in one group",
-);
-/* A role with a narrow menu must find all of it in the group that opens on arrival. */
-assert.equal(
-  groupOf("blog"),
-  groupOf("sheets"),
-  "a content editor's two screens share one group",
-);
-assert.equal(
-  groupOf("centerExams"),
-  groupOf("practice"),
-  "an exam manager's screens share one group",
-);
-
-/* UX-G: every money screen sits in ONE group; admissions sit in Daily operations;
-   courses, learning materials and lecture sheets sit together; logins sit in System; CV applicants and intake setup live with daily intake. */
-for (const key of [
-  "centerDailyCash",
-  "centerDues",
-  "centerSheetView",
-  "reportsHub",
-  "reportsDaily",
-  "reportsMonthly",
-  "reportsAudit",
-  "reportsYear",
-])
-  assert.equal(groupOf(key), "finance", `${key} sits in Fees & accounts`);
-for (const key of ["admissions", "teacherCvs", "intake"])
-  assert.equal(
-    groupOf(key),
-    "daily",
-    `${key} sits beside intake in Daily operations`,
-  );
-for (const key of ["courses", "materials", "sheets", "faculty"])
-  assert.equal(
-    groupOf(key),
-    "website",
-    `${key} sits in Website & learning content`,
-  );
-for (const key of [
-  "accounts",
-  "roles",
-  "ai",
-  "backup",
-  "recycleBin",
-  "audit",
-])
-  assert.equal(groupOf(key), "system", `${key} sits in System & access`);
+for (const [group, wanted] of Object.entries({
+  visitors: ["leads", "followUps", "leadCalls", "leadSchedules", "leadsFunnel", "importLeads", "admissions", "intake"],
+  students: ["centerStudents", "attendance", "accounts"],
+  classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherCvs"],
+  exams: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
+  finance: ["centerDailyCash", "centerDues", "centerSheetView", "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"],
+  communication: ["sms", "portalNotices", "messages", "parentVideos"],
+  settings: ["roles", "ai", "backup", "recycleBin", "audit", "siteSettings", "blog", "sheets", "courses", "notice"],
+}))
+  for (const key of wanted)
+    assert.equal(groupOf(key), group, `${key} sits in ${group}`);
 
 /* Every sub-fold lives inside the group it names, has an icon, and has a label in both catalogues. */
 for (const fold of NAV_FOLDS) {
@@ -310,7 +218,7 @@ for (const [language, catalogue] of [
   assert.deepEqual(
     Object.keys(groups).sort(),
     [...navGroups.map((group) => group.key)].sort(),
-    `${language} carries exactly the six group labels the menu paints — no orphan word, no missing one`,
+    `${language} carries exactly the group labels the menu paints — no orphan word, no missing one`,
   );
 }
 assert.equal(
@@ -322,7 +230,7 @@ assert.equal(
 );
 
 console.log(
-  `Admin menu: six task-based groups (daily, students, finance, communication, website, system), ` +
+  `Admin menu: eight sections (${navGroups.map((group) => group.key).join(", ")}), ` +
     `${keys.length} screens each in one place and pointing at a real route, both catalogues complete, ` +
     `and every role's visible set unchanged by the regrouping.`,
 );

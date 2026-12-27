@@ -647,6 +647,7 @@ async function run(){
     // confirmation at phone width so the toast is checked against the actual
     // fixed bottom navigation, not just an expected CSS spelling.
     await boss.page.setViewportSize({width:360,height:900});
+    await boss.page.locator('[data-profile-more-menu] > summary').click();
     await boss.page.locator('[data-student-remove]').click();
     const dialog=boss.page.locator('dialog:has([data-student-remove-submit])');
     await dialog.waitFor({state:'visible',timeout:60000});
@@ -755,8 +756,8 @@ async function run(){
       await denied.page.goto(`${origin}/bn/admin/reports/daily`,{waitUntil:'domcontentloaded',timeout:180000});
       await denied.page.waitForLoadState('networkidle').catch(()=>{});
       if(denied.page.url().includes('/admin'))
-        assert.equal(await denied.page.locator('.admin-nav a[href*="/admin/students"]').count(),0,
-          `${role} is offered no Students door in the sidebar, because every screen behind it refuses them`);
+        assert.equal(await denied.page.locator('.admin-nav a[href*="/admin/students"]:not([href$="/attendance"],[href$="/exam-routine"])').count(),0,
+          `${role} is offered no Students door in the sidebar, because every screen behind it refuses them (the roll call and the exam routine are open to the office)`);
       assert.deepEqual(denied.errors,[],`${role} drove the refused pages without a client-side error`);
       await denied.context.close();
     }

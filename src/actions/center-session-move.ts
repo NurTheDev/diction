@@ -34,7 +34,7 @@ const check=(source:string,target:string,monthWord:string,reason:string)=>{
 const classKeys=(source:string,target:string)=>[`class:${source.toLowerCase()}`,`class:${target.toLowerCase()}`];
 const refresh=(source:string,target:string)=>{for(const lang of ['bn','en']){
  revalidatePath(`/${lang}/admin/classes`);revalidatePath(`/${lang}/admin/students`);revalidatePath(`/${lang}/admin/students/dues`);
- revalidatePath(`/${lang}/admin/students/classes/${source}`);revalidatePath(`/${lang}/admin/students/classes/${target}`);
+ revalidatePath(`/${lang}/admin/classes/${source}`);revalidatePath(`/${lang}/admin/classes/${target}`);
  revalidatePath(`/${lang}/admin/students/classes`);
 }};
 async function load(sourceId:string,targetId:string,month:{year:number;month:number},selected:string[]|null,locale:string,session?:ClientSession){

@@ -177,6 +177,90 @@
   outline-offset: 2px;
 }
 
+/* find anything + start something new: the two things every page offers */
+.admin-top.tph .tph-find {
+  flex: 0 1 380px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin-inline: 16px;
+  padding: 0 8px 0 14px;
+  border: 1.5px solid var(--tph-border);
+  border-radius: 13px;
+  background: var(--palette-mist);
+  color: var(--tph-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  cursor: text;
+}
+.admin-top.tph .tph-find:hover {
+  border-color: color-mix(in srgb, var(--tph-primary) 40%, var(--tph-border));
+  background: #fff;
+}
+.admin-top.tph .tph-find svg {
+  flex: none;
+}
+.admin-top.tph .tph-find span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-top.tph .tph-find kbd {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--tph-border);
+  border-radius: 7px;
+  background: #fff;
+  font: 700 0.7rem/1.5 ui-monospace, Menlo, monospace;
+}
+.admin-top.tph .tph-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--tph-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-top.tph .tph-new:hover {
+  background: var(--palette-indigo-deep);
+}
+.admin-top.tph :is(.tph-find, .tph-new):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tph-primary) 38%, transparent);
+  outline-offset: 2px;
+}
+@media (max-width: 1240px) {
+  .admin-top.tph .tph-find kbd {
+    display: none;
+  }
+}
+/* A phone's bottom bar already carries "+ New"; the find box shrinks to its icon. */
+@media (max-width: 760px) {
+  .admin-top.tph .tph-new,
+  .admin-top.tph .tph-find span {
+    display: none;
+  }
+  .admin-top.tph .tph-find {
+    flex: none;
+    width: 44px;
+    margin-inline: auto 4px;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+}
+
 /* ---------- User menu ---------- */
 
 .admin-top.tph .tph-user {

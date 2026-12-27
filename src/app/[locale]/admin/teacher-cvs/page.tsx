@@ -173,7 +173,7 @@ export default async function TeacherCvs({
 
   return (
     <>
-      <AdminSectionTabs section="people" role={user.role} pathname="/admin/teacher-cvs" />
+      <AdminSectionTabs section="classes" role={user.role} pathname="/admin/teacher-cvs" />
     <div className="cv-bank">
       <div className="admin-heading cv-head">
         <div>

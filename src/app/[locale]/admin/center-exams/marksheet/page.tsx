@@ -140,7 +140,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
       <div className="admin-panel-body">
         <div className="report-toolbar">
           <MarksheetPrintButton/>
-          {chosen&&<Link className="admin-mini-button" href={`/admin/students/classes/${String(chosen._id)}`}>{t('marksheet.openClass')}</Link>}
+          {chosen&&<Link className="admin-mini-button" href={`/admin/classes/${String(chosen._id)}`}>{t('marksheet.openClass')}</Link>}
         </div>
         <p className="admin-help">{t('marksheet.ruleNote')}</p>
         {!sheet.held

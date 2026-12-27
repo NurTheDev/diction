@@ -16,7 +16,8 @@ import {TrialRoll} from './trial-roll';
 const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
 
 /** The roll-call screen shared by the office (`/admin/students/attendance`) and a teacher (`/teacher/attendance`). */
-export async function RollPage({ scope, section, locale, query, canCall }: { scope: ProgressScope; section: 'admin' | 'teacher'; locale: string; query: { class?: string; day?: string }; canCall: boolean }) {
+export async function RollPage({ scope, section, locale, query, canCall, home }: { scope: ProgressScope; section: 'admin' | 'teacher'; locale: string; query: { class?: string; day?: string }; canCall: boolean;
+  /** A class's own page: the class is fixed, and the day buttons stay on that page. */ home?: string }) {
   const t = await getTranslations('attendance');
   await connectDB();
   const classes = await classChoices('', scope.classes ? { _id: { $in: scope.classes } } : {}, { keep: query.class });
@@ -28,13 +29,13 @@ export async function RollPage({ scope, section, locale, query, canCall }: { sco
   let callRows:AbsentCall[]=[];let callFailed=false;
   if(canCall&&day===today&&sheet?.revision!==undefined&&sheet.revision>=0)try{callRows=await absentCallList(classId,day)}catch{callFailed=true}
   const base = section === 'teacher' ? '/teacher/attendance' : '/admin/students/attendance';
-  const href = (d: string) => `${base}?class=${classId}&day=${d}`;
+  const href = (d: string) => home ? `${home}&day=${d}` : `${base}?class=${classId}&day=${d}`;
   const label = (c: { name: { bn: string; en?: string } }) => (locale === 'en' && c.name.en) || c.name.bn;
   const dayText = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(`${day}T00:00:00Z`));
   return (
     <section className="roll-page" data-roll-page>
-      <form method="get" action={`/${locale}${base}`} className="roll-pick">
+      {!home && <form method="get" action={`/${locale}${base}`} className="roll-pick">
         <label>{t('class')}
           <select name="class" defaultValue={classId} className="admin-input">
             {classes.map((c) => <option key={String(c._id)} value={String(c._id)}>{label(c)}</option>)}
@@ -42,7 +43,7 @@ export async function RollPage({ scope, section, locale, query, canCall }: { sco
         </label>
         <input type="hidden" name="day" value={day} />
         <button className="admin-mini-button">{t('show')}</button>
-      </form>
+      </form>}
       <nav className="roll-days" aria-label={t('title')}>
         <Link className="admin-mini-button" href={href(shift(day, -1))} aria-label={t('prevDay')}><ChevronLeft size={16} aria-hidden="true" /></Link>
         <strong data-roll-day={day}>{dayText}</strong>

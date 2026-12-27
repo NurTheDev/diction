@@ -15,6 +15,6 @@ const {page:raw}=await searchParams,num=Number(raw),page=Number.isSafeInteger(nu
           {canEdit&&<CenterClassEdit teacherOptions={teacherOptions} digits={digits} item={{id:String(g._id),revision:g.updatedAt.toISOString(),nameBn:g.name.bn,nameEn:g.name.en||'',year:g.academicYear,shift:g.shift||'',level:g.level||'',room:g.room||'',shifts:(g.shifts||[]).map(String),active:g.active,teachers:(g.teachers||[]).map(String),monthlyFee:Number(g.monthlyFee)||0,feeFree:g.feeFree===true}}/>}
           {/* Group 3: the class is a place, not a row — its own page holds the roll, the dues and the
               enrollment form, so the name on the list is the way in. */}
-          <Link className="text-link" href={`/admin/students/classes/${String(g._id)}`} data-class-hub={String(g._id)}>
+          <Link className="text-link" href={`/admin/classes/${String(g._id)}`} data-class-hub={String(g._id)}>
             {t('classes.openHub',{name:(locale==='bn'?g.name.bn:g.name.en)||g.name.bn})}
           </Link><RowControls kind="classGroup" id={String(g._id)} name={locale==='bn'?g.name.bn:g.name.en||g.name.bn} canDelete={canEdit} canArchive/></div>)}</div><Pagination path="/admin/students/classes" page={page} totalPages={Math.ceil(total/30)} digits={digits}/></section></>}

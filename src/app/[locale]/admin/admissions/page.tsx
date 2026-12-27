@@ -70,7 +70,7 @@ export default async function Admissions({
   ];
   return (
     <div className="admissions-workspace" data-admissions-workspace>
-      <AdminSectionTabs section="intake" role={user.role} pathname="/admin/admissions" search={query} />
+      <AdminSectionTabs section="visitors" role={user.role} pathname="/admin/admissions" search={query} />
       <div className="admin-heading">
         <div>
           <h1>{t("admissions")}</h1>

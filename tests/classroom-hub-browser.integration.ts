@@ -342,7 +342,7 @@ async function run(){
     assert.equal(await page.locator(`[data-class-hub="${classA}"]`).count(),1,
       'every class on the list is a door into its own page');
     assert.ok((await page.locator(`[data-class-hub="${classA}"]`).getAttribute('href')||'')
-      .includes(`/admin/students/classes/${classA}`),'and the door is the class\'s own address');
+      .includes(`/admin/classes/${classA}`),'and the door is the class\'s own address');
     /* "+ Create a class" stays at the top of the list: the hub is a way in, not a replacement. */
     const createBox=await page.locator('details.center-class-box > summary').first().boundingBox();
     const firstDoor=await page.locator(`[data-class-hub="${classA}"]`).boundingBox();
@@ -365,7 +365,7 @@ async function run(){
     assert.equal(ascii(await page.locator('[data-class-due]').innerText()).trim(),String(duesA.total),
       'and so is what they owe');
     assert.equal(await page.locator('[data-class-collect]').count(),1,'taking a fee is one button in the header');
-    assert.equal(await page.locator('[data-class-enroll] > summary').count(),1,
+    assert.equal(await page.locator('[data-class-enroll]').count(),1,
       'and so is enrolling somebody onto this class');
     assert.equal(await page.locator('[data-class-more] a[href*="/admin/center-exams/marksheet"]').count(),1,
       'the class menu reaches this class\'s marksheet');
@@ -374,7 +374,7 @@ async function run(){
 
     /* The class with no amount of its own reads the fee its students are on — and loses a student the
        way the Students list has always allowed, behind a picked month and a typed reason. */
-    await goto(page,`/bn/admin/students/classes/${classB}`,'[data-class-kpis]');
+    await goto(page,`/bn/admin/classes/${classB}`,'[data-class-kpis]');
     assert.equal((await page.locator('[data-class-name]').innerText()).trim(),CLASS_B,'the second class has its own hub');
     assert.equal((await page.locator('[data-class-fee]').innerText()).trim(),bnDigits(FEE_B),
       'a class with no amount of its own quotes the fee its students are actually on');
@@ -406,9 +406,9 @@ async function run(){
       'and the header drops the student who left');
 
     // ── enrolling from the hub, with the class already chosen ──────────────────────────────────────
-    await goto(page,`/bn/admin/students/classes/${classA}`,'[data-class-kpis]');
-    await page.locator('[data-class-enroll] > summary').click();
-    const enrollForm=page.locator(`form[data-enroll-class="${classA}"]`);
+    await goto(page,`/bn/admin/classes/${classA}`,'[data-class-kpis]');
+    await page.locator('[data-class-enroll]').click();
+    const enrollForm=page.locator(`[data-form-box] form[data-enroll-class="${classA}"]`);
     await enrollForm.waitFor({state:'visible',timeout:60000});
     assert.equal(await enrollForm.locator('select[name=classGroup]').inputValue(),classA,
       'the enrollment form is already standing in this class');
@@ -423,6 +423,8 @@ async function run(){
     await enrollForm.locator('[name=nameBn]').fill(NEW_STUDENT);
     await enrollForm.locator('[name=guardianName]').fill('গ৩ নতুন অভিভাবক');
     await enrollForm.locator('[name=guardianPhone]').fill('01799000111');
+    /* The box opens with only what must be filled; the roll is in the fold below it. */
+    await enrollForm.locator('[data-more-details] > summary').click();
     await enrollForm.locator('[name=roll]').fill('6');
     await enrollForm.locator('[name=startYear]').selectOption(String(today.year));
     await enrollForm.locator('[name=startMonth]').selectOption(String(today.month));
@@ -435,6 +437,9 @@ async function run(){
       (await CenterStudent.countDocuments({classGroup:classA,status:'active'}))===ROLL_A.length+1);
     const newcomer=await CenterStudent.findOne({'name.bn':NEW_STUDENT}).lean<StudentDoc>();
     if(!newcomer)throw Error('the student the hub enrolled was not written');
+    /* The box stays open so the new login can be read; the desk closes it when it is written down. */
+    await page.locator('[data-form-box-close]').click();
+    await page.locator('[data-form-box]').waitFor({state:'detached',timeout:30000});
     await until('the hub to count the student it just enrolled',async()=>{
       if((await page.locator('[data-class-enrolled]').innerText()).trim()===bnDigits(ROLL_A.length+1))return true;
       await page.reload({waitUntil:'domcontentloaded'});

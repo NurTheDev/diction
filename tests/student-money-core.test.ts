@@ -306,7 +306,7 @@ assert.ok(query.includes('scope.held===false'),
 const summary=readFileSync('src/lib/center/dues-query.ts','utf8');
 assert.ok(summary.includes('feeInMonth(student.feeHistory,today)'),
   'the all-class summary quotes the price a class runs at, not the last price anybody wrote for it');
-const hub=readFileSync('src/app/[locale]/admin/students/classes/[id]/page.tsx','utf8');
+const hub=readFileSync('src/app/[locale]/admin/classes/[id]/page.tsx','utf8');
 assert.ok(hub.includes('feeInMonth(student.feeHistory,{year,month})'),
   'and the class hub quotes it the same way, so the two screens cannot give a guardian two numbers');
 const engine=readFileSync('src/lib/center/dues.ts','utf8');

@@ -3,6 +3,7 @@ import {FormBox} from '@/components/admin/form-box';
 import {MaterialControls,MaterialUpload} from '@/components/admin/material-controls';
 import {Pagination} from '@/components/admin/pagination';
 import {Link} from '@/i18n/navigation';
+import {listHref} from '@/lib/admin/form-box-href';
 import {formatDate} from '@/lib/admin/helpers';
 import {postAudienceNames,postClasses,readablePosts} from '@/lib/portal/class-posts';
 import {LearningMaterial} from '@/models/LearningMaterial';
@@ -11,26 +12,29 @@ type Role='admin'|'superadmin'|'teacher'|'student'|'parent';
 const HOME:Record<string,string>={teacher:'/teacher/materials',student:'/dashboard/materials',parent:'/parent/materials'};
 
 /** PDFs sent to a class or one of its shifts. Students and parents see only what was sent to theirs. */
-export async function MaterialLibrary({user,locale,page,adding=false}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean}){
+export async function MaterialLibrary({user,locale,page,adding=false,classId,closed}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean;
+  /** Set on a class's own page: only what was sent to that class, and the box already names it. */classId?:string;closed?:boolean}){
   const [t,academic]=await Promise.all([getTranslations('materials'),getTranslations('academic')]);
   const admin=user.role==='admin'||user.role==='superadmin',writes=admin||user.role==='teacher';
-  const path=HOME[user.role]||'/admin/materials',lang=locale==='bn'?'bn':'en';
-  const filter=admin?{}:{$and:[writes?{}:{published:true},await readablePosts(user)]};
+  const path=classId?`/admin/classes/${classId}`:HOME[user.role]||'/admin/materials',lang=locale==='bn'?'bn':'en';
+  const query=classId?{tab:'files'}:undefined,back=listHref(path,query||{});
+  const filter=admin?classId?{classGroup:classId}:{}:{$and:[writes?{}:{published:true},await readablePosts(user)]};
   const [total,items,classes]=await Promise.all([
     LearningMaterial.countDocuments(filter),
     LearningMaterial.find(filter).select('title description batch classGroup shift published createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
-    writes&&adding?postClasses(user,locale):[],
+    writes&&adding?postClasses(user,locale).then(all=>classId?all.filter(item=>item.id===classId):all):[],
   ]);
   const audience=await postAudienceNames(items,locale);
+  const Heading=classId?'h2':'h1';
   return <div className={admin?'':'plain wrap'}>
     <div className="admin-heading">
       <div>
         {!admin&&<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}
-        <h1>{t('title')}</h1><p>{t(writes?'writerHelp':'description')}</p>
+        <Heading>{t('title')}</Heading>{!classId&&<p>{t(writes?'writerHelp':'description')}</p>}
       </div>
-      {writes&&<Link className="button button-navy" href={`${path}?new=1`} data-material-new>{t('uploadTitle')}</Link>}
+      {writes&&!closed&&<Link className="button button-navy" href={listHref(path,query||{},{new:'1'})} data-material-new>{t('uploadTitle')}</Link>}
     </div>
-    {adding&&writes&&<FormBox title={t('uploadTitle')} closeHref={path}>
+    {adding&&writes&&<FormBox title={t('uploadTitle')} closeHref={back}>
       {classes.length?<MaterialUpload classes={classes}/>:<p className="admin-empty">{t('noClass')}</p>}
     </FormBox>}
     <section className="admin-panel">
@@ -47,7 +51,7 @@ export async function MaterialLibrary({user,locale,page,adding=false}:{user:{id:
               {mine&&<MaterialControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>}</td>
           </tr>})}</tbody>
       </table></div>:<p className="admin-empty">{t('empty')}</p>}
-      <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>
+      {(!classId||total>20)&&<Pagination path={path} query={query} page={page} totalPages={Math.ceil(total/20)}/>}
     </section>
   </div>;
 }

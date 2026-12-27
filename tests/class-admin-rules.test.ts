@@ -154,7 +154,7 @@ for(const hook of ['data-class-add','data-class-card','data-class-name','data-cl
   'data-class-form','data-class-name-bn','data-class-name-en','data-class-level','data-class-room','data-class-fee',
   'data-class-shift-box','data-class-batch-box','data-class-save'])
   assert.ok(view.includes(hook),`the screen carries ${hook}`);
-assert.ok(view.includes('/admin/students/classes/${card.id}')&&view.includes('/admin/routine/master?classId=${card.id}'),
+assert.ok(view.includes('/admin/classes/${card.id}')&&view.includes('/admin/routine/master?classId=${card.id}'),
   'a card leads to the class roll and to the class timetable, one tap each');
 assert.ok(/t\(['"]studentsCount['"],\s*\{\s*count:/.test(view)&&/t\(['"]batchesCount['"],\s*\{\s*count:/.test(view),
   'and it says how many children and how many batches in the operator\'s own words, in their own digits');

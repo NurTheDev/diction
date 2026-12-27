@@ -4,7 +4,8 @@ import {CLASS_SHIFT_KEYS,isShiftKey,shiftLabelsOf,shownShift} from '@/lib/classe
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
-import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { FormBoxContext } from './form-box-context';
+import { startTransition, use, useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { BanglaDate } from './bangla-date';
@@ -191,7 +192,7 @@ function CenterStudentFormBody({
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLFormElement>(null), box = use(FormBoxContext);
   const onlyClass = !item && !sourceAdmission && classes.length === 1 ? classes[0].id : '';
   const firstClass = carry?.classGroup || presetClassId || onlyClass;
   /* A class of a later year starts in its own January, as the year-end move does. Otherwise a class that
@@ -280,6 +281,7 @@ function CenterStudentFormBody({
 
   useEffect(() => {
     if (state.status === 'ok') formRef.current?.dispatchEvent(new Event('admin:form-saved', {bubbles: true}));
+    if (state.status === 'ok' && item) box?.(t('editSaved'));
   }, [state]);
 
   let feedback = '';

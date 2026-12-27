@@ -11,6 +11,8 @@ import {
   Languages,
   LockKeyhole,
   LogOut,
+  Plus,
+  Search,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +20,7 @@ import { useEffect, useRef } from "react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AdminHelp } from "./help";
 import { navGroups, permitted } from "./nav-items";
+import { openFinder, quickActionsFor } from "@/lib/admin/quick-actions";
 export function TopHeader({
   name,
   role,
@@ -114,16 +117,30 @@ export function TopHeader({
           </ol>
         </nav>
       </div>
+      {!preview && (
+        <button type="button" className="tph-find" onClick={() => openFinder()} aria-keyshortcuts="Control+K Meta+K" data-open-finder>
+          <Search size={17} aria-hidden="true" />
+          <span>{t("start.find")}</span>
+          <kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
+      )}
       <div className="admin-top-right">
+        {!preview && quickActionsFor(role, individualPermissions).length > 0 && (
+          <button type="button" className="tph-new" onClick={() => openFinder({ create: true })} data-open-new>
+            <Plus size={18} aria-hidden="true" />
+            <span>{t("start.new")}</span>
+          </button>
+        )}
         <ThemeToggle darkLabel={t("themeDark")} lightLabel={t("themeLight")} />
         <AdminHelp />
         <Link
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="admin-mini-button tph-btn">
-          <ExternalLink size={16} aria-hidden="true" />
-          {t("viewSite")}
+          className="admin-mini-button tph-btn"
+          aria-label={t("viewSite")}
+          title={t("viewSite")}>
+          <ExternalLink size={17} aria-hidden="true" />
         </Link>
         <details className="admin-user-menu tph-user" ref={menu}>
           <summary aria-label={name}>

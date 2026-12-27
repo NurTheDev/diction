@@ -1,7 +1,6 @@
 import { MyTaskBoard } from "@/components/work-tasks/task-board";
 import { AdminTaskPulse } from "@/components/work-tasks/task-pulse";
 import { myTaskBoard, adminTaskPulse } from "@/lib/work-task-board";
-import { AdminCommandBar } from "@/components/admin/admin-command-bar";
 import { CardRetry } from "@/components/admin/card-retry";
 import { MoneyTodayCard } from "@/components/admin/money-today";
 import { MonthlyEvaluationCard } from "@/components/admin/monthly-evaluation-card";
@@ -57,14 +56,10 @@ const readDigits = (
 
 export default async function AdminHome({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ find?: string }>;
 }) {
-  const [staff, { locale }, { find }] = await Promise.all([getStaff(), params, searchParams]);
-  /* #35 · the sidebar's "search records" link lands here with the words already typed. */
-  const findQuery = typeof find === "string" ? find.slice(0, 80) : "";
+  const [staff, { locale }] = await Promise.all([getStaff(), params]);
   if (staff?.role === "content_editor") redirect(`/${locale}/admin/tasks`);
   if (staff?.role === "exam_manager")
     redirect(`/${locale}/admin/tasks`);
@@ -204,9 +199,6 @@ export default async function AdminHome({
     <div className="ov-page db-page">
       <div className="db-top">
         <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /></div>
-        <div className="ov-block db-search"><AdminCommandBar key={findQuery}
-          canAddStudent={permitted("centerStudents",admin.role)}
-          canCreateExam={permitted("centerExams",admin.role)} digits={digits} showCreate={false} initialQuery={findQuery}/></div>
       </div>
       {new Date(`${dhakaDay()}T00:00:00Z`).getUTCDay()===6&&<div className="ov-block" data-weekly-visitors-shortcut>
         <Link className="admin-mini-button" href="/admin/leads/weekly">{(await getTranslations('leads.weekly'))('shortcut')}</Link>
@@ -223,10 +215,6 @@ export default async function AdminHome({
       <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
       </Suspense></div>
-      {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
-      {!!await getArchiver()&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.feeYear")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
-      </Suspense></PhoneFold></div>}
       <div className="ov-block"><PhoneFold title={t("dashboard.folds.classes")} body="db-duo">
         <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
           <ClassesRead read={routineRead} digits={digits} language={language}/>
@@ -243,6 +231,10 @@ export default async function AdminHome({
         leads={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><LeadFollowUps digits={digits} language={language}/></Suspense>}
         tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></PhoneFold></div>
       {pending>0&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.requests")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></PhoneFold></div>}
+      {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
+      {!!await getArchiver()&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.feeYear")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
+        <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
+      </Suspense></PhoneFold></div>}
       <section className="ov-block db-more"><h2>{t("dashboard.more")}</h2>
       {/* G2 · tier 2: the public site's own work — banner, testimonials, the lecture sheet, the blog — folded under one heading below the day's work, because it is real work that is not today's. */}
       <div className="ov-block">

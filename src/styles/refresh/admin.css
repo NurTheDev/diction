@@ -676,17 +676,6 @@
   color: var(--rf-text);
   font-weight: 600;
 }
-.admin-shell .db-page .db-search .wcb-box {
-  background: #fff;
-  border-color: var(--rf-line-strong);
-}
-.admin-shell .db-page .db-search .wcb-input {
-  color: var(--rf-ink);
-}
-.admin-shell .db-page .db-search :is(p, small, .acb-hint) {
-  color: var(--rf-muted);
-}
-
 /* Today's operations: white cards, tone kept to the icon and the figure's hint */
 .admin-shell .db-page .dops-card {
   background: var(--rf-surface);
@@ -1314,4 +1303,363 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+/* ---------- One record, one page: the class page and the student page share this frame ---------- */
+.ch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ch-switch {
+  min-width: 0;
+  max-width: 100%;
+}
+.ch-switch .sec-tabs-track {
+  gap: 5px;
+  padding: 2px;
+}
+.ch-switch-item {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--rf-line-strong);
+  border-radius: 10px;
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ch-switch-item:hover {
+  border-color: var(--rf-brand);
+  color: var(--rf-brand);
+}
+.ch-switch-item[aria-current] {
+  border-color: var(--rf-brand);
+  background: var(--rf-brand);
+  color: #fff;
+}
+.ch-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg) var(--rf-radius-lg) 0 0;
+  background: var(--rf-surface);
+}
+.ch-badge {
+  min-width: 64px;
+  height: 64px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 1.75rem;
+}
+.ch-title {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.admin-shell .admin-content .ch-title h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ch-title p {
+  margin: 3px 0 0;
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+}
+.ch-title .ch-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.ch-people :is(span, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ch-actions .admin-more > .admin-more-body,
+.ch-menu {
+  right: 0;
+  left: auto;
+}
+/* Only the menu's own rows are dressed: the dialogs these buttons open live inside it too. */
+.ch-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 25;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius);
+  background: var(--rf-surface);
+  box-shadow: 0 8px 24px rgb(21 25 55 / 0.14);
+}
+.admin-shell .ch-menu > :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--rf-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.admin-shell .ch-menu > :is(a, button):hover {
+  background: var(--rf-brand-tint);
+}
+.admin-shell .ch-menu > [data-student-remove] {
+  color: var(--rf-due);
+}
+.ch-actions :is(.button, .admin-mini-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The numbers read as one strip under the name, not as five loose boxes. */
+.ch-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1px;
+  margin: 0 0 18px;
+  overflow: hidden;
+  border: 1px solid var(--rf-line);
+  border-top: 0;
+  border-radius: 0 0 var(--rf-radius-lg) var(--rf-radius-lg);
+  background: var(--rf-line);
+  box-shadow: var(--rf-shadow-1);
+}
+.ch-facts > div {
+  min-width: 0;
+  padding: 12px 20px;
+  background: var(--rf-surface-sunk);
+}
+.ch-facts dt {
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.ch-facts dd {
+  margin: 2px 0 0;
+  color: var(--rf-ink);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ch-facts :is(dd a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--rf-brand);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.ch-facts small {
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.ch-facts [data-tone="due"] dd {
+  color: var(--rf-due);
+}
+.ch-blank {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.ch-blank p {
+  margin: 0;
+}
+/* The week: seven columns on a desk, a list of days on a phone. */
+.ch-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-day {
+  min-width: 0;
+  padding: 12px 10px;
+}
+.ch-day + .ch-day {
+  border-left: 1px solid var(--rf-line-soft);
+}
+.ch-day[data-today] {
+  background: var(--rf-brand-tint);
+}
+.ch-day[data-off] {
+  background: var(--rf-surface-sunk);
+}
+.admin-shell .admin-content .ch-day h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+.ch-day h3 span {
+  color: var(--rf-brand);
+  font-size: 0.8rem;
+}
+.ch-day-type,
+.ch-day-none {
+  margin: 0 0 8px;
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+}
+.ch-period {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-sm);
+  background: var(--rf-surface);
+  font-size: 0.8rem;
+}
+.ch-period strong {
+  color: var(--rf-ink);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.ch-period span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--rf-muted);
+}
+.ch-period svg {
+  flex: none;
+}
+.ch-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rows li + li {
+  border-top: 1px solid var(--rf-line-soft);
+}
+.ch-rows li > :is(a, div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-height: 56px;
+  padding: 10px 20px;
+  color: var(--rf-text);
+  text-decoration: none;
+}
+.ch-rows li > a:hover {
+  background: var(--rf-surface-sunk);
+}
+.ch-rows strong {
+  color: var(--rf-ink);
+}
+.ch-rows small {
+  display: block;
+  color: var(--rf-muted);
+  font-size: 0.84rem;
+}
+.ch-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.ch-rows .ch-due {
+  color: var(--rf-due);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 860px) {
+  .ch-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-day + .ch-day {
+    border-top: 1px solid var(--rf-line-soft);
+    border-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .ch-head {
+    padding: 14px;
+  }
+  .ch-badge {
+    min-width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    font-size: 1.4rem;
+  }
+  .ch-title {
+    flex-basis: calc(100% - 90px);
+  }
+  .ch-actions {
+    width: 100%;
+  }
+  .ch-head .ch-actions > .button-navy {
+    flex: 1 0 100%;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .ch-actions {
+    gap: 6px;
+  }
+  .ch-actions > :is(.admin-mini-button, .admin-more) {
+    flex: 1 0 auto;
+  }
+  .ch-actions > .admin-mini-button,
+  .admin-shell .ch-actions > .admin-more > summary {
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+  .ch-actions > .admin-mini-button {
+    width: auto;
+  }
+  .ch-actions > .admin-mini-button svg {
+    display: none;
+  }
+  /* Six thin columns: five facts sit three over two, four sit two over two. */
+  .ch-facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ch-facts > div {
+    grid-column: span 2;
+    padding: 9px 12px;
+  }
+  .ch-facts > div:nth-child(n + 4):nth-last-child(-n + 2),
+  .ch-facts:not(:has(> :nth-child(5))) > div {
+    grid-column: span 3;
+  }
+  .ch-facts dd {
+    font-size: 1.1rem;
+  }
 }

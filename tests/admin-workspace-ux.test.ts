@@ -114,7 +114,7 @@ const receiptSearch = read("src/lib/center/receipt-search.ts");
 assert.ok(receiptSearch.includes("receiptKey: key") && !/amount|total/.test(receiptSearch), "receipt lookup is an exact key match with no money math");
 const sidebarSrc = read("src/components/admin/sidebar.tsx");
 assert.ok(sidebarSrc.includes("/admin?find=${encodeURIComponent(search.trim())}"), "sidebar hands its words to the overview record search");
-assert.ok(read("src/app/[locale]/admin/page.tsx").includes("initialQuery={findQuery}"), "the overview opens the search with the sidebar's words");
+assert.ok(read("src/components/admin/admin-command-bar.tsx").includes('get("find")') && read("src/components/admin/shell.tsx").includes("<AdminCommandBar"), "the find box lives in the shell and opens with the sidebar's words");
 assert.ok(!/Payment|dues|outstanding|monthlyFee/.test(search), "quick search never runs fee or ledger math");
 
 const pulse = read("src/lib/admin/workspace-pulse.ts");

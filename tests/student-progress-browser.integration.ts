@@ -98,14 +98,14 @@ async function run() {
         form: { csrfToken: csrf.csrfToken, identifier: account.email!, password, callbackUrl: origin + landing } });
       const page = await context.newPage();
       await page.goto(origin + landing, { waitUntil: 'domcontentloaded' });
-      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+      await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
       assert.ok(!page.url().includes('/login') && page.url().includes(landing.split('?')[0]),
         `${account.role} signed in at ${landing}; callback=${response.status()} ${response.url()}; page=${page.url()}`);
       return page;
     };
     const goto = async (page: Page, route: string) => {
       await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
-      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+      await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
     };
     const route = `/en/admin/students/progress?class=${a._id}&month=${month}`;
     const teacherRoute = `/en/teacher/progress?class=${a._id}&month=${month}`;

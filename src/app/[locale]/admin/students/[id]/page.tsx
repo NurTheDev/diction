@@ -4,12 +4,16 @@ import {classChoices,type ClassChoice} from '@/lib/classes/class-choices';
 import {isStudentGroup} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 import {getTranslations} from 'next-intl/server';
-import {BookOpen, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, History, UserRound, Wallet} from 'lucide-react';
+import {BookOpen, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, History, Pencil, Phone, UserRound, Wallet} from 'lucide-react';
 import {notFound} from 'next/navigation';
 import mongoose from 'mongoose';
 import {history as progressHistory} from '@/lib/progress/data';
 import {ProgressReports} from '@/components/progress/report';
 import {Link} from '@/i18n/navigation';
+import {FormBox} from '@/components/admin/form-box';
+import {SectionTabTrack} from '@/components/admin/section-tab-track';
+import {phoneContactLinks} from '@/lib/center/phone';
+import {studentGlance} from '@/lib/center/student-glance';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {dashboardDigits} from '@/lib/admin/digits';
@@ -27,10 +31,9 @@ function ProfileFact({label,value,wide=false}:{label:string;value:string;wide?:b
   </div>;
 }
 
-export default async function StudentProfile({params,searchParams}:{params:Promise<{locale:string;id:string}>;searchParams:Promise<{edit?:string;tab?:string;year?:string;report?:string}>}){const ts=await getTranslations('sms');const progress=await getTranslations('progress');const schedule=await getTranslations('examRoutine');const admin=await requireFeaturePage('students'),{locale,id}=await params;if(!mongoose.isValidObjectId(id))notFound();const t=await getTranslations('center'),common=await getTranslations('common'),exams=await getTranslations('exams'),currency=common('currency'),digits=await dashboardDigits(admin.id),language=locale==='bn'?'bn':'en',q=await searchParams;const x=await CenterStudent.findOne({_id:id}).lean<Record<string,any>>();if(!x)notFound();if(x.status==='removed')return <section className="admin-panel" data-student-removed><div className="admin-panel-body"><h1>{(locale==='en'?x.name?.en:x.name?.bn)||x.name?.bn}</h1><p role="status">{t('removedProfile')}</p>{['admin','superadmin'].includes(admin.role)&&<Link className="admin-mini-button" href="/admin/students/removed">{t('openRemovedList')}</Link>}</div></section>;const canManage=!!await getFeaturePermission('students','write');const canPay=!!await getFeaturePermission('payments','read'),canPayWrite=!!await getFeaturePermission('payments','write'),canSms=!!await getFeaturePermission('sms','write');const g=await CenterClassGroup.findById(x.classGroup).select('name level shift shifts academicYear').lean<Record<string,any>>();const today=dhakaCalendar(new Date()),date=`${today.year}-${String(today.month).padStart(2,'0')}-${String(today.day).padStart(2,'0')}`;const name=(locale==='en'?x.name.en:x.name.bn)||x.name.bn;const item={id,revision:x.updatedAt.toISOString(),version:x.revision??0,nameBn:x.name.bn,nameEn:x.name.en||'',email:x.email||'',roll:x.roll||'',school:x.school||'',dob:x.dob||'',guardianName:x.guardianName,guardianPhone:x.guardianPhone,studentPhone:x.studentPhone||'',altPhone:x.altPhone||'',address:x.address||'',admissionDate:x.admissionDate,notes:x.notes||'',examShift:x.examShift||'',groups:{group:x.group||'',subjectsOff:x.subjectsOff||[],subjectsOn:x.subjectsOn||[]}};if(q.edit==='1'&&!canManage)notFound();if(q.edit==='1')return <><div className="admin-heading"><div><h1>{t('edit')}</h1><p>{name}</p></div><Link className="admin-mini-button" href={`/admin/students/${id}`}>{t('back')}</Link></div><section className="admin-panel"><div className="admin-panel-body"><CenterStudentForm item={item} classes={[]} shiftChoices={g?.shifts?.length?g.shifts:[g?.shift||'general']} plan={!g||splitsIntoGroups({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})!==false?await subjectPlan():undefined} year={today.year} month={today.month} today={date} digits={digits}/></div></section></>;
- if(q.tab==='payments'){if(!canPay)notFound();const year=Number(q.year)||g?.academicYear||today.year;const payment=await loadCashStudent(id,year);return <><div className="admin-heading"><div><Link href={`/admin/students/${id}`} className="text-link">← {t('profile')}</Link><h1>{name}</h1></div>{canPayWrite&&<Link href={`/admin/students/${id}/collect`} className="admin-mini-button">{t('cashFees')}</Link>}</div><nav className="profile-tabs" data-student-tabs><Link href={`/admin/students/${id}`} >{t('profileTab')}</Link><Link href={`/admin/students/${id}?tab=payments`} aria-current="page">{t('paymentHistory')}</Link><Link href={`/admin/students/${id}?tab=results`} >{exams('results.tab')}</Link><Link href={`/admin/students/${id}?tab=progress`}>{progress('title')}</Link></nav><nav className="year-step" data-year-step aria-label={t('yearWord')}><Link className="admin-mini-button" href={`/admin/students/${id}?tab=payments&year=${year-1}`} aria-label={`${t('previousYear')} ${formatNumber(year-1,digits)}`}><ChevronLeft size={16} aria-hidden="true"/>{formatNumber(year-1,digits)}</Link><strong aria-current="true">{t('yearWord')} {formatNumber(year,digits)}</strong><Link className="admin-mini-button" href={`/admin/students/${id}?tab=payments&year=${year+1}`} aria-label={`${t('nextYear')} ${formatNumber(year+1,digits)}`}>{formatNumber(year+1,digits)}<ChevronRight size={16} aria-hidden="true"/></Link></nav><PaymentHistory student={payment} canWrite={canPayWrite} digits={digits} language={language}/></>}
- if(q.tab==='progress'){const reports=await progressHistory(id);return <><div className="admin-heading"><div><Link href={`/admin/students/${id}`} className="text-link">← {t('profile')}</Link><h1>{name}</h1><p>{progress('subtitle')}</p></div><div className="admin-heading-actions"><Link href="/admin/students/progress" className="admin-mini-button">{progress('entry')}</Link>{reports.some(report=>!!report.published)&&<Link className="admin-mini-button" href={`/admin/students/${id}/progress/print`}>{progress('meeting')}</Link>}</div></div><nav className="profile-tabs" data-student-tabs><Link href={`/admin/students/${id}`}>{t('profileTab')}</Link>{canPay&&<Link href={`/admin/students/${id}?tab=payments`}>{t('paymentHistory')}</Link>}<Link href={`/admin/students/${id}?tab=results`}>{exams('results.tab')}</Link><Link href={`/admin/students/${id}?tab=progress`} aria-current="page">{progress('title')}</Link></nav><ProgressReports reports={reports} name={name} locale={locale} digits={digits}/></>}
- if(q.tab==='results')return <><div className="admin-heading"><div><Link href={`/admin/students/${id}`} className="text-link">← {t('profile')}</Link><h1>{name}</h1><p>{exams('results.title')}</p></div></div><nav className="profile-tabs" data-student-tabs><Link href={`/admin/students/${id}`} >{t('profileTab')}</Link><Link href={`/admin/students/${id}?tab=payments`} >{t('paymentHistory')}</Link><Link href={`/admin/students/${id}?tab=results`} aria-current="page">{exams('results.tab')}</Link><Link href={`/admin/students/${id}?tab=progress`}>{progress('title')}</Link></nav><AdminStudentResults studentId={id} report={q.report} locale={locale} digits={digits}/></>
+export default async function StudentProfile({params,searchParams}:{params:Promise<{locale:string;id:string}>;searchParams:Promise<{edit?:string;tab?:string;year?:string;report?:string}>}){const ts=await getTranslations('sms');const progress=await getTranslations('progress');const schedule=await getTranslations('examRoutine');const admin=await requireFeaturePage('students'),{locale,id}=await params;if(!mongoose.isValidObjectId(id))notFound();const t=await getTranslations('center'),common=await getTranslations('common'),exams=await getTranslations('exams'),currency=common('currency'),digits=await dashboardDigits(admin.id),language=locale==='bn'?'bn':'en',q=await searchParams;const x=await CenterStudent.findOne({_id:id}).lean<Record<string,any>>();if(!x)notFound();if(x.status==='removed')return <section className="admin-panel" data-student-removed><div className="admin-panel-body"><h1>{(locale==='en'?x.name?.en:x.name?.bn)||x.name?.bn}</h1><p role="status">{t('removedProfile')}</p>{['admin','superadmin'].includes(admin.role)&&<Link className="admin-mini-button" href="/admin/students/removed">{t('openRemovedList')}</Link>}</div></section>;const canManage=!!await getFeaturePermission('students','write');const canPay=!!await getFeaturePermission('payments','read'),canPayWrite=!!await getFeaturePermission('payments','write'),canSms=!!await getFeaturePermission('sms','write');const g=await CenterClassGroup.findById(x.classGroup).select('name level shift shifts academicYear').lean<Record<string,any>>();const today=dhakaCalendar(new Date()),date=`${today.year}-${String(today.month).padStart(2,'0')}-${String(today.day).padStart(2,'0')}`;const name=(locale==='en'?x.name.en:x.name.bn)||x.name.bn;const item={id,revision:x.updatedAt.toISOString(),version:x.revision??0,nameBn:x.name.bn,nameEn:x.name.en||'',email:x.email||'',roll:x.roll||'',school:x.school||'',dob:x.dob||'',guardianName:x.guardianName,guardianPhone:x.guardianPhone,studentPhone:x.studentPhone||'',altPhone:x.altPhone||'',address:x.address||'',admissionDate:x.admissionDate,notes:x.notes||'',examShift:x.examShift||'',groups:{group:x.group||'',subjectsOff:x.subjectsOff||[],subjectsOn:x.subjectsOn||[]}};if(q.edit==='1'&&!canManage)notFound();
+ const tab=q.tab==='payments'||q.tab==='progress'||q.tab==='results'?q.tab:'profile';
+ if(tab==='payments'&&!canPay)notFound();
  const months=t.raw('monthNames') as string[];const fees=(x.feeHistory as {effectiveFrom:{year:number;month:number};amount:number;reason?:string}[]).slice().sort((a,b)=>b.effectiveFrom.year-a.effectiveFrom.year||b.effectiveFrom.month-a.effectiveFrom.month);
  /* S1 · what the three doors write and what the two histories read. The classes offered are the ones
     the centre runs, in the page's own language; the price on the form is the one this month is billed
@@ -65,46 +68,71 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
  ] as [string,string][];
  const visibleInfo=optionalInfo.filter(([,value])=>value.trim());
  const shiftName=(value:string)=>isShiftKey(value)?schedule(`shift.${value}`):shownShift(value);
+ const home=`/admin/students/${id}`,thisMonth=`${today.year}-${String(today.month).padStart(2,'0')}`;
+ const [glance,reports,payment]=await Promise.all([studentGlance({id,classId:String(x.classGroup||''),month:thisMonth,locale,withDues:canPay}),
+   tab==='progress'?progressHistory(id):[],tab==='payments'?loadCashStudent(id,Number(q.year)||g?.academicYear||today.year):null]);
+ const phone=phoneContactLinks(x.guardianPhone||''),year=Number(q.year)||g?.academicYear||today.year;
+ const door=(key:string,href:string,label:string,mark:Record<string,string>={})=><Link href={href} scroll={false} className={`sec-tab${tab===key?' is-active':''}`} aria-current={tab===key?'page':undefined} {...mark}>{label}</Link>;
  return <div className="student-detail" data-student-detail>
-   <header className="admin-heading profile-head student-detail-hero">
-     <div className="student-detail-identity">
-       <span className="student-detail-avatar" aria-hidden="true">{[...name][0]||'•'}</span>
-       <div className="student-detail-identity-copy">
-         <span className="student-detail-eyebrow">{t('profile')}</span>
-         <h1>{name}</h1>
-         <div className="student-detail-meta">
-           <span className="profile-id-badge">{formatDigits(x.studentId,digits)}</span>
-           <span>{classLabel}</span>
-           <span data-profile-status>{canManage
-             ? <StudentStatusChip kit={kit} status={x.status==='on_hold'?'on_hold':'active'} holdFrom={holdFrom}/>
-             : <span className="student-detail-status-readonly">{t(x.status==='on_hold'?'onHold':'active')}</span>}</span>
-         </div>
+   <div className="ch-top"><Link href="/admin/students" className="text-link">← {t('hub.allStudents')}</Link></div>
+   <header className="ch-head">
+     <span className="ch-badge" aria-hidden="true">{[...name][0]||'•'}</span>
+     <div className="ch-title">
+       <h1>{name}</h1>
+       <div className="student-detail-meta">
+         <span className="profile-id-badge">{formatDigits(x.studentId,digits)}</span>
+         {g?<Link href={`/admin/classes/${String(g._id)}`} data-profile-class>{classLabel}</Link>:<span>—</span>}
+         <span data-profile-status>{canManage
+           ? <StudentStatusChip kit={kit} status={x.status==='on_hold'?'on_hold':'active'} holdFrom={holdFrom}/>
+           : <span className="student-detail-status-readonly">{t(x.status==='on_hold'?'onHold':'active')}</span>}</span>
        </div>
      </div>
-     <div className="student-detail-actions" data-profile-actions>
-       <div className="student-detail-primary-actions">
-         {canPayWrite&&<Link href={`/admin/students/${id}/collect`} className="student-detail-primary" data-profile-payment><Wallet size={17} aria-hidden="true"/>{t('cashFees')}</Link>}
-         {canManage&&<Link href={`/admin/students/${id}?edit=1`} className="student-detail-secondary" data-profile-edit>{t('edit')}</Link>}
-         {canManage&&<Link href={`/admin/students/${id}/id-card`} className="student-detail-secondary" data-profile-id-card>{t('idCard.open')}</Link>}
-         {canManage&&<Link href={`/admin/students/${id}/certificate`} className="student-detail-secondary" data-profile-certificate>{t('certificate.open')}</Link>}
-       </div>
-       {(canSms||canManage||canPayWrite)&&<div className="student-detail-quick-actions">
-         {canSms&&<SmsDialogHost request={{source:'student',id}} title={ts('titles.student')} label={ts('labels.sms')} defaultTemplateKey="due_reminder"/>}
-         {canManage&&<StudentTransferButton kit={kit} classes={choices} currentClassId={String(x.classGroup||'')}/>}
-         {canManage&&canPayWrite&&<StudentFeeButton kit={kit} fee={currentFee} currency={currency}/>}
-         {canManage&&<StudentRemoveButton id={id} digits={digits} language={language}/>}
-       </div>}
+     <div className="ch-actions" data-profile-actions>
+       {canPayWrite&&<Link href={`/admin/students/${id}/collect`} className="button button-navy" data-profile-payment><Wallet size={16} aria-hidden="true"/>{t('hub.collectFee')}</Link>}
+       {phone&&<a className="admin-mini-button" href={phone.tel}><Phone size={15} aria-hidden="true"/>{t('row.call')}</a>}
+       {canSms&&<SmsDialogHost request={{source:'student',id}} title={ts('titles.student')} label={ts('labels.sms')} defaultTemplateKey="due_reminder"/>}
+       {canManage&&<Link href={`${home}?edit=1`} scroll={false} className="admin-mini-button" data-profile-edit><Pencil size={15} aria-hidden="true"/>{t('row.edit')}</Link>}
+       {canManage&&<details className="admin-more" data-profile-more-menu>
+         <summary>{t('glance.more')}</summary>
+         <div className="ch-menu">
+           <StudentTransferButton kit={kit} classes={choices} currentClassId={String(x.classGroup||'')}/>
+           {canPayWrite&&<StudentFeeButton kit={kit} fee={currentFee} currency={currency}/>}
+           {canManage&&<Link href={`/admin/students/${id}/id-card`} data-profile-id-card>{t('idCard.open')}</Link>}
+           {canManage&&<Link href={`/admin/students/${id}/certificate`} data-profile-certificate>{t('certificate.open')}</Link>}
+           <StudentRemoveButton id={id} digits={digits} language={language}/>
+         </div>
+       </details>}
      </div>
    </header>
+   <dl className="ch-facts" data-student-glance>
+     {canPay&&<div data-tone={glance.due?'due':undefined}><dt>{t('glance.due')}</dt><dd data-glance-due={glance.due??''}>{glance.due===null?t('hub.duesUnknown'):glance.due?<>{currency}{formatNumber(glance.due,digits)}</>:t('row.duesClear')}</dd></div>}
+     {canPay&&<div><dt>{t('fee')}</dt><dd>{currentFee===null?'—':<>{currency}{formatNumber(currentFee,digits)}</>}</dd></div>}
+     <div><dt>{t('glance.attendance')}</dt><dd data-glance-roll>{glance.held?t('glance.days',{came:formatNumber(glance.came,digits),held:formatNumber(glance.held,digits)}):<small>{t('glance.noRoll')}</small>}</dd></div>
+     <div><dt>{t('glance.exam')}</dt><dd data-glance-exam>{glance.exam
+       ?<Link href={`${home}?tab=results`} scroll={false}>{glance.exam.absent?t('glance.absent'):`${formatNumber(Math.round(glance.exam.percentage),digits)}% · ${glance.exam.grade}`}</Link>:<small>{t('glance.noExam')}</small>}</dd></div>
+   </dl>
 
-   <nav className="profile-tabs student-detail-tabs" data-student-tabs aria-label={t('profile')}>
-     <Link href={`/admin/students/${id}`} aria-current="page">{t('profileTab')}</Link>
-     {canPay&&<Link href={`/admin/students/${id}?tab=payments`}>{t('paymentHistory')}</Link>}
-     <Link href={`/admin/students/${id}?tab=results`} data-tab-results>{exams('results.tab')}</Link>
-     <Link href={`/admin/students/${id}?tab=progress`}>{progress('title')}</Link>
-   </nav>
+   <nav className="sec-tabs" data-student-tabs aria-label={t('profile')}><SectionTabTrack>
+     {door('profile',home,t('profileTab'))}
+     {canPay&&door('payments',`${home}?tab=payments`,t('paymentHistory'))}
+     {door('results',`${home}?tab=results`,exams('results.tab'),{'data-tab-results':''})}
+     {door('progress',`${home}?tab=progress`,progress('title'))}
+   </SectionTabTrack></nav>
 
-   <div className="student-detail-layout">
+   {tab==='payments'&&payment&&<>
+     <nav className="year-step" data-year-step aria-label={t('yearWord')}><Link className="admin-mini-button" href={`/admin/students/${id}?tab=payments&year=${year-1}`} aria-label={`${t('previousYear')} ${formatNumber(year-1,digits)}`}><ChevronLeft size={16} aria-hidden="true"/>{formatNumber(year-1,digits)}</Link><strong aria-current="true">{t('yearWord')} {formatNumber(year,digits)}</strong><Link className="admin-mini-button" href={`/admin/students/${id}?tab=payments&year=${year+1}`} aria-label={`${t('nextYear')} ${formatNumber(year+1,digits)}`}>{formatNumber(year+1,digits)}<ChevronRight size={16} aria-hidden="true"/></Link></nav>
+     <PaymentHistory student={payment} canWrite={canPayWrite} digits={digits} language={language}/>
+   </>}
+   {tab==='results'&&<AdminStudentResults studentId={id} report={q.report} locale={locale} digits={digits}/>}
+   {tab==='progress'&&<>
+     <div className="admin-heading"><p>{progress('subtitle')}</p><div className="admin-heading-actions"><Link href="/admin/students/progress" className="admin-mini-button">{progress('entry')}</Link>{reports.some(report=>!!report.published)&&<Link className="admin-mini-button" href={`/admin/students/${id}/progress/print`}>{progress('meeting')}</Link>}</div></div>
+     <ProgressReports reports={reports} name={name} locale={locale} digits={digits}/>
+   </>}
+   {q.edit==='1'&&<FormBox size="lg" title={t('edit')} help={name} closeHref={home}>
+     <CenterStudentForm item={item} classes={[]} shiftChoices={g?.shifts?.length?g.shifts:[g?.shift||'general']} plan={!g||splitsIntoGroups({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})!==false?await subjectPlan():undefined} year={today.year} month={today.month} today={date} digits={digits}/>
+   </FormBox>}
+
+   {tab==='profile'&&<div className="student-detail-layout">
      <div className="student-detail-main">
        <section className="admin-panel profile-panel student-detail-card" data-profile-overview>
          <div className="admin-panel-head"><span className="student-detail-card-icon"><GraduationCap size={20} aria-hidden="true"/></span><div><h2>{t('profileOverviewTitle')}</h2><p>{t('profileOverviewHint')}</p></div></div>
@@ -157,11 +185,8 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
        {canPay&&<section className="admin-panel profile-panel student-detail-card student-detail-fees" data-profile-fees>
          <div className="admin-panel-head"><span className="student-detail-card-icon"><Wallet size={19} aria-hidden="true"/></span><div><h2>{t('fee')}</h2><p>{t('profileFeeHint')}</p></div></div>
          <div className="admin-panel-body">
-           {effectiveFee&&<div className="student-detail-fee-highlight">
-             <span>{t('profileCurrentFee')}</span><strong>{formatNumber(effectiveFee.amount,digits)} <small>{currency}</small></strong>
-           </div>}
            {fees.length===0?<div className="profile-empty">{t('summary.none')}</div>
-             :(fees.length>1||!effectiveFee||fees[0].reason)&&<ul className="profile-fee-list">{fees.map((f,i)=><li key={i} className="profile-fee-item">
+             :<ul className="profile-fee-list">{fees.map((f,i)=><li key={i} className="profile-fee-item">
                <span className="profile-fee-month">{monthLabel(f.effectiveFrom)}</span>
                <span className="profile-fee-amount">{formatNumber(f.amount,digits)} {currency}</span>
                {f.reason&&<span className="profile-fee-reason">{f.reason}</span>}
@@ -181,6 +206,6 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
          </div>
        </section>}
      </aside>
-   </div>
+   </div>}
  </div>;
 }

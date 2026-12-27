@@ -104,7 +104,7 @@ const refresh=(classId=''):void=>{
     revalidatePath(`/${lang}/admin/students/classes`);
     revalidatePath(`/${lang}/admin/batches`);
     revalidatePath(`/${lang}/admin/routine/master`);
-    if(mongoose.isValidObjectId(classId))revalidatePath(`/${lang}/admin/students/classes/${classId}`);
+    if(mongoose.isValidObjectId(classId))revalidatePath(`/${lang}/admin/classes/${classId}`);
   }
 };
 

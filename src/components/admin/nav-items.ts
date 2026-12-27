@@ -16,8 +16,10 @@ import {
   FolderSearch,
   GraduationCap,
   History,
+  Hourglass,
   Images,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   ListChecks,
   MessageSquare,
@@ -28,6 +30,7 @@ import {
   School,
   Settings,
   ShieldCheck,
+  Timer,
   TrendingUp,
   UsersRound,
   Video,
@@ -36,57 +39,70 @@ import {
   UserCheck,
 } from "lucide-react";
 /**
- * UX-G · Six task-based sections, in the order the day happens.
+ * The menu: eight sections, in the order a day at the desk happens (owner approved, 2026-12-28).
  *
- * The owner asked for every job to live in ONE place rather than being split across sections:
- *   1. `daily`         — Overview, all five Visitors screens (folded), Admissions.
- *   2. `students`      — Classes, Students, weekly/daily Routine, Exams & tests (folded).
- *   3. `finance`       — Collect fee, Due list, Monthly fee sheet, and all money Reports (folded).
- *   4. `communication` — SMS, contact Messages, Portal notices, public Notices.
- *   5. `website`       — Courses, Learning materials, Lecture sheets, public Faculty profiles, Website CMS (folded).
- *   6. `system`        — Portal logins (teacher/student/parent), Teacher CVs, Intake settings, Roles, AI, Data & history (folded).
+ *   today · visitors · students · classes · exams · finance · communication · settings
+ *
+ * The first item of a section is its main screen, and a click on the section goes there. Every screen lives
+ * in ONE section, and the tab bar on a page (`SECTION_TABS`) names the same family.
  *
  * Two rules this file does not break:
  *
  * · **Grouping is presentation, permission is not.** `permitted()` below is the whole of who may see
  *   what, and moving an item between sections never changes its answer — `tests/nav-groups.test.ts`
  *   holds the visible set of every role against a frozen table for exactly that reason.
- * · **Screens that belong together stay in one section AND one fold.** `NAV_FOLDS` is the single list
- *   of sub-groups: the sidebar, the rail flyouts and `tests/sidebar-rail.test.ts` all read it here, so a
- *   screen can never join a subject on a page tab while being left out of its sidebar fold.
+ * · **`NAV_FOLDS` is the single list of sub-groups**: the sidebar and the rail flyouts both read it here.
  */
 export const navGroups = [
   {
-    key: "daily",
+    key: "today",
     items: [
       ["/admin", "overview", LayoutDashboard],
       ["/admin/tasks", "workTasks", ListChecks],
-      /* Manual calls and SMS sends have separate schedules; neither label promises the other. */
+    ],
+  },
+  {
+    key: "visitors",
+    items: [
       ["/admin/leads", "leads", Contact],
       ["/admin/leads?followUp=today", "followUps", CalendarClock],
+      /* Manual calls and SMS sends have separate schedules; neither label promises the other. */
       ["/admin/leads/calls", "leadCalls", Phone],
+      ["/admin/admissions", "admissions", ClipboardList],
       ["/admin/leads/schedules", "leadSchedules", CalendarClock],
       ["/admin/leads/funnel", "leadsFunnel", TrendingUp],
       ["/admin/leads/import", "importLeads", FileUp],
-      ["/admin/admissions", "admissions", ClipboardList],
       ["/admin/intake-setup", "intake", ShieldCheck],
-      ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
     ],
   },
   {
     key: "students",
     items: [
-      ["/admin/classes", "classes", School],
       ["/admin/students", "centerStudents", UsersRound],
       ["/admin/students/attendance", "attendance", UserCheck],
+      ["/admin/accounts", "accounts", KeyRound],
+    ],
+  },
+  {
+    key: "classes",
+    items: [
+      ["/admin/classes", "classes", School],
       ["/admin/routine/master", "routineMaster", CalendarClock],
       ["/admin/routine/daily", "routineDaily", ClipboardCheck],
-      /* Exams & tests ▸ centre exams & results, grading scales, online model tests, practice tests. */
+      ["/admin/materials", "materials", FileText],
+      /* Every teacher once: website profile, login and classes. */
+      ["/admin/faculty", "faculty", GraduationCap],
+      ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
+    ],
+  },
+  {
+    key: "exams",
+    items: [
       ["/admin/center-exams", "centerExams", ClipboardCheck],
       ["/admin/students/exam-routine", "examRoutine", CalendarDays],
+      ["/admin/model-tests", "modelTests", Timer],
+      ["/admin/practice-tests", "practice", ListChecks],
       ["/admin/grading-scale", "gradingScale", Scale],
-      ["/admin/model-tests", "modelTests", ClipboardCheck],
-      ["/admin/practice-tests", "practice", ClipboardCheck],
     ],
   },
   /* Every money screen in one section: taking a fee, who owes, the month's grid, reports. */
@@ -94,7 +110,7 @@ export const navGroups = [
     key: "finance",
     items: [
       ["/admin/students/collect", "centerDailyCash", Wallet],
-      ["/admin/students/dues", "centerDues", Wallet],
+      ["/admin/students/dues", "centerDues", Hourglass],
       ["/admin/students/fees-grid", "centerSheetView", FileText],
       ["/admin/reports", "reportsHub", TrendingUp],
       ["/admin/reports/daily", "reportsDaily", Wallet],
@@ -107,37 +123,27 @@ export const navGroups = [
     key: "communication",
     items: [
       ["/admin/sms", "sms", MessageSquare],
-      ["/admin/messages", "messages", Inbox],
       ["/admin/portal-notices", "portalNotices", Bell],
+      ["/admin/messages", "messages", Inbox],
       ["/admin/parent-videos", "parentVideos", Video],
-      ["/admin/content?kind=notice", "notice", Newspaper],
     ],
   },
   {
-    key: "website",
+    key: "settings",
     items: [
-      /* Learning content a family reads or downloads stays together (Courses, Materials, Lecture sheets). */
-      ["/admin/courses", "courses", BookOpen],
-      ["/admin/materials", "materials", FileText],
-      ["/admin/public-sheets", "sheets", FileText],
-      /* Every teacher once: website profile, login and classes. */
-      ["/admin/faculty", "faculty", GraduationCap],
+      ["/admin/site-settings", "siteSettings", Settings],
       ["/admin/hero", "hero", PanelsTopLeft],
+      ["/admin/content?kind=notice", "notice", Newspaper],
       ["/admin/content?kind=blog", "blog", FilePenLine],
-      ["/admin/content?kind=video", "video", Video],
       ["/admin/content?kind=gallery", "gallery", Images],
+      ["/admin/content?kind=video", "video", Video],
       ["/admin/content?kind=other", "otherContent", FileText],
       ["/admin/achievements", "achievements", Award],
       ["/admin/alumni", "alumni", GraduationCap],
       ["/admin/site-content", "siteContent", ListChecks],
       ["/admin/media", "media", Images],
-      ["/admin/site-settings", "siteSettings", Settings],
-    ],
-  },
-  {
-    key: "system",
-    items: [
-      ["/admin/accounts", "accounts", UsersRound],
+      ["/admin/courses", "courses", BookOpen],
+      ["/admin/public-sheets", "sheets", FileText],
       ["/admin/permissions", "roles", ShieldCheck],
       ["/admin/ai", "ai", Bot],
       ["/admin/backup", "backup", FileUp],
@@ -156,61 +162,23 @@ export interface NavFold {
 /** Sub-groups inside a section, rendered in place where their first item sits. Labels: adminRedesign.folds.<key>. */
 export const NAV_FOLDS: readonly NavFold[] = [
   {
-    key: "visitors",
-    group: "daily",
-    items: [
-      "leads",
-      "followUps",
-      "leadCalls",
-      "leadSchedules",
-      "leadsFunnel",
-      "importLeads",
-    ],
-  },
-  {
-    key: "exams",
-    group: "students",
-    items: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
-  },
-  {
     key: "moneyReports",
     group: "finance",
-    items: [
-      "reportsHub",
-      "reportsDaily",
-      "reportsMonthly",
-      "reportsAudit",
-      "reportsYear",
-    ],
+    items: ["reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"],
   },
   {
     key: "siteCms",
-    group: "website",
-    items: [
-      "hero",
-      "blog",
-      "video",
-      "gallery",
-      "otherContent",
-      "achievements",
-      "alumni",
-      "siteContent",
-      "media",
-      "siteSettings",
-    ],
+    group: "settings",
+    items: ["siteSettings", "hero", "notice", "blog", "gallery", "video", "otherContent", "achievements", "alumni", "siteContent", "media"],
   },
-  {
-    key: "maintenance",
-    group: "system",
-    items: ["backup", "recycleBin", "audit"],
-  },
+  { key: "learning", group: "settings", items: ["courses", "sheets"] },
+  { key: "maintenance", group: "settings", items: ["backup", "recycleBin", "audit"] },
 ] as const;
 
 export const FOLD_ICONS: Record<string, LucideIcon> = {
-  visitors: Contact,
-  exams: GraduationCap,
   moneyReports: TrendingUp,
   siteCms: PanelsTopLeft,
+  learning: BookOpen,
   maintenance: History,
 };
 
@@ -221,7 +189,7 @@ export function foldOfItem(key: string): NavFold | undefined {
   return NAV_FOLDS.find((fold) => fold.items.includes(key));
 }
 
-/* Permission sets are unchanged by UX-G: student money/records, classes, CV bank, call schedules and
+/* Permission sets are never changed by regrouping: student money/records, classes, CV bank, call schedules and
    grading scales belong to admin/superadmin; owner-only tools stay owner-only; narrow roles keep their
    exact screens, now each inside a single section. */
 const CENTER_STUDENT_SCREENS = [

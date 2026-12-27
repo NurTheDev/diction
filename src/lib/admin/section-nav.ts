@@ -8,7 +8,7 @@
 import { permitted,featureForNav } from "@/components/admin/nav-items";
 
 export type SectionKey =
-  "visitors" | "intake" | "academics" | "exams" | "finance" | "reports" | "people" | "learning";
+  "visitors" | "students" | "classes" | "exams" | "finance" | "reports" | "learning";
 
 const ADMINS = ["superadmin", "admin"] as const;
 const ARCHIVERS = ["superadmin", "admin", "staff"] as const;
@@ -25,20 +25,24 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/leads", key: "leads" },
     { href: "/admin/leads?followUp=today", key: "followUps" },
     { href: "/admin/leads/calls", key: "leadCalls", roles: ARCHIVERS },
+    { href: "/admin/admissions", key: "admissions" },
     { href: "/admin/leads/schedules", key: "leadSchedules", roles: ADMINS },
     { href: "/admin/leads/funnel", key: "leadsFunnel" },
     { href: "/admin/leads/import", key: "importLeads" },
-  ],
-  intake: [
-    { href: "/admin/admissions", key: "admissions" },
     { href: "/admin/intake-setup", key: "intake", roles: ADMINS },
   ],
-  academics: [
-    { href: "/admin/classes", key: "classes", roles: ADMINS },
+  students: [
     { href: "/admin/students", key: "centerStudents", roles: ADMINS },
     { href: "/admin/students/attendance", key: "attendance", roles: ARCHIVERS },
+    { href: "/admin/accounts", key: "accounts" },
+  ],
+  classes: [
+    { href: "/admin/classes", key: "classes", roles: ADMINS },
     { href: "/admin/routine/master", key: "routineMaster" },
     { href: "/admin/routine/daily", key: "routineDaily" },
+    { href: "/admin/materials", key: "materials", roles: ADMINS },
+    { href: "/admin/faculty", key: "faculty", roles: [...ARCHIVERS, "content_editor"] },
+    { href: "/admin/teacher-cvs", key: "teacherCvs", roles: ADMINS },
   ],
   exams: [
     {
@@ -47,7 +51,6 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       roles: [...ARCHIVERS, "exam_manager"],
     },
     { href: "/admin/students/exam-routine", key: "examRoutine", roles: [...ARCHIVERS, "exam_manager"] },
-    { href: "/admin/grading-scale", key: "gradingScale", roles: ADMINS },
     {
       href: "/admin/model-tests",
       key: "modelTests",
@@ -58,6 +61,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       key: "practice",
       roles: ["superadmin", "admin", "staff", "exam_manager"],
     },
+    { href: "/admin/grading-scale", key: "gradingScale", roles: ADMINS },
   ],
   finance: [
     { href: "/admin/students/collect", key: "centerDailyCash", roles: ADMINS },
@@ -79,19 +83,8 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/reports/profit", key: "reportsProfit", roles: ADMINS },
     { href: "/admin/reports/month-end", key: "reportsMonthEnd", roles: ADMINS },
   ],
-  people: [
-    {
-      href: "/admin/faculty",
-      key: "faculty",
-      roles: [...ARCHIVERS, "content_editor"],
-    },
-    { href: "/admin/teacher-cvs", key: "teacherCvs", roles: ADMINS },
-    { href: "/admin/accounts", key: "accounts" },
-    { href: "/admin/permissions", key: "roles", roles: ADMINS },
-  ],
   learning: [
     { href: "/admin/courses", key: "courses" },
-    { href: "/admin/materials", key: "materials", roles: ADMINS },
     {
       href: "/admin/public-sheets",
       key: "sheets",

@@ -1,25 +1,28 @@
 "use client";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { openFinder } from "@/lib/admin/quick-actions";
 import { GO_SHORTCUTS, goTarget } from "@/lib/admin/shortcuts";
 import { formatNumber, type Digits } from "@/lib/admin/format";
 import {
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
+  Contact,
   GraduationCap,
   LayoutDashboard,
-  Megaphone,
   Menu,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  PanelsTopLeft,
   Plus,
+  School,
   Search,
   Settings,
   Star,
+  Sun,
   Users,
   Wallet,
   X,
-  Zap,
   type LucideIcon,
   FolderSearch,
 } from "lucide-react";
@@ -38,7 +41,7 @@ import {
 import type {PermissionOverrides} from '@/lib/admin/individual-permissions';
 import { activeGroupState, flyoutTop, nextGroupState } from "./sidebar-state";
 
-/* UX-G · Sub-folds (Visitors, Exams, Money reports, Website CMS, Maintenance) are declared once in
+/* UX-G · Sub-folds (Money reports, Website pages, Courses, Data & history) are declared once in
    `NAV_FOLDS` inside nav-items.ts; expanded groups and rail flyouts both read them here. */
 const GROUPS_STORE = "diction-admin-nav-groups";
 const PINS_STORE = "diction-admin-nav-pins";
@@ -49,12 +52,14 @@ const PIN_MIN_ITEMS = 9;
 
 /* Section icons are presentation only; grouping and permissions stay in nav-items.ts. */
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  daily: Zap,
+  today: Sun,
+  visitors: Contact,
   students: Users,
+  classes: School,
+  exams: ClipboardCheck,
   finance: Wallet,
-  communication: Megaphone,
-  website: PanelsTopLeft,
-  system: Settings,
+  communication: MessageSquare,
+  settings: Settings,
 };
 
 type NavItem = readonly [href: string, key: string, Icon: LucideIcon];
@@ -333,7 +338,7 @@ export function Sidebar({
 
   function toggle(key: string) {
     setCollapsed((v) => {
-      /* Opening one section folds the others: all six headers stay inside one screen height. */
+      /* Opening one section folds the others: all eight headers stay inside one screen height. */
       const next = nextGroupState(
         groupsData.map((g) => g.key),
         v,
@@ -380,7 +385,7 @@ export function Sidebar({
   const focusables = () =>
     Array.from(
       navRef.current?.querySelectorAll<HTMLElement>(
-        "a.sbx-link, a.sbx-dock-link, button.admin-group-toggle, summary",
+        "a.sbx-link, a.sbx-dock-link, .admin-group-toggle, summary",
       ) ?? [],
     ).filter((el) => el.getClientRects().length > 0);
 
@@ -499,6 +504,11 @@ export function Sidebar({
         ? "/admin/practice-tests"
         : "/admin";
 
+  /* The phone bar's second place: the student list, or the first screen this role works on. */
+  const second = ["centerStudents", "admissions", "centerExams", "blog"]
+    .map((key) => allItems.find((item) => item.key === key && visible(key, staffRole)))
+    .find(Boolean);
+
   const leaveMenu = () => {
     setOpen(false);
     setFlyout(null);
@@ -564,11 +574,11 @@ export function Sidebar({
     );
   }
 
-  /** Is a sub-fold open? Active page or search wins; inside the mobile drawer Visitors starts open. */
+  /** Is a sub-fold open? The current page or a search opens it. */
   function isFoldOpen(key: string, hasActive: boolean) {
     if (searching) return true;
     if (foldOverride[key] !== undefined) return foldOverride[key];
-    return hasActive || (open && key === "visitors");
+    return hasActive;
   }
 
   /** Shared by the expanded group pane and the rail flyout so every fold renders in one place. */
@@ -751,13 +761,13 @@ export function Sidebar({
             </kbd>
           )}
         </label>
-        {/* Only admin roles: the record search lives on the admin overview (staff overview is the visitor queue). */}
         {search.trim().length >= 2 && (staffRole === "admin" || staffRole === "superadmin") && (
           <Link
             href={`/admin?find=${encodeURIComponent(search.trim())}`}
             className="sbx-record-search"
-            onClick={() => {
-              setSearch("");
+            onClick={(e) => {
+              e.preventDefault();
+              openFinder({ query: search.trim() });
               leaveMenu();
             }}
             data-record-search
@@ -818,48 +828,69 @@ export function Sidebar({
               const isOpen = railActive
                 ? flyout?.key === g.key
                 : searching || !collapsed[g.key];
+              const face = (
+                <>
+                  <span className="sbx-gicon" aria-hidden="true">
+                    <GroupIcon size={16} />
+                  </span>
+                  <span className="sbx-glabel">{groupTitle}</span>
+                  {!isOpen && g.hasActive && (
+                    <span className="sbx-gdot" aria-hidden="true" />
+                  )}
+                  {!isOpen && g.count > 0 && (
+                    <span className="sbx-gcount">
+                      {formatNumber(Math.min(g.count, 99), digits)}
+                      {g.count > 99 ? "+" : ""}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className="sbx-chev"
+                    size={15}
+                    aria-hidden="true"
+                  />
+                </>
+              );
               return (
                 <div
                   key={g.key}
                   className="admin-nav-group"
                   data-active={g.hasActive || undefined}
                 >
-                  <button
-                    ref={(el) => {
-                      groupButtons.current[g.key] = el;
-                    }}
-                    type="button"
-                    className="admin-group-toggle"
-                    data-group={g.key}
-                    aria-expanded={isOpen}
-                    aria-controls={
-                      railActive && isOpen ? `sbx-flyout-${g.key}` : undefined
-                    }
-                    title={railActive ? groupTitle : undefined}
-                    onClick={(e) => {
-                      if (railActive) openFlyoutFor(g.key, e.detail === 0);
-                      else toggle(g.key);
-                    }}
-                  >
-                    <span className="sbx-gicon" aria-hidden="true">
-                      <GroupIcon size={16} />
-                    </span>
-                    <span className="sbx-glabel">{groupTitle}</span>
-                    {!isOpen && g.hasActive && (
-                      <span className="sbx-gdot" aria-hidden="true" />
-                    )}
-                    {!isOpen && g.count > 0 && (
-                      <span className="sbx-gcount">
-                        {formatNumber(Math.min(g.count, 99), digits)}
-                        {g.count > 99 ? "+" : ""}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className="sbx-chev"
-                      size={15}
-                      aria-hidden="true"
-                    />
-                  </button>
+                  {/* A click on a section opens its main screen and its list. The rail shows a flyout, and the
+                      phone drawer only unfolds, because following a link there closes the drawer. */}
+                  {railActive || mobile || searching ? (
+                    <button
+                      ref={(el) => {
+                        groupButtons.current[g.key] = el;
+                      }}
+                      type="button"
+                      className="admin-group-toggle"
+                      data-group={g.key}
+                      aria-expanded={isOpen}
+                      aria-controls={
+                        railActive && isOpen ? `sbx-flyout-${g.key}` : undefined
+                      }
+                      title={railActive ? groupTitle : undefined}
+                      onClick={(e) => {
+                        if (railActive) openFlyoutFor(g.key, e.detail === 0);
+                        else toggle(g.key);
+                      }}
+                    >
+                      {face}
+                    </button>
+                  ) : (
+                    <Link
+                      href={g.items[0][0]}
+                      className="admin-group-toggle"
+                      data-group={g.key}
+                      aria-expanded={isOpen}
+                      onClick={() => {
+                        if (!isOpen) toggle(g.key);
+                      }}
+                    >
+                      {face}
+                    </Link>
+                  )}
                   {isOpen &&
                     (railActive && flyout ? (
                       <div
@@ -937,31 +968,31 @@ export function Sidebar({
           <LayoutDashboard size={20} />
           {t("items.overview")}
         </Link>
-        {visible("admissions", staffRole) && (
+        {second && (
           <Link
-            href="/admin/admissions"
-            className={active("/admin/admissions") ? "on" : undefined}
-            aria-current={active("/admin/admissions") ? "page" : undefined}
+            href={second.href}
+            className={active(second.href) ? "on" : undefined}
+            aria-current={active(second.href) ? "page" : undefined}
           >
-            <ClipboardList size={20} />
-            {t("items.admissions")}
+            <second.Icon size={20} />
+            {t(`items.${second.key}`)}
           </Link>
         )}
-        <Link
-          className="sbx-bn-add"
-          href={
-            onLeads
-              ? "/admin/leads?new=1"
-              : staffRole === "exam_manager"
-                ? "/admin/practice-tests"
-                : "/admin/content?kind=blog&new=1"
-          }
-        >
-          <span className="sbx-bn-plus">
-            <Plus size={22} />
-          </span>
-          {onLeads ? leads("add") : t("new")}
-        </Link>
+        {onLeads ? (
+          <Link className="sbx-bn-add" href="/admin/leads?new=1">
+            <span className="sbx-bn-plus">
+              <Plus size={22} />
+            </span>
+            {leads("add")}
+          </Link>
+        ) : (
+          <button type="button" className="sbx-bn-add" onClick={() => openFinder({ create: true })}>
+            <span className="sbx-bn-plus">
+              <Plus size={22} />
+            </span>
+            {t("start.new")}
+          </button>
+        )}
         <button type="button" onClick={() => setOpen(true)}>
           <Menu size={20} />
           {t("menu")}

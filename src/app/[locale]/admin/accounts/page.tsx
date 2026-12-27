@@ -62,7 +62,7 @@ export default async function Accounts({
   return (
     <>
       <AdminSectionTabs
-        section="people"
+        section="students"
         role={viewer.role}
         pathname="/admin/accounts"
       />

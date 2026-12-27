@@ -170,6 +170,7 @@ html {
   white-space: nowrap;
 }
 .brf-go {
+  grid-column: -2;
   color: var(--rf-faint);
 }
 .brf-row:hover .brf-go {

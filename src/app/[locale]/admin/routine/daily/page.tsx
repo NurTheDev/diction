@@ -289,7 +289,7 @@ export default async function RoutineDailyPage({
 
   return (
     <>
-      <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/routine/daily" search={query} />
+      <AdminSectionTabs section="classes" role={admin.role} pathname="/admin/routine/daily" search={query} />
       {heading}
       <section className="admin-panel" data-daily-filters>
         <div className="admin-panel-head">

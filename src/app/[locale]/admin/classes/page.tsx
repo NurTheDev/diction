@@ -63,10 +63,9 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
   const oldBatches=!!await Batch.exists({}).catch(()=>null);
   const sessionText=await getTranslations('center.sessionMove');
   return <>
-    <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/classes"/>
+    <AdminSectionTabs section="classes" role={admin.role} pathname="/admin/classes"/>
     <div className="admin-heading">
       <div>
-        <Link href="/admin/students" className="text-link">← {t('backToStudents')}</Link>
         <h1 data-class-title>{t('title')}</h1>
         <p data-class-desc>{t('desc')}</p>
       </div>

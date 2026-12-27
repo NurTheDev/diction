@@ -58,7 +58,7 @@ export default async function Teachers({params,searchParams}:{params:Promise<{lo
   })();
 
   return <>
-    <AdminSectionTabs section="people" role={viewer.role} pathname="/admin/faculty"/>
+    <AdminSectionTabs section="classes" role={viewer.role} pathname="/admin/faculty"/>
     <div className="admin-heading"><div><h1>{t('title')}</h1><p>{t(logins?'desc':'descSite')}</p></div>
       {canWrite&&<Link className="button button-navy" href={href({new:'1'})}>+ {t('add')}</Link>}</div>
     {box}

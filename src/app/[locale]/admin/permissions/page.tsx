@@ -3,7 +3,6 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { User } from '@/models/User';
-import {AdminSectionTabs} from '@/components/admin/section-tabs';
 import { IndividualPermissionEditor } from '@/components/admin/individual-permission-editor';
 import { featureGroups, type IndividualFeature, type ManagedPermissionRole } from '@/lib/admin/individual-permissions';
 export const dynamic='force-dynamic';
@@ -22,7 +21,7 @@ export default async function Permissions({params,searchParams}:{params:Promise<
     person?User.findOne({_id:person,role:{$in:managed},active:true}).select('name role email featurePermissions').lean():Promise.resolve(null),
   ]);
   const link=(n:number)=>`/admin/permissions?${new URLSearchParams({...(role?{role}:{}),...(q?{q}:{}),page:String(n)}).toString()}`;
-  return <div className="ip-page" data-individual-permissions><AdminSectionTabs section="people" role={admin.role} pathname="/admin/permissions"/>
+  return <div className="ip-page" data-individual-permissions>
     <div className="admin-heading"><div><span className="section-tag">{t('eyebrow')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div>{admin.role==='superadmin'&&<Link className="admin-mini-button" href="/admin/roles">{t('manageRoles')} →</Link>}</div>
     <div className="ip-layout" data-selected={!!selected}>
       <aside className="ip-directory"><div className="ip-directory-head"><h2>{t('choosePerson')}</h2><span>{count}</span></div>

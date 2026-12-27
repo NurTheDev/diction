@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { NAV_FOLDS } from "../src/components/admin/nav-items";
+import { navGroups } from "../src/components/admin/nav-items";
 import {
   SECTION_TABS,
   activeTabKey,
@@ -71,13 +71,19 @@ const seen = Object.values(SECTION_TABS).flat().map((tab) => tab.key);
 assert.deepEqual(seen.filter((key, at) => seen.indexOf(key) !== at), ["reportsHub"]);
 assert.deepEqual(
   SECTION_TABS.exams.map((tab) => tab.key),
-  NAV_FOLDS.find((fold) => fold.key === "exams")!.items,
-  "the exam tabs are the exam fold of the sidebar",
+  navGroups.find((group) => group.key === "exams")!.items.map(([, key]) => key),
+  "the exam tabs are the exam section of the sidebar",
 );
+for (const section of ["visitors", "students", "classes"] as const)
+  assert.deepEqual(
+    SECTION_TABS[section].map((tab) => tab.key),
+    navGroups.find((group) => group.key === section)!.items.map(([, key]) => key),
+    `the ${section} tabs are the ${section} section of the sidebar`,
+  );
 assert.equal(
-  activeTabKey(SECTION_TABS.academics, "/admin/students/attendance"),
+  activeTabKey(SECTION_TABS.students, "/admin/students/attendance"),
   "attendance",
-  "a batch detail page keeps the Batches tab lit",
+  "the roll call is not also the student list",
 );
 assert.equal(activeTabKey(visitors, "/admin"), null);
 
@@ -133,8 +139,8 @@ for (const [section, tabs] of Object.entries(SECTION_TABS) as [
       const pageAllows = guardAccepts(source, role);
       const offered = tabsForRole(section, role).some((t) => t.key === tab.key);
       if (pageAllows && tab.key !== "faculty") {
-        // `faculty` sits in Website in the sidebar, so content_editor (blog/sheets only in `permitted`)
-        // is intentionally not pulled into a People tab bar.
+        // `faculty` sits in Classes, so content_editor (blog/sheets only in `permitted`)
+        // is intentionally not pulled into that tab bar.
         assert.equal(
           offered,
           true,
@@ -190,8 +196,8 @@ assert.ok(teachersPage.includes("teacherDirectory({logins,cvs:admin})"),
   "somebody who only edits the website never gets a login row");
 
 const students = read("src/app/[locale]/admin/students/page.tsx");
-assert.ok(students.includes('section="academics"') && SECTION_TABS.academics.some((tab) => tab.href === '/admin/classes'),
-  'the class screen is one tap from the student list, on the shared tab bar and not again in the More menu');
+assert.ok(students.includes('section="students"') && navGroups.some((group) => String(group.key) === 'classes'),
+  'the class screen is its own section, one click from the student list and not again in the More menu');
 
 assert.ok(
   read("src/actions/academic.ts").includes("'/admin/accounts'"),
