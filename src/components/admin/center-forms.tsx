@@ -581,7 +581,7 @@ function CenterStudentFormBody({
         <div className="csf-full">
           <StudentCredentialsCard
             credentials={state.credentials}
-            studentName={values.nameEn || values.nameBn}
+            name={values.nameEn || values.nameBn}
             profileHref={state.studentId ? `/admin/students/${state.studentId}` : undefined}
           />
         </div>

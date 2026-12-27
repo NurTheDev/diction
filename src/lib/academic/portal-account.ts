@@ -73,3 +73,9 @@ export function isPortalRole(
 ): role is "student" | "teacher" | "parent" {
   return role === "student" || role === "teacher" || role === "parent";
 }
+
+/** Which sentence the form shows for the first wrong field of a new login. */
+export function loginFieldError(issues: { path: PropertyKey[] }[]): string {
+  const field = String(issues[0]?.path[0] || "");
+  return { name: "errName", email: "errEmail", phone: "errPhone" }[field] || "error";
+}

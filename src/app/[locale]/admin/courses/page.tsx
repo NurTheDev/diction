@@ -20,7 +20,7 @@ import {
   COURSE_BATCH_GRADES,
   COURSE_GRADE_LABEL_KEYS,
   COURSE_REGULAR_GRADES,
-  COURSE_SPECIAL_GRADES,
+  courseBatchOptions,
   formatCourseGrade,
   formatCourseSubject,
   isBuiltInCourseSubject,
@@ -180,7 +180,7 @@ export default async function CoursesAdmin({
                 ))}
               </optgroup>
               <optgroup label={t("gradeGroupBatches")}>
-                {COURSE_SPECIAL_GRADES.map((g) => (
+                {courseBatchOptions([grade]).map((g) => (
                   <option key={g} value={g}>
                     {t(COURSE_GRADE_LABEL_KEYS[g])}
                   </option>

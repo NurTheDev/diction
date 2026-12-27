@@ -2504,24 +2504,6 @@
   }
 }
 
-/* Secondary cross-directory explanation: present but not a three-card obstacle
-   between the application tabs and the candidate list. */
-.accounts-guide-collapsible > summary {
-  min-height: 44px;
-  padding: 10px 16px;
-  color: var(--palette-indigo-deep);
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.accounts-guide-collapsible[open] > summary {
-  border-bottom: 1px solid #e1e5ef;
-}
-.accounts-guide-collapsible > summary:focus-visible {
-  outline: 3px solid var(--palette-cyan);
-  outline-offset: 2px;
-}
-
 /* Teacher applications: summary, compact filters and a single set of
    contact actions per candidate; selection stays above the results. */
 .cv-bank .cv-head {

@@ -1,9 +1,9 @@
-import type {FilterQuery} from 'mongoose';
+import mongoose,{type FilterQuery} from 'mongoose';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {dhakaCalendar} from '@/lib/center/month-status';
-import {CLASS_PLACES,placeOf,type ClassPlace} from './class-catalog';
+import {CLASS_PLACES,isPlainClass,placeOf,type ClassPlace} from './class-catalog';
 import {shiftLabelsOf} from './class-shared';
 import {setupName} from './class-setup-db';
 import {classListOf,tidyClassList,type ListedClass} from './class-list';
@@ -18,22 +18,28 @@ const placeNames=Object.fromEntries(CLASS_PLACES.map(place=>[place,setupName(pla
 
 /**
  * Every running class a screen may offer: ONE entry for each of Class 1-12 and the two Model Test batches,
- * without a year, then the center's own classes. A class of another year is offered only while it still has
- * students, or when `everyYear` asks for all of them (a new student may start next January). `past` adds the
- * closed classes and the earlier years, for a screen that also reads old months.
+ * without a year, then the center's own classes. Next year's classes wait until 1 January, also when students
+ * are already admitted into them, so no list says a class twice; last year's stay while they have students.
+ * `everyYear` asks for all of them (a new student may start next January), `past` adds the closed classes and
+ * the earlier years, and `keep` is the class a link or a saved record already names.
  */
 export async function classChoices<T extends ClassChoice>(fields='',filter:FilterQuery<unknown>={},
-  options:{now?:Date;everyYear?:boolean;past?:boolean}={}):Promise<Placed<T>[]>{
+  options:{now?:Date;everyYear?:boolean;past?:boolean;keep?:string}={}):Promise<Placed<T>[]>{
   const {year}=dhakaCalendar(options.now??new Date());
   const [rows,used]=await Promise.all([
-    CenterClassGroup.find({...(options.past?{}:{active:true}),...filter}).select(`name level academicYear shift shifts order active ${fields}`)
+    CenterClassGroup.find({...(options.past?{}:mongoose.isValidObjectId(options.keep)?{$or:[{active:true},{_id:options.keep}]}:{active:true}),...filter}).select(`name level academicYear shift shifts order active ${fields}`)
       .sort({academicYear:-1,order:1,'name.bn':1}).limit(300).lean<T[]>(),
     CenterStudent.distinct('classGroup',{status:{$in:['active','on_hold']}}),
   ]);
   const busy=new Set(used.map(String));
-  const listed=tidyClassList(rows.map((row):ListedClass&{row:T}=>({row,id:String(row._id),name:row.name,level:row.level,year:row.academicYear,
-    shift:row.shift,shifts:row.shifts,place:placeOf({id:String(row._id),name:row.name,level:row.level,year:row.academicYear})})),
-  year,placeNames,shiftNames,options.everyYear?()=>true:item=>busy.has(item.id)||!!options.past&&item.year<year);
+  const placed=rows.map((row):ListedClass&{row:T}=>({row,id:String(row._id),name:row.name,level:row.level,year:row.academicYear,
+    shift:row.shift,shifts:row.shifts,place:placeOf({id:String(row._id),name:row.name,level:row.level,year:row.academicYear})}));
+  const running=new Set(placed.filter(item=>item.year===year&&item.row.active!==false).map(item=>item.place));
+  // The closed half of a class that was saved twice: the running one stands for both.
+  const live=new Set(placed.filter(item=>item.place&&item.row.active!==false).map(item=>`${item.year}:${item.place}`));
+  const shown=placed.filter(item=>item.row.active!==false||item.id===options.keep||!live.has(`${item.year}:${item.place}`)||!isPlainClass(item));
+  const listed=tidyClassList(shown,year,placeNames,shiftNames,options.everyYear?()=>true:item=>item.id===options.keep
+    ||(item.year>year?busy.has(item.id)&&!running.has(item.place):busy.has(item.id)||!!options.past));
   return listed.map(({row,name,place})=>({...row,name,place}));
 }
 

@@ -10,7 +10,7 @@ import {User} from '../src/models/User';
 import {CenterActivityLog,CenterClassGroup,CenterExam,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {CenterSessionMove} from '../src/models/CenterSessionMove';
 import {MasterRoutine,TeachingAssignment} from '../src/models/Routine';
-import {runNewYear,settleNewYearFees} from '../src/lib/classes/new-year';
+import {classTwins,joinClassTwin,runNewYear,settleNewYearFees} from '../src/lib/classes/new-year';
 import {classNeeds,saveMissingFees} from '../src/lib/classes/class-needs';
 import {classChoices} from '../src/lib/classes/class-choices';
 import {rosterFilter} from '../src/lib/exams/exam-roster';
@@ -46,6 +46,56 @@ async function run(){
     await TeachingAssignment.create({teacher:teacher._id,classGroup:seven._id,classLabel:{bn:'সপ্তম শ্রেণি'},subject:{bn:'গণিত'},periodsPerWeek:3});
     const exam=await CenterExam.create({name:{bn:'NY ডিসেম্বর'},type:'monthly',date:`${Y-1}-12-22`,classGroups:[seven._id],subjects:[{name:{bn:'গণিত'},fullMarks:100,passMarks:33}],status:'draft',createdBy:actor._id});
 
+    // ---- one class saved twice becomes one class; sections the center made itself stay
+    const four=await old('Class 4','চতুর্থ শ্রেণি',{monthlyFee:800,order:4});
+    const fourNoon=await old('Class 4','চতুর্থ শ্রেণি',{monthlyFee:800,order:5,shift:'দুপুর',shifts:['day'],teachers:[teacher._id],room:'১০১'});
+    const nine=await old('','নবম শ্রেণি',{level:'',name:{bn:'নবম শ্রেণি',en:'Class 10'},monthlyFee:1300});
+    const section=await old('Class 3','তৃতীয় ক',{name:{bn:'তৃতীয় ক',en:'Class 3 A'}}),sectionB=await old('Class 3','তৃতীয় খ',{name:{bn:'তৃতীয় খ',en:'Class 3 B'}});
+    const five=await old('Class 5','পঞ্চম শ্রেণি',{monthlyFee:850,order:5}),fiveNoon=await old('Class 5','পঞ্চম শ্রেণি',{monthlyFee:950,order:6,shift:'দুপুর',shifts:['day']});
+    const batchTen=await old(`SSC ${Y}`,`এসএসসি ${String(Y).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)])}`,{name:{bn:`এসএসসি ${String(Y).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)])}`,en:`SSC ${Y}`},monthlyFee:1500,shift:'দুপুর',shifts:['day']});
+    const fourA=await pupil(four._id,800),fourA2=await pupil(four._id,800),fourB=await pupil(fourNoon._id,650,{examShift:''}),fourGone=await pupil(fourNoon._id,800,{status:'removed',removal:{leaveDate:`${Y-1}-06`,reason:'x',removedAt:new Date(),purgeAt:new Date(Date.now()+9e9)}});
+    const fiveA=await pupil(five._id,850),fiveB=await pupil(fiveNoon._id,950);
+    await MasterRoutine.create({classGroup:fourNoon._id,classLabel:{bn:'চতুর্থ শ্রেণি'},shift:'দুপুর',weekday:2,periods:[]});
+    await CenterPayment.create({student:fourB._id,classGroupAtPayment:fourNoon._id,type:'monthly',academicYear:Y-1,month:12,amount:650,receiptNo:'NY-4',receiptKey:'ny-4',groupId:'ny4',paidOn:`${Y-1}-12-03`,receivedBy:actor._id,status:'valid'});
+    const test4=await CenterExam.create({name:{bn:'NY চতুর্থ'},type:'monthly',date:`${Y-1}-12-23`,classGroups:[fourNoon._id],subjects:[{name:{bn:'গণিত'},fullMarks:100,passMarks:33}],status:'draft',createdBy:actor._id});
+    const pairs=(await classTwins(december)).map(row=>[row.main.name.en,row.twin.name.en,row.ask]).sort();
+    assert.deepEqual(pairs,[['Class 10',`SSC ${Y}`,''],['Class 4','Class 4',''],['Class 5','Class 5','fee']],'two of one class are found; two fees need a person');
+    const first=await runNewYear(december,String(actor._id));
+    assert.equal(first.joined,2);assert.equal(first.moved,0);
+    const pick=async(row:{_id:unknown})=>(await CenterStudent.findById(row._id).lean<Pupil|null>())!;
+    assert.deepEqual([String((await pick(fourB)).classGroup),(await pick(fourB)).examShift,(await pick(fourB)).feeHistory.map(row=>row.amount)],[String(four._id),'day',[650]],'the student is in the class that stays, in the same shift, at the same fee');
+    assert.deepEqual([(await pick(fourA)).examShift,(await pick(fourA2)).feeHistory.length],['morning',1],'who was in the only shift is written into it');
+    assert.equal(String((await pick(fourGone)).classGroup),String(fourNoon._id));
+    const klass=async(row:{_id:unknown})=>(await CenterClassGroup.findById(row._id).lean<Klass>())!;
+    assert.deepEqual([(await klass(four)).shifts,(await klass(four)).teachers.map(String),(await klass(four)).room,(await klass(fourNoon)).active],[['morning','day'],[String(teacher._id)],'১০১',false]);
+    assert.equal(await MasterRoutine.countDocuments({classGroup:four._id}),1);
+    assert.equal(String((await CenterPayment.findOne({receiptNo:'NY-4'}).lean<{classGroupAtPayment:unknown}>())!.classGroupAtPayment),String(fourNoon._id),'a payment is never rewritten');
+    const saved4=(await CenterExam.findById(test4._id).lean<{classGroups:unknown[]}>())!;
+    assert.equal(await CenterStudent.countDocuments({...rosterFilter(saved4 as never,saved4.classGroups),status:{$ne:'removed'}}),1,'its exam still has its student');
+    assert.deepEqual([(await klass(nine)).name,(await klass(nine)).level],[{bn:'নবম শ্রেণি',en:'Class 9'},'Class 9'],'the Bangla name is what everybody reads');
+    assert.deepEqual([(await klass(ten)).active,(await klass(batchTen)).active],[true,false],'Class 10 and next year\'s SSC batch are one class');
+    assert.deepEqual([(await klass(section)).name.en,(await klass(sectionB)).active],['Class 3 A',true]);
+    assert.equal((await klass(fiveNoon)).active,true,'two fees: nothing happens alone');
+    const listed=(await classChoices('',{},{now:december})).filter(row=>row.academicYear===Y-1).map(row=>row.name.en);
+    assert.deepEqual(listed,['Class 1','Class 2','Class 3 A','Class 3 B','Class 4','Class 5 (Morning)','Class 5 (Noon)','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12','SSC Model Test','Spoken'],'one line for each class, in class order');
+    assert.equal((await classChoices('',{},{now:december,past:true})).filter(row=>row.level==='Class 4').length,1,'a list with closed classes does not show the closed half either');
+    const again=await runNewYear(december,String(actor._id));
+    assert.deepEqual(again,{added:0,joined:0,moved:0,priced:0},'nothing twice');
+    // The office decides: join them anyway, both keep their price.
+    const [ask]=await classTwins(december);
+    assert.equal(await joinClassTwin(ask,actor._id,december),1);
+    assert.deepEqual([(await pick(fiveA)).feeHistory.map(row=>row.amount),(await pick(fiveB)).feeHistory.map(row=>row.amount)],[[850],[950]]);
+    assert.deepEqual(await classTwins(december),[]);
+    // Taken apart by a person: it is not joined again.
+    const undoneJoin=await CenterSessionMove.findOne({source:fourNoon._id});
+    await CenterStudent.updateOne({_id:fourB._id},{$set:{classGroup:fourNoon._id}});await CenterClassGroup.updateOne({_id:fourNoon._id},{$set:{active:true}});
+    undoneJoin.status='undone';await undoneJoin.save();
+    assert.equal((await runNewYear(december)).joined,0,'undo is respected');
+    // Out of the way of the numbers below.
+    await CenterStudent.deleteMany({_id:{$in:[fourA,fourA2,fourB,fourGone,fiveA,fiveB].map(row=>row._id)}});n-=6;
+    await CenterClassGroup.updateMany({_id:{$in:[four,fourNoon,nine,section,sectionB,five,fiveNoon,batchTen].map(row=>row._id)}},{$set:{active:false}});
+    await CenterSessionMove.deleteMany({});
+
     // ---- December: next year's classes are ready, nobody moves, the site asks for the fees
     assert.deepEqual(await runNewYear(december,String(actor._id)).then(row=>row.moved),0,'nobody moves before 1 January');
     const at=async(level:string)=>(await CenterClassGroup.findOne({academicYear:Y,level}).lean<Klass|null>())!;
@@ -53,6 +103,13 @@ async function run(){
     const asked=await classNeeds(december);
     assert.deepEqual([asked.fees.year,asked.fees.rows.map(row=>[row.name.en,row.students,row.last])],[Y,[['Class 8',5,1100],['SSC Model Test',1,1500]]]);
     assert.deepEqual((await classChoices('',{},{now:december})).filter(row=>row.academicYear===Y),[],'a class of next year without students is in no dropdown');
+    // Somebody admitted early into next year's class: still one line for the class, until January.
+    const early=await pupil((await at('Class 8'))._id,1100,{startMonth:{year:Y,month:1},feeHistory:[{effectiveFrom:{year:Y,month:1},amount:1100}]});
+    const eights=async(options:object)=>(await classChoices('',{},{now:december,...options})).filter(row=>row.level==='Class 8').map(row=>[row.name.en,row.academicYear]);
+    assert.deepEqual(await eights({}),[['Class 8',Y-1]],'next year waits');
+    assert.deepEqual(await eights({past:true}),[['Class 8',Y-1]]);
+    assert.deepEqual(await eights({keep:String((await at('Class 8'))._id)}),[['Class 8',Y-1],[`Class 8 (${Y})`,Y]],'a link to that very class still opens it');
+    await CenterStudent.deleteOne({_id:early._id});n-=1;
     assert.equal(await saveMissingFees([{id:String((await at(`SSC ${Y}`))._id),fee:1700},{id:String(seven._id),fee:1}],String(actor._id),december),1,'a class that has a fee is not touched');
     assert.equal((await CenterClassGroup.findById(seven._id).lean<Klass>())!.monthlyFee,1000);
 
@@ -85,7 +142,7 @@ async function run(){
     assert.equal(roster.length,5,'its marks can still be entered');
 
     // ---- again: nothing twice
-    assert.deepEqual(await runNewYear(january),{added:0,moved:0,priced:0});
+    assert.deepEqual(await runNewYear(january),{added:0,joined:0,moved:0,priced:0});
     assert.equal(await CenterSessionMove.countDocuments({}),3);
     assert.deepEqual([(await classNeeds(january)).fees.rows.map(row=>row.name.en).sort(),(await classNeeds(january)).finished.length],[['Class 7','Class 8'],1]);
 

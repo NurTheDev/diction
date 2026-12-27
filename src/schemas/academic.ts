@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {idSchema} from './admin';
 import {normalizePhone} from '@/lib/center/phone';
-import {securePassword} from './recovery';
+import {emailSchema} from './recovery';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
 const title=z.string().trim().min(2).max(120);
 const subjectAssignments=z.array(z.object({
@@ -28,6 +28,7 @@ function validateAssignments(v:{teachers:string[];subjectAssignments:{subjectBn:
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`${v}T00:00:00Z`);const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v&&v<=today;});
 export const attendanceEntrySchema=z.object({student:idSchema,batch:idSchema,day,status:z.enum(['present','absent','late'])});
 
+export const optionalEmail=z.union([z.literal(''),emailSchema]).default('');
 /** A parent sees a child only when this number is the child's guardian number, so a parent login must have one. */
 export const portalPhone=z.string().trim().max(30).default('').transform((value,ctx)=>{
   if(!value)return '';
@@ -35,8 +36,10 @@ export const portalPhone=z.string().trim().max(30).default('').transform((value,
   if(!phone)ctx.addIssue({code:'custom',message:'Not a mobile number'});
   return phone||'';
 });
-export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),password:securePassword,role:z.enum(['teacher','parent']),phone:portalPhone})
-  .refine(v=>v.role!=='parent'||!!v.phone,{path:['phone'],message:'A parent login needs a mobile number'});
+/** The site makes the first password, so the form never asks for one. `profile` is the website profile this login belongs to. */
+export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:optionalEmail,role:z.enum(['teacher','parent']),phone:portalPhone,profile:z.union([z.literal(''),idSchema]).default('')})
+  .refine(v=>v.role!=='parent'||!!v.phone,{path:['phone'],message:'A parent login needs a mobile number'})
+  .refine(v=>!!(v.email||v.phone),{path:['email'],message:'Something to sign in with'});
 
 export const editBatchSchema=batchFields.extend({id:idSchema}).superRefine(validateAssignments);
 export const removeEnrollmentSchema=z.object({student:idSchema,batch:idSchema});

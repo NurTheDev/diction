@@ -7,7 +7,11 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classKeyOfGroup} from '@/lib/classes/class-catalog';
 import {formatNumber} from '@/lib/admin/format';
-import {runNewYear} from '@/lib/classes/new-year';
+import {classTwins,runNewYear} from '@/lib/classes/new-year';
+import {normalFee} from '@/lib/classes/new-year-rules';
+import {shiftLabelsOf} from '@/lib/classes/class-shared';
+import {shiftText} from '@/lib/classes/class-list';
+import {ClassTwins} from '@/components/admin/class-twins';
 import {sessionUndoMs} from '@/lib/classes/new-year-rules';
 import {classNeeds} from '@/lib/classes/class-needs';
 import {ClassYearFees} from '@/components/admin/class-year-fees';
@@ -52,6 +56,10 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
   const recent=canMove?await CenterSessionMove.find({$or:[{createdAt:{$gt:new Date(Date.now()-sessionUndoMs())}},{auto:true,createdAt:{$gt:new Date(Date.now()-sessionUndoMs(true))}}]})
     .select('_id createdAt status source target').sort({createdAt:-1}).limit(40)
     .lean<{_id:unknown;createdAt:Date;status:string;source:unknown;target:unknown}[]>():[];
+  const labels=shiftLabelsOf(key=>t(key)),side=(group:Awaited<ReturnType<typeof classTwins>>[number]['main'])=>
+    ({id:String(group._id),students:group.students,fee:normalFee(group),shifts:shiftText(group,labels)});
+  const twins=canMove?(await classTwins().catch(()=>[])).flatMap(({main,twin,ask})=>ask?[{ask,year:main.academicYear,
+    name:(locale==='en'?main.name.en:main.name.bn)||main.name.bn,main:side(main),twin:side(twin)}]:[]):[];
   const oldBatches=!!await Batch.exists({}).catch(()=>null);
   const sessionText=await getTranslations('center.sessionMove');
   return <>
@@ -69,6 +77,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       title={read.failure}>
       {t('readFailed')} <span className="admin-help" data-class-error-why>{read.failure}</span>
     </p>}
+    {!!twins.length&&<ClassTwins rows={twins} digits={digits}/>}
     {!!fees?.rows.length&&<ClassYearFees year={fees.year} digits={digits} rows={fees.rows.map(row=>({id:row.id,students:row.students,last:row.last,
       name:(locale==='en'?row.name.en:row.name.bn)||row.name.bn}))}/>}
     {board&&!board.cards.some(c=>c.active&&c.academicYear===today.year)&&<p className="notice-box" data-class-year-missing>

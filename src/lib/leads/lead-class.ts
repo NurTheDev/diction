@@ -42,9 +42,11 @@ export const LEAD_SPECIAL_BATCHES=[
   {value:'Old HSC',labelKey:'classBatches.oldHsc'},
   {value:'HSC Model Test',labelKey:'classBatches.hscModelTest'},
 ] as const;
+/** The two a list offers. The other four are old names of Class 9, 10 and 12; a visitor saved under one keeps it. */
+export const LEAD_OFFERED_BATCHES=LEAD_SPECIAL_BATCHES.filter(batch=>/Model Test$/.test(batch.value));
 /** Bangla class words, as a sheet writes them. A lookup, not a guess. */
 /* i18n-scan-allow-start: input synonyms typed on the owner's sheet, not sentences this app paints. */
-const BANGLA_WORDS:Record<string,number>={ // i18n-scan-allow: input synonyms typed on the owner's sheet, not sentences this app paints
+export const BANGLA_WORDS:Record<string,number>={ // i18n-scan-allow: input synonyms typed on the owner's sheet, not sentences this app paints
   প্রথম:1,দ্বিতীয়:2,তৃতীয়:3,চতুর্থ:4,পঞ্চম:5,
   ষষ্ঠ:6,সপ্তম:7,অষ্টম:8,নবম:9,দশম:10,একাদশ:11,একাদ্বশ:11,দ্বাদশ:12,
 };
@@ -139,7 +141,7 @@ export function normalizeClassLabel(raw:unknown,now:Date=new Date()):ClassRead{
   if(roman&&ROMAN[roman[0]])return out(ROMAN[roman[0]]);
 
   // Bangla class words.
-  const word=Object.keys(BANGLA_WORDS).find(key=>text.includes(key));
+  const word=Object.keys(BANGLA_WORDS).find(key=>text.normalize('NFC').includes(key.normalize('NFC')));
   if(word)return out(BANGLA_WORDS[word]);
 
   // Plain digits.

@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useId,useRef,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
 import {X} from 'lucide-react';
-import {useRouter} from '@/i18n/navigation';
+import {usePathname,useRouter} from '@/i18n/navigation';
 import {FormBoxContext} from './form-box-context';
 import {showRecycleToast} from './toast-bus';
 
@@ -18,9 +18,16 @@ export function FormBox({title,help,actions,size='md',closeOnSave=true,closeHref
   /** Off when the answer itself must be read, such as a new student's one-time password. */
   closeOnSave?:boolean;closeHref?:string;onClose?:()=>void;children:ReactNode;
 }){
-  const t=useTranslations('formBox'),router=useRouter(),titleId=useId();
+  const t=useTranslations('formBox'),router=useRouter(),path=usePathname(),titleId=useId();
   const dialog=useRef<HTMLDialogElement>(null),gone=useRef(false);
-  const leave=useCallback(()=>{if(closeHref)router.replace(closeHref,{scroll:false});else onClose?.()},[closeHref,onClose,router]);
+  const leave=useCallback(()=>{
+    if(closeHref){router.replace(closeHref,{scroll:false});return}
+    onClose?.();
+    // Opened by a link: without this the address still says "open", and the same link would do nothing the next time.
+    const query=new URLSearchParams(window.location.search);
+    if(!query.has('new'))return;
+    query.delete('new');router.replace(`${path}${query.size?`?${query}`:''}`,{scroll:false});
+  },[closeHref,onClose,path,router]);
   const ask=()=>{
     if(window.dispatchEvent(new CustomEvent('admin:request-navigation',{cancelable:true,detail:{proceed:leave}})))leave();
   };

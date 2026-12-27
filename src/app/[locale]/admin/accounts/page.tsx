@@ -1,13 +1,12 @@
-import { AccountEdit, AccountToggle } from "@/components/admin/account-toggle";
+import { AccountEdit, AccountToggle, NewPassword } from "@/components/admin/account-toggle";
 import { PortalAccountForm } from "@/components/admin/academic-forms";
 import {FormBox} from '@/components/admin/form-box';
 import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
 import { RowControls } from "@/components/admin/row-controls";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
-import { TeacherDirectoryNote } from "@/components/admin/teacher-directory-note";
 import { NameMark } from "@/components/admin/name-mark";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { User } from "@/models/User";
@@ -15,21 +14,18 @@ import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-const ROLE_TABS = ["all", "teacher", "student", "parent"] as const;
+const ROLE_TABS = ["all", "student", "parent"] as const;
 type RoleTab = (typeof ROLE_TABS)[number];
 
 /**
- * UX-G · Portal logins (teacher, student, parent).
- *
- * Creating an account happens here (`?new=1`, optionally `&role=teacher|parent`), not on a
- * separate Academics hub. A guide strip keeps the three "teacher" lists apart:
- *   · Portal logins — who can sign in to /teacher (this page)
- *   · Public faculty profiles — the teacher cards shown on the website (/admin/faculty)
- *   · Teacher CVs — applications received from job applicants (/admin/teacher-cvs)
+ * Student and parent logins. A student's is made with the admission and a parent's here (`?new=1`);
+ * a teacher's login sits on the Teachers page, beside the rest of that teacher.
  */
 export default async function Accounts({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>;
   searchParams: Promise<{ page?: string; role?: string; new?: string }>;
 }) {
   const viewer = await requireArchiverPage();
@@ -39,6 +35,7 @@ export default async function Accounts({
     getTranslations("accounts"),
     getTranslations("academic"),
   ]);
+  if (query.role === "teacher") redirect({ href: "/admin/faculty", locale: (await params).locale });
   const role: RoleTab = ROLE_TABS.includes(query.role as RoleTab)
     ? (query.role as RoleTab)
     : "all";
@@ -46,7 +43,7 @@ export default async function Accounts({
   const showNew = canDelete && query.new === "1";
   const filter =
     role === "all"
-      ? { role: { $in: ["student", "teacher", "parent"] } }
+      ? { role: { $in: ["student", "parent"] } }
       : { role };
 
   const [count, users] = await Promise.all([
@@ -75,7 +72,6 @@ export default async function Accounts({
           <h1>{t("title")}</h1>
           <p>{t("description")}</p>
         </div>
-        {canDelete && <Link href="/admin/permissions" className="admin-mini-button">{t("individualPermissions")}</Link>}
         {canDelete && (
           <Link href={listHref("/admin/accounts", query, { new: "1" })} className="button button-navy">
             + {t("createLink")}
@@ -83,12 +79,10 @@ export default async function Accounts({
         )}
       </div>
 
-      <TeacherDirectoryNote role={viewer.role} current="accounts" />
-
       {showNew && (
-        <FormBox title={ta("createUser")} closeHref={listHref("/admin/accounts", query)}>
+        <FormBox title={t("createLink")} help={ta("createUserLinkHint")} closeOnSave={false} closeHref={listHref("/admin/accounts", query)}>
           <PortalAccountForm
-            defaultRole={role}
+            role="parent"
             canManageStaff={viewer.role === "superadmin"}
           />
         </FormBox>
@@ -145,9 +139,11 @@ export default async function Accounts({
                       <details className="account-more">
                         <summary className="admin-mini-button">{t("more")}</summary>
                         <div className="account-more-items">
-                          {canDelete && u.role === "teacher" && <Link className="admin-mini-button" href={`/admin/permissions?person=${String(u._id)}`}>{t("individualPermissions")}</Link>}
-                          <AccountEdit id={String(u._id)} name={u.name} email={u.email || ""} phone={u.phone || ""} parent={u.role === "parent"} />
-                          <AccountToggle id={String(u._id)} active={u.active} />
+                          {canDelete && <>
+                            <AccountEdit id={String(u._id)} name={u.name} email={u.email || ""} phone={u.phone || ""} parent={u.role === "parent"} />
+                            <NewPassword id={String(u._id)} name={u.name} />
+                            <AccountToggle id={String(u._id)} active={u.active} />
+                          </>}
                           <RowControls kind="portalAccount" id={String(u._id)}
                             name={u.email || u.phone || u.name} canDelete={canDelete}
                             canArchive mode="inline" />

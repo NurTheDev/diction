@@ -6,6 +6,7 @@ import { isPortalRole } from "@/lib/academic/portal-account";
 import { useTranslations } from "next-intl";
 import { use, useActionState, useEffect, useState } from "react";
 import { FormBoxContext } from "./form-box-context";
+import { StudentCredentialsCard } from "./student-credentials";
 
 const initial: ActionState = { status: "idle" };
 const STAFF_ROLES = [
@@ -16,7 +17,8 @@ const STAFF_ROLES = [
   "exam_manager",
 ] as const;
 
-function Feedback({
+/** What went wrong with a new login, and where to go when somebody else already holds the email. */
+export function LoginFeedback({
   state,
   duplicateEmail = false,
   canManageStaff = false,
@@ -54,7 +56,7 @@ function Feedback({
         }
       : isPortalRole(holder.role)
         ? {
-            href: `/admin/accounts?role=${holder.role}`,
+            href: holder.role === "teacher" ? `/admin/faculty?q=${encodeURIComponent(holder.email)}` : `/admin/accounts?role=${holder.role}`,
             label: t("conflictOpenAccounts"),
           }
         : canManageStaff
@@ -65,7 +67,6 @@ function Feedback({
   else if (state.message === "errUnauthorized") text = t("errUnauthorized");
   else if (state.message === "errName") text = t("errName");
   else if (state.message === "errEmail") text = t("errEmail");
-  else if (state.message === "errPassword") text = t("errPassword");
   else if (state.message === "errPhone") text = t("errPhone");
   else if (state.message === "errPhoneTaken") text = t("errPhoneTaken");
   else if (state.message === "errIndexBuild") text = t("errIndexBuild");
@@ -99,111 +100,49 @@ function Button({ pending }: { pending: boolean }) {
   );
 }
 
+/**
+ * A new login for one parent, or for the teacher whose website profile is given. The site makes the first
+ * password and shows it once in this box, so the box stays open after saving.
+ */
 export function PortalAccountForm({
-  defaultRole = "teacher",
+  role,
   canManageStaff = false,
+  profile = "",
+  start = {},
 }: {
-  defaultRole?: string;
+  role: "teacher" | "parent";
   /** A plain admin cannot open Users & permissions, so the form never links them there. */
   canManageStaff?: boolean;
+  profile?: string;
+  start?: { name?: string; email?: string; phone?: string };
 }) {
   const t = useTranslations("academic");
   const [state, action, pending] = useActionState(createPortalAccount, initial);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [role, setRole] = useState(defaultRole === "parent" ? "parent" : "teacher");
-  useEffect(() => {
-    if (state.status !== "ok") return;
-    setName("");
-    setEmail("");
-    setPassword("");
-    setPhone("");
-  }, [state]);
+  const [name, setName] = useState(start.name || "");
+  const [email, setEmail] = useState(start.email || "");
+  const [phone, setPhone] = useState(start.phone || "");
+  if (state.credentials) return <StudentCredentialsCard credentials={state.credentials} name={name} />;
   return (
-    <form className="academic-form admin-edit" action={action}>
-      <p className="admin-help">{t("createUserHelp")}</p>
-      <p className="admin-help">
-        {t("createUserLinkHint")}{" "}
-        <Link className="text-link" href="/admin/students?new=1">{t("createUserLink")}</Link>
-      </p>
-      <div className="admin-slot-grid">
-        <label>
-          {t("name")}
-          <input
-            className="admin-input"
-            name="name"
-            minLength={2}
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {t("email")}
-          <input
-            className="admin-input"
-            name="email"
-            type="email"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {t("password")}
-          <input
-            className="admin-input"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={72}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {t("role")}
-          <select
-            className="admin-select"
-            name="role"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          >
-            <option value="teacher">{t("teacher")}</option>
-            <option value="parent">{t("parent")}</option>
-          </select>
-        </label>
-        <label>
-          {t("phone")}
-          <input
-            className="admin-input"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            maxLength={20}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required={role === "parent"}
-          />
-          <small>{t(role === "parent" ? "phoneParentHelp" : "phoneHelp")}</small>
-        </label>
-      </div>
-      <div className="academic-form-foot">
+    <form className="lead-quick-form" action={action} data-login-form={role}>
+      <input type="hidden" name="role" value={role} />
+      <input type="hidden" name="profile" value={profile} />
+      <label className="form-full">
+        {t("name")}
+        <input className="admin-input" name="name" minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+      <label>
+        {t("phone")}
+        <input className="admin-input" name="phone" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} required={role === "parent"} />
+        <small>{t(role === "parent" ? "phoneParentHelp" : "phoneHelp")}</small>
+      </label>
+      <label>
+        {t("emailOptional")}
+        <input className="admin-input" name="email" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} required={role === "teacher" && !phone} />
+      </label>
+      <p className="admin-help">{t("firstPasswordHelp")}</p>
+      <div className="form-box-foot">
+        <LoginFeedback state={state} duplicateEmail canManageStaff={canManageStaff} />
         <Button pending={pending} />
-        <Feedback
-          state={state}
-          duplicateEmail
-          canManageStaff={canManageStaff}
-        />
       </div>
     </form>
   );

@@ -109,6 +109,8 @@
 
 /* ---------- Admissions table ---------- */
 .ov-table-wrap {
+  /* Holds the hidden labels inside, so they never widen the page. */
+  position: relative;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;

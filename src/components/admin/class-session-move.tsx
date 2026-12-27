@@ -36,7 +36,7 @@ export function ClassSessionMove({classes,today,digits}:{classes:Choice[];today:
    })}}>
     <div className="center-form-grid">
      <label>{t('source')}<select required value={source} data-session-source onChange={e=>pickSource(e.target.value)}>
-      <option value="">{t('choose')}</option>{classes.filter(c=>c.active).map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)}</option>)}
+      <option value="">{t('choose')}</option>{classes.filter(c=>c.active&&classes.some(next=>next.active&&next.year===c.year+1)).map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)}</option>)}
      </select></label>
      <label>{t('target')}<select required value={target} data-session-target onChange={e=>pickTarget(e.target.value)}>
       <option value="">{t('choose')}</option>{options.map(c=><option key={c.id} value={c.id}>{c.name} · {formatNumber(c.year,digits)} · {c.free?t('free'):c.fee?formatNumber(c.fee,digits):t('unpriced')}</option>)}

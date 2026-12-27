@@ -16,7 +16,7 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
   const t = await getTranslations('progress');
   const ratingDescriptions = [t('ratingNeedsSupport'),t('ratingDeveloping'),t('ratingMakingProgress'),t('ratingDoingWell'),t('ratingConsistentlyStrong')];
   const digits = await dashboardDigits(scope.userId);
-  const classes = await classList(scope);
+  const classes = await classList(scope, query.class);
   const chosen = classes.find(group => group.id === query.class) || classes[0];
   const month = query.month && validMonth(query.month) && query.month <= currentMonth() ? query.month : currentMonth();
   const students = chosen ? await roster(scope, chosen.id, month) : [];

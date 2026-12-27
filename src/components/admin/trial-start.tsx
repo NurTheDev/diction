@@ -7,7 +7,7 @@ import {formatNumber,type Digits} from '@/lib/admin/format';
 import {DEFAULT_TRIAL_DAYS,MAX_TRIAL_DAYS,nextClassDays} from '@/lib/leads/trial-program-rules';
 import {dateDigits,dayHeaders,shortDate,type Language} from './list-dates';
 import {DatePopover} from './popover';
-import {classLabelText} from './class-select';
+import {classLabelText} from '@/lib/classes/class-text';
 import {TrialReload,TrialResult} from './trial-result';
 
 export type TrialClass={id:string;name:string;offDays:number[];holidays:string[]};

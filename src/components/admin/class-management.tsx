@@ -530,7 +530,7 @@ export function ClassEditorForm({
     setValue((current) => ({ ...current, ...patch }));
   const levels = useMemo(() => {
     const raw = t.raw("levels");
-    return [...(Array.isArray(raw) ? raw.map(String) : []), ...examBatches().map((batch) => batch.value)];
+    return [...(Array.isArray(raw) ? raw.map(String) : []), ...examBatches().filter((batch) => batch.grade === null).map((batch) => batch.value)];
   }, [t]);
   /* Two editors can be open on one page — a board's sheet and a list's rows — so the level list they both
      offer is named for the class it belongs to rather than twice for the document. */

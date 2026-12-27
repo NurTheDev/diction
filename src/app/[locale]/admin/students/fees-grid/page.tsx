@@ -54,7 +54,7 @@ export default async function Grid({
 
   const months = monthNames(common.raw("monthsShort") as MonthTable);
 
-  const groups = await classChoices();
+  const groups = await classChoices('', {}, { keep: q.class });
   const selected = groups.find((g) => String(g._id) === q.class);
   const now = dhakaCalendar(new Date());
   const year = Number.isSafeInteger(Number(q.year))

@@ -243,26 +243,27 @@ async function run(){
     await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
     await leaveDialog.waitFor({state:'hidden'});
     assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
-    const statusLink=boss.page.locator('.lead-chips a[href*="status=interested"]').first();
-    await statusLink.click();
+    // The box covers the list, so its own close button is the way back to it, and it asks the same question.
+    await boss.page.locator('[data-form-box-close]').click();
     await leaveDialog.waitFor({state:'visible'});
     assert.ok(boss.page.url().includes('new=1'),'the unfinished entry has not been left yet');
     await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
     await leaveDialog.waitFor({state:'hidden'});
     assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft','staying keeps the draft');
-    await boss.page.locator('div.lead-tools button.admin-mini-button',{hasText:t.search}).click();
-    const draftSearch=boss.page.locator(`section.admin-panel[aria-label="${t.search}"]`);
-    await draftSearch.locator('input[name="phone"]').fill(RAHUL);
-    await draftSearch.locator('button[type="submit"]').click();
+    await boss.page.keyboard.press('Escape');
     await leaveDialog.waitFor({state:'visible'});
-    assert.ok(boss.page.url().includes('new=1'),'code-driven search navigation also waits for a leave decision');
+    assert.ok(boss.page.url().includes('new=1'),'Escape also waits for a leave decision');
     await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedStay}).click();
     await leaveDialog.waitFor({state:'hidden'});
     assert.equal(await draftPanel.locator('input[name="studentName"]').inputValue(),'Temporary visitor draft');
-    await statusLink.click();
+    // Leaving through the browser's own Back: the page goes back and nothing breaks on the way.
+    const errorsBefore=boss.errors.length;
+    await boss.page.evaluate(() => history.back());
+    await leaveDialog.waitFor({state:'visible'});
     await leaveDialog.getByRole('button',{name:bn.adminWork.unsavedLeave}).click();
-    await boss.page.waitForURL(/status=interested/);
     await draftPanel.waitFor({state:'hidden'});
+    await boss.page.waitForURL(url=>!url.search.includes('new=1'));
+    assert.deepEqual(boss.errors.slice(errorsBefore),[],'leaving with Back throws nothing');
     // Mobile emulation exercises an actual native number control, not just the tel
     // field above. Physical Bengali keyboards still require on-device validation.
     await boss.page.setViewportSize({width:360,height:900});
@@ -369,6 +370,9 @@ async function run(){
     assert.equal(await addPanel.locator('input[name="studentName"]').inputValue(),'','the panel cleared itself for the next visitor');
     assert.equal(await addPanel.locator('input[name="phone"]').inputValue(),'','including the number');
     await shot(desk.page,'b2-quick-add-saved-360');
+    // The box stays open for the next visitor; its own button leads back to the list.
+    await desk.page.locator('[data-form-box-close]').click();
+    await desk.page.waitForURL(url=>!url.search.includes('new=1'));
     await desk.page.locator('.lead-chips a[href*="status=interested"]').first().click();
     await desk.page.waitForURL(/status=interested/);
     assert.equal(await desk.page.locator('dialog.admin-unsaved-dialog').isVisible(),false,'a successfully saved quick-add does not warn on navigation');
@@ -388,7 +392,7 @@ async function run(){
     await wideAdd.locator('h2',{hasText:t.addTitle}).waitFor({state:'visible',timeout:60000});
     await noOverflow(boss.page,'quick-add at 1440');
     await shot(boss.page,'b2-quick-add-1440');
-    await wideAdd.locator('button',{hasText:t.close}).click();
+    await wideAdd.locator('[data-form-box-close]').click();
     await boss.page.locator('div.lead-tools button',{hasText:t.add}).first().waitFor({state:'visible',timeout:30000});
 
     // ---- 3. The detail drawer, with the notes timeline.
@@ -785,8 +789,8 @@ async function run(){
       const blockedCount=await blockedCells.count();
       const phonelessCount=await phonelessCells.count();
       assert.ok(boxCount>0,`${width}px: every row that may be texted offers a checkbox`);
-      assert.equal(await blockedCells.first().innerText(),t.smsBlockedRow,`${width}px: a blocked visitor's cell says "left out" instead of offering a checkbox`);
-      assert.equal(await phonelessCells.first().innerText(),t.noPhone,`${width}px: a visitor with no number says so`);
+      assert.equal(await blockedCells.first().getAttribute('aria-label'),t.smsBlockedRow,`${width}px: a blocked visitor's cell says "left out" instead of offering a checkbox`);
+      assert.equal(await phonelessCells.first().getAttribute('aria-label'),t.noPhone,`${width}px: a visitor with no number says so`);
       assert.equal(await rows(boss.page).filter({hasText:BLOCKED}).first().locator('input[name="smsLead"]').count(),0,
         `${width}px: the lead marked do-not-contact cannot be picked at all`);
       // The bar reports the exclusions in the same digits the rest of the screen uses, and counts them

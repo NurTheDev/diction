@@ -5,7 +5,7 @@ import { deleteCourse, saveCourse } from "@/actions/course";
 import {
   COURSE_CUSTOM_SUBJECT_SENTINEL,
   COURSE_REGULAR_GRADES,
-  COURSE_SPECIAL_GRADES,
+  courseBatchOptions,
   COURSE_SUBJECT_VALUES,
   COURSE_GRADE_LABEL_KEYS,
   formatCourseGrade,
@@ -84,7 +84,7 @@ export function CourseForm({
                   ))}
                 </optgroup>
                 <optgroup label={t("gradeGroupBatches")}>
-                  {COURSE_SPECIAL_GRADES.map((g) => (
+                  {courseBatchOptions([item?.grade || ""]).map((g) => (
                     <option key={g} value={g}>
                       {t(COURSE_GRADE_LABEL_KEYS[g])}
                     </option>

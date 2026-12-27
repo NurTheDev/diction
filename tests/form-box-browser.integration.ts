@@ -35,6 +35,12 @@ async function main(){
     const box=page.locator('dialog[data-form-box][open]'),ask=page.locator('.admin-unsaved-dialog[open]');
     const url=()=>new URL(page.url());
 
+    for(const path of ['leads','teacher-cvs']){
+      await page.goto(`${origin}/en/admin/${path}?new=1`,{waitUntil:'networkidle'});await box.waitFor();
+      await box.locator('[data-form-box-close]').click();await box.waitFor({state:'detached'});
+      await page.waitForURL(to=>!to.search.includes('new=1'));
+    }
+
     await page.goto(`${origin}/en/admin/site-content?kind=faq`,{waitUntil:'networkidle'});
     await page.locator('.admin-heading a[href*="new=1"]').click();
     await box.waitFor();

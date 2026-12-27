@@ -48,7 +48,8 @@ const now=new Date('2026-12-06T06:00:00Z');
 assert.deepEqual(matchClasses('9',groups,now).map(group=>group.id),['a'],'the visitor’s class selects its only running class');
 assert.deepEqual(matchClasses('9',[...groups,{id:'c',name:{bn:'নবম শ্রেণি',en:'Class 9'},year:2026}],now).map(group=>group.id),['a','c'],'several matching classes need a staff choice');
 assert.deepEqual(matchClasses('',groups,now),[],'a missing visitor class is never guessed');
-assert.equal(classKeyOfGroup({id:'x',name:{bn:'Class 9',en:'Class 10'},year:2026},now),null,'contradictory class names are never auto-matched');
+assert.equal(classKeyOfGroup({id:'x',name:{bn:'Class 9 (A)',en:'Class 10'},year:2026},now),null,'contradictory class names are never auto-matched');
+assert.equal(classKeyOfGroup({id:'x',name:{bn:'Class 9',en:'Class 10'},year:2026},now),'c9','but a plain Bangla name is what everybody reads: it decides, and the site corrects the English one');
 assert.equal(LeadTrial.schema.path('deletedAt'),undefined,'trial history cannot be binned separately from its visitor');
 assert.ok(Lead.schema.path('trialProgram'),'visitor keeps a durable trial reference even after status changes');
 for(const kind of ['admission','trial'] as const)assert.equal(handoffBlock({admission:null,trialBooking:null,trialProgram:'active-plan',phones:[{normalized:'01712345678',original:'01712345678'}]},kind)?.code,'TRIAL_PROGRAM',

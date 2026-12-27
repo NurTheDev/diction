@@ -16,8 +16,8 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  try{mongo=await MongoMemoryReplSet.create({replSet:{count:1}});const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
  const d=dhakaCalendar(new Date()),password='Test-Only-Admission-2026!';
  const admin=await User.create({name:'Admission admin',email:`admission-${randomBytes(4).toString('hex')}@example.test`,passwordHash:await bcrypt.hash(password,12),role:'superadmin',active:true});
- const preferred=await CenterClassGroup.create({name:{bn:'নবম শ্রেণি',en:'Class Nine'},level:'Class 9',academicYear:d.year,active:true,monthlyFee:1400});
- const other=await CenterClassGroup.create({name:{bn:'নবম অন্য বছর',en:'Class Nine'},level:'Class 9',academicYear:d.year+1,active:true,monthlyFee:1600});
+ const preferred=await CenterClassGroup.create({name:{bn:'নবম শ্রেণি',en:'Class 9'},level:'Class 9',academicYear:d.year,active:true,monthlyFee:1400});
+ const other=await CenterClassGroup.create({name:{bn:'নবম অন্য বছর',en:'Class 9'},level:'Class 9',academicYear:d.year+1,active:true,monthlyFee:1600});
  await CenterClassGroup.create({name:{bn:'দশম শ্রেণি',en:'Class Ten'},level:'Class 10',academicYear:d.year,active:true,monthlyFee:1700});
  const admission=await Admission.create({reference:`AP-${randomBytes(5).toString('hex')}`,studentName:'ভর্তির শিক্ষার্থী',dob:'2013-04-12',gender:'female',guardianName:'অভিভাবক',phone:'01711111111',grade:'9',school:'Test school',status:'pending',consent:true});
  const origin=`http://127.0.0.1:${await port()}`;
@@ -55,7 +55,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal((await Admission.findById(admission._id).lean<{status:string}>())?.status,'enrolled','source is claimed by existing atomic action');
  await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-15-admission-handoff.png',fullPage:true});
  await form.locator('[data-print-enrolled-id-card]').click();await page.locator('[data-id-card]').waitFor({state:'visible'});
- assert((await page.locator('[data-id-card]').innerText()).includes('Class Nine'));
+ assert((await page.locator('[data-id-card]').innerText()).includes('Class 9'));
  assert.equal(await page.locator('[data-id-card-code]').innerText(),String((await CenterStudent.findById(enrolled._id).select('studentId').lean<{studentId:string}>())?.studentId));
  await context.close();console.log('Admission enrolment browser: running year suggested first, no auto-selection, class fee review, atomic enrolment, and direct printable ID card.');
  }catch(error){console.error('Admission enrolment browser failed:',error,'page:',activePage?.url(),'feedback:',await activePage?.locator('.admin-feedback').allTextContents().catch(()=>[]),'invalid:',await activePage?.locator('[aria-invalid="true"]').evaluateAll(els=>els.map(el=>el.getAttribute('name'))).catch(()=>[]),'server:',logs);throw error}

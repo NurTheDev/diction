@@ -3,6 +3,7 @@ import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";
 import { getStaff } from "@/lib/admin/guard";
 import { dhakaDay } from "@/lib/admin/today";
+import { oneClassEachToday } from "@/lib/classes/new-year";
 import { followUpBoard } from "@/lib/leads/leads";
 import { WorkTask } from "@/models/WorkTask";
 import {managerTaskBadgeQuery} from "@/lib/work-task-board";
@@ -11,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 /* Installed from any admin page, the home-screen app opens straight on the dashboard (not the public site). */
@@ -37,6 +39,7 @@ export default async function Layout({
       : "bn";
   let counts: Record<string, number> | undefined;
   if (admin.role === "admin" || admin.role === "superadmin") {
+    after(() => oneClassEachToday(admin.id));
     try {
       const [admissions, messages, followUps] = await Promise.all([
         Admission.countDocuments({ status: "pending" }),

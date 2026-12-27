@@ -16,6 +16,10 @@ export const COURSE_SPECIAL_GRADES = [
   'hsc-model-test',
 ] as const;
 
+/** What a list offers beside Class 1-12. Old 10 and Old HSC are Class 10 and 12, so they show only where a course uses them. */
+export const courseBatchOptions = (used: readonly string[] = []): CourseSpecialGrade[] =>
+  COURSE_SPECIAL_GRADES.filter((grade) => grade.endsWith('model-test') || used.includes(grade));
+
 export const COURSE_BATCH_GRADES = [
   ...CLASS_GRADES.slice(0, 10),
   'old-10', 'ssc-model-test',

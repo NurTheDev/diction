@@ -91,3 +91,4 @@ body:has(dialog.form-box[open]) { overflow: hidden; }
 .lead-quick-form > :is(:not(label), .form-full) { grid-column: 1 / -1; }
 .lead-quick-form > .admin-mini-button { justify-self: start; }
 @media (max-width: 650px) { :is(.admin-shell, .plain) .lead-quick-form { grid-template-columns: minmax(0, 1fr); } }
+.form-box-or { margin: 22px 0 12px; padding-top: 18px; border-top: 1px solid var(--rf-line-soft); font-size: 1rem; font-weight: 700; }

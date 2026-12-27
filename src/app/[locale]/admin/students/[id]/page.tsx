@@ -37,7 +37,9 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
     at; the pause the sheet may not offer a resume inside is the open one. */
  /* F-07 · the price each class advertises travels with the class, so the move door and the fee door can
     quote it and an enrolment can start from it rather than from an empty box. */
- const choices=(await classChoices<ClassChoice&{monthlyFee?:number;feeFree?:boolean}>('monthlyFee feeFree'))
+ const choices=(await classChoices<ClassChoice&{monthlyFee?:number;feeFree?:boolean}>('monthlyFee feeFree',
+   // A student already admitted for next year moves between next year's classes.
+   g&&g.academicYear>today.year?{academicYear:g.academicYear}:{},{everyYear:!!g&&g.academicYear>today.year,keep:String(x.classGroup||'')}))
    .map(group=>({id:String(group._id),name:(locale==='en'?group.name.en:group.name.bn)||group.name.bn,year:group.academicYear,shift:group.shift||'',
      monthlyFee:canPay?Number(group.monthlyFee)||0:0,feeFree:canPay&&group.feeFree===true}));
  const kit={id,digits,language:locale==='en'?'en' as const:'bn' as const};

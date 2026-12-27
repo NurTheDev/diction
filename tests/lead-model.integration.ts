@@ -223,6 +223,8 @@ async function run(){
       assert.equal((await createQuickLead({studentName,classLabel,phone:number},actorId,old)).ok,true);
     assert.deepEqual((await Lead.find(leadListFilter({classGroup:'ssc-2027'},old))).map(row=>row.studentName),['Demo A']);
     assert.deepEqual((await Lead.find({...leadListFilter({classGroup:'10'},old),studentName:/^Demo/})).map(row=>row.studentName).sort(),['Demo A','Demo B']);
+    assert.deepEqual((await Lead.find({...leadListFilter({classGroup:'9'},old),studentName:/^Demo/})).map(row=>row.studentName),['Demo C'],'Class 9 and SSC 2028 are one class');
+    assert.deepEqual((await Lead.find({...leadListFilter({classGroup:'10'},new Date('2027-02-10T06:00:00Z')),studentName:/^Demo/})).map(row=>row.studentName).sort(),['Demo B','Demo C'],'after New Year SSC 2028 is Class 10, and SSC 2027 is not');
 
     // ---- 9c. Editing the class changes all five class facts; editing anything else changes none of them.
     const facts=async()=>{const row=await Lead.findOne({studentName:'Demo A'}).lean();

@@ -1,4 +1,5 @@
 import { CLASS_GRADES, classFilterValues, examBatches } from "@/lib/classes/class-catalog";
+import { classLabelText, classOptionText } from "@/lib/classes/class-text";
 import { LeadSmsBar, LeadSmsPicker } from "@/components/admin/lead-sms";
 import { LeadQuickAdd, LeadSearch } from "@/components/admin/leads-ui";
 import { listTableClass } from "@/components/admin/list-class";
@@ -99,7 +100,8 @@ export default async function Leads({
     | "today"
     | "overdue"
     | "none";
-  const classGroup = one(first(query.classGroup), classFilterValues());
+  const asked = one(first(query.classGroup), classFilterValues());
+  const classGroup = String(examBatches().find((batch) => batch.key === asked)?.grade || asked);
   const from = day(first(query.from));
   const to = day(first(query.to));
   const showClosed = first(query.closed) === "1";
@@ -300,17 +302,14 @@ export default async function Leads({
               <option value="">{t("all")}</option>
               {CLASS_GRADES.map((value) => (
                 <option key={value} value={value}>
-                  {formatClass(value, digits, language, t("colClass"))}
+                  {classOptionText(value, (key, params) => t(key as "colClass", params), digits, language)}
                 </option>
               ))}
-              {(["ssc", "hsc"] as const).map((exam) => (
-                <optgroup key={exam} label={t(exam === "ssc" ? "classSsc" : "classHsc")}>
-                  {examBatches().filter((batch) => batch.exam === exam).map((batch) => (
-                    <option key={batch.key} value={batch.key}>
-                      {t(exam === "ssc" ? "classSsc" : "classHsc")} {formatNumber(batch.year, digits)}
-                    </option>
-                  ))}
-                </optgroup>
+              {/* Only the batch in its exam year: the later ones are Class 9-12 above. */}
+              {examBatches().filter((batch) => batch.grade === null).map((batch) => (
+                <option key={batch.key} value={batch.key}>
+                  {classLabelText(batch.value, (key, params) => t(key as "colClass", params), digits, language)}
+                </option>
               ))}
             </select>
           </label>

@@ -5,6 +5,7 @@ import {
   courseSubjectSlug,
   formatCourseGrade,
   formatCourseSubject,
+  courseBatchOptions,
 } from '../src/lib/content/course-catalog';
 const base={slug:'class-eight-math',grade:'8',subject:'math',titleBn:'অষ্টম শ্রেণির গণিত',titleEn:'Class eight mathematics',descriptionBn:'গণিত অনুশীলন',descriptionEn:'Mathematics practice',scheduleBn:'',scheduleEn:'',feeBn:'',feeEn:'',order:0,published:true};
 assert.equal(courseSchema.safeParse(base).success,true);
@@ -27,6 +28,7 @@ assert.equal(courseSchema.safeParse({...base,subject:COURSE_CUSTOM_SUBJECT_SENTI
 assert.equal(courseSchema.safeParse({...base,subject:'custom-statistics',customSubjectBn:'পরিসংখ্যান',customSubjectEn:'Statistics'}).success,true,'saved custom subject key accepted');
 assert.equal(courseSubjectSlug('Statistics'),'custom-statistics');
 assert.equal(courseSubjectSlug('Basic Computer & Coding!'),'custom-basic-computer-coding');
+assert.deepEqual([courseBatchOptions(),courseBatchOptions(['9','old-10'])],[['ssc-model-test','hsc-model-test'],['old-10','ssc-model-test','hsc-model-test']],'Old 10 is Class 10, offered only while a course uses it');
 // Formatting helpers
 const mockT=(k:string)=>({
   'gradeLabels.old10':'Old 10',

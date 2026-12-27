@@ -2,28 +2,18 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
-import {CLASS_GRADES,examBatches} from '@/lib/classes/class-catalog';
-import {LEAD_SPECIAL_BATCHES} from '@/lib/leads/lead-class';
-import {formatClass,formatNumber,type Digits} from '@/lib/admin/format';
+import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {classLabelText,classLineOf,classOptionText,type Label,type Language} from '@/lib/classes/class-text';
+import {LEAD_OFFERED_BATCHES} from '@/lib/leads/lead-class';
+import type {Digits} from '@/lib/admin/format';
 
-type Language='bn'|'en';
-type Label=(key:string,params?:Record<string,string>)=>string;
 type CustomClass={value:string;label:string};
 
-/** A saved class/batch label is never rewritten merely because its displayed wording changes. */
-export function classLabelText(value:string,t:Label,digits:Digits,language:Language,now=new Date()):string{
-  if(CLASS_GRADES.some(grade=>grade===value))return formatClass(value,digits,language,t('colClass'));
-  const batch=examBatches(now).find(option=>option.value===value);
-  if(batch){
-    const title=`${t(batch.exam==='ssc'?'classSsc':'classHsc')} ${formatNumber(batch.year,digits)}`;
-    return `${title} ${batch.grade===null?t('classBatchExamYear'):
-      t('classBatchNow',{class:formatClass(batch.grade,digits,language,t('colClass'))})}`;
-  }
-  const special=LEAD_SPECIAL_BATCHES.find(option=>option.value===value);
-  return special?t(special.labelKey):value;
-}
-
-/** A single class-label picker. Unknown saved labels remain selectable (and unchanged) on edit. */
+/**
+ * A single class-label picker: Class 1-12 and the two Model Test batches, each offered once. Class 9, SSC 2028 and
+ * "New 9" are the same students, so a row saved in one of those ways is the Class 9 line, still saved in its own
+ * words. Other saved labels remain selectable (and unchanged) on edit.
+ */
 export function ClassSelect({name='classLabel',value,onChange,digits,language,id,required=false,
   allowCustom=true,customClasses=[],now}:{
   name?:string;value:string;onChange:(next:string)=>void;digits:Digits;language:Language;
@@ -35,9 +25,9 @@ export function ClassSelect({name='classLabel',value,onChange,digits,language,id
   const select=useRef<HTMLSelectElement>(null);
   // React resets a form after its action, and a controlled <select> then shows its first option.
   useEffect(()=>{if(select.current)select.current.value=typing?'__custom__':value});
-  const batches=examBatches(now);
-  const options=new Set<string>([...CLASS_GRADES,...batches.map(batch=>batch.value),
-    ...LEAD_SPECIAL_BATCHES.map(batch=>batch.value),...customClasses.map(option=>option.value)]);
+  // A line already saved in other words ("New 9", "SSC 2028") keeps those words as its value.
+  const line=classLineOf(value,now),as=(own:string)=>own===line?value:own;
+  const known=!!line||customClasses.some(option=>option.value===value);
   return <>
     <select ref={select} className="admin-select" id={id} name={typing?undefined:name}
       value={typing?'__custom__':value} required={required&&!typing}
@@ -47,17 +37,12 @@ export function ClassSelect({name='classLabel',value,onChange,digits,language,id
         }else{setTyping(false);onChange(event.target.value)}
       }}>
       <option value="">{t('classSelectPlaceholder')}</option>
-      {value&&!options.has(value)&&<option value={value}>{classLabelText(value,t,digits,language,now)}</option>}
+      {value&&!known&&<option value={value}>{classLabelText(value,t,digits,language,now)}</option>}
       <optgroup label={t('classGroupRegular')}>
-        {CLASS_GRADES.map(grade=><option key={grade} value={grade}>{classLabelText(grade,t,digits,language,now)}</option>)}
+        {CLASS_GRADES.map(grade=><option key={grade} value={as(grade)}>{classOptionText(grade,t,digits,language,now)}</option>)}
       </optgroup>
-      {(['ssc','hsc'] as const).map(exam=><optgroup key={exam} label={t(exam==='ssc'?'classSsc':'classHsc')}>
-        {batches.filter(batch=>batch.exam===exam).map(batch=><option key={batch.key} value={batch.value}>
-          {classLabelText(batch.value,t,digits,language,now)}
-        </option>)}
-      </optgroup>)}
       <optgroup label={t('classGroupBatches')}>
-        {LEAD_SPECIAL_BATCHES.map(batch=><option key={batch.value} value={batch.value}>
+        {LEAD_OFFERED_BATCHES.map(batch=><option key={batch.value} value={as(batch.value)}>
           {t(batch.labelKey)}</option>)}
       </optgroup>
       {customClasses.length>0&&<optgroup label={t('classGroupCustom')}>

@@ -127,7 +127,7 @@ export function UnsavedFormGuard() {
     type NavigationHistory = {
       addEventListener: (type: string, listener: (event: Event) => void) => void;
       removeEventListener: (type: string, listener: (event: Event) => void) => void;
-      traverseTo: (key: string) => Promise<unknown>;
+      traverseTo: (key: string) => {committed: Promise<unknown>; finished: Promise<unknown>};
     };
     const navigation = (window as Window & {navigation?: NavigationHistory}).navigation;
     const traverse = (event: Event) => {
@@ -142,7 +142,12 @@ export function UnsavedFormGuard() {
       if (destination.href === location.href || destination.origin !== location.origin) return;
       event.preventDefault();
       const key = move.destination.key;
-      askToLeave(() => { void navigation?.traverseTo(key).catch(() => {}); }, editedField.current, {navigationKey:key});
+      askToLeave(() => {
+        // Two promises, not one; both reject when a later navigation overtakes this one.
+        const result = navigation?.traverseTo(key);
+        result?.committed.catch(() => {});
+        result?.finished.catch(() => {});
+      }, editedField.current, {navigationKey:key});
     };
     // Browsers without the Navigation API fire popstate after the URL changes.
     // Mark entries created while this admin layout is mounted so a capture-phase

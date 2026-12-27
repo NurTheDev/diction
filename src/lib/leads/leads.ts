@@ -27,6 +27,7 @@ import {LeadTrial} from '@/models/LeadTrial';
 import {MAX_LEAD_PHONES,type LeadPhoneDraft,type LeadTrialMark} from './lead-ui';
 import {isOpenTrial,OPEN_TRIAL} from './trial-program-rules';
 import {audit,regexEscape} from '@/lib/admin/helpers';
+import {examOfGrade} from '@/lib/classes/class-catalog';
 import {dhakaDay} from '@/lib/admin/today';
 import {parsePhoneCell,phoneSearchDigits,phoneSearchMask,type PhoneFlag} from './lead-phone';
 import {normalizeClassLabel} from './lead-class';
@@ -571,7 +572,11 @@ export function leadListFilter(params:LeadListParams,now:Date=new Date()):Filter
   if((LEAD_MEDIUMS as readonly string[]).includes(String(params.medium||'')))filter.medium=params.medium;
   if((LEAD_SOURCES as readonly string[]).includes(String(params.source||'')))filter.source=params.source;
   const classGroup=Number(params.classGroup);
-  if(Number.isInteger(classGroup)&&classGroup>=1&&classGroup<=12)filter.classGroup=classGroup;
+  if(Number.isInteger(classGroup)&&classGroup>=1&&classGroup<=12){
+    /* A row saved as "SSC 2028" says which students it means; one saved as "9" has only the number. */
+    const sits=examOfGrade(classGroup,now);
+    filter.$and=[sits?{$or:[{exam:sits.exam,examYear:sits.year},{classGroup,examYear:null}]}:{classGroup}];
+  }
   const batch=/^(ssc|hsc)-(\d{4})$/.exec(String(params.classGroup||''));
   if(batch){filter.exam=batch[1];filter.examYear=Number(batch[2])}
   if(params.familyKey)filter.familyKey=String(params.familyKey);

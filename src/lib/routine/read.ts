@@ -172,8 +172,8 @@ type AssignmentDoc={_id:mongoose.Types.ObjectId;teacher:mongoose.Types.ObjectId;
   subject:{bn:string;en?:string};periodsPerWeek:number;active?:boolean;note?:string;updatedAt:Date};
 
 /** The classes a routine can be written for, in the order the owner reads them. */
-export async function routineClasses(language:Language):Promise<RoutineClass[]>{
-  const docs=await classChoices<ClassDoc&{academicYear:number}>('',{},{past:true});
+export async function routineClasses(language:Language,keep?:string):Promise<RoutineClass[]>{
+  const docs=await classChoices<ClassDoc&{academicYear:number}>('',{},{keep});
   return docs.sort((a,b)=>Number(a.active===false)-Number(b.active===false)).map(doc=>({
     id:String(doc._id),nameBn:doc.name.bn,nameEn:doc.name.en||'',name:(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
     shift:doc.shift||'',shifts:(doc.shifts||[]).map(value=>String(value)).filter(Boolean),

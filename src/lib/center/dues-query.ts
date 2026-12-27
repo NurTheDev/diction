@@ -3,6 +3,7 @@ import {CenterClassGroup,CenterStudent,CenterPayment,CenterFeeWaiver,CenterSetti
 import {calculateStudentDues,monthKey,type DueInput,type DueMonth} from './dues';
 import {dhakaCalendar} from './month-status';
 import {feeInMonth} from './student-changes';
+import {inClassOrder} from '@/lib/classes/class-catalog';
 import {collectRow,type CollectDueRow} from './collect-list';
 import {partlyPaidMonths} from './partial-dues';
 type Student={_id:mongoose.Types.ObjectId;name:{bn:string;en:string};studentId:string;guardianPhone:string;startMonth:DueInput['startMonth'];feeHistory:DueInput['feeHistory'];holds:DueInput['holds'];status:'active'|'on_hold'};
@@ -49,11 +50,11 @@ export type ClassDueSummaryRow={
  * what could be counted, and the row says so.
  */
 export async function liveClassDueSummary(now=new Date(),session?:mongoose.ClientSession,scope:DueScope={}):Promise<{rows:ClassDueSummaryRow[];total:number;asOf:Date}>{
-  type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;monthlyFee?:number};
+  type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};level?:string;academicYear:number;shift?:string;monthlyFee?:number};
   type Roll={_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;startMonth:DueInput['startMonth'];
     feeHistory:DueInput['feeHistory'];holds:DueInput['holds'];status:'active'|'on_hold'};
-  const groups=await CenterClassGroup.find({active:true}).select('name academicYear shift monthlyFee order')
-    .sort({academicYear:-1,order:1,'name.bn':1,_id:1}).limit(200).session(session||null).lean<Group[]>();
+  const groups=inClassOrder(await CenterClassGroup.find({active:true}).select('name level academicYear shift monthlyFee order')
+    .sort({academicYear:-1,order:1,'name.bn':1,_id:1}).limit(200).session(session||null).lean<Group[]>(),group=>({id:String(group._id),name:group.name,level:group.level,year:group.academicYear}));
   if(!groups.length)return {rows:[],total:0,asOf:now};
   const ids=groups.map(group=>group._id);
   const students=await CenterStudent.find({classGroup:{$in:ids},...rollFilter(scope)})
@@ -89,7 +90,9 @@ export async function liveClassDueSummary(now=new Date(),session?:mongoose.Clien
       if(total>0){bucket.owing+=1;bucket.total+=total}
     }catch{bucket.partial=true}
   }
-  const rows=groups.map(group=>{
+  // Next year's classes exist from December; until somebody owes something there, the row would only repeat this year's class.
+  const owes=(id:unknown)=>{const bucket=buckets.get(String(id))!;return bucket.owing>0||bucket.partial};
+  const rows=groups.filter(group=>group.academicYear<=today.year||owes(group._id)).map(group=>{
     const bucket=buckets.get(String(group._id))!;
     /* The fee the class runs at: its own amount first, and otherwise the amount most of its students
        are on — the number a phone call about this class would quote. */
@@ -111,8 +114,8 @@ export async function liveClassDueSummary(now=new Date(),session?:mongoose.Clien
  */
 // shortcut: one liveClassDues call per class (3 queries each); fine for a coaching centre's few dozen classes, batch it like liveClassDueSummary if classes run into the hundreds.
 export async function liveCollectList(now=new Date()):Promise<{rows:CollectDueRow[];partial:boolean}>{
-  const groups=await CenterClassGroup.find({active:true}).select('name academicYear order')
-    .sort({academicYear:-1,order:1,'name.bn':1,_id:1}).limit(200).lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>();
+  const groups=inClassOrder(await CenterClassGroup.find({active:true}).select('name level academicYear order')
+    .sort({academicYear:-1,order:1,'name.bn':1,_id:1}).limit(200).lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};level?:string;academicYear:number}[]>(),group=>({id:String(group._id),name:group.name,level:group.level,year:group.academicYear}));
   const rows:CollectDueRow[]=[];let partial=false;
   for(const group of groups){
     try{

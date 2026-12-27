@@ -7,7 +7,7 @@
  *   2. A tab bar never offers a door whose page guard would bounce that role — staff see Call schedules
  *      nowhere, because `/admin/leads/schedules` is `requireAdminPage()`.
  *   3. Every screen listed in a section's tab map actually mounts that section's `<AdminSectionTabs>`.
- *   4. Old batches are only edited or closed (nothing makes a new one), create portal login on `/admin/accounts?new=1`
+ *   4. Old batches are only edited or closed (nothing makes a new one), a parent login on `/admin/accounts?new=1`, a teacher on `/admin/faculty?new=1`
  *      (with role preselect + Teachers/Students/Parents filter tabs + the three-list teacher guide), and
  *      portal student/parent enrollment lives on `/admin/students?enroll=1`.
  *   5. No link anywhere in `src/` still points at the retired `/admin/academics` hub or the retired
@@ -174,26 +174,20 @@ assert.ok(batches.includes('query.view === "portal-exams"') && batches.includes(
 
 const accounts = read("src/app/[locale]/admin/accounts/page.tsx");
 assert.ok(
-  accounts.includes("<PortalAccountForm") && accounts.includes("defaultRole="),
-);
-for (const r of ["all", "teacher", "student", "parent"])
-  assert.ok(accounts.includes(`"${r}"`), `role filter covers ${r}`);
-assert.ok(
-  accounts.includes(
-    '<TeacherDirectoryNote role={viewer.role} current="accounts" />',
-  ),
+  accounts.includes('const ROLE_TABS = ["all", "student", "parent"]') && accounts.includes('{ role: { $in: ["student", "parent"] } }'),
+  "the logins page holds students and parents only",
 );
 assert.ok(
-  read("src/app/[locale]/admin/faculty/page.tsx").includes('current="faculty"'),
+  accounts.includes('query.role === "teacher"') && accounts.includes('href: "/admin/faculty"') && /<PortalAccountForm\s+role="parent"/.test(accounts),
+  "an old link to teacher logins opens the Teachers page, and only a parent login is made here",
 );
+const teachersPage = read("src/app/[locale]/admin/faculty/page.tsx");
 assert.ok(
-  read("src/app/[locale]/admin/teacher-cvs/page.tsx").includes('current="cvs"'),
+  teachersPage.includes("<FacultyForm") && teachersPage.includes('<PortalAccountForm role="teacher"') && teachersPage.includes("<NewPassword"),
+  "one Teachers page holds the website profile and the login",
 );
-assert.ok(
-  read("src/components/admin/academic-forms.tsx").includes(
-    'defaultRole === "parent" ? "parent" : "teacher"',
-  ),
-);
+assert.ok(teachersPage.includes("teacherDirectory({logins,cvs:admin})"),
+  "somebody who only edits the website never gets a login row");
 
 const students = read("src/app/[locale]/admin/students/page.tsx");
 assert.ok(students.includes('section="academics"') && SECTION_TABS.academics.some((tab) => tab.href === '/admin/classes'),
@@ -243,6 +237,6 @@ assert.deepEqual(
 console.log(
   `Admin section tabs (UX-G): ${Object.keys(SECTION_TABS).length} tab families, deepest-path + query ` +
     "active matching, every offered tab accepted by its page guard across 5 roles, every family page " +
-    "mounting its bar, in-place batch/login/enrollment creation, three-list teacher guide on all 3 screens, " +
+    "mounting its bar, in-place login creation, one Teachers page, " +
     "and zero links left to /admin/academics or /admin/students/classes.",
 );

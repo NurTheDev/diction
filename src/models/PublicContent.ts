@@ -1,4 +1,4 @@
-import { Schema, model, models, type Model } from "mongoose";
+import { Schema, model, models, type Model, type Types } from "mongoose";
 import { addRecycleFields } from "./recycle";
 export interface Localized {
   bn: string;
@@ -13,6 +13,8 @@ export interface ITeacherContent {
   published: boolean;
   order: number;
   photoUrl: string;
+  /** The teacher's own login. Empty: joined by name (src/lib/teachers/directory.ts). */
+  user?: Types.ObjectId | null;
 }
 export interface IFacilityContent {
   key: string;
@@ -71,6 +73,7 @@ const teacherSchema = new Schema<ITeacherContent>(
     published: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
     photoUrl: { type: String, default: "" },
+    user: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true },
 );

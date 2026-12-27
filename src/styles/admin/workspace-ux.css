@@ -853,47 +853,6 @@
   color: #fff;
 }
 
-.accounts-guide {
-  margin: 0 0 16px;
-}
-.accounts-guide .admin-panel-body {
-  padding: 14px 18px;
-}
-.accounts-guide-title {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--palette-ink-navy);
-}
-.accounts-guide-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-.accounts-guide-grid li {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid #e5e8f3;
-  border-radius: 10px;
-  background: #fafbfe;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: #4d5370;
-}
-.accounts-guide-grid li[data-current] {
-  border-color: color-mix(in srgb, var(--palette-indigo) 30%, #e5e8f3);
-  background: color-mix(in srgb, var(--palette-indigo) 4%, #fff);
-}
-.accounts-guide-grid strong {
-  color: var(--palette-ink-navy);
-  font-size: 0.88rem;
-}
-
 .cm-more-body .cm-row-controls {
   margin-top: 8px;
   padding-top: 8px;
@@ -1456,6 +1415,15 @@
 }
 .account-more-items :is(button, summary) {
   min-height: 38px;
+}
+.account-more-items > strong {
+  color: var(--rf-muted);
+  font-size: 0.8rem;
+}
+.account-more-items > :not(strong) + strong {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e8f3;
 }
 .account-more-items .admin-edit {
   position: static;

@@ -140,12 +140,13 @@ export function LeadSmsBar({digits='bn'}:{digits?:Digits}){
  * One row's cell: a checkbox, or the reason there is not one. A blocked lead is never selectable here, so
  * the exclusion is visible in the list itself and not only in the dialog's skip report.
  */
+/** The tick for one row. The column is as narrow as a tick, so a row that cannot be picked shows a dash with its reason. */
 export function LeadSmsCheck({row}:{row:LeadSmsPick}){
   const t=useTranslations('leads');
   const sms=useContext(LeadSmsContext);
   if(!sms)return null;
-  if(!row.contactable)return <span className="admin-badge disabled" title={t('blockedHelp')} data-sms-blocked="">{t('smsBlockedRow')}</span>;
-  if(!row.hasPhone)return <span className="admin-help" data-sms-nophone="">{t('noPhone')}</span>;
+  if(!row.contactable)return <span role="img" aria-label={t('smsBlockedRow')} title={t('smsBlockedRow')} data-sms-blocked="">—</span>;
+  if(!row.hasPhone)return <span role="img" aria-label={t('noPhone')} title={t('noPhone')} data-sms-nophone="">—</span>;
   return <input type="checkbox" className="lead-sms-check" name="smsLead" value={row.id} data-sms-row=""
     aria-label={t('smsPickRow',{name:row.studentName})}
     checked={sms.picked.includes(row.id)} onChange={event=>sms.toggle(row.id,event.target.checked)}/>;

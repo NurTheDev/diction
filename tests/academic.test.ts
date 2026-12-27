@@ -43,10 +43,12 @@ assert.deepEqual(assignedBatchFilter(id),{$or:[{teachers:id},{teachers:{$exists:
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2024-02-30',status:'present'}).success,false);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2099-01-01',status:'present'}).success,false);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2024-01-01',status:'present'}).success,true);
-const login={name:'Teacher Name',email:'test@example.com',password:'longstrongpassword',role:'teacher'};
+const login={name:'Teacher Name',email:'test@example.com',role:'teacher'};
 const parentLogin={...login,role:'parent',phone:'+880 1712-345678'};
 assert.equal(portalAccountSchema.safeParse(login).success,true,'a teacher login needs no number');
-for(const bad of [{password:'short'},{password:'অ'.repeat(25)},{name:'A'},{email:'bad-email'},{role:'superadmin'},{role:'student'},{phone:'12345'},{phone:'abc'}])
+assert.equal(portalAccountSchema.safeParse({...login,email:'',phone:'01712345678'}).success,true,'a mobile number alone is enough to sign in');
+assert.equal('password' in portalAccountSchema.parse({...login,password:'chosen-by-the-office'}),false,'the site makes the first password, a typed one is ignored');
+for(const bad of [{email:'',phone:''},{name:'A'},{email:'bad-email'},{role:'superadmin'},{role:'student'},{phone:'12345'},{phone:'abc'}])
   assert.equal(portalAccountSchema.safeParse({...login,...bad}).success,false,JSON.stringify(bad));
 assert.equal(portalAccountSchema.parse(parentLogin).phone,'01712345678','the number is saved the way a guardian number is');
 assert.equal(portalAccountSchema.parse({...parentLogin,phone:'০১৭১২৩৪৫৬৭৮'}).phone,'01712345678');

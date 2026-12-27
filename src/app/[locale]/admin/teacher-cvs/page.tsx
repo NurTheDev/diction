@@ -44,7 +44,6 @@ import { FileDown, FileUp, MessageCircle, Phone, Search, UserSearch } from "luci
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
-import { TeacherDirectoryNote } from "@/components/admin/teacher-directory-note";
 
 type QueryKey =
   | "q"
@@ -175,7 +174,6 @@ export default async function TeacherCvs({
   return (
     <>
       <AdminSectionTabs section="people" role={user.role} pathname="/admin/teacher-cvs" />
-      <TeacherDirectoryNote role={user.role} current="cvs" />
     <div className="cv-bank">
       <div className="admin-heading cv-head">
         <div>
@@ -219,6 +217,7 @@ export default async function TeacherCvs({
 
       <div className="lead-tools cv-tools">
         <CvQuickAdd
+          key={query.new === "1" ? "asked" : "list"}
           open={query.new === "1"}
           digits={digits}
           language={language}

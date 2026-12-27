@@ -6,7 +6,7 @@ import { dhakaDay } from '@/lib/admin/today';
 import { rollSheet } from '@/lib/attendance/data';
 import { rollDayAllowed } from '@/lib/attendance/rules';
 import type { ProgressScope } from '@/lib/progress/data';
-import { CenterClassGroup } from '@/models/CenterRecords';
+import { classChoices } from '@/lib/classes/class-choices';
 import { RollCallForm } from './roll-call';
 import {absentCallList,type AbsentCall} from '@/lib/attendance/absent-calls';
 import {AbsentCallList} from './absent-call-list';
@@ -19,8 +19,7 @@ const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z
 export async function RollPage({ scope, section, locale, query, canCall }: { scope: ProgressScope; section: 'admin' | 'teacher'; locale: string; query: { class?: string; day?: string }; canCall: boolean }) {
   const t = await getTranslations('attendance');
   await connectDB();
-  const classes = await CenterClassGroup.find({ active: true, ...(scope.classes ? { _id: { $in: scope.classes } } : {}) })
-    .select('name').sort({ 'name.bn': 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en: string } }[]>();
+  const classes = await classChoices('', scope.classes ? { _id: { $in: scope.classes } } : {}, { keep: query.class });
   if (!classes.length) return <p className="portal-empty" data-roll-no-classes>{t('noClasses')}</p>;
   const classId = classes.some((c) => String(c._id) === query.class) ? String(query.class) : String(classes[0]._id);
   const today = dhakaDay();
@@ -30,7 +29,7 @@ export async function RollPage({ scope, section, locale, query, canCall }: { sco
   if(canCall&&day===today&&sheet?.revision!==undefined&&sheet.revision>=0)try{callRows=await absentCallList(classId,day)}catch{callFailed=true}
   const base = section === 'teacher' ? '/teacher/attendance' : '/admin/students/attendance';
   const href = (d: string) => `${base}?class=${classId}&day=${d}`;
-  const label = (c: { name: { bn: string; en: string } }) => (locale === 'en' && c.name.en) || c.name.bn;
+  const label = (c: { name: { bn: string; en?: string } }) => (locale === 'en' && c.name.en) || c.name.bn;
   const dayText = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(`${day}T00:00:00Z`));
   return (

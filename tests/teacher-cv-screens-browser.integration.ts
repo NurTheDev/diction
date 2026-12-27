@@ -227,8 +227,6 @@ async function run(){
     assert.equal(await chips.count(),9,'all nine statuses are printed as chips…');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="new"]').innerText()).includes('৩'),'…with their counts');
     assert.ok((await boss.page.locator('nav.lead-chips a[data-cv-chip="hired"]').innerText()).includes('০'),'including the status nobody is in, at zero');
-    assert.ok(!await boss.page.locator('[data-accounts-guide]').evaluate(node=>(node as HTMLDetailsElement).open),
-      'the directory explanation stays available without pushing the applications below three cards');
     assert.equal(await boss.page.locator('.cv-bank h1').count(),1,'applications have one primary heading');
     assert.equal(await boss.page.locator('.cv-bank .list-panel h2[data-cv-total]').count(),1,
       'the results panel shows the count rather than repeating the page title');

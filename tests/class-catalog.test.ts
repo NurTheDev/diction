@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {batchesFor,namesClash,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
+import {inClassOrder,isPlainClass,isPlainName,placeOf,batchesFor,namesClash,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
 import {normalizeClassLabel} from '../src/lib/leads/lead-class';
 const dec=new Date('2026-12-22T06:00:00Z'),jan=new Date('2027-01-05T06:00:00Z');
 const same:Record<string,string|null>={'9':'c9','৯':'c9','Class 9':'c9','Class 11 (XI)':'c11','XII':'c12','Class 9 BS':'c9','Class 9 Science':'c9','নবম শ্রেণি':'c9','পঞ্চম':'c5','অষ্টম শ্রেণি':'c8','ক্লাস ৭':'c7',
@@ -40,4 +40,11 @@ assert.deepEqual(matchClasses('SSC 2027',[year[0],year[1]],dec).map(g=>g.id),['t
 assert.deepEqual(matchClasses('SSC 2028',year,jan).map(g=>g.id),['ten27']);
 assert.deepEqual(matchClasses('8',year,dec).map(g=>g.id),['eight']);
 assert.deepEqual(examBatches(dec).map(row=>row.grade),[null,10,9,null,12,11]);
+// One class, one line: what counts as the same class, and in which order every list shows them.
+assert.deepEqual(['চতুর্থ শ্রেণি','Class 4','৪র্থ শ্রেণি','IX','SSC 2027','এসএসসি ২০২৭','SSC Model Test','নবম'].map(isPlainName),Array(8).fill(true));
+assert.deepEqual(['নবম ক','Class 9 A','Class 9 (Girls)','SSC 2027 Special','Spoken',''].map(isPlainName),Array(6).fill(false),'a section or a special batch is never joined');
+assert.deepEqual([isPlainClass({name:{bn:'নবম শ্রেণি',en:'Class 9 A'}}),isPlainClass({name:{bn:'নবম শ্রেণি'}})],[false,true]);
+const listed=[['একাদশ শ্রেণি','Class 11',2026],['নবম শ্রেণি','Class 10',2026],['স্পোকেন','Spoken',2026],['এসএসসি ২০২৭','SSC 2027',2026],['প্রথম শ্রেণি','Class 1',2027],['নবম শ্রেণি','Class 9',2027]].map(([bn,en,year])=>({id:`${en}${year}`,name:{bn:String(bn),en:String(en)},year:Number(year)}));
+assert.equal(placeOf(listed[1]),'c9','the Bangla name is what everybody reads, so it decides');
+assert.deepEqual(inClassOrder(listed,row=>row).map(row=>row.id),['Class 12027','Class 92027','Class 102026','SSC 20272026','Class 112026','Spoken2026']);
 console.log('class catalog ok');

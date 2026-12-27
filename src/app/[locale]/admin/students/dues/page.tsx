@@ -71,7 +71,7 @@ export default async function Dues({
   const canEditStudents=onlyFollowUps&&!!await getFeaturePermission('students','write');
   const canViewStudents=canEditStudents||(onlyFollowUps&&!!await getFeaturePermission('students','read'));
 
-  const groups = await classChoices<Group>("monthlyFee");
+  const groups = await classChoices<Group>("monthlyFee", {}, { keep: q.class });
   const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
   if(q.view==='month'){

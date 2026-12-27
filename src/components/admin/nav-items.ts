@@ -120,7 +120,7 @@ export const navGroups = [
       ["/admin/courses", "courses", BookOpen],
       ["/admin/materials", "materials", FileText],
       ["/admin/public-sheets", "sheets", FileText],
-      /* Public website teacher cards — NOT teacher logins (those are Portal logins in `system`). */
+      /* Every teacher once: website profile, login and classes. */
       ["/admin/faculty", "faculty", GraduationCap],
       ["/admin/hero", "hero", PanelsTopLeft],
       ["/admin/content?kind=blog", "blog", FilePenLine],

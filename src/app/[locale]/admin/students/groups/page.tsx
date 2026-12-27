@@ -22,7 +22,7 @@ type Group={_id:Id;name:{bn:string;en?:string};level?:string;academicYear:number
 export default async function StudentGroups({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{class?:string}>}){
   const admin=await requireFeaturePage('students'),{locale}=await params,query=await searchParams;
   const [t,digits,scope,canWrite,plan]=await Promise.all([getTranslations('exams.groups'),dashboardDigits(admin.id),getExamScope(),getFeaturePermission('students','write'),subjectPlan()]);
-  const groups=(await classChoices<Group>())
+  const groups=(await classChoices<Group>('',{},{keep:query.class}))
     .filter(group=>splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})!==false);
   const examOnlyToo=!!scope?.publish,ids=groups.map(group=>group._id),missing={group:{$nin:STUDENT_GROUPS}};
   const count=(rows:{_id:Id;count:number}[])=>new Map(rows.map(row=>[String(row._id),row.count]));

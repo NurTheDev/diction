@@ -65,11 +65,12 @@ function CopyButton({ text, label }: { text: string | (() => string); label: str
  */
 export function StudentCredentialsCard({
   credentials,
-  studentName,
+  name,
   profileHref,
 }: {
   credentials: IssuedStudentCredentials;
-  studentName?: string;
+  /** Whose login it is, for the copied message. */
+  name?: string;
   profileHref?: string;
 }) {
   const t = useTranslations('center');
@@ -82,7 +83,7 @@ export function StudentCredentialsCard({
   /* Built on click only: `window` is never touched during SSR, so server and client HTML match. */
   const buildHandoff = () =>
     [
-      studentName ? `${t('account.handoffName')}: ${studentName}` : '',
+      name ? `${t('account.handoffName')}: ${name}` : '',
       `${t('account.handoffId')}: ${credentials.value}`,
       `${t('account.handoffPassword')}: ${credentials.temporaryPassword}`,
       `${t('account.handoffUrl')}: ${window.location.origin}/${locale}/login`,
@@ -132,12 +133,12 @@ export function StudentCredentialsCard({
             <CopyButton text={credentials.temporaryPassword} label={t('account.copy')} />
           </dd>
         </div>
-        <div className="cred-row">
+        {credentials.studentCode && <div className="cred-row">
           <dt>{t('id')}</dt>
           <dd>
             <code className="cred-value">{credentials.studentCode}</code>
           </dd>
-        </div>
+        </div>}
       </dl>
 
       {credentials.phoneShared && (

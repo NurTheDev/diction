@@ -40,7 +40,7 @@ export async function ExamRoutineSheet({entries,month,shift,className,locale,dig
 export async function ExamRoutineEditor({locale,section,query}:{locale:string;section:'teacher'|'admin';query:{class?:string;shift?:string;month?:string;error?:string;notice?:string}}){
   const scope=await operatorScope();if(!scope||(scope.role==='teacher')!==(section==='teacher'))return null;
   const t=await getTranslations('examRoutine'),digits=await dashboardDigits(scope.userId);
-  const groups=await groupsFor(scope),selected=groups.find(row=>row.id===query.class)||groups[0];
+  const groups=await groupsFor(scope,query.class),selected=groups.find(row=>row.id===query.class)||groups[0];
   const shift=selected?.shifts.includes(query.shift||'')?query.shift!:selected?.shifts[0]||'';
   const month=query.month&&validMonth(query.month)?query.month:currentMonth();
   const entries=selected&&shift?await scheduleFor(selected.id,shift,month):[];

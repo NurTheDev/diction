@@ -46,7 +46,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const t=await getTranslations('routine');
   const digits=await dashboardDigits(admin.id);
   const canWrite=!!await getFeaturePermission('schedule','write');
-  const classes=await routineClasses(language);
+  const classes=await routineClasses(language,query.classId);
   const asked=String(query.classId||'');
   const chosen=classes.find(group=>group.id===asked)||classes[0]||null;
 

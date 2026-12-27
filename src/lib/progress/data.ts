@@ -53,9 +53,9 @@ export function reportView(doc: Record<string, any>): Report {
     published: plainSnapshot(doc.published), draftDirty: !!doc.draftDirty,
     history: (doc.history || []).map((item: Snapshot) => plainSnapshot(item)!).filter(Boolean) };
 }
-/** The office also sees last year's closed classes: December is finished in January. */
-export async function classList(scope: ProgressScope) {
-  const groups = scope.classes ? await classChoices('',{_id:{$in:scope.classes}}) : await classChoices('',{},{past:true});
+/** Until March the office also sees last year's closed classes: December is finished in January. */
+export async function classList(scope: ProgressScope, keep?: string) {
+  const groups = scope.classes ? await classChoices('',{_id:{$in:scope.classes}},{keep}) : await classChoices('',{},{past:dhakaCalendar(new Date()).month<=3,keep});
   return groups.map(group => ({ id: String(group._id), name: group.name as { bn: string; en?: string },
     shift: String(group.shift || ''), year: Number(group.academicYear) }));
 }

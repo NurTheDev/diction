@@ -2,7 +2,7 @@
 import {useActionState,useEffect,useState,useTransition,startTransition} from 'react';
 import {useRouter,Link} from '@/i18n/navigation';
 import {useTranslations} from 'next-intl';
-import {classLabelText} from './class-select';
+import {classLabelText} from '@/lib/classes/class-text';
 import {saveVisitorCall} from '@/actions/leads';
 import {respondParentCallback} from '@/actions/parent-callback';
 import type {CallbackRow} from '@/lib/portal/parent-callback';

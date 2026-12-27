@@ -1,4 +1,6 @@
 import "server-only";
+import mongoose from "mongoose";
+import { TeacherContent, type ITeacherContent } from "@/models/PublicContent";
 import { User } from "@/models/User";
 import {
   accountHolder,
@@ -13,15 +15,17 @@ export type PortalAccountCreateInput = {
   role: "teacher" | "parent";
   /** Normalised, or empty. */
   phone: string;
+  /** The website profile of this teacher: one that exists, or a new one made in the same write. */
+  profile?: { id: string } | { create: Omit<ITeacherContent, "user"> };
 };
 
 export type PortalAccountCreateResult =
-  | { status: "ok"; userId: string }
+  | { status: "ok"; userId: string; profileId: string }
   | { status: "conflict"; holder?: AccountHolder }
   | { status: "error"; message?: "errPhoneTaken" | "errIndexBuild" };
 
 /**
- * Build a teacher or parent login. It touches the users collection only.
+ * Build a teacher or parent login, and join it to the teacher's website profile when there is one.
  *
  * A duplicate email is looked up *after* the write fails, with `recycleAny` on purpose: the
  * Recycle Bin hides a binned account from every list, so the form is the only place that can say
@@ -38,16 +42,37 @@ export async function createPortalAccountRecord(
     );
     return { status: "error", message: "errIndexBuild" };
   }
+  if (input.profile) await TeacherContent.init();
+  const session = await mongoose.startSession();
   try {
-    const user = await User.create({
-      name: input.name,
-      email: input.email,
-      ...(input.phone ? { phone: input.phone } : {}),
-      passwordHash: input.passwordHash,
-      role: input.role,
-      active: true,
+    let userId = "",
+      profileId = "";
+    await session.withTransaction(async () => {
+      const [user] = await User.create(
+        [
+          {
+            name: input.name,
+            ...(input.email ? { email: input.email } : {}),
+            ...(input.phone ? { phone: input.phone } : {}),
+            passwordHash: input.passwordHash,
+            role: input.role,
+            active: true,
+            mustChangePassword: true,
+          },
+        ],
+        { session },
+      );
+      userId = String(user._id);
+      if (input.profile && "create" in input.profile) {
+        const [made] = await TeacherContent.create([{ ...input.profile.create, user: user._id }], { session });
+        profileId = String(made._id);
+      } else if (input.profile) {
+        const linked = await TeacherContent.updateOne({ _id: input.profile.id }, { $set: { user: user._id } }, { session });
+        if (!linked.matchedCount) throw new Error("Teacher profile is gone");
+        profileId = input.profile.id;
+      }
     });
-    return { status: "ok", userId: String(user._id) };
+    return { status: "ok", userId, profileId };
   } catch (error) {
     const field = duplicateKeyField(error);
     if (field === "email") {
@@ -78,5 +103,7 @@ export async function createPortalAccountRecord(
       error instanceof Error ? error.message : "unknown error",
     );
     return { status: "error" };
+  } finally {
+    await session.endSession();
   }
 }

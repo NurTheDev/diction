@@ -45,7 +45,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
   if(!scope)return <p className="admin-empty">{t('marksheet.noAccess')}</p>;
   const digits=await dashboardDigits(scope.userId);
   const months=marksheetMonths();
-  const groups=await classChoices<Group>();
+  const groups=await classChoices<Group>('',{},{keep:query.class});
   const choices=groups.filter(group=>scopeCoversClass(scope,group._id));
   const classId=String(query.class||'');
   const chosen=choices.find(group=>String(group._id)===classId);

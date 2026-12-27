@@ -1193,3 +1193,5 @@ body:has(dialog.cm-modal[open]) {
 .cm-setup-rows .admin-check{flex:1}
 .cm-setup-rows li .admin-input{width:140px;min-width:0;max-width:140px;flex:none}
 .cm-setup-rows label small{display:block}
+.class-twins{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:16px}
+.class-twins ul{margin:4px 0;padding-inline-start:18px}

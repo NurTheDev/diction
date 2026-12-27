@@ -41,9 +41,9 @@ import {revalidatePath} from 'next/cache';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,classFeesSchema,classYearSchema,shiftsOf} from '@/schemas/center';
-import {classKeyOfGroup,namesClash} from '@/lib/classes/class-catalog';
+import {classKeyOfGroup,isPlainClass,namesClash,placeOf} from '@/lib/classes/class-catalog';
 import {setupClassYear,setupLevel} from '@/lib/classes/class-setup-db';
-import {settleNewYearFees} from '@/lib/classes/new-year';
+import {classTwins,joinClassTwin,settleNewYearFees} from '@/lib/classes/new-year';
 import {saveMissingFees} from '@/lib/classes/class-needs';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks} from '@/lib/center/import-locks';
@@ -224,6 +224,17 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
     const tx=session;
     let classId=id;
     await session.withTransaction(async()=>{
+      /* Each fixed class is there once a year: another shift is a tick on that class, not a second one. */
+      const asked={id:'',name:{bn:value.nameBn,en:value.nameEn},level:value.level,year:Number(value.academicYear)},at=active&&isPlainClass(asked)?placeOf(asked):null;
+      if(at){
+        await acquireCenterLocks([`class-year:${asked.year}`],tx);
+        const others=await CenterClassGroup.find({academicYear:asked.year,active:true,...(isEdit?{_id:{$ne:id}}:{})}).select('name level').session(tx)
+          .lean<{name:{bn:string;en?:string};level?:string}[]>();
+        const was=isEdit?await CenterClassGroup.findById(id).select('name level active').session(tx).lean<{name:{bn:string;en?:string};level?:string;active?:boolean}|null>():null;
+        // A pair that is already there can still be edited; it is joined from its own box.
+        const already=was?.active!==false&&!!was&&placeOf({id,...was,year:asked.year})===at;
+        if(!already&&others.some(other=>isPlainClass(other)&&placeOf({id:'',...other,year:asked.year})===at))throw new Error('TWIN');
+      }
       if(!isEdit){
         const shift=shiftOf(words,shifts,'');
         const [created]=await CenterClassGroup.create([{
@@ -293,7 +304,7 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
     }
     if(message==='YEAR')return {status:'invalid',classId:id,fields:['academicYear'],detail};
     if(message==='MISSING')return {status:'error',classId:id,detail};
-    return {status:(error as {code?:number}).code===11000?'duplicate':'error',classId:id,detail};
+    return {status:message==='TWIN'||(error as {code?:number}).code===11000?'duplicate':'error',classId:id,detail};
   }finally{await session?.endSession()}
 }
 
@@ -307,6 +318,20 @@ export async function saveClassFeesAction(_:ClassActionState,form:FormData):Prom
     refresh();
     return {status:'ok',message:t('saved',{count:formatNumber(saved,await languageOf())})};
   }catch(error){actionLog(`fees threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
+}
+
+/** Join one class that is saved twice, when the fees or the timetables differ and a person has to say yes. */
+export async function joinClassTwinAction(_:ClassActionState,form:FormData):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    await requireFeaturePermission('students');await requireFeaturePermission('payments');
+    // Read again: only a pair that is still a pair can be joined, never two ids somebody typed.
+    const pair=(await classTwins()).find(row=>String(row.main._id)===form.get('main')&&String(row.twin._id)===form.get('twin'));
+    if(!pair)return {status:'conflict'};
+    const count=await joinClassTwin(pair,admin.id),[tw,locale,digits]=await Promise.all([getTranslations('classAdmin.twins'),getLocale(),languageOf()]);
+    refresh(String(pair.main._id));
+    return {status:'ok',message:tw('done',{name:(locale==='en'?pair.main.name.en:pair.main.name.bn)||pair.main.name.bn,count:formatNumber(count,digits)})};
+  }catch(error){actionLog(`join threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
 }
 
 /** Create every ticked class of one year. Classes the year already has are left exactly as they are. */

@@ -3,7 +3,7 @@
  * Pure and client-safe: no database, no 'server-only'.
  */
 import {asciiDigits} from '@/lib/admin/format';
-import {examGrade,normalizeClassLabel} from '@/lib/leads/lead-class';
+import {BANGLA_WORDS,examGrade,normalizeClassLabel} from '@/lib/leads/lead-class';
 import {dhakaCalendar} from '@/lib/center/month-status';
 
 export const CLASS_GRADES=['1','2','3','4','5','6','7','8','9','10','11','12'] as const;
@@ -17,9 +17,13 @@ const EXAM=/(ssc|hsc|এসএসসি|এইচএসসি)\s*[-–]?\s*(?:ba
 const NUMBERED=/(?:class|grade|std|শ্রেণি|ক্লাস)\s*[-–]?\s*(\d{1,2})(?!\d)(?!\s*(?:&|,|\/|-|–|and|to|ও|এবং)\s*\d)/i;
 const SSC=/^(ssc|এসএসসি)$/i;
 const MODEL_TEST=/^(ssc|hsc|এসএসসি|এইচএসসি)\s*(?:model\s*test|মডেল\s*টেস্ট)$/i;
+const CLASS_WORD='class|grade|std|standard|শ্রেণি|শ্রেণী|ক্লাস';
+const ORDINAL='st|nd|rd|th|ম|য়|র্থ|ষ্ঠ|শ';
+const WHOLE_BATCH=/^(?:ssc|hsc|এসএসসি|এইচএসসি)\s*[-–]?\s*(?:(?:batch|ব্যাচ)\s*[-–]?\s*)?(?:\d{4}|\d{2})(?:\s*(?:batch|ব্যাচ))?$/i;
 // i18n-scan-allow-end
 const WORDS=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const WORDED=new RegExp(`^(?:class\\s+)?(${WORDS.join('|')})(?:\\s+class)?$`,'i');
+const WHOLE_CLASS=new RegExp(`^(?:(?:${CLASS_WORD})\\s*[-–]?\\s*)?(?:\\d{1,2}(?:${ORDINAL})?|[ivx]{1,4}|${[...Object.keys(BANGLA_WORDS),...WORDS].join('|')})(?:\\s*(?:${CLASS_WORD}))?$`.normalize('NFC'),'i');
 
 export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassKey|null{
   const text=asciiDigits(String(raw||'')).trim().replace(/\s+/g,' ');
@@ -35,10 +39,19 @@ export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassK
   return grade>=1&&grade<=12?`c${grade}`:null;
 }
 
+/** Does the text say a class and nothing more? "Class 9" and "SSC 2027" do; "Class 9 A" is a section the center made itself. */
+export function isPlainName(raw:string|null|undefined):boolean{
+  const text=asciiDigits(String(raw||'')).normalize('NFC').trim().replace(/\s+/g,' ');
+  return [WHOLE_CLASS,WHOLE_BATCH,MODEL_TEST].some(rule=>rule.test(text));
+}
+/** One of the fixed classes under its ordinary name, so two of them in one year are the same class saved twice. */
+export const isPlainClass=(group:{name:{bn:string;en?:string}}):boolean=>isPlainName(group.name.bn)&&(!group.name.en||isPlainName(group.name.en));
+
 export type ClassLike={id:string;name:{bn:string;en?:string};level?:string;year?:number};
-/** A saved class: its level is asked first, then its names. */
+/** A saved class. The Bangla name is what everybody reads, so when it says a class it wins; then the level, then the names. */
 export function classKeyOfGroup(group:ClassLike,now?:Date):ClassKey|null{
   const level=classKeyOf(group.level,now),bn=classKeyOf(group.name.bn,now),en=classKeyOf(group.name.en,now);
+  if(/^c/.test(bn||'')&&isPlainName(group.name.bn))return bn;
   // "Class 9" in one language and "Class 10" in the other: never guess which one is meant.
   if(!level&&bn!==en&&/^c/.test(bn||'')&&/^c/.test(en||''))return null;
   const key=level||bn||en,model=/^special:(ssc|hsc) model test$/.exec(key||'');
@@ -84,6 +97,11 @@ export function placeOf(group:ClassLike&{year:number}):ClassPlace|null{
   const grade=gradeOfKey(key,group.year);
   return grade?`c${grade}`:null;
 }
+/** Rows in the order every list uses: Class 1-12, the Model Tests, the center's own classes; the newer year first. */
+export function inClassOrder<T>(rows:readonly T[],classOf:(row:T)=>ClassLike&{year:number}):T[]{
+  const rank=(row:T)=>{const group=classOf(row),place=placeOf(group);return [place?CLASS_PLACES.indexOf(place):99,-group.year]};
+  return rows.map(row=>({row,at:rank(row)})).sort((a,b)=>a.at[0]-b.at[0]||a.at[1]-b.at[1]).map(({row})=>row);
+}
 /** Where the students of a class go on 1 January. After the SSC or the HSC there is no next class. */
 export function nextPlace(place:ClassPlace|null):ClassPlace|null{
   if(place==='c10')return 'ssc';
@@ -117,7 +135,13 @@ export function matchClasses<T extends ClassLike>(label:string,groups:readonly T
   return running.length?running:all;
 }
 
-/** Exam batches offered now: this year and the next two. Moves forward by itself every 1 January.
+/** The exam a class sits: class 9 of 2026 is SSC 2028. null below class 9. The two are ONE class, so no list shows both. */
+export function examOfGrade(grade:string|number,now:Date=new Date()):{exam:'ssc'|'hsc';year:number}|null{
+  const [,exam,year]=/^(ssc|hsc)-(\d+)$/.exec(cohortOf(`c${Number(grade)}`,dhakaCalendar(now).year)||'')||[];
+  return exam?{exam:exam as 'ssc'|'hsc',year:Number(year)}:null;
+}
+
+/** Exam batches people write: this year and the next two. Moves forward by itself every 1 January.
  *  grade is the class these students are in now, or null in the exam year itself (class 10/12 is finished). */
 export function examBatches(now:Date=new Date()):{key:ClassKey;value:string;exam:'ssc'|'hsc';year:number;grade:number|null}[]{
   const {year}=dhakaCalendar(now);
@@ -126,7 +150,7 @@ export function examBatches(now:Date=new Date()):{key:ClassKey;value:string;exam
     grade:step?examGrade(exam,year+step,year):null})));
 }
 
-/** What the visitor list and its export accept as a class filter: "1"…"12" or an exam batch such as "ssc-2027". */
+/** What the visitor list and its export accept as a class filter: "1"…"12", or an exam batch such as "ssc-2027" (old links, and the batch in its exam year). */
 export const classFilterValues=(now:Date=new Date()):string[]=>[...CLASS_GRADES,...examBatches(now).map(batch=>batch.key)];
 
 /** Where a class goes at New Year: the same students from class 9 up, the next number below that. */

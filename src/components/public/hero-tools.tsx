@@ -4,7 +4,7 @@ import {useLocale,useTranslations} from 'next-intl';
 import {ArrowRight,Play,X} from 'lucide-react';
 import {
   COURSE_REGULAR_GRADES,
-  COURSE_SPECIAL_GRADES,
+  courseBatchOptions,
   COURSE_SUBJECT_VALUES,
   COURSE_GRADE_LABEL_KEYS,
   formatCourseGrade,
@@ -18,7 +18,7 @@ export function BatchFinder(){
  const gradeOptions=[
   {key:'all',value:'all',label:p('filterClass')},
   ...COURSE_REGULAR_GRADES.map(g=>({key:`grade-${g}`,value:g,label:formatCourseGrade(g,locale,p('class'),cc)})),
-  ...COURSE_SPECIAL_GRADES.map(g=>({key:`grade-${g}`,value:g,label:cc(COURSE_GRADE_LABEL_KEYS[g])})),
+  ...courseBatchOptions().map(g=>({key:`grade-${g}`,value:g,label:cc(COURSE_GRADE_LABEL_KEYS[g])})),
  ];
  const subjectOptions=[
   {key:'all',value:'all',label:p('filterSubject')},

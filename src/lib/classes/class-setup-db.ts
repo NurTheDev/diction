@@ -8,7 +8,6 @@ import {User} from '@/models/User';
 import {classKeyOf,cohortOf,namesClash} from './class-catalog';
 import {lastYearShifts,setupKeys,standardKeys,yearCohorts} from './class-setup';
 import {CLASS_SHIFT_KEYS,shiftKeyOfWord} from './class-shared';
-import {formatDigits} from '@/lib/admin/format';
 import {classShiftWords} from './shift-words';
 
 /** Both names of one offered class, from the catalogs, whichever language the operator reads. */
@@ -60,20 +59,6 @@ export async function setupClassYear(input:{year:number;shifts:string[];shift:st
     });
     return {added,already:input.rows.length-added};
   }finally{await session.endSession()}
-}
-
-/** "SSC 2027" made by the site before 27 December 2026 becomes "SSC Model Test". A name a person typed differently stays. */
-export async function renameExamBatches(years:number[],actor:unknown):Promise<void>{
-  for(const year of years)for(const [exam,oldBn] of [['ssc',bn.leads.classSsc],['hsc',bn.leads.classHsc]] as const){
-    const word=exam.toUpperCase(),name=setupName(exam),old={'name.bn':`${oldBn} ${formatDigits(String(year),'bn')}`,'name.en':`${word} ${year}`,academicYear:year};
-    if(await CenterClassGroup.exists({academicYear:year,'name.bn':name.bn}))continue;
-    for(const group of await CenterClassGroup.find(old).select('name').lean<{_id:unknown;name:{bn:string;en:string}}[]>()){
-      // Same record, same students: only the word changes, so an open form stays valid.
-      const written=await CenterClassGroup.updateOne({_id:group._id,...old},{$set:{name,level:`${word} ${year}`}},{timestamps:false});
-      if(written.modifiedCount)await CenterActivityLog.create({actor,action:'class.update',target:group._id,before:{name:group.name},after:{name}});
-      break;
-    }
-  }
 }
 
 /** Who a change of the site itself is written under: the person looking, or the owner's own account. */

@@ -80,7 +80,8 @@ export default async function Students({
   const canPay=!!await getFeaturePermission('payments','read');
   /* Every class of every year for a new student, who may start next January; the list on this page gets each class once. */
   const enrolling = query.new === "1";
-  const groups = await classChoices<Group>("monthlyFee feeFree", {}, { everyYear: enrolling });
+  const groups = await classChoices<Group>("monthlyFee feeFree", {}, { everyYear: enrolling, keep: query.class });
+  const filterIds = enrolling ? new Set((await classChoices("", {}, { keep: query.class })).map((g) => String(g._id))) : null;
   const choices = groups.map((g) => ({
     id: String(g._id),
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,
@@ -218,7 +219,7 @@ export default async function Students({
         /* The list keeps its own search while a box is opened and closed, and starts again after an admission. */
         key={`${showAll ? 'all' : 'current'}-${initial.total}`}
         initial={initial}
-        classes={choices}
+        classes={filterIds ? choices.filter((c) => filterIds.has(c.id)) : choices}
         digits={digits}
         sms={sms}
         canManage={canManage}

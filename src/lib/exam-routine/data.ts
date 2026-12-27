@@ -12,8 +12,8 @@ export async function operatorScope(){const user=await getCurrentUser(),scope=aw
   const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
   return settings?.disabledRoles?.includes(scope.role)?null:scope;
 }
-export async function groupsFor(scope:{classGroups:string[]|null}){
-  const rows=await classChoices('',scope.classGroups?{_id:{$in:scope.classGroups}}:{});
+export async function groupsFor(scope:{classGroups:string[]|null},keep?:string){
+  const rows=await classChoices('',scope.classGroups?{_id:{$in:scope.classGroups}}:{},{keep});
   return rows.map(row=>({id:String(row._id),name:row.name,year:Number(row.academicYear),shifts:shiftsOf(row)}));
 }
 export async function scheduleFor(classId:string,shift:string,month:string){

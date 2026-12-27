@@ -79,7 +79,8 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { ClassSelect, classLabelText } from "./class-select";
+import { ClassSelect } from "./class-select";
+import { classLabelText } from "@/lib/classes/class-text";
 import { LeadPhones, NO_PHONES } from "./lead-phones";
 import { LeadTaps, NO_TAPS } from "./lead-taps";
 import { shortDate } from "./list-dates";

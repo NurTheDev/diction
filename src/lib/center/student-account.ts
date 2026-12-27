@@ -63,6 +63,12 @@ export function preferredIdentifier(input: {
   return { kind: 'studentId', value: input.studentId.trim() };
 }
 
+/** What to hand to a teacher or a parent: the email when there is one, else the mobile number. */
+export function loginSlip(login: { email?: string; phone?: string; loginId?: string }, temporaryPassword: string): IssuedStudentCredentials {
+  const kind = login.email ? 'email' : login.phone ? 'phone' : 'studentId';
+  return { kind, value: login.email || login.phone || login.loginId || '', studentCode: '', temporaryPassword, phoneShared: false };
+}
+
 /** The lowercase `User.loginId` stored for a centre student code (`DC-12345678` -> `dc-12345678`). */
 export function studentLoginId(studentId: string): string {
   return studentId.trim().toLowerCase();
