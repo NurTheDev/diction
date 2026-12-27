@@ -44,7 +44,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
   - teacher CVs: `npm run test:teacher`, `test:teacher:db`
   - reports: `npm run test:report:math`
   - student money: `npm run test:s1:money`, `test:s1:db`
-  - classes: `npm run test:s2:core`, `test:s2:db`
+  - classes: `npm run test:s2:core`, `test:s2:db`, and for the automatic new year `test:new-year:db`
   - routine: `npm run test:r9:fields`, `test:r9:daytype`
   - recycle bin: `npm run test:recycle:coverage`, `test:recycle:db`
   - admin nav / IA / section tabs: `npm run test:ux-g:ia` (also in `test:o1:rules` and `npm test`)
@@ -62,7 +62,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - `src/components/<domain>/`: UI, grouped by domain
 - Styles: `src/app/globals.css` is an ordered `@import` manifest over `src/styles/{base,tokens,public,admin,portals,achievements}`. Edit rules in their domain partial; never reorder imports or paste rules back into `globals.css` (`npm run test:css`).
 - Access control: `src/lib/admin/guard.ts` and `src/lib/portal-guard.ts`. Every new admin or portal route and action must use them.
-- Admin navigation: `src/components/admin/nav-items.ts` holds the six task-based groups (`daily`, `students`, `finance`, `communication`, `website`, `system`), `NAV_FOLDS` (the single sub-fold list shared by expanded groups and rail flyouts) and `permitted()`. Regrouping is presentation only: never change a key's `permitted()` answer while moving it. Persistent local tab bars come from `SECTION_TABS` (`src/lib/admin/section-nav.ts`) + `<AdminSectionTabs>` (`src/components/admin/section-tabs.tsx`); a tab's `roles` must match its page guard so a role is never offered a door that bounces it.
+- Admin navigation: `src/components/admin/nav-items.ts` holds the six task-based groups (`daily`, `students`, `finance`, `communication`, `website`, `system`), `NAV_FOLDS` (the single sub-fold list shared by expanded groups and rail flyouts) and `permitted()`. Regrouping is presentation only: never change a key's `permitted()` answer while moving it. Persistent local tab bars come from `SECTION_TABS` (`src/lib/admin/section-nav.ts`) + `<AdminSectionTabs>` (`src/components/admin/section-tabs.tsx`); sections are `visitors`, `academics`, `exams`, `finance`, `reports`, `learning`, … — a page belongs to one; a tab's `roles` must match its page guard so a role is never offered a door that bounces it.
 
 ## Hard rules
 

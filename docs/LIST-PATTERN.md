@@ -100,7 +100,8 @@ A list's search verb inside the panel is an explicit `type="submit"` button: the
 | Piece | Reads back as | Markers |
 |---|---|---|
 | `DatePopover` | our own calendar: month name from `Intl` in the account's language, weekday headers too, Dhaka's today ringed, `‹ ›` for months | `[data-cal-back]`, `[data-cal-month]`, `[data-cal-forward]`, `[data-cal-day="YYYY-MM-DD"]` |
-| `DayField` | `dd/mm/yyyy` in Bangla digits, or `17 Nov 2026` in English | `[data-day-field]`, `[data-day-pick]`, `[data-day-clear]` |
+| `DayField` | a box to type the day (`31/12/2026`, `31122026`, `31/12`, Bangla digits) and a calendar button; `min`, `max`, `required` | `[data-day-field]`, `[data-day-text]`, `[data-day-pick]`, `[data-day-clear]` |
+| `DayInput` | the same box for a plain form: `name`, `defaultValue` | same hooks |
 | `MonthPopover` | twelve months of one year, `‹ ›` for years, Dhaka's own month ringed, `notBefore`/`notAfter` switch off the months the rules would refuse anyway | `[data-month-back]`, `[data-month-year]`, `[data-month-forward]`, `[data-month-pick="YYYY-MM"]` |
 | `MonthField` | the month in the operator's words and digits | `[data-month-field]`, `[data-month-choose]`, `[data-month-clear]` |
 
