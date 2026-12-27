@@ -324,16 +324,6 @@ button:disabled {
     padding: 22px 20px 25px;
   }
 }
-
-.social-addresses {
-  font-size: 12px;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-  color: #59627d;
-}
-.social-addresses span {
-  unicode-bidi: plaintext;
-}
 .admin-photo-picker {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,6 @@
 {
   "nav": {
+    "trialShort": "Free trial class",
     "top": "Supporting students and their dreams since 2011",
     "location": "Mirpur-10, Dhaka",
     "home": "Home",
@@ -44,15 +45,23 @@
     "imageSub": "Here for every dream",
     "scroll": "Discover more"
   },
+  "homeStart": {
+    "subjectsTitle": "Subjects we teach",
+    "pickClass": "Which class are you in?",
+    "classNumber": "Class {number}",
+    "doorsTitle": "Quick links",
+    "noticesTitle": "Latest notices",
+    "door": {
+      "portal": "Results, fees and homework",
+      "notices": "Notices",
+      "practice": "Practice tests",
+      "sheets": "Lecture sheets",
+      "ai": "AI Study Buddy",
+      "admission": "Admission"
+    }
+  },
   "stats": {
-    "heading": "By your side at every step",
-    "sub": "The right preparation for a brighter future",
-    "years": "years of learning",
-    "classes": "classes covered",
-    "subjects": "All subjects",
-    "subjectsSub": "under one roof",
-    "care": "Personal care",
-    "careSub": "for every student"
+    "subjects": "All subjects"
   },
   "features": {
     "tag": "WHY DICTION?",
@@ -176,6 +185,21 @@
     "saveFailed": "That could not be done. Please try again."
   },
   "pages": {
+    "subjectMarquee": [
+      "Bangla",
+      "English",
+      "Mathematics",
+      "General Science",
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Higher Mathematics",
+      "ICT",
+      "Accounting",
+      "Business Studies",
+      "Other subjects"
+    ],
+    "whatsappHint": "Send a message",
     "eyebrow": "DICTION COACHING CENTER",
     "home": "Home",
     "learnMore": "Learn more",
@@ -217,20 +241,6 @@
       "English",
       "Mathematics",
       "Science",
-      "Other subjects"
-    ],
-    "subjectMarquee": [
-      "Bangla",
-      "English",
-      "Mathematics",
-      "General Science",
-      "Physics",
-      "Chemistry",
-      "Biology",
-      "Higher Mathematics",
-      "ICT",
-      "Accounting",
-      "Business Studies",
       "Other subjects"
     ],
     "subjectDetails": [
@@ -324,10 +334,7 @@
     "visit": "Find us",
     "visitDesc": "House 1/7, Road 19, Block B, Section 10, Dhaka 1216 (opposite gate 3 of Girls Ideal School)",
     "call": "Call us",
-    "social": "Connect with us",
-    "contactNote": "You can also send a message using the form below or reach us on Facebook.",
     "mapTitle": "Diction Coaching Center location",
-    "mapOpen": "Open in Google Maps",
     "privacyTitle": "Privacy policy",
     "termsTitle": "Terms of use",
     "policyNote": "This policy has not yet been finalised. An institute-approved policy must be published before collecting real personal data.",
@@ -375,11 +382,11 @@
     "teacherProfile": "Faculty profile",
     "teacherQualifications": "Qualifications and experience",
     "teacherBiography": "About",
-    "socialCopyHint": "If the preview blocks the link, copy this address into your browser:",
     "curatedVideos": "Selected lessons"
   },
   "forms": {
     "trialRequest": {
+      "gradePick": "Choose a class",
         "title": "Request free classes with a regular batch",
         "help": "Leave the student’s details. Staff will call to confirm the regular batch and free class dates. This does not reserve a slot or enroll the student.",
         "name": "Student name",
@@ -491,7 +498,6 @@
     "contactFacebook": "Contact us on Facebook",
     "openAdminPreview": "View the admin design preview",
     "adminPreviewHelp": "This is a design preview only, not a sign-in or working admin panel.",
-    "socialCopyHint": "If the preview blocks the link, copy this address into your browser:",
     "phoneInvalid": "Enter a valid Bangladeshi mobile number, such as 01712345678.",
     "emailInvalid": "Enter a valid email address, or leave it blank.",
     "dateInvalid": "Enter a valid date that is not in the future.",
@@ -1669,11 +1675,6 @@
     "binHelp": "Deleted milestones stay here for 30 days; the daily job then removes them for good.",
     "daysLeft": "days left",
     "emptyBin": "The bin is empty."
-  },
-  "splash": {
-    "title": "Welcome to Diction Coaching",
-    "tagline": "Learning with care, growing with confidence",
-    "skip": "Skip introduction"
   },
   "achievement": {
     "modern": {

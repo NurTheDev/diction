@@ -9,6 +9,7 @@ import { TeacherGrid } from "@/components/public/teacher-grid";
 import { Link } from "@/i18n/navigation";
 import { achievementWorkflowEnabled } from "@/lib/achievement-flags";
 import { getPublicCourses } from "@/lib/content/course";
+import { COURSE_REGULAR_GRADES, COURSE_SPECIAL_GRADES } from "@/lib/content/course-catalog";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
 import { getPublicSettings } from "@/lib/content/settings";
@@ -27,6 +28,7 @@ import {
   Facebook,
   GraduationCap,
   MapPin,
+  MessageCircle,
   Phone,
   Target,
   Trophy,
@@ -203,7 +205,7 @@ export default async function PublicPage({
   const courseQuery = slug === "courses" ? await searchParams : {};
   const initialGrade =
     typeof courseQuery.grade === "string" &&
-    /^(?:[4-9]|10|11|12)$/.test(courseQuery.grade)
+    ([...COURSE_REGULAR_GRADES, ...COURSE_SPECIAL_GRADES] as readonly string[]).includes(courseQuery.grade)
       ? courseQuery.grade
       : "all";
   const initialSubject =
@@ -525,39 +527,34 @@ export default async function PublicPage({
         <section className="content-section">
           <div className="wrap contact-grid">
             <div className="contact-panel">
-              <div className="card-icon">
-                <MapPin size={23} />
-              </div>
-              <h2>{t("visit")}</h2>
-              <p>{site!.address}</p>
-              <a className="text-link" href={mapUrl}>
-                {t("mapOpen")} <ArrowRight size={16} />
-              </a>
-              <h2>{t("call")}</h2>
-              <p>
-                <a className="text-link" href={`tel:${site!.phone}`}>
-                  <Phone size={17} aria-hidden="true" /> {site!.phone}
-                </a>
-              </p>
-              <h2>{t("social")}</h2>
-              <p>{t("contactNote")}</p>
+              <ul className="contact-actions">
+                <li>
+                  <a href={`tel:${site!.phone}`}>
+                    <span className="contact-icon"><Phone size={20} aria-hidden="true" /></span>
+                    <span><strong>{t("call")}</strong><small>{site!.phone}</small></span>
+                  </a>
+                </li>
+                <li>
+                  <a href={`https://wa.me/88${site!.phone}`}>
+                    <span className="contact-icon"><MessageCircle size={20} aria-hidden="true" /></span>
+                    <span><strong>WhatsApp</strong><small>{t("whatsappHint")}</small></span>
+                  </a>
+                </li>
+                <li>
+                  <a href={mapUrl}>
+                    <span className="contact-icon"><MapPin size={20} aria-hidden="true" /></span>
+                    <span><strong>{t("visit")}</strong><small>{site!.address}</small></span>
+                  </a>
+                </li>
+              </ul>
               <div className="contact-social">
                 <a href={site!.facebook}>
-                  <Facebook size={17} /> Facebook
+                  <Facebook size={17} aria-hidden="true" /> Facebook
                 </a>
                 <a href={site!.youtube}>
-                  <Youtube size={17} /> YouTube
+                  <Youtube size={17} aria-hidden="true" /> YouTube
                 </a>
               </div>
-              <p className="social-addresses">
-                <small>
-                  {t("socialCopyHint")}
-                  <br />
-                  <span dir="ltr">{site!.facebook}</span>
-                  <br />
-                  <span dir="ltr">{site!.youtube}</span>
-                </small>
-              </p>
             </div>
             <iframe
               className="contact-map"

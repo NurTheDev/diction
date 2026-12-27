@@ -187,8 +187,8 @@ async function run(){
         const headline=await page.locator('h1').first().innerText().catch(()=>'');
         if(locale==='bn'&&!BN.test(headline))found.push(`/bn${route} h1 lost its Bangla: ${headline.slice(0,60)}`);
         if(locale==='en'&&BN.test(headline))found.push(`/en${route} h1 carries Bangla: ${headline.split('\n').find(l=>BN.test(l))}`);
-        const card=await page.locator('.portal-card-head').first().innerText().catch(()=>'');
-        if(locale==='bn'&&!BN.test(card))found.push(`/bn${route} the card head lost its Bangla: ${card.slice(0,60)}`);
+        const card=await page.locator('.portal-hero p a').first().innerText().catch(()=>'');
+        if(locale==='bn'&&!BN.test(card))found.push(`/bn${route} the back link lost its Bangla: ${card.slice(0,60)}`);
       }
       await context.close();
     }
@@ -217,9 +217,9 @@ async function run(){
         const headline=await page.locator('.portal-eyebrow').first().innerText().catch(()=>'');
         if(locale==='bn'&&!BN.test(headline))found.push(`/bn${route} the hero eyebrow lost its Bangla: ${headline.slice(0,60)}`);
         if(locale==='en'&&BN.test(headline))found.push(`/en${route} the hero eyebrow carries Bangla: ${headline.split('\n').find(l=>BN.test(l))}`);
-        const card=await page.locator('.portal-card-head').first().innerText().catch(()=>'');
-        if(locale==='bn'&&!BN.test(card))found.push(`/bn${route} the card head lost its Bangla: ${card.slice(0,60)}`);
-        if(locale==='en'&&BN.test(card))found.push(`/en${route} the card head carries Bangla: ${card.split('\n').find(l=>BN.test(l))}`);
+        const card=await page.locator('.portal-hero p a').first().innerText().catch(()=>'');
+        if(locale==='bn'&&!BN.test(card))found.push(`/bn${route} the back link lost its Bangla: ${card.slice(0,60)}`);
+        if(locale==='en'&&BN.test(card))found.push(`/en${route} the back link carries Bangla: ${card.split('\n').find(l=>BN.test(l))}`);
         /* The empty state is this screen's own sentence — the one an account with no linked child reads
            instead of a blank table — so it is swept like any other painted word. */
         const empty=await page.locator('[data-portal-results-empty]').first().innerText().catch(()=>'');

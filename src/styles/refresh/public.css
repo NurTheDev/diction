@@ -33,7 +33,7 @@ main :is(h3, h4) {
 
 /* One elevation for every public card, and a calm lift on hover */
 .public-motion-root:not(.private-motion-disabled)
-  :is(.home-features .feature, .class-card, .teacher-card, .public-card, .faq-item, .stats-inner) {
+  :is(.home-features .feature, .class-card, .teacher-card, .public-card, .faq-item) {
   border-color: #e6e8f2;
   box-shadow:
     0 1px 2px rgb(23 26 51 / 0.04),
@@ -92,4 +92,263 @@ main :is(h3, h4) {
 :lang(bn) .section-tag {
   letter-spacing: 0;
   font-size: 13px;
+}
+
+/* ==========================================================================
+   Public website · one tap to the right class
+   Home reads in the order a family asks: is there a class for us, how do we
+   open our own page, what is new, why here, who teaches.
+   ========================================================================== */
+.class-picker {
+  max-width: 560px;
+  margin-top: 24px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rf-line);
+  border-radius: 18px;
+  background: var(--rf-surface);
+  box-shadow: var(--rf-shadow-2);
+}
+.class-picker h2 {
+  margin: 0 0 10px;
+  color: var(--rf-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.class-picker ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.class-picker .is-wide {
+  grid-column: span 3;
+}
+.class-picker a {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.class-picker .is-wide a {
+  font-size: 0.9rem;
+}
+.class-picker a:hover {
+  background: #2e3192;
+  color: #fff;
+}
+.class-picker a:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+
+.home-doors {
+  padding: 34px 0 10px;
+}
+.home-doors h2,
+.home-subjects h2,
+.home-notices h2 {
+  margin: 0;
+  color: var(--rf-ink);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+.home-doors-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.home-doors .portal-shortcut {
+  padding: 18px 8px 16px;
+}
+.home-doors .portal-shortcut strong {
+  font-size: 0.9rem;
+}
+
+.home-notices {
+  padding: 22px 0 6px;
+}
+.home-notices header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-notices ul {
+  margin: 10px 0 0;
+  padding: 0 16px;
+  border: 1px solid var(--rf-line);
+  border-radius: 16px;
+  background: var(--rf-surface);
+  list-style: none;
+}
+.home-notices li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 0;
+}
+.home-notices li + li {
+  border-top: 1px solid var(--rf-line);
+}
+.home-notices time {
+  color: var(--rf-brand);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.home-notices strong {
+  color: var(--rf-ink);
+  font-weight: 650;
+}
+.home-notices p {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-subjects {
+  padding: 22px 0 6px;
+}
+.home-subjects ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-subjects li {
+  padding: 7px 14px;
+  border: 1px solid var(--rf-line);
+  border-radius: 999px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* One, two or three stories fill the row instead of leaving a hole. */
+.home-stories {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+/* Contact: three things to tap, the most used first. */
+.contact-actions {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.contact-actions a {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--rf-line);
+  border-radius: 14px;
+  color: var(--rf-ink);
+}
+.contact-actions a:hover {
+  border-color: var(--rf-brand);
+}
+.contact-actions a:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.contact-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.contact-actions li:nth-child(2) .contact-icon {
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+}
+.contact-actions :is(strong, small) {
+  display: block;
+}
+.contact-actions small {
+  margin-top: 1px;
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.course-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 800px) {
+  .home-doors-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+}
+@media (max-width: 600px) {
+  /* "Since 2011" is already the first line of the page; the phone keeps that row for content. */
+  .topbar,
+  .quick-whatsapp {
+    display: none;
+  }
+  /* The room for the fixed bar belongs to the footer, not to a white strip under it. */
+  body:has(.mobile-quick-bar) {
+    padding-bottom: 0;
+  }
+  body:has(.mobile-quick-bar) .footer {
+    padding-bottom: 96px;
+  }
+  .public-motion-root:not(.private-motion-disabled) .section {
+    padding: 38px 0;
+  }
+  .public-motion-root:not(.private-motion-disabled) .section-head {
+    margin-bottom: 20px;
+  }
+  .home-doors .portal-shortcut {
+    padding: 13px 6px 12px;
+  }
+  .home-doors .portal-shortcut strong {
+    font-size: 0.8rem;
+  }
+  .public-motion-root .home-features .feature-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .public-motion-root .home-features .feature {
+    display: block;
+    padding: 16px 14px;
+  }
+  .public-motion-root .home-features .feature-icon {
+    margin-bottom: 10px;
+  }
+  .public-motion-root .home-features .feature p {
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .course-next,
+  .course-next .button {
+    width: 100%;
+  }
 }

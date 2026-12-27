@@ -2,7 +2,6 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { PublicEnhancements } from "@/components/layout/public-enhancements";
 import { PwaRegister } from "@/components/layout/pwa-register";
-import { SessionSplash } from "@/components/public/session-splash";
 import { NumericDigitInputs } from "@/components/forms/numeric-digit-inputs";
 import { PUBLIC_NAMESPACES, pickedMessages } from "@/i18n/client-namespaces";
 import { routing } from "@/i18n/routing";
@@ -124,10 +123,9 @@ export default async function LocaleLayout({
           </noscript>
           <PwaRegister />
           <NumericDigitInputs />
-          <SessionSplash logo={site.logoUrl} />
           <Header site={site} />
           <main id="main-content" tabIndex={-1}>
-            <PublicEnhancements>{children}</PublicEnhancements>
+            <PublicEnhancements phone={site.phone}>{children}</PublicEnhancements>
           </main>
           <Footer site={site} />
         </NextIntlClientProvider>

@@ -10,12 +10,26 @@ Consolidated from the former root files `ACHIEVEMENT-WORKFLOW.md`, `ADMIN-ROLES-
 
 - [Student portal accounts (automatic provisioning)](#student-portal-accounts-automatic-provisioning)
 - [Admin menu, class page and student page](#admin-menu-class-page-and-student-page)
+- [Public website: the first path](#public-website-the-first-path)
 - [Achievements](#achievements)
 - [Admin roles, staff accounts and blog content](#admin-roles-staff-accounts-and-blog-content)
 - [Blog, public lecture sheets and student AI](#blog-public-lecture-sheets-and-student-ai)
 - [Public AI, practice tests and PDF preview](#public-ai-practice-tests-and-pdf-preview)
 
 ---
+
+## Public website: the first path
+
+The home page follows the order a family asks its questions.
+
+- **Which class?** `ClassPicker` (`src/components/public/home-start.tsx`) shows Class 1–12 and the two model tests as buttons in the first screen. One tap opens `/courses?grade=…` with that class chosen; "Free trial class" there opens `/trial-class?grade=…` with the class already filled in. An unknown value is ignored and the form asks.
+- **Quick links.** `HomeDoors`: results, fees and homework (opens the family's own portal, or the login page), notices, practice tests, lecture sheets, the AI helper and admission.
+- **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
+- **Subjects.** One still row (`pages.subjectMarquee`).
+- There is no welcome screen before the page. On a phone one bar at the bottom holds free class, call and WhatsApp (number from Site settings); the round WhatsApp button is for wider screens only.
+- **Contact** starts with three things to tap: call, WhatsApp, directions.
+
+Test: `npm run test:public:start` (needs test mode).
 
 ## Achievements
 

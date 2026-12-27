@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-28 (public website):** The welcome screen, the moving subject strip, the numbers strip and the three class cards are gone. Home now starts with a class picker, quick links and new notices, and the chosen class follows the visitor to the free-class form (FEATURES, "Public website: the first path"). Courses now accept every class in the address; before, Class 1–3 and the model tests were silently ignored.
+>
 > **Update 2026-12-28 (student, parent and teacher portals):** Each portal home is about half as long: who you are, what to do next, today's classes, then one small tile for every page. A bar with the four most used pages stays at the bottom of a phone (top of a computer screen) on every portal page. The list of portal pages is `src/lib/portal/doors.ts`; the frame is `<PortalShell>` in the three portal layouts (FEATURES, "Portals"). An exam that has not been held is no longer listed as waiting for marks.
 >
 > **Update 2026-12-28 (new menu, class page, student page):** The admin menu has eight sections: Today, Visitors, Students, Classes, Exams, Money, Messages, Website and settings. Every page has a find box and a "+ New" button. Everything about a class is on `/admin/classes/[id]` in seven tabs, and the student page has the same header with due, fee, attendance and last exam at the top (FEATURES, "Admin menu, class page and student page"). Who may see what did not change (`tests/nav-groups.test.ts`).

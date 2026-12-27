@@ -17,7 +17,8 @@ const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').ma
  * while functional workspace motion (spinners, skeletons, popovers, hover/focus feedback) works and
  * still yields to `prefers-reduced-motion: reduce`.
  */
-export function PublicEnhancements({children}:{children:React.ReactNode}){
+export function PublicEnhancements({children,phone}:{children:React.ReactNode;phone:string}){
+ const intl=`880${phone.replace(/\D/g,'').replace(/^(?:880|0)/,'')}`;
  const ref=useRef<HTMLDivElement>(null),lastPath=useRef<string|null>(null),path=usePathname()||'';
  const [navigating,setNavigating]=useState(false);
  const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -62,7 +63,7 @@ export function PublicEnhancements({children}:{children:React.ReactNode}){
    data-motion={privatePage?'private':'public'}
    ref={ref}
   >{children}</div>
-  {!privatePage&&<a className="quick-whatsapp" href="https://wa.me/8801684606304" aria-label={t('label')} title={t('label')}><svg viewBox="0 0 32 32" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M16 2.5C8.6 2.5 2.6 8.4 2.6 15.8c0 2.4.7 4.7 1.9 6.7L2.4 30l7.8-2c1.8 1 3.8 1.5 5.8 1.5 7.4 0 13.4-6 13.4-13.4S23.4 2.5 16 2.5Zm0 24.5c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.6 1.2 1.2-4.5-.3-.5a11 11 0 1 1 9.4 5.4Zm6-8.2c-.3-.2-1.9-1-2.2-1.1s-.5-.2-.7.2c-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.3-.1-1.4-.5-2.7-1.6-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.3 3.4c.2.2 2.4 3.7 5.8 5.1.8.3 1.5.5 2 .7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.7-.5Z"/></svg><span>{t('button')}</span></a>}
-  {!privatePage&&<nav className="mobile-quick-bar" aria-label={pages('contactUs')}><Link className="mobile-quick-trial" href="/trial-class"><CalendarCheck size={18}/>{nav('trial')}</Link><a href="tel:+8801684606304"><Phone size={18}/><span>{pages('contactUs')}</span></a><a href="https://wa.me/8801684606304" aria-label={t('label')}><MessageCircle size={18}/><span>WhatsApp</span></a></nav>}
+  {!privatePage&&<a className="quick-whatsapp" href={`https://wa.me/${intl}`} aria-label={t('label')} title={t('label')}><svg viewBox="0 0 32 32" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M16 2.5C8.6 2.5 2.6 8.4 2.6 15.8c0 2.4.7 4.7 1.9 6.7L2.4 30l7.8-2c1.8 1 3.8 1.5 5.8 1.5 7.4 0 13.4-6 13.4-13.4S23.4 2.5 16 2.5Zm0 24.5c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.6 1.2 1.2-4.5-.3-.5a11 11 0 1 1 9.4 5.4Zm6-8.2c-.3-.2-1.9-1-2.2-1.1s-.5-.2-.7.2c-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.3-.1-1.4-.5-2.7-1.6-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.3 3.4c.2.2 2.4 3.7 5.8 5.1.8.3 1.5.5 2 .7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.7-.5Z"/></svg><span>{t('button')}</span></a>}
+  {!privatePage&&<nav className="mobile-quick-bar" aria-label={pages('contactUs')}><Link className="mobile-quick-trial" href="/trial-class"><CalendarCheck size={18}/>{nav('trialShort')}</Link><a href={`tel:+${intl}`}><Phone size={18}/><span>{pages('call')}</span></a><a href={`https://wa.me/${intl}`} aria-label={t('label')}><MessageCircle size={18}/><span>WhatsApp</span></a></nav>}
  </>;
 }

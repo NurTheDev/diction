@@ -10,8 +10,8 @@ for(const pages of [en,bn]){
 }
 const home=source('src/app/[locale]/page.tsx');
 assert.match(home,/p\.raw\("subjectMarquee"\)/);
-assert.match(home,/\[0, 1\]\.map\(\(copy\)/,'one visible list and one seamless aria-hidden duplicate');
-assert.match(home,/aria-hidden=\{copy !== 0\}/);
+assert.match(home,/className="home-subjects"/,'one still list, so no duplicate has to be hidden from a screen reader');
+assert.doesNotMatch(home,/copy !== 0/);
 const schedule=source('src/components/admin/lead-schedule-form.tsx');
 const scheduleCss=source('src/styles/admin/exams-results-core.css');
 assert.match(schedule,/lead-edit-form lead-schedule-form/);

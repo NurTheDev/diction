@@ -5,7 +5,7 @@ import {recycleKinds} from '../src/lib/admin/recycle-kinds';
 const read=(p:string)=>readFileSync(`src/${p}`,'utf8');
 const intake=read('actions/intake.ts');
 assert.ok(intake.includes("kind:'trial_request',trialGrade:request.grade,trialNote:request.note,consent:request.consent"));
-assert.ok(read('app/[locale]/trial-class/page.tsx').includes('<TrialRequestForm/>'));
+assert.ok(read('app/[locale]/trial-class/page.tsx').includes('<TrialRequestForm grade={'));
 assert.ok(read('app/[locale]/admin/messages/page.tsx').includes("m.kind==='trial_request'"));
 const handoff=read('components/admin/lead-handoff.tsx');
 assert.ok(handoff.includes('href={`/admin/leads/${leadId}/trial`}'));

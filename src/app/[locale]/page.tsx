@@ -1,9 +1,5 @@
-import {
-  BatchFinder,
-  CountYears,
-  HeroArtwork,
-  HeroVideo,
-} from "@/components/public/hero-tools";
+import { ClassPicker, HomeDoors, HomeNotices } from "@/components/public/home-start";
+import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
 import { Link } from "@/i18n/navigation";
@@ -17,17 +13,14 @@ import {
   Atom,
   BookOpen,
   Calculator,
-  CalendarDays,
   ChartNoAxesCombined,
   Check,
   ClipboardCheck,
   GraduationCap,
-  Heart,
   Lightbulb,
   Pencil,
   Play,
   Ruler,
-  School,
   Star,
   Trophy,
   UsersRound,
@@ -61,6 +54,7 @@ export default async function Home({
     facilities,
     site,
     videos,
+    notices,
   ] = await Promise.all([
     getPublicFaculty(locale),
     publicEditorial("blog", locale),
@@ -71,15 +65,15 @@ export default async function Home({
     getPublicFacilities(locale),
     getPublicSettings(locale),
     publicEditorial("video", locale),
+    publicEditorial("notice", locale),
   ]);
   const h = await getTranslations("hero");
   const s = await getTranslations("stats");
   const f = await getTranslations("features");
-  const c = await getTranslations("classes");
   const a = await getTranslations("cta");
   const p = await getTranslations("pages");
+  const start = await getTranslations("homeStart");
   const proofText = await getTranslations("proof");
-  const years = new Date().getFullYear() - 2011;
   const num = (n: number) =>
     new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(n);
   const features = [
@@ -94,8 +88,8 @@ export default async function Home({
     mcq = facility("activity-5"),
     model = facility("facility-1"),
     quiz = facility("activity-6"),
-    teachers = facility("facility-3"),
-    prizes = facility("activity-4");
+    teachers = facility("facility-3");
+
   const title2 = hero?.title2 || h("title2"),
     lastWord = title2.match(/^(.*?)(\S+)$/u);
   const channelIsDefault =
@@ -105,7 +99,6 @@ export default async function Home({
   const demoVideo =
     videos.find((v) => v.videoId)?.videoId ||
     (channelIsDefault ? "DKIrRxaLgBo" : null);
-  const subjects = p.raw("subjectMarquee") as string[];
   return (
     <>
       <JsonLd data={homeJsonLd({site:{...site,website:siteOrigin()},faqs,origin:siteOrigin(),locale})} />
@@ -215,7 +208,7 @@ export default async function Home({
                     )}
                 </div>
               )}
-            <BatchFinder />
+            <ClassPicker locale={locale} />
           </div>
           <HeroArtwork>
             <div className="hero-rays" aria-hidden="true" />
@@ -372,77 +365,16 @@ export default async function Home({
           <path d="M0 35 C260 76 430 2 720 32 S1160 72 1440 21 L1440 70 L0 70Z" />
         </svg>
       </section>
-      <section className="stats">
-        <div className="wrap stats-inner">
-          <div className="stat">
-            <span className="stat-icon stat-icon-cyan">
-              <CalendarDays size={21} />
-            </span>
-            <div>
-              <strong>
-                <CountYears years={years} />
-              </strong>
-              <small>{s("years")}</small>
-            </div>
-          </div>
-          <div className="stat">
-            <span className="stat-icon stat-icon-navy">
-              <GraduationCap size={21} />
-            </span>
-            <div>
-              <strong>
-                {num(4)}–{num(12)}
-              </strong>
-              <small>{s("classes")}</small>
-            </div>
-          </div>
-          <div className="stat">
-            <span className="stat-icon stat-icon-green">
-              <BookOpen size={21} />
-            </span>
-            <div>
-              <strong>{s("subjects")}</strong>
-              <small>{s("subjectsSub")}</small>
-            </div>
-          </div>
-          <div className="stat">
-            <span className="stat-icon stat-icon-red">
-              <Heart size={21} />
-            </span>
-            <div>
-              <strong>{s("care")}</strong>
-              <small>{s("careSub")}</small>
-            </div>
-          </div>
-          {prizes && (
-            <div className="stat stat-prize">
-              <span className="stat-icon stat-icon-gold">
-                <Trophy size={21} />
-              </span>
-              <div>
-                <strong>{prizes}</strong>
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="subject-marquee" aria-label={s("subjects")}>
-          <div className="subject-marquee-track">
-            {[0, 1].map((copy) => (
-              <div
-                className="subject-marquee-group"
-                key={copy}
-                aria-hidden={copy !== 0}>
-                {subjects.map((subject, i) => (
-                  <span
-                    className={`subject-chip subject-chip-${i}`}
-                    key={subject}>
-                    <span>✦</span>
-                    {subject}
-                  </span>
-                ))}
-              </div>
+      <HomeDoors />
+      <HomeNotices notices={notices} locale={locale} />
+      <section className="home-subjects" aria-labelledby="home-subjects-title">
+        <div className="wrap">
+          <h2 id="home-subjects-title">{start("subjectsTitle")}</h2>
+          <ul>
+            {(p.raw("subjectMarquee") as string[]).map((subject) => (
+              <li key={subject}>{subject}</li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
       <section className="section home-features">
@@ -471,38 +403,6 @@ export default async function Home({
             <Link className="text-link" href="/facilities">
               {f("all")} <ArrowRight size={16} />
             </Link>
-          </div>
-        </div>
-      </section>
-      <section className="section classes-section home-classes">
-        <div className="wrap">
-          <div className="section-head">
-            <div className="section-tag">✦ &nbsp; {c("tag")}</div>
-            <h2>{c("title")}</h2>
-            <p>{c("description")}</p>
-          </div>
-          <div className="class-grid">
-            {[
-              [4, 5, c("primary")],
-              [6, 10, c("secondary")],
-              [11, 12, c("higher")],
-            ].map(([start, end, desc]) => (
-              <article className="class-card" key={String(start)}>
-                <div className="class-number">
-                  <School size={16} aria-hidden="true" />
-                  {c("class")}
-                </div>
-                <div className="class-range">
-                  {num(Number(start))}
-                  <span> – </span>
-                  {num(Number(end))}
-                </div>
-                <h3>{desc}</h3>
-                <Link href="/courses" className="text-link">
-                  {c("view")} <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </article>
-            ))}
           </div>
         </div>
       </section>
@@ -559,7 +459,7 @@ export default async function Home({
               <h2>{p("communityTitle")}</h2>
               <p>{p("communityDesc")}</p>
             </div>
-            <div className="public-card-grid">
+            <div className="public-card-grid home-stories">
               {posts.length > 0 && (
                 <article className="public-card">
                   <div className="card-icon">

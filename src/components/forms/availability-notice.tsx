@@ -21,11 +21,6 @@ export async function AvailabilityNotice({
         <Facebook size={16} />
         {t("contactFacebook")} <ArrowRight size={16} />
       </a>
-      <p className="social-addresses">
-        <small>
-          {t("socialCopyHint")} <span dir="ltr">{site.facebook}</span>
-        </small>
-      </p>
       {preview && (
         <p>
           <Link className="text-link" href="/admin-preview">
