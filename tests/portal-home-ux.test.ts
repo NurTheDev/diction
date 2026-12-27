@@ -8,13 +8,11 @@
  *   - stored Bangla shift labels map back to canonical keys for English screens;
  *   - teacher & student pulse readers/components NEVER query or render fee/due/guardian/ledger fields
  *     (checked on comment-stripped source, not just comments about intent);
- *   - both home pages put the actionable pulse above legacy panels/directory links while preserving
- *     `#courses`, `TeacherForms`, `Learner`, `[data-teacher-exams-entry]`,
- *     `[data-teacher-routine-entry] strong`, and `[data-teacher-routine-open]`;
+ *   - both home pages put the day's work first and every page of a portal is exactly one tile;
  *   - every `portalHome.*` key used by the components resolves in both catalogs.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   barHeightPct,
   classPerformancePipeline,
@@ -25,6 +23,7 @@ import {
   nextTeachingDay,
   passRate,
 } from "../src/lib/portal/teacher-summary";
+import { PORTAL_DOORS, PORTAL_HOME } from "../src/lib/portal/doors";
 import bn from "../src/messages/bn.json";
 import en from "../src/messages/en.json";
 
@@ -180,17 +179,14 @@ const teacherPage = read("src/app/[locale]/teacher/page.tsx");
 assert.ok(
   teacherPage.indexOf("<TeacherHomePulse") > -1 &&
     teacherPage.indexOf("<TeacherHomePulse") < teacherPage.indexOf('id="courses"') &&
-    teacherPage.indexOf("<TeacherHomePulse") < teacherPage.indexOf("<TeacherForms") &&
-    teacherPage.indexOf("<TeacherHomePulse") < teacherPage.indexOf("data-teacher-exams-entry"),
-  "teacher pulse sits above #courses, TeacherForms and directory links",
+    teacherPage.indexOf("<TeacherHomePulse") < teacherPage.indexOf("<TeacherForms"),
+  "teacher pulse sits above #courses and TeacherForms",
 );
 for (const hook of [
   'id="courses"',
   "<TeacherForms",
-  "data-teacher-exams-entry",
-  "data-teacher-routine-entry",
-  "data-teacher-routine-open",
-  'rt("portal.entryTitle")',
+  "<MorningJobs",
+  '<PortalHomeShortcuts role="teacher"',
 ]) {
   assert.ok(teacherPage.includes(hook), `teacher page keeps ${hook}`);
 }
@@ -198,22 +194,33 @@ assert.ok(!teacherPage.includes("locale==='bn'?"), "no compact locale ternaries 
 
 const studentPage = read("src/app/[locale]/dashboard/page.tsx");
 assert.ok(
-  studentPage.indexOf("<StudentHomePulse") > -1 &&
-    studentPage.indexOf("<StudentHomePulse") < studentPage.indexOf("<Learner") &&
-    studentPage.indexOf("<StudentHomePulse") < studentPage.indexOf('className="study-entry"'),
-  "student pulse sits above Learner and directory links",
+  /<StudentHomePulse [^>]*>\{pages\}<\/StudentHomePulse>/.test(studentPage) &&
+    studentViewSrc.indexOf("data-student-today") < studentViewSrc.indexOf("{children}") &&
+    studentViewSrc.indexOf("{children}") < studentViewSrc.indexOf("data-student-latest-result"),
+  "the day's classes come first, then every page as a tile, then the last result",
 );
-const topCards = read("src/components/portal/home-shortcuts.tsx");
-for (const door of ["/dashboard/results", "/dashboard/fees", "/dashboard/study"]) {
-  assert.ok(topCards.includes(`'${door}'`), `the top cards keep ${door}`);
-  assert.ok(!studentPage.includes(`href="${door}"`), `${door} is not offered a second time below`);
+assert.ok(/canStudy = !!profile && intakeEnabled\(\)/.test(studentPage) && studentPage.includes('canStudy ? [] : ["study", "modelTests"]'), "no tile leads to a page that is locked");
+/* Every page of a portal is one tile: a new page nobody can reach fails here, and so does a tile to nowhere. */
+for (const role of ["student", "parent", "teacher"] as const) {
+  const home = PORTAL_HOME[role], doors = PORTAL_DOORS[role];
+  const pages = readdirSync(`src/app/[locale]${home}`, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `${home}/${entry.name}`);
+  assert.deepEqual(doors.map((door) => door.href).filter((href) => href.startsWith(home)).sort(), pages.sort(), `${role}: one tile for each page`);
+  assert.equal(new Set(doors.map((door) => door.key)).size, doors.length, `${role}: no door twice`);
+  assert.ok(doors.some((door) => door.href === "/study-buddy"), `${role}: the AI helper is one tap away`);
+  assert.equal(doors.filter((door) => door.bar).length, 4, `${role}: the phone bar holds home and four more`);
+  for (const catalog of [bn, en]) for (const door of doors) {
+    assert.ok((catalog.portalShortcuts.door as Record<string, string>)[door.key]?.trim(), `portalShortcuts.door.${door.key}`);
+    if (door.bar) assert.ok((catalog.portalShortcuts.bar as Record<string, string>)[door.key]?.trim(), `portalShortcuts.bar.${door.key}`);
+  }
+  assert.match(read(`src/app/[locale]${home}/layout.tsx`), new RegExp(`<PortalShell role="${role}"`), `${role}: every page sits in the portal frame`);
 }
-assert.ok(/canStudy = !!profile && intakeEnabled\(\)/.test(studentPage) && /\{canStudy && \([\s\S]{0,120}quiz\("title"\)/.test(studentPage) && topCards.includes("canStudy || door.href !== '/dashboard/study'"), "no card leads to a page that is locked");
+assert.match(teacherPage, /can\("payments"\) \? \[\] : \["unpaid"\]/, "a teacher without the money permission is not offered the unpaid list");
 for (const hook of ["<Learner", "<PortalHomeShortcuts", 't("noStudent")']) {
   assert.ok(studentPage.includes(hook), `student page keeps ${hook}`);
 }
 
 assert.match(studentViewSrc, /<ResultTrend history=\{pulse\.history\} digits=\{digits\} language=\{language\}/);
+assert.match(read("src/components/portal/learner.tsx"), /own && !view\.attendance\.length/, "a student with no roll call yet sees no empty attendance card");
 for (const [name, src] of [['teacher', teacherViewSrc], ['student', studentViewSrc], ['student page', studentPage]] as const)
   assert.equal(/gapsTitle|ComingFeatures/.test(src), false, `the ${name} home never tells its reader what the program cannot do yet`);
 

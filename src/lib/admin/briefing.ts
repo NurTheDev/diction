@@ -63,21 +63,11 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
   return all.filter((item): item is BriefingItem => !!item);
 }
 
-/** Teacher home: marks first (a class is waiting on them), then the day's own work. */
-export function buildTeacherBriefing(input: { marks?: number; tasks: number; classesToday: number; examsSoon?: number }): BriefingItem[] {
-  const all: (BriefingItem | false)[] = [
-    !!input.marks && { key: 'marks', tone: 'warn', count: input.marks, href: '/teacher/exams' },
-    !!input.tasks && { key: 'tasksOverdue', tone: 'info', count: input.tasks, href: '/teacher/tasks' },
-    !!input.classesToday && { key: 'classesToday', tone: 'info', count: input.classesToday, href: '/teacher/routine' },
-    !!input.examsSoon && { key: 'examsSoon', tone: 'info', count: input.examsSoon, href: '/teacher/exam-routine' },
-  ];
-  return all.filter((item): item is BriefingItem => !!item);
-}
-
-/** Student and parent homes: fees owed, then exams in the coming week. `base` is '/dashboard' or '/parent'. */
-export function buildFamilyBriefing(input: { base: '/dashboard' | '/parent'; dueMonths?: number; examsSoon?: number }): BriefingItem[] {
+/** Student and parent homes: fees owed, then homework to hand in, then exams in the coming week. `base` is '/dashboard' or '/parent'. */
+export function buildFamilyBriefing(input: { base: '/dashboard' | '/parent'; dueMonths?: number; homework?: number; examsSoon?: number }): BriefingItem[] {
   const all: (BriefingItem | false)[] = [
     !!input.dueMonths && { key: 'fees', tone: 'warn', count: input.dueMonths, href: `${input.base}/fees` },
+    !!input.homework && { key: 'homework', tone: 'info', count: input.homework, href: `${input.base}/homework` },
     !!input.examsSoon && { key: 'examsSoon', tone: 'info', count: input.examsSoon, href: `${input.base}/exam-routine` },
   ];
   return all.filter((item): item is BriefingItem => !!item);

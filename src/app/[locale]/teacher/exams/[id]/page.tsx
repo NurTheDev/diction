@@ -47,7 +47,7 @@ export default async function TeacherExamDetail({params}:{params:Promise<{locale
      bytes behind the visible ones. */
   const gridMessages=pickedMessages(await getMessages(),['exams']);
   return <>
-    <PortalHero title={t('teacher.title')} name={user.name} showAnchors={false}/>
+    <PortalHero title={t('teacher.title')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container">
       <section className="portal-card" id="exam-marks">
         <div className="portal-card-head"><div><span>{t('teacher.marksHeading')}</span>

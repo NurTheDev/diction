@@ -1,18 +1,56 @@
 import {redirect} from 'next/navigation';
-import {PushCard} from '@/components/push/push-card';
-import {Link} from '@/i18n/navigation';
 import {getTranslations,getMessages} from 'next-intl/server';
 import {NextIntlClientProvider} from 'next-intl';
+import {PushCard} from '@/components/push/push-card';
 import {pickedMessages} from '@/i18n/client-namespaces';
 import {getPortalUser} from '@/lib/portal-guard';
 import {portalLearnerViews} from '@/lib/academic-read';
 import {Learner,PortalHero} from '@/components/portal/learner';
-import {dashboardDigits} from '@/lib/admin/digits';
-import {TodayBriefing} from "@/components/admin/today-briefing";
-import {buildFamilyBriefing} from "@/lib/admin/briefing";
-import {familyBriefingData} from "@/lib/portal/family-briefing";
-import {getPublicSettings} from '@/lib/content/settings';
+import {PortalHomeShortcuts} from '@/components/portal/home-shortcuts';
+import {HomeNotices} from '@/components/portal/home-notices';
+import {TodayBriefing} from '@/components/admin/today-briefing';
 import {ParentHomeDues} from '@/components/fees/parent-home-dues';
+import {aiStatus} from '@/lib/ai';
+import {dashboardDigits} from '@/lib/admin/digits';
+import {buildFamilyBriefing} from '@/lib/admin/briefing';
+import {homeworkToHandIn} from '@/lib/homework/data';
+import {familyBriefingData} from '@/lib/portal/family-briefing';
+import {childAcademics} from '@/lib/portal/student-pulse';
+import {latestPortalNotices} from '@/lib/portal/portal-notices';
 import {pendingParentCallback} from '@/lib/portal/parent-callback';
+import {getPublicSettings} from '@/lib/content/settings';
 export const dynamic='force-dynamic';
-export default async function Parent({params}:{params:Promise<{locale:string}>}){const {locale}=await params;const user=await getPortalUser('parent');if(!user)redirect(`/${locale}/login?callbackUrl=/${locale}/parent`);const t=await getTranslations('academic');const mat=await getTranslations('materials');const notices=await getTranslations('portalNotices');const exams=await getTranslations('exams');const history=await getTranslations('history');const progress=await getTranslations('progress');const schedule=await getTranslations('examRoutine');const hw=await getTranslations('homework');const meet=await getTranslations('meetings');const pv=await getTranslations('parentVideos');const vn=await getTranslations('voiceNotes');const [views,digits,family,site,callbackPending]=await Promise.all([portalLearnerViews({id:user.id,role:user.role},locale),dashboardDigits(user.id),familyBriefingData({id:user.id,role:user.role},locale).catch(()=>null),getPublicSettings(locale),pendingParentCallback(user.id).catch(()=>false)]);const callbackMessages=pickedMessages(await getMessages(),['parentCallback']);return <><NextIntlClientProvider messages={callbackMessages}><ParentHomeDues locale={locale} children={views.map(view=>({id:view.id,name:view.name}))} dues={family} phone={site.phone} callbackPending={callbackPending}/></NextIntlClientProvider><PortalHero title={t('parentPortal')} name={user.name} showAnchors={views.length>0}/><section className="portal-area"><div className="wrap portal-container">{family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/parent',dueMonths:family.children.reduce((sum,child)=>sum+child.dueMonths.length,0),examsSoon:family.examsSoon})}/>}{views.length?views.map((v,i)=><Learner key={v.id} view={v} locale={locale} anchors={i===0}/>):<div className="portal-card"><p className="portal-empty">{t('noChildren')}</p></div>}<div className="study-entry"><div><strong>{exams('results.portalTitle')}</strong><span>{exams('results.portalDesc')}</span></div><Link className="button button-navy" href="/parent/results">{exams('results.portalOpen')}</Link></div><div className="study-entry" data-parent-homework><div><strong>{hw('portalTitle')}</strong><span>{hw('portalDesc')}</span></div><Link className="button button-navy" href="/parent/homework">{hw('open')}</Link></div><div className="study-entry"><div><strong>{schedule('title')}</strong><span>{schedule('studentHelp')}</span></div><Link className="button button-navy" href="/parent/exam-routine">{schedule('dashboardLink')}</Link></div><div className="study-entry"><div><strong>{progress('title')}</strong><span>{progress('subtitle')}</span></div><Link className="button button-navy" href="/parent/progress">{progress('open')}</Link></div><div className="study-entry"><div><strong>{history('title')}</strong><span>{history('description')}</span></div><Link className="button button-navy" href="/parent/history">{history('open')}</Link></div><div className="study-entry"><div><strong>{notices('title')}</strong><span>{notices('description')}</span></div><Link className="button button-navy" href="/parent/notices">{notices('open')}</Link></div><div className="study-entry" data-parent-meetings><div><strong>{meet('parentTitle')}</strong><span>{meet('parentDesc')}</span></div><Link className="button button-navy" href="/parent/meetings">{meet('openPage')}</Link></div><div className="study-entry"><div><strong>{mat('title')}</strong><span>{mat('description')}</span></div><Link className="button button-navy" href="/parent/materials">{mat('open')}</Link></div><div className="study-entry" data-parent-videos-entry><div><strong>{pv('parentTitle')}</strong><span>{pv('parentDesc')}</span></div><Link className="button button-navy" href="/parent/videos">{pv('open')}</Link></div><div className="study-entry" data-parent-voice-entry><div><strong>{vn('parentTitle')}</strong><span>{vn('parentDesc')}</span></div><Link className="button button-navy" href="/parent/voice-notes">{vn('open')}</Link></div><PushCard locale={locale} audience="parent"/></div></section></>}
+
+/** Parent home: money and the office first, then a card for each child, then every page as a small tile. */
+export default async function Parent({params}:{params:Promise<{locale:string}>}){
+  const {locale}=await params;
+  const user=await getPortalUser('parent');
+  if(!user)redirect(`/${locale}/login?callbackUrl=/${locale}/parent`);
+  const language=locale==='en'?'en':'bn',self={id:user.id,role:user.role};
+  const [t,views,digits,family,site,callbackPending,notices]=await Promise.all([
+    getTranslations('academic'),portalLearnerViews(self,locale),dashboardDigits(user.id),
+    familyBriefingData(self,locale).catch(()=>null),getPublicSettings(locale),
+    pendingParentCallback(user.id).catch(()=>false),latestPortalNotices(self,locale,3).catch(()=>[]),
+  ]);
+  const [academics,homework]=await Promise.all([
+    Promise.all(views.map(view=>childAcademics(view.id,language).catch(()=>null))),
+    homeworkToHandIn(views.map(view=>view.id),locale).catch(()=>0),
+  ]);
+  const callbackMessages=pickedMessages(await getMessages(),['parentCallback']);
+  // Fees have their own card right here, so the list below says only what else is coming.
+  const next=buildFamilyBriefing({base:'/parent',homework,examsSoon:family?.examsSoon});
+  return <div className="portal-home portal-home--parent">
+    <PortalHero title={t('parentPortal')} name={user.name} facts={views.map(view=>view.name).join(', ')} home/>
+    <section className="portal-area"><div className="wrap portal-container">
+      <NextIntlClientProvider messages={callbackMessages}>
+        <ParentHomeDues locale={locale} children={views.map(view=>({id:view.id,name:view.name}))} dues={family} phone={site.phone} callbackPending={callbackPending}/>
+      </NextIntlClientProvider>
+      {next.length>0&&<TodayBriefing namespace="portalBriefing" digits={digits} items={next}/>}
+      {views.length?views.map((view,i)=><Learner key={view.id} view={view} locale={locale} academics={academics[i]}/>)
+        :<div className="portal-card"><p className="portal-empty">{t('noChildren')}</p></div>}
+      <PortalHomeShortcuts role="parent" counts={{homework}} hidden={aiStatus().ready?[]:['ai']}/>
+      {notices.length>0&&<HomeNotices items={notices} allHref="/parent/notices" digits={digits} language={language}/>}
+      <PushCard locale={locale} audience="parent"/>
+    </div></section>
+  </div>;
+}

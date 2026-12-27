@@ -41,7 +41,7 @@ export default async function TeacherRoutine({params}:{params:Promise<{locale:st
   const subjectOf=(row:{subjectBn:string;subjectEn:string}):string=>
     language==='en'?(row.subjectEn||row.subjectBn):row.subjectBn;
   return <>
-    <PortalHero title={t('portal.title')} name={user.name} showAnchors={false}/>
+    <PortalHero title={t('portal.title')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container">
       <div className="notice-box" data-teacher-routine-scope>
         {t('portal.sub')} · {t('portal.periods',{count:formatNumber(total,digits)})}

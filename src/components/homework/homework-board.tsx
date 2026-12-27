@@ -1,17 +1,16 @@
 import { getTranslations } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
 import { formatDate } from '@/lib/admin/format';
 import { portalResultStudents } from '@/lib/exams/student-results';
 import { homeworkForStudents } from '@/lib/homework/data';
 import { PortalHero } from '@/components/portal/learner';
 
 /** #13 · Homework for a student, or for each of a parent's children: due from two weeks ago onward. */
-export async function HomeworkBoard({ user, locale, back }: { user: { id: string; role: string; name?: string | null }; locale: string; back: string }) {
+export async function HomeworkBoard({ user, locale }: { user: { id: string; role: string; name?: string | null }; locale: string }) {
   const lang = locale === 'en' ? 'en' : 'bn';
   const t = await getTranslations('homework');
   const children = await homeworkForStudents((await portalResultStudents(user)).map((s) => s.id), locale);
   return <>
-    <PortalHero title={t('portalTitle')} name={user.name || ''} showAnchors={false} />
+    <PortalHero title={t('portalTitle')} name={user.name || ''} />
     <section className="portal-area"><div className="wrap portal-container">
       {!children.length && <p className="notice-box">{t('notLinked')}</p>}
       {children.map((child) => <section className="portal-card" key={child.id} data-homework-child={child.id}>
@@ -27,7 +26,6 @@ export async function HomeworkBoard({ user, locale, back }: { user: { id: string
           {h.teacher && <small>{h.teacher}</small>}
         </li>)}</ul> : <p className="admin-empty">{t('none')}</p>}
       </section>)}
-      <p className="admin-help"><Link className="text-link" href={back}>{t('back')}</Link></p>
     </div></section>
   </>;
 }

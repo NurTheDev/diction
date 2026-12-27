@@ -10,5 +10,5 @@ export default async function Homework({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const user = await getPortalUser('parent');
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/parent/homework`);
-  return <HomeworkBoard user={{ id: String(user.id), role: 'parent', name: user.name }} locale={locale} back="/parent" />;
+  return <HomeworkBoard user={{ id: String(user.id), role: 'parent', name: user.name }} locale={locale} />;
 }

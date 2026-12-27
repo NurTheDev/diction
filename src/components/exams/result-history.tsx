@@ -118,13 +118,13 @@ export async function ResultTrend({history,digits,language}:{history:StudentResu
           <text x={CHART.pad-6} y={chart.floor+4} textAnchor="end" className="trend-tick">{formatNumber(chart.axis.min,digits)}</text>
           <text x={6} y={CHART.height/2} className="trend-tick" transform={`rotate(-90 6 ${CHART.height/2})`} textAnchor="middle">{t('results.axisPercent')}</text>
           <path d={chart.line} className="trend-line" fill="none"/>
-          {chart.dots.map(dot=>(
+          {chart.dots.map((dot,index)=>(
             <g key={dot.point.id} data-trend-point={dot.point.id}>
               <circle cx={dot.x} cy={dot.y} r={4} className="trend-dot"/>
               <text x={dot.x} y={dot.y-10} textAnchor="middle" className="trend-value">{formatNumber(Math.round(dot.point.percentage*100)/100,digits)}</text>
               {/* The date under a dot is chrome, not data: it takes the page's language, so an English
                   screen reads an English month and the language sweep can prove it. */}
-              <text x={dot.x} y={chart.floor+16} textAnchor="middle" className="trend-label">{formatDate(dot.point.date,digits,language)}</text>
+              <text x={dot.x} y={chart.floor+16} textAnchor={index===0?'start':index===chart.dots.length-1?'end':'middle'} className="trend-label">{formatDate(dot.point.date,digits,language)}</text>
               <title>{t('results.chartPoint',{exam:dot.point.name,percentage:formatNumber(Math.round(dot.point.percentage*100)/100,digits),position:dot.point.position?formatNumber(dot.point.position,digits):t('results.positionNone')})}</title>
             </g>
           ))}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildBriefing,buildFamilyBriefing,buildTeacherBriefing,morningSummaryText,MORNING_SMS_MAX} from '../src/lib/admin/briefing';
+import {buildBriefing,buildFamilyBriefing,morningSummaryText,MORNING_SMS_MAX} from '../src/lib/admin/briefing';
 
 const quiet={intake:{pendingAdmissions:0,unreadMessages:0}};
 
@@ -41,22 +41,15 @@ for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/$
 const moreSms=morningSummaryText(more,'2026-12-17');assert.ok(moreSms.length<=MORNING_SMS_MAX&&moreSms.includes('2 parents want a call'),moreSms);
 console.log('briefing: ok');
 
-// Teacher home: marks first; a teacher who may not write marks (undefined) gets no marks line.
-assert.deepEqual(buildTeacherBriefing({tasks:0,classesToday:0}),[]);
-const teacher=buildTeacherBriefing({marks:2,tasks:1,classesToday:3,examsSoon:1});
-assert.deepEqual(teacher.map(i=>i.key),['marks','tasksOverdue','classesToday','examsSoon']);
-assert.equal(teacher[0].href,'/teacher/exams');
-assert.deepEqual(buildTeacherBriefing({marks:undefined,tasks:0,classesToday:2}).map(i=>i.key),['classesToday']);
-
 // Student and parent homes: each points at its own portal's pages.
 assert.deepEqual(buildFamilyBriefing({base:'/dashboard'}),[]);
-const family=buildFamilyBriefing({base:'/parent',dueMonths:2,examsSoon:1});
-assert.deepEqual(family.map(i=>[i.key,i.href,i.count]),[['fees','/parent/fees',2],['examsSoon','/parent/exam-routine',1]]);
+const family=buildFamilyBriefing({base:'/parent',dueMonths:2,homework:4,examsSoon:1});
+assert.deepEqual(family.map(i=>[i.key,i.href,i.count]),[['fees','/parent/fees',2],['homework','/parent/homework',4],['examsSoon','/parent/exam-routine',1]]);
 assert.equal(buildFamilyBriefing({base:'/dashboard',dueMonths:1})[0].href,'/dashboard/fees');
 
 for(const locale of ['bn','en']){
   const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).portalBriefing;
-  for(const item of [...teacher,...family])assert.equal(typeof t[item.key],'string',`${locale} portalBriefing.${item.key}`);
+  for(const item of family)assert.equal(typeof t[item.key],'string',`${locale} portalBriefing.${item.key}`);
   for(const key of ['title','allClear','more','open','urgent','warn','info','duesTitle','duesOwed','duesClear','duesHint'])assert.equal(typeof t[key],'string',`${locale} portalBriefing.${key}`);
 }
 console.log('portal briefing: ok');

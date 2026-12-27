@@ -35,7 +35,7 @@ export default async function TeacherExams({params,searchParams}:{params:Promise
   const page=Number(query.page);
   const list=await examListView(scope,{},Number.isSafeInteger(page)?page:1,locale);
   return <>
-    <PortalHero title={t('teacher.title')} name={user.name} showAnchors={false}/>
+    <PortalHero title={t('teacher.title')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container">
       <div className="notice-box" data-teacher-scope>{t('teacher.scopeNote',{classes:formatNumber(scope.classGroups?.length??0,digits)})}</div>
       <section className="portal-card" id="exams">

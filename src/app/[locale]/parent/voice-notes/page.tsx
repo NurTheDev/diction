@@ -21,7 +21,7 @@ export default async function ParentVoiceNotes({ params }: { params: Promise<{ l
   const [t, digits, students] = await Promise.all([getTranslations('voiceNotes'), dashboardDigits(String(user.id)), portalResultStudents({ id: String(user.id), role: String(user.role) })]);
   const children = await voiceNotesFor(students.map((s) => s.id), locale);
   return <>
-    <PortalHero title={t('parentTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('parentTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {!children.length && <p className="notice-box">{t('notLinked')}</p>}
       {children.map((child) => <section className="portal-card" key={child.id} data-voice-child={child.id}>

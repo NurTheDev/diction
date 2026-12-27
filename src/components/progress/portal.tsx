@@ -11,7 +11,7 @@ export async function ProgressPortal({ user, locale, student, base }:{
   const t = await getTranslations('progress');
   const digits = await dashboardDigits(user.id);
   const { linked, selected, reports, meetings } = await portalHistory(user, student);
-  return <><PortalHero title={t('title')} name={user.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container">
+  return <><PortalHero title={t('title')} name={user.name}/><section className="portal-area"><div className="wrap portal-container">
     <div className="portal-card portal-wide"><p>{t('publishedOnly')}</p>
       {!selected && <p className="portal-empty">{t('linkedNone')}</p>}
       {selected && <p>{selected.name}</p>}

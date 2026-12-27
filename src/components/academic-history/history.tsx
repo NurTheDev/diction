@@ -9,7 +9,7 @@ import {formatDate} from '@/lib/admin/format';
 export async function AcademicHistory({role,userId,name,locale,page}:{role:'student'|'parent';userId:string;name:string;locale:string;page:number}){
   const [t,academic,digits,{total,rows}]=await Promise.all([getTranslations('history'),getTranslations('academic'),
     dashboardDigits(userId),attendanceHistory({id:userId,role},locale,page)]);
-  return <><PortalHero title={t('title')} name={name} showAnchors={false}/>
+  return <><PortalHero title={t('title')} name={name}/>
     <section className="portal-area"><div className="wrap portal-container">
     <p className="notice-box">{t('note')}</p>
     <section className="admin-panel" data-attendance-history>

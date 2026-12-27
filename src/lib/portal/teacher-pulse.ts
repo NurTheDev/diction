@@ -11,6 +11,7 @@ import "server-only";
  * Every section is fault-isolated so a missing DB in preview or a single query error never 500s home.
  */
 import type mongoose from "mongoose";
+import { dhakaDay } from "@/lib/admin/today";
 import { getExamScope } from "@/lib/exams/exam-actor";
 import { notSittingCounts } from "@/lib/exams/subject-plan";
 import {
@@ -104,7 +105,7 @@ type LeanExam = {
   movedStudents?: { classGroup?: mongoose.Types.ObjectId }[];
 };
 
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+const todayIso = (): string => dhakaDay();
 
 export async function getTeacherPulse(
   user: { id: string; role: string },
@@ -167,7 +168,7 @@ export async function getTeacherPulse(
         degraded = true;
         return [];
       }),
-    CenterExam.find({ classGroups: { $in: groupIds }, status: "draft" })
+    CenterExam.find({ classGroups: { $in: groupIds }, status: "draft", date: { $lte: todayIso() } })
       .select("name type date classGroups status excludedStudents.classGroup excludedStudents.guest movedStudents.classGroup")
       .sort({ date: -1, _id: -1 })
       .limit(8)

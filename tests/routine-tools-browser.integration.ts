@@ -839,10 +839,10 @@ async function run(){
 
     // ══ 5. A teacher reads their own week ═════════════════════════════════════════════════════════
     const teach=await signIn(TEACH);
-    await goto(teach.page,'/bn/teacher','[data-teacher-routine-entry]');
-    assert.equal((await teach.page.locator('[data-teacher-routine-entry] strong').innerText()).trim(),
-      R.portal.entryTitle,'the portal the teacher already opens carries the way into their routine');
-    await teach.page.locator('[data-teacher-routine-open]').click();
+    await goto(teach.page,'/bn/teacher','[data-door="routine"]');
+    assert.equal((await teach.page.locator('[data-door="routine"] strong').innerText()).trim(),
+      bn.portalShortcuts.door.routine,'the portal the teacher already opens carries the way into their routine');
+    await teach.page.locator('[data-door="routine"]').click();
     await teach.page.locator('[data-teacher-schedule]').waitFor({state:'visible',timeout:90000});
     assert.ok(teach.page.url().includes('/bn/teacher/routine'),
       'and it goes to the routine, not to an address to remember');

@@ -905,9 +905,9 @@ async function run(){
     /* Reached the way a teacher actually reaches it: from the portal home they already use, not from an
        address somebody had to tell them. The entry is on the home screen and says what it does not show. */
     await teacherPage.goto(origin+'/bn/teacher',{waitUntil:'domcontentloaded',timeout:180000});
-    const entry=teacherPage.locator('[data-teacher-exams-entry]');
+    const entry=teacherPage.locator('[data-door="marks"]');
     await entry.waitFor({timeout:60000});
-    await entry.locator('a').click();
+    await entry.click();
     await teacherPage.waitForURL('**/teacher/exams',{timeout:60000});
     assert.ok(teacherPage.url().includes('teacher/exams'),'the portal entry did not reach the exam list; landed on '+teacherPage.url());
     await teacherPage.locator('[data-teacher-exams]').waitFor({timeout:60000});

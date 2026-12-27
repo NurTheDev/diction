@@ -13,7 +13,7 @@ export async function FamilyDues({user}:{user:{id:string;role:string;name:string
   ]);
   const language=locale==='en'?'en':'bn';
   return <>
-  <PortalHero title={f('title')} name={user.name} showAnchors={false}/>
+  <PortalHero title={f('title')} name={user.name}/>
   <section className="portal-area"><div className="wrap portal-container">
   {!data?.children.length?<p className="notice-box">{f('empty')}</p>:<section className="brf fam-dues" aria-labelledby="fam-dues-title" data-family-dues>
     <div className="brf-head"><h2 id="fam-dues-title">{t('duesTitle')}</h2></div>

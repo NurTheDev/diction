@@ -19,7 +19,7 @@ export default async function ParentVideos({ params }: { params: Promise<{ local
   await connectDB();
   const videos = await ParentVideo.find({ published: true }).sort({ order: 1, _id: 1 }).limit(60).select('title youtubeId note').lean<{ _id: unknown; title: string; youtubeId: string; note?: string }[]>();
   return <>
-    <PortalHero title={t('parentTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('parentTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {videos.length ? <div className="parent-videos" data-parent-videos>{videos.map((v) => <article key={String(v._id)} className="portal-card parent-video">
         <div className="parent-video-frame">

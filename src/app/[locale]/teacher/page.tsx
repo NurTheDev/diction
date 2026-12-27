@@ -12,12 +12,11 @@ import { featureAccess } from "@/lib/admin/individual-permissions";
 import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
-import { TodayBriefing } from "@/components/admin/today-briefing";
 import { MorningJobs } from "@/components/admin/morning-jobs";
 import { loadMorningJobs } from "@/lib/admin/morning-jobs-data";
-import { buildTeacherBriefing } from "@/lib/admin/briefing";
-import { dhakaDay } from "@/lib/admin/today";
-import { Link } from "@/i18n/navigation";
+import { aiStatus } from "@/lib/ai";
+import { formatNumber } from "@/lib/admin/format";
+import type { DoorKey } from "@/lib/portal/doors";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
 import { emptyTeacherPulse, getTeacherPulse } from "@/lib/portal/teacher-pulse";
@@ -27,9 +26,8 @@ import { User } from "@/models/User";
 export const dynamic = "force-dynamic";
 
 /**
- * UX-E · Teacher home: actionable centre-class work (today's periods, marks awaiting entry, upcoming
- * exams, published class performance, notices) leads; legacy batch overview, forms and directory links
- * follow unchanged below it.
+ * Teacher home: the work that waits, today's classes and marks to enter, then every page as a small tile,
+ * then the office's tasks, coming exams, class results and notices. Old batches show only to a teacher who has one.
  */
 export default async function Teacher({
   params,
@@ -37,22 +35,15 @@ export default async function Teacher({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const schedule=await getTranslations("examRoutine");
-  const tr=await getTranslations("teacherRecords");
   const user = await getPortalUser("teacher");
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/teacher`);
   const language = locale === "en" ? "en" : "bn";
   const local = (bn?: string, en?: string) =>
     (language === "en" ? en || bn : bn || en) || "";
 
-  const [t, mat, notices, ex, rt, ph, pr, digits] = await Promise.all([
+  const [t, ph, digits] = await Promise.all([
     getTranslations("academic"),
-    getTranslations("materials"),
-    getTranslations("portalNotices"),
-    getTranslations("exams"),
-    getTranslations("routine"),
     getTranslations("portalHome"),
-    getTranslations("progress"),
     dashboardDigits(user.id),
   ]);
 
@@ -94,24 +85,33 @@ export default async function Teacher({
       .map((s) => ({ id: String(s._id), name: names.get(String(s.user))! })),
   }));
 
-  const canExams = featureAccess(user.role,user.featurePermissions,'exams','read');
-  const canWriteExams = featureAccess(user.role,user.featurePermissions,'exams','write');
-  const weekEnd = dhakaDay(new Date(Date.now() + 7 * 86_400_000));
+  const can = (feature: "exams" | "students" | "payments" | "sms", mode: "read" | "write" = "read") =>
+    featureAccess("teacher", user.featurePermissions, feature, mode);
+  const canExams = can("exams");
+  const canWriteExams = can("exams", "write");
+  const hidden: DoorKey[] = [
+    ...(canExams ? [] : ["marks", "classResults"] as const),
+    ...(can("students") || can("payments") || can("sms") ? [] : ["records"] as const),
+    ...(can("payments") ? [] : ["unpaid"] as const),
+    ...(aiStatus().ready ? [] : ["ai"] as const),
+  ];
+  const facts = [
+    pulse.classes.length > 0 && (pulse.classes.length <= 3
+      ? pulse.classes.map((c) => c.name).join(", ")
+      : ph("classesCount", { count: formatNumber(pulse.classes.length, digits) })),
+    pulse.periodsThisWeek > 0 && ph("weekPeriods", { count: formatNumber(pulse.periodsThisWeek, digits) }),
+  ].filter(Boolean).join(" · ");
   return (
     <div className="portal-home portal-home--teacher">
-      <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} home />
+      <PortalHero title={t("teacherPortal")} name={user.name} facts={facts} home />
       <section className="portal-area">
         <div className="wrap portal-container">
           <MorningJobs read={morningRead} digits={digits}/>
-          <PortalHomeShortcuts role="teacher" taskCount={tasks.remaining} marksCount={canWriteExams ? pulse.awaitingMarks.length : 0} canExams={canExams} />
-          <TodayBriefing namespace="portalBriefing" digits={digits} items={buildTeacherBriefing({
-            marks: canWriteExams ? pulse.awaitingMarks.length : undefined,
-            tasks: tasks.remaining,
-            classesToday: pulse.schedule?.today.rows.length || 0,
-            examsSoon: canExams ? pulse.upcoming.filter((exam) => exam.date <= weekEnd).length : undefined,
-          })} />
-          <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
-          <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
+          <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams}>
+            <PortalHomeShortcuts role="teacher" hidden={hidden}
+              counts={{ tasks: tasks.remaining, marks: canWriteExams ? pulse.awaitingMarks.length : 0 }} />
+            {tasks.active.length > 0 && <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>}
+          </TeacherHomePulse>
           {/* Old batches only: a teacher without one works from the classes above. */}
           {batches.length > 0 && <><div className="notice-box">{t("teacherNote")}</div>
 
@@ -140,55 +140,7 @@ export default async function Teacher({
 
           <TeacherForms batches={options} /></>}
 
-          {(['students','payments','sms'] as const).some(feature=>featureAccess('teacher',user.featurePermissions,feature,'read'))&&<div className="study-entry" data-teacher-records-entry><div><strong>{tr('entryTitle')}</strong><span>{tr('entryDesc')}</span></div><Link className="button button-navy" href="/teacher/records">{tr('open')}</Link></div>}
-          <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
-          <div className="portal-directory"><div className="study-entry">
-            <div>
-              <strong>{mat("title")}</strong>
-              <span>{mat("description")}</span>
-            </div>
-            <Link className="button button-navy" href="/teacher/materials">
-              {mat("open")}
-            </Link>
-          </div>
-          <div className="study-entry">
-            <div>
-              <strong>{notices("title")}</strong>
-              <span>{notices("description")}</span>
-            </div>
-            <Link className="button button-navy" href="/teacher/notices">
-              {notices("open")}
-            </Link>
-          </div>
-          {/* R5: the way into the marks grid. A teacher reaches their exams from the portal they already use,
-              not from an address somebody has to remember, and the entry says what it does not show. */}
-          <div className="study-entry" data-teacher-exams-entry>
-            <div>
-              <strong>{ex("teacher.title")}</strong>
-              <span>{ex("teacher.portalDesc")}</span>
-            </div>
-            <Link className="button button-navy" href="/teacher/exams">
-              {ex("teacher.portalOpen")}
-            </Link>
-          </div>
-          <div className="study-entry"><div><strong>{pr("entry")}</strong><span>{pr("teacherNote")}</span></div><Link className="button button-navy" href="/teacher/progress">{pr("open")}</Link></div>
-          <div className="study-entry"><div><strong>{schedule('title')}</strong><span>{schedule('intro')}</span></div><Link className="button button-navy" href="/teacher/exam-routine">{schedule('dashboardLink')}</Link></div>
-          {/* R9 Slice 2: a teacher's own routine. The way in is the portal they already open, and the entry
-              says what it holds — today and the week ahead, not the centre's whole timetable. */}
-          <div className="study-entry" data-teacher-routine-entry>
-            <div>
-              <strong>{rt("portal.entryTitle")}</strong>
-              <span>{rt("portal.entryDesc")}</span>
-            </div>
-            <Link
-              className="button button-navy"
-              href="/teacher/routine"
-              data-teacher-routine-open
-            >
-              {rt("portal.entryOpen")}
-            </Link>
-          </div>
-          </div><PushCard locale={locale} audience="teacher" />
+          <PushCard locale={locale} audience="teacher" />
         </div>
       </section>
     </div>

@@ -25,7 +25,7 @@ export default async function TeacherMeetings({ params, searchParams }: { params
   const [t, digits, slots] = await Promise.all([getTranslations('meetings'), dashboardDigits(String(user.id)), teacherMeetings(String(user.id))]);
   const when = (iso: string) => `${formatDate(iso, digits, lang)} · ${formatTime(iso, digits, lang, (k) => t(`period.${k}`))}`;
   return <>
-    <PortalHero title={t('teacherTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('teacherTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {q.saved && <p className="notice-box" role="status">{t('saved')}</p>}
       {q.removed && <p className="notice-box" role="status">{t('removed')}</p>}

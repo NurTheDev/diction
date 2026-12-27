@@ -23,7 +23,7 @@ export default async function TeacherVoiceNotes({ params, searchParams }: { para
   const [t, digits, groups, notes] = await Promise.all([getTranslations('voiceNotes'), dashboardDigits(String(user.id)), teacherStudents(String(user.id), locale), teacherVoiceNotes(String(user.id), locale)]);
   const labels = Object.fromEntries((['student', 'pick', 'record', 'stop', 'again', 'send', 'sending', 'sent', 'limit', 'noMic', 'failed', 'long', 'unavailable', 'seconds'] as const).map((k) => [k, t(k)])) as Record<'student' | 'pick' | 'record' | 'stop' | 'again' | 'send' | 'sending' | 'sent' | 'limit' | 'noMic' | 'failed' | 'long' | 'unavailable' | 'seconds', string>;
   return <>
-    <PortalHero title={t('teacherTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('teacherTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {q.removed && <p className="notice-box" role="status">{t('removed')}</p>}
       {q.error && <p className="notice-box notice-error" role="alert">{t('failed')}</p>}

@@ -112,10 +112,17 @@ async function run(){
   assert.equal(linked?.status,'draft','publishing a schedule cannot publish exam results');
   assert.equal(linked?.examShift,'morning');assert.equal(linked?.subjects[0].passMarks,30);
   await assertPrintSheet(teacherPage,'teacher');
+  /* The home lists only exams that are still to come, with what to study; the whole month and its print sheet are one tap away. */
   const childPage=await login(child,'/en/dashboard');
+  await CenterExam.updateOne({_id:rows[0].exam},{$set:{date:new Date(Date.now()+3*86400000).toISOString().slice(0,10)}});
+  await goto(childPage,'/en/dashboard');
   assert.equal(await childPage.locator('[data-dashboard-exam-routine] .exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2');
   assert.ok(!(await childPage.content()).includes('PRIVATE_NOTE'));
-  await assertPrintSheet(childPage,'student dashboard');
+  await CenterExam.updateOne({_id:rows[0].exam},{$set:{date:rows[0].date}});
+  await goto(childPage,`/en/dashboard/exam-routine?month=${month}`);
+  assert.equal(await childPage.locator('.exam-routine-syllabus').innerText(),'Chapter 4\nExercise 2');
+  assert.ok(!(await childPage.content()).includes('PRIVATE_NOTE'));
+  await assertPrintSheet(childPage,'student');
   const noShift=await login(unassigned,'/en/dashboard/exam-routine');
   assert.equal(await noShift.locator('.exam-routine-sheet').count(),0);
   assert.ok((await noShift.locator('body').innerText()).includes('assign your shift'));
@@ -166,7 +173,7 @@ async function run(){
   await goto(teacherPage,'/en/teacher');
   assert.equal(await teacherPage.locator('#results form').count(),0,'legacy batch marks entry is gone');
   assert.equal(await teacherPage.locator('#attendance form').count(),1,'batch attendance remains available');
-  assert.equal(await teacherPage.locator('[data-teacher-exams-entry]').count(),1,
+  assert.equal(await teacherPage.locator('[data-door="marks"]').count(),1,
     'the main teacher Exams workspace remains available');
   await goto(childPage,'/en/dashboard/history?tab=results');
   assert.equal(new URL(childPage.url()).pathname,'/en/dashboard/results',

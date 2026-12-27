@@ -17,7 +17,7 @@ export default async function TeacherAttendance({ params, searchParams }: { para
   if (!scope || scope.role !== 'teacher') redirect(`/${locale}/teacher`);
   const t = await getTranslations('attendance');
   const messages = pickedMessages(await getMessages(), ['attendance']);
-  return <><PortalHero title={t('title')} name={user.name} showAnchors={false} />
+  return <><PortalHero title={t('title')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       <NextIntlClientProvider messages={messages}>
         <RollPage scope={scope} section="teacher" locale={locale} canCall={teacherCan('students',user.featurePermissions)} query={await searchParams} />

@@ -39,12 +39,14 @@ const toggle=readFileSync(new URL('../src/components/push/push-toggle.tsx',impor
 assert.ok(toggle.indexOf('requestPermission')>toggle.indexOf('async function turnOn'),'permission is asked inside the tap handler, not on load');
 // 6. Installable portals (roadmap #18): an iPhone receives push only from a home-screen app, so each portal
 // carries its own manifest that opens on its own home page.
+const shell=readFileSync(new URL('../src/components/portal/portal-shell.tsx',import.meta.url),'utf8');
 for(const [dir,file,start] of [['parent','parent','/bn/parent'],['dashboard','student','/bn/dashboard'],['teacher','teacher','/bn/teacher']]){
   const manifest=JSON.parse(readFileSync(new URL(`../public/${file}.webmanifest`,import.meta.url),'utf8'));
   assert.equal(manifest.start_url,start);assert.equal(manifest.id,start);assert.equal(manifest.display,'standalone');
   const layout=readFileSync(new URL(`../src/app/[locale]/${dir}/layout.tsx`,import.meta.url),'utf8');
   assert.match(layout,new RegExp(`manifest: "/${file}\\.webmanifest"`),`${dir} links its manifest`);
-  assert.match(layout,/InstallAppButton namespace="portalInstall"/,`${dir} offers the install banner`);
+  // The offer sits once in the frame that every portal layout uses.
+  assert.match(layout,/<PortalShell /,`${dir} uses the portal frame`);assert.match(shell,/InstallAppButton namespace="portalInstall"/,`${dir} offers the install banner`);
 }
 // 7. Weekly summary (roadmap #19): Friday in Dhaka, one key per ISO week, short honest text.
 assert.equal(WEEKLY_DAY,5);

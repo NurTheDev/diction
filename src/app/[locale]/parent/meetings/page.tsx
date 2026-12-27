@@ -24,7 +24,7 @@ export default async function ParentMeetings({ params, searchParams }: { params:
   const children = await parentMeetings(String(user.id), students.map((s) => s.id), locale);
   const when = (iso: string) => `${formatDate(iso, digits, lang)} · ${formatTime(iso, digits, lang, (k) => t(`period.${k}`))}`;
   return <>
-    <PortalHero title={t('parentTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('parentTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {q.saved && <p className="notice-box" role="status">{t('booked')}</p>}
       {q.cancelled && <p className="notice-box" role="status">{t('cancelled')}</p>}

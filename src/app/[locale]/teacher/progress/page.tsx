@@ -13,6 +13,6 @@ export default async function TeacherProgress({ params, searchParams }:{ params:
   const scope = await progressScope();
   if (!scope || scope.role !== 'teacher') redirect(`/${locale}/teacher`);
   const t = await getTranslations('progress');
-  return <><PortalHero title={t('title')} name={user.name} showAnchors={false}/>
+  return <><PortalHero title={t('title')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container"><ProgressEntry scope={scope} locale={locale} section="teacher" query={await searchParams}/></div></section></>;
 }

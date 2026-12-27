@@ -1,61 +1,52 @@
-import {shiftLabelsOf} from '@/lib/classes/class-shared';
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
   Award,
-  BookOpen,
   CalendarClock,
   FileClock,
-  FileText,
   Info,
-  TrendingUp,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { ResultTrend } from "@/components/exams/result-history";
-import { classShiftWords } from "@/lib/classes/shift-words";
-import { formatDate, formatDigits, formatNumber, type Digits } from "@/lib/admin/format";
+import { formatDate, formatNumber, type Digits } from "@/lib/admin/format";
 import { EXAM_TYPE_LABEL_KEYS, type ExamType } from "@/lib/exams/vocab";
-import { displayShift, localName } from "@/lib/portal/teacher-summary";
+import { localName } from "@/lib/portal/teacher-summary";
 import type { StudentPulse } from "@/lib/portal/student-pulse";
-import { rangeWord } from "@/lib/routine/time";
+import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { HomeNotices } from "./home-notices";
 
 /**
- * UX-E · Student home workspace: today's classes, upcoming class exams, latest published result +
- * improvement trend, and notices — above the legacy batch panels and self-study directory links.
+ * The student's home: the day's classes and the next exams first, then `children` (all pages, attendance),
+ * then the last result with its trend, and notices. A card with nothing in it is not drawn.
  */
 export async function StudentHomePulse({
   pulse,
   digits,
   language,
+  children,
 }: {
   pulse: StudentPulse;
   digits: Digits;
   language: "bn" | "en";
+  children?: ReactNode;
 }) {
-  const [t, ex, rt, ca] = await Promise.all([
+  const [t, ex, rt] = await Promise.all([
     getTranslations("portalHome"),
     getTranslations("exams"),
     getTranslations("routine"),
-    getTranslations("classAdmin"),
   ]);
-  const bnShifts = await classShiftWords().catch(() => []);
   const num = (n: number) => formatNumber(n, digits);
   const typeWord = (type: string) =>
     ex(EXAM_TYPE_LABEL_KEYS[type as ExamType] || "typeLabels.other");
-  const shiftWord = (word: string) => {
-    const key = displayShift(word, bnShifts);
-    return key ? shiftLabelsOf(ca)[key] : word;
-  };
 
   const latest = pulse.history?.results[0] ?? null;
-  const sheet = pulse.todaySheet;
+  // In the evening, or on a day off, the next day's classes are what a student opens this for.
+  const tomorrow = pulse.tomorrowSheet?.periods.length && pulse.tomorrowSheet.status !== "holiday" ? pulse.tomorrowSheet : null;
+  const sheet = tomorrow ?? pulse.todaySheet;
   const isHoliday = !!sheet && (sheet.status === "holiday" || (!sheet.stored && sheet.dayType === "off"));
   const isExamDay = !!sheet && !isHoliday && sheet.dayType === "exam";
   const examOnly = isExamDay && sheet.examMode === "exam";
-  const classLine = pulse.className
-    ? `${pulse.className}${pulse.shift ? ` · ${shiftWord(pulse.shift)}` : ""}`
-    : "—";
 
   return (
     <div className="ph-root" data-student-home-pulse>
@@ -66,58 +57,14 @@ export async function StudentHomePulse({
         </p>
       )}
 
-      {pulse.studentId && (
-        <div className="ph-id-strip" data-student-identity>
-          <strong>{pulse.name}</strong>
-          {pulse.idLabel && (
-            <span>
-              {t("studentId")}: {formatDigits(pulse.idLabel, digits)}
-            </span>
-          )}
-          {pulse.roll && <span>{t("roll", { roll: formatDigits(pulse.roll, digits) })}</span>}
-          {pulse.className && <span>{classLine}</span>}
-        </div>
-      )}
-
-      <div className="ph-kpis">
-        <div className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><BookOpen size={18} /></span>
-          <span className="ph-kpi-label">{t("classes")}</span>
-          <strong className="ph-kpi-value ph-kpi-value--text">{classLine}</strong>
-        </div>
-        <Link href="/dashboard/results" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><FileText size={18} /></span>
-          <span className="ph-kpi-label">{t("publishedResults")}</span>
-          <strong className="ph-kpi-value">{num(pulse.history?.results.length ?? 0)}</strong>
-        </Link>
-        <Link href="/dashboard/results" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><Award size={18} /></span>
-          <span className="ph-kpi-label">{t("latestResult")}</span>
-          <strong className="ph-kpi-value">
-            {!latest
-              ? "—"
-              : latest.absent
-                ? t("absent")
-                : `${num(Math.round(latest.percentage * 10) / 10)}% · ${latest.grade}`}
-          </strong>
-        </Link>
-        <Link href="/dashboard/results" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><TrendingUp size={18} /></span>
-          <span className="ph-kpi-label">{t("averageScore")}</span>
-          <strong className="ph-kpi-value">
-            {pulse.averagePct === null ? "—" : `${num(pulse.averagePct)}%`}
-          </strong>
-        </Link>
-      </div>
-
       <div className="ph-grid">
-        <section className="ph-panel" data-student-today>
+        {pulse.studentId && <section className="ph-panel" data-student-today={tomorrow ? "tomorrow" : "today"}>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><CalendarClock size={17} /></span>
-              <h2>{t("todayClasses")}</h2>
+              <h2>{tomorrow ? t("tomorrowClasses") : t("todayClasses")}</h2>
             </div>
-            <span className="ph-chip">{t("todayBadge")}</span>
+            {sheet && <span className="ph-muted ph-head-meta">{dayHeading(sheet.date, digits, language)}</span>}
           </header>
           {!sheet ? (
             <p className="ph-empty">{rt("portal.noneDay")}</p>
@@ -163,19 +110,18 @@ export async function StudentHomePulse({
               )}
             </>
           )}
-        </section>
+        </section>}
 
-        <section className="ph-panel" data-student-upcoming>
+        {pulse.upcoming.length > 0 && <section className="ph-panel" data-student-upcoming data-dashboard-exam-routine>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><FileClock size={17} /></span>
               <h2>{t("upcomingExams")}</h2>
             </div>
-            <span className="ph-count-pill">{num(pulse.upcoming.length)}</span>
+            <Link href="/dashboard/exam-routine" className="ph-link">
+              {t("fullRoutine")} <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </header>
-          {pulse.upcoming.length === 0 ? (
-            <p className="ph-empty">{t("noUpcomingStudent")}</p>
-          ) : (
             <ul className="ph-row-list">
               {pulse.upcoming.map((exam) => (
                 <li key={exam.id} className="ph-schedule-row" data-student-upcoming-exam={exam.id}>
@@ -197,14 +143,19 @@ export async function StudentHomePulse({
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
+                    {exam.syllabus && <p className="exam-routine-syllabus">{exam.syllabus}</p>}
                   </div>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+        </section>}
+      </div>
 
-        <section className="ph-panel" data-student-latest-result>
+      {children}
+
+      <div className="ph-grid">
+
+        {latest && pulse.history && <section className="ph-panel" data-student-latest-result>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><Award size={17} /></span>
@@ -214,13 +165,6 @@ export async function StudentHomePulse({
               {ex("results.portalOpen")} <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </header>
-          {!latest || !pulse.history ? (
-            <div className="ph-empty-block">
-              <p className="ph-empty">{t("noResultsYet")}</p>
-              <p className="ph-help">{t("noResultsHelp")}</p>
-            </div>
-          ) : (
-            <>
               <div className="ph-result-hero">
                 <div className="ph-row-main">
                   <strong>{latest.name}</strong>
@@ -261,40 +205,26 @@ export async function StudentHomePulse({
                 >
                   {t("reportCard")} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-                {pulse.history.results.length > 1 && (
-                  <span className="ph-muted">
-                    {t("recentResults")}: {num(pulse.history.results.length)}
-                  </span>
+                {pulse.averagePct !== null && pulse.history.results.length > 1 && (
+                  <span className="ph-muted">{t("averageScore")}: {num(pulse.averagePct)}%</span>
                 )}
               </div>
-            </>
-          )}
-        </section>
+        </section>}
 
-        {pulse.history ? (
+        {pulse.history && pulse.history.trend.points.length > 1 && (
           <div className="ph-panel-host">
             <ResultTrend history={pulse.history} digits={digits} language={language} />
           </div>
-        ) : (
-          <section className="ph-panel">
-            <header className="ph-panel-head">
-              <div className="ph-panel-title">
-                <span className="ph-panel-icon" aria-hidden="true"><TrendingUp size={17} /></span>
-                <h2>{ex("results.trendTitle")}</h2>
-              </div>
-            </header>
-            <p className="ph-empty">{t("noResultsYet")}</p>
-          </section>
         )}
 
-        <div className="ph-span-2">
+        {pulse.notices.length > 0 && <div className="ph-span-2">
           <HomeNotices
             items={pulse.notices}
             allHref="/dashboard/notices"
             digits={digits}
             language={language}
           />
-        </div>
+        </div>}
       </div>
     </div>
   );

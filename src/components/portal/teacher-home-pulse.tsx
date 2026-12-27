@@ -1,14 +1,13 @@
+import type { ReactNode } from "react";
 import {shiftLabelsOf} from '@/lib/classes/class-shared';
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
   BarChart3,
-  BookOpen,
   CalendarClock,
   ClipboardCheck,
   FileClock,
   GraduationCap,
-  Info,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { classShiftWords } from "@/lib/classes/shift-words";
@@ -25,8 +24,8 @@ import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { HomeNotices } from "./home-notices";
 
 /**
- * UX-E · Teacher home workspace: what needs doing today sits above the legacy batch forms and links.
- * Renders only academic data already returned by `getTeacherPulse` (assigned classes, own routine,
+ * The teacher's home: today's classes and marks to enter first, then `children` (all pages, tasks), then
+ * coming exams, results and notices. A card with nothing in it is not drawn. Renders only academic data already returned by `getTeacherPulse` (assigned classes, own routine,
  * draft exams awaiting marks, published class performance, notices). Never renders money/guardian data.
  */
 export async function TeacherHomePulse({
@@ -35,10 +34,12 @@ export async function TeacherHomePulse({
   language,
   canExams = true,
   canWriteExams = true,
+  children,
 }: {
   pulse: TeacherPulse;
   canExams?: boolean;
   canWriteExams?: boolean;
+  children?: ReactNode;
   digits: Digits;
   language: "bn" | "en";
 }) {
@@ -56,7 +57,6 @@ export async function TeacherHomePulse({
     const key = displayShift(word, bnShifts);
     return key ? shiftLabelsOf(ca)[key] : word;
   };
-  const classLabel = pulse.classes.length === 1 ? pulse.classes[0].name : num(pulse.classes.length);
   const { day: teachDay, isToday } = nextTeachingDay(pulse.schedule);
   const latestPerf = pulse.performance[0] ?? null;
   const chartPoints = [...pulse.performance].slice(0, 6).reverse();
@@ -64,37 +64,6 @@ export async function TeacherHomePulse({
   return (
     <div className="ph-root" data-teacher-home-pulse>
       {pulse.degraded && <p className="notice-box ph-degraded">{t("readError")}</p>}
-
-      <div className="ph-kpis">
-        <Link href="/teacher/routine" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><BookOpen size={18} /></span>
-          <span className="ph-kpi-label">{t("classes")}</span>
-          <strong className="ph-kpi-value">{classLabel}</strong>
-        </Link>
-        <Link href="/teacher/routine" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><CalendarClock size={18} /></span>
-          <span className="ph-kpi-label">{t("periodsWeek")}</span>
-          <strong className="ph-kpi-value">{num(pulse.periodsThisWeek)}</strong>
-        </Link>
-        {canExams && <Link href="/teacher/exams" className="ph-kpi">
-          <span className="ph-kpi-icon" aria-hidden="true"><FileClock size={18} /></span>
-          <span className="ph-kpi-label">{t("upcomingExams")}</span>
-          <strong className="ph-kpi-value">{num(pulse.upcoming.length)}</strong>
-        </Link>}
-        {canWriteExams && <Link
-          href="/teacher/exams"
-          className={`ph-kpi${pulse.awaitingMarks.length ? " ph-kpi--alert" : ""}`}
-        >
-          <span className="ph-kpi-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
-          <span className="ph-kpi-label">{t("awaitingMarks")}</span>
-          <strong className="ph-kpi-value">{num(pulse.awaitingMarks.length)}</strong>
-        </Link>}
-      </div>
-
-      <div className="ph-scope-line">
-        <Info size={15} aria-hidden="true" />
-        <span>{ex("teacher.scopeNote", { classes: num(pulse.classes.length) })}</span>
-      </div>
 
       <div className="ph-grid">
         <section className="ph-panel" data-teacher-today>
@@ -154,7 +123,7 @@ export async function TeacherHomePulse({
           )}
         </section>
 
-        {canWriteExams && <section className="ph-panel" data-teacher-awaiting-marks>
+        {canWriteExams && (pulse.classes.length === 0 || pulse.awaitingMarks.length > 0) && <section className="ph-panel" data-teacher-awaiting-marks>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><ClipboardCheck size={17} /></span>
@@ -167,8 +136,6 @@ export async function TeacherHomePulse({
               <p className="ph-empty">{t("noClassesAssigned")}</p>
               <p className="ph-help">{t("noClassesAssignedHelp")}</p>
             </div>
-          ) : pulse.awaitingMarks.length === 0 ? (
-            <p className="ph-empty">{t("allCaughtUp")}</p>
           ) : (
             <ul className="ph-row-list">
               {pulse.awaitingMarks.map((exam) => (
@@ -209,19 +176,21 @@ export async function TeacherHomePulse({
           )}
         </section>}
 
-        {canExams && <section className="ph-panel" data-teacher-upcoming>
+      </div>
+
+      {children}
+
+      <div className="ph-grid">
+        {canExams && pulse.upcoming.length > 0 && <section className="ph-panel" data-teacher-upcoming>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><FileClock size={17} /></span>
               <h2>{t("upcomingExams")}</h2>
             </div>
             <Link href="/teacher/exams" className="ph-link">
-              {ex("teacher.portalOpen")} <ArrowRight size={14} aria-hidden="true" />
+              {t("seeAll")} <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </header>
-          {pulse.upcoming.length === 0 ? (
-            <p className="ph-empty">{t("noUpcomingTeacher")}</p>
-          ) : (
             <ul className="ph-row-list">
               {pulse.upcoming.map((exam) => (
                 <li key={exam.id} className="ph-action-row">
@@ -233,31 +202,22 @@ export async function TeacherHomePulse({
                     {exam.classNames && <span className="ph-muted">{exam.classNames}</span>}
                   </div>
                   <Link href={`/teacher/exams/${exam.id}`} className="ph-link ph-row-cta">
-                    {exam.status === "draft" ? ex("teacher.enterMarks") : ex("teacher.viewMarks")}
+                    {ex("teacher.portalOpen")}
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 </li>
               ))}
             </ul>
-          )}
         </section>}
 
-        {canExams && <section className="ph-panel" data-teacher-performance>
+        {canExams && latestPerf && <section className="ph-panel" data-teacher-performance>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><BarChart3 size={17} /></span>
               <h2>{t("perfTitle")}</h2>
             </div>
-            {latestPerf && (
-              <span className="ph-muted ph-head-meta">
-                {formatDate(latestPerf.date, digits, language)}
-              </span>
-            )}
+            <span className="ph-muted ph-head-meta">{formatDate(latestPerf.date, digits, language)}</span>
           </header>
-          {!latestPerf ? (
-            <p className="ph-empty">{t("perfEmpty")}</p>
-          ) : (
-            <>
               <p className="ph-help">
                 {t("perfLede", { count: num(pulse.performance.length) })}
               </p>
@@ -306,11 +266,9 @@ export async function TeacherHomePulse({
                 </div>
               )}
               <p className="ph-subline">{t("latestExam", { name: latestPerf.name })}</p>
-            </>
-          )}
         </section>}
 
-        <section className="ph-panel" data-teacher-classes>
+        {pulse.classes.length > 0 && <section className="ph-panel" data-teacher-classes>
           <header className="ph-panel-head">
             <div className="ph-panel-title">
               <span className="ph-panel-icon" aria-hidden="true"><GraduationCap size={17} /></span>
@@ -318,9 +276,6 @@ export async function TeacherHomePulse({
             </div>
             <span className="ph-count-pill">{num(pulse.classes.length)}</span>
           </header>
-          {pulse.classes.length === 0 ? (
-            <p className="ph-empty">{t("noClassesAssigned")}</p>
-          ) : (
             <ul className="ph-chip-grid">
               {pulse.classes.map((c) => (
                 <li key={c.id} className="ph-class-chip" data-teacher-class={c.id}>
@@ -331,15 +286,14 @@ export async function TeacherHomePulse({
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+        </section>}
 
-        <HomeNotices
+        {pulse.notices.length > 0 && <HomeNotices
           items={pulse.notices}
           allHref="/teacher/notices"
           digits={digits}
           language={language}
-        />
+        />}
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 import { Link } from "@/i18n/navigation";
 import {
-  ArrowLeft,
   Flame,
   Sparkles,
   Timer,
@@ -85,21 +84,12 @@ export async function StudyLab({
 
   return (
     <>
-      <section className="study-hero" aria-labelledby="study-title">
+      <section className="portal-hero" aria-labelledby="study-title">
         <div className="wrap">
-          <Link
-            href={preview ? "/portal-preview" : "/dashboard"}
-            className="study-back">
-            <ArrowLeft size={15} aria-hidden="true" />
-            {t("back")}
-          </Link>
-
-          <span className="study-eyebrow">
-            <Sparkles size={14} aria-hidden="true" /> {t("tag")}
-          </span>
-
           <h1 id="study-title">{t("title")}</h1>
-          <p>{t("description")}</p>
+          <p>
+            <Link href={preview ? "/portal-preview" : "/dashboard"}>← {t("back")}</Link>
+          </p>
         </div>
       </section>
 

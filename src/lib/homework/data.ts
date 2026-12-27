@@ -1,5 +1,6 @@
 import 'server-only';
 import mongoose from 'mongoose';
+import { dhakaDay } from '@/lib/admin/today';
 import { connectDB } from '@/lib/db';
 import { teacherClassGroups } from '@/lib/exams/exam-scope';
 import { CenterHomework } from '@/models/CenterHomework';
@@ -87,4 +88,11 @@ export async function homeworkForStudents(studentIds: string[], locale: string) 
       ...toItem(d, names), done: (d.submitted || []).map(String).includes(String(s._id)),
     })),
   }));
+}
+
+/** How many pieces of homework these students still have to hand in, today's included. */
+export async function homeworkToHandIn(studentIds: string[], locale: string): Promise<number> {
+  const today = dhakaDay();
+  const children = await homeworkForStudents(studentIds, locale);
+  return children.reduce((sum, child) => sum + child.items.filter((item) => !item.done && item.dueDate >= today).length, 0);
 }

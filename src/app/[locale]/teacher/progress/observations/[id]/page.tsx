@@ -19,7 +19,7 @@ export default async function TeacherJournal({params,searchParams}:{params:Promi
   const classId=student?classDuring(student,month):null;
   if(!student||!classId||String(student.classGroup)!==classId||!covers(scope,classId))notFound();
   const t=await getTranslations('progress');
-  return <><PortalHero title={t('observationTitle')} name={user.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container">
+  return <><PortalHero title={t('observationTitle')} name={user.name}/><section className="portal-area"><div className="wrap portal-container">
     <ObservationJournal scope={scope} student={{id,name:(locale==='en'?student.name.en:student.name.bn)||student.name.bn}} month={month} classId={classId} locale={locale} section="teacher" error={q.error} notice={q.notice}/>
   </div></section></>;
 }

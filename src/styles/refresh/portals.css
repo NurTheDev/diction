@@ -57,41 +57,6 @@
   font-size: 0.86rem;
   line-height: 1.5;
 }
-.private-motion-disabled .portal-hero .portal-anchor {
-  grid-area: actions;
-  justify-self: end;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 0;
-}
-.private-motion-disabled .portal-hero .portal-anchor form {
-  margin: 0;
-}
-.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid var(--rf-line);
-  border-radius: 9px;
-  background: var(--rf-surface);
-  color: var(--rf-text);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.private-motion-disabled .portal-hero .portal-signout {
-  background: var(--rf-surface-sunk);
-}
-.private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout):hover {
-  background: var(--rf-brand-tint);
-  border-color: var(--rf-line-strong);
-}
 :lang(bn) .private-motion-disabled .portal-hero :is(.portal-eyebrow, h1) {
   letter-spacing: 0;
   text-transform: none;
@@ -107,14 +72,6 @@
       "title"
       "desc"
       "actions";
-  }
-  .private-motion-disabled .portal-hero .portal-anchor {
-    justify-self: start;
-    justify-content: flex-start;
-    margin-top: 10px;
-  }
-  .private-motion-disabled .portal-hero :is(.portal-anchor a, .portal-signout) {
-    min-height: 40px;
   }
 }
 
@@ -223,9 +180,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.private-motion-disabled .portal-hero .portal-signout {
-  background: var(--rf-surface);
-}
 
 /* Section labels read as headings, not tracked capitals. */
 .private-motion-disabled .portal-home .ph-section-label {
@@ -244,59 +198,8 @@
 }
 
 /* Shortcut doors: white planes, a navy-tint icon circle, a clear hover. */
-.private-motion-disabled .portal-shortcuts {
-  border: 1px solid var(--rf-line);
-  border-radius: var(--rf-radius-lg);
-  background: var(--rf-surface);
-  box-shadow: var(--rf-shadow-1);
-}
-.private-motion-disabled .portal-shortcuts-head h2 {
-  font-size: 1.15rem;
-}
-.private-motion-disabled .portal-shortcut {
-  border: 1px solid var(--rf-line);
-  border-radius: 12px;
-  background: var(--rf-surface);
-  box-shadow: none;
-  transition:
-    border-color var(--motion-fast) var(--motion-ease-out),
-    box-shadow var(--motion-fast) var(--motion-ease-out);
-}
-.private-motion-disabled .portal-shortcut:hover {
-  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
-  background: var(--rf-surface);
-  box-shadow: var(--rf-shadow-2);
-}
-.private-motion-disabled .portal-shortcut .portal-shortcut-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--rf-brand-tint);
-  color: var(--rf-brand);
-  box-shadow: none;
-}
-.private-motion-disabled .portal-shortcut-copy strong {
-  color: var(--rf-ink);
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-.private-motion-disabled .portal-shortcut-arrow {
-  color: var(--rf-faint);
-}
-.private-motion-disabled .portal-shortcut:hover .portal-shortcut-arrow {
-  color: var(--rf-brand);
-}
 
 /* KPI strip, panels, doors: one plane language. */
-.private-motion-disabled .ph-kpi-icon {
-  border-radius: 50%;
-  background: var(--rf-brand-tint);
-  color: var(--rf-brand);
-}
-.private-motion-disabled .ph-kpi-value {
-  color: var(--rf-ink);
-  font-weight: 700;
-}
 /* One authored moment, shared with admin: the work settles in once. */
 @keyframes rf-portal-in {
   from {
@@ -312,20 +215,6 @@
 
 /* Crest colours back on the doors: each door and figure keeps its own tone
    (navy, green, red, amber) so the home page reads at a glance, not as one blue. */
-.private-motion-disabled .portal-shortcut:nth-child(4n + 2) .portal-shortcut-icon,
-.private-motion-disabled .ph-kpi:nth-child(3n + 2) .ph-kpi-icon {
-  background: #e6f6ee;
-  color: #087a43;
-}
-.private-motion-disabled .portal-shortcut:nth-child(4n + 3) .portal-shortcut-icon,
-.private-motion-disabled .ph-kpi:nth-child(3n + 3) .ph-kpi-icon {
-  background: #fdecec;
-  color: #b0141c;
-}
-.private-motion-disabled .portal-shortcut:nth-child(4n + 4) .portal-shortcut-icon {
-  background: #fdf3e2;
-  color: #92400e;
-}
 
 /* Roadmap #1: the notification switch sits among the portal's study doors. */
 .push-entry .push-note { display: block; margin-top: 4px; font-weight: 600; color: var(--rf-ink-2, #44506a); }
@@ -358,3 +247,501 @@
 .verify-form label{display:grid;gap:.3rem}
 .verify-good{border-color:#12b76a;background:#ecfdf3}
 .verify-bad{border-color:#f04438;background:#fef3f2}
+
+/* ==========================================================================
+   The portal frame: a slim header, one menu that is always in reach (a tab row
+   on a computer, a fixed bar at the bottom of a phone), and no public site
+   chrome around it.
+   ========================================================================== */
+body:has(.portal-shell) > :is(.topbar, .footer),
+body:has(.portal-shell) > .header :is(.navlinks, .mobile-menu) {
+  display: none;
+}
+.portal-nav {
+  display: flex;
+  gap: 4px;
+  /* The bar is full width; its words line up with the page title below. */
+  padding: 8px max(10px, calc(50% - 564px)) 0;
+  background: var(--rf-surface);
+}
+.portal-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--rf-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.portal-nav a:hover {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.portal-nav a[aria-current] {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.portal-nav a:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+@media (max-width: 760px) {
+  .portal-nav {
+    position: fixed;
+    z-index: 60;
+    inset: auto 0 0;
+    gap: 0;
+    padding: 0 4px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--rf-line);
+    background: var(--rf-surface);
+    box-shadow: 0 -6px 20px -12px rgb(23 26 51 / 0.25);
+  }
+  .portal-nav a {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 58px;
+    padding: 6px 2px;
+    border-radius: 0;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .portal-nav a[aria-current] {
+    background: none;
+    box-shadow: inset 0 3px 0 var(--rf-brand);
+  }
+  .portal-shell {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  .portal-nav {
+    display: none;
+  }
+  .portal-shell {
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- Home header: the greeting, one line of facts, three quiet buttons ---------- */
+.private-motion-disabled .portal-home .portal-hero {
+  padding: 18px 0 16px;
+}
+.private-motion-disabled .portal-home .portal-hero .wrap {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title actions"
+    "desc actions";
+  column-gap: 14px;
+}
+.private-motion-disabled .portal-home .portal-hero h1 {
+  overflow-wrap: anywhere;
+}
+.portal-anchor {
+  display: flex;
+  grid-area: actions;
+  gap: 6px;
+}
+.portal-anchor form {
+  margin: 0;
+}
+.portal-anchor :is(a, button) {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--rf-line);
+  border-radius: 50%;
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  cursor: pointer;
+}
+.portal-anchor :is(a, button):hover {
+  border-color: var(--rf-line-strong);
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.portal-anchor :is(a, button):focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+
+/* ---------- Home body: one rhythm between every part ---------- */
+.private-motion-disabled .portal-home .portal-area {
+  padding: 20px 0 32px;
+}
+.portal-home :is(.portal-container, .ph-root) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.portal-home :is(.portal-container, .ph-root) > * {
+  margin: 0;
+}
+.portal-home .ph-grid:empty {
+  display: none;
+}
+/* An odd card at the end takes the whole row instead of leaving a hole beside it. */
+.portal-home .ph-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.portal-home .exam-routine-syllabus {
+  margin: 4px 0 0;
+  color: var(--rf-text);
+  font-size: 0.86rem;
+  white-space: pre-line;
+}
+
+/* ---------- All pages: small tiles, coloured by what they are for ---------- */
+.private-motion-disabled .portal-home .portal-shortcuts .ph-section-label {
+  margin: 4px 0 10px;
+}
+.portal-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+.portal-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 6px 12px;
+  border: 1px solid var(--rf-line);
+  border-radius: 14px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  text-align: center;
+  text-decoration: none;
+  transition: border-color var(--motion-fast) var(--motion-ease-out), box-shadow var(--motion-fast) var(--motion-ease-out);
+}
+.portal-shortcut:hover {
+  border-color: color-mix(in srgb, var(--rf-brand) 35%, var(--rf-line));
+  box-shadow: var(--rf-shadow-2);
+}
+.portal-shortcut:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.portal-shortcut strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.portal-shortcut-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.portal-shortcut[data-tone="result"] .portal-shortcut-icon {
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+}
+.portal-shortcut[data-tone="money"] .portal-shortcut-icon {
+  background: var(--rf-part-tint);
+  color: var(--rf-part);
+}
+.portal-shortcut[data-tone="talk"] .portal-shortcut-icon {
+  background: var(--rf-due-tint);
+  color: var(--rf-due);
+}
+.portal-shortcut-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--rf-surface);
+  border-radius: 999px;
+  background: var(--rf-due);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+@media (max-width: 600px) {
+  .portal-shortcuts-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 8px;
+  }
+  .portal-shortcut {
+    padding: 12px 4px 10px;
+  }
+  .portal-shortcut strong {
+    font-size: 0.75rem;
+  }
+}
+
+/* ---------- One learner: name, today, last result and next exam, the last roll calls ---------- */
+.portal-home .learner-card {
+  display: grid;
+  gap: 14px;
+}
+.learner-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.learner-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--rf-brand);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.learner-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.learner-head p {
+  margin: 2px 0 0;
+  color: var(--rf-muted);
+  font-size: 0.85rem;
+}
+.learner-today {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+:is(.learner-today, .learner-days li).present {
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+}
+:is(.learner-today, .learner-days li).late {
+  background: var(--rf-part-tint);
+  color: var(--rf-part);
+}
+:is(.learner-today, .learner-days li).absent {
+  background: var(--rf-due-tint);
+  color: var(--rf-due);
+}
+.learner-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.learner-facts a {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  color: var(--rf-ink);
+  text-decoration: none;
+}
+.learner-facts a:hover {
+  border-color: var(--rf-line-strong);
+  background: var(--rf-surface-sunk);
+}
+.learner-facts a:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.learner-facts :is(span, small) {
+  overflow: hidden;
+  color: var(--rf-muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.learner-facts strong {
+  font-size: 1.05rem;
+}
+.learner-rolls {
+  display: grid;
+  gap: 10px;
+}
+.learner-rolls-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--rf-ink);
+  font-size: 0.92rem;
+}
+.learner-rolls-line strong {
+  font-weight: 600;
+}
+.learner-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-days li {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+/* Colour is not the only sign: a missed class is also struck out, a late one underlined. */
+.learner-days li.absent {
+  text-decoration: line-through;
+}
+.learner-days li.late {
+  text-decoration: underline;
+}
+
+/* ---------- Parent: fees and the office ---------- */
+.parent-dues-home h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.parent-dues-home ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parent-dues-home li {
+  display: grid;
+  gap: 1px;
+}
+.parent-dues-home li + li {
+  padding-top: 10px;
+  border-top: 1px solid var(--rf-line);
+}
+.parent-dues-child {
+  color: var(--rf-text);
+  font-size: 0.9rem;
+}
+.parent-dues-amount {
+  color: var(--rf-paid);
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+[data-owes="true"] .parent-dues-amount {
+  color: var(--rf-due);
+}
+[data-amount-known="false"] .parent-dues-amount {
+  color: var(--rf-part);
+  font-size: 0.95rem;
+}
+.parent-dues-months {
+  color: var(--rf-muted);
+  font-size: 0.85rem;
+}
+.parent-dues-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.parent-dues-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 1px solid var(--rf-line-strong);
+  border-radius: 10px;
+  background: var(--rf-surface);
+  color: var(--rf-brand);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.parent-dues-actions .is-main {
+  border-color: var(--rf-brand);
+  background: var(--rf-brand);
+  color: #fff;
+}
+.parent-dues-actions :is(a, button):not(.is-main, :disabled):hover {
+  background: var(--rf-brand-tint);
+}
+.parent-dues-actions :is(a, button):focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.parent-dues-actions button:disabled {
+  color: var(--rf-paid);
+  cursor: default;
+}
+.parent-callback-request small {
+  display: block;
+  margin-top: 5px;
+  color: var(--rf-muted);
+  font-size: 0.76rem;
+}
+.parent-callback-request [role="alert"] {
+  margin: 5px 0 0;
+  color: var(--rf-due);
+  font-size: 0.85rem;
+}
+
+.portal-shell {
+  background: var(--rf-canvas);
+}
+:is(.parent-dues-home, .learner-card:has(> .learner-head)).ph-panel {
+  padding-top: 14px;
+}
+.parent-dues-actions {
+  align-items: start;
+}
+@media (max-width: 600px) {
+  .parent-dues-actions :is(.is-main, .parent-callback-request) {
+    grid-column: 1 / -1;
+  }
+  .private-motion-disabled .portal-home .portal-hero h1 {
+    font-size: 1.35rem;
+  }
+  .portal-home .ph-perf-stats--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* The drawing shrinks to the phone, so its numbers are written larger; the scale and dates would then collide. */
+  .portal-shell .trend-value {
+    font-size: 25px;
+  }
+  .portal-shell :is(.trend-label, .trend-tick) {
+    display: none;
+  }
+  .portal-shell .trend-dot {
+    r: 9px;
+  }
+  .portal-shell .trend-line {
+    stroke-width: 5px;
+  }
+}
+
+/* The line above the list already says that only published exams are shown. */
+.portal-shell [data-result-history] .admin-help,
+.portal-home [data-result-trend] .admin-help {
+  display: none;
+}
+.portal-shell :is([data-trend-change], [data-trend-caption]) {
+  color: var(--rf-muted);
+  font-size: 0.85rem;
+}

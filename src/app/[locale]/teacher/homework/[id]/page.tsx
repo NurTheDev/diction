@@ -22,7 +22,7 @@ export default async function HomeworkRoster({ params, searchParams }: { params:
   const [t, digits, q] = await Promise.all([getTranslations('homework'), dashboardDigits(String(user.id)), searchParams]);
   const { item, students } = roster;
   return <>
-    <PortalHero title={item.title} name={user.name} showAnchors={false} />
+    <PortalHero title={item.title} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {q.saved && <p className="notice-box" role="status">{t('saved')}</p>}
       <section className="portal-card">

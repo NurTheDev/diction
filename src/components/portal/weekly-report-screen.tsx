@@ -21,7 +21,7 @@ export async function WeeklyReportScreen({role,locale,query}:{role:'parent'|'stu
   const language=locale==='en'?'en':'bn';
   const url=(id:string,start:string)=>`${base}/weekly?student=${id}&week=${start}`;
   const range=week?`${formatDate(week.start,digits,language)} – ${formatDate(week.end,digits,language)}`:'';
-  return <><PortalHero title={t('title')} name={account.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container weekly-report" data-weekly-report>
+  return <><PortalHero title={t('title')} name={account.name}/><section className="portal-area"><div className="wrap portal-container weekly-report" data-weekly-report>
     <p><Link href={base}>{t('back')}</Link></p>
     {!week||!report?<p role="status">{t('unavailable')}</p>:<>
       <h1>{t('title')} · {report.student.name}</h1>

@@ -41,10 +41,9 @@ export async function PortalResults({user,locale,base,student,report}:{
   const history=chosen&&!report?await studentResultHistory(chosen.id,locale):null;
   const answer=chosen&&report?await studentReportCard(chosen.id,report,locale):null;
   return <>
-    <PortalHero title={t('results.portalTitle')} name={user.name} showAnchors={false}/>
+    <PortalHero title={t('results.portalTitle')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container">
       <div className="portal-card portal-wide">
-        <div className="portal-card-head"><div className="portal-icon">✦</div><h2>{t('results.portalTitle')}</h2></div>
         {!chosen
           ? <p className="portal-empty" data-portal-results-empty>{t('results.linkedNone')}</p>
           : <>

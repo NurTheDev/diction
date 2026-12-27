@@ -13,12 +13,15 @@ import {
   studentResultHistory,
   type StudentResultHistory,
 } from "@/lib/exams/student-results";
+import { dhakaDay } from "@/lib/admin/today";
+import { weekDay } from "@/lib/portal/completed-week";
 import { localName, meanPercent } from "@/lib/portal/teacher-summary";
 import { latestPortalNotices, type PortalNoticePeek } from "@/lib/portal/portal-notices";
 import { dailySheet, routineClass, shiftsForClass } from "@/lib/routine/read";
 import type { DailySheetView } from "@/lib/routine/read";
 import type { Language } from "@/lib/routine/time";
 import { CenterExam, CenterStudent } from "@/models/CenterRecords";
+import { CenterExamRoutine } from "@/models/CenterExamRoutine";
 import { User } from "@/models/User";
 import type mongoose from "mongoose";
 
@@ -29,7 +32,11 @@ export type StudentUpcomingExam = {
   date: string;
   subjectCount: number;
   fullTotal: number;
+  /** What to study, when the exam routine says it. */
+  syllabus: string;
 };
+/** What a parent's child card needs beyond attendance. */
+export type ChildAcademics = { history: StudentResultHistory | null; upcoming: StudentUpcomingExam[] };
 
 export type StudentPulse = {
   studentId: string | null;
@@ -40,6 +47,8 @@ export type StudentPulse = {
   shift: string;
   onHold: boolean;
   todaySheet: DailySheetView | null;
+  /** Read only once today has no class left, so an evening visit shows what to get ready for. */
+  tomorrowSheet: DailySheetView | null;
   upcoming: StudentUpcomingExam[];
   history: StudentResultHistory | null;
   averagePct: number | null;
@@ -47,7 +56,11 @@ export type StudentPulse = {
   degraded: boolean;
 };
 
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+const todayIso = (): string => dhakaDay();
+
+/** Clock time in Dhaka as "HH:MM", to know which of today's classes are over. */
+const dhakaClock = (now = new Date()): string =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
 
 type StudentIdentity = {
   _id: mongoose.Types.ObjectId;
@@ -60,6 +73,56 @@ type StudentIdentity = {
 };
 
 const IDENTITY_SELECT = "studentId name roll status classGroup examShift";
+
+/** The next exams of a student's class and exam shift, with the syllabus the routine gives for each. */
+async function upcomingExams(
+  student: Pick<StudentIdentity, "classGroup" | "examShift">,
+  language: Language,
+): Promise<StudentUpcomingExam[]> {
+  const docs = await CenterExam.find({
+    classGroups: student.classGroup,
+    examShift: { $in: ["", null, "general", student.examShift || ""] },
+    date: { $gte: todayIso() },
+  })
+    .select("name type date subjects")
+    .sort({ date: 1, _id: -1 })
+    .limit(4)
+    .lean<{
+      _id: mongoose.Types.ObjectId;
+      name: { bn: string; en?: string };
+      type: string;
+      date: string;
+      subjects: { fullMarks: number }[];
+    }[]>();
+  const plans = docs.length
+    ? await CenterExamRoutine.find({ exam: { $in: docs.map((d) => d._id) }, classGroup: student.classGroup })
+        .select("exam syllabus")
+        .lean<{ exam: unknown; syllabus?: string }[]>()
+    : [];
+  const syllabus = new Map(plans.map((plan) => [String(plan.exam), String(plan.syllabus || "")]));
+  return docs.map((d) => ({
+    id: String(d._id),
+    name: localName(d.name, language),
+    type: d.type,
+    date: d.date,
+    subjectCount: (d.subjects || []).length,
+    fullTotal: (d.subjects || []).reduce((sum, s) => sum + (Number(s.fullMarks) || 0), 0),
+    syllabus: syllabus.get(String(d._id)) || "",
+  }));
+}
+
+/** One child for a parent's home. The caller passes an id it already resolved as this parent's own child. */
+export async function childAcademics(studentId: string, language: Language): Promise<ChildAcademics | null> {
+  const student = await CenterStudent.findOne({ _id: studentId, status: { $ne: "removed" } })
+    .select("classGroup examShift")
+    .lean<Pick<StudentIdentity, "classGroup" | "examShift"> | null>();
+  if (!student) return null;
+  const [history, upcoming] = await Promise.all([
+    studentResultHistory(studentId, language),
+    upcomingExams(student, language),
+  ]);
+  return { history, upcoming };
+}
 
 export async function getStudentPulse(
   user: { id: string; role: string },
@@ -78,6 +141,7 @@ export async function getStudentPulse(
     shift: "",
     onHold: false,
     todaySheet: null,
+    tomorrowSheet: null,
     upcoming: [],
     history: null,
     averagePct: null,
@@ -133,42 +197,22 @@ export async function getStudentPulse(
     : [];
   const groupShift = groupShifts[0] || group?.shift || "";
 
-  const [todaySheet, upcomingDocs] = await Promise.all([
+  const [todaySheet, upcoming] = await Promise.all([
     group
       ? dailySheet(group.id, groupShift, todayIso(), language).catch(() => {
           degraded = true;
           return null;
         })
       : Promise.resolve(null),
-    CenterExam.find({
-      classGroups: student.classGroup,
-      examShift: { $in: ["", null, "general", student.examShift || ""] },
-      date: { $gte: todayIso() },
-    })
-      .select("name type date subjects")
-      .sort({ date: 1, _id: -1 })
-      .limit(4)
-      .lean<{
-        _id: mongoose.Types.ObjectId;
-        name: { bn: string; en?: string };
-        type: string;
-        date: string;
-        subjects: { fullMarks: number }[];
-      }[]>()
-      .catch(() => {
-        degraded = true;
-        return [];
-      }),
+    upcomingExams(student, language).catch(() => {
+      degraded = true;
+      return [];
+    }),
   ]);
-
-  const upcoming: StudentUpcomingExam[] = upcomingDocs.map((d) => ({
-    id: String(d._id),
-    name: localName(d.name, language),
-    type: d.type,
-    date: d.date,
-    subjectCount: (d.subjects || []).length,
-    fullTotal: (d.subjects || []).reduce((sum, s) => sum + (Number(s.fullMarks) || 0), 0),
-  }));
+  const classesLeft = !!todaySheet && todaySheet.status !== "holiday" && todaySheet.periods.some((p) => p.end > dhakaClock());
+  const tomorrowSheet = group && !classesLeft
+    ? await dailySheet(group.id, groupShift, weekDay(todayIso(), 1), language).catch(() => null)
+    : null;
 
   const presentPcts = (history?.results || [])
     .filter((r) => !r.absent)
@@ -183,6 +227,7 @@ export async function getStudentPulse(
     shift: groupShift,
     onHold: student.status === "on_hold",
     todaySheet,
+    tomorrowSheet,
     upcoming,
     history,
     averagePct: meanPercent(presentPcts),

@@ -31,7 +31,7 @@ export default async function TeacherResults({params}:{params:Promise<{locale:st
   })));
   const pct=(value:number|null)=>value===null?'—':`${formatNumber(value,digits)}%`;
   return <>
-    <PortalHero title={t('teacher.resultsTitle')} name={user.name} showAnchors={false}/>
+    <PortalHero title={t('teacher.resultsTitle')} name={user.name}/>
     <section className="portal-area"><div className="wrap portal-container">
       <section className="portal-card" id="results">
         <div className="portal-card-head"><div className="portal-icon"><TrendingUp size={20}/></div>

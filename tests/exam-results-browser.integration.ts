@@ -415,13 +415,13 @@ async function run(){
     const homeSession=await session(child,'bn','/dashboard');
     await goto(homeSession.page,'/bn/dashboard');
     const entry=homeSession.page.locator('a.portal-shortcut[href$="/dashboard/results"]');
-    assert.equal(await entry.count(),1,'the student dashboard opens Results from its top cards');
-    assert.equal(await homeSession.page.locator('.study-entry a[href$="/dashboard/results"]').count(),0,'and does not offer it a second time further down');
+    assert.equal(await entry.count(),1,'the student dashboard opens Results from one tile');
+    assert.equal(await homeSession.page.locator('[data-portal-nav] a[href$="/dashboard/results"]').count(),1,'and from the menu that is on every portal page');
     assert.ok((await entry.getAttribute('href')).endsWith('/bn/dashboard/results'),'and it goes to the tab, not to a search');
     await homeSession.context.close();
     const parentHome=await session(guardian,'bn','/parent');
     await goto(parentHome.page,'/bn/parent');
-    const parentEntry=parentHome.page.getByRole('link',{name:t.results.portalOpen});
+    const parentEntry=parentHome.page.locator('[data-door="results"]');
     assert.equal(await parentEntry.count(),1,'the guardian home offers it too');
     assert.ok((await parentEntry.getAttribute('href')).endsWith('/bn/parent/results'));
     await parentHome.context.close();
@@ -478,7 +478,7 @@ async function run(){
        English address; what has to be English is every word the portal chose. */
     const heroWords=(await enStudent.page.locator('.portal-eyebrow, .portal-hero p a').allInnerTexts()).join('\n');
     assert.equal(BN.test(heroWords),false,`the hero’s own words carry no Bangla: ${heroWords.split('\n').filter(line=>BN.test(line)).join(' | ')}`);
-    assert.equal((await textOf(enStudent.page,'.portal-card-head h2')).trim(),en_t.results.portalTitle,'nor does the card head');
+    assert.equal(await enStudent.page.locator('.portal-card-head h2').count(),0,'the page title is not repeated in a card');
     assert.ok((await textOf(enStudent.page,'[data-portal-results-who]')).includes(en_t.results.publishedOnly));
     assert.equal(BN.test(await enStudent.page.locator('[data-result-table] thead').innerText()),false,'and the table headers are English');
     const enPortalRow=enStudent.page.locator(`[data-result-row="${february.id}"]`);

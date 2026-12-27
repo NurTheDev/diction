@@ -27,7 +27,7 @@ export default async function TeacherHomework({ params, searchParams }: { params
     teacherClasses(String(user.id), locale), teacherHomework(String(user.id), locale),
   ]);
   return <>
-    <PortalHero title={t('teacherTitle')} name={user.name} showAnchors={false} />
+    <PortalHero title={t('teacherTitle')} name={user.name} />
     <section className="portal-area"><div className="wrap portal-container">
       {q.saved && <p className="notice-box" role="status">{t('saved')}</p>}
       {q.removed && <p className="notice-box" role="status">{t('removed')}</p>}
