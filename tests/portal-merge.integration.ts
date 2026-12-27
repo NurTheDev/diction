@@ -18,6 +18,7 @@ import {User} from '../src/models/User';
 import {Student,Batch,Attendance} from '../src/models/Academic';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {CenterAttendance} from '../src/models/CenterAttendance';
+import {studyProfile} from '../src/lib/study-profile';
 import {attendanceHistory,portalLearnerViews} from '../src/lib/academic-read';
 import {portalResultStudents} from '../src/lib/exams/student-results';
 
@@ -57,6 +58,14 @@ async function run(){
     assert.equal(linkedEn.name,'Linked Learner');
     assert.equal(linkedEn.grade,'9','grade comes from the class level');
     assert.equal(linkedEn.school,'Centre School');
+    // Self-study: the old record keeps its points, the class is the centre's; a centre-only student has one too.
+    const mixed=await studyProfile(String(linkedUser._id));
+    assert.deepEqual([String(mixed?._id),mixed?.grade,mixed?.old],[String(shadowProfile._id),'9',true]);
+    const fresh=await CenterStudent.create({...base,studentId:'P-9',name:{bn:'নতুন'},classGroup:group._id,guardianPhone:'01711000055'});
+    const onlyCentre=await User.create({name:'Only centre',passwordHash:'x',role:'student',centerStudent:fresh._id});
+    assert.deepEqual(await studyProfile(String(onlyCentre._id)),{_id:fresh._id,grade:'9',old:false});
+    const nobody=await User.create({name:'Nobody',passwordHash:'x',role:'student'});
+    assert.equal(await studyProfile(String(nobody._id)),null);
     const firstPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',1),lastPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',2);
     assert.deepEqual([firstPage.total,firstPage.rows.length,lastPage.rows.length],[22,20,2],'the history page reads the same centre rolls as the home, page by page');
     assert.deepEqual([firstPage.rows[0].day,firstPage.rows[1].status,firstPage.rows[0].batch],['2026-12-22','late','Class Nine'],'newest day first, with the class it was in');

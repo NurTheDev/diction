@@ -105,11 +105,11 @@ export async function StudyLab({
 
       <section className="study-area" aria-label={t("title")}>
         <div className="wrap study-container">
-          <p>
+          {(preview || aiEnabled) && <p>
             <a href="#ai-study-buddy" className="button button-navy">
               {t("goToStudyBuddy")}
             </a>
-          </p>
+          </p>}
 
           {locked && (
             <div className="notice-box" role="status">
@@ -151,12 +151,7 @@ export async function StudyLab({
               today={view.today}
               preview={locked}
             />
-            <Chat enabled={!preview && enabled && aiEnabled} />
-          </div>
-
-          <div className="portal-coming">
-            <strong>{t("coming")}</strong>
-            <p>{t("comingText")}</p>
+            {(preview || aiEnabled) && <Chat enabled={!preview && enabled && aiEnabled} />}
           </div>
         </div>
       </section>

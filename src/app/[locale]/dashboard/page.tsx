@@ -16,6 +16,9 @@ import {buildFamilyBriefing} from "@/lib/admin/briefing";
 import {familyBriefingData} from "@/lib/portal/family-briefing";
 import { Link } from "@/i18n/navigation";
 import { portalLearnerViews } from "@/lib/academic-read";
+import { aiStatus } from "@/lib/ai";
+import { intakeEnabled } from "@/lib/service-status";
+import { studyProfile } from "@/lib/study-profile";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
 import { getStudentPulse } from "@/lib/portal/student-pulse";
@@ -65,6 +68,11 @@ export default async function Dashboard({
     locale,
   );
 
+  // A card is shown only when its page can really be used by this student.
+  const profile = await studyProfile(user.id);
+  const canStudy = !!profile && intakeEnabled();
+  const buddy = !!profile?.old && aiStatus().ready;
+
   return (
     <div className="portal-home portal-home--student">
       <PortalHero
@@ -74,7 +82,7 @@ export default async function Dashboard({
       />
       <section className="portal-area">
         <div className="wrap portal-container">
-          <PortalHomeShortcuts role="student" examCount={pulse?.history?.results.length || 0} />
+          <PortalHomeShortcuts role="student" examCount={pulse?.history?.results.length || 0} canStudy={canStudy} />
           {family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/dashboard',dueMonths:family.children.reduce((sum,child)=>sum+child.dueMonths.length,0),examsSoon:family.examsSoon})}/>}
           {pulse && (
             <StudentHomePulse pulse={pulse} digits={digits} language={language} />
@@ -95,7 +103,7 @@ export default async function Dashboard({
 
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>
           <div className="portal-directory">
-          {view && (
+          {buddy && (
             <div className="study-entry">
               <div>
                 <strong>{study("buddy")}</strong>
@@ -109,7 +117,7 @@ export default async function Dashboard({
               </Link>
             </div>
           )}
-          {view && (
+          {profile && (
             <div className="study-entry">
               <div>
                 <strong>{pub("savedResults")}</strong>
@@ -122,7 +130,7 @@ export default async function Dashboard({
               </Link>
             </div>
           )}
-          {view && (
+          {canStudy && (
             <div className="study-entry">
               <div>
                 <strong>{quiz("title")}</strong>

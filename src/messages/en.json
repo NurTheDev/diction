@@ -801,8 +801,6 @@
     "aiUnavailable": "The AI service is unavailable or not configured. Please try again later.",
     "aiEmpty": "No answer was returned. Please try again.",
     "configuration": "AI is not enabled here. Ask your administrator to complete setup and safety reviews. Text questions only.",
-    "coming": "More features are on the way",
-    "comingText": "Adaptive assessment, leaderboards and advanced analytics are still in development.",
     "aiConsent": "I understand my question will be sent to an external AI service and I have my guardian’s permission to use it.",
     "openBuddy": "Open AI Study Buddy",
     "aiRate": "Too many requests. Wait a few minutes and try again.",

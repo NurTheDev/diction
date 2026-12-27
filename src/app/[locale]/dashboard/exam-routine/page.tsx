@@ -13,7 +13,7 @@ export default async function Page({params,searchParams}:{params:Promise<{locale
  const query=await searchParams,month=query.month&&validMonth(query.month)?query.month:currentMonth();
  const [t,digits,data]=await Promise.all([getTranslations('examRoutine'),dashboardDigits(user.id),studentSchedule(user.id,month)]);
  const name=(locale==='en'?data?.className.en:data?.className.bn)||data?.className.bn||'';
- return <><PortalHero title={t('title')} name={user.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container exam-routine-editor"><div className="exam-routine-toolbar"><div><h1>{t('title')}</h1><p>{t('studentHelp')}</p></div>{data?.shift&&<PrintProgressButton label={t('print')}/>}</div>
+ return <><PortalHero title={t('title')} name={user.name} showAnchors={false}/><section className="portal-area"><div className="wrap portal-container exam-routine-editor"><div className="exam-routine-toolbar"><div><p>{t('studentHelp')}</p></div>{data?.shift&&<PrintProgressButton label={t('print')}/>}</div>
   <form method="get" className="exam-routine-filter"><label>{t('month')}<input type="month" name="month" className="admin-input" defaultValue={month}/></label><button className="admin-mini-button">{t('choose')}</button></form>
   {data?.needsShift?<p className="progress-callout">{t('needsShift')}</p>:data?.shift?<ExamRoutineSheet entries={data.entries} month={month} shift={data.shift} className={name} locale={locale} digits={digits}/>:<p className="exam-routine-empty">{t('unavailable')}</p>}
  </div></section></>;

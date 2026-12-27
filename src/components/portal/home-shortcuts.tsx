@@ -6,8 +6,8 @@ type Door = { href: string; title: string; description: string; icon: LucideIcon
 
 /** A small first screen for the four things a person is most likely to do next.
  * Links remain within the same role's guarded pages; no permission is inferred from a task. */
-export async function PortalHomeShortcuts({ role, taskCount = 0, marksCount = 0, examCount = 0, canExams = true }:
-  { role: 'teacher'|'student'; taskCount?: number; marksCount?: number; examCount?: number; canExams?: boolean }) {
+export async function PortalHomeShortcuts({ role, taskCount = 0, marksCount = 0, examCount = 0, canExams = true, canStudy = true }:
+  { role: 'teacher'|'student'; taskCount?: number; marksCount?: number; examCount?: number; canExams?: boolean; canStudy?: boolean }) {
   const [t, locale] = await Promise.all([getTranslations('portalShortcuts'), getLocale()]);
   const doors: Door[] = role === 'teacher' ? [
     { href:'/teacher/tasks', title:t('teacherTasks'), description:t('teacherTasksHelp'), icon:ListChecks, count:taskCount },
@@ -25,7 +25,7 @@ export async function PortalHomeShortcuts({ role, taskCount = 0, marksCount = 0,
     { href:'/dashboard/homework', title:t('studentHomework'), description:t('studentHomeworkHelp'), icon:NotebookPen },
     { href:'/dashboard/fees', title:t('studentFees'), description:t('studentFeesHelp'), icon:Wallet },
     { href:'/dashboard/study', title:t('studentStudy'), description:t('studentStudyHelp'), icon:BookOpen },
-  ];
+  ].filter(door => canStudy || door.href !== '/dashboard/study');
   return <section className="portal-shortcuts" aria-label={t('title')} data-portal-shortcuts>
     <div className="portal-shortcuts-head"><span className="portal-shortcuts-overline">{t('eyebrow')}</span><h2>{t('title')}</h2><p>{t(role === 'teacher' ? 'teacherIntro' : 'studentIntro')}</p></div>
     <div className="portal-shortcuts-grid">{doors.map(({href,title,description,icon:Icon,count},i) =>

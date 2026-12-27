@@ -207,6 +207,7 @@ for (const door of ["/dashboard/results", "/dashboard/fees", "/dashboard/study"]
   assert.ok(topCards.includes(`'${door}'`), `the top cards keep ${door}`);
   assert.ok(!studentPage.includes(`href="${door}"`), `${door} is not offered a second time below`);
 }
+assert.ok(/canStudy = !!profile && intakeEnabled\(\)/.test(studentPage) && /\{canStudy && \([\s\S]{0,120}quiz\("title"\)/.test(studentPage) && topCards.includes("canStudy || door.href !== '/dashboard/study'"), "no card leads to a page that is locked");
 for (const hook of ["<Learner", "<PortalHomeShortcuts", 't("noStudent")']) {
   assert.ok(studentPage.includes(hook), `student page keeps ${hook}`);
 }

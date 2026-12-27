@@ -334,18 +334,6 @@
   background: var(--palette-green);
   border-radius: 8px;
 }
-.portal-coming {
-  background: #eef1fb;
-  border-radius: 12px;
-  margin-top: 20px;
-  padding: 18px 20px;
-  color: #33396a;
-  font-size: 13px;
-}
-.portal-coming p {
-  color: #626e8b;
-  margin: 4px 0 0;
-}
 .portal-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -513,7 +501,7 @@
   gap: 14px;
   margin-bottom: 18px;
 }
-.study-stats > div {
+.study-stats > li {
   background: white;
   border: 1px solid #e8eaf3;
   border-radius: 13px;
@@ -821,7 +809,7 @@
   .study-stats {
     gap: 8px;
   }
-  .study-stats > div {
+  .study-stats > li {
     padding: 12px;
     display: grid;
     grid-template-columns: 1fr auto;
@@ -849,9 +837,6 @@
   }
   .study-inline button {
     width: 100%;
-  }
-  .study-stats > div {
-    font-size: 10px;
   }
   .study-stats strong {
     font-size: 16px;

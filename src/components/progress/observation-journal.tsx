@@ -22,7 +22,7 @@ export async function ObservationJournal({scope,student,month,classId,locale,sec
     <input type="hidden" name="student" value={student.id}/><input type="hidden" name="classId" value={classId}/>
     <input type="hidden" name="month" value={month}/></>;
   return <div className="progress-entry progress-journal"><header className="progress-heading"><div><span className="progress-eyebrow">{formatMonth(month,digits,language)} · {student.name}</span>
-    <h1>{t('observationTitle')}</h1><p>{t('observationIntro')}</p></div><Link href={back} className="admin-mini-button">{t('back')}</Link></header>
+    {section==='admin'&&<h1>{t('observationTitle')}</h1>}<p>{t('observationIntro')}</p></div><Link href={back} className="admin-mini-button">{t('back')}</Link></header>
     <div className="progress-journal-guide"><div><strong>{t('observationWhy')}</strong><p>{t('observationExample')}</p></div>
       <div><strong>{t('observationVisibility')}</strong><p>{t('observationPrivacyGuide')}</p></div></div>
     {error && ['INVALID_DATE','INVALID_INPUT','STALE','UNAUTHORIZED','STUDENT_UNAVAILABLE','FAILED'].includes(error) && <p role="alert" className="progress-callout progress-error">{t(error)}</p>}

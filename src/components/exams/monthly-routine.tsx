@@ -47,7 +47,7 @@ export async function ExamRoutineEditor({locale,section,query}:{locale:string;se
   const clashes=selected&&shift?await examClashesFor(selected.id,shift,month,entries):[];
   const className=selected?(locale==='en'?selected.name.en:selected.name.bn)||selected.name.bn:'';
   const shared=<><input type="hidden" name="locale" value={locale}/><input type="hidden" name="section" value={section}/><input type="hidden" name="classId" value={selected?.id||''}/><input type="hidden" name="shift" value={shift}/><input type="hidden" name="month" value={month}/></>;
-  return <div className="exam-routine-editor"><header className="exam-routine-heading"><div><span className="progress-eyebrow">{t('eyebrow')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div></header>
+  return <div className="exam-routine-editor"><header className="exam-routine-heading"><div><span className="progress-eyebrow">{t('eyebrow')}</span>{section==='admin'&&<h1>{t('title')}</h1>}<p>{t('intro')}</p></div></header>
     {query.error&&['INVALID_ENTRY','INVALID_SCOPE','STALE','RESULTS_LOCKED','DUPLICATE','UNAVAILABLE','FAILED'].includes(query.error)&&<p role="alert" className="progress-callout progress-error">{t(query.error)}</p>}
     {query.notice==='saved'&&<p role="status" className="progress-callout progress-success">{t('saved')}</p>}
     <div className="exam-routine-section-label"><span>{formatNumber(1,digits)}</span><div><strong>{t('selectionHeading')}</strong><small>{t('selectionHelp')}</small></div></div><form method="get" className="exam-routine-filter"><label>{t('class')}<select name="class" className="admin-input" defaultValue={selected?.id}>{groups.map(row=><option key={row.id} value={row.id}>{(locale==='en'?row.name.en:row.name.bn)||row.name.bn}</option>)}</select></label>
