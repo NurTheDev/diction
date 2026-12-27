@@ -99,7 +99,7 @@ async function run(){
   }
   const route=`/en/teacher/exam-routine?class=${group._id}&shift=morning&month=${month}`;
   const teacherPage=await login(teacher,route);
-  await teacherPage.locator('.exam-routine-entry input[name=date]').fill(`${month}-10`);
+  await teacherPage.locator('.exam-routine-entry [data-day-text=date]').fill(`10/${month.slice(5)}/${month.slice(0,4)}`);
   await teacherPage.locator('.exam-routine-entry input[name=subject]').fill('Algebra');
   await teacherPage.locator('.exam-routine-entry textarea[name=syllabus]').fill('Chapter 4\nExercise 2');
   await teacherPage.locator('.exam-routine-entry input[name=fullMarks]').fill('80');
@@ -131,7 +131,7 @@ async function run(){
   assert.equal(await outsiderPage.locator('.exam-routine-syllabus').count(),0,'teacher cannot see another class');
   const staffPage=await login(staff,`/en/admin/students/exam-routine?class=${group._id}&shift=evening&month=${month}`);
   assert.equal(await staffPage.locator('.exam-routine-entry').count(),1,'staff can author a separate shift');
-  await staffPage.locator('.exam-routine-entry input[name=date]').fill(`${month}-11`);
+  await staffPage.locator('.exam-routine-entry [data-day-text=date]').fill(`11/${month.slice(5)}/${month.slice(0,4)}`);
   await staffPage.locator('.exam-routine-entry input[name=subject]').fill('Geometry');
   await staffPage.locator('.exam-routine-entry textarea[name=syllabus]').fill('Evening only: shapes');
   await staffPage.locator('.exam-routine-entry input[name=fullMarks]').fill('50');
@@ -146,7 +146,7 @@ async function run(){
   await adminPage.getByRole('status').first().waitFor({timeout:30000});
   for(let i=0;i<60&&(await CenterStudent.findById(s2._id).lean<{examShift?:string}|null>())?.examShift!=='evening';i++)await new Promise(done=>setTimeout(done,500));
   await goto(adminPage,`/en/admin/students/${s2._id}`);
-  assert.match(await adminPage.locator('[data-profile-overview]').innerText(),/Evening/,'the profile shows the shift as a plain fact');
+  assert.match(await adminPage.locator('[data-profile-overview]').innerText(),/Afternoon/,'the profile shows the shift as a plain fact');
   assert.equal(await adminPage.locator('main select[name=shift]').count(),0,'the shift has one editor, the edit form');
   // Historical batch exam rows remain stored, but no longer spawn a parallel marks/results UI.
   const oldBatch=await LegacyBatch.create({titleBn:'পুরোনো ব্যাচ',titleEn:'Legacy batch',grade:'9',teacher:teacher._id,active:true});

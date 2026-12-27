@@ -15,6 +15,7 @@
  * Authorization is NOT decided here — the actions in `src/actions/routine.ts` hold the role check, and
  * the recycle engine holds the delete policy. This file moves data and writes the audit row.
  */
+import {savedShift} from '@/lib/classes/class-shared';
 import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {CenterClassGroup} from '@/models/CenterRecords';
@@ -287,7 +288,7 @@ export async function saveMasterDay({id,shift,active,actor}:MasterDayWrite):Prom
   if(!validId(id)||!shift.trim())return {status:'invalid',fields:['shift']};
   const doc=await MasterRoutine.findById(id) as unknown as MasterDoc|null;
   if(!doc)return {status:'missing'};
-  const nextShift=shift.trim();
+  const nextShift=doc.shift===shift.trim()?doc.shift:savedShift(shift.trim());
   /* The case the day drawer is opened for: the day stays where it is and its own two words change. */
   if(doc.shift===nextShift){
     doc.active=active;

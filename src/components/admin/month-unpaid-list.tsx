@@ -23,13 +23,13 @@ export async function MonthUnpaidList({groups,selected,rows,failed,locale,digits
       {!teacher&&<input type="hidden" name="view" value="month"/>}
       <label>{t('classLabel')} <select name="class" defaultValue={selected?String(selected._id):''} required>
         <option value="">{t('chooseClass')}</option>
-        {groups.map(g=><option key={String(g._id)} value={String(g._id)}>{label(g)} · {formatNumber(g.academicYear,digits)} {g.shift||''}</option>)}
+        {groups.map(g=><option key={String(g._id)} value={String(g._id)}>{label(g)}</option>)}
       </select></label>
       <button type="submit" className="admin-mini-button">{t('show')}</button>
       {selected&&!failed&&<PrintMonthList label={t('print')}/>}
     </form>
     {failed?<p role="alert">{t('failed')}</p>:selected?<>
-      <div className="mu-print-head"><h2>{label(selected)} · {formatNumber(selected.academicYear,digits)} · {monthWord(year,month,digits,locale==='bn'?'bn':'en')}</h2><p>{t('printedOn', {date:new Intl.DateTimeFormat(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium'}).format(now)})}</p></div>
+      <div className="mu-print-head"><h2>{label(selected)} · {monthWord(year,month,digits,locale==='bn'?'bn':'en')}</h2><p>{t('printedOn', {date:new Intl.DateTimeFormat(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium'}).format(now)})}</p></div>
       <p className="mu-count">{t('count',{count:formatNumber(rows.length,digits)})}</p>
       {rows.length?<table className="mu-table"><thead><tr><th scope="col">{t('tick')}</th><th scope="col">{t('student')}</th><th scope="col">{t('id')}</th><th scope="col">{t('fee')}</th><th scope="col">{t('paid')}</th><th scope="col">{t('remaining')}</th></tr></thead><tbody>
         {rows.map(({student,fee,paid,due})=><tr key={String(student._id)} data-month-unpaid-student={String(student._id)}><td><span className="mu-box" aria-label={t('blankBox')}/></td><th scope="row">{(locale==='bn'?student.name.bn:student.name.en)||student.name.bn}</th><td>{formatDigits(student.studentId,digits)}</td><td>{formatNumber(fee,digits)}</td><td>{formatNumber(paid,digits)}</td><td>{formatNumber(due,digits)}</td></tr>)}

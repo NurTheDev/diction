@@ -24,9 +24,8 @@ import {historyViews,type HistoryView,type StoredHistoryEntry} from './history';
 import {dhakaDay} from '@/lib/admin/today';
 import {hasPassed,shiftDate,weekdayOf,type Language} from './time';
 import {roomKey,type RoutineSlot} from './conflicts';
-import {formatDigits} from '@/lib/admin/format';
-import {dhakaCalendar} from '@/lib/center/month-status';
-import {classNameYear,routineShiftWords} from '@/lib/classes/class-shared';
+import {routineShiftWords} from '@/lib/classes/class-shared';
+import {classChoices} from '@/lib/classes/class-choices';
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {examShiftForRoutine,linkedExamsForDate,linkedExamsForNotice,type LinkedExam} from './linked-exams';
 
@@ -174,15 +173,9 @@ type AssignmentDoc={_id:mongoose.Types.ObjectId;teacher:mongoose.Types.ObjectId;
 
 /** The classes a routine can be written for, in the order the owner reads them. */
 export async function routineClasses(language:Language):Promise<RoutineClass[]>{
-  const {year}=dhakaCalendar(new Date()),rank=(doc:ClassDoc)=>doc.active===false?2:doc.academicYear===year?0:1;
-  const docs=(await CenterClassGroup.find({}).sort({active:-1,order:1,'name.bn':1}).limit(300).lean<ClassDoc[]>())
-    .sort((a,b)=>rank(a)-rank(b));
-  // The same class of two years is told apart by its year; a class of the running year needs none.
-  return docs.map(doc=>({
-    id:String(doc._id),nameBn:doc.name.bn,nameEn:doc.name.en||'',
-    name:doc.academicYear&&doc.academicYear!==year&&docs.some(other=>other!==doc&&other.name.bn===doc.name.bn)
-      ?classNameYear((language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,doc.academicYear,formatDigits(String(doc.academicYear),language))
-      :(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
+  const docs=await classChoices<ClassDoc&{academicYear:number}>('',{},{past:true});
+  return docs.sort((a,b)=>Number(a.active===false)-Number(b.active===false)).map(doc=>({
+    id:String(doc._id),nameBn:doc.name.bn,nameEn:doc.name.en||'',name:(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
     shift:doc.shift||'',shifts:(doc.shifts||[]).map(value=>String(value)).filter(Boolean),
     active:doc.active!==false,
   }));

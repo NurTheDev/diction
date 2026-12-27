@@ -285,6 +285,7 @@ export async function runSmsDialog(input:SmsDialogInput,actor:string,options:Sms
   }:await resolveSmsSource({
     source:(isExam?'class':source) as Exclude<SmsDialogSource,'numbers'|'examResults'|'examIndividual'>,
     classGroup:isExam?examClass:String(input.classGroup||''),
+    exam:isExam?examId:undefined,
     ids:idList(input.ids),
     id:String(input.id||''),
     receipt,
@@ -531,7 +532,7 @@ export async function autoSendClassResults(input:{exam:string;classGroup:string}
     if(!settings.autoResult&&!options.ignoreToggle)return {attempted:false,reason:'autoResult off'};
     on=true;
     const provider=options.provider||createSmsProvider();
-    const resolved=await resolveSmsSource({source:'class',classGroup:input.classGroup},now);
+    const resolved=await resolveSmsSource({source:'class',classGroup:input.classGroup,exam:input.exam},now);
     who=resolved.className||smsPair('who.classFallback').bn;
     const guests=await examGuestSmsCandidates(input.exam,input.classGroup);
     if(!resolved.candidates.length&&!guests.length)return {attempted:true,reason:'no students'};

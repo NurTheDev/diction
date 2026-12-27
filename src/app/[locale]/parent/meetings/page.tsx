@@ -41,7 +41,7 @@ export default async function ParentMeetings({ params, searchParams }: { params:
           {s.place && <p className="homework-details">{s.place}</p>}
           {s.mine
             ? <form action={cancelMeetingSlot}><input type="hidden" name="id" value={s.id} /><button type="submit" className="admin-mini-button">{t('cancel')}</button></form>
-            : <form action={bookMeetingSlot}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="student" value={child.id} /><button type="submit" className="admin-button">{t('book')}</button></form>}
+            : <form action={bookMeetingSlot}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="student" value={child.id} /><button type="submit" className="button button-navy">{t('book')}</button></form>}
         </li>)}</ul> : <p className="admin-empty">{t('none')}</p>}
       </section>)}
       <p className="admin-help"><Link className="text-link" href="/parent">{t('back')}</Link></p>

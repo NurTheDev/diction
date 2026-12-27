@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { CenterClassGroup, CenterExam, CenterExamResult, CenterSettings, CenterStudent } from '@/models/CenterRecords';
+import {CenterExam, CenterExamResult, CenterSettings, CenterStudent} from '@/models/CenterRecords';
+import { classChoices } from '@/lib/classes/class-choices';
 import { classDuring, type Membership } from './membership';
 import { CenterProgress, CenterProgressObservation, CenterProgressMeeting } from '@/models/CenterProgress';
 import { getExamScope } from '@/lib/exams/exam-actor';
@@ -52,9 +53,9 @@ export function reportView(doc: Record<string, any>): Report {
     published: plainSnapshot(doc.published), draftDirty: !!doc.draftDirty,
     history: (doc.history || []).map((item: Snapshot) => plainSnapshot(item)!).filter(Boolean) };
 }
+/** The office also sees last year's closed classes: December is finished in January. */
 export async function classList(scope: ProgressScope) {
-  const groups = await CenterClassGroup.find({ ...(scope.classes ? { active: true, _id: { $in: scope.classes } } : {}) })
-    .select('name shift academicYear').sort({ academicYear: -1, 'name.bn': 1 }).limit(200).lean();
+  const groups = scope.classes ? await classChoices('',{_id:{$in:scope.classes}}) : await classChoices('',{},{past:true});
   return groups.map(group => ({ id: String(group._id), name: group.name as { bn: string; en?: string },
     shift: String(group.shift || ''), year: Number(group.academicYear) }));
 }

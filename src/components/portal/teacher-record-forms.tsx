@@ -1,4 +1,5 @@
 'use client';
+import {DayInput} from '@/components/admin/popover';
 import {useActionState,useEffect,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {collectTeacherPayment,saveTeacherContact,type TeacherRecordState} from '@/actions/teacher-records';
@@ -26,7 +27,7 @@ export function TeacherPaymentForm({id,en,year,today,initialRequestId}:{id:strin
     <label>{t('month')}<select name="month" defaultValue={Number(today.slice(5,7))} required>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label>
     <label>{t('amount')}<input name="amount" type="number" min="1" max="100000000" required/></label>
     <label>{t('receipt')}<input name="receiptNo" inputMode="numeric" pattern="[0-9]+" required/></label>
-    <label>{t('date')}<input name="paidOn" type="date" max={today} defaultValue={today} required/></label>
+    <label>{t('date')}<DayInput name="paidOn" max={today} defaultValue={today} required/></label>
     <label>{t('note')}<input name="note" maxLength={1000}/></label>
     <button className="button button-navy" disabled={pending}>{pending?'…':t('savePayment')}</button>
     {state.status!=='idle'&&<p role="status">{t(state.status==='ok'?'saved':state.status==='denied'?'denied':'invalid')}</p>}

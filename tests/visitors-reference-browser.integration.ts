@@ -418,7 +418,7 @@ async function run(){
     const fromCalendar=boss.page.locator('[data-day-field="from"] .pop-calendar').first();
     await fromCalendar.waitFor({state:'visible',timeout:60000});
     await pickDay(fromCalendar,day(-40),'[data-cal-back]');
-    const fromView=await boss.page.locator('[data-day-field="from"] .pop-day-view').innerText();
+    const fromView=await boss.page.locator('[data-day-field="from"] .pop-day-view').inputValue();
     assert.match(fromView,/^[\u09e6-\u09ef]{2}\/[\u09e6-\u09ef]{2}\/[\u09e6-\u09ef]{4}$/,`the filter reads the picked day back as dd/mm/yyyy (${fromView})`);
     await shot(boss.page,'r8-visitors-filters-1440');
     await boss.page.locator('[data-lead-filters] button[type="submit"]').click();

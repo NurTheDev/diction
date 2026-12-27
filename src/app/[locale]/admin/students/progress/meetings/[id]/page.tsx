@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import mongoose from 'mongoose';
 import {notFound,redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
@@ -28,9 +29,9 @@ export default async function Meetings({params,searchParams}:{params:Promise<{lo
   const fields=<><input type="hidden" name="student" value={id}/><input type="hidden" name="month" value={month}/>
     <input type="hidden" name="locale" value={locale}/></>;
   const inputs=(entry?:Record<string,any>)=><>
-    <div className="progress-fields"><label>{t('meetingDate')}<input type="date" required name="day" className="admin-input" max={todayDhaka()} defaultValue={entry?.day||todayDhaka()}/></label>
+    <div className="progress-fields"><label>{t('meetingDate')}<DayInput required name="day" max={todayDhaka()} defaultValue={entry?.day||todayDhaka()}/></label>
       <label>{t('meetingMode')}<select name="mode" className="admin-input" defaultValue={entry?.mode||'in_person'}><option value="in_person">{t('meetingInPerson')}</option><option value="phone">{t('meetingPhone')}</option><option value="online">{t('meetingOnline')}</option></select></label>
-      <label>{t('meetingNextReview')}<input type="date" name="nextReview" className="admin-input" defaultValue={entry?.nextReview||''}/></label></div>
+      <label>{t('meetingNextReview')}<DayInput name="nextReview" defaultValue={entry?.nextReview||''}/></label></div>
     <div className="progress-note-grid"><label>{t('meetingInternal')}<textarea name="internalSummary" className="admin-input" rows={2} maxLength={1000} defaultValue={entry?.internalSummary||''}/></label>
       {(['studentAction','teacherAction','guardianAction'] as const).map(key=><label key={key}>{t(`meeting${key[0].toUpperCase()}${key.slice(1)}` as 'meetingStudentAction'|'meetingTeacherAction'|'meetingGuardianAction')}<textarea name={key} className="admin-input" rows={2} maxLength={500} defaultValue={entry?.[key]||''}/></label>)}</div>
     <label className="progress-check"><input type="checkbox" name="shared" value="yes" defaultChecked={!!entry?.shared}/>{t('meetingShare')}</label>

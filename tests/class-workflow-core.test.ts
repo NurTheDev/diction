@@ -50,8 +50,8 @@ assert.equal(feeUnset(0,true),false,'a free class is not unpriced — it is pric
 assert.equal(feeUnset(1200,false),false,'and a priced class is neither');
 
 /* ── 2. F-08 · the shifts are keys, and the word is derived ───────────────────────────────────────── */
-const LABELS=['সকাল','দুপুর','সন্ধ্যা'];
-assert.deepEqual([...CLASS_SHIFT_KEYS],['morning','day','evening'],'the day has three shifts, in its own order');
+const LABELS=['সকাল','দুপুর','সন্ধ্যা','রাত'];
+assert.deepEqual([...CLASS_SHIFT_KEYS],['morning','day','evening','night'],'the day has four shifts, in its own order');
 assert.equal(shiftKeyOfWord('সকাল',LABELS),'morning',
   'a class written before the boxes held its shift as a word, and a word that IS one of the three labels '
   +'is the same fact the box would have written — so the first save stores the key beside it');
@@ -164,10 +164,8 @@ assert.ok(has(action,"return words.includes(word)?'':word;"),
 assert.ok(/shiftKeyOfWord\(String\(current\.shift\|\|''\),words\)/.test(action),
   'and the first save of a class written before the boxes gives it the canonical key its word means');
 const shiftWords=read('src/lib/classes/shift-words.ts');
-assert.ok((shiftWords.includes("getTranslations({locale:'bn',namespace:'classAdmin'})")
-    ||(shiftWords.includes("from '@/messages/bn.json'")&&shiftWords.includes('bn.classAdmin')))
-  &&action.includes('classShiftWords()'),
-  'the labels are read from the catalog: no Bangla literal lives in the action');
+assert.ok(shiftWords.includes('[...SAVED_SHIFT_WORDS]')&&action.includes('classShiftWords()'),
+  'the saved shift words live in one list (class-shared): no Bangla literal lives in the action');
 const model=read('src/models/CenterRecords.ts');
 const compactModel=model.replace(/\s+/g,'');
 assert.ok(/groupSchema\.index\(\{['"]name\.bn['"]:1,academicYear:1,shift:1,?\},\{(?:name:['"][^'"]+['"],)?unique:true,partialFilterExpression:\{deletedAt:null,active:true,?\},?\},?\)/.test(compactModel),
@@ -252,7 +250,7 @@ assert.ok(has(row,'value={restoreReason}'),
 const restoreForm=read('src/components/admin/center-restore-form.tsx');
 assert.ok(restoreForm.includes('data-restore-class')&&restoreForm.includes('name="classGroup"'),
   'the removed list\u2019s own restore door asks the same question, because it is the same student');
-assert.ok(has(doors,"let target=targetId,targetName={bn:'',en:''};")
+assert.ok(has(doors,"let target=targetId,targetName={bn:'',en:''},targetShifts:string[]=[];")
   &&doors.includes("if(!found)throw Error('NO_CLASS')")
   &&/planClassTransfer\(/.test(doors),
   'and the restore carries the move with it, written by the same planner the move door uses');

@@ -80,6 +80,7 @@ import {
   type FormEvent,
 } from "react";
 import { ClassSelect, classLabelText } from "./class-select";
+import { LeadPhones, NO_PHONES } from "./lead-phones";
 import { LeadTaps, NO_TAPS } from "./lead-taps";
 import { shortDate } from "./list-dates";
 import type { PhoneFamily } from "@/lib/leads/phone-family";
@@ -112,6 +113,7 @@ export function LeadQuickAdd({
     [more, setMore] = useState(false),
     [followUp, setFollowUp] = useState(""),
     [classLabel, setClassLabel] = useState(""),
+    [phones, setPhones] = useState(NO_PHONES),
     [taps, setTaps] = useState(NO_TAPS),
     [family, setFamily] = useState<PhoneFamily | null>(null),
     [sibling, setSibling] = useState<PhoneFamily["visitors"][number] | null>(null),
@@ -139,6 +141,7 @@ export function LeadQuickAdd({
     formRef.current?.reset();
     setFollowUp("");
     setClassLabel("");
+    setPhones(NO_PHONES);
     setTaps(NO_TAPS);
     setFamily(null);
     setSibling(null);
@@ -153,7 +156,7 @@ export function LeadQuickAdd({
     const form = formRef.current;
     if (!form) return;
     for (const [key, value] of Object.entries(snapshot.current)) {
-      if (key === "classLabel") continue;
+      if (["classLabel", "phone", "whatsapp"].includes(key)) continue;
       const el = form.querySelector<HTMLInputElement>(
         `input[name="${key}"],select[name="${key}"],textarea[name="${key}"]`,
       );
@@ -220,23 +223,7 @@ export function LeadQuickAdd({
         action={action}
         onSubmit={captureSubmission}
         className="admin-panel-body list-filter">
-        <label>
-          {t("phone")}
-          <input
-            ref={phoneRef}
-            className="admin-input"
-            name="phone"
-            type="text"
-            inputMode="tel"
-            required
-            autoComplete="off"
-            aria-describedby="lead-quick-phone"
-            onInput={(event) => lookUp(event.currentTarget.value)}
-          />
-          <small id="lead-quick-phone" className="admin-help">
-            {t("phoneHint")}
-          </small>
-        </label>
+        <LeadPhones label={t("phone")} value={phones} onChange={setPhones} onTyped={lookUp} inputRef={phoneRef} required />
         <PhoneFamilyNotice family={family} digits={digits} language={language} onSibling={addSibling} />
         <label>
           {t("studentName")}
@@ -497,14 +484,14 @@ function ContactLinks({ phones, digits }: { phones: LeadPhoneView[]; digits: Dig
             <Phone size={15} aria-hidden="true" />
             {t("call")}
           </a>
-          <a
+          {phone.whatsapp && <a
             className="admin-mini-button"
             href={phone.whatsapp}
             target="_blank"
             rel="noreferrer">
             <MessageCircle size={15} aria-hidden="true" />
             {t("whatsapp")}
-          </a>
+          </a>}
         </span>
       ))}
     </span>
@@ -631,7 +618,7 @@ export function LeadSearch({
           {message && (
             <p
               role="status"
-              className={`admin-feedback ${refused ? "error" : ""}`}>
+              className={state.status === "empty" ? "admin-help" : `admin-feedback ${refused ? "error" : ""}`}>
               {message}
             </p>
           )}
@@ -925,14 +912,14 @@ function LeadDetailBody({
                 <Phone size={15} aria-hidden="true" />
                 {t("call")}
               </a>
-              <a
+              {phone.whatsapp && <a
                 className="admin-mini-button"
                 href={phone.whatsapp}
                 target="_blank"
                 rel="noreferrer">
                 <MessageCircle size={15} aria-hidden="true" />
                 {t("whatsapp")}
-              </a>
+              </a>}
             </span>
           ))
         ) : (
@@ -1209,7 +1196,6 @@ export function LeadDetailDrawer({
   triggerless = false,
   apiRef = null,
   editRow = null,
-  fullPhone = "",
   onEditSaved,
 }: {
   seed: LeadDrawerSeed;
@@ -1221,7 +1207,6 @@ export function LeadDetailDrawer({
   triggerless?: boolean;
   apiRef?: import("react").MutableRefObject<DrawerApi> | null;
   editRow?: LeadRowView | null;
-  fullPhone?: string;
   onEditSaved?: () => void;
 }) {
   const t = useTranslations("leads");
@@ -1293,7 +1278,6 @@ export function LeadDetailDrawer({
         {everOpen && mode === "edit" && editRow && (
           <LeadEditForm
             row={editRow}
-            fullPhone={fullPhone}
             language={language}
             digits={digits}
             onDone={() => {

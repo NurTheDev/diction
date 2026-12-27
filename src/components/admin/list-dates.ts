@@ -14,7 +14,7 @@
  * words rather than the other way round. Anything added to a `'use client'` module is a component or a
  * hook; anything a Server Component may call is declared in one of the two files without the directive.
  */
-import {formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
+import {asciiDigits,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 
 export type Language='bn'|'en';
 
@@ -46,6 +46,24 @@ export function shortDate(iso:string,digits:Digits,language:Language):string{
   }
   return formatDigits(`${String(day).padStart(2,'0')}/${String(month).padStart(2,'0')}/${year}`,digits);
 }
+
+/** The way a day is typed, dd/mm/yyyy in both languages, so what a box shows can be typed again. */
+export const typedDay=(iso:string,digits:Digits):string=>formatDigits(iso.split('-').reverse().join('/'),digits);
+
+/** A typed day as YYYY-MM-DD, or null. Day first, always; without a year it means this year, or next year when `min` has passed it. */
+export function readDay(text:string,today:string,min=''):string|null{
+  const typed=asciiDigits(text).trim().replace(/[-/.]$/,'');
+  const whole=/^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/.exec(typed);
+  const [,d,m,y]=whole?[whole[0],whole[3],whole[2],whole[1]]
+    :/^(\d{2})(\d{2})(\d{4})$/.exec(typed)||/^(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{4}|\d{2}))?$/.exec(typed)||[];
+  if(!d||!m)return null;
+  const rest=`-${m.padStart(2,'0')}-${d.padStart(2,'0')}`,running=Number(today.slice(0,4));
+  const iso=`${!y?running+(`${running}${rest}`<min?1:0):y.length===2?`20${y}`:y}${rest}`;
+  const at=new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(at.getTime())&&at.toISOString().slice(0,10)===iso?iso:null;
+}
+/** A phone's number pad has no slash, so it is added after the day and after the month. */
+export const withSlash=(text:string):string=>/^\d{2}(\/\d{2})?$/.test(asciiDigits(text))?`${text}/`:text;
 
 /** "নভেম্বর ২০২৬" / "Nov 2026" — a picked month read back in the operator's own words. */
 export function shortMonth(value:string,digits:Digits,language:Language):string{

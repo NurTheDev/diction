@@ -60,7 +60,7 @@ export default async function MonthlyReport({
   const exportQuery = `kind=monthly&year=${year}&month=${month}`;
 
   return (
-    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/monthly" />
+    <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/monthly" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

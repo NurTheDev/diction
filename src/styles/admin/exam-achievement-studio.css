@@ -187,7 +187,7 @@
   font-weight: 800;
   font-size: 0.88rem;
 }
-.exam-routine-sheet-brand small {
+.exam-routine-sheet > header .exam-routine-sheet-brand small {
   display: block;
   margin-top: 3px;
   color: #b5cae2;
@@ -196,6 +196,9 @@
 }
 .exam-routine-sheet-heading {
   flex: 1 1 240px;
+}
+.exam-routine-sheet > header .exam-routine-sheet-heading h2 {
+  color: #fff;
 }
 .exam-routine-sheet h2 {
   margin: 0;
@@ -514,6 +517,7 @@
   text-transform: uppercase;
 }
 .ae-head h1 {
+  color: #fff;
   font-size: clamp(1.8rem, 3vw, 2.55rem);
   letter-spacing: -0.035em;
 }

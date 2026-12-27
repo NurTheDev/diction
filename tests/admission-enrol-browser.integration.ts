@@ -34,7 +34,7 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
  assert.equal(await form.locator('[data-enroll-class-select]').inputValue(),'','admission suggestions do not silently choose');
  assert.equal(await form.locator('[data-enroll-fee]').inputValue(),'','fee is not invented before class choice');
  assert.deepEqual(await form.locator('[data-suggested-class]').evaluateAll(items=>items.map(item=>item.getAttribute('data-suggested-class'))),[String(preferred._id)],'the running year is suggested before next year');
- assert.equal(await form.locator(`[data-enroll-class-select] option[value="${other._id}"]`).count(),1,"next year's class can still be chosen by hand");
+ assert.equal(await form.locator(`[data-enroll-class-select] option[value="${other._id}"]`).count(),0,"next year's class is not in the list before 1 January: one class, one line");
  assert.equal(await form.locator('[data-suggested-class]').filter({hasText:'Class Ten'}).count(),0);
  await form.locator(`[data-suggested-class="${preferred._id}"]`).click();
  assert.equal(await form.locator('[data-enroll-class-select]').inputValue(),String(preferred._id));

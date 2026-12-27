@@ -1,6 +1,6 @@
 'use client';
 
-import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
+import {CLASS_SHIFT_KEYS,isShiftKey,shiftLabelsOf,shownShift} from '@/lib/classes/class-shared';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';
@@ -29,9 +29,12 @@ export type ClassChoice = {
   shifts?: string[];
   monthlyFee: number;
   feeFree: boolean;
+  /** Where it stands in the fixed list (Class 1-12, SSC, HSC), or null for a class of the center's own. */
+  place?: string | null;
   /** Class 9 and up: the form asks Science, Commerce or Arts. */
   splits?: boolean;
 };
+export type ClassLists = { year: number; rows: { id: string; name: string }[] }[];
 export type StudentValue = {
   id: string;
   revision: string;
@@ -102,6 +105,7 @@ export type LeadPrefill = {
   name: string;
   guardianName: string;
   guardianPhone: string;
+  altPhone: string;
   school: string;
   shift: string;
   group: string;
@@ -132,6 +136,8 @@ export function CenterStudentForm(props: {
   sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
+  /** What the class box offers for each start year: every class once, without a year. */
+  lists?: ClassLists;
   /** The subject list of each group. Left out for a class that has no groups. */
   plan?: SubjectPlan;
 }) {
@@ -164,6 +170,7 @@ function CenterStudentFormBody({
   sourceLead,
   sourceAdmission,
   shiftChoices,
+  lists,
   plan,
   carry,
   onAddAnother,
@@ -179,6 +186,7 @@ function CenterStudentFormBody({
   sourceLead?:LeadPrefill;
   sourceAdmission?:{id:string;name:string;guardianName:string;guardianPhone:string;school:string;dob?:string;grade:string;suggestedClassIds:string[];status:string};
   shiftChoices?: string[];
+  lists?: ClassLists;
   plan?: SubjectPlan;
   carry: EnrolCarry | null;
   onAddAnother: (keep: EnrolCarry) => void;
@@ -192,11 +200,16 @@ function CenterStudentFormBody({
     const classYear = classes.find((entry) => entry.id === id)?.year || 0;
     return classYear > year ? { startYear: String(classYear), startMonth: '1' } : { startYear: String(year), startMonth: String(month) };
   };
-  /* The only shift a class runs, or the one the visitor asked for when the class runs it. */
+  /* The shift the visitor asked for, or the only one the class runs. */
   const shiftOf = (id: string): string => {
-    const shifts = classes.find((entry) => entry.id === id)?.shifts || [];
-    if (shifts.length === 1) return shifts[0] === 'general' ? '' : shifts[0];
-    return sourceLead && shifts.includes(sourceLead.shift) ? sourceLead.shift : '';
+    const shifts = (classes.find((entry) => entry.id === id)?.shifts || []).filter((shift) => shift !== 'general');
+    if (sourceLead && (shifts.includes(sourceLead.shift) || isShiftKey(sourceLead.shift))) return sourceLead.shift;
+    return shifts.length === 1 ? shifts[0] : '';
+  };
+  /* Class 8 of this year and Class 8 of next year are one line in the list; the start year says which is meant. */
+  const offered = (startYear: string): ClassChoice[] => {
+    const list = lists?.find((entry) => String(entry.year) === startYear) || lists?.[0];
+    return list ? list.rows.flatMap((row) => { const found = classes.find((entry) => entry.id === row.id); return found ? [{ ...found, name: row.name }] : []; }) : classes;
   };
   const t = useTranslations('center'),classAdmin=useTranslations('classAdmin'),
     [state, action, pending] = useActionState(item ? updateCenterStudent : createCenterStudent, initial),
@@ -210,7 +223,7 @@ function CenterStudentFormBody({
       guardianName: item?.guardianName || sourceLead?.guardianName || sourceAdmission?.guardianName || '',
       guardianPhone: item?.guardianPhone || sourceLead?.guardianPhone || sourceAdmission?.guardianPhone || '',
       studentPhone: item?.studentPhone || '',
-      altPhone: item?.altPhone || '',
+      altPhone: item?.altPhone || sourceLead?.altPhone || '',
       school: item?.school || sourceLead?.school || sourceAdmission?.school || '',
       dob: item?.dob || sourceAdmission?.dob || '',
       roll: item?.roll || '',
@@ -238,11 +251,21 @@ function CenterStudentFormBody({
     setValues((current) => ({
       ...current,
       classGroup: id,
-      examShift: shiftOf(id),
+      examShift: shiftOf(id) || current.examShift,
       monthlyFee: feeOf(id),
-      // A start month typed by hand stays, unless the new class begins in another year.
-      ...(startOf(current.classGroup).startYear === startOf(id).startYear ? {} : startOf(id)),
+      // A start typed by hand stays, unless the class begins later than that.
+      ...((classes.find((entry) => entry.id === id)?.year || 0) > Number(current.startYear) ? startOf(id) : {}),
     }));
+  /* Another start year means the same class of that year, with its own fee when nobody changed the fee by hand. */
+  const pickStart = (startYear: string, startMonth?: string): void =>
+    setValues((current) => {
+      const from = classes.find((entry) => entry.id === current.classGroup);
+      const to = from?.place ? offered(startYear).find((entry) => entry.place === from.place && String(entry.year) === startYear) : undefined;
+      return {
+        ...current, startYear, ...(startMonth ? { startMonth } : {}),
+        ...(from && to && to.id !== from.id ? { classGroup: to.id, ...(current.monthlyFee === feeOf(from.id) ? { monthlyFee: feeOf(to.id) } : {}) } : {}),
+      };
+    });
 
   /* The hub's own enrolment form opens with its class already chosen, so the price is in the box before
      anybody touches it — which is a mount, not a pick, and runs once. */
@@ -329,6 +352,12 @@ function CenterStudentFormBody({
       </label>
     </>
   );
+  const schoolField = (
+    <label>
+      {t('school')}
+      <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
+    </label>
+  );
   const aboutFields = (
     <>
       <label>
@@ -346,7 +375,7 @@ function CenterStudentFormBody({
     </>
   );
   const moreBad = ['email', 'roll', 'studentPhone', 'altPhone', 'admissionDate', 'dob', 'address', 'notes'].some(bad);
-  const joining = sourceLead && classes.find((entry) => entry.id === values.classGroup);
+  const joining = sourceLead && [...offered(values.startYear), ...classes].find((entry) => entry.id === values.classGroup);
 
   return (
     <form
@@ -362,7 +391,7 @@ function CenterStudentFormBody({
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t(sourceLead.trial?'trialPrefill':'visitorPrefill')}</p>
         {sourceLead.student&&state.status!=='ok'&&<p className="notice-box csf-full" data-lead-already-student>{t('leadAlreadyStudent')} <Link href={`/admin/students/${sourceLead.student}`}>{t('view')} →</Link></p>}
         {joining&&<p className="csf-full csf-joining" data-joining>{t('joining',{
-          place:[classNameYear(joining.name,joining.year,formatNumber(joining.year,digits)),sourceLead.batches[joining.id]].filter(Boolean).join(' - '),
+          place:[joining.name,sourceLead.batches[joining.id]].filter(Boolean).join(' - '),
           month:`${names[Number(values.startMonth)-1]||''}${values.startYear===String(year)?'':` ${formatNumber(Number(values.startYear)||0,digits)}`}`,
         })}</p>}</>}
       {sourceAdmission&&!sourceLead&&!item&&<><input type="hidden" name="sourceAdmission" value={sourceAdmission.id}/><p className="notice-box csf-full" data-admission-prefill>{t('admissionPrefill')}</p>
@@ -371,9 +400,9 @@ function CenterStudentFormBody({
           <strong>{t('admissionClassTitle',{grade:formatNumber(Number(sourceAdmission.grade),digits)})}</strong>
           <p className="admin-help">{t('admissionClassHelp')}</p>
           {sourceAdmission.suggestedClassIds.length?<div className="csf-admission-options">
-            {classes.filter(c=>sourceAdmission.suggestedClassIds.includes(c.id)).map(c=><button type="button" key={c.id}
+            {offered(values.startYear).filter(c=>sourceAdmission.suggestedClassIds.includes(c.id)).map(c=><button type="button" key={c.id}
               className="admin-mini-button" data-suggested-class={c.id} aria-pressed={values.classGroup===c.id}
-              onClick={()=>pickClass(c.id)}>{c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {formatNumber(c.year,digits)} · {classFee(classes,c.id)?`${t('monthlyFee')}: ${formatNumber(Number(classFee(classes,c.id)),digits)}`:t('feeNotSet')}</button>)}
+              onClick={()=>pickClass(c.id)}>{c.name} · {classFee(classes,c.id)?`${t('monthlyFee')}: ${formatNumber(Number(classFee(classes,c.id)),digits)}`:t('feeNotSet')}</button>)}
           </div>:<p className="admin-help" data-admission-no-class>{t('admissionNoMatch')}</p>}
         </div>
       </>}
@@ -408,22 +437,22 @@ function CenterStudentFormBody({
             <option value="" disabled>
               {t('classRequired')}
             </option>
-            {classes.map((c) => (
+            {[...offered(values.startYear), ...classes.filter((c) => c.id === values.classGroup && !offered(values.startYear).some((row) => row.id === c.id))].map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {formatNumber(c.year, digits)}
+                {c.name}
               </option>
             ))}
           </select>
         </label>
       )}
-      {(() => { const shifts=item?(shiftChoices||[]):(classes.find(c=>c.id===values.classGroup)?.shifts||[]);
-        const options=shifts.length?shifts:['general'];
-        if(!item&&options.length===1&&options[0]==='general')return null; // the class has no shift to choose
-        return <label>{t('examShift')} {options.length>1?'*':''}
-          <select className="admin-select" {...bind('examShift')} required={options.length>1} aria-invalid={bad('examShift')}>
+      {(() => { const own=(item?shiftChoices:classes.find(c=>c.id===values.classGroup)?.shifts)||[],labels=shiftLabelsOf(classAdmin);
+        const runs=own.filter(value=>value!=='general'),options=[...CLASS_SHIFT_KEYS,...runs.filter(value=>!isShiftKey(value))];
+        return <label>{t('examShift')} {runs.length>1?'*':''}
+          <select className="admin-select" {...bind('examShift')} required={runs.length>1} aria-invalid={bad('examShift')} data-enroll-shift>
             <option value="">{t('examShiftChoose')}</option>
-            {options.map(value=><option key={value} value={value}>{value==='morning'?t('examShiftMorning'):value==='day'?t('examShiftDay'):value==='evening'?t('examShiftEvening'):value==='general'?t('examShiftGeneral'):value}</option>)}
-          </select><small className="admin-help">{t('examShiftHelp')}</small>
+            {values.examShift==='general'&&<option value="general">{t('examShiftGeneral')}</option>}
+            {options.map(value=><option key={value} value={value}>{isShiftKey(value)?labels[value]:shownShift(value)}</option>)}
+          </select>
         </label>;
       })()}
       {plan && (item || classes.find((entry) => entry.id === values.classGroup)?.splits) && (
@@ -457,15 +486,21 @@ function CenterStudentFormBody({
       {!item && (
         <>
           <label>
-            {t('startYear')} *
-            <input className="admin-input" {...bind('startYear')} inputMode="numeric" required aria-invalid={bad('startYear')} />
-          </label>
-          <label>
             {t('startMonth')} *
             <select className="admin-select" {...bind('startMonth')} required>
               {names.map((n, i) => (
                 <option key={n} value={i + 1}>
                   {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('startYear')} *
+            <select className="admin-select" {...bind('startYear')} onChange={(event) => pickStart(event.target.value)} required aria-invalid={bad('startYear')}>
+              {[...new Set([year + 1, year, year - 1, year - 2, year - 3, Number(values.startYear)])].filter(Boolean).sort((a, b) => b - a).map((value) => (
+                <option key={value} value={value}>
+                  {formatNumber(value, digits)}
                 </option>
               ))}
             </select>
@@ -485,13 +520,18 @@ function CenterStudentFormBody({
               {t('feeFromClass')} {t('feeFreeHint')}
             </small>
           </label>
+          {month > 9 && values.startYear === String(year) && lists?.some((list) => list.year === year + 1) && (
+            <p className="notice-box csf-full" data-new-year-start>
+              {t('newYearStart', { next: formatNumber(year + 1, digits) })}{' '}
+              <button type="button" className="admin-mini-button" onClick={() => pickStart(String(year + 1), '1')}>
+                {t('newYearStartButton', { month: names[0], next: formatNumber(year + 1, digits) })}
+              </button>
+            </p>
+          )}
         </>
       )}
 
-      <label>
-        {t('school')}
-        <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" {...bind('school')} maxLength={160} autoComplete="off" />
-      </label>
+      {sourceLead && schoolField}
       {sourceLead ? (
         <details className="csf-full csf-more" open={moreBad || undefined} data-more-details>
           <summary>{t('moreDetails')}</summary>
@@ -505,6 +545,7 @@ function CenterStudentFormBody({
       ) : (
         <>
           <p className="csf-section">{t('sectionMore')}</p>
+          {schoolField}
           {aboutFields}
         </>
       )}

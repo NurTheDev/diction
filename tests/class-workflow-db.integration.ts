@@ -146,7 +146,7 @@ async function run(){
     const made=await CenterClassGroup.find({academicYear:setupYear}).sort({order:1}).lean<{name:{bn:string;en:string};level:string;order:number;monthlyFee:number;shift:string;shifts:string[]}[]>();
     assert.deepEqual(made.map(row=>[row.name.bn,row.name.en,row.level,row.order,row.monthlyFee]),[
       ['নবম শ্রেণি','','',0,0],['সপ্তম শ্রেণি','Class 7','Class 7',7,1200],['অষ্টম শ্রেণি','Class 8','Class 8',8,0],
-      ['দশম শ্রেণি','Class 10','Class 10',10,0],['এসএসসি ২১৫০','SSC 2150','SSC 2150',13,0]]);
+      ['দশম শ্রেণি','Class 10','Class 10',10,0],['এসএসসি মডেল টেস্ট','SSC Model Test','SSC 2150',13,0]]);
     assert.deepEqual([made[1].shift,made[1].shifts],['সকাল',['morning']]);
     assert.equal(await CenterActivityLog.countDocuments({action:'class.create','after.academicYear':setupYear}),4,'one history row for each new class');
     await wipeYear();await CenterActivityLog.collection.deleteMany({'after.academicYear':setupYear});

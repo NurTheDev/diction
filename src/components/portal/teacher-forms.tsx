@@ -1,4 +1,5 @@
 "use client";
+import {DayInput} from '@/components/admin/popover';
 import {useActionState,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {saveAttendance} from '@/actions/academic';
@@ -31,7 +32,7 @@ export function TeacherForms({batches}:{batches:TeacherBatchOption[]}){
         <option value="">{t('choose')}</option>
         {selected?.students.map(student=><option key={student.id} value={student.id}>{student.name}</option>)}
       </select></label>
-      <label>{t('date')}<input type="date" className="admin-input" name="day" required/></label>
+      <label>{t('date')}<DayInput name="day" required/></label>
       <label>{t('status')}<select className="admin-select" name="status">
         <option value="present">{t('present')}</option>
         <option value="absent">{t('absent')}</option>

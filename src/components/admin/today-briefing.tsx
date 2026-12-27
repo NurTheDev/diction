@@ -19,7 +19,7 @@ export async function TodayBriefing({items,digits,namespace='adminRedesign.brief
   const t=await getTranslations(namespace);
   const row=(item:BriefingItem)=>{
     const Icon=ICONS[item.key]||ListChecks;
-    return <li key={item.key} data-tone={item.tone}>
+    return <li key={item.key} data-tone={item.tone} data-brief={item.key}>
       <Link href={item.href} className="brf-row">
         <span className="brf-icon" aria-hidden><Icon size={18}/></span>
         <span className="brf-text">{t(item.key,{count:formatNumber(item.count,digits),n:item.count})}</span>

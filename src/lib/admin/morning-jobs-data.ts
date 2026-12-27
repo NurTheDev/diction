@@ -12,6 +12,7 @@ import {Admission,ContactMessage} from '@/models/Intake';
 import {liveClassDues,liveClassDueSummary} from '@/lib/center/dues-query';
 import {visitorCallFilter} from '@/lib/leads/leads';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
+import type {MovedStudent} from '@/lib/exams/exam-roster';
 import {myDueTaskCount} from '@/lib/work-task-board';
 import {dhakaDay} from './today';
 import {morningAccess,pendingMorningJobs,type MorningJob,type MorningKey} from './morning-jobs-rules';
@@ -60,18 +61,20 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
   },
   marks:async()=>{
    if(teacher&&!classIds.length)return {count:0,href:'/teacher/exams'};
-   const exams=await CenterExam.find({status:'draft',date:{$lte:day},...(teacher?{classGroups:{$in:classIds}}:{})}).select('classGroups excludedStudents.student').sort({date:1,_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId;classGroups:mongoose.Types.ObjectId[];excludedStudents?:{student:mongoose.Types.ObjectId}[]}[]>();
+   const exams=await CenterExam.find({status:'draft',date:{$lte:day},...(teacher?{classGroups:{$in:classIds}}:{})}).select('classGroups movedStudents excludedStudents.student').sort({date:1,_id:1}).limit(201).lean<{_id:mongoose.Types.ObjectId;movedStudents?:MovedStudent[];classGroups:mongoose.Types.ObjectId[];excludedStudents?:{student:mongoose.Types.ObjectId}[]}[]>();
    if(exams.length>200)throw Error('TOO_MANY_EXAMS');
    if(!exams.length)return {count:0,href:teacher?'/teacher/exams':'/admin/center-exams'};
    const relevant=new Set(exams.flatMap(x=>x.classGroups.map(String)).filter(id=>!teacher||classIds.includes(id)));
-   const students=await CenterStudent.find({status:'active',classGroup:{$in:[...relevant]}}).select('classGroup').limit(5001).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
+   // Students who sat one of these exams and have moved on since (exam-roster.ts).
+   const movedOf=(exam:{movedStudents?:MovedStudent[]})=>(exam.movedStudents||[]).filter(row=>relevant.has(String(row.classGroup))).map(row=>String(row.student));
+   const students=await CenterStudent.find({status:'active',$or:[{classGroup:{$in:[...relevant]}},{_id:{$in:exams.flatMap(movedOf)}}]}).select('classGroup').limit(5001).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}[]>();
    if(students.length>5000)throw Error('TOO_MANY_STUDENTS');
    const byClass=new Map<string,number>();for(const s of students)byClass.set(String(s.classGroup),(byClass.get(String(s.classGroup))||0)+1);
    const marked=await CenterExamResult.aggregate<{_id:mongoose.Types.ObjectId;count:number}>([{$match:{exam:{$in:exams.map(x=>x._id)},student:{$in:students.map(x=>x._id)}}},{$group:{_id:'$exam',count:{$sum:1}}}]);
    const counts=new Map(marked.map(x=>[String(x._id),x.count]));
    const notSitting=await notSittingCounts(exams.map(x=>x._id),[...relevant]);
    const onRoster=new Set(students.map(s=>String(s._id)));
-   const waiting=exams.filter(x=>x.classGroups.filter(g=>relevant.has(String(g))).reduce((sum,g)=>sum+(byClass.get(String(g))||0),0)-(x.excludedStudents||[]).filter(e=>onRoster.has(String(e.student))).length-(notSitting.get(String(x._id))||0)>(counts.get(String(x._id))||0));
+   const waiting=exams.filter(x=>x.classGroups.filter(g=>relevant.has(String(g))).reduce((sum,g)=>sum+(byClass.get(String(g))||0),0)+movedOf(x).filter(id=>onRoster.has(id)).length-(x.excludedStudents||[]).filter(e=>onRoster.has(String(e.student))).length-(notSitting.get(String(x._id))||0)>(counts.get(String(x._id))||0));
    return {count:waiting.length,href:waiting[0]?`${teacher?'/teacher/exams':'/admin/center-exams'}/${waiting[0]._id}`:teacher?'/teacher/exams':'/admin/center-exams'};
   },
   tasks:async()=>({count:assignedTasks??await myDueTaskCount(actor.id,day),href:teacher?'/teacher/tasks':'/admin/tasks'}),

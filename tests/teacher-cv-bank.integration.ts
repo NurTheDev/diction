@@ -93,7 +93,7 @@ async function run(){
     assert.equal((await createCandidate({name:'FAKE Bad Mail',email:'not-an-email'},actorId,NOW)).code,'BAD_EMAIL','an email nobody can write to is refused');
     assert.equal((await createCandidate({name:'x'.repeat(121)},actorId,NOW)).code,'NAME_TOO_LONG','and a name longer than the field is refused, not truncated');
     const filtered=await createCandidate({name:'FAKE Candidate Three',subjects:['astrology','math'],classLevels:['13','9'],
-      shifts:['night','evening'],source:'tiktok',receivedDate:'nonsense'},actorId,NOW);
+      shifts:['midnight','evening'],source:'tiktok',receivedDate:'nonsense'},actorId,NOW);
     const filteredDoc=await TeacherCandidate.findById(filtered.id).lean();
     assert.deepEqual(filteredDoc.subjects,['math'],'a subject the bank has no entry for is not stored as if it had one');
     assert.deepEqual(filteredDoc.classLevels,['9'],'a class number the bank does not carry is dropped');

@@ -1,4 +1,6 @@
-import {runningYearFirst,splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {shownShift,isShiftKey} from '@/lib/classes/class-shared';
+import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {classChoices,type ClassChoice} from '@/lib/classes/class-choices';
 import {isStudentGroup} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 import {getTranslations} from 'next-intl/server';
@@ -35,9 +37,7 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
     at; the pause the sheet may not offer a resume inside is the open one. */
  /* F-07 · the price each class advertises travels with the class, so the move door and the fee door can
     quote it and an enrolment can start from it rather than from an empty box. */
- const choices=runningYearFirst(await CenterClassGroup.find({active:true}).select('name academicYear shift monthlyFee feeFree')
-   .sort({academicYear:-1,order:1,'name.bn':1}).limit(200)
-   .lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string;monthlyFee?:number;feeFree?:boolean}[]>())
+ const choices=(await classChoices<ClassChoice&{monthlyFee?:number;feeFree?:boolean}>('monthlyFee feeFree'))
    .map(group=>({id:String(group._id),name:(locale==='en'?group.name.en:group.name.bn)||group.name.bn,year:group.academicYear,shift:group.shift||'',
      monthlyFee:canPay?Number(group.monthlyFee)||0:0,feeFree:canPay&&group.feeFree===true}));
  const kit={id,digits,language:locale==='en'?'en' as const:'bn' as const};
@@ -56,14 +56,13 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
         ||(String(step.classGroup)===String(x.classGroup)&&g?(locale==='en'?g.name.en:g.name.bn)||g.name.bn:''),
       from:step.effectiveFrom,reason:step.reason||''}));
  const monthLabel=(value:{year:number;month:number}):string=>`${months[value.month-1]||''} ${formatNumber(value.year,digits)}`;
- const classLabel=g?`${(locale==='en'?g.name.en:g.name.bn)||g.name.bn}${g.shift?' · '+g.shift:''}`:'—';
+ const classLabel=g?`${(locale==='en'?g.name.en:g.name.bn)||g.name.bn}${g.shift?' · '+shownShift(g.shift):''}`:'—';
  const optionalInfo=[
    [t('school'),x.school||''],[t('roll'),formatDigits(x.roll||'',digits)],
    [t('address'),x.address||''],[t('notes'),x.notes||''],
  ] as [string,string][];
  const visibleInfo=optionalInfo.filter(([,value])=>value.trim());
- const shiftName=(value:string)=>value==='morning'?schedule('shift.morning'):
-   value==='day'?schedule('shift.day'):value==='evening'?schedule('shift.evening'):value;
+ const shiftName=(value:string)=>isShiftKey(value)?schedule(`shift.${value}`):shownShift(value);
  return <div className="student-detail" data-student-detail>
    <header className="admin-heading profile-head student-detail-hero">
      <div className="student-detail-identity">

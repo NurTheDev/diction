@@ -38,7 +38,7 @@ export default async function MonthEndReport({params,searchParams}:{params:Promi
  const monthNamesList=monthNames(common.raw('months') as MonthTable),monthLabel=`${monthNamesList[month-1]} ${formatNumber(year,digits)}`;
  const money=(amount:number)=>`${amount<0?'−':''}${common('currency')}${formatNumber(Math.abs(amount),digits)}`;
  const captured=saved?new Intl.DateTimeFormat(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',dateStyle:'long',timeStyle:'short'}).format(saved.capturedAt):'';
- return <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/month-end"/>
+ return <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/month-end"/>
   <div className="owner-month-end" data-owner-month-end>
    <div className="report-toolbar owner-month-end-tools"><Link className="admin-mini-button" href="/admin/reports">{t('back')}</Link><PrintButton label={t('print')}/></div>
    <form method="get" className="report-filters monthly-filters">

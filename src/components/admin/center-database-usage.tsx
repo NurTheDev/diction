@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 const MAX_BYTES = 512 * 1024 * 1024;
 
-export async function CenterDatabaseUsage({ digits }: { digits: Digits }) {
+export async function CenterDatabaseUsage({ digits, onlyWhenFull = false }: { digits: Digits; onlyWhenFull?: boolean }) {
   const [t, data] = await Promise.all([
     getTranslations("center"),
     databaseUsage(),
@@ -14,6 +14,7 @@ export async function CenterDatabaseUsage({ digits }: { digits: Digits }) {
     mb = data ? Math.round((data.bytes / 1024 / 1024) * 10) / 10 : 0,
     percent = Math.round(Math.min(ratio, 1) * 1000) / 10,
     level = ratio >= 0.9 ? "danger" : ratio >= 0.7 ? "caution" : "ok";
+  if (onlyWhenFull && level === "ok") return null;
   return (
     <section className="cdu" data-db-usage data-level={level}>
       <div className="cdu-head">

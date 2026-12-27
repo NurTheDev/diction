@@ -2229,6 +2229,7 @@
 }
 
 .rds-chip-plain {
+  white-space: normal;
   background: var(--rd-surface);
   color: var(--rd-muted);
   border-color: var(--rd-border);
@@ -2270,6 +2271,7 @@
 
 .rds {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 

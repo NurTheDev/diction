@@ -4,7 +4,7 @@ import { BookOpen } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { ComingFeatures, PortalHero } from "@/components/portal/learner";
+import { PortalHero } from "@/components/portal/learner";
 import { TeacherForms } from "@/components/portal/teacher-forms";
 import { MyTaskBoard } from "@/components/work-tasks/task-board";
 import { myTaskBoard } from "@/lib/work-task-board";
@@ -99,7 +99,7 @@ export default async function Teacher({
   const weekEnd = dhakaDay(new Date(Date.now() + 7 * 86_400_000));
   return (
     <div className="portal-home portal-home--teacher">
-      <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} />
+      <PortalHero title={t("teacherPortal")} name={user.name} showAnchors={false} home />
       <section className="portal-area">
         <div className="wrap portal-container">
           <MorningJobs read={morningRead} digits={digits}/>
@@ -191,7 +191,7 @@ export default async function Teacher({
               {rt("portal.entryOpen")}
             </Link>
           </div>
-          </div><PushCard locale={locale} audience="teacher" /><ComingFeatures />
+          </div><PushCard locale={locale} audience="teacher" />
         </div>
       </section>
     </div>

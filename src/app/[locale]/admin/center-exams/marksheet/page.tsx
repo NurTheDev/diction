@@ -1,4 +1,4 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
 import mongoose from 'mongoose';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
@@ -6,7 +6,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {scopeCoversClass} from '@/lib/exams/exam-scope';
-import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
+import {CenterExam, CenterExamResult, CenterStudent} from '@/models/CenterRecords';
 import {buildMarksheet,marksheetMonths,type MarksheetExam,type MarksheetStudent} from '@/lib/exams/marksheet';
 import {MarksheetPrintButton} from '@/components/exams/marksheet-print';
 
@@ -45,9 +45,8 @@ export default async function MonthlyMarksheet({params,searchParams}:{
   if(!scope)return <p className="admin-empty">{t('marksheet.noAccess')}</p>;
   const digits=await dashboardDigits(scope.userId);
   const months=marksheetMonths();
-  const groups=await CenterClassGroup.find({active:true}).select('name academicYear shift')
-    .sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>();
-  const choices=runningYearFirst(groups).filter(group=>scopeCoversClass(scope,group._id));
+  const groups=await classChoices<Group>();
+  const choices=groups.filter(group=>scopeCoversClass(scope,group._id));
   const classId=String(query.class||'');
   const chosen=choices.find(group=>String(group._id)===classId);
   const asked=String(query.month||'');
@@ -117,7 +116,7 @@ export default async function MonthlyMarksheet({params,searchParams}:{
             <select name="class" className="admin-select" required defaultValue={chosen?String(chosen._id):''}>
               <option value="">{t('marksheet.chooseClass')}</option>
               {choices.map(group=><option key={String(group._id)} value={String(group._id)}>
-                {label(group.name)}{group.shift?` · ${group.shift}`:''} · {formatNumber(group.academicYear,digits)}
+                {label(group.name)}
               </option>)}
             </select></label>
           <label><span>{t('marksheet.monthLabel')}</span>

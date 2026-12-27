@@ -150,7 +150,7 @@ for (const [name, src] of [
   );
 }
 
-/* Student home still links to `/dashboard/fees` in the page's directory (own receipts), but the
+/* Student home still links to `/dashboard/fees` from its top cards (own receipts), but the
    centre-class pulse itself never reads money. */
 assert.match(teacherPulseSrc, /getExamScope\(\)/);
 assert.match(compact(teacherPulseSrc), /CenterStudent\.aggregate<\{[^}]*\}>\(\[\{\$match:\{classGroup:\{\$in:groupIds\},status:"active"\}\}/);
@@ -190,7 +190,6 @@ for (const hook of [
   "data-teacher-routine-entry",
   "data-teacher-routine-open",
   'rt("portal.entryTitle")',
-  "<ComingFeatures",
 ]) {
   assert.ok(teacherPage.includes(hook), `teacher page keeps ${hook}`);
 }
@@ -203,17 +202,18 @@ assert.ok(
     studentPage.indexOf("<StudentHomePulse") < studentPage.indexOf('className="study-entry"'),
   "student pulse sits above Learner and directory links",
 );
-for (const hook of ["<Learner", 'href="/dashboard/results"', "<ComingFeatures", 't("noStudent")']) {
+const topCards = read("src/components/portal/home-shortcuts.tsx");
+for (const door of ["/dashboard/results", "/dashboard/fees", "/dashboard/study"]) {
+  assert.ok(topCards.includes(`'${door}'`), `the top cards keep ${door}`);
+  assert.ok(!studentPage.includes(`href="${door}"`), `${door} is not offered a second time below`);
+}
+for (const hook of ["<Learner", "<PortalHomeShortcuts", 't("noStudent")']) {
   assert.ok(studentPage.includes(hook), `student page keeps ${hook}`);
 }
 
 assert.match(studentViewSrc, /<ResultTrend history=\{pulse\.history\} digits=\{digits\} language=\{language\}/);
-assert.match(teacherViewSrc, /data-portal-gaps/);
-assert.match(studentViewSrc, /data-portal-gaps/);
-assert.match(teacherViewSrc, /gapCenterAttendance/);
-assert.match(teacherViewSrc, /gapSubjectTeacher/);
-assert.match(studentViewSrc, /gapStudentAttendance/);
-assert.match(studentViewSrc, /gapStudyPlan/);
+for (const [name, src] of [['teacher', teacherViewSrc], ['student', studentViewSrc], ['student page', studentPage]] as const)
+  assert.equal(/gapsTitle|ComingFeatures/.test(src), false, `the ${name} home never tells its reader what the program cannot do yet`);
 
 // ── 7. Catalog completeness & CSS manifest ────────────────────────────────────────────────────
 const viewSources = [

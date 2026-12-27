@@ -83,7 +83,6 @@ html:has(.private-motion-disabled),
   :is(
     .study-entry,
     .admin-mini-button,
-    .admin-button,
     .pop-anchor,
     .admin-more > summary,
     .sl-more > summary,

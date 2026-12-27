@@ -5,6 +5,7 @@ import { loadMorningJobs } from '@/lib/admin/morning-jobs-data';
 import type { PermissionOverrides } from '@/lib/admin/individual-permissions';
 import { dhakaDay } from '@/lib/admin/today';
 import { connectDB } from '@/lib/db';
+import { oneShift } from '@/lib/classes/class-shared';
 import { notSitting } from '@/lib/exams/subject-plan';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
@@ -35,7 +36,7 @@ export async function runExamReminders({ now = new Date(), deadline }: Options =
   const [families, away] = await Promise.all([subscribedFamilies({ status: 'active', classGroup: { $in: classIds } }), notSitting(exams.map((exam) => exam._id), classIds)]);
   const jobs = families.flatMap((family): PushJob[] => {
     const mine = exams.filter((exam) => exam.classGroups.some((id) => String(id) === family.classGroup)
-      && (!exam.examShift || exam.examShift === family.examShift)
+      && (!oneShift(exam.examShift) || exam.examShift === family.examShift)
       && !exam.excludedStudents?.some((row) => String(row.student) === family.id) && !away.get(String(exam._id))?.includes(family.id));
     if (!mine.length) return [];
     return family.people.map((person) => ({ user: person.id, kind: 'exam', key: `exam:${date}:${family.id}:${person.id}`, message: (locale) => {

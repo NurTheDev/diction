@@ -85,8 +85,8 @@ export function VoiceRecorder({ groups, labels }: { groups: Group[]; labels: Lab
       </label>
       <div className="voice-controls">
         {state === "recording"
-          ? <button type="button" className="admin-button voice-stop" onClick={() => recorder.current?.stop()}>{labels.stop} · {seconds}/{LIMIT} {labels.seconds}</button>
-          : <button type="button" className="admin-button" onClick={start} disabled={state === "sending"}>{preview ? labels.again : labels.record}</button>}
+          ? <button type="button" className="button button-navy voice-stop" onClick={() => recorder.current?.stop()}>{labels.stop} · {seconds}/{LIMIT} {labels.seconds}</button>
+          : <button type="button" className="button button-navy" onClick={start} disabled={state === "sending"}>{preview ? labels.again : labels.record}</button>}
         {preview && state !== "recording" && <audio controls src={preview} />}
         {preview && <button type="button" className="button button-navy" onClick={send} disabled={!student || state === "sending"}>{state === "sending" ? labels.sending : labels.send}</button>}
       </div>

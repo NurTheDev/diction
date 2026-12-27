@@ -1,3 +1,4 @@
+import {shownShift} from '@/lib/classes/class-shared';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
@@ -128,7 +129,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
             </select></label>
           <label><span>{t('master.shiftLabel')}</span>
             <select className="admin-select" name="shift" data-master-shift-select defaultValue={shift}>
-              {(shifts.length?shifts:[shift]).filter(Boolean).map(value=><option key={value} value={value}>{value}</option>)}
+              {(shifts.length?shifts:[shift]).filter(Boolean).map(value=><option key={value} value={value}>{shownShift(value)}</option>)}
               {!shifts.length&&<option value="">{t('master.noShift')}</option>}
             </select></label>
           <label><span>{t('linked.month')}</span>
@@ -142,7 +143,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
     <section className="admin-panel" data-master-week-panel>
       <div className="admin-panel-head"><h2>{chosen.name}</h2></div>
       <div className="admin-panel-body">
-        <p className="admin-help" data-master-shift-line>{t('master.shiftLabel')}: {shift||t('master.noShift')}</p>
+        <p className="admin-help" data-master-shift-line>{t('master.shiftLabel')}: {shownShift(shift)||t('master.noShift')}</p>
         <p className="admin-help" data-master-week-help>{t('master.weekHelp')}</p>
         <RoutineMasterBoard classId={chosen.id} className={chosen.name} shift={shift} days={days}
           classes={classes.map(group=>({id:group.id,name:group.name}))} shifts={everyShift}

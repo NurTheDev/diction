@@ -6,7 +6,10 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {classKeyOfGroup} from '@/lib/classes/class-catalog';
 import {formatNumber} from '@/lib/admin/format';
-import {ensureClassYears} from '@/lib/classes/class-setup-db';
+import {runNewYear} from '@/lib/classes/new-year';
+import {sessionUndoMs} from '@/lib/classes/new-year-rules';
+import {classNeeds} from '@/lib/classes/class-needs';
+import {ClassYearFees} from '@/components/admin/class-year-fees';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
 import {ClassSessionMove} from '@/components/admin/class-session-move';
@@ -34,8 +37,8 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
   const t=await getTranslations('classAdmin');
   const tx=await getTranslations('dataExports');
   const canEdit=!!await getFeaturePermission('classes','write');
-  /* The daily job adds the year's classes too; doing it here means nobody waits until tomorrow to see them. */
-  if(canEdit)await ensureClassYears(new Date(),admin.id).catch(error=>console.error('[classes] year classes',error));
+  /* The daily job does this too; doing it here means nobody waits until tomorrow for the new year. */
+  if(canEdit)await runNewYear(new Date(),admin.id).catch(error=>console.error('[classes] new year',error));
   const [digits,read]=await Promise.all([dashboardDigits(admin.id),
     /* A board that cannot be read says so, with the reason beside it, rather than arriving as an empty
        screen — an empty screen and a broken read look the same to the person standing at the desk, and
@@ -43,9 +46,10 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
     classBoard(locale).then(board=>({board,failure:''})).catch(error=>
       ({board:null,failure:String((error as Error)?.message||error)}))]);
   const board=read.board;
+  const fees=canEdit?(await classNeeds().catch(()=>null))?.fees:null;
   const canMove=canEdit&&!!await getFeaturePermission('students','write')&&!!await getFeaturePermission('payments','write');
-  const recent=canMove?await CenterSessionMove.find({createdAt:{$gt:new Date(Date.now()-24*60*60*1000)}})
-    .select('_id createdAt status source target').sort({createdAt:-1}).limit(10)
+  const recent=canMove?await CenterSessionMove.find({$or:[{createdAt:{$gt:new Date(Date.now()-sessionUndoMs())}},{auto:true,createdAt:{$gt:new Date(Date.now()-sessionUndoMs(true))}}]})
+    .select('_id createdAt status source target').sort({createdAt:-1}).limit(40)
     .lean<{_id:unknown;createdAt:Date;status:string;source:unknown;target:unknown}[]>():[];
   const sessionText=await getTranslations('center.sessionMove');
   return <>
@@ -62,16 +66,8 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       title={read.failure}>
       {t('readFailed')} <span className="admin-help" data-class-error-why>{read.failure}</span>
     </p>}
-    {canMove&&board&&<>
-      <ClassSessionMove classes={board.cards.map(c=>({id:c.id,name:c.name,year:c.academicYear,
-        active:c.active,fee:c.monthlyFee,free:c.feeFree,key:classKeyOfGroup({id:c.id,name:{bn:c.nameBn,en:c.nameEn},level:c.level})}))} today={`${today.year}-${String(today.month).padStart(2,'0')}`} digits={digits}/>
-      {!!recent.length&&<section className="admin-panel" data-session-history>
-        <div className="admin-panel-head"><h2>{sessionText('historyTitle')}</h2></div>
-        <div className="admin-panel-body">{recent.map(item=><p key={String(item._id)}>
-          <Link href={`/admin/classes/session/${String(item._id)}`}>{board.cards.find(c=>c.id===String(item.source))?.name||String(item.source)} → {board.cards.find(c=>c.id===String(item.target))?.name||String(item.target)} · {item.createdAt.toLocaleString(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka'})} · {item.status==='undone'?sessionText('undoAlready'):sessionText('viewUndo')}</Link>
-        </p>)}</div>
-      </section>}
-    </>}
+    {!!fees?.rows.length&&<ClassYearFees year={fees.year} digits={digits} rows={fees.rows.map(row=>({id:row.id,students:row.students,last:row.last,
+      name:(locale==='en'?row.name.en:row.name.bn)||row.name.bn}))}/>}
     {board&&!board.cards.some(c=>c.active&&c.academicYear===today.year)&&<p className="notice-box" data-class-year-missing>
       {t('setup.missing',{year:formatNumber(today.year,digits)})}</p>}
     <ClassManagement cards={board?.cards||[]} batchOptions={board?.batchOptions||[]}
@@ -81,5 +77,15 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       canOpenRoutine={!!await getFeaturePermission('schedule','read')}
       canDelete={admin.role==='admin'||admin.role==='superadmin'}
       canArchive={['admin','superadmin','staff'].includes(admin.role)&&canChangeArchivedKind(admin.role,admin.featurePermissions,'classGroup')}/>
+    {canMove&&board&&<>
+      <ClassSessionMove classes={board.cards.map(c=>({id:c.id,name:c.name,year:c.academicYear,
+        active:c.active,fee:c.monthlyFee,free:c.feeFree,key:classKeyOfGroup({id:c.id,name:{bn:c.nameBn,en:c.nameEn},level:c.level,year:c.academicYear})}))} today={`${today.year}-${String(today.month).padStart(2,'0')}`} digits={digits}/>
+      {!!recent.length&&<section className="admin-panel" data-session-history>
+        <div className="admin-panel-head"><h2>{sessionText('historyTitle')}</h2></div>
+        <div className="admin-panel-body">{recent.map(item=><p key={String(item._id)}>
+          <Link href={`/admin/classes/session/${String(item._id)}`}>{board.cards.find(c=>c.id===String(item.source))?.name||String(item.source)} → {board.cards.find(c=>c.id===String(item.target))?.name||String(item.target)} · {item.createdAt.toLocaleString(locale==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka'})} · {item.status==='undone'?sessionText('undoAlready'):sessionText('viewUndo')}</Link>
+        </p>)}</div>
+      </section>}
+    </>}
   </>;
 }

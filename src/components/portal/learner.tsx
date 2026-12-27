@@ -66,7 +66,7 @@ export async function Learner({
           <span>{t("profile")}</span>
           <h2>{view.name}</h2>
           <p>
-            {t("class")} {gradeText}{" "}
+            {/^[\d.]+$/.test(grade) && `${t("class")} `}{gradeText}{" "}
             {view.school ? ` · ${view.school}` : ""}
           </p>
         </div>
@@ -194,11 +194,14 @@ export async function PortalHero({
   name,
   preview = false,
   showAnchors = true,
+  home = showAnchors,
 }: {
   title: string;
   name: string;
   preview?: boolean;
   showAnchors?: boolean;
+  /** The portal's first page greets; every page behind it says which page it is. */
+  home?: boolean;
 }) {
   const t = await getTranslations("academic");
   const r = await getTranslations("recovery");
@@ -213,10 +216,8 @@ export async function PortalHero({
         <div className="portal-eyebrow">
           <Sparkles size={15} /> {preview ? t("preview") : title}
         </div>
-        <h1>
-          {t("welcome")} {name}
-        </h1>
-        <p>{preview ? t("previewDesc") : t("portalDesc")}</p>
+        <h1>{home ? <>{t("welcome")} {name}</> : title}</h1>
+        {home ? <p>{preview ? t("previewDesc") : t("portalDesc")}</p> : <p><Link href="/portal">← {t("backToPortal")}</Link> · {name}</p>}
         <div className="portal-anchor">
           {showAnchors && (
             <>
@@ -233,14 +234,5 @@ export async function PortalHero({
         </div>
       </div>
     </section>
-  );
-}
-export async function ComingFeatures() {
-  const t = await getTranslations("academic");
-  return (
-    <div className="portal-coming">
-      <strong>{t("pendingFeatures")}</strong>
-      <p>{t("pendingFeaturesDesc")}</p>
-    </div>
   );
 }

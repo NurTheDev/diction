@@ -13,6 +13,8 @@ import {CenterAttendance} from '../src/models/CenterAttendance';
 import {CenterSessionMove} from '../src/models/CenterSessionMove';
 import {dhakaCalendar} from '../src/lib/center/month-status';
 import {monthWordOf,feeInMonth} from '../src/lib/center/student-changes';
+import {CenterActivityLog} from '../src/models/CenterRecords';
+import {runNewYear} from '../src/lib/classes/new-year';
 async function port(){return new Promise<number>((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const a=s.address();if(!a||typeof a==='string')return reject(Error('NO_PORT'));s.close(()=>resolve(a.port))})})}
 async function main(){const browser=await chromium.launch();let mongo:MongoMemoryReplSet|undefined,server:ChildProcess|undefined,logs='';
  try{mongo=await MongoMemoryReplSet.create({replSet:{count:1}});const uri=mongo.getUri();await mongoose.connect(uri,{dbName:'dictioncoaching_test'});
@@ -84,8 +86,22 @@ async function main(){const browser=await chromium.launch();let mongo:MongoMemor
   await page.locator('[data-session-undo] button').click();await undone();
   assert.equal((await CenterClassGroup.findById(source._id).lean<{active:boolean}>())?.active,true);
   assert.equal(await CenterStudent.countDocuments({classGroup:source._id,status:{$in:['active','on_hold']}}),3);
+  // The move the site makes by itself on 1 January is taken back with the same button, for a week.
+  assert.equal((await runNewYear(new Date(`${d.year+1}-01-01T06:00:00Z`),String(boss._id))).moved,3,'all three students go up together');
+  const auto=await CenterSessionMove.findOne({source:source._id,auto:true,status:'applied'}).lean<{_id:mongoose.Types.ObjectId}|null>();assert(auto);
+  assert.equal(await CenterStudent.countDocuments({classGroup:target._id}),3);
+  const before=new Date(Date.now()-3*86_400_000);
+  await CenterSessionMove.collection.updateOne({_id:auto._id},{$set:{createdAt:before}});await CenterActivityLog.collection.updateMany({createdAt:{$gt:before}},{$set:{createdAt:before}});
+  await page.goto(`${origin}/en/admin/classes`,{waitUntil:'domcontentloaded'});
+  await page.locator(`a[href$="/admin/classes/session/${auto._id}"]`).waitFor({state:'attached'});
+  await page.goto(`${origin}/en/admin/classes/session/${auto._id}`,{waitUntil:'domcontentloaded'});
+  await page.locator('[data-session-undo] button').click();await undone();
+  assert.equal(await CenterStudent.countDocuments({classGroup:source._id,status:{$in:['active','on_hold']}}),3,'and three days later everybody is back');
+  assert.equal((await CenterClassGroup.findById(source._id).lean<{active:boolean}>())?.active,true);
+  assert.deepEqual((await CenterStudent.find({classGroup:source._id}).lean<{feeHistory:unknown[]}[]>()).map(row=>row.feeHistory.length),[1,1,1],'with the fee they had');
+  assert.equal((await runNewYear(new Date(`${d.year+1}-01-02T06:00:00Z`),String(boss._id))).moved,0,'and the site does not move them again');
   await mkdir('screenshots/speed-ideas',{recursive:true});await page.screenshot({path:'screenshots/speed-ideas/idea-8-session-undo.png',fullPage:true});
-  await context.close();console.log('Session browser: held/active, unticked stays, future payment blocker, fee and class histories, later-work undo refusal, 24-hour batch undo and class reopening.');
+  await context.close();console.log('Session browser: held/active, unticked stays, future payment blocker, fee and class histories, later-work undo refusal, 24-hour batch undo and class reopening; the automatic 1 January move is undone three days later and stays undone.');
  }catch(error){console.error('Session browser failed:',error,'server:',logs);throw error}
  finally{await browser.close();if(server){server.kill('SIGTERM');await new Promise<void>(resolve=>{server!.once('exit',resolve);setTimeout(resolve,3000).unref()})}await mongoose.disconnect();await mongo?.stop()}}
 main().catch(()=>{process.exitCode=1});

@@ -1,5 +1,4 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
-import {classNameYear} from '@/lib/classes/class-shared';
+import {classChoices} from '@/lib/classes/class-choices';
 import {Fragment} from "react";
 import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
 import SmsNewMessage from "@/components/admin/sms-new-message";
@@ -37,13 +36,7 @@ import {
   smsTemplateName,
   templateVariablesOf,
 } from "@/lib/center/sms-templates";
-import {
-  CenterClassGroup,
-  CenterExam,
-  CenterExamResult,
-  CenterSmsBatch,
-  CenterSmsLog,
-} from "@/models/CenterRecords";
+import {CenterExam, CenterExamResult, CenterSmsBatch, CenterSmsLog} from "@/models/CenterRecords";
 import { User } from "@/models/User";
 import {namedTemplateBlanks} from "@/lib/center/template-blanks";
 import mongoose from "mongoose";
@@ -126,13 +119,7 @@ export default async function SmsPage({
       ? User.findById(actor.id).select("phone").lean<{ phone?: string } | null>()
       : null,
     tab === "send"
-      ? CenterClassGroup.find({ active: true })
-          .select("name academicYear")
-          .sort({ academicYear: -1, order: 1 })
-          .limit(200)
-          .lean<
-            { _id: mongoose.Types.ObjectId; name: { bn: string; en?: string }; academicYear: number }[]
-          >()
+      ? classChoices()
       : [],
   ]);
 
@@ -332,9 +319,9 @@ export default async function SmsPage({
                 en={!bn}
                 digits={digits}
                 institutePhone={settings.institutePhone}
-                classes={runningYearFirst(groups).map((group) => ({
+                classes={groups.map((group) => ({
                   id: String(group._id),
-                  name: classNameYear((bn ? group.name.bn : group.name.en) || group.name.bn, group.academicYear, formatNumber(group.academicYear, digits)),
+                  name: (bn ? group.name.bn : group.name.en) || group.name.bn,
                 }))}
                 numberTemplates={templates.filter(row =>
                   (row.active || row.key === "custom") && numberTemplateFits(row.body,namedTemplateBlanks(row.body))

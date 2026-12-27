@@ -10,11 +10,9 @@ import {
   feeStateOf,
   shiftWordsOf,
   type BatchOption,
-  type ClassCardView,
-} from "@/lib/classes/class-shared";
+  type ClassCardView,shownShift,CLASS_SHIFT_KEYS} from "@/lib/classes/class-shared";
 import {
   CalendarClock,
-  CalendarDays,
   Clock,
   DoorOpen,
   GraduationCap,
@@ -30,7 +28,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { batchesFor, classKeyOfGroup, examBatches, namesClash, type ClassKey } from "@/lib/classes/class-catalog";
 import { ClassSetup } from "./class-setup";
 import { RowControls } from "./row-controls";
@@ -38,9 +36,6 @@ import { SubmitButton } from "./submit-button";
 import { showRecycleToast } from "./toast-bus";
 
 const idle: ClassActionState = { status: "idle" };
-
-/** The three shifts a class can run, in the order the day happens. */
-const SHIFT_KEYS = ["morning", "day", "evening"] as const;
 
 /** A teacher account the class may be given — an assignment is an authorization, so only live teachers
     are ever offered, and the id is what the form posts rather than the name it shows. */
@@ -161,8 +156,8 @@ export interface ClassManagementProps {
 }
 
 /** Which class a card or a draft is, whatever language its name was typed in. */
-const keyOfClass = (item: { id: string; nameBn: string; nameEn: string; level: string }): ClassKey | null =>
-  classKeyOfGroup({ id: item.id, name: { bn: item.nameBn, en: item.nameEn }, level: item.level });
+const keyOfClass = (item: { id: string; nameBn: string; nameEn: string; level: string; academicYear: number }): ClassKey | null =>
+  classKeyOfGroup({ id: item.id, name: { bn: item.nameBn, en: item.nameEn }, level: item.level, year: item.academicYear });
 
 /** The screen: a header with the one way in, then a card per class. */
 export function ClassManagement({
@@ -187,6 +182,18 @@ export function ClassManagement({
     }
     return counts;
   }, [batchOptions]);
+  const folds = useMemo(() => {
+    const found = new Map<string, { key: string; year: number; active: boolean; cards: ClassCardView[] }>();
+    for (const card of cards) {
+      const key = `${card.academicYear}:${card.active}`;
+      if (!found.has(key)) found.set(key, { key, year: card.academicYear, active: card.active, cards: [] });
+      found.get(key)!.cards.push(card);
+    }
+    const all = [...found.values()], running = all.some((fold) => fold.active && fold.year === year);
+    /* A centre with no class of this year yet sees whatever it has, open. */
+    return all.map((fold) => ({ ...fold, open: running ? fold.active && fold.year === year : fold.active }))
+      .sort((a, b) => Number(b.open) - Number(a.open));
+  }, [cards, year]);
 
   return (
     <section className="cm-board" data-class-board>
@@ -227,24 +234,29 @@ export function ClassManagement({
           <span>{t("emptyHelp")}</span>
         </div>
       ) : (
-        <div className="cm-cards" data-class-cards>
-          {cards.map((card, at) => (
-            <Fragment key={card.id}>
-            {(card.academicYear !== cards[at - 1]?.academicYear || card.active !== cards[at - 1]?.active) && (
-              <h3 className="cm-year" data-class-year-head={card.academicYear}>
-                {t("yearLabel")}: {formatNumber(card.academicYear, digits)}
-                {card.active ? "" : ` · ${t("statusArchived")}`}
-              </h3>
-            )}
-            <ClassCard
-              card={card}
-              batchCount={batchCounts.get(card.id) || 0}
-              digits={digits}
-              canEdit={canEdit}
-              canOpenHub={canOpenHub} canOpenRoutine={canOpenRoutine} canArchive={canArchive} canDelete={canDelete}
-              onEdit={() => setDraft(draftOf(card))}
-            />
-            </Fragment>
+        <div data-class-cards>
+          {/* The running year is the day's work; other years and closed classes wait behind one line each. */}
+          {folds.map((fold) => (
+            <details key={fold.key} className="cm-year-fold" open={fold.open} data-class-year-head={fold.year}>
+              <summary className="cm-year">
+                {t("yearLabel")}: {formatNumber(fold.year, digits)}
+                {fold.active ? "" : ` · ${t("statusArchived")}`}
+                <span className="cm-count">{formatNumber(fold.cards.length, digits)}</span>
+              </summary>
+              <div className="cm-cards">
+                {fold.cards.map((card) => (
+                  <ClassCard
+                    key={card.id}
+                    card={card}
+                    batchCount={batchCounts.get(card.id) || 0}
+                    digits={digits}
+                    canEdit={canEdit}
+                    canOpenHub={canOpenHub} canOpenRoutine={canOpenRoutine} canArchive={canArchive} canDelete={canDelete}
+                    onEdit={() => setDraft(draftOf(card))}
+                  />
+                ))}
+              </div>
+            </details>
           ))}
         </div>
       )}
@@ -311,11 +323,7 @@ function ClassCard({
               <small> ({card.nameEn})</small>
             ) : null}
           </h2>
-          <span
-            className={`cm-level${level ? "" : " cm-level-none"}`}
-            data-class-level>
-            {level ? level : t("levelNone")}
-          </span>
+          {level && ![card.name, card.nameBn, card.nameEn].includes(level) && <span className="cm-level">{level}</span>}
           {clash && <span className="cm-clash" data-class-names-clash>{t("namesClash")}</span>}
         </div>
         <span
@@ -407,12 +415,6 @@ function ClassCard({
               : t("teacherNone")}
           </span>
         </li>
-        <li>
-          <CalendarDays size={16} aria-hidden="true" />
-          <span data-class-year>
-            {t("yearLabel")}: {formatNumber(card.academicYear, digits)}
-          </span>
-        </li>
       </ul>
 
       <div className="cm-card-actions">
@@ -485,7 +487,9 @@ function shiftWord(word: string, t: (key: string) => string): string {
       ? t("shiftDay")
       : key === "evening"
         ? t("shiftEvening")
-        : word;
+        : key === "night"
+          ? t("shiftNight")
+          : shownShift(word);
 }
 
 /** The refusal's own sentence, in the language being read — the toast says why, the form says where. */
@@ -729,7 +733,7 @@ export function ClassEditorForm({
       <fieldset className="admin-check-group cm-group" data-class-shift-boxes>
         <legend>{t("shiftsLabel")}</legend>
         <small className="admin-help">{t("shiftsHelp")}</small>
-        {SHIFT_KEYS.map((key) => (
+        {CLASS_SHIFT_KEYS.map((key) => (
           <label className="admin-check cm-chip-check" key={key}>
             <input
               type="checkbox"
@@ -897,7 +901,7 @@ function ClassModal({
   const t = useTranslations("classAdmin");
   const dialog = useRef<HTMLDialogElement>(null);
   const why = (state: ClassActionState): string => whyOf(state, t);
-  const offered = useMemo(() => batchesFor({ id: draft.id, key: keyOfClass(draft), year: Number(draft.year) }, batchOptions), [draft, batchOptions]);
+  const offered = useMemo(() => batchesFor({ id: draft.id, key: keyOfClass({ ...draft, academicYear: Number(draft.year) }), year: Number(draft.year) }, batchOptions), [draft, batchOptions]);
 
   const batches = useMemo(
     () =>

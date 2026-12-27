@@ -21,9 +21,12 @@
   background: var(--rf-canvas);
 }
 
+/* The colour has no weight, so a title on a dark banner keeps that banner's own white. */
+:where(.admin-shell .admin-content) :is(h1, h2, h3) {
+  color: var(--rf-ink);
+}
 /* Page titles: one size and weight on every screen. */
 .admin-shell .admin-content h1 {
-  color: var(--rf-ink);
   font-size: clamp(1.5rem, 1.1rem + 0.9vw, 1.8rem);
   font-weight: 700;
   line-height: 1.2;
@@ -36,13 +39,11 @@
 }
 /* Section and panel titles: one confident voice instead of a mix of 400 and 800. */
 .admin-shell .admin-content h2 {
-  color: var(--rf-ink);
   font-weight: 650;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .admin-shell .admin-content h3 {
-  color: var(--rf-ink);
   font-weight: 650;
 }
 :lang(bn) .admin-shell .admin-content :is(h1, h2, h3) {

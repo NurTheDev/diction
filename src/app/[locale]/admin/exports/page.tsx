@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { FileDown } from "lucide-react";
 import { CsvImportPanel } from "@/components/admin/csv-import-panel";
 import { requireAdminPage } from "@/lib/admin/guard";
-import { CenterClassGroup } from "@/models/CenterRecords";
+import { classChoices } from "@/lib/classes/class-choices";
 import { Link } from "@/i18n/navigation";
 
 export const dynamic = "force-dynamic";
@@ -15,16 +15,7 @@ export default async function DataExports({
   await requireAdminPage();
   const { locale } = await params;
   const t = await getTranslations("dataExports");
-  const groups = await CenterClassGroup.find()
-    .select("_id name academicYear")
-    .sort({ academicYear: -1, "name.bn": 1 })
-    .lean<
-      {
-        _id: unknown;
-        name: { bn: string; en: string };
-        academicYear: number;
-      }[]
-    >();
+  const groups = await classChoices("", {}, { past: true });
   const base = `/${locale}/admin/exports`;
   const links = [
     "visitors",
@@ -83,8 +74,7 @@ export default async function DataExports({
               {groups.map((group) => (
                 <option key={String(group._id)} value={String(group._id)}>
                   {(locale === "bn" ? group.name.bn : group.name.en) ||
-                    group.name.bn}{" "}
-                  · {group.academicYear}
+                    group.name.bn}
                 </option>
               ))}
             </select>

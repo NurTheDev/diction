@@ -15,12 +15,13 @@ import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterExamParticipant,CenterGradingScale,CenterStudent} from '../../models/CenterRecords';
 import {scopeClasses,scopeCoversClass,type ExamScope} from './exam-scope';
 import {classSummary,positionOf,type ClassSummary,type SummaryRow} from './grading';
-import {asciiDigits,formatNumber} from '../admin/format';
+import {asciiDigits} from '../admin/format';
 import {resultMessage,type ResultMessageValues} from './result-message';
 import {applicableSubjects,choicesOf,subjectSelectionConfirmed} from './subject-selection';
 import {groupMatters,groupSubjectIds,isStudentGroup,unlistedSubjects,type GroupChoice} from './subject-groups';
 import {guestGroups,subjectPlan} from './subject-plan';
 import {splitsIntoGroups} from '../classes/class-catalog';
+import {asExamStudent,rosterFilter,type MovedStudent} from './exam-roster';
 import {modelTestSubjectName} from './exam-defaults';
 
 /** A class group as a screen names it: the name in the page's language plus the session year. */
@@ -47,6 +48,7 @@ interface ExamDoc{
   gradeBands:{min:number;label:string;point?:number}[];
   excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;result?:unknown}[];
   pastClasses?:ClassDoc[];
+  movedStudents?:MovedStudent[];
 }
 interface ClassDoc{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;level?:string}
 interface ResultDoc{
@@ -126,8 +128,8 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   groups.push(...(exam.pastClasses||[]).filter(past=>classIds.some(id=>String(id)===String(past._id))&&!groups.some(group=>String(group._id)===String(past._id))));
   /* The class list arrives in roll order, because that is the order the grid is marked in — see
      `compareRoster` for what a roll that is not a number does. */
-  const students=await CenterStudent.find({classGroup:{$in:classIds},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn')
-    .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>();
+  const students=(await CenterStudent.find({status:'active',...rosterFilter(exam,classIds)}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn')
+    .sort({'name.bn':1,_id:1}).limit(MAX_GRID_ROWS+1).lean<StudentDoc[]>()).map(student=>asExamStudent(exam,student));
   const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:classIds}}).select('_id name roll classGroup admission').limit(MAX_GRID_ROWS+1).lean<{_id:mongoose.Types.ObjectId;name:string;roll?:string;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
   const [plan,guestGroup]=await Promise.all([subjectPlan(),guestGroups(guests)]);
   students.push(...guests.map(guest=>({...guestGroup.get(String(guest._id)),_id:guest._id,studentId:'',name:{bn:guest.name},roll:guest.roll||'',classGroup:guest.classGroup})));
@@ -191,7 +193,7 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   return {
     id:String(exam._id),name:localName(exam.name,locale),type:exam.type,date:exam.date,status:exam.status,
     scaleName:String(exam.scaleName||''),examShift:String(exam.examShift||''),
-    classes:groups.map(group=>({id:String(group._id),name:`${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`})),
+    classes:groups.map(group=>({id:String(group._id),name:localName(group.name,locale)})),
     subjects,strictReadiness:!!exam.requireSubjectSelection||selections.length>0,
     bands:[...exam.gradeBands].sort((a,b)=>b.min-a.min).map(band=>({min:band.min,label:band.label,point:band.point??0})),
     students:viewStudents,results:viewResults,summary:classSummary(summaryRows,subjects.map(subject=>({id:subject.id,full:subject.full,pass:subject.pass})),viewStudents.length),
@@ -230,7 +232,7 @@ export async function examListView(scope:ExamScope,filters:ExamListFilters,page:
     ? await CenterClassGroup.find({_id:{$in:ids}}).select('name academicYear').lean<ClassDoc[]>()
     : [];
   const past=docs.flatMap(doc=>doc.pastClasses||[]).filter(group=>ids.includes(String(group._id)));
-  const names=new Map([...past,...groups].map(group=>[String(group._id),`${localName(group.name,locale)} ${formatNumber(group.academicYear,locale==='en'?'en':'bn')}`.trim()]));
+  const names=new Map([...past,...groups].map(group=>[String(group._id),localName(group.name,locale)]));
   const counts=new Map(
     (await CenterExamResult.aggregate<{_id:mongoose.Types.ObjectId;count:number}>([
       {$match:{exam:{$in:docs.map(doc=>doc._id)}}},{$group:{_id:'$exam',count:{$sum:1}}},

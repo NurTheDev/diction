@@ -36,7 +36,7 @@ import type {ActionState} from '@/actions/admin';
 const IDLE_ACTION:ActionState={status:'idle'};
 import {
   detailView,FOLLOW_UP_CLEAR,searchHitViews,
-  type LeadDetailView,type LeadFormState,type LeadSearchActionState,
+  type LeadDetailView,type LeadFormState,type LeadPhoneDraft,type LeadSearchActionState,
 } from '@/lib/leads/lead-ui';
 import type {FollowUpKey} from '@/lib/leads/vocab';
 
@@ -69,12 +69,18 @@ async function leadLanguage():Promise<'bn'|'en'>{try{return (await getLocale())=
 /** Translate a rule-layer refusal into one sentence in the acting user's locale and digits. */
 async function leadMsg(r:{messageKey:string;messageParams?:Record<string,string|number>;messageText?:string},digits:'bn'|'en'='bn'):Promise<string>{
   if(r.messageText)return r.messageText;
+  if(!r.messageKey)return '';
   const t=await getTranslations('leads');
   return t(r.messageKey,Object.fromEntries(Object.entries(r.messageParams||{}).map(([k,v])=>[k,typeof v==='number'?formatNumber(v,digits):v])) as never);
 }
 
 const IDLE:LeadSearchActionState={status:'idle',hits:[],total:0,masked:'',message:''};
 const text=(form:FormData,key:string):string=>String(form.get(key)??'').trim();
+/** The number boxes: every row posts its number and its WhatsApp mark, in the same order. */
+const phoneBoxes=(form:FormData):LeadPhoneDraft[]=>{
+  const marks=form.getAll('whatsapp');
+  return form.getAll('phone').map((number,index)=>({number:String(number).trim(),whatsapp:marks[index]==='1'}));
+};
 
 /**
  * Find leads by a number, or part of one. Accepts typed digits, Bangla digits, `+88`/`0088`, dashes and
@@ -125,7 +131,7 @@ export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<L
     const dupMerge=text(form,'dupMerge');
     const dupChoice=text(form,'dupChoice');
     const result=await createQuickLead({
-      studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),phone:text(form,'phone'),
+      studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),phones:phoneBoxes(form),
       classLabel:text(form,'classLabel'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
       source:text(form,'source'),status:text(form,'status'),
       shift:text(form,'shift'),group:text(form,'group'),medium:text(form,'medium'),
@@ -308,7 +314,7 @@ export async function updateLeadBasicsAction(_:LeadFormState|null,form:FormData)
     const digits=await leadDigits(String(staff.id));
     const result=await updateLeadBasics({
       id:text(form,'id'),studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),
-      phone:text(form,'phone'),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
+      phones:phoneBoxes(form),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
       classLabel:text(form,'classLabel'),group:text(form,'group'),shift:text(form,'shift'),
       medium:text(form,'medium'),source:text(form,'source'),status:text(form,'status'),note:text(form,'note'),
     },String(staff.id));

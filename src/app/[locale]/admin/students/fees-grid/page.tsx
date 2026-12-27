@@ -1,4 +1,4 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
 import { CenterPrintButton } from "@/components/admin/center-print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -7,7 +7,6 @@ import { requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { getCenterSheet } from "@/lib/center/sheet-view";
-import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 
@@ -55,16 +54,7 @@ export default async function Grid({
 
   const months = monthNames(common.raw("monthsShort") as MonthTable);
 
-  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift")
-    .sort({ academicYear: -1, order: 1, "name.bn": 1 })
-    .limit(200)
-    .lean<{
-      _id: unknown;
-      name: { bn: string; en?: string };
-      academicYear: number;
-      shift: string;
-    }[]>());
+  const groups = await classChoices();
   const selected = groups.find((g) => String(g._id) === q.class);
   const now = dhakaCalendar(new Date());
   const year = Number.isSafeInteger(Number(q.year))
@@ -111,8 +101,7 @@ export default async function Grid({
             <option value="">{t("grid.chooseClass")}</option>
             {groups.map((g) => (
               <option key={String(g._id)} value={String(g._id)}>
-                {bn ? g.name.bn : (g.name.en || g.name.bn)} {g.shift || ""}{" "}
-                · {formatNumber(g.academicYear, digits)}
+                {bn ? g.name.bn : (g.name.en || g.name.bn)}
               </option>
             ))}
           </select>

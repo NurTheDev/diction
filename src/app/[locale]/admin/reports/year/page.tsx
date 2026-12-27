@@ -62,7 +62,7 @@ export default async function YearSummaryPage({
   const exportQuery = `kind=year&year=${year}`;
 
   return (
-    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/year" />
+    <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/year" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

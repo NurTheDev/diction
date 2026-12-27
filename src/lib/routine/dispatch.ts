@@ -12,6 +12,7 @@
  * same builder writes Bangla on a Bangla screen and English on an English one, and the numbers are
  * in the reader's own digits.
  */
+import {shownShift} from '@/lib/classes/class-shared';
 import {formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 import {rangeWord,type Language} from './time';
 import type {LinkedExam} from './linked-exams';
@@ -52,7 +53,7 @@ export function classDispatchText(args:{
   linkedExams?:LinkedExam[];
 },say:RoutineSay):string{
   const lines=[
-    `${say('dispatch.classTitle')} — ${args.className}${args.shift?` (${args.shift})`:''}`,
+    `${say('dispatch.classTitle')} — ${args.className}${args.shift?` (${shownShift(args.shift)})`:''}`,
     say('dispatch.dateLine',{date:formatDate(new Date(`${args.date}T00:00:00${DHAKA_OFFSET}`),args.digits,args.language)}),
   ];
   if(args.exam&&!args.holiday){

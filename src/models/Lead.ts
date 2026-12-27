@@ -31,6 +31,8 @@ import {LEAD_STATUSES,LEAD_SOURCES,LEAD_SHIFTS,LEAD_MEDIUMS,LEAD_GROUPS,LEAD_NOT
 const leadPhoneSchema=new Schema({
   normalized:{type:String,required:true,match:/^01[3-9]\d{8}$/},
   original:{type:String,required:true,maxlength:80},
+  /** Staff marked this number as having WhatsApp. When no number is marked, nobody has said yet. */
+  whatsapp:{type:Boolean},
 },{_id:false});
 
 /** A note in the timeline. `by` is a real user: a note nobody wrote is not evidence of a call. */
@@ -129,7 +131,7 @@ leadSchema.index({createdAt:-1});
 
 export const Lead=models.Lead||model('Lead',leadSchema);
 
-export interface LeadPhoneRow{normalized:string;original:string}
+export interface LeadPhoneRow{normalized:string;original:string;whatsapp?:boolean}
 export interface LeadNoteRow{at:Date;by:unknown;text:string;outcome:string}
 export interface LeadFlagRow{field:string;code:string;original:string;messageBn:string;messageEn:string;suggested:string}
 

@@ -38,7 +38,7 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
     {error && <p className="progress-callout progress-error" role="alert">{t(error)}</p>}
     {!error && query.notice === 'saved' && <p className="progress-callout progress-success" role="status">{t('saved')}</p>}
     <form method="get" className="progress-filters"><label>{t('class')}
-      <select name="class" className="admin-input" defaultValue={chosen?.id || ''}>{classes.map(group => <option key={group.id} value={group.id}>{(locale === 'en' ? group.name.en : group.name.bn) || group.name.bn} · {formatNumber(group.year,digits)} {group.shift}</option>)}</select>
+      <select name="class" className="admin-input" defaultValue={chosen?.id || ''}>{classes.map(group => <option key={group.id} value={group.id}>{(locale === 'en' ? group.name.en : group.name.bn) || group.name.bn}</option>)}</select>
       </label><label>{t('month')}<input className="admin-input" type="month" name="month" max={currentMonth()} defaultValue={month}/></label><button className="admin-mini-button" type="submit">{t('choose')}</button>
     </form>
     {!chosen && <p className="admin-empty">{t('prompt')}</p>}

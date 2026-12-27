@@ -21,13 +21,14 @@
  */
 import 'server-only';
 import mongoose from 'mongoose';
-import {CenterClassGroup,CenterSettings,CenterStudent} from '@/models/CenterRecords';
+import {CenterClassGroup,CenterExam,CenterSettings,CenterStudent} from '@/models/CenterRecords';
 import {leadsForSms} from '@/lib/leads/leads';
 import {leadCandidates} from '@/lib/leads/lead-sms';
 import {candidatesForSms} from '@/lib/teachers/candidates';
 import {teacherCandidates} from '@/lib/teachers/cv-sms';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {dhakaCalendar} from './month-status';
+import {asExamStudent,rosterFilter,type MovedStudent} from '@/lib/exams/exam-roster';
 import {liveClassDues} from './dues-query';
 import type {SmsCandidateStudent,SmsHoldPeriod} from './sms-recipients';
 import type {SmsVariable} from './sms-templates';
@@ -186,11 +187,13 @@ export async function candidatesFromIds(ids:string[],now=new Date()):Promise<Sms
  * Removed students are never included; `on_hold` students are, because a notice is not a fee message
  * and sms-recipients.ts is what excludes them from fee templates.
  */
-export async function candidatesFromClass(classGroup:string,now=new Date()):Promise<SmsSourceResult>{
+export async function candidatesFromClass(classGroup:string,now=new Date(),examId=''):Promise<SmsSourceResult>{
   if(!mongoose.isValidObjectId(classGroup))throw Error('INVALID_CLASS');
-  const docs=await CenterStudent.find({classGroup:new mongoose.Types.ObjectId(classGroup),status:{$ne:'removed'}})
+  // A result goes to everybody who sat the exam in this class, also when they are in the next class by now.
+  const movedStudents=examId?(await CenterExam.findById(examId).select('movedStudents').lean<{movedStudents?:MovedStudent[]}|null>())?.movedStudents:undefined;
+  const docs=await CenterStudent.find({...rosterFilter({movedStudents},[new mongoose.Types.ObjectId(classGroup)]),status:{$ne:'removed'}})
     .select(SELECTION).sort({'name.bn':1,_id:1}).limit(SMS_SOURCE_LIMIT).lean<StudentDoc[]>();
-  return finish(docs,now);
+  return finish(docs.map(doc=>asExamStudent({movedStudents},doc)),now);
 }
 
 async function finish(docs:StudentDoc[],now:Date):Promise<SmsSourceResult>{
@@ -278,11 +281,11 @@ async function candidatesFromTeacherCvs(ids:string[],now:Date):Promise<SmsSource
 
 /** Route a source request to its resolver. An unknown source resolves to nobody, never to everybody. */
 export async function resolveSmsSource(request:{
-  source:SmsSource;classGroup?:string;ids?:string[];id?:string;
+  source:SmsSource;classGroup?:string;exam?:string;ids?:string[];id?:string;
   receipt?:{student:string;amount:number;month:YearMonth;receiptNo:string;dueDate?:string};
 },now=new Date()):Promise<SmsSourceResult>{
   if(request.source==='dues')return candidatesFromDues(String(request.classGroup||''),now);
-  if(request.source==='class')return candidatesFromClass(String(request.classGroup||''),now);
+  if(request.source==='class')return candidatesFromClass(String(request.classGroup||''),now,request.exam);
   if(request.source==='receipt'&&request.receipt)return candidatesFromReceipt(request.receipt,now);
   if(request.source==='student'&&request.id)return candidatesFromIds([request.id],now);
   if(request.source==='students'&&request.ids?.length)return candidatesFromIds(request.ids,now);

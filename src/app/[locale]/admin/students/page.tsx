@@ -19,7 +19,6 @@ import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { getExamScope } from "@/lib/exams/exam-actor";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { smsDialogData } from "@/lib/center/sms-dialog-data";
-import { CenterClassGroup } from "@/models/CenterRecords";
 import { getTranslations } from "next-intl/server";
 import { FileDown } from "lucide-react";
 import mongoose from 'mongoose';
@@ -28,7 +27,8 @@ import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {Batch} from '@/models/Academic';
 import {isOpenTrial} from '@/lib/leads/trial-program-rules';
-import {matchClasses,runningYearFirst,splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {matchClasses,splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {classChoices,classLists} from '@/lib/classes/class-choices';
 import {mayAdmit} from '@/lib/leads/may-admit';
 import type {LeadPrefill} from '@/components/admin/center-forms';
 import {isStudentGroup} from '@/lib/exams/subject-groups';
@@ -83,17 +83,16 @@ export default async function Students({
     ); /* F-07 · a class's own price travels with the class, so picking one on an enrolment fills the fee the
    centre already advertises instead of leaving the operator to remember it. */
   const canPay=!!await getFeaturePermission('payments','read');
-  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift shifts monthlyFee feeFree level")
-    .sort({ academicYear: -1, order: 1, "name.bn": 1 })
-    .limit(200)
-    .lean<Group[]>());
+  /* Every class of every year for a new student, who may start next January; the list on this page gets each class once. */
+  const enrolling = query.new === "1";
+  const groups = await classChoices<Group>("monthlyFee feeFree", {}, { everyYear: enrolling });
   const choices = groups.map((g) => ({
     id: String(g._id),
     name: (locale === "en" ? g.name.en : g.name.bn) || g.name.bn,
     year: g.academicYear,
     shift: g.shift || "",
     shifts: g.shifts?.length ? g.shifts : [g.shift || "general"],
+    place: g.place,
     monthlyFee: canPay ? Number(g.monthlyFee) || 0 : 0,
     feeFree: g.feeFree === true,
     splits: splitsIntoGroups({ id: String(g._id), name: g.name, level: g.level, year: g.academicYear }) !== false,
@@ -156,7 +155,7 @@ export default async function Students({
     if(!lead||!phone||!lead.student&&(trial?!may.trial||!isOpenTrial(trial.status)||String(lead.trialProgram)!==String(trial._id)
       :!may.direct||!!(lead.admission||lead.trialBooking||lead.trialProgram)))notFound();
     const fits=matchClasses(lead.classLabel||String(lead.classGroup||''),groups.map(g=>({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})));
-    sourceLead={id:query.lead,trial:!!trial,student:lead.student?String(lead.student):'',name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,school:lead.school||'',shift:lead.shift||'',group:isStudentGroup(lead.group)?lead.group:'',
+    sourceLead={id:query.lead,trial:!!trial,student:lead.student?String(lead.student):'',name:lead.studentName,guardianName:lead.guardianName||'',guardianPhone:phone,altPhone:lead.phones?.find(row=>row.normalized&&row.normalized!==phone)?.normalized||'',school:lead.school||'',shift:lead.shift||'',group:isStudentGroup(lead.group)?lead.group:'',
       classGroup:trial?String(trial.classGroup):fits.length===1?fits[0].id:'',
       // The batch the save will use: the trial's own, else the only one its class runs.
       batches:Object.fromEntries(groups.flatMap(g=>{
@@ -188,19 +187,11 @@ export default async function Students({
             <h1>{t("new")}</h1>
             <p>{t("desc")}</p>
           </div>
-          <Link href="/admin/students" className="admin-mini-button">
-            {t("back")}
-          </Link>
-        </div>
-        {canExamOnly&&!sourceLead&&<section className="admin-panel" data-student-admission-types>
-          <div className="admin-panel-head"><h2>{te('guest.chooseAdmissionType')}</h2></div>
-          <div className="admin-panel-body">
-            <strong>{te('guest.coachingAdmission')}</strong>
-            <p className="admin-help">{te('guest.examOnlyChoiceHelp')}</p>
-            <Link className="button button-navy" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')} →</Link>
+          <div className="center-student-actions" data-student-admission-types>
+            {canExamOnly&&!sourceLead&&<Link className="admin-mini-button" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')}</Link>}
+            <Link href="/admin/students" className="admin-mini-button">{t("back")}</Link>
           </div>
-        </section>}
-        {!sourceLead&&<p className="notice-box">{t("newDataNotice")}</p>}
+        </div>
         {!choices.length && (
           <p className="admin-feedback error">{t("noClass")}</p>
         )}
@@ -210,11 +201,12 @@ export default async function Students({
             {canClass && <Link href="/admin/classes?setup=1">{classText("setup.missingLink")}</Link>}
           </p>
         )}
-        {(!sourceLead||!choices.length)&&<CenterClassForm year={year} digits={digits} />}
+        {!choices.length&&<CenterClassForm year={year} digits={digits} />}
         <section className="admin-panel">
           <div className="admin-panel-body">
             <CenterStudentForm
               classes={choices}
+              lists={classLists(groups, [year, year + 1], locale)}
               year={year}
               month={month}
               today={today}
@@ -261,7 +253,6 @@ export default async function Students({
               {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
               <Link href="/admin/students/groups" data-groups-link="">{te("groups.title")}</Link>
               <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
-              {canClass&&<Link href="/admin/classes">{t("links.classes")}</Link>}
               {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
                 {t("links.enrollPortal")}
               </Link>}
@@ -270,8 +261,6 @@ export default async function Students({
                 {t("links.legacyReview")}
               </Link>}
               {canPay&&examScope?.publish&&<Link href="/admin/center-exams/exam-only" data-exam-only-directory>{te('guest.directory')}</Link>}
-              {canPay&&<Link href="/admin/students/dues">{t("links.dues")}</Link>}
-              {canPay&&<Link href="/admin/students/fees-grid">{t("links.feeGrid")}</Link>}
               {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/import">
                 {t("links.sheetPreview")}
               </Link>}
@@ -284,7 +273,6 @@ export default async function Students({
         </div>
       </div>
       <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
-      <p className="notice-box">{t("newDataNotice")}</p>
       <CenterStudentList
         key={showAll ? 'all-records' : 'current-records'}
         initial={initial}

@@ -1,4 +1,5 @@
 'use client';
+import {shownShift} from '@/lib/classes/class-shared';
 import {useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {GroupSelect} from './student-group-fields';
@@ -21,7 +22,7 @@ export function ExamOnlyCohortFields({classes,initialClass='',initialShift='',in
     </select></label>
     <label>{t('guest.examShift')}<select className="admin-input" name="examShift" value={selected} onChange={e=>setShift(e.target.value)} required={choices.length>0} disabled={!classId}>
       <option value="">{choices.length?t('guest.chooseShift'):t('guest.noShift')}</option>
-      {choices.map(value=><option key={value} value={value}>{value}</option>)}
+      {choices.map(value=><option key={value} value={value}>{shownShift(value)}</option>)}
     </select></label>
     {current?.splits&&<GroupSelect defaultValue={initialGroup}/>}
     {!choices.length&&<input type="hidden" name="examShift" value=""/>}

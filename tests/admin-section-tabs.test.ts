@@ -16,6 +16,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { NAV_FOLDS } from "../src/components/admin/nav-items";
 import {
   SECTION_TABS,
   activeTabKey,
@@ -50,7 +51,7 @@ assert.equal(
   "Collect fee wins over its shallower /admin/students sibling",
 );
 assert.equal(
-  activeTabKey(SECTION_TABS.finance, "/admin/reports/monthly", {
+  activeTabKey(SECTION_TABS.reports, "/admin/reports/monthly", {
     year: "2026",
   }),
   "reportsMonthly",
@@ -59,6 +60,19 @@ assert.equal(
 assert.equal(
   activeTabKey(SECTION_TABS.finance, "/admin/reports"),
   "reportsHub",
+);
+assert.equal(
+  activeTabKey(SECTION_TABS.reports, "/admin/reports/visits"),
+  "reportsHub",
+  "a report without its own tab keeps the way back to all reports lit",
+);
+/* The tab bar and the sidebar name the same families, so a screen is never in two bars but the hub. */
+const seen = Object.values(SECTION_TABS).flat().map((tab) => tab.key);
+assert.deepEqual(seen.filter((key, at) => seen.indexOf(key) !== at), ["reportsHub"]);
+assert.deepEqual(
+  SECTION_TABS.exams.map((tab) => tab.key),
+  NAV_FOLDS.find((fold) => fold.key === "exams")!.items,
+  "the exam tabs are the exam fold of the sidebar",
 );
 assert.equal(
   activeTabKey(SECTION_TABS.academics, "/admin/batches/665f"),
@@ -109,8 +123,10 @@ for (const [section, tabs] of Object.entries(SECTION_TABS) as [
 ][]) {
   for (const tab of tabs) {
     const source = read(pageOf(tab.href));
+    /* The hub opens with the money tabs; its own reports are the cards on it. */
+    const bar = tab.key === "reportsHub" ? "finance" : section;
     assert.ok(
-      source.includes(`section="${section}"`),
+      source.includes(`section="${bar}"`),
       `${tab.href} mounts <AdminSectionTabs section="${section}">`,
     );
     for (const role of ROLES) {
@@ -185,7 +201,8 @@ assert.ok(
   students.includes('query.enroll === "1"') &&
     students.includes("<EnrollmentForm"),
 );
-assert.ok(students.includes('href="/admin/classes"'));
+assert.ok(students.includes('section="academics"') && SECTION_TABS.academics.some((tab) => tab.href === '/admin/classes'),
+  'the class screen is one tap from the student list, on the shared tab bar and not again in the More menu');
 
 assert.ok(
   read("src/actions/academic.ts").includes("'/admin/accounts'"),

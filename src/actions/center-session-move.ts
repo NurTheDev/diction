@@ -6,6 +6,9 @@ import {acquireCenterLocks,studentLock} from '@/lib/center/import-locks';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {monthIndexOf,monthWordOf,readMonthWord,type FeeStepRow,type ClassStepRow} from '@/lib/center/student-changes';
 import {sessionRows,promotedHistories,sessionFingerprint,type SessionStudent,type SessionPayment,type SessionRow} from '@/lib/center/session-move-rules';
+import {forgetExamRosters,rememberExamRosters} from '@/lib/exams/exam-roster';
+import {shiftInClass} from '@/lib/classes/class-shared';
+import {sessionUndoMs} from '@/lib/classes/new-year-rules';
 import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent,CenterExamResult,CenterFeeWaiver} from '@/models/CenterRecords';
 import {CenterAttendance} from '@/models/CenterAttendance';
 import {CenterProgress,CenterProgressObservation,CenterProgressMeeting} from '@/models/CenterProgress';
@@ -15,7 +18,7 @@ import {CenterSessionMove} from '@/models/CenterSessionMove';
 export type SessionReply={status:'ok'|'invalid'|'blocked'|'stale'|'error'|'expired'|'review';
   rows?:SessionRow[];token?:string;batchId?:string;problem?:string};
 type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;active:boolean;
-  monthlyFee?:number;feeFree?:boolean;updatedAt:Date};
+  monthlyFee?:number;feeFree?:boolean;shifts?:string[];updatedAt:Date};
 type Student={_id:mongoose.Types.ObjectId;studentId:string;name:{bn:string;en?:string};status:'active'|'on_hold';
   classGroup:mongoose.Types.ObjectId;startMonth:{year:number;month:number};revision?:number;updatedAt:Date;
   feeHistory:FeeStepRow[];classHistory:(Omit<ClassStepRow,'classGroup'>&{classGroup:mongoose.Types.ObjectId})[];examShift?:string};
@@ -35,7 +38,7 @@ const refresh=(source:string,target:string)=>{for(const lang of ['bn','en']){
  revalidatePath(`/${lang}/admin/students/classes`);
 }};
 async function load(sourceId:string,targetId:string,month:{year:number;month:number},selected:string[]|null,locale:string,session?:ClientSession){
- const groups=await CenterClassGroup.find({_id:{$in:[sourceId,targetId]}}).select('name academicYear active monthlyFee feeFree updatedAt')
+ const groups=await CenterClassGroup.find({_id:{$in:[sourceId,targetId]}}).select('name academicYear active monthlyFee feeFree shifts updatedAt')
    .session(session||null).lean<Group[]>();
  const source=groups.find(g=>String(g._id)===sourceId),target=groups.find(g=>String(g._id)===targetId);
  if(!source?.active||!target?.active||target.academicYear!==source.academicYear+1||month.year!==target.academicYear)
@@ -90,7 +93,7 @@ export async function saveSessionMove(form:FormData):Promise<SessionReply>{
    const student=await CenterStudent.findOne({_id:before._id,classGroup:source,status:before.status,revision:before.revision}).session(session);
    if(!student)throw Error('STALE');
    const histories=promotedHistories(plain,row.from,source,plan.source.name,target,plan.target.name,plan.target.feeFree?0:Number(plan.target.monthlyFee),reason,actor.id,now);
-   student.classGroup=new mongoose.Types.ObjectId(target);student.examShift='';
+   student.classGroup=new mongoose.Types.ObjectId(target);student.examShift=shiftInClass(student.examShift,plan.target);
    student.set('feeHistory',histories.feeHistory);student.set('classHistory',histories.classHistory);
    student.revision+=1;await student.save({session});
    beforeRows.push({student:student._id,beforeFeeHistory:plain.feeHistory,beforeClassHistory:plain.classHistory,
@@ -98,6 +101,7 @@ export async function saveSessionMove(form:FormData):Promise<SessionReply>{
    await CenterActivityLog.create([{actor:actor.id,action:'student.session.move',target:student._id,
     before:{classGroup:source,fee:row.before},after:{classGroup:target,fee:row.after,month:monthWordOf(row.from),reason}}],{session});
   }
+  await rememberExamRosters(plan.source._id,beforeRows.map(row=>({student:row.student,examShift:row.beforeExamShift})),session);
   const remaining=await CenterStudent.countDocuments({classGroup:source,status:{$in:['active','on_hold']}}).session(session);
   const archived=remaining===0;
   if(archived){const updated=await CenterClassGroup.updateOne({_id:source,active:true,updatedAt:plan.source.updatedAt},{$set:{active:false}},{session});
@@ -123,13 +127,14 @@ export async function undoSessionMove(batchId:string):Promise<SessionReply>{
   const batch=await CenterSessionMove.findById(batchId).session(session);
   if(!batch||batch.status!=='applied')throw Error('UNAVAILABLE');
   source=String(batch.source);target=String(batch.target);
-  if(Date.now()-batch.createdAt.getTime()>=24*60*60*1000)throw Error('EXPIRED');
+  if(Date.now()-batch.createdAt.getTime()>=sessionUndoMs(batch.auto))throw Error('EXPIRED');
   const ids=batch.rows.map((r:{student:mongoose.Types.ObjectId})=>r.student);
   await acquireCenterLocks([...classKeys(source,target),...ids.map((id:mongoose.Types.ObjectId)=>studentLock(String(id)))],session);
   const [origin,destination]=await Promise.all([
    CenterClassGroup.findById(source).select('active updatedAt').session(session).lean<{active:boolean;updatedAt:Date}|null>(),
    CenterClassGroup.findById(target).select('active updatedAt').session(session).lean<{active:boolean;updatedAt:Date}|null>()]);
-  if(!origin||!destination||origin.active===!!batch.archivedSource||origin.updatedAt.getTime()!==batch.sourceUpdatedAt.getTime()
+  // One class can leave in two New Year moves, and undoing the first opens it again for the second.
+  if(!origin||!destination||(!batch.auto&&(origin.active===!!batch.archivedSource||origin.updatedAt.getTime()!==batch.sourceUpdatedAt.getTime()))
    ||destination.updatedAt.getTime()!==batch.targetUpdatedAt.getTime())throw Error('REVIEW');
   const studentIds=ids as mongoose.Types.ObjectId[],since={$gte:batch.createdAt};
   const touched=await Promise.all([
@@ -153,7 +158,9 @@ export async function undoSessionMove(batchId:string):Promise<SessionReply>{
    await CenterActivityLog.create([{actor:actor.id,action:'student.session.undo',target:student._id,
     after:{batch:batch._id,source,target}}],{session});
   }
-  if(batch.archivedSource){const restored=await CenterClassGroup.updateOne({_id:source,active:false,updatedAt:batch.sourceUpdatedAt},{$set:{active:true}},{session});
+  await forgetExamRosters(batch.source,studentIds,session);
+  if(batch.auto)await CenterClassGroup.updateOne({_id:source,active:false},{$set:{active:true}},{session});
+  else if(batch.archivedSource){const restored=await CenterClassGroup.updateOne({_id:source,active:false,updatedAt:batch.sourceUpdatedAt},{$set:{active:true}},{session});
    if(restored.matchedCount!==1)throw Error('REVIEW')}
   batch.status='undone';batch.undoneAt=new Date();batch.undoneBy=new mongoose.Types.ObjectId(actor.id);
   await batch.save({session});

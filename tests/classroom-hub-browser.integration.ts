@@ -424,7 +424,7 @@ async function run(){
     await enrollForm.locator('[name=guardianName]').fill('গ৩ নতুন অভিভাবক');
     await enrollForm.locator('[name=guardianPhone]').fill('01799000111');
     await enrollForm.locator('[name=roll]').fill('6');
-    await enrollForm.locator('[name=startYear]').fill(String(today.year));
+    await enrollForm.locator('[name=startYear]').selectOption(String(today.year));
     await enrollForm.locator('[name=startMonth]').selectOption(String(today.month));
     await enrollForm.locator('[name=monthlyFee]').fill(bnDigits(FEE_A));
     await enrollForm.locator('button.button-navy').click();

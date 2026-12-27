@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {rosterFilter} from '../src/lib/exams/exam-roster';
 import {readFileSync} from 'node:fs';
 import mongoose from 'mongoose';
 import {CenterExamRoutine} from '../src/models/CenterExamRoutine';
@@ -38,9 +39,11 @@ assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/name:'examRoutines'
 assert.match(readFileSync('src/lib/admin/recycle.ts','utf8'),/bin:id=>CenterExamRoutine.deleteMany\(\{exam:id\}\)/,
   'recycling an exam takes its public schedule line with it, so no student is sent to a deleted exam');
 const marksEngine=readFileSync('src/lib/center/exam-batch.ts','utf8');
-assert.match(marksEngine,/ex\.examShift\?\{examShift:ex\.examShift\}/,
+assert.deepEqual(rosterFilter({examShift:'morning'},['c']),{classGroup:{$in:['c']},examShift:'morning'},'an exam of one shift finds only that shift');
+assert.doesNotMatch(marksEngine,/CenterStudent\.find\w*\(\{[^;]*classGroup:\{\$in:reachable\(/,'no marks read goes round the roster rule');
+assert.match(marksEngine,/status:'active',\.\.\.rosterFilter\(ex,reachable\(ex,p\.allowedClasses\)\)/,
   'marks writes cannot target a child in another shift');
 const importAction=readFileSync('src/actions/center-exams.ts','utf8');
-assert.match(importAction,/exam\.examShift\?\{examShift:exam\.examShift\}/,
+assert.match(importAction,/rosterFilter\(exam,classes\)/,
   'upload previews cannot display other shifts either');
 console.log('Monthly exam routine: date and shift scope, syllabus, marks, draft-only linkage, family projections, history and backup passed.');

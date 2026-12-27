@@ -12,6 +12,7 @@
  * `ClassEditorForm` the board's sheet renders, posting to the same action. The shift is no longer a word
  * anybody types: it is the three boxes, and the word the routine reads is derived from them (F-08).
  */
+import {shownShift} from '@/lib/classes/class-shared';
 import {useTranslations} from 'next-intl';
 import {ClassEditorForm,draftOfClass,type TeacherOption} from './class-management';
 import {formatNumber,type Digits} from '@/lib/admin/format';
@@ -34,7 +35,7 @@ export function CenterClassEdit({item,teacherOptions,digits}:{
      ticks a teacher inside it and clicks its first button, which is the save. It sits on the fold rather
      than on the form so that it names the whole thing the operator opened, whichever form is inside. */
   return <details className="center-preview-row" data-class-edit={item.id}>
-    <summary data-class-summary={item.id}>{item.nameBn} · {formatNumber(item.year,digits)} {item.shift} ·{' '}
+    <summary data-class-summary={item.id}>{item.nameBn} · {formatNumber(item.year,digits)} {shownShift(item.shift||'')} ·{' '}
       {item.active?t('classEdit.active'):t('classEdit.archived')} ·{' '}
       {assigned.length?assigned.join(', '):t('classEdit.teacherNone')}</summary>
     <ClassEditorForm draft={draftOfClass({

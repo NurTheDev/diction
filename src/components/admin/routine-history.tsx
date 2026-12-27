@@ -17,6 +17,7 @@ import {useLocale,useTranslations} from 'next-intl';
 import {RoutineDrawer,useClashSentence} from './routine-drawer';
 import {restoreHistoryAction,type RoutineActionState} from '@/actions/routine';
 import type {HistoryView} from '@/lib/routine/history';
+import {shownShift} from '@/lib/classes/class-shared';
 import {clockWord,rangeWord} from '@/lib/routine/time';
 import {asciiDigits,formatDate,formatNumber,type Digits} from '@/lib/admin/format';
 
@@ -56,6 +57,7 @@ export function useHistorySentence(){
        weekday is a word the screen owns. */
     if(code==='dayMove'&&weekdays[Number(view.params.to)])params.to=weekdays[Number(view.params.to)];
     if(code==='dayDuplicate'&&weekdays[Number(view.params.from)])params.from=weekdays[Number(view.params.from)];
+    if(params.shift)params.shift=shownShift(String(params.shift));
     if(code==='dayType'){
       const kind=view.params.type==='off'||view.params.type==='exam'?view.params.type:'class';
       params.type=t(`day.type.${kind}`);

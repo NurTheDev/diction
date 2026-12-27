@@ -896,7 +896,7 @@ async function run():Promise<void>{
     const body=await page.locator('body').innerText();
     assert.equal(body.includes('ফলাফল ও একাডেমিক তথ্য দেখুন'),false,
       'and the legacy results description is nowhere on the page');
-    assert.ok(body.includes('শ্রেণি ও ব্যাচ'),'while the class and batch screen has its own door in the menu');
+    assert.ok(body.includes('ক্লাস'),'while the class screen has its own door in the menu');
     await shot(page,'o1-exam-hub-one-door-bn-1440');
 
     assert.deepEqual(errors,[],`the screens threw while they were driven: ${errors.join(' | ')}`);

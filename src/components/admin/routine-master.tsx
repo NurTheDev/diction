@@ -19,6 +19,7 @@
  * Styling lives in `globals.css` under "Merged from src/routine-board.css"
  * (everything is `rm-*`).
  */
+import {shownShift} from '@/lib/classes/class-shared';
 import {
   deleteMasterPeriodAction,
   restoreMasterPeriodAction,
@@ -396,7 +397,7 @@ function MasterPeriodDrawer({
 
         <p className="rm-shiftline" data-period-shift>
           <Clock size={15} aria-hidden="true" />
-          {t("period.shiftLine", { shift: props.shift || t("master.noShift") })}
+          {t("period.shiftLine", { shift: shownShift(props.shift) || t("master.noShift") })}
         </p>
 
         <DurationChips minutes={duration} digits={props.digits} onPick={pick} />
@@ -623,7 +624,7 @@ function MasterDayDrawer({
   const [state, action, pending] = useActionState(saveMasterDayAction, idle);
   /* Held in state for the same reason as the period drawer above: an answer that keeps the drawer open
      must not blank the shift the operator typed into it. */
-  const [shiftValue, setShiftValue] = useState(day?.shift || props.shift);
+  const [shiftValue, setShiftValue] = useState(shownShift(day?.shift || props.shift));
   const [active, setActive] = useState(day?.active !== false);
 
   useEffect(() => {
@@ -661,7 +662,7 @@ function MasterDayDrawer({
                 ),
               ),
             ].map((shift) => (
-              <option key={shift} value={shift} />
+              <option key={shift} value={shownShift(shift)} />
             ))}
           </datalist>
           <small className="rm-help">{t("day.shiftHelp")}</small>
@@ -865,7 +866,7 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                     <span className="rm-meta" data-day-shift={day.weekday}>
                       <Clock size={14} aria-hidden="true" />
                       {t("master.shiftWord", {
-                        shift: day.shift || props.shift || t("master.noShift"),
+                        shift: shownShift(day.shift || props.shift) || t("master.noShift"),
                       })}
                     </span>
                   </div>

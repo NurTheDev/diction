@@ -2151,6 +2151,13 @@
 .lead-taps { display: flex; flex-wrap: wrap; gap: 12px 32px; }
 .lead-taps legend { font-size: 13px; }
 .lead-taps button,.lead-known button { flex: 0 0 auto; }
+.lead-phones { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; align-content: start; }
+.lead-phones legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.lead-phone-row { display: flex; gap: 6px; min-width: 0; }
+.lead-phone-row > .admin-input { flex: 1 1 0; min-width: 0; }
+.lead-phone-row > button { flex: 0 0 auto; min-height: 44px; }
+.lead-phone-wa[aria-pressed="true"] { border-color: #128c4a; background: #128c4a; color: #fff; }
+.lead-phone-add { justify-self: start; }
 .lead-known ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lead-known li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lead-next { display: flex; flex-wrap: wrap; gap: 8px; }

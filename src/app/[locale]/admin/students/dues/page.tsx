@@ -1,4 +1,4 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
 import { MonthUnpaidList } from "@/components/admin/month-unpaid-list";
 import { liveThisMonthUnpaid } from "@/lib/center/this-month-unpaid";
 import { DueSnapshotForm } from "@/components/admin/center-due-snapshot";
@@ -24,7 +24,7 @@ import {
   type ClassDueSummaryRow,
   type DueRow,
 } from "@/lib/center/dues-query";
-import { CenterClassGroup, CenterDueSnapshot } from "@/models/CenterRecords";
+import {CenterDueSnapshot} from "@/models/CenterRecords";
 import { MessageCircle, Phone } from "lucide-react";
 import mongoose from "mongoose";
 import { getTranslations } from "next-intl/server";
@@ -71,11 +71,7 @@ export default async function Dues({
   const canEditStudents=onlyFollowUps&&!!await getFeaturePermission('students','write');
   const canViewStudents=canEditStudents||(onlyFollowUps&&!!await getFeaturePermission('students','read'));
 
-  const groups = runningYearFirst(await CenterClassGroup.find({ active: true })
-    .select("name academicYear shift monthlyFee order")
-    .sort({ academicYear: -1, order: 1, "name.bn": 1, _id: 1 })
-    .limit(201)
-    .lean<Group[]>());
+  const groups = await classChoices<Group>("monthlyFee");
   const tooManyGroups=groups.length>200;
   const selected = groups.find((g) => String(g._id) === q.class);
   if(q.view==='month'){
@@ -114,6 +110,9 @@ export default async function Dues({
     summaryFailed = false;
   try {
     summary = await liveClassDueSummary(now);
+    // A class nobody sits in owes nothing.
+    summary.rows = summary.rows.filter((row) => row.active || row.total || row.partial)
+      .map((row) => ({ ...row, name: groups.find((g) => String(g._id) === row.classId)?.name || row.name }));
   } catch {
     summaryFailed = true;
   }
@@ -257,10 +256,6 @@ export default async function Dues({
                           className="dq-link">
                           {(bn ? row.name.bn : row.name.en) || row.name.bn}
                         </Link>
-                        <span className="dq-sub">
-                          {row.shift ? `${row.shift} · ` : ""}
-                          {formatNumber(row.academicYear, digits)}
-                        </span>
                       </th>
                       <td
                         className="dq-num"
@@ -320,8 +315,7 @@ export default async function Dues({
                 <option value="">{t("list.chooseClass")}</option>
                 {groups.map((g) => (
                   <option key={String(g._id)} value={String(g._id)}>
-                    {(bn ? g.name.bn : g.name.en) || g.name.bn} {g.shift || ""}{" "}
-                    · {formatNumber(g.academicYear, digits)}
+                    {(bn ? g.name.bn : g.name.en) || g.name.bn}
                   </option>
                 ))}
               </select>
@@ -492,7 +486,7 @@ export default async function Dues({
                               title={monthsTitle}
                               {...attr("data-dues-total", String(r.total))}>
                               {formatNumber(r.total, digits)}
-                              {` × ${r.months.length} ${t("list.months")}`}
+                              {` · ${formatNumber(r.months.length, digits)} ${t("list.months")}`}
                             </span>
                             {!!r.partialMonths.length&&<span className="dq-partly-paid" data-partly-paid
                               title={r.partialMonths.map(m=>monthWord(m.year,m.month,digits,language)).join(' · ')}>

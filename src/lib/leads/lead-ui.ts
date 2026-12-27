@@ -113,7 +113,11 @@ export function followUpBadge(state:'none'|'today'|'overdue'|'later'):string{ret
  * gets the clean number and the two destinations the brief requires — `tel:` and `wa.me`. Staff read and
  * dial it, so it is printed in full (owner, 2026-12-24); audit rows and logs still get `maskPhone()`.
  */
-export interface LeadPhoneView{number:string;tel:string;whatsapp:string}
+/** `whatsapp` is empty when another number of this visitor is the marked WhatsApp number. */
+export interface LeadPhoneView{number:string;tel:string;whatsapp:string;marked:boolean}
+/** One number box of the visitor forms. */
+export type LeadPhoneDraft={number:string;whatsapp:boolean};
+export const MAX_LEAD_PHONES=5;
 export interface LeadFlagView{field:string;code:string;messageBn:string;messageEn:string;suggested:string}
 export function directAdmissionReady(row:Pick<LeadRowView,'status'|'converted'|'phones'>):boolean{
  return row.status==='interested'&&!row.converted&&row.phones.length>0;
@@ -177,9 +181,11 @@ export interface LeadDrawerSeed{
   contactable?:boolean;nextFollowUp:string|null;followUp:'none'|'today'|'overdue'|'later';
 }
 
-export function phoneViews(phones:{normalized:string;original:string}[]):LeadPhoneView[]{
+export function phoneViews(phones:{normalized:string;original:string;whatsapp?:boolean}[]):LeadPhoneView[]{
+  const known=(phones||[]).some(phone=>phone.whatsapp);
   return (phones||[]).map(phone=>({
-    number:phone.normalized,tel:telHref(phone.normalized),whatsapp:whatsappHref(phone.normalized),
+    number:phone.normalized,tel:telHref(phone.normalized),marked:!!phone.whatsapp,
+    whatsapp:!known||phone.whatsapp?whatsappHref(phone.normalized):'',
   }));
 }
 

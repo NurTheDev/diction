@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import { getTranslations } from 'next-intl/server';
 import { AdminSectionTabs } from '@/components/admin/section-tabs';
 import { addExpense, repeatExpenses, voidExpense } from '@/actions/center-expenses';
@@ -45,7 +46,7 @@ export default async function ProfitReport({ params, searchParams }: {
   const defaultDay = today.startsWith(prefix) ? today : `${prefix}-01`;
   const notice = query.saved ? t('profit.saved') : query.repeated ? t('profit.repeated', { count: formatNumber(num(query.repeated, 0, 1000, 0), digits), n: num(query.repeated, 0, 1000, 0) }) : query.voided ? t('profit.voided') : query.error ? t(`profit.error.${query.error === 'reason' ? 'reason' : query.error === 'gone' ? 'gone' : 'invalid'}`) : '';
   return (
-    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/profit" />
+    <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/profit" />
       <div className="admin-heading"><div>
         <span className="section-tag">✦ {t('hub.title')}</span>
         <h1>{t('profit.title')}</h1>
@@ -79,7 +80,7 @@ export default async function ProfitReport({ params, searchParams }: {
         <div className="admin-panel-body">
           <h2>{t('profit.addTitle')}</h2>
           <form action={addExpense} className="profit-form" data-expense-form>
-            <label>{t('profit.date')}<input className="admin-input" type="date" name="paidOn" required max={today} defaultValue={defaultDay} /></label>
+            <label>{t('profit.date')}<DayInput name="paidOn" required max={today} defaultValue={defaultDay} /></label>
             <label>{t('profit.category')}
               <select className="admin-input" name="category" defaultValue="salary">
                 {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{t(`profit.cat.${c}`)}</option>)}
@@ -102,7 +103,7 @@ export default async function ProfitReport({ params, searchParams }: {
               <label><input type="checkbox" name="pick" value={row.id} defaultChecked /><span>{t(`profit.cat.${row.category}`)}{row.payee && <strong> · {row.payee}</strong>}</span></label>
               <input className="admin-input" name={`amount-${row.id}`} inputMode="numeric" required pattern={"[0-9\u09e6-\u09ef]+"} defaultValue={formatDigits(String(row.amount), digits)} aria-label={`${t('profit.amount')}: ${row.payee || t(`profit.cat.${row.category}`)}`} />
             </li>)}</ul>
-            <label>{t('profit.date')}<input className="admin-input" type="date" name="paidOn" required min={`${prefix}-01`} max={today.startsWith(prefix) ? today : `${prefix}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`} defaultValue={defaultDay} /></label>
+            <label>{t('profit.date')}<DayInput name="paidOn" required min={`${prefix}-01`} max={today.startsWith(prefix) ? today : `${prefix}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`} defaultValue={defaultDay} /></label>
             <button className="button button-navy" type="submit">{t('profit.repeatButton')}</button>
           </form>
         </div>

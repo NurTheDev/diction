@@ -13,6 +13,7 @@
  * reading a number the centre has not stood behind. That is one `status:'published'` in one query rather
  * than a filter applied in three places.
  */
+import {shownShift} from '@/lib/classes/class-shared';
 import 'server-only';
 import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
@@ -150,7 +151,7 @@ export async function portalResultStudents(user:{id:string;role:string}):Promise
    reader does not know (it is handed a locale, not a digit preference). Naming the class is enough for a
    report card, and the year the exam belongs to is on the exam's own screen. */
 const className=(group:{name:{bn:string;en?:string};shift?:string},locale:string):string=>
-  `${localName(group.name,locale)}${group.shift?` · ${group.shift}`:''}`;
+  `${localName(group.name,locale)}${group.shift?` · ${shownShift(group.shift)}`:''}`;
 
 /** Stored rows into the shape every screen prints, keeping only rows whose exam is published. */
 async function assembleResults(rows:RowDoc[],locale:string):Promise<StudentResult[]>{

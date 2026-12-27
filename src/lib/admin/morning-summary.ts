@@ -43,7 +43,7 @@ export async function runMorningSummary(options: { now?: Date; provider?: SmsPro
     readBackupStale().catch(() => false),
     Admission.countDocuments({ status: "pending" }),
     ContactMessage.countDocuments({ read: false }),
-    officeWaiting(true, now),
+    officeWaiting(true, true, now),
   ]);
   const balance = ops?.sms.balance;
   const items = buildBriefing({

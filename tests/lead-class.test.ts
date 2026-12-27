@@ -106,6 +106,8 @@ function run(){
   assert.equal(normalizeMedium('EV'),'english_version');
   assert.equal(normalizeMedium(''),null,'an empty cell is not a medium');
   assert.equal(normalizeShift('সন্ধ্যা'),'evening');
+  assert.equal(normalizeShift('বিকাল'),'evening');
+  assert.equal(normalizeShift('রাত'),'night');
   assert.equal(normalizeShift('Morning'),'morning');
   assert.equal(normalizeShift('যেকোনো'),'any');
   assert.equal(normalizeSource('ফেসবুক'),'facebook');

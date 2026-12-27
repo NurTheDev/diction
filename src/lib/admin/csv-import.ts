@@ -41,7 +41,9 @@ export async function inspectCsv(kind:ImportKind,source:string):Promise<Planned[
     if(found?.deletedAt)row.issues.push(error(importColumns[kind][0],'deleted'));
     if(kind==='visitors'&&found?.trialProgram&&!found.student&&['admitted','not_interested'].includes(String(row.patch.status||'')))row.issues.push(error('Status','conflict'));
     if(kind==='visitors'||kind==='candidates'){
-      const phones=(row.patch.phones||[]) as {normalized:string}[];
+      const phones=(row.patch.phones||[]) as {normalized:string;whatsapp?:boolean}[];
+      // The sheet has no WhatsApp column, so a mark made in the app stays on its number.
+      for(const phone of phones)if((found?.phones as {normalized:string;whatsapp?:boolean}[]|undefined)?.some(old=>old.whatsapp&&old.normalized===phone.normalized))phone.whatsapp=true;
       const normalized=phones.map(phone=>phone.normalized);
       if(normalized.some(phone=>incomingPhones.has(phone)))row.issues.push(error('Phone numbers','conflict'));
       for(const phone of normalized)incomingPhones.add(phone);

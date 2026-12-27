@@ -1,7 +1,5 @@
 import 'server-only';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
-import {classNameYear} from '@/lib/classes/class-shared';
-import {formatNumber} from '@/lib/admin/format';
 import {searchLeadsByPhone} from './leads';
 import {parsePhoneCell} from './lead-phone';
 
@@ -21,11 +19,11 @@ export async function phoneFamily(raw:string,actorId:string,language:'bn'|'en',w
       .select('name classGroup').limit(5).lean<{_id:unknown;name:{bn:string;en?:string};classGroup:unknown}[]>():[],
   ]);
   const groups=students.length?await CenterClassGroup.find({_id:{$in:students.map(row=>row.classGroup)}}).setOptions({recycleAny:true})
-    .select('name academicYear').lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number}[]>():[];
+    .select('name').lean<{_id:unknown;name:{bn:string;en?:string}}[]>():[];
   const title=(name:{bn:string;en?:string})=>(language==='en'?name.en:name.bn)||name.bn;
   return {
     visitors:found.hits.map(hit=>({id:hit.id,name:hit.studentName,classLabel:hit.classLabel,date:hit.date,guardianName:hit.guardianName,school:hit.school})),
     students:students.map(row=>{const group=groups.find(item=>String(item._id)===String(row.classGroup));
-      return {id:String(row._id),name:title(row.name),className:group?classNameYear(title(group.name),group.academicYear,formatNumber(group.academicYear,digits)):''}}),
+      return {id:String(row._id),name:title(row.name),className:group?title(group.name):''}}),
   };
 }

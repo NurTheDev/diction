@@ -106,26 +106,26 @@ async function run(){
 
     // ── 1 & 4. the reminder and the usage card, on the owner's Overview only ───────────────────────
     await goto(superBn.page,'/bn/admin');
-    const reminder=superBn.page.locator('[data-backup-reminder]');
+    const reminder=superBn.page.locator('[data-brief=backup]');
     assert.equal(await reminder.count(),1,'a Super Admin who has never backed up is told so on the Overview');
-    assert.ok((await reminder.innerText()).includes(t.backup.reminder),'in the catalog’s own words');
-    assert.equal(await superBn.page.locator('[data-db-usage]').count(),1,'and the usage card sits beside it');
-    const usageText=await superBn.page.locator('[data-db-usage]').innerText();
-    assert.ok(usageText.includes(t.dbTitle),'named ডাটাবেস ব্যবহার');
-    assert.ok(usageText.includes('৫১২'),'against the 512 MB ceiling');
+    assert.equal(await superBn.page.locator('[data-db-usage]').count(),0,'the usage card stays off the Overview while there is room');
     await shot(superBn.page,'overview-reminder-bn-1440');
 
     await goto(staffBn.page,'/bn/admin');
-    assert.equal(await staffBn.page.locator('[data-backup-reminder]').count(),0,'staff are never shown the owner’s reminder');
+    assert.equal(await staffBn.page.locator('[data-brief=backup]').count(),0,'staff are never shown the owner’s reminder');
     assert.equal(await staffBn.page.locator('[data-db-usage]').count(),0,'nor the usage card');
     await goto(teacherBn.page,'/bn/admin');
     assert.equal(teacherBn.page.url().includes('/admin'),false,'a teacher never lands in the admin tree at all');
-    assert.equal(await teacherBn.page.locator('[data-backup-reminder],[data-db-usage]').count(),0);
+    assert.equal(await teacherBn.page.locator('[data-brief=backup],[data-db-usage]').count(),0);
 
     // ── 2 & 3. the backup door ─────────────────────────────────────────────────────────────────────
     await goto(superBn.page,'/bn/admin/backup');
     assert.equal(await superBn.page.locator('[data-backup-page]').count(),1,'the Super Admin reaches the backup page');
     assert.ok((await superBn.page.locator('[data-backup-last]').innerText()).includes(t.backup.lastNever),'which says no backup exists yet');
+    assert.equal(await superBn.page.locator('[data-db-usage]').count(),1,'with the usage card on the same page');
+    const usageText=await superBn.page.locator('[data-db-usage]').innerText();
+    assert.ok(usageText.includes(t.dbTitle),'named ডাটাবেস ব্যবহার');
+    assert.ok(usageText.includes('৫১২'),'against the 512 MB ceiling');
     const backupHead=await superBn.page.locator('.admin-heading').innerText();
     assert.ok(BN.test(backupHead),'and the page reads Bangla');
     const backupBody=await superBn.page.evaluate(()=>document.body.innerText);
@@ -157,7 +157,7 @@ async function run(){
     assert.equal(String(logRow.actor),String(superAdmin._id),'naming who took the copy');
 
     await goto(superBn.page,'/bn/admin');
-    assert.equal(await superBn.page.locator('[data-backup-reminder]').count(),0,'and after a real export the reminder stands down');
+    assert.equal(await superBn.page.locator('[data-brief=backup]').count(),0,'and after a real export the reminder stands down');
     await goto(superBn.page,'/bn/admin/backup');
     assert.ok(!(await superBn.page.locator('[data-backup-last]').innerText()).includes(t.backup.lastNever),'the page now names the date');
 

@@ -260,8 +260,6 @@ export function TransferDoor({
           {options.map((choice) => (
             <option key={choice.id} value={choice.id}>
               {choice.name}
-              {choice.shift ? ` · ${choice.shift}` : ""} ·{" "}
-              {formatNumber(choice.year, kit.digits)}
             </option>
           ))}
         </select>

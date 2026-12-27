@@ -5,12 +5,13 @@ import {StudentGroupsTable,SubjectPlanForm,type GroupRow} from '@/components/adm
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
-import {runningYearFirst,splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {compareRoster} from '@/lib/exams/exam-view';
 import {STUDENT_GROUPS,isStudentGroup,type GroupChoice} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
-import {CenterClassGroup,CenterExamAdmission,CenterStudent} from '@/models/CenterRecords';
+import {CenterExamAdmission, CenterStudent} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
 
 export const dynamic='force-dynamic';
@@ -21,7 +22,7 @@ type Group={_id:Id;name:{bn:string;en?:string};level?:string;academicYear:number
 export default async function StudentGroups({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{class?:string}>}){
   const admin=await requireFeaturePage('students'),{locale}=await params,query=await searchParams;
   const [t,digits,scope,canWrite,plan]=await Promise.all([getTranslations('exams.groups'),dashboardDigits(admin.id),getExamScope(),getFeaturePermission('students','write'),subjectPlan()]);
-  const groups=runningYearFirst(await CenterClassGroup.find({active:true}).select('name level academicYear').sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>())
+  const groups=(await classChoices<Group>())
     .filter(group=>splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})!==false);
   const examOnlyToo=!!scope?.publish,ids=groups.map(group=>group._id),missing={group:{$nin:STUDENT_GROUPS}};
   const count=(rows:{_id:Id;count:number}[])=>new Map(rows.map(row=>[String(row._id),row.count]));
@@ -32,7 +33,7 @@ export default async function StudentGroups({params,searchParams}:{params:Promis
     examOnlyToo?CenterExamAdmission.aggregate<{_id:Id;count:number}>([{$match:{classGroup:{$in:ids},status:'active',...missing}},{$group:{_id:'$classGroup',count:{$sum:1}}}]):[],
   ]);
   const [allOf,withoutOf,guestsOf,guestsWithoutOf]=[count(all),count(without),count(guests),count(guestsWithout)];
-  const classes=groups.map(group=>{const id=String(group._id);return {id,name:`${(locale==='en'&&group.name.en)||group.name.bn} · ${formatNumber(group.academicYear,digits)}`,
+  const classes=groups.map(group=>{const id=String(group._id);return {id,name:(locale==='en'&&group.name.en)||group.name.bn,
     students:(allOf.get(id)||0)+(guestsOf.get(id)||0),missing:(withoutOf.get(id)||0)+(guestsWithoutOf.get(id)||0)}}).filter(group=>group.students||group.id===query.class);
   const current=classes.find(group=>group.id===query.class)||classes.find(group=>group.missing)||classes[0];
   let rows:GroupRow[]=[],fromVisitors=0;

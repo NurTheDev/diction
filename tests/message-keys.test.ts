@@ -18,6 +18,8 @@ const LAYERS: [RegExp, string, RegExp][] = [
   [/^src\/lib\/routine\//, 'routine', /\bsay\(\s*'([\w.]+)'\s*([,)])/g],
   [/^src\/lib\/teachers\//, 'teacherCvs', /\brefuse\(\s*'[A-Z_]+'\s*,\s*'([\w.]+)'\s*([,)])/g],
   [/^src\/lib\/leads\//, 'leads', /\brefuse\(\s*'[A-Z_]+'\s*,\s*'([\w.]+)'\s*([,)])/g],
+  // `messageKey:'…',messageParams:{…}` — the values may come later, so only the name is checked.
+  [/^src\/(lib\/leads\/|actions\/leads\.ts)/, 'leads', /\bmessageKey:\s*'([\w.]+)'(,)/g],
 ];
 /** `messageText` already holds the sentence, so this name is never looked up. */
 const SPOKEN = new Set(['leads.recycleBin.blocked']);

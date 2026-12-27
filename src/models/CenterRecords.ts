@@ -420,6 +420,8 @@ const examSchema = new Schema(
        of CenterExamResult can count, rank or text it, and bringing them back puts the same marks back. */
     excludedStudents: [{ _id: false, student: {type: Schema.Types.ObjectId, required: true}, classGroup: Schema.Types.ObjectId,
       guest: {type: Boolean, default: false}, by: Schema.Types.ObjectId, at: Date, result: Schema.Types.Mixed }],
+    /* Students who sat this exam and have since moved to the next class (lib/exams/exam-roster.ts). */
+    movedStudents: [{ _id: false, student: Schema.Types.ObjectId, classGroup: Schema.Types.ObjectId, examShift: {type: String, default: ""} }],
     /* A class can be deleted while its old exams stay: the name it wore is kept here. */
     pastClasses: [{ _id: Schema.Types.ObjectId, name: {bn: String, en: String}, shift: String, academicYear: Number }],
     /* The monthly-routine line of a binned exam, waiting for a restore (recycle.ts). */
@@ -772,6 +774,8 @@ const settingsSchema = new Schema(
     lastBackupAt: { type: Date, default: undefined },
     /* The school years whose standard classes were already added by themselves (see ensureClassYears). */
     classYearsReady: { type: [Number], default: [] },
+    /* The years whose classes already took over last year's teachers, room and timetable (new-year.ts). */
+    classYearsCarried: { type: [Number], default: [] },
     /* Which subjects each group sits. Empty until the owner changes the built-in list. */
     subjectGroups: { common: [String], science: [String], commerce: [String], arts: [String] },
   },

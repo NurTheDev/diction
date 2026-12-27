@@ -32,7 +32,7 @@ export function AiDraft() {
           <label>{t("language")}<select className="admin-select" value={lang} onChange={(e) => setLang(e.target.value as "bn" | "en")}><option value="bn">{LANG_BN}</option><option value="en">English</option></select></label>
         </div>
         <label>{t("topic")}<textarea className="admin-input" rows={2} maxLength={400} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={t("topicHint")} /></label>
-        <button type="button" className="admin-button" onClick={draft} disabled={topic.trim().length < 3 || state === "busy"}>{t(state === "busy" ? "working" : "draft")}</button>
+        <button type="button" className="button button-navy" onClick={draft} disabled={topic.trim().length < 3 || state === "busy"}>{t(state === "busy" ? "working" : "draft")}</button>
         {["off", "cap", "rate", "provider"].includes(state) && <p className="notice-box notice-error" role="alert">{t(`errors.${state}`)}</p>}
         {text && <>
           <label>{t("result")}<textarea className="admin-input" rows={6} value={text} onChange={(e) => setText(e.target.value)} /></label>

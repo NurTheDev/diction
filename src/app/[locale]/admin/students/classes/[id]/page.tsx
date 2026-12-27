@@ -13,7 +13,7 @@ import {dhakaCalendar} from '@/lib/center/month-status';
 import {liveClassDues} from '@/lib/center/dues-query';
 import {feeInMonth} from '@/lib/center/student-changes';
 import {formatNumber} from '@/lib/admin/format';
-import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {placeOf,splitsIntoGroups} from '@/lib/classes/class-catalog';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 export const dynamic='force-dynamic';
 type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};level?:string;academicYear:number;shift?:string;
@@ -99,6 +99,8 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
      so the operator confirms a number rather than remembering one. A class the centre runs for free
      starts its students at zero; a class nobody has priced leaves the box to the operator. */
   const splits=splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})!==false;
+  const place=placeOf({id:String(group._id),name:group.name,level:group.level,year:group.academicYear});
+  const examOver=(place==='ssc'||place==='hsc')&&(group.academicYear<year||(group.academicYear===year&&month>=9));
   const choice={id:String(group._id),name,year:group.academicYear,shift:group.shift||'',
     monthlyFee:Number(group.monthlyFee)||0,feeFree:group.feeFree===true,splits};
   return <>
@@ -136,6 +138,8 @@ export default async function ClassHub({params}:{params:Promise<{locale:string;i
       <div><dt>{t('hub.totalDue')}</dt><dd data-class-due>{duesFailed?t('hub.duesUnknown'):formatNumber(owed,digits)}</dd></div>
     </dl>
     {duesFailed&&<p className="admin-help" data-class-dues-note>{t('hub.duesNote')}</p>}
+
+    {group.active&&examOver&&active+onHold>0&&<p className="notice-box" data-class-finished>{t('hub.examOver',{name})}</p>}
 
     {group.active&&canChangeClassFee&&<ClassFeeChange classId={id}
       currentMonth={`${year}-${String(month).padStart(2,'0')}`} digits={digits}/>}

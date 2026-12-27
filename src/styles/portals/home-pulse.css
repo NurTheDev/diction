@@ -558,33 +558,7 @@
   margin-top: 12px;
 }
 
-/* ---------- Honest backend gaps & directory label ---------- */
-.ph-gaps {
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px dashed #cbd2e6;
-  background: #f8f9fd;
-  font-size: 0.8rem;
-  color: var(--ph-muted);
-}
-
-.ph-gaps strong {
-  color: var(--ph-ink);
-  font-size: 0.83rem;
-}
-
-.ph-gaps p {
-  margin: 3px 0 6px;
-}
-
-.ph-gaps ul {
-  margin: 0;
-  padding-inline-start: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
+/* ---------- Directory label ---------- */
 .ph-section-label {
   margin: 22px 0 10px;
   font-size: 0.95rem;
@@ -629,7 +603,6 @@
 }
 
 @media print {
-  .ph-gaps,
   .ph-row-cta {
     display: none !important;
   }
@@ -1380,31 +1353,6 @@
   gap: 10px;
 }
 
-/* The honest-gaps note is a footnote, not another card. */
-.portal-home .ph-gaps {
-  margin: 2px 0 0;
-  padding: 14px 0 0;
-  border: 0;
-  border-top: 1px dashed #d5dae6;
-  border-radius: 0;
-  background: transparent;
-  color: var(--pv-muted);
-  font-size: 0.76rem;
-  line-height: 1.5;
-}
-.portal-home .ph-gaps strong {
-  color: var(--pv-ink-2);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.portal-home .ph-gaps p {
-  margin: 3px 0 6px;
-}
-.portal-home .ph-gaps ul {
-  padding-inline-start: 18px;
-  gap: 3px;
-}
-
 /* The directory label closes the workspace under a rule, like the admin page. */
 .portal-home .ph-section-label {
   display: flex;
@@ -1557,26 +1505,6 @@
 .portal-home .ph-root + .notice-box {
   margin-top: 0;
 }
-.portal-home .portal-coming {
-  margin-top: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--pv-line);
-  border-radius: 12px;
-  background: #fbfcfe;
-  color: var(--pv-ink-2);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-.portal-home .portal-coming strong {
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.portal-home .portal-coming p {
-  margin: 4px 0 0;
-  color: var(--pv-muted);
-  font-size: 0.74rem;
-}
-
 /* ---------- 8 · Directory: doors on the same surface ---------- */
 .portal-home .portal-directory {
   grid-template-columns: repeat(2, minmax(0, 1fr));

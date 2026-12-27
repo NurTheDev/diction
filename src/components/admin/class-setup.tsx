@@ -12,7 +12,7 @@ import type {ClassCardView} from '@/lib/classes/class-shared';
 import {SubmitButton} from './submit-button';
 import {showRecycleToast} from './toast-bus';
 
-const SHIFT_LABEL={morning:'shiftMorning',day:'shiftDay',evening:'shiftEvening'} as const;
+const SHIFT_LABEL={morning:'shiftMorning',day:'shiftDay',evening:'shiftEvening',night:'shiftNight'} as const;
 
 const yearClass=(card:ClassCardView)=>({id:card.id,name:{bn:card.nameBn,en:card.nameEn},level:card.level,year:card.academicYear,active:card.active,fee:card.monthlyFee});
 
@@ -50,8 +50,8 @@ function SetupDialog({cards,years,first,digits,onClose}:{cards:ClassCardView[];y
   const taken=yearCohorts(classes,year),last=lastYearRows(classes,year);
   const exists=(key:string)=>taken.has(cohortOf(key,year));
   const label=(key:string)=>{
-    const [,exam,examYear]=/^(ssc|hsc)-(\d+)$/.exec(key)||[];
-    return exam?`${tl(exam==='ssc'?'classSsc':'classHsc')} ${formatNumber(Number(examYear),digits)}`:(t.raw('levels') as string[])[Number(key.slice(1))-1];
+    const exam=/^(ssc|hsc)-/.exec(key)?.[1];
+    return exam?tl(`classBatches.${exam as 'ssc'|'hsc'}ModelTest`):(t.raw('levels') as string[])[Number(key.slice(1))-1];
   };
   const tick=(keys:string[])=>setPicked(current=>[...new Set([...current,...keys.filter(key=>!exists(key))])]);
   return <dialog ref={dialog} className="cm-modal" aria-labelledby="class-setup-title" onClose={onClose} data-class-setup-dialog>
@@ -69,8 +69,8 @@ function SetupDialog({cards,years,first,digits,onClose}:{cards:ClassCardView[];y
           </select></label>
         <div className="cm-setup-quick">
           <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick(CLASS_GRADES.map(grade=>`c${grade}`))}>{t('setup.allGrades')}</button>
-          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`ssc-${year}`])}>{tl('classSsc')}</button>
-          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`hsc-${year}`])}>{tl('classHsc')}</button>
+          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`ssc-${year}`])}>{label(`ssc-${year}`)}</button>
+          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`hsc-${year}`])}>{label(`hsc-${year}`)}</button>
           {last.size>0&&<button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([...last.keys()])}>{t('setup.copyLast')}</button>}
         </div>
         <ul className="cm-setup-rows" key={year}>

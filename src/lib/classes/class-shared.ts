@@ -15,12 +15,29 @@
  * nothing, and `class-view.ts` hands them on for the server's convenience. Nothing in this file may
  * import a model, Mongoose, or a server action.
  */
-import {formatDigits} from '@/lib/admin/format';
 /** The shift keys this screen's own checkboxes write. A word already on the class is left as it is. */
-export const CLASS_SHIFT_KEYS=['morning','day','evening'] as const;
+export const CLASS_SHIFT_KEYS=['morning','day','evening','night'] as const;
 export type ClassShiftKey=typeof CLASS_SHIFT_KEYS[number];
+// i18n-scan-allow-start - the words routines and classes are SAVED with, one behind each key. Never change them.
+export const SAVED_SHIFT_WORDS:readonly string[]=['সকাল','দুপুর','সন্ধ্যা','রাত'];
+/** The third shift is called the afternoon now (owner, 2026-12-27); everything saved before keeps its old word underneath. */
+const AFTERNOON='বিকাল';
+// i18n-scan-allow-end
+export const shownShift=(word:string):string=>word===SAVED_SHIFT_WORDS[2]?AFTERNOON:word;
+/** The word a typed shift is saved under. */
+export const savedShift=(word:string):string=>word===AFTERNOON?SAVED_SHIFT_WORDS[2]:word;
+export type ShiftLabels=Record<ClassShiftKey,string>;
+/** The four words in the reader's language, from the `classAdmin` texts. */
+export const shiftLabelsOf=(t:(key:'shiftMorning'|'shiftDay'|'shiftEvening'|'shiftNight')=>string):ShiftLabels=>
+  ({morning:t('shiftMorning'),day:t('shiftDay'),evening:t('shiftEvening'),night:t('shiftNight')});
 
-/** True when a stored shift is one of the three keys, so the card may translate it. */
+/** The ONE shift an exam is for, or '' when it is for the whole class: 'general' is written for a class without shifts. */
+export const oneShift=(shift:string|null|undefined):string=>shift&&shift!=='general'?shift:'';
+
+/** The shift a student takes along into another class: their own, when that class runs it. */
+export const shiftInClass=(own:string|undefined,group:{shifts?:string[]}):string=>own&&group.shifts?.includes(own)?own:'';
+
+/** True when a stored shift is one of the four keys, so the card may translate it. */
 export function isShiftKey(value:string):value is ClassShiftKey{
   return (CLASS_SHIFT_KEYS as readonly string[]).includes(String(value||'').trim().toLowerCase());
 }
@@ -39,15 +56,11 @@ export function shiftWordsOf(card:{shifts:string[];shift:string}):string[]{
   const word=String(card.shift||'').trim();
   return word?[word]:[];
 }
-/** "Class 8 - 2026"; a name that already carries its year ("SSC 2027") is not given it twice. */
-export function classNameYear(name:string,year:number,shownYear:string):string{
-  return name.includes(String(year))||name.includes(shownYear)||name.includes(formatDigits(String(year),'bn'))?name:`${name} - ${shownYear}`;
-}
 /** Display stored shift keys in the reader's language, without translating an owner's free text.
  *  'general' is the program's word for "no shift set", so it is never printed. */
-export function classShiftText(card:{shifts?:string[];shift?:string},labels:{morning:string;day:string;evening:string}):string{
+export function classShiftText(card:{shifts?:string[];shift?:string},labels:ShiftLabels):string{
   return shiftWordsOf({shifts:card.shifts??[],shift:card.shift??''})
-    .filter(word=>word!=='general').map(word=>isShiftKey(word)?labels[word]:word).join(', ');
+    .filter(word=>word!=='general').map(word=>isShiftKey(word)?labels[word]:shownShift(word)).join(', ');
 }
 
 /**
@@ -103,7 +116,7 @@ export function feeUnset(monthlyFee:number,feeFree:boolean):boolean{
 }
 
 /** Localized words a portal screen prints for a centre class's shifts and room. */
-export interface ScheduleLabels{morning:string;day:string;evening:string;room:string}
+export interface ScheduleLabels extends ShiftLabels{room:string}
 
 /**
  * What a portal row says about when and where a centre class runs: its shifts (canonical keys or
@@ -118,7 +131,7 @@ export function classScheduleText(
   const words=shiftWordsOf({shifts:card.shifts??[],shift:card.shift??''})
     .map(word=>{
       const key=isShiftKey(word)?word:shiftKeyOfWord(word,bnLabels);
-      return key?labels[key]:word;
+      return key?labels[key]:shownShift(word);
     })
     .filter(Boolean);
   const room=String(card.room??'').trim();

@@ -27,6 +27,7 @@ import {positionOf} from '@/lib/exams/grading';
 import {applicableSubjects,choicesOf,subjectSelectionConfirmed} from '@/lib/exams/subject-selection';
 import {groupSubjectIds,isStudentGroup,rememberChoice,type GroupChoice,type SubjectPlan} from '@/lib/exams/subject-groups';
 import {guestGroups,subjectPlan} from '@/lib/exams/subject-plan';
+import {asExamStudent,rosterFilter,type MovedStudent} from '@/lib/exams/exam-roster';
 import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
 const id=z.string().regex(/^[a-f0-9]{24}$/i),uuid=z.string().uuid(),validDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>{const d=new Date(x+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===x});
 const subjectInput=z.object({name:z.string().trim().min(1).max(100),full:z.number().int().min(1).max(10000),pass:z.number().int().min(0).max(10000),parts:z.array(z.object({name:z.string().trim().min(1).max(100),marks:z.number().int().min(1).max(10000)})).max(8).default([])});
@@ -54,7 +55,7 @@ const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:score.
 const markShape=z.object({subject:id,obtained:score.nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(24)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(24)})).min(1).max(500)});
-type Ex={_id:mongoose.Types.ObjectId;examShift?:string;requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
+type Ex={_id:mongoose.Types.ObjectId;examShift?:string;movedStudents?:MovedStudent[];requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
 type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];total?:number;grade?:string;percentage?:number;position?:number};
 /** An exam may be asked for one class at a time (the old single-class form) or several at once (R5). */
 export function classIdsOf(input:unknown):string[]{const raw=(input as {classIds?:unknown;classId?:unknown})||{};const list=Array.isArray(raw.classIds)?raw.classIds:raw.classId?[raw.classId]:[];return [...new Set(list.map(x=>String(x).toLowerCase()))]}
@@ -179,7 +180,8 @@ export async function updateCenterExam(input:unknown,actor:string){
       if(hasMarks&&!sameSubjects&&(!p.subjects.length||exam.subjects.some((s,i)=>{const proposed=p.subjects[i];return !proposed||s.name.bn!==proposed.name||s.fullMarks!==proposed.full||s.passMarks!==proposed.pass||JSON.stringify((s.parts||[]).map(part=>({name:part.name.bn,marks:part.marks})))!==JSON.stringify(proposed.parts||[])})))throw Error('SUBJECTS_LOCKED');
       const removed=before.classGroups.filter(group=>!classIds.includes(group));
       if(removed.length&&results.some(row=>row.classGroup&&removed.includes(String(row.classGroup).toLowerCase())))throw Error('CLASS_HAS_RESULTS');
-      const groups=await CenterClassGroup.find({_id:{$in:classIds},active:true}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
+      // A class closed at New Year stays on the exams it already has.
+      const groups=await CenterClassGroup.find({_id:{$in:classIds},$or:[{active:true},{_id:{$in:exam.classGroups}}]}).session(session).select('_id').lean<{_id:mongoose.Types.ObjectId}[]>();
       if(groups.length!==classIds.length)throw Error('CLASS_UNAVAILABLE');
       const bands=validateBands(p.bands.map(b=>({min:b.min,label:b.label}))).map(b=>({...b,point:p.bands.find(x=>x.min===b.min)?.point??0}));
       // A subject that keeps its name keeps its id, so the subjects chosen for a student still point at it.
@@ -220,10 +222,10 @@ export async function saveCenterExamMarks(input:unknown,actor:string){
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,studentLock(p.studentId)],session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const student=await CenterStudent.findOne({_id:p.studentId,classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select(PERSON_FIELDS).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person>();
+      const student=await CenterStudent.findOne({_id:p.studentId,status:'active',...rosterFilter(ex,reachable(ex,p.allowedClasses))}).session(session).select(PERSON_FIELDS).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person>();
       const guest=student?null:await CenterExamParticipant.findOne({_id:p.studentId,exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}>();
       if(!student&&!guest||leftOut(ex).has(p.studentId.toLowerCase()))throw Error('STUDENT_UNAVAILABLE');
-      const participant=student||guest!;
+      const participant=student?asExamStudent(ex,student):guest!;
       const current=await CenterExamResult.findOne({exam:p.examId,student:p.studentId}).session(session).lean<Row>();
       if((current?(current.revision??0):-1)!==p.version)throw Error('STALE_RESULT');
       const person=student||(await guestGroups([guest!],session)).get(String(guest!._id));
@@ -261,10 +263,10 @@ export async function saveCenterExamMarksBatch(input:unknown,actor:string):Promi
       await acquireCenterLocks([`exam:${p.examId.toLowerCase()}`,...students.map(studentLock)].sort(),session);
       const ex=await CenterExam.findById(p.examId).session(session).lean<Ex>();
       if(!ex||ex.status!=='draft'||!ex.classGroups.length)throw Error('EXAM_UNAVAILABLE');
-      const roster=await CenterStudent.find({_id:{$in:students},classGroup:{$in:reachable(ex,p.allowedClasses)},status:'active',...(ex.examShift?{examShift:ex.examShift}:{})}).session(session).select(PERSON_FIELDS).lean<({_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person)[]>();
+      const roster=await CenterStudent.find({_id:{$in:students},status:'active',...rosterFilter(ex,reachable(ex,p.allowedClasses))}).session(session).select(PERSON_FIELDS).lean<({_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person)[]>();
       const guests=await CenterExamParticipant.find({_id:{$in:students},exam:ex._id,classGroup:{$in:reachable(ex,p.allowedClasses)}}).session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
       const plan=await subjectPlan(session),people=new Map<string,Person>([...roster.map(s=>[String(s._id),s] as const),...await guestGroups(guests,session)]);
-      const byId=new Map([...roster,...guests].map(s=>[String(s._id).toLowerCase(),s]));
+      const byId=new Map([...roster.map(student=>asExamStudent(ex,student)),...guests].map(s=>[String(s._id).toLowerCase(),s]));
       const out=leftOut(ex);
       const enrolled=new Set(roster.map(s=>String(s._id).toLowerCase()));
       const existing=await CenterExamResult.find({exam:ex._id,student:{$in:students}}).session(session).lean<Row[]>();
@@ -311,7 +313,7 @@ export async function publishCenterExam(examId:string,actor:string){
       const results=await CenterExamResult.find({exam:exam._id}).session(session).lean<Row[]>();
       if(!results.length)throw Error('NO_RESULTS');
       if(exam.requireSubjectSelection||(exam.subjectSelections||[]).length){
-        const enrolled=await CenterStudent.find({classGroup:{$in:exam.classGroups},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})})
+        const enrolled=await CenterStudent.find({status:'active',...rosterFilter(exam,exam.classGroups)})
           .session(session).select(PERSON_FIELDS).lean<({_id:mongoose.Types.ObjectId}&Person)[]>();
         const guests=await CenterExamParticipant.find({exam:exam._id,classGroup:{$in:exam.classGroups}}).session(session).select('_id admission').lean<{_id:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}[]>();
         const plan=await subjectPlan(session),fromAdmission=await guestGroups(guests,session);
@@ -403,7 +405,7 @@ export async function setExamStudentSubjects(examId:string,studentId:string,subj
       if(!exam||exam.status!=='draft')throw Error('EXAM_UNAVAILABLE');
       const available=new Set(exam.subjects.map(subject=>String(subject._id)));
       if(subjectIds.some(subject=>!available.has(subject)))throw Error('INVALID_REQUEST');
-      const student=await CenterStudent.findOne({_id:studentId,classGroup:{$in:reachable(exam,allowedClasses)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})})
+      const student=await CenterStudent.findOne({_id:studentId,status:'active',...rosterFilter(exam,reachable(exam,allowedClasses))})
         .session(session).select(PERSON_FIELDS).lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}&Person>();
       const guest=student?null:await CenterExamParticipant.findOne({_id:studentId,exam:exam._id,classGroup:{$in:reachable(exam,allowedClasses)}})
         .session(session).select('_id classGroup admission').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;admission?:mongoose.Types.ObjectId}>();
@@ -456,9 +458,9 @@ export async function setExamParticipation(examId:string,studentId:string,takesP
           await CenterExamResult.create([{...entry.result,marks,...derived(exam,marks.map(mark=>String(mark.subject)),marks)}],{session});
         }
       }else{
-        const student=await CenterStudent.findOne({_id:studentId,classGroup:{$in:classes}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
+        const student=await CenterStudent.findOne({_id:studentId,...rosterFilter({movedStudents:exam.movedStudents},classes)}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
         const guest=student?null:await CenterExamParticipant.findOne({_id:studentId,exam:exam._id,classGroup:{$in:classes}}).session(session).select('_id classGroup').lean<{_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId}>();
-        const person=student||guest;
+        const person=student?asExamStudent(exam,student):guest;
         if(!person)throw Error('STUDENT_UNAVAILABLE');
         const result=await CenterExamResult.findOne({exam:exam._id,student:person._id}).session(session).lean<Row>();
         await CenterExam.updateOne({_id:exam._id,status:'draft'},{$push:{excludedStudents:{student:person._id,classGroup:person.classGroup,guest:!student,by:actor,at:new Date(),result}}},{session,runValidators:true});

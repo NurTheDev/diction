@@ -11,5 +11,5 @@ export default async function History({params,searchParams}:{params:Promise<{loc
   if(!user)redirect(`/${locale}/login`);
   const search=await searchParams;
   if(search.tab==='results')redirect(`/${locale}/dashboard/results`);
-  return <AcademicHistory role="student" userId={user.id} locale={locale} page={pageNumber(search.page)}/>;
+  return <AcademicHistory role="student" userId={user.id} name={user.name} locale={locale} page={pageNumber(search.page)}/>;
 }

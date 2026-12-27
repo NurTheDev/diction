@@ -22,7 +22,6 @@
  * The bulk bar exists only while rows are ticked, and it says how many; a new search clears the
  * selection, so a page of ticks can never be sent to a list nobody is looking at.
  */
-import {classShiftText} from '@/lib/classes/class-shared';
 import {useCallback,useEffect,useRef,useState,useTransition} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {searchCenterStudents,type CenterSearchResult} from '@/actions/center-students';
@@ -46,7 +45,7 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
       they could change — the picker stays out and every read is this class's roll. */
   lockClassId?:string;
 }){
-  const t=useTranslations('center'),classAdmin=useTranslations('classAdmin'),a=useTranslations('admin'),ts=useTranslations('sms'),common=useTranslations('common'),locale=useLocale();
+  const t=useTranslations('center'),a=useTranslations('admin'),ts=useTranslations('sms'),common=useTranslations('common'),locale=useLocale();
   const language=locale==='en'?'en':'bn';
   const [result,setResult]=useState(initial);
   const [q,setQ]=useState(''),[classId,setClass]=useState(lockClassId||''),[status,setStatus]=useState(''),[removed,setRemoved]=useState(initial.removed);
@@ -118,7 +117,7 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
         {!lockClassId&&<label><span>{t('class')}</span>
           <select className="admin-select" name="class" value={classId} onChange={event=>setClass(event.target.value)}>
             <option value="">{t('allClasses')}</option>
-            {classes.map(c=><option key={c.id} value={c.id}>{c.name} {classShiftText(c,{morning:classAdmin('shiftMorning'),day:classAdmin('shiftDay'),evening:classAdmin('shiftEvening')})} · {formatNumber(c.year,digits)}</option>)}
+            {classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label>}
         <label><span>{t('status')}</span>
           <select className="admin-select" name="status" value={status} onChange={event=>setStatus(event.target.value)}>

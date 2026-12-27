@@ -1,3 +1,4 @@
+import {shownShift} from '@/lib/classes/class-shared';
 import { BanglaDate } from "@/components/admin/bangla-date";
 import { dayHeaders, type Language } from "@/components/admin/list-dates";
 import { RoutineDailySheet } from "@/components/admin/routine-daily";
@@ -325,7 +326,7 @@ export default async function RoutineDailyPage({
                   .filter(Boolean)
                   .map((value) => (
                     <option key={value} value={value}>
-                      {value}
+                      {shownShift(value)}
                     </option>
                   ))}
                 {!shifts.length && (
@@ -362,7 +363,7 @@ export default async function RoutineDailyPage({
             {/* The shift inside the body rather than in the head: it is the owner's own word, often written
               in Bangla, and the panel head is read by the two-language sweep on an English address. */}
             <p className="admin-help" data-daily-shift-line>
-              {t("daily.shiftLabel")}: {shift || t("master.noShift")}
+              {t("daily.shiftLabel")}: {shownShift(shift) || t("master.noShift")}
             </p>
             {sheet.dayType==='exam'&&sheet.status!=='holiday'&&<div className="routine-linked-exams" data-daily-linked-exams>
               <strong>{t('linked.title')}</strong>
@@ -441,7 +442,7 @@ export default async function RoutineDailyPage({
                 data-notice-shift={entry.shift}>
                 <h2 data-notice-class-name>
                   {entry.className}
-                  {entry.shift ? ` · ${entry.shift}` : ""}
+                  {entry.shift ? ` · ${shownShift(entry.shift)}` : ""}
                   {entry.dayType === "exam" ? ` · ${t("day.type.exam")}` : ""}
                 </h2>
                 {entry.dayType === "exam" && entry.status !== "holiday" && (

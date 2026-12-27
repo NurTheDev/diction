@@ -40,9 +40,11 @@ import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
-import {classGroupSchema,classYearSchema,shiftsOf} from '@/schemas/center';
+import {classGroupSchema,classFeesSchema,classYearSchema,shiftsOf} from '@/schemas/center';
 import {classKeyOfGroup,namesClash} from '@/lib/classes/class-catalog';
-import {setupClassYear,setupName} from '@/lib/classes/class-setup-db';
+import {setupClassYear,setupLevel} from '@/lib/classes/class-setup-db';
+import {settleNewYearFees} from '@/lib/classes/new-year';
+import {saveMissingFees} from '@/lib/classes/class-needs';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {Batch} from '@/models/Academic';
@@ -185,8 +187,8 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
   const value=parsed.data;
   if(namesClash({bn:value.nameBn,en:value.nameEn}))return {status:'invalid',fields:['nameEn']};
   /* A class called "Class 8" is of level Class 8; nobody has to write it twice. */
-  const known=value.level?null:classKeyOfGroup({id:'',name:{bn:value.nameBn,en:value.nameEn}});
-  if(known&&!known.startsWith('special:'))value.level=setupName(known).en;
+  const known=value.level?null:classKeyOfGroup({id:'',name:{bn:value.nameBn,en:value.nameEn},year:Number(value.academicYear)});
+  if(known&&!known.startsWith('special:'))value.level=setupLevel(known);
   const shifts=shiftsOf(form);
   if(shifts.length>CLASS_SHIFT_KEYS.length)return {status:'invalid',fields:['shifts']};
   const active=form.get('active')==='on';
@@ -273,6 +275,8 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
       await CenterActivityLog.create([{actor:admin.id,action:'class.update',target:current._id,
         after:{...after,teachers:teacherIds}}],{session:tx});
     });
+    /* Students who came up at New Year wait for this fee; the daily job tries again if this fails. */
+    if(isEdit&&write)await settleNewYearFees(new Date(),classId).catch(error=>console.error('[classes] new year fees',error));
     const t=await getTranslations('classAdmin');
     refresh(classId);
     actionLog(`${isEdit?'updated':'created'} classId=${classId}`);
@@ -291,6 +295,18 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
     if(message==='MISSING')return {status:'error',classId:id,detail};
     return {status:(error as {code?:number}).code===11000?'duplicate':'error',classId:id,detail};
   }finally{await session?.endSession()}
+}
+
+/** The fees of the classes that have none, saved together. Classes with a fee are never touched here. */
+export async function saveClassFeesAction(_:ClassActionState,form:FormData):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    const parsed=classFeesSchema.safeParse([...form.entries()].filter(([name])=>name.startsWith('fee:')).map(([name,fee])=>({id:name.slice(4),fee})));
+    if(!parsed.success)return {status:'invalid'};
+    const saved=await saveMissingFees(parsed.data,admin.id),t=await getTranslations('classAdmin.yearFees');
+    refresh();
+    return {status:'ok',message:t('saved',{count:formatNumber(saved,await languageOf())})};
+  }catch(error){actionLog(`fees threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
 }
 
 /** Create every ticked class of one year. Classes the year already has are left exactly as they are. */

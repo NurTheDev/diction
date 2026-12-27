@@ -2,6 +2,7 @@
  * R6 slice 1 — the joins every report loader shares: payment rows are stored as ids, and a report a
  * person reads carries names. One bulk fetch per collection, never one per row.
  */
+import {shownShift} from '@/lib/classes/class-shared';
 import 'server-only';
 import {CenterClassGroup,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
@@ -15,7 +16,7 @@ export type LeanPayment={
 
 export function classLabelOf(name:{bn:string;en?:string}|undefined,shift:string|undefined,locale:string):string{
   const base=name?(locale==='en'&&name.en?name.en:name.bn):'';
-  return shift?`${base} ${shift}`.trim():base;
+  return shift?`${base} ${shownShift(shift)}`.trim():base;
 }
 
 export async function joinPaymentRows(payments:LeanPayment[],locale:string):Promise<PaymentRow[]>{

@@ -50,7 +50,7 @@ export async function runWeeklySummary(options: { now?: Date; force?: boolean; d
       for (const profile of profiles) {
         const id = String(profile._id);
         const marks = rolls.flatMap((r) => r.marks.filter((m) => String(m.student) === id));
-        const exams = await CenterExam.countDocuments({ classGroups: profile.classGroup, examShift: { $in: ['', null, profile.examShift || ''] }, date: { $gte: today, $lte: nextWeek } });
+        const exams = await CenterExam.countDocuments({ classGroups: profile.classGroup, examShift: { $in: ['', null, 'general', profile.examShift || ''] }, date: { $gte: today, $lte: nextWeek } });
         const dues = family?.children.find((c) => c.id === id);
         const facts = (locale: 'bn' | 'en'): WeeklyFacts => ({
           name: (locale === 'en' && profile.name.en) || profile.name.bn, held: marks.length,

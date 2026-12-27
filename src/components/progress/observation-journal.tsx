@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {writeProgressObservation} from '@/actions/center-progress';
@@ -28,7 +29,7 @@ export async function ObservationJournal({scope,student,month,classId,locale,sec
     {notice==='saved' && <p role="status" className="progress-callout progress-success">{t('saved')}</p>}
     <section className="progress-row progress-journal-new"><div className="progress-section-heading"><h2>{t('observationNew')}</h2><p>{t('observationNoteHint')}</p></div>
       <form action={writeProgressObservation} className="progress-observation-form">{shared}
-        <div className="progress-fields progress-observation-fields"><label>{t('observationDate')}<input name="day" type="date" className="admin-input" required min={`${month}-01`} max={max} defaultValue={max}/></label>
+        <div className="progress-fields progress-observation-fields"><label>{t('observationDate')}<DayInput name="day" required min={`${month}-01`} max={max} defaultValue={max}/></label>
           <label>{t('observationKind')}<select name="kind" className="admin-input" defaultValue="homework">{kinds.map(kind=><option key={kind} value={kind}>{t(label(kind))}</option>)}</select></label>
           <label>{t('observationVisibility')}<select name="visibility" className="admin-input" defaultValue="staff"><option value="staff">{t('observationStaff')}</option><option value="family">{t('observationFamily')}</option></select></label></div>
         <label className="progress-observation-note">{t('observationNote')}<textarea name="note" maxLength={500} required rows={4} className="admin-input" placeholder={t('observationExample')}/></label>
@@ -41,7 +42,7 @@ export async function ObservationJournal({scope,student,month,classId,locale,sec
       {(note.recordedBy===scope.userId||scope.publish) && <details className="progress-journal-edit"><summary>{t('observationEditTitle')}</summary>
         <form action={writeProgressObservation} className="progress-observation-form">{shared}
           <input type="hidden" name="observationId" value={note.id}/><input type="hidden" name="revision" value={note.revision}/>
-          <div className="progress-fields progress-observation-fields"><label>{t('observationDate')}<input name="day" type="date" className="admin-input" min={`${month}-01`} max={max} defaultValue={note.day}/></label>
+          <div className="progress-fields progress-observation-fields"><label>{t('observationDate')}<DayInput name="day" min={`${month}-01`} max={max} defaultValue={note.day}/></label>
             <label>{t('observationKind')}<select name="kind" className="admin-input" defaultValue={note.kind}>{kinds.map(kind=><option key={kind} value={kind}>{t(label(kind))}</option>)}</select></label>
             <label>{t('observationVisibility')}<select name="visibility" className="admin-input" defaultValue={note.visibility}><option value="staff">{t('observationStaff')}</option><option value="family">{t('observationFamily')}</option></select></label></div>
           <label className="progress-observation-note">{t('observationNote')}<textarea name="note" maxLength={500} rows={3} className="admin-input" defaultValue={note.note}/></label>

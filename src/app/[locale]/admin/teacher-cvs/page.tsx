@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import { Pagination } from "@/components/admin/pagination";
 import {
   CvDetailDrawer,
@@ -389,18 +390,14 @@ export default async function TeacherCvs({
             </label>
             <label>
               {t("filters.from")}
-              <input
-                className="admin-input"
-                type="date"
+              <DayInput
                 name="from"
                 defaultValue={checked.from}
               />
             </label>
             <label>
               {t("filters.to")}
-              <input
-                className="admin-input"
-                type="date"
+              <DayInput
                 name="to"
                 defaultValue={checked.to}
               />

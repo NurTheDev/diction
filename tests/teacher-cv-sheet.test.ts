@@ -87,7 +87,7 @@ async function run(){
   assert.deepEqual(two.classLevels,['4','5','6','7']);
   assert.deepEqual(two.subjects,['bangla']);
   assert.deepEqual(two.unparsed.sort(),['BGG','Emg']);
-  assert.deepEqual(two.shifts,['morning','day','evening','any']);
+  assert.deepEqual(two.shifts,['morning','day','evening','night','any']);
   assert.equal(two.expectedSalary,15000);
   assert.ok(two.tags.includes('Emg'),'an unparsed word becomes a tag suggestion rather than a loss');
 
@@ -108,7 +108,7 @@ async function run(){
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(four.receivedDate),'an empty date falls back to a real day');
   assert.ok(four.flags.some(flag=>flag.messageKey==='flags.dateMissing'&&flag.suggested===four.receivedDate),'and the row says today was used');
   assert.equal(four.flags.some(flag=>flag.messageKey==='flags.dateTypo'),false,'with no year the reader invented, there is no year to doubt');
-  assert.deepEqual(four.shifts,['morning','day','evening','any'],'“Full Time Free” is every shift');
+  assert.deepEqual(four.shifts,['morning','day','evening','night','any'],'“Full Time Free” is every shift');
 
   // Row 5: a phone-only row cannot become a CV, because a CV with no name cannot be called or hired.
   const five=row(5);

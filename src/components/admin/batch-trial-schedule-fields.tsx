@@ -18,7 +18,7 @@ export function BatchTrialScheduleFields({classes,grade,initial}:{classes?:Class
     {eligible&&<label id="batch-class">{t('classGroup')}
       <select name="classGroup" className="admin-select" value={linked} onChange={event=>setLinked(event.target.value)}>
         <option value="">{t('unlinkedBatch')}</option>
-        {eligible.map(group=><option value={group.id} key={group.id}>{group.name} · {group.year}</option>)}
+        {eligible.map(group=><option value={group.id} key={group.id}>{group.name}</option>)}
       </select></label>}
     <div className="batch-trial-days" role="group" aria-label={t('weeklyDays')}>
       {trialWeekdays.map(day=><label key={day} className="admin-check"><input type="checkbox" name="trialWeekdays"

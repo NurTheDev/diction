@@ -24,7 +24,7 @@ import {classGroupSchema,classYearSchema,shiftsOf} from '../src/schemas/center';
 import {isNextClass,cohortOf} from '../src/lib/classes/class-catalog';
 import {lastYearShifts,standardKeys,lastYearRows,setupKeys,yearCohorts} from '../src/lib/classes/class-setup';
 import {dhakaCalendar} from '../src/lib/center/month-status';
-import {CLASS_SHIFT_KEYS,isShiftKey,routineShiftWords,shiftWordsOf} from '../src/lib/classes/class-shared';
+import {CLASS_SHIFT_KEYS,SAVED_SHIFT_WORDS,savedShift,shownShift,isShiftKey,routineShiftWords,shiftWordsOf} from '../src/lib/classes/class-shared';
 
 const read=(file:string):string=>readFileSync(file,'utf8');
 const walk=(dir:string,out:string[]=[]):string[]=>{
@@ -52,9 +52,9 @@ assert.ok(batch.path('classGroup'),'a batch holds the class it runs inside');
 assert.equal((batch.path('classGroup') as {options:{ref?:string}}).options.ref,'CenterClassGroup',
   'and it points at the centre\'s own class list, not at a grade word');
 
-// ── 2. The three shifts, read off a checkbox group ───────────────────────────────────────────────
-assert.deepEqual([...CLASS_SHIFT_KEYS],['morning','day','evening'],
-  'the shifts a card offers are the three the centre runs, in the order the day happens');
+// ── 2. The four shifts, read off a checkbox group ───────────────────────────────────────────────
+assert.deepEqual([...CLASS_SHIFT_KEYS],['morning','day','evening','night'],
+  'the shifts a card offers are the four the centre runs, in the order the day happens');
 const form=new FormData();
 form.append('shifts','evening');
 form.append('shifts','morning');
@@ -62,11 +62,11 @@ form.append('shifts','morning');
 form.append('shifts','নাই-এমন-শিফট');
 assert.deepEqual(shiftsOf(form),['morning','evening'],
   'every box that was ticked is read — not just the last one — each once, in the day\'s own order, '
-  +'and a word that is not one of the three is dropped rather than stored');
+  +'and a word that is not one of the four is dropped rather than stored');
 assert.deepEqual(shiftsOf(new FormData()),[],'a class with no box ticked runs no shift of its own');
 const all=new FormData();
 for(const key of CLASS_SHIFT_KEYS)all.append('shifts',key);
-assert.deepEqual(shiftsOf(all),['morning','day','evening'],'and all three may be ticked at once');
+assert.deepEqual(shiftsOf(all),['morning','day','evening','night'],'and all four may be ticked at once');
 assert.equal(isShiftKey('Morning'),true,'a key is recognised whatever case it arrives in');
 assert.equal(isShiftKey('সকাল'),false,'a word the owner typed themselves is not a key');
 
@@ -77,7 +77,10 @@ assert.deepEqual(shiftWordsOf({shifts:['morning','evening'],shift:''}),['morning
 assert.deepEqual(shiftWordsOf({shifts:[],shift:'সকাল'}),['সকাল'],
   'and a class written before it shows the word it has always had');
 assert.deepEqual(shiftWordsOf({shifts:[],shift:''}),[],'a class with neither says nothing, and the card says so');
-const shiftLabels=['সকাল','দুপুর','সন্ধ্যা'];
+const shiftLabels=SAVED_SHIFT_WORDS;
+assert.deepEqual(shiftLabels.map(shownShift),['সকাল','দুপুর','বিকাল','রাত'],'the third shift is shown as the afternoon, whatever word was saved');
+assert.deepEqual(shiftLabels.map(shownShift).map(savedShift),[...shiftLabels],'and a typed afternoon is saved under the word old routines carry');
+assert.deepEqual(routineShiftWords({shifts:['evening','night'],shift:'সন্ধ্যা'},shiftLabels),['সন্ধ্যা','রাত'],'so a routine saved before is still found');
 assert.deepEqual(routineShiftWords({shifts:['morning','day'],shift:'সকাল'},shiftLabels),['সকাল','দুপুর'],
   'a class that runs two shifts offers both to the routine, in the class\'s own order');
 assert.deepEqual(routineShiftWords({shifts:['day'],shift:'দুপুর'},shiftLabels),['দুপুর'],
@@ -119,9 +122,9 @@ assert.ok(/Number\(value\.academicYear\)!==Number\(current\.academicYear\)/.test
 assert.ok(action.includes('code===11000')&&action.includes("'duplicate'"),
   'a second class with a name the centre already has is answered as a duplicate, which is a sentence the operator can act on');
 const shiftWords=read(SHIFT_WORDS);
-assert.ok(shiftWords.includes("import bn from '@/messages/bn.json'")
-  &&shiftWords.includes('CLASS_SHIFT_KEYS.map')&&action.includes('classShiftWords()'),
-  'the shift a routine will read is fetched from the shared Bangla catalog rather than written as a literal in the action');
+assert.ok(shiftWords.includes("import {SAVED_SHIFT_WORDS} from './class-shared'")
+  &&SAVED_SHIFT_WORDS.length===CLASS_SHIFT_KEYS.length&&action.includes('classShiftWords()'),
+  'the shift a routine will read comes from the one shared list rather than written as a literal in the action');
 assert.ok(action.includes('class.batches')&&action.includes('class.create')&&action.includes('class.update'),
   'every write leaves an activity row naming what happened');
 assert.ok(/Batch\.updateMany\(\{_id:\{\$in:picked\}\}/.test(action)

@@ -1,5 +1,6 @@
 'use client';
 
+import {DayInput} from '@/components/admin/popover';
 import { useActionState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormStatus } from 'react-dom';
@@ -95,7 +96,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
             {assignees.some(user => user.id === task.assignee) ? null : <option value={task.assignee}>{task.assigneeName}</option>}
             {assignees.map(user => <option key={user.id} value={user.id}>{user.name} · {user.role}</option>)}
           </select></label>
-          <label>{t('due')}<input type="date" name="dueDay" required defaultValue={task.dueDay}/></label>
+          <label>{t('due')}<DayInput name="dueDay" required defaultValue={task.dueDay}/></label>
           <label>{t('priority')}<select name="priority" defaultValue={task.priority}>{taskPriorities.map(priority => <option key={priority} value={priority}>{t(`priorities.${priority}`)}</option>)}</select></label>
           <label className="task-wide">{t('instructions')}<textarea name="instructions" maxLength={1000} rows={2} defaultValue={task.instructions}/></label>
           <Submit label={t('saveChanges')}/><Feedback state={edited}/>
@@ -144,7 +145,7 @@ export function TaskCreate({ assignees, today }: { assignees: Person[]; today: s
       <label>{t('assignee')}<select name="assignee" required defaultValue=""><option value="">{t('selectPerson')}</option>
         {assignees.map(user => <option value={user.id} key={user.id}>{user.name} · {user.role}</option>)}
       </select></label>
-      <label>{t('due')}<input type="date" name="dueDay" required defaultValue={today}/></label>
+      <label>{t('due')}<DayInput name="dueDay" required defaultValue={today}/></label>
       <label>{t('priority')}<select name="priority" defaultValue="normal">{taskPriorities.map(priority => <option key={priority} value={priority}>{t(`priorities.${priority}`)}</option>)}</select></label>
       <label>{t('kind')}<select name="kind" defaultValue="other">{taskKinds.map(kind => <option key={kind} value={kind}>{t(`kinds.${kind}`)}</option>)}</select></label>
       <label className="task-check"><input type="checkbox" name="requiresEvidence" defaultChecked/>{t('requireEvidence')}</label>

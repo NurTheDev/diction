@@ -24,11 +24,11 @@ import {Lead,nextLeadId} from '@/models/Lead';
 import type {LeadPhoneRow,LeadFlagRow} from '@/models/Lead';
 import {User} from '@/models/User';
 import {LeadTrial} from '@/models/LeadTrial';
-import type {LeadTrialMark} from './lead-ui';
+import {MAX_LEAD_PHONES,type LeadPhoneDraft,type LeadTrialMark} from './lead-ui';
 import {isOpenTrial,OPEN_TRIAL} from './trial-program-rules';
 import {audit,regexEscape} from '@/lib/admin/helpers';
 import {dhakaDay} from '@/lib/admin/today';
-import {parsePhoneCell,phoneSearchDigits,phoneSearchMask,telHref,whatsappHref} from './lead-phone';
+import {parsePhoneCell,phoneSearchDigits,phoneSearchMask,type PhoneFlag} from './lead-phone';
 import {normalizeClassLabel} from './lead-class';
 import {normalizeGroup,normalizeMedium,normalizeShift,normalizeSource} from './lead-columns';
 import {
@@ -211,7 +211,7 @@ export async function duplicateHolders(phones:(string|null|undefined)[],options:
 interface LeadFullDoc{
   _id:unknown;leadId:string;studentName:string;guardianName:string;school:string;classLabel:string;group?:string;shift?:string;medium?:string;
   classGroup:number|null;newSession:boolean;exam:'ssc'|'hsc'|null;examYear:number|null;interestedIn:string;
-  phones:{normalized:string;original:string}[];notes:{at:Date;text:string;outcome:string;by:unknown}[];
+  phones:LeadPhoneRow[];notes:{at:Date;text:string;outcome:string;by:unknown}[];
   flags:LeadFlagRow[];familyKey:string|null;admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null;
 }
 function toDupDoc(doc:LeadFullDoc):LeadDupDoc{
@@ -220,7 +220,7 @@ function toDupDoc(doc:LeadFullDoc):LeadDupDoc{
     school:doc.school||'',classLabel:doc.classLabel||'',classGroup:doc.classGroup??null,newSession:!!doc.newSession,
     group:doc.group,shift:doc.shift,medium:doc.medium,
     exam:doc.exam??null,examYear:doc.examYear??null,interestedIn:doc.interestedIn||'',
-    phones:(doc.phones||[]).map(phone=>({normalized:String(phone.normalized||''),original:String(phone.original||'')})),
+    phones:(doc.phones||[]).map(phone=>({normalized:String(phone.normalized||''),original:String(phone.original||''),...(phone.whatsapp?{whatsapp:true}:{})})),
     notes:(doc.notes||[]).map(note=>({at:note.at instanceof Date?note.at:new Date(note.at),text:String(note.text||''),outcome:String(note.outcome||''),by:String(note.by||'')})),
     flags:(doc.flags||[]).map(flag=>({field:String(flag.field||''),code:String(flag.code||''),original:String(flag.original||''),messageBn:String(flag.messageBn||''),messageEn:String(flag.messageEn||''),suggested:String(flag.suggested||'')})),
     familyKey:doc.familyKey?String(doc.familyKey):null,
@@ -239,6 +239,7 @@ async function applyPlan(target:LeadDupDoc,plan:LeadMergePlan,mergeNote:LeadDupN
   if(plan.phonesToAdd.length)push.phones={$each:plan.phonesToAdd};
   if(plan.flagsToAdd.length)push.flags={$each:plan.flagsToAdd};
   await Lead.updateOne({_id:target.id},{$set:{...plan.fieldPatch,familyKey:plan.familyKey},$push:push},{runValidators:true});
+  if(plan.phonesToMark.length)await Lead.updateOne({_id:target.id},{$set:{'phones.$[same].whatsapp':true}},{arrayFilters:[{'same.normalized':{$in:plan.phonesToMark}}]});
   if(!plan.repointFrom)return 0;
   const repointed=await Lead.updateMany({familyKey:plan.repointFrom},{$set:{familyKey:plan.repointTo}});
   return repointed.modifiedCount||0;
@@ -307,7 +308,7 @@ export async function tieLeadFamily(id:string,otherId:string,actorId:string):Pro
 }
 
 export interface QuickLeadInput{
-  studentName:string;guardianName?:string;phone?:string;classLabel?:string;school?:string;
+  studentName:string;guardianName?:string;phone?:string;/** The form's number boxes; `phone` is the one-cell way. */phones?:LeadPhoneDraft[];classLabel?:string;school?:string;
   interestedIn?:string;source?:string;group?:string;shift?:string;medium?:string;status?:string;
   followUp?:FollowUpKey|'clear';customDay?:string;note?:string;
   /** #24 · a phone or student ID; anything else is dropped by `normalizeReferrer`. */
@@ -321,6 +322,25 @@ const classFlagRows=(read:ReturnType<typeof normalizeClassLabel>,original:string
   ...renderMessagePair(flag.messageKey,flag.messageParams),suggested:String(flag.suggested??''),
 }));
 
+/** Every number box of a form. A box with text but no number in it refuses the save, so a typing slip is not lost quietly. */
+function readPhoneBoxes(boxes:readonly LeadPhoneDraft[]):{ok:true;phones:LeadPhoneRow[];flags:PhoneFlag[]}|Refusal{
+  const phones:LeadPhoneRow[]=[],flags:PhoneFlag[]=[];
+  for(const box of boxes.slice(0,MAX_LEAD_PHONES)){
+    const read=parsePhoneCell(box.number);
+    if(read.sawText&&!read.phones.length){
+      const flag=read.flags[0];
+      return refuse('BAD_PHONE',flag?flag.messageKey:'errors.BAD_PHONE',flag?.messageParams||{});
+    }
+    flags.push(...read.flags);
+    for(const phone of read.phones){
+      const same=phones.find(row=>row.normalized===phone.normalized);
+      if(same){if(box.whatsapp)same.whatsapp=true;continue}
+      phones.push({normalized:phone.normalized,original:phone.original.slice(0,80),...(box.whatsapp?{whatsapp:true}:{})});
+    }
+  }
+  return {ok:true,phones,flags};
+}
+
 /**
  * Quick-add: a name and a number are required; with them, four fields is a complete lead. Anything else left empty stays UNKNOWN —
  * group and medium keep their `unknown` value, class stays null and no follow-up is invented — because
@@ -330,14 +350,10 @@ const classFlagRows=(read:ReturnType<typeof normalizeClassLabel>,original:string
 export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Date=new Date()):Promise<LeadWriteResult>{
   const studentName=String(input.studentName||'').trim();
   if(!studentName)return refuse('NO_NAME','errors.NO_NAME');
-  const phoneText=String(input.phone||'').trim();
   // Owner's rule: a visitor is a name AND a number to call. Only a sheet import may arrive without one.
-  if(!phoneText)return refuse('NO_PHONE','errors.NO_PHONE_QUICK');
-  const read=parsePhoneCell(phoneText);
-  if(!read.phones.length){
-    const flag=read.flags[0];
-    return refuse('BAD_PHONE',flag?flag.messageKey:'errors.BAD_PHONE',flag?.messageParams||{});
-  }
+  const read=readPhoneBoxes(input.phones?.length?input.phones:[{number:String(input.phone||''),whatsapp:false}]);
+  if(read.ok===false)return read;
+  if(!read.phones.length)return refuse('NO_PHONE','errors.NO_PHONE_QUICK');
   const followUpKey=input.followUp;
   let nextFollowUp:string|null=null;
   if(followUpKey&&followUpKey!=='clear'){
@@ -345,7 +361,7 @@ export async function createQuickLead(input:QuickLeadInput,actorId:string,now:Da
     if(!nextFollowUp)return refuse('BAD_FOLLOW_UP','errors.BAD_FOLLOW_UP');
   }
   const classRead=normalizeClassLabel(input.classLabel||'',now);
-  const phones:LeadPhoneRow[]=read.phones.map(row=>({normalized:row.normalized,original:row.original.slice(0,80)}));
+  const phones=read.phones;
   const flags:LeadFlagRow[]=[
     ...classFlagRows(classRead,String(input.classLabel||'')),
     ...read.flags.map(flag=>({field:'phones',code:flag.code,original:flag.original.slice(0,200),...renderMessagePair(flag.messageKey,flag.messageParams),suggested:''})),
@@ -477,7 +493,7 @@ export interface LeadSearchHit{
   id:string;leadId:string;studentName:string;guardianName:string;classLabel:string;classGroup:number|null;
   school:string;status:LeadStatus;doNotContact:boolean;contactable:boolean;nextFollowUp:string|null;
   followUp:'none'|'today'|'overdue'|'later';date:string;
-  phones:{normalized:string;original:string;tel:string;whatsapp:string;masked:string}[];
+  phones:{normalized:string;original:string;whatsapp?:boolean;masked:string}[];
 }
 // The shape a server action returns to the search form is `LeadSearchActionState` in `lead-ui.ts`: the
 // component that renders the results imports it, and it must not do that from a 'use server' file. It
@@ -521,7 +537,7 @@ export async function searchLeadsByPhone(raw:unknown,now:Date=new Date(),limit=2
     classLabel:doc.classLabel||'',classGroup:doc.classGroup??null,school:doc.school||'',status:doc.status,
     doNotContact:!!doc.doNotContact,contactable:canContactRow(doc),nextFollowUp:doc.nextFollowUp||null,
     followUp:followUpState(doc.nextFollowUp,now),date:doc.date,
-    phones:(doc.phones||[]).map(phone=>({normalized:phone.normalized,original:phone.original,tel:telHref(phone.normalized),whatsapp:whatsappHref(phone.normalized),masked:maskPhone(phone.normalized)})),
+    phones:(doc.phones||[]).map(phone=>({normalized:phone.normalized,original:phone.original,whatsapp:!!phone.whatsapp,masked:maskPhone(phone.normalized)})),
   }));
   const searchKey=hits.length?'':'errors.SEARCH_EMPTY';
   return {status:hits.length?'found':'empty',hits,total,masked:phoneSearchMask(read.digits),code:'',
@@ -952,7 +968,7 @@ async function handoffLead(id:string){
   // `recycleAny` on purpose: a binned lead must be refused AS binned, not vanish into "not found",
   // because the operator's next move is the Recycle Bin, not a second click.
   return Lead.findById(id).select('leadId status phones admission trialBooking trialProgram student deletedAt').setOptions({recycleAny:true})
-    .lean<{leadId:string;status:string;phones:{normalized:string;original:string}[];admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null}|null>();
+    .lean<{leadId:string;status:string;phones:LeadPhoneRow[];admission:unknown;trialBooking:unknown;trialProgram:unknown;student:unknown;deletedAt:Date|null}|null>();
 }
 
 export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissionInput,actorId:string,now:Date=new Date(),language:'bn'|'en'='bn'):Promise<HandoffWriteOk|Refusal|HandoffRefusal>{
@@ -972,7 +988,7 @@ export async function convertLeadToAdmission(leadId:string,input:HandoffAdmissio
         reference,studentName:input.studentName,guardianName:input.guardianName,grade:input.grade,school:input.school,
         dob:input.dob,gender:input.gender,relation:input.relation,medium:input.medium,previousResult:input.previousResult,
         courseType:input.courseType,subjects:input.subjects,packageName:input.packageName,consent:true,
-        phone,whatsapp:'',email:String(input.email||''),status:'pending',notes:'',
+        phone,whatsapp:lead.phones?.find(row=>row.whatsapp)?.normalized||'',email:String(input.email||''),status:'pending',notes:'',
       }],{session});
       admissionId=String(row[0]._id);
       if(lead.trialProgram&&await LeadTrial.exists({_id:lead.trialProgram,status:{$in:OPEN_TRIAL}}).session(session))throw Error('TRIAL_PROGRAM');
@@ -1006,16 +1022,18 @@ export async function markLeadNotInterested(leadId:string,rawReason:unknown,acto
  * validated the way quick-add validates it — the dialed digits or nothing — and the family key stays
  * with the row it was assigned to: replacing a number here never re-inherits a family.
  */
-export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phone:string;school:string;interestedIn:string;classLabel:string;group:string;shift:string;medium:string;source:string;status:string;note?:string},actorId:string,now:Date=new Date()):Promise<{ok:true}|Refusal|HandoffRefusal>{
+export async function updateLeadBasics(input:{id:string;studentName:string;guardianName:string;phones:LeadPhoneDraft[];school:string;interestedIn:string;classLabel:string;group:string;shift:string;medium:string;source:string;status:string;note?:string},actorId:string,now:Date=new Date()):Promise<{ok:true}|Refusal|HandoffRefusal>{
   if(!isValidObjectId(input.id))return refuse('BAD_ID','errors.MISSING');
   const current=await findLive(input.id);
   if(!current)return refuse('MISSING','errors.MISSING');
   const name=input.studentName.trim();
   if(!name||name.length>120)return refuse('BAD_NAME','errors.BAD_NAME');
-  const phone=input.phone.trim();
+  const read=readPhoneBoxes(input.phones);
   /* Its own key, not the search box's `errors.BAD_PHONE`: that sentence answers a number nobody could
      read, and a field the operator just typed needs the rule instead — eleven digits, starting 01. */
-  if(phone&&!/^01[3-9]\d{8}$/.test(phone))return refuse('BAD_PHONE','errors.PHONE_FORMAT');
+  if(read.ok===false||read.flags.length)return refuse('BAD_PHONE','errors.PHONE_FORMAT');
+  // Only an imported row may stay without a number; a number that was there is replaced, never emptied.
+  if(!read.phones.length&&current.phones?.length)return refuse('NO_PHONE','errors.NO_PHONE_QUICK');
   const set:FilterQuery<unknown>={
     'name':undefined,
     studentName:name,
@@ -1042,7 +1060,8 @@ export async function updateLeadBasics(input:{id:string;studentName:string;guard
   const reason=running?notInterestedReason(input.note):null;
   if(reason&&!reason.ok)return reason;
   if((LEAD_STATUSES as readonly string[]).includes(input.status))set.status=input.status;
-  if(phone)set.phones=[{normalized:phone,original:phone},...(current.phones||[]).slice(1)];
+  // A number that did not change keeps the spelling it was first written with.
+  set.phones=read.phones.map(phone=>({...phone,original:current.phones?.find(old=>old.normalized===phone.normalized)?.original||phone.original}));
   const saved=reason?.ok?await closeLead(input.id,reason.reason,actorId,now,{},set)
     :(await Lead.updateOne({_id:input.id,...(closing?{trialProgram:current.trialProgram||null}:{})},{$set:set},{runValidators:true})).matchedCount;
   if(!saved)return refuse('TRIAL_PROGRAM','errors.TRIAL_PROGRAM');

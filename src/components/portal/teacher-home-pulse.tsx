@@ -1,3 +1,4 @@
+import {shiftLabelsOf} from '@/lib/classes/class-shared';
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
@@ -53,10 +54,7 @@ export async function TeacherHomePulse({
     ex(EXAM_TYPE_LABEL_KEYS[type as ExamType] || "typeLabels.other");
   const shiftWord = (word: string) => {
     const key = displayShift(word, bnShifts);
-    if (key === "morning") return ca("shiftMorning");
-    if (key === "day") return ca("shiftDay");
-    if (key === "evening") return ca("shiftEvening");
-    return word;
+    return key ? shiftLabelsOf(ca)[key] : word;
   };
   const classLabel = pulse.classes.length === 1 ? pulse.classes[0].name : num(pulse.classes.length);
   const { day: teachDay, isToday } = nextTeachingDay(pulse.schedule);
@@ -343,15 +341,6 @@ export async function TeacherHomePulse({
           language={language}
         />
       </div>
-
-      <aside className="ph-gaps" data-portal-gaps>
-        <strong>{t("gapsTitle")}</strong>
-        <p>{t("gapsLede")}</p>
-        <ul>
-          <li>{t("gapCenterAttendance")}</li>
-          <li>{t("gapSubjectTeacher")}</li>
-        </ul>
-      </aside>
     </div>
   );
 }

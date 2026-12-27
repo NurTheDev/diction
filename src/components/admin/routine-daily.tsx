@@ -22,6 +22,7 @@
  * The day is saved as ONE write, because a day is one decision: the status, the reason, the notes and
  * every period travel together, and the drawers below only edit the draft the form posts.
  */
+import { shownShift } from '@/lib/classes/class-shared';
 import {
   resetDailySheetAction,
   saveDailySheetAction,
@@ -165,7 +166,7 @@ function DailyPeriodDrawer({
           </p>
           <p className="rds-help" data-daily-period-shift>
             {t("period.shiftLine", {
-              shift: props.sheet.shift || t("master.noShift"),
+              shift: shownShift(props.sheet.shift) || t("master.noShift"),
             })}
           </p>
 
@@ -520,7 +521,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
           </h2>
           <span className="rds-chip rds-chip-plain" data-daily-shift>
             {t("daily.shiftWord", {
-              shift: sheet.shift || t("master.noShift"),
+              shift: shownShift(sheet.shift) || t("master.noShift"),
             })}
           </span>
           {sheet.passed && (

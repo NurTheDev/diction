@@ -331,10 +331,8 @@ async function run(){
     await goto(studentPage,'/bn/dashboard/results');
     assert.ok(studentPage.url().includes('/bn/dashboard/results'),`a student session is let into its own Results tab; landed on ${studentPage.url()}`);
     await studentPage.locator('[data-result-history]').waitFor({timeout:60000});
-    /* `PortalHero` spends its h1 on welcoming the child by name, so the tab's own word is the eyebrow above
-       it and the card head below — both catalog text, and the name in the heading is data. */
-    assert.equal((await textOf(studentPage,'.portal-eyebrow')).trim(),t.results.portalTitle,'the portal names the tab in the catalog’s own word');
-    assert.ok((await textOf(studentPage,'.portal-hero h1')).includes('নমুনা ছাত্র ক'),'and its heading welcomes this child by name');
+    assert.equal((await textOf(studentPage,'.portal-hero h1')).trim(),t.results.portalTitle,'the page is named in the catalog’s own word');
+    assert.ok((await textOf(studentPage,'.portal-hero')).includes('নমুনা ছাত্র ক'),'and says whose portal it is');
     const whoLine=await textOf(studentPage,'[data-portal-results-who]');
     assert.ok(whoLine.includes('নমুনা ছাত্র ক')&&whoLine.includes(t.results.publishedOnly),
       'and says whose results these are, and that only published ones are shown');
@@ -416,8 +414,9 @@ async function run(){
     // ── 8. The entry point: both portals link to the tab they just proved ───────────────────────────
     const homeSession=await session(child,'bn','/dashboard');
     await goto(homeSession.page,'/bn/dashboard');
-    const entry=homeSession.page.locator('.study-entry').getByRole('link',{name:t.results.portalOpen});
-    assert.equal(await entry.count(),1,'the student dashboard keeps its Results entry alongside the new home-pulse shortcut');
+    const entry=homeSession.page.locator('a.portal-shortcut[href$="/dashboard/results"]');
+    assert.equal(await entry.count(),1,'the student dashboard opens Results from its top cards');
+    assert.equal(await homeSession.page.locator('.study-entry a[href$="/dashboard/results"]').count(),0,'and does not offer it a second time further down');
     assert.ok((await entry.getAttribute('href')).endsWith('/bn/dashboard/results'),'and it goes to the tab, not to a search');
     await homeSession.context.close();
     const parentHome=await session(guardian,'bn','/parent');
@@ -477,7 +476,7 @@ async function run(){
     assert.equal((await textOf(enStudent.page,'.portal-eyebrow')).trim(),en_t.results.portalTitle,'the portal tab reads English');
     /* The hero's h1 carries the child's own name, which is data the operator typed and stays Bangla on an
        English address; what has to be English is every word the portal chose. */
-    const heroWords=(await enStudent.page.locator('.portal-eyebrow, .portal-hero p').allInnerTexts()).join('\n');
+    const heroWords=(await enStudent.page.locator('.portal-eyebrow, .portal-hero p a').allInnerTexts()).join('\n');
     assert.equal(BN.test(heroWords),false,`the hero’s own words carry no Bangla: ${heroWords.split('\n').filter(line=>BN.test(line)).join(' | ')}`);
     assert.equal((await textOf(enStudent.page,'.portal-card-head h2')).trim(),en_t.results.portalTitle,'nor does the card head');
     assert.ok((await textOf(enStudent.page,'[data-portal-results-who]')).includes(en_t.results.publishedOnly));

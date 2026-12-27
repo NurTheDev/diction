@@ -1,5 +1,5 @@
 /** Optional shortcuts: keep arbitrary staff text as-is, never replace it with a parsed shift. */
-export const FREE_TIME_CHOICES=['Full Time','Flexible','After 3:00 PM','Morning','Day','Evening','Weekdays','Weekends'] as const;
+export const FREE_TIME_CHOICES=['Full Time','Flexible','After 3:00 PM','Morning','Day','Evening','Night','Weekdays','Weekends'] as const;
 export function toggleFreeTime(text:string,choice:string):string{
   const words=text.split(',').map(s=>s.trim()).filter(Boolean);
   const index=words.findIndex(word=>word.toLocaleLowerCase()===choice.toLocaleLowerCase());

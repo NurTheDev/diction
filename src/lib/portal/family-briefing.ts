@@ -25,7 +25,7 @@ export async function familyBriefingData(user: { id: string; role: string }, loc
   ]);
   const exams = profiles.length
     ? await CenterExam.find({
-        $or: profiles.map((p) => ({ classGroups: p.classGroup, examShift: { $in: ["", null, p.examShift || ""] } })),
+        $or: profiles.map((p) => ({ classGroups: p.classGroup, examShift: { $in: ["", null, "general", p.examShift || ""] } })),
         date: { $gte: today, $lte: weekEnd },
       })
         .select("_id")

@@ -18,7 +18,7 @@ import {User} from '../src/models/User';
 import {Student,Batch,Attendance} from '../src/models/Academic';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {CenterAttendance} from '../src/models/CenterAttendance';
-import {portalLearnerViews} from '../src/lib/academic-read';
+import {attendanceHistory,portalLearnerViews} from '../src/lib/academic-read';
 import {portalResultStudents} from '../src/lib/exams/student-results';
 
 async function run(){
@@ -57,7 +57,10 @@ async function run(){
     assert.equal(linkedEn.name,'Linked Learner');
     assert.equal(linkedEn.grade,'9','grade comes from the class level');
     assert.equal(linkedEn.school,'Centre School');
-    assert.deepEqual(linkedEn.batches,[{id:String(group._id),name:'Class Nine',schedule:'Morning, Evening · Room 201'}],'centre class and localized schedule, no legacy batch');
+    const firstPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',1),lastPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',2);
+    assert.deepEqual([firstPage.total,firstPage.rows.length,lastPage.rows.length],[22,20,2],'the history page reads the same centre rolls as the home, page by page');
+    assert.deepEqual([firstPage.rows[0].day,firstPage.rows[1].status,firstPage.rows[0].batch],['2026-12-22','late','Class Nine'],'newest day first, with the class it was in');
+    assert.deepEqual(linkedEn.batches,[{id:String(group._id),name:'Class Nine',schedule:'Morning, Afternoon · Room 201'}],'centre class and localized schedule, no legacy batch');
     assert.equal(linkedEn.attendance.length,20,'only the latest 20 centre rolls');
     assert.equal(linkedEn.attendance[0].day,'2026-12-22');
     assert.equal(linkedEn.attendance[19].day,'2026-12-03');
@@ -71,7 +74,7 @@ async function run(){
     const [linkedBn]=await portalLearnerViews({id:String(linkedUser._id),role:'student'},'bn');
     assert.equal(linkedBn.name,'সংযুক্ত শিক্ষার্থী');
     assert.equal(linkedBn.batches[0].name,'নবম শ্রেণি');
-    assert.equal(linkedBn.batches[0].schedule,'সকাল, সন্ধ্যা · রুম 201');
+    assert.equal(linkedBn.batches[0].schedule,'সকাল, বিকাল · রুম 201');
     assert.equal(linkedBn.attendance[0].batch,'নবম শ্রেণি');
 
     // Unlinked student: no centre identity, so the legacy profile/batch/attendance remains readable.

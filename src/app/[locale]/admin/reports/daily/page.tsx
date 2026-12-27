@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import { PrintDaySheet } from "@/components/reports/print-day-sheet";
 import { daySheetReceipts } from "@/lib/reports/day-sheet";
 import { User } from "@/models/User";
@@ -70,7 +71,7 @@ export default async function DailyReport({
   const exportQuery = `kind=daily&date=${date}${operator ? `&operator=${operator}` : ""}`;
 
   return (
-    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/daily" />
+    <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/daily" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>
@@ -85,9 +86,7 @@ export default async function DailyReport({
         data-daily-filters>
         <label>
           {t("daily.dateLabel")}
-          <input
-            className="admin-input"
-            type="date"
+          <DayInput
             name="date"
             defaultValue={date}
           />

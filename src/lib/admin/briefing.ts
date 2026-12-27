@@ -25,6 +25,8 @@ export type BriefingInput = {
   calls?: number;
   /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
   jobs?: number;
+  /** What the classes need: a fee, a finished batch, students left in last year's class, and what the site just moved. */
+  classes?: { fees: number; finished: number; finishedId: string; behind: number; behindId: string; moved: number };
 };
 
 /** Below this many taka the next reminder batch may not go out. Shared with the morning SMS. */
@@ -32,7 +34,7 @@ export const LOW_SMS_BALANCE_TAKA = 100;
 export const BRIEFING_LIMIT = 5;
 
 export function buildBriefing(input: BriefingInput): BriefingItem[] {
-  const { leads, tasks, sms, intake } = input;
+  const { leads, tasks, sms, intake, classes } = input;
   // Listed in priority order: broken promises to families first, then anything that blocks work, then today's queue.
   const all: (BriefingItem | false)[] = [
     !!leads?.overdue && { key: 'leadsOverdue', tone: 'urgent', count: leads.overdue, href: '/admin/leads?followUp=overdue' },
@@ -43,6 +45,8 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.calls && { key: 'calls', tone: 'warn', count: input.calls, href: '/admin/leads/calls' },
     !!input.rolls?.count && { key: 'rolls', tone: 'warn', ...input.rolls },
     !!input.jobs && { key: 'jobs', tone: 'warn', count: input.jobs, href: '/admin/backup' },
+    !!classes?.fees && { key: 'classFees', tone: 'warn', count: classes.fees, href: '/admin/classes#class-fees' },
+    !!classes?.behind && { key: 'behind', tone: 'warn', count: classes.behind, href: `/admin/students/classes/${classes.behindId}` },
     !!sms?.problems && { key: 'smsProblems', tone: 'warn', count: sms.problems, href: '/admin/sms' },
     !!sms?.lowBalance && { key: 'smsLow', tone: 'warn', count: 0, href: '/admin/sms' },
     !!tasks?.blocked && { key: 'tasksBlocked', tone: 'warn', count: tasks.blocked, href: '/admin/tasks?view=blocked' },
@@ -50,6 +54,8 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!leads?.dueToday && { key: 'leadsToday', tone: 'info', count: leads.dueToday, href: '/admin/leads?followUp=today' },
     !!intake.pendingAdmissions && { key: 'admissions', tone: 'info', count: intake.pendingAdmissions, href: '/admin/admissions?status=pending' },
     !!tasks?.reported && { key: 'tasksReported', tone: 'info', count: tasks.reported, href: '/admin/tasks?view=reported' },
+    !!classes?.moved && { key: 'moved', tone: 'info', count: classes.moved, href: '/admin/classes' },
+    !!classes?.finished && { key: 'finished', tone: 'info', count: classes.finished, href: `/admin/students/classes/${classes.finishedId}` },
     !!input.examsAwaitingMarks && { key: 'marks', tone: 'info', count: input.examsAwaitingMarks, href: '/admin/center-exams' },
     !!intake.unreadMessages && { key: 'messages', tone: 'info', count: intake.unreadMessages, href: '/admin/messages' },
     !!input.owingStudents && { key: 'dues', tone: 'info', count: input.owingStudents, href: '/admin/students/dues' },
@@ -83,7 +89,7 @@ const SMS_LABELS: Record<string, string> = {
   tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today',
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
   dues: 'students owe', callbacks: 'parents want a call', atRisk: 'students absent 3+ times', calls: 'booked calls', rolls: 'roll calls missed',
-  jobs: 'automatic jobs failed',
+  jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', moved: 'students moved up', finished: 'exam batches to close',
 };
 export const MORNING_SMS_MAX = 160;
 

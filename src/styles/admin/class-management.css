@@ -301,17 +301,15 @@
   background: var(--cm-primary-soft);
   border: 1px solid color-mix(in srgb, var(--cm-primary) 14%, transparent);
 }
-.cm-level-none {
-  font-weight: 500;
-  color: var(--cm-muted);
-  background: var(--cm-bg);
-  border-style: dashed;
-  border-color: var(--cm-border);
-}
 
+.cm-year-fold + .cm-year-fold {
+  margin-top: 18px;
+}
 .cm-year {
-  grid-column: 1 / -1;
-  margin: 6px 0 -4px;
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
   font-size: 1rem;
   font-weight: 800;
   color: var(--cm-ink);
@@ -1193,4 +1191,5 @@ body:has(dialog.cm-modal[open]) {
 .cm-setup-rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .cm-setup-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .cm-setup-rows .admin-check{flex:1}
-.cm-setup-rows .admin-input{width:140px}
+.cm-setup-rows li .admin-input{width:140px;min-width:0;max-width:140px;flex:none}
+.cm-setup-rows label small{display:block}

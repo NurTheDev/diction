@@ -31,6 +31,7 @@ import { useRouter } from "@/i18n/navigation";
 import {
   formatClass,
   formatDigits,
+  formatNumber,
   inDigits,
   type Digits,
 } from "@/lib/admin/format";
@@ -502,10 +503,10 @@ export function VisitorRow({
       <PhoneCell
         kind={KIND}
         label={t("colContact")}
-        printed={fullPhone ? formatDigits(fullPhone, digits) : fullPhone}
+        printed={fullPhone ? `${formatDigits(fullPhone, digits)}${row.phones.length > 1 ? ` (+${formatNumber(row.phones.length - 1, digits)})` : ""}` : fullPhone}
         destination={
           row.phones.length
-            ? { tel: row.phones[0].tel, whatsapp: row.phones[0].whatsapp }
+            ? { tel: row.phones[0].tel, whatsapp: row.phones.find((phone) => phone.whatsapp)?.whatsapp || "" }
             : null
         }
         noPhone={t("noPhone")}
@@ -554,7 +555,6 @@ export function VisitorRow({
           triggerless
           apiRef={drawer}
           editRow={row}
-          fullPhone={fullPhone}
           language={language}
           digits={digits}
           sms={sms}

@@ -21,7 +21,7 @@ export default async function VisitsReport({ params }: { params: Promise<{ local
   const sum = viewSummary(rows);
   const peak = Math.max(1, ...sum.days.map((d) => d.count));
   return <>
-    <AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/visits" />
+    <AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/visits" />
     <div className="admin-heading"><div><h1>{t('title')}</h1><p>{t('desc')}</p></div></div>
     <section className="admin-panel"><div className="admin-panel-body">
       <p className="visits-total" data-visits-total>{t('total', { count: formatNumber(sum.total, digits) })}</p>

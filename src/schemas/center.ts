@@ -44,8 +44,12 @@ export const classYearSchema=z.object({
   rows:z.array(z.object({key:z.string().max(20),fee:feeBox})).min(1).max(30),
 }).refine(value=>value.rows.every(row=>setupKeys(value.year).includes(row.key)),{path:['rows']});
 
-/** The three shifts a class card offers, as the keys they are stored by. */
-export const CLASS_SHIFTS=['morning','day','evening'] as const;
+/** The fees typed in one go for classes that have none. An empty box is left "not set". */
+export const classFeesSchema=z.array(z.object({id:z.string().regex(/^[0-9a-f]{24}$/i),fee:feeBox})).min(1).max(60)
+  .transform(rows=>rows.flatMap(row=>row.fee?[{id:row.id,fee:row.fee}]:[])).refine(rows=>rows.length>0);
+
+/** The shifts a class card offers, as the keys they are stored by. */
+export const CLASS_SHIFTS=['morning','day','evening','night'] as const;
 
 /** Read the shift boxes off a form. `Object.fromEntries` keeps only the last of a repeated name, so a
     checkbox group is read with `getAll` — one value per box that was ticked. */

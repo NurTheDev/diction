@@ -859,6 +859,13 @@
 .pop-body {
   position: fixed;
   z-index: 60;
+  /* Shown with showPopover(): undo the browser's own centred, scrolling popover box. */
+  inset: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  color: inherit;
   min-width: 212px;
   max-width: min(330px, calc(100vw - 24px));
   padding: 8px;
@@ -994,12 +1001,24 @@
   font-weight: 700;
   background: #f4f6ff;
 }
+.pop-cal-day.picked {
+  color: #fff;
+  background: var(--palette-indigo);
+}
 .pop-day-field {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
+}
+input.pop-day-view {
+  flex: 1 1 120px;
+  background: #fff;
+  border-style: solid;
+}
+input.pop-day-view:user-invalid {
+  border-color: var(--palette-danger, #b42318);
 }
 .pop-day-view {
   display: inline-flex;

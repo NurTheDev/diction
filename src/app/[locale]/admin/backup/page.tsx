@@ -9,6 +9,7 @@ import {needsHelp} from '@/lib/admin/job-health';
 import {CenterSettings} from '@/models/CenterRecords';
 import {previewExamClassFix} from '@/lib/leads/exam-class-fix';
 import {ExamClassFix} from '@/components/admin/exam-class-fix';
+import {CenterDatabaseUsage} from '@/components/admin/center-database-usage';
 export const dynamic='force-dynamic';
 export default async function BackupPage({params}:{params:Promise<{locale:string}>}){
   const {locale}=await params;
@@ -62,6 +63,7 @@ export default async function BackupPage({params}:{params:Promise<{locale:string
         </table></div>
       </div>
     </section>
+    <CenterDatabaseUsage digits={digits}/>
     <ExamClassFix groups={wrongClasses} digits={digits}/>
   </>;
 }

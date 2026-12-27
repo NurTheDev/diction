@@ -11,22 +11,22 @@
  */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {classScheduleText} from '../src/lib/classes/class-shared';
+import {classScheduleText,SAVED_SHIFT_WORDS} from '../src/lib/classes/class-shared';
 import bn from '../src/messages/bn.json';
 import en from '../src/messages/en.json';
 
-const enLabels={morning:en.classAdmin.shiftMorning,day:en.classAdmin.shiftDay,evening:en.classAdmin.shiftEvening,room:en.classAdmin.room};
-const bnLabels={morning:bn.classAdmin.shiftMorning,day:bn.classAdmin.shiftDay,evening:bn.classAdmin.shiftEvening,room:bn.classAdmin.room};
-const bnShiftLabels=[bn.classAdmin.shiftMorning,bn.classAdmin.shiftDay,bn.classAdmin.shiftEvening];
+const enLabels={morning:en.classAdmin.shiftMorning,day:en.classAdmin.shiftDay,evening:en.classAdmin.shiftEvening,night:en.classAdmin.shiftNight,room:en.classAdmin.room};
+const bnLabels={morning:bn.classAdmin.shiftMorning,day:bn.classAdmin.shiftDay,evening:bn.classAdmin.shiftEvening,night:bn.classAdmin.shiftNight,room:bn.classAdmin.room};
+const bnShiftLabels=SAVED_SHIFT_WORDS;
 
 assert.equal(
   classScheduleText({shifts:['morning','evening'],shift:'',room:'201'},enLabels,bnShiftLabels),
-  'Morning, Evening · Room 201',
+  'Morning, Afternoon · Room 201',
   'canonical shift keys localize and join the room',
 );
 assert.equal(
   classScheduleText({shifts:['morning','evening'],shift:'',room:'201'},bnLabels,bnShiftLabels),
-  'সকাল, সন্ধ্যা · রুম 201',
+  'সকাল, বিকাল · রুম 201',
   'Bangla catalog labels render the same class in Bangla',
 );
 assert.equal(
@@ -36,7 +36,7 @@ assert.equal(
 );
 assert.equal(
   classScheduleText({shifts:[],shift:bn.classAdmin.shiftDay,room:''},enLabels,bnShiftLabels),
-  'Day',
+  'Noon',
   'a stored Bangla shift label maps to the English catalog word on an English screen',
 );
 assert.equal(

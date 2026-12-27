@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import {getPortalUser} from '@/lib/portal-guard';
 import {teacherCan} from '@/lib/portal/teacher-record-access';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
-import {CenterClassGroup} from '@/models/CenterRecords';
+import {classChoices} from '@/lib/classes/class-choices';
 import {liveThisMonthUnpaid} from '@/lib/center/this-month-unpaid';
 import {MonthUnpaidList} from '@/components/admin/month-unpaid-list';
 import {dashboardDigits} from '@/lib/admin/digits';
@@ -15,8 +15,7 @@ export default async function TeacherMonthUnpaid({params,searchParams}:{params:P
   if(!teacherCan('payments',user.featurePermissions))redirect(`/${locale}/teacher`);
   const now=new Date();
   const ids=await teacherClassGroups(user.id);
-  const groups=await CenterClassGroup.find({_id:{$in:ids},active:true}).select('name academicYear shift')
-    .sort({academicYear:-1,'name.bn':1,_id:1}).limit(201).lean<Group[]>();
+  const groups=await classChoices<Group>('',{_id:{$in:ids}});
   const selected=groups.find(g=>String(g._id)===query.class);
   let rows:Awaited<ReturnType<typeof liveThisMonthUnpaid>>=[],failed=groups.length>200;
   if(selected&&!failed)try{rows=await liveThisMonthUnpaid(String(selected._id),now)}catch{failed=true}

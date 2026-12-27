@@ -1,4 +1,5 @@
 'use client';
+import {shownShift} from '@/lib/classes/class-shared';
 import {useActionState,useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
@@ -138,7 +139,7 @@ function ExamFeeRow({row,digits,currentMonth,canCollect,canSms,classes=[]}:{row:
           <p className="admin-help">{row.guardianPhone} · {t(row.plan==='monthly'?'guest.monthly':'guest.oneTime')} · {t('guest.amount')}: {formatNumber(row.amount,digits)}</p></div>
         {canCollect&&classes.length>0&&<ExamOnlyClassEditor row={row} classes={classes}/>}
       </div>
-      <p className="admin-help exam-fee-cohort" data-exam-only-cohort>{t('guest.class')}: {classes.find(group=>group.id===row.classGroup)?.name||t('guest.unassigned')}{row.examShift?` · ${row.examShift}`:''}</p>
+      <p className="admin-help exam-fee-cohort" data-exam-only-cohort>{t('guest.class')}: {classes.find(group=>group.id===row.classGroup)?.name||t('guest.unassigned')}{row.examShift?` · ${shownShift(row.examShift)}`:''}</p>
       <dl className="exam-fee-metrics">
         <div><dt>{t('guest.charged')}</dt><dd>{formatNumber(row.charged,digits)}</dd></div>
         <div><dt>{t('guest.paid')}</dt><dd>{formatNumber(row.paid,digits)}</dd></div>

@@ -40,7 +40,7 @@ assert.ok(!progressCss.includes('font-size: 0.62rem;')&&!progressCss.includes('f
 const pulseCss = read("src/styles/portals/home-pulse.css");
 assert.match(pulseCss,/\.portal-home \.ph-count-pill,\s*\.portal-home \.ph-chip\s*\{[^}]*font-size: 12px;/);
 for(const [file,selector] of [['admin/overview.css','.ov-link'],['admin/reports.css','.reports-hub .reports-card-link'],
-  ['public/layout-header.css','.text-link'],['portals/study-and-editorial.css','.voice-recorder .admin-button']]){
+  ['public/layout-header.css','.text-link'],['portals/study-and-editorial.css','.voice-recorder .button']]){
   const css=read(`src/styles/${file}`);
   assert.ok(css.includes(`${selector} { min-height: 44px; display: inline-flex; align-items: center; }`),
     `${selector} has a phone-sized touch target`);

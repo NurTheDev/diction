@@ -20,7 +20,7 @@ import {
 } from '../src/lib/leads/lead-handoff';
 import {LEAD_STATUSES} from '../src/lib/leads/vocab';
 import {directAdmissionReady} from '../src/lib/leads/lead-ui';
-const readyRow={status:'interested' as const,converted:false,phones:[{number:'01712345678',tel:'tel:example',whatsapp:'https://example.test'}]};
+const readyRow={status:'interested' as const,converted:false,phones:[{number:'01712345678',tel:'tel:example',whatsapp:'https://example.test',marked:false}]};
 assert.equal(directAdmissionReady(readyRow),true,'only an interested, unconverted lead with a number gets one-tap admission');
 assert.equal(directAdmissionReady({...readyRow,status:'new'}),false);
 assert.equal(directAdmissionReady({...readyRow,converted:true}),false);

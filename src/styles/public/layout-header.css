@@ -472,6 +472,9 @@
 .plain p {
   color: #707692;
 }
+.plain .admin-heading {
+  text-align: start;
+}
 .login-box {
   width: min(430px, 100%);
   margin: auto;

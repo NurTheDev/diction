@@ -1052,19 +1052,6 @@
   margin-top: 14px;
 }
 
-/* The backup reminder is a warning, so it looks like one and its button sits under the text. */
-[data-backup-reminder] {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  background: #fff8e6;
-  border: 1px solid #f1d796;
-  color: #6b4a00;
-}
-[data-backup-reminder] p {
-  margin: 0;
-}
-
 /* Phone header: the signed-in name stays on one line instead of spilling out of the bar. */
 @media (max-width: 760px) {
   .admin-mobilebar .admin-user-menu > summary {

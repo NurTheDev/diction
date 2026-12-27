@@ -91,8 +91,8 @@ for(const role of ['admin','superadmin'])
   assert.equal(permitted('classes',role),true,`${role} may open the class screen — it writes what a roll hangs from`);
 for(const role of ['staff','exam_manager','content_editor','teacher'])
   assert.equal(permitted('classes',role),false,`${role} is not offered a door that would close on them`);
-assert.equal(bnItems.classes,'শ্রেণি ও ব্যাচ','and the door is named in Bangla');
-assert.equal(enItems.classes,'Classes and batches','and in English');
+assert.equal(bnItems.classes,'ক্লাস','and the door is named in Bangla');
+assert.equal(enItems.classes,'Classes','and in English');
 
 console.log(`Exam doors: the legacy "ফলাফল" item is gone from the menu, one item — পরীক্ষা ও ফলাফল — leads `+
   `to the exam hub, /admin/exams and /admin/overview/results both forward to it in the reader's own `+

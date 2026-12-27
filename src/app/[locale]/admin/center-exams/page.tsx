@@ -1,7 +1,7 @@
-import {runningYearFirst} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
-import {CenterClassGroup,CenterExam} from '@/models/CenterRecords';
+import {CenterExam} from '@/models/CenterRecords';
 import {copiedExamSetup,type ExamSetupSource} from '@/lib/exams/copy-setup';
 import {scopeFilter} from '@/lib/exams/exam-scope';
 import {getExamScope} from '@/lib/exams/exam-actor';
@@ -47,12 +47,11 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
   const [list,scales,groups]=await Promise.all([
     examListView(scope,{type:query.type,status:query.status,classId:query.classId},Number.isSafeInteger(page)?page:1,locale),
     gradingScales(),
-    CenterClassGroup.find({active:true,...scopeFilter(scope)}).select('name academicYear shift').sort({academicYear:-1,order:1}).limit(200)
-      .lean<{_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string}[]>(),
+    classChoices('',scopeFilter(scope)),
   ]);
-  const choices=runningYearFirst(groups).map(group=>({
+  const choices=groups.map(group=>({
     id:String(group._id),
-    name:`${(locale==='en'?group.name.en||group.name.bn:group.name.bn)}${group.shift?` · ${group.shift}`:''} · ${formatNumber(group.academicYear,digits)}`,
+    name:(locale==='en'&&group.name.en)||group.name.bn,
   }));
   // The last *dated* exam, not a future draft or the newest file created out of order.
   const latest=creating?await CenterExam.findOne({date:{$lte:todayIso},deletedAt:null})
@@ -76,7 +75,7 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
     const text=next.toString();
     return text?`?${text}`:'';
   };
-  return <><AdminSectionTabs section="academics" role={scope.role} pathname="/admin/center-exams" search={query} />
+  return <><AdminSectionTabs section="exams" role={scope.role} pathname="/admin/center-exams" search={query} />
     <div className="exam-workspace" data-exams-workspace data-view={creating?'create':'list'}>
     <div className="admin-heading exam-workspace-heading">
       <div className="exam-workspace-hero">

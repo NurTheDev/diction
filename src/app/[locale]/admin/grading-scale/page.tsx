@@ -67,7 +67,7 @@ export default async function GradingScalePage({
 
   return (
     <>
-      <AdminSectionTabs section="academics" role={scope.role} pathname="/admin/grading-scale" />
+      <AdminSectionTabs section="exams" role={scope.role} pathname="/admin/grading-scale" />
     <div className="gs">
       <header className="gs-head">
         <Link href="/admin/center-exams" className="gs-back">

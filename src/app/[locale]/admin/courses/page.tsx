@@ -1,4 +1,4 @@
-import { CenterClassGroup } from "@/models/CenterRecords";
+import { classChoices } from "@/lib/classes/class-choices";
 import {
   BulkDeleteBar,
   BulkSelectAll,
@@ -150,7 +150,7 @@ export default async function CoursesAdmin({
         <CourseForm
           item={value}
           customSubjects={customSubjects}
-          classes={formOpen ? (await CenterClassGroup.find({ active: true }).select("name").sort({ order: 1 }).limit(200).lean<{ _id: unknown; name: { bn: string; en?: string } }[]>()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []}
+          classes={formOpen ? (await classChoices()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []}
         />
       ) : (
         <>

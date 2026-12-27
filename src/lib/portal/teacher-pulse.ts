@@ -101,6 +101,7 @@ type LeanExam = {
   classGroups: mongoose.Types.ObjectId[];
   status: "draft" | "published";
   excludedStudents?: { classGroup?: mongoose.Types.ObjectId; guest?: boolean }[];
+  movedStudents?: { classGroup?: mongoose.Types.ObjectId }[];
 };
 
 const todayIso = (): string => new Date().toISOString().slice(0, 10);
@@ -167,7 +168,7 @@ export async function getTeacherPulse(
         return [];
       }),
     CenterExam.find({ classGroups: { $in: groupIds }, status: "draft" })
-      .select("name type date classGroups status excludedStudents.classGroup excludedStudents.guest")
+      .select("name type date classGroups status excludedStudents.classGroup excludedStudents.guest movedStudents.classGroup")
       .sort({ date: -1, _id: -1 })
       .limit(8)
       .lean<LeanExam[]>()
@@ -203,7 +204,8 @@ export async function getTeacherPulse(
   const ownClassesOf = (exam: LeanExam): string[] =>
     (exam.classGroups || []).map(String).filter((id) => allowedSet.has(id));
   const countFor = (exam: LeanExam): number =>
-    ownClassesOf(exam).reduce((sum, id) => sum + (studentCounts.get(id) ?? 0) -
+    ownClassesOf(exam).reduce((sum, id) => sum + (studentCounts.get(id) ?? 0) +
+      (exam.movedStudents || []).filter((row) => String(row.classGroup) === id).length -
       (exam.excludedStudents || []).filter((row) => !row.guest && String(row.classGroup) === id).length, 0) - (notSitting.get(String(exam._id)) ?? 0);
   const namesFor = (exam: LeanExam): string =>
     ownClassesOf(exam)

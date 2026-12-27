@@ -16,17 +16,18 @@ import {
   groupLabel,idleLeadForm,mediumLabel,shiftLabel,sourceLabel,statusLabel,type LeadRowView,
 } from '@/lib/leads/lead-ui';
 import {ClassSelect} from './class-select';
+import {LeadPhones,NO_PHONES} from './lead-phones';
 import {TrialStatusHelp} from './trial-status-help';
 import {type Digits} from '@/lib/admin/format';
 
 /** The fields this form lets the operator type or pick — the ones the draft must keep. */
-const DRAFT_FIELDS=['studentName','guardianName','phone','classLabel','school','interestedIn','status','group',
+const DRAFT_FIELDS=['studentName','guardianName','classLabel','school','interestedIn','status','group',
   'shift','medium','source'] as const;
 type DraftField=typeof DRAFT_FIELDS[number];
 type LeadDraft=Record<DraftField,string>;
 
-export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
-  row:LeadRowView;fullPhone:string;language:'bn'|'en';digits:Digits;onDone:()=>void;
+export function LeadEditForm({row,language,digits,onDone}:{
+  row:LeadRowView;language:'bn'|'en';digits:Digits;onDone:()=>void;
 }){
   const t=useTranslations('leads');
   const [state,action,pending]=useActionState(updateLeadBasicsAction,idleLeadForm);
@@ -35,10 +36,11 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
      back the seed instead of the sentence the operator typed. The draft is taken once, when the drawer
      opens this mode, and the fields read from it — the same contract the Students inline edit keeps. */
   const [draft,setDraft]=useState<LeadDraft>(()=>({
-    studentName:row.studentName,guardianName:row.guardianName,phone:fullPhone,classLabel:row.classLabel||String(row.classGroup??''),
+    studentName:row.studentName,guardianName:row.guardianName,classLabel:row.classLabel||String(row.classGroup??''),
     school:row.school,interestedIn:row.interestedIn,status:row.status,group:row.group,shift:row.shift,
     medium:row.medium,source:row.source,
   }));
+  const [phones,setPhones]=useState(()=>row.phones.length?row.phones.map(phone=>({number:phone.number,whatsapp:phone.marked})):NO_PHONES);
   const keepTyped=(event:ChangeEvent<HTMLInputElement|HTMLSelectElement>):void=>{
     const target=event.target as HTMLInputElement|HTMLSelectElement;
     const name=target?.name as DraftField|undefined;
@@ -53,7 +55,7 @@ export function LeadEditForm({row,fullPhone,language,digits,onDone}:{
     <input type="hidden" name="id" value={row.id}/>
     <label>{t('colVisitor')}<input className="admin-input" name="studentName" value={draft.studentName} onChange={keepTyped} required maxLength={120}/></label>
     <label>{t('guardian')}<input className="admin-input" name="guardianName" value={draft.guardianName} onChange={keepTyped} maxLength={120}/></label>
-    <label>{t('row.phone')}<input className="admin-input" name="phone" value={draft.phone} onChange={keepTyped} inputMode="numeric" maxLength={11}/></label>
+    <LeadPhones label={t('row.phone')} value={phones} onChange={setPhones}/>
     <label>{t('colClass')}<ClassSelect value={draft.classLabel} onChange={classLabel=>setDraft(current=>({...current,classLabel}))} digits={digits} language={language}/></label>
     <label>{t('school')}<SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" value={draft.school} onChange={keepTyped} maxLength={160}/></label>
     <label>{t('interested')}<input className="admin-input" name="interestedIn" value={draft.interestedIn} onChange={keepTyped} maxLength={200}/></label>

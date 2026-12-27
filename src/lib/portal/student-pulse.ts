@@ -142,7 +142,7 @@ export async function getStudentPulse(
       : Promise.resolve(null),
     CenterExam.find({
       classGroups: student.classGroup,
-      examShift: { $in: ["", null, student.examShift || ""] },
+      examShift: { $in: ["", null, "general", student.examShift || ""] },
       date: { $gte: todayIso() },
     })
       .select("name type date subjects")

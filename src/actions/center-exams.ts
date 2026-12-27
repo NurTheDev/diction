@@ -41,6 +41,7 @@ import type {ExamRefusal,ExamState,ExamShape,GridRow,MarksImportState,PublishSms
 import {asciiDigits} from '@/lib/admin/format';
 import {applicableSubjects,choicesOf} from '@/lib/exams/subject-selection';
 import {groupSubjectIds,isStudentGroup,type GroupChoice} from '@/lib/exams/subject-groups';
+import {rosterFilter,type MovedStudent} from '@/lib/exams/exam-roster';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 import {publishSmsOutcome} from '@/lib/exams/exam-defaults';
 import type {SmsDialogInput,SmsPreviewBody} from '@/lib/center/sms-dialog';
@@ -454,14 +455,14 @@ export async function saveGradingScaleAction(_:ExamState,form:FormData):Promise<
 
 /** The roster an upload may be matched against: the students of the exam's own classes, and no others. */
 async function rosterFor(examId:string,actorScope:ExamScope):Promise<{entries:RosterEntry[];subjects:{id:string;name:string;nameEn?:string;full:number}[];classes:string[]}|null>{
-  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift subjectSelections excludedStudents.student').lean<{excludedStudents?:{student:unknown}[];examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[];offered?:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
+  const exam=await CenterExam.findById(examId).select('subjects classGroups examShift movedStudents subjectSelections excludedStudents.student').lean<{movedStudents?:MovedStudent[];excludedStudents?:{student:unknown}[];examShift?:string;subjectSelections?:{student:unknown;subjects:unknown[];offered?:unknown[]}[];subjects:{_id:unknown;name:{bn:string;en?:string};fullMarks:number}[];classGroups:unknown[]}|null>();
   if(!exam)return null;
   /* The roster an upload is matched against is the actor's slice of the exam, and nothing wider: a sheet
      naming a student of another teacher's class comes back unmatched and listed, which is the honest
      answer, instead of matching a child the uploader has no business writing marks for. */
   const classes=scopeClasses(actorScope,exam.classGroups);
   if(!classes.length)return null;
-  const students=await CenterStudent.find({classGroup:{$in:classes},_id:{$nin:(exam.excludedStudents||[]).map(entry=>entry.student)},status:'active',...(exam.examShift?{examShift:exam.examShift}:{})}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn').sort({studentId:1}).lean<(GroupChoice&{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]})[]>();
+  const students=await CenterStudent.find({$and:[{_id:{$nin:(exam.excludedStudents||[]).map(entry=>entry.student)},status:'active'},rosterFilter(exam,classes)]}).select('studentId name roll classGroup defaultExamSubjects group subjectsOff subjectsOn').sort({studentId:1}).lean<(GroupChoice&{_id:unknown;studentId:string;name:{bn:string;en?:string};roll?:string;classGroup:unknown;defaultExamSubjects?:string[]})[]>();
   const marks=await CenterExamResult.find({exam:examId,student:{$in:students.map(student=>student._id)}}).select('student marks.subject').lean<{student:unknown;marks:{subject:unknown}[]}[]>();
   const byStudent=new Map(marks.map(row=>[String(row.student),row.marks.map(mark=>String(mark.subject))]));
   const selections=choicesOf(exam),plan=await subjectPlan(),subjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));

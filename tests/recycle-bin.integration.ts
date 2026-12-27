@@ -139,7 +139,7 @@ async function run(){
     await CenterExamAdmission.updateOne({_id:guest._id},{$set:{status:'closed'}});
     assert.equal((await softDelete('classGroup',String(group3._id),actorId)).status,'ok','old exams never hold an empty class');
     const listed=(await examListView({role:'admin',userId:actorId,classGroups:null},{},1,'bn')).exams.find(row=>row.id===String(exam3._id));
-    assert.deepEqual(listed.classes,['তৃতীয় ক্লাস ২০২৭'],'the old exam still says which class sat it');
+    assert.deepEqual(listed.classes,['তৃতীয় ক্লাস'],'the old exam still says which class sat it');
 
     const group4=await CenterClassGroup.create({name:{bn:'চতুর্থ ক্লাস'},academicYear:2027});
     assert.equal((await softDelete('classGroup',String(group4._id),actorId)).status,'ok');

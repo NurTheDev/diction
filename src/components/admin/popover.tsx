@@ -12,8 +12,10 @@
  */
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {dhakaDay} from '@/lib/admin/today';
-import {formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
-import {dateDigits,dayHeaders,monthWord,shortDate,type Language} from './list-dates';
+import {formatNumber,type Digits} from '@/lib/admin/format';
+import {CalendarDays} from 'lucide-react';
+import {useLocale,useTranslations} from 'next-intl';
+import {dateDigits,dayHeaders,monthWord,readDay,shortDate,typedDay,withSlash,type Language} from './list-dates';
 /**
  * The digits a date is read in. A Bangla screen uses the digits the operator chose; an English screen
  * uses English digits, because that is what the rest of an English date already does — `shortDate`
@@ -40,6 +42,10 @@ export function useOutsideClose(onClose:()=>void){
  * positioning escapes the wrap's clipping, the placement keeps the surface inside the window, it flips
  * upwards when there is no room below, and on a phone the stylesheet turns it into a bottom sheet
  * instead — so `place()` sets no inline box at all under 761px.
+ *
+ * It is shown in the browser's top layer (`showPopover`), because `z-index` alone was not enough: a
+ * scrolling row under the panel swallowed the clicks of the calendar's last week. The element stays where
+ * it is in the document, so the outside-click test, the form and the label around it work as before.
  */
 export function Popover({label,className='',bodyClass='',children,title}:{label:ReactNode;className?:string;bodyClass?:string;children:ReactNode|((close:()=>void)=>ReactNode);title?:string}){
   const [open,setOpen]=useState(false);
@@ -49,6 +55,7 @@ export function Popover({label,className='',bodyClass='',children,title}:{label:
   const ref=useOutsideClose(()=>setOpen(false));
   useEffect(()=>{
     if(!open)return;
+    if(!surface.current?.matches(':popover-open'))surface.current?.showPopover?.();
     /* Placed from the anchor's rectangle and then corrected against the surface's OWN measured size.
        A guessed height is what leaves a tall calendar or a six-item menu hanging past the fold, and a
        fixed box below the fold is on screen but unreachable: nothing can scroll it into view. So the
@@ -85,26 +92,26 @@ export function Popover({label,className='',bodyClass='',children,title}:{label:
   },[open]);
   return <div className={`pop ${className}`} ref={ref}>
     <button type="button" className="pop-anchor" ref={anchor} aria-expanded={open} aria-label={title} title={title} onClick={()=>setOpen(value=>!value)}>{label}</button>
-    {open&&<div className={`pop-body ${bodyClass}`} ref={surface} style={box?{top:box.top,left:box.left}:undefined}>
+    {open&&<div popover="manual" className={`pop-body ${bodyClass}`} ref={surface} style={box?{top:box.top,left:box.left}:undefined}>
       {typeof children==='function'?children(()=>setOpen(false)):children}</div>}
   </div>;
 }
 
 /** The calendar popover: month grid, today ringed, `‹ ›` for the months, one tap picks a day. */
-export function DatePopover({onPick,digits,language,label,min}:{onPick:(iso:string)=>void;digits:Digits;language:Language;label:ReactNode;/** The first day that may be picked. */min?:string}){
+export function DatePopover({onPick,digits,language,label,min,max,start,title}:{onPick:(iso:string)=>void;digits:Digits;language:Language;label:ReactNode;/** The first and the last day that may be picked. */min?:string;max?:string;/** The day already chosen: its month opens first. */start?:string;title?:string}){
   /* Dhaka's own day, not the machine's: the operator's midnight is six hours ahead of UTC, so a calendar
      built from `new Date()` rings yesterday's date for six hours every evening — and near a month's end
      it opens on the wrong month. `dhakaDay` is what the rule layer stores a follow-up with, so the
      calendar and the record agree about when "today" is. */
   const today=dhakaDay();
   const todayYear=Number(today.slice(0,4)),todayMonth=Number(today.slice(5,7)),todayDay=Number(today.slice(8,10));
-  const [cursor,setCursor]=useState({year:todayYear,month:todayMonth});
+  const [cursor,setCursor]=useState(start?{year:Number(start.slice(0,4)),month:Number(start.slice(5,7))}:{year:todayYear,month:todayMonth});
   const first=new Date(Date.UTC(cursor.year,cursor.month-1,1)).getUTCDay();
   const length=new Date(Date.UTC(cursor.year,cursor.month,0)).getUTCDate();
   const iso=(day:number)=>`${cursor.year}-${String(cursor.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
   const back=()=>setCursor(c=>c.month===1?{year:c.year-1,month:12}:{year:c.year,month:c.month-1});
   const forward=()=>setCursor(c=>c.month===12?{year:c.year+1,month:1}:{year:c.year,month:c.month+1});
-  return <Popover label={label} className="pop-date" bodyClass="pop-calendar">
+  return <Popover label={label} title={title} className="pop-date" bodyClass="pop-calendar">
     {close=><>
       <div className="pop-cal-head">
         <button type="button" onClick={back} data-cal-back="" aria-label="‹">‹</button>
@@ -117,7 +124,7 @@ export function DatePopover({onPick,digits,language,label,min}:{onPick:(iso:stri
         {Array.from({length:length},(_,index)=>index+1).map(day=>{
           const isToday=day===todayDay&&cursor.month===todayMonth&&cursor.year===todayYear;
           return <button key={day} type="button" role="gridcell" data-cal-day={iso(day)}
-            className={isToday?'pop-cal-day today':'pop-cal-day'} aria-current={isToday?'date':undefined} disabled={!!min&&iso(day)<min}
+            className={`pop-cal-day${isToday?' today':''}${iso(day)===start?' picked':''}`} aria-current={isToday?'date':undefined} disabled={!!min&&iso(day)<min||!!max&&iso(day)>max}
             onClick={()=>{onPick(iso(day));close()}}>{formatNumber(day,dateDigits(digits,language))}</button>;
         })}
       </div>
@@ -126,21 +133,47 @@ export function DatePopover({onPick,digits,language,label,min}:{onPick:(iso:stri
 }
 
 /**
- * One day field: the value travels in a hidden input under the name the query or the action already
- * reads, and what the operator sees is that day in their own format, with Clear beside it rather than a
- * hunt inside a browser widget. `MonthField` is the same shape for a YYYY-MM value.
+ * One day field: type the day (28/12/2026, 28-12-26, 28122026 or 28/12, in Bangla or English digits) or
+ * pick it from the calendar. The value travels in a hidden input under the name the query or the action
+ * already reads. A half-typed or impossible day keeps the form from being sent and says why.
  */
-export function DayField({name,value,placeholder,buttonLabel,clearLabel,digits,language,min,onChange}:{
-  name:string;value:string;placeholder:string;buttonLabel?:string;clearLabel:string;digits:Digits;language:Language;min?:string;
+export function DayField({name,value,placeholder,buttonLabel,clearLabel,digits,language,min,max,required=false,onChange}:{
+  name:string;value:string;placeholder:string;buttonLabel?:string;clearLabel:string;digits:Digits;language:Language;min?:string;max?:string;required?:boolean;
   onChange?:(value:string)=>void;
 }){
+  const t=useTranslations('common.dayField');
   const [day,setDay]=useState(value);
-  const pick=(next:string):void=>{setDay(next);onChange?.(next)};
-  /* Inside a <label>, a click on the calendar's own background would press the first button again and shut it. */
+  const [text,setText]=useState(value?typedDay(value,dateDigits(digits,language)):'');
+  const box=useRef<HTMLInputElement>(null);
+  const save=(next:string,shown:string,problem=''):void=>{
+    setText(shown);box.current?.setCustomValidity(problem);
+    if(next!==day){setDay(next);onChange?.(next)}
+  };
+  const pick=(next:string):void=>save(next,next?typedDay(next,dateDigits(digits,language)):'');
+  const type=(raw:string):void=>{
+    const shown=raw.length>text.length?withSlash(raw):raw;
+    const read=readDay(shown,dhakaDay(),min);
+    if(!shown.trim())save('','');
+    else if(!read)save('',shown,t('invalid'));
+    else if(min&&read<min)save('',shown,t('tooEarly',{day:shortDate(min,digits,language)}));
+    else if(max&&read>max)save('',shown,t('tooLate',{day:shortDate(max,digits,language)}));
+    else save(read,shown);
+  };
+  /* Inside a <label>, a click on the calendar's own background would press the first control again and shut it. */
   return <span className="pop-day-field" data-day-field={name} onClick={event=>event.preventDefault()}>
     <input type="hidden" name={name} value={day}/>
-    <span className="admin-input pop-day-view" aria-live="polite">{day?shortDate(day,digits,language):placeholder}</span>
-    <DatePopover digits={digits} language={language} min={min} label={<span className="admin-mini-button" data-day-pick={name}>{buttonLabel||placeholder}</span>} onPick={pick}/>
-    {day&&<button type="button" className="admin-mini-button" data-day-clear={name} onClick={()=>pick('')}>{clearLabel}</button>}
+    <input ref={box} type="text" inputMode="numeric" autoComplete="off" maxLength={14} className="admin-input pop-day-view" data-day-text={name}
+      placeholder={t('format')} aria-label={placeholder} required={required} value={text} onChange={event=>type(event.target.value)}
+      onBlur={()=>{if(day)setText(typedDay(day,dateDigits(digits,language)))}}/>
+    <DatePopover key={day} digits={digits} language={language} min={min} max={max} start={day} title={buttonLabel||placeholder}
+      label={<span className="admin-mini-button" data-day-pick={name}><CalendarDays size={18} aria-hidden="true"/></span>} onPick={pick}/>
+    {text&&!required&&<button type="button" className="admin-mini-button" data-day-clear={name} onClick={()=>pick('')}>{clearLabel}</button>}
   </span>;
+}
+
+/** The same box for a plain form: the reader's language, and nothing else to hand over. */
+export function DayInput({name,defaultValue='',min,max,required}:{name:string;defaultValue?:string;min?:string;max?:string;required?:boolean}){
+  const language:Language=useLocale()==='en'?'en':'bn',t=useTranslations('common.dayField');
+  return <DayField key={defaultValue} name={name} value={defaultValue} min={min} max={max} required={required}
+    digits={language} language={language} placeholder={t('pick')} clearLabel={t('clear')}/>;
 }

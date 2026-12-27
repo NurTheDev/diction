@@ -34,7 +34,7 @@ export default async function HomeworkRoster({ params, searchParams }: { params:
           {students.length ? <ul className="homework-roster">{students.map((s) => <li key={s.id}>
             <label><input type="checkbox" name="done" value={s.id} defaultChecked={s.done} /> {s.roll ? `${formatDigits(s.roll, digits)} · ` : ''}{s.name}</label>
           </li>)}</ul> : <p className="admin-empty">{t('noStudents')}</p>}
-          <button type="submit" className="admin-button">{t('saveSubmitted')}</button>
+          <button type="submit" className="button button-navy">{t('saveSubmitted')}</button>
         </form>
       </section>
       <p className="admin-help"><Link className="text-link" href="/teacher/homework">{t('backToList')}</Link></p>

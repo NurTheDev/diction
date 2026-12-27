@@ -228,7 +228,7 @@ async function run(){
     const facts=async()=>{const row=await Lead.findOne({studentName:'Demo A'}).lean();
       return [row.classLabel,row.classGroup,row.newSession,row.exam,row.examYear,row.flags.filter(flag=>flag.field==='classLabel').length]};
     const edited=await Lead.findOne({studentName:'Demo A'});
-    const basics={id:String(edited._id),studentName:'Demo A',guardianName:'',phone:'01710000001',school:'New School',interestedIn:'',group:'unknown',shift:'any',medium:'unknown',source:'walk_in',status:'new'};
+    const basics={id:String(edited._id),studentName:'Demo A',guardianName:'',phones:[{number:'01710000001',whatsapp:false}],school:'New School',interestedIn:'',group:'unknown',shift:'any',medium:'unknown',source:'walk_in',status:'new'};
     const nextYear=new Date('2027-02-10T06:00:00Z');
     assert.equal((await updateLeadBasics({...basics,classLabel:'SSC 2027'},actorId,nextYear)).ok,true);
     assert.deepEqual(await facts(),['SSC 2027',10,false,'ssc',2027,0],'only the school changed');

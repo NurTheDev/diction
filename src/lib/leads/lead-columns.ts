@@ -40,7 +40,7 @@ const MEDIUMS:Record<string,LeadMedium>={
 const SHIFTS:Record<string,LeadShift>={
   morning:'morning','সকাল':'morning',প্রভাতী:'morning',
   day:'day',দিবা:'day',দুপুর:'day',
-  evening:'evening',night:'evening','সন্ধ্যা':'evening',রাত:'evening',
+  evening:'evening',afternoon:'evening','বিকাল':'evening','বিকেল':'evening','সন্ধ্যা':'evening',night:'night',রাত:'night',
   any:'any',all:'any',all_shifts:'any',flexible:'any','যেকোনো':'any','যে কোনো':'any',
 };
 const SOURCES:Record<string,LeadSource>={

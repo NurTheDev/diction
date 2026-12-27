@@ -24,7 +24,7 @@ import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
 import {phoneFamily} from '../src/lib/leads/phone-family';
 import {binList} from '../src/lib/admin/recycle';
 import {
-  createQuickLead,duplicateHolders,leadDetail,mergeLeads,tieLeadFamily,
+  createQuickLead,duplicateHolders,leadDetail,mergeLeads,tieLeadFamily,updateLeadBasics,
 } from '../src/lib/leads/leads';
 import {familyKeyFromPhones} from '../src/lib/leads/vocab';
 
@@ -176,12 +176,27 @@ async function run(){
     await CenterStudent.create({studentId:'FAM-1',name:{bn:'নমুনা ছাত্র',en:'Sample Student'},classGroup:nine._id,startMonth:{year:2026,month:1},admissionDate:'2026-01-05',guardianPhone:P1,feeHistory:[{effectiveFrom:{year:2026,month:1},amount:1000}],status:'active'});
     const known=await phoneFamily('+88'+P1,actorId,'en',true,'en');
     assert.ok(known.visitors.some(row=>row.id===first.id),'the visitor who holds the number is named');
-    assert.deepEqual(known.students.map(row=>[row.name,row.className]),[['Sample Student','Class 9 - 2026']]);
+    assert.deepEqual(known.students.map(row=>[row.name,row.className]),[['Sample Student','Class 9']]);
     assert.ok(!JSON.stringify(known).includes(P1),'and no number travels back');
     assert.deepEqual((await phoneFamily(P1,actorId,'en',false,'en')).students,[],'a reader who may not see students is told about none');
     assert.deepEqual(await phoneFamily('0171',actorId,'en',true,'en'),{visitors:[],students:[]},'a number still being typed asks nothing');
     const day=await createQuickLead({studentName:'শিফট নমুনা',phone:'01899887766',classLabel:'9',shift:'day',group:'science',medium:'bangla'},actorId,now);
     assert.deepEqual((({shift,group,medium})=>({shift,group,medium}))(await read(day.id)),{shift:'day',group:'science',medium:'bangla'},'the three taps are saved');
+
+    // ── Several number boxes, and which of them have WhatsApp: add, edit, merge.
+    const marks=async(id)=>(await read(id)).phones.map(phone=>[phone.normalized,!!phone.whatsapp]);
+    const boxes=await createQuickLead({studentName:'Boxes',phones:[{number:'01799000001',whatsapp:false},{number:'0179 9000002',whatsapp:true},{number:'',whatsapp:true},{number:'01799000002',whatsapp:false}]},actorId,now);
+    assert.equal(boxes.ok,true);
+    assert.deepEqual(await marks(boxes.id),[['01799000001',false],['01799000002',true]],'every box is kept, an empty box is not a number and the same number is kept once');
+    const basics={id:boxes.id,studentName:'Boxes',guardianName:'',school:'',interestedIn:'',classLabel:'',group:'unknown',shift:'any',medium:'unknown',source:'walk_in',status:'new'};
+    assert.equal((await updateLeadBasics({...basics,phones:[{number:'01799000001',whatsapp:true},{number:'01799000003',whatsapp:false}]},actorId,now)).ok,true);
+    assert.deepEqual(await marks(boxes.id),[['01799000001',true],['01799000003',false]],'the edit form adds, removes and marks');
+    assert.equal((await updateLeadBasics({...basics,phones:[{number:'01799000001',whatsapp:true},{number:'0179900',whatsapp:false}]},actorId,now)).ok,false,'one short number refuses the save');
+    assert.equal((await updateLeadBasics({...basics,phones:[]},actorId,now)).ok,false,'the last number cannot be emptied');
+    assert.equal((await marks(boxes.id)).length,2,'and a refused save changed nothing');
+    const twin=await createQuickLead({studentName:'Boxes twin',phones:[{number:'01799000003',whatsapp:true},{number:'01799000004',whatsapp:true}],dupChoice:'separate'},actorId,now);
+    assert.equal((await mergeLeads(boxes.id,twin.id,actorId,now)).ok,true);
+    assert.deepEqual(await marks(boxes.id),[['01799000001',true],['01799000003',true],['01799000004',true]],'a merge keeps the WhatsApp marks of both');
 
     console.log('Duplicate phones: quick-add with a held number asks instead of writing and shows every live holder by name and mask with no digits and no family key in the question; "add as sibling" inherits the holder key and says who from; "keep as a separate lead" carries no key at all so two strangers on one number are not one family; "merge" folds the entry into the named lead filling only empty fields, moving a second number written in the same cell and the entry note, and writing no row; merging two existing leads moves phones, notes and the family re-point, bins the source through the Recycle Bin and audits the readable id; a converted lead is refused by name and stays live; tying two leads puts both on one key; and the drawer lists number-mates outside the family until a tie makes them family.');
   }finally{

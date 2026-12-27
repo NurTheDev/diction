@@ -184,7 +184,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
           {[
             t('fields.freeTimeChoices.fullTime'),t('fields.freeTimeChoices.flexible'),
             t('fields.freeTimeChoices.afterThree'),t('fields.freeTimeChoices.morning'),
-            t('fields.freeTimeChoices.day'),t('fields.freeTimeChoices.evening'),
+            t('fields.freeTimeChoices.day'),t('fields.freeTimeChoices.evening'),t('fields.freeTimeChoices.night'),
             t('fields.freeTimeChoices.weekdays'),t('fields.freeTimeChoices.weekends'),
           ][index]}
         </button>)}

@@ -24,6 +24,8 @@ import {monthIndexOf,monthWordOf,planClassTransfer,planFeeChange,planHold,planLi
   settledMonthInRange} from '@/lib/center/student-changes';
 import {groupFromForm,type GroupChoice} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
+import {isShiftKey,shiftInClass} from '@/lib/classes/class-shared';
+import {runShifts} from '@/lib/classes/class-shifts';
 import {shiftsOf as examShiftsOf} from '@/lib/exam-routine/rules';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {dhakaDay} from '@/lib/admin/today';
@@ -52,6 +54,16 @@ const refresh=(keepSourceForm=false)=>{for(const lang of ['bn','en']){
 /** Group 3: a class has its own page, so a write to a student re-reads the class that student is on. */
 const refreshClass=(classId:string)=>{if(!mongoose.isValidObjectId(classId))return;for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/classes/${classId}`)};
 
+/** The shift a form chose for this class, or null when it has to be asked. Any of the four fits any class. */
+type ShiftClass={shift?:string;shifts?:string[]};
+function chosenShift(group:ShiftClass,wanted:string|undefined):string|null{
+  const runs=examShiftsOf(group);
+  if(wanted)return runs.includes(wanted)||isShiftKey(wanted)?wanted:null;
+  return runs.length===1?runs[0]:null;
+}
+/** A class that lists its shifts gets this one too. A class that lists none stays a whole-day class: only the student carries it. */
+const startsShift=(group:ShiftClass,shift:string):boolean=>!!group.shifts?.length&&isShiftKey(shift)&&!group.shifts.includes(shift);
+
 /**
  * Enrolling a student now ALSO creates their student login, in the SAME transaction.
  *
@@ -79,8 +91,8 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
   await User.init();
   const shiftClass=await CenterClassGroup.findOne({_id:p.classGroup,active:true}).select('shift shifts').lean<{shift?:string;shifts?:string[]}|null>();
   if(!shiftClass)return {status:'invalid',fields:['classGroup']};
-  const allowedShifts=examShiftsOf(shiftClass);
-  if((allowedShifts.length>1&&!p.examShift)||(p.examShift&&!allowedShifts.includes(p.examShift)))return {status:'invalid',fields:['examShift']};
+  const shift=chosenShift(shiftClass,p.examShift);
+  if(!shift)return {status:'invalid',fields:['examShift']};
   if(form.get('acceptDuplicate')!=='on'&&await CenterStudent.exists({'name.bn':p.nameBn,classGroup:p.classGroup,guardianPhone:p.guardianPhone,status:{$ne:'removed'}}))return {status:'duplicate'};
   /* Fast pre-check for a friendly field error; re-checked inside the transaction for races. */
   if(p.email&&await User.exists({email:p.email}))return {status:'conflict',fields:['email']};
@@ -125,7 +137,8 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
         pref.kind=resolved.kind;pref.value=resolved.value;
         const start={year:p.startYear,month:p.startMonth};
-        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:p.examShift||allowedShifts[0],roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes,...groupFields}],{session});
+        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:shift,roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes,...groupFields}],{session});
+        if(startsShift(shiftClass,shift))await runShifts(p.classGroup,[shift],session);
         const [account]=await User.create([{
           name:(p.nameEn||p.nameBn).slice(0,120),
           role:'student',
@@ -219,9 +232,9 @@ export async function updateCenterStudent(_:CenterActionState,form:FormData):Pro
         throw new Error('EMAIL_TAKEN');
       }
       const groupShift=await CenterClassGroup.findById(before.classGroup).select('shift shifts').session(session).lean<{shift?:string;shifts?:string[]}|null>();
-      const choices=groupShift?examShiftsOf(groupShift):[];
-      const selectedShift=p.examShift||((choices.length===1)?choices[0]:'');
-      if(!selectedShift||!choices.includes(selectedShift))throw new Error('INVALID_SHIFT');
+      const selectedShift=groupShift?chosenShift(groupShift,p.examShift):null;
+      if(!groupShift||!selectedShift)throw new Error('INVALID_SHIFT');
+      if(startsShift(groupShift,selectedShift))await runShifts(before.classGroup,[selectedShift],session);
       const result=await CenterStudent.findOneAndUpdate(
         {_id:id,updatedAt:before.updatedAt,...(version===0?{$or:[{revision:0},{revision:{$exists:false}}]}:{revision:version})},
         /* `dob` is written only when the form carried it, so an edit that never showed the field cannot clear it. */
@@ -562,8 +575,8 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
       const student=await CenterStudent.findById(id).session(session);
       if(!student||student.status==='removed')throw Error('NOT_TRANSFERABLE');
       /* Only a class the centre runs takes a student: an archived class is a history line, not a roll. */
-      const target=await CenterClassGroup.findOne({_id:targetId,active:true}).select('name').session(session)
-        .lean<{name:{bn:string;en?:string}}|null>();
+      const target=await CenterClassGroup.findOne({_id:targetId,active:true}).select('name shifts').session(session)
+        .lean<{name:{bn:string;en?:string};shifts?:string[]}|null>();
       if(!target)throw Error('NO_CLASS');
       from=String(student.classGroup||'');to=targetId;
       const current=mongoose.isValidObjectId(from)
@@ -578,7 +591,7 @@ export async function transferStudentClass(_:CenterActionState,form:FormData):Pr
         {targetClassId:targetId,targetClassName:{bn:target.name.bn,en:target.name.en||''},
           from:{id:from,name:{bn:current?.name.bn||'',en:current?.name.en||''}},
           effectiveMonth:month,reason,actorId:admin.id,now:new Date()});
-      student.classGroup=new mongoose.Types.ObjectId(targetId);student.examShift='';
+      student.classGroup=new mongoose.Types.ObjectId(targetId);student.examShift=shiftInClass(student.examShift,target);
       student.set('classHistory',planned.classHistory);
       student.revision+=1;
       await student.save({session});
@@ -687,8 +700,8 @@ export async function restoreCenterStudent(_:CenterActionState,form:FormData):Pr
       /* Only a class the centre runs takes a student back — the same rule the move door has always had.
          A class that has come back to life between the sheet opening and the write landing needs no move
          at all, so the target is dropped rather than written as a line that says the student moved. */
-      let target=targetId,targetName={bn:'',en:''};
-      if(target){const found=await CenterClassGroup.findOne({_id:target,active:true}).select('name').session(session).lean<{name:{bn:string;en?:string}}|null>();if(!found)throw Error('NO_CLASS');if(String(student.classGroup)===target)target='';else targetName={bn:found.name.bn,en:found.name.en||''}}
+      let target=targetId,targetName={bn:'',en:''},targetShifts:string[]=[];
+      if(target){const found=await CenterClassGroup.findOne({_id:target,active:true}).select('name shifts').session(session).lean<{name:{bn:string;en?:string};shifts?:string[]}|null>();if(!found)throw Error('NO_CLASS');if(String(student.classGroup)===target)target='';else{targetName={bn:found.name.bn,en:found.name.en||''};targetShifts=found.shifts||[]}}
       const onto=target||String(student.classGroup);
       await acquireCenterLocks([`class:${onto.toLowerCase()}`,identityLock(onto,student.name.bn,student.guardianPhone)],session);const same=await CenterStudent.find({classGroup:onto,guardianPhone:student.guardianPhone,status:{$ne:'removed'},_id:{$ne:student._id}}).select('name.bn').session(session).lean<{name:{bn:string}}[]>();if(same.some(x=>normalizeIdentityName(x.name.bn)===normalizeIdentityName(student.name.bn)))throw Error('DUPLICATE');classGroup=String(student.classGroup);
       if(target){
@@ -703,7 +716,7 @@ export async function restoreCenterStudent(_:CenterActionState,form:FormData):Pr
             from:{id:classGroup,name:{bn:from?.name.bn||'',en:from?.name.en||''}},
             effectiveMonth:{year:Number(resume.slice(0,4)),month:Number(resume.slice(5,7))},
             reason,actorId:admin.id,now:new Date()});
-        student.classGroup=new mongoose.Types.ObjectId(target);student.examShift='';
+        student.classGroup=new mongoose.Types.ObjectId(target);student.examShift=shiftInClass(student.examShift,{shifts:targetShifts});
         student.set('classHistory',planned.classHistory);
         movedTo=target;
       }const history=student.removal.toObject?student.removal.toObject():student.removal;student.removalHistory.push({...history,restoredAt:new Date(),restoredBy:admin.id,restoreReason:reason,resumeMonth:resume});if(resumeN>leaveN+1){const start=leaveN+1,end=resumeN-1;student.holds.push({start:{year:Math.floor((start-1)/12),month:(start-1)%12+1},end:{year:Math.floor((end-1)/12),month:(end-1)%12+1},reason:`Removed interval: ${reason}`,recordedBy:admin.id})}student.status='active';student.removal=undefined;student.revision+=1;await student.save({session});if(student.portalAccount)await User.updateOne({_id:student.portalAccount,role:'student'},{$set:{active:true}},{session});await CenterActivityLog.create([{actor:admin.id,action:'student.restore',target:student._id,before:history,after:{resumeMonth:resume,reason,...(movedTo?{classGroup:movedTo}:{})}}],{session})});refresh();refreshClass(classGroup);refreshClass(movedTo);for(const l of ['bn','en'])revalidatePath(`/${l}/admin/students/removed`);

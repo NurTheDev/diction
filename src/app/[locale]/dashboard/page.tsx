@@ -1,9 +1,8 @@
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PushCard } from "@/components/push/push-card";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import {
-  ComingFeatures,
   Learner,
   PortalHero,
 } from "@/components/portal/learner";
@@ -37,7 +36,7 @@ export default async function Dashboard({
   if (!user) redirect(`/${locale}/login?callbackUrl=/${locale}/dashboard`);
   const language = locale === "en" ? "en" : "bn";
 
-  const [t, study, quiz, mat, pub, notices, exams, history, fee, ph, pr, digits] =
+  const [t, study, quiz, mat, pub, notices, history, ph, pr, digits] =
     await Promise.all([
       getTranslations("academic"),
       getTranslations("study"),
@@ -45,9 +44,7 @@ export default async function Dashboard({
       getTranslations("materials"),
       getTranslations("publicPages.dashboard"),
       getTranslations("portalNotices"),
-      getTranslations("exams"),
       getTranslations("history"),
-      getTranslations("fees"),
       getTranslations("portalHome"),
       getTranslations("progress"),
       dashboardDigits(user.id),
@@ -115,18 +112,6 @@ export default async function Dashboard({
           {view && (
             <div className="study-entry">
               <div>
-                <Sparkles size={20} />
-                <strong>{study("title")}</strong>
-                <span>{study("description")}</span>
-              </div>
-              <Link href="/dashboard/study" className="button button-navy">
-                {study("open")} <ArrowRight size={15} />
-              </Link>
-            </div>
-          )}
-          {view && (
-            <div className="study-entry">
-              <div>
                 <strong>{pub("savedResults")}</strong>
               </div>
               <Link
@@ -160,25 +145,7 @@ export default async function Dashboard({
               {mat("open")} <ArrowRight size={15} />
             </Link>
           </div>
-          <div className="study-entry">
-            <div>
-              <strong>{fee("title")}</strong>
-              <span>{fee("description")}</span>
-            </div>
-            <Link className="button button-navy" href="/dashboard/fees">
-              {fee("open")}
-            </Link>
-          </div>
           <div className="study-entry"><div><strong>{pr("title")}</strong><span>{pr("subtitle")}</span></div><Link className="button button-navy" href="/dashboard/progress">{pr("open")}</Link></div>
-          <div className="study-entry">
-            <div>
-              <strong>{exams("results.portalTitle")}</strong>
-              <span>{exams("results.portalDesc")}</span>
-            </div>
-            <Link className="button button-navy" href="/dashboard/results">
-              {exams("results.portalOpen")}
-            </Link>
-          </div>
           <div className="study-entry">
             <div>
               <strong>{notices("title")}</strong>
@@ -197,7 +164,7 @@ export default async function Dashboard({
               {history("open")}
             </Link>
           </div>
-          </div><PushCard locale={locale} audience="student" /><ComingFeatures />
+          </div><PushCard locale={locale} audience="student" />
         </div>
       </section>
     </div>

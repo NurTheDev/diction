@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
@@ -114,8 +115,8 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
           <option value="source">{t('funnel.bySource')}</option>
           <option value="class">{t('funnel.byClass')}</option>
         </select></label>
-        <label>{t('from')}<input className="admin-input" type="date" name="from" defaultValue={from}/></label>
-        <label>{t('to')}<input className="admin-input" type="date" name="to" defaultValue={to}/></label>
+        <label>{t('from')}<DayInput name="from" defaultValue={from}/></label>
+        <label>{t('to')}<DayInput name="to" defaultValue={to}/></label>
         <label>{t('source')}<select className="admin-select" name="source" defaultValue={source}>
           <option value="">{t('all')}</option>
           {LEAD_SOURCES.map(option=><option key={option} value={option}>{sourceLabel(t,option)}</option>)}

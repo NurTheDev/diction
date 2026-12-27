@@ -4,14 +4,14 @@ import {getTranslations} from 'next-intl/server';
 import {requireArchiverPage,getFeaturePermission} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {dhakaDay} from '@/lib/admin/today';
-import {formatNumber} from '@/lib/admin/format';
 import {Link} from '@/i18n/navigation';
 import {Lead} from '@/models/Lead';
 import {LeadTrial} from '@/models/LeadTrial';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {Batch} from '@/models/Academic';
-import {matchClasses,runningYearFirst} from '@/lib/classes/class-catalog';
-import {classNameYear,classShiftText} from '@/lib/classes/class-shared';
+import {matchClasses} from '@/lib/classes/class-catalog';
+import {classChoices} from '@/lib/classes/class-choices';
+import {classShiftText,shiftLabelsOf} from '@/lib/classes/class-shared';
 import {classDaysOff} from '@/lib/exam-routine/clash-data';
 import {isOpenTrial} from '@/lib/leads/trial-program-rules';
 import {whatsappHref} from '@/lib/leads/lead-phone';
@@ -37,14 +37,12 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
     getFeaturePermission('students','write')]);
   const language=locale==='en'?'en' as const:'bn' as const,today=dhakaDay();
   const title=(row:{bn:string;en:string})=>(language==='en'?row.en:row.bn)||row.bn;
-  // "Class 8 - 2026 - Evening": in December this year's and next year's class can both fit one visitor.
-  const className=(group:Group)=>[classNameYear(title(group.name),group.academicYear,formatNumber(group.academicYear,language==='en'?'en':digits)),
-    classShiftText(group,{morning:ta('shiftMorning'),day:ta('shiftDay'),evening:ta('shiftEvening')})].filter(Boolean).join(' - ');
+  const className=(group:Group)=>[title(group.name),classShiftText(group,shiftLabelsOf(ta))].filter(Boolean).join(' - ');
   const batchName=(row:{titleBn:string;titleEn:string})=>title({bn:row.titleBn,en:row.titleEn});
   const canEnroll=!!access&&['admin','superadmin','staff'].includes(access.role);
 
   async function start(){
-    const groups=runningYearFirst(await CenterClassGroup.find({active:true}).select('name level academicYear shift shifts').sort({academicYear:-1,order:1,'name.bn':1}).limit(200).lean<Group[]>());
+    const groups=await classChoices<Group>();
     const ids=groups.map(group=>String(group._id));
     const [batches,off]=await Promise.all([
       Batch.find({active:true,classGroup:{$in:ids}}).select('titleBn titleEn classGroup trialWeekdays trialStart trialEnd').limit(500).lean(),
@@ -53,7 +51,7 @@ export default async function TrialPage({params}:{params:Promise<{id:string;loca
     const suggested=matchClasses(said,groups.map(group=>({id:String(group._id),name:group.name,level:group.level,year:group.academicYear}))).map(group=>group.id);
     return <TrialStart lead={id} suggested={suggested} today={today} digits={digits} language={language}
       classLabel={said}
-      classes={groups.map(group=>({id:String(group._id),name:className(group),offDays:off.get(String(group._id))!.offDays,holidays:off.get(String(group._id))!.holidays}))}
+      classes={groups.map(group=>({id:String(group._id),name:title(group.name),offDays:off.get(String(group._id))!.offDays,holidays:off.get(String(group._id))!.holidays}))}
       batches={batches.map(batch=>{const timed=validWeeklySchedule(batch.trialWeekdays,batch.trialStart,batch.trialEnd);
         return {id:String(batch._id),classGroup:String(batch.classGroup),name:batchName(batch),days:timed?batch.trialWeekdays||[]:[],start:timed?batch.trialStart||'':'',end:timed?batch.trialEnd||'':''}})}/>;
   }

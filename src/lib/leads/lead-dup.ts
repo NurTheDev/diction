@@ -29,7 +29,7 @@
 import {familyKeyFromPhones} from './vocab';
 
 /** A phone as both halves the model stores: the normalized number and the text as it was written. */
-export interface LeadDupPhone{normalized:string;original:string}
+export interface LeadDupPhone{normalized:string;original:string;whatsapp?:boolean}
 export interface LeadDupNote{at:Date;text:string;outcome:string;by:string}
 export interface LeadDupFlag{field:string;code:string;original:string;messageBn:string;messageEn:string;suggested:string}
 
@@ -55,6 +55,8 @@ export interface LeadMergePlan{
   ok:true;
   /** Phones the source holds and the target does not, matched on the normalized number. */
   phonesToAdd:LeadDupPhone[];
+  /** Numbers both hold that only the source had marked as WhatsApp. */
+  phonesToMark:string[];
   /** Only the fields the target left empty. Never an overwrite. */
   fieldPatch:Record<string,unknown>;
   /** Every note the source has, with its writer and its moment. */
@@ -78,6 +80,7 @@ export function planLeadMerge(target:LeadDupDoc,source:LeadDupDoc):LeadMergePlan
   }
   const held=new Set((target.phones||[]).map(phone=>phone.normalized));
   const phonesToAdd=(source.phones||[]).filter(phone=>phone.normalized&&!held.has(phone.normalized));
+  const phonesToMark=(source.phones||[]).filter(phone=>phone.whatsapp&&held.has(phone.normalized)).map(phone=>phone.normalized);
   const fieldPatch:Record<string,unknown>={};
   if(!target.guardianName&&source.guardianName)fieldPatch.guardianName=source.guardianName;
   if(!target.school&&source.school)fieldPatch.school=source.school;
@@ -100,7 +103,7 @@ export function planLeadMerge(target:LeadDupDoc,source:LeadDupDoc):LeadMergePlan
   else if(familyKey&&source.familyKey&&source.familyKey!==familyKey){
     repointFrom=source.familyKey;repointTo=familyKey;
   }
-  return {ok:true,phonesToAdd,fieldPatch,notesToMove,flagsToAdd,familyKey,repointFrom,repointTo,
+  return {ok:true,phonesToAdd,phonesToMark,fieldPatch,notesToMove,flagsToAdd,familyKey,repointFrom,repointTo,
     movedNotes:notesToMove.length,movedPhones:phonesToAdd.length};
 }
 

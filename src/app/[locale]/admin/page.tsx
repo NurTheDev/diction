@@ -12,7 +12,7 @@ import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { printNotice, type DayNotice } from "@/lib/routine/read";
 import { Suspense } from "react";
 import { dhakaDay } from "@/lib/admin/today";
-import { BackupReminder, readBackupStale } from "@/components/admin/backup-reminder";
+import { readBackupStale } from "@/lib/admin/backup-stale";
 import { TodayBriefing } from "@/components/admin/today-briefing";
 import { MorningJobs } from "@/components/admin/morning-jobs";
 import { absenceWork, loadMorningJobs } from "@/lib/admin/morning-jobs-data";
@@ -215,7 +215,7 @@ export default async function AdminHome({
         <Link className="admin-mini-button" href="/admin/reports/month-end">{(await getTranslations('reports.monthEnd'))('firstDayShortcut')}</Link>
       </div>}
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} absences={absencesRead} intake={{pendingAdmissions:pending,unreadMessages:unread}} superadmin={admin.role==="superadmin"} digits={digits}/>
+        <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} absences={absencesRead} intake={{pendingAdmissions:pending,unreadMessages:unread}} superadmin={admin.role==="superadmin"} classes={!!await getFeaturePermission('classes','write')} digits={digits}/>
       </Suspense></div>
       <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
       {/* The four live morning numbers and their doors lead the intake summary. Keep the one
@@ -244,7 +244,6 @@ export default async function AdminHome({
         tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></PhoneFold></div>
       {pending>0&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.requests")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></PhoneFold></div>}
       <section className="ov-block db-more"><h2>{t("dashboard.more")}</h2>
-        <BackupReminder />
       {/* G2 · tier 2: the public site's own work — banner, testimonials, the lecture sheet, the blog — folded under one heading below the day's work, because it is real work that is not today's. */}
       <div className="ov-block">
         <SiteManagement
@@ -262,7 +261,7 @@ export default async function AdminHome({
       )}
       {scope.database && admin.role === "superadmin" && (
         <div className="ov-block">
-          <CenterDatabaseUsage digits={digits} />
+          <CenterDatabaseUsage digits={digits} onlyWhenFull />
         </div>
       )}
       </section>
@@ -300,8 +299,8 @@ async function TaskRead({read,digits}:{read:Promise<Awaited<ReturnType<typeof ad
   return <section className="ov-panel db-state" role="alert">{t('readError')} <CardRetry label={t('retry')}/></section>;
 }
 /** Today's briefing waits for the reads the cards below already make; a failed read is said in words, never shown as done. */
-async function BriefingRead({operations,exams,tasks,absences,intake,superadmin,digits}:{operations:Promise<OperationsData>;exams:Promise<WorkspacePulse>;tasks:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;absences:Promise<Awaited<ReturnType<typeof absenceWork>>|undefined>;intake:{pendingAdmissions:number;unreadMessages:number};superadmin:boolean;digits:Digits}){
-  const [ops,pulse,taskPulse,absenceCalls,backupStale,more]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false,officeWaiting(superadmin)]);
+async function BriefingRead({operations,exams,tasks,absences,intake,superadmin,classes,digits}:{operations:Promise<OperationsData>;exams:Promise<WorkspacePulse>;tasks:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;absences:Promise<Awaited<ReturnType<typeof absenceWork>>|undefined>;intake:{pendingAdmissions:number;unreadMessages:number};superadmin:boolean;classes:boolean;digits:Digits}){
+  const [ops,pulse,taskPulse,absenceCalls,backupStale,more]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false,officeWaiting(superadmin,classes)]);
   const balance=ops.sms.balance;
   const items=buildBriefing({
     intake,backupStale,absences:absenceCalls,...more.waiting,

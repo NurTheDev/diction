@@ -16,6 +16,7 @@ const SPECIAL=['old 10','ssc model test','old hsc','hsc model test'];
 const EXAM=/(ssc|hsc|এসএসসি|এইচএসসি)\s*[-–]?\s*(?:batch|ব্যাচ)?\s*[-–]?\s*(\d{4}|\d{2})(?!\d)/i;
 const NUMBERED=/(?:class|grade|std|শ্রেণি|ক্লাস)\s*[-–]?\s*(\d{1,2})(?!\d)(?!\s*(?:&|,|\/|-|–|and|to|ও|এবং)\s*\d)/i;
 const SSC=/^(ssc|এসএসসি)$/i;
+const MODEL_TEST=/^(ssc|hsc|এসএসসি|এইচএসসি)\s*(?:model\s*test|মডেল\s*টেস্ট)$/i;
 // i18n-scan-allow-end
 const WORDS=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const WORDED=new RegExp(`^(?:class\\s+)?(${WORDS.join('|')})(?:\\s+class)?$`,'i');
@@ -24,6 +25,8 @@ export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassK
   const text=asciiDigits(String(raw||'')).trim().replace(/\s+/g,' ');
   if(!text)return null;
   if(SPECIAL.includes(text.toLowerCase()))return `special:${text.toLowerCase()}`;
+  const model=MODEL_TEST.exec(text);
+  if(model)return `special:${SSC.test(model[1])?'ssc':'hsc'} model test`;
   const exam=EXAM.exec(text);
   if(exam)return `${SSC.test(exam[1])?'ssc':'hsc'}-${exam[2].length===2?`20${exam[2]}`:exam[2]}`;
   const read=normalizeClassLabel(text,now).classGroup;
@@ -38,19 +41,15 @@ export function classKeyOfGroup(group:ClassLike,now?:Date):ClassKey|null{
   const level=classKeyOf(group.level,now),bn=classKeyOf(group.name.bn,now),en=classKeyOf(group.name.en,now);
   // "Class 9" in one language and "Class 10" in the other: never guess which one is meant.
   if(!level&&bn!==en&&/^c/.test(bn||'')&&/^c/.test(en||''))return null;
-  return level||bn||en;
+  const key=level||bn||en,model=/^special:(ssc|hsc) model test$/.exec(key||'');
+  // A class called "SSC Model Test" is the batch that sits the exam in its own year.
+  return model&&group.year?`${model[1]}-${group.year}`:key;
 }
 
 /** "Class 9" in one language and "Class 10" in the other: nobody can tell which class this is. */
 export function namesClash(name:{bn:string;en?:string}):boolean{
   const bn=classKeyOf(name.bn),en=classKeyOf(name.en);
   return bn!==en&&/^c/.test(bn||'')&&/^c/.test(en||'');
-}
-
-/** Dropdown order: the year that is running now, then the order the list came in. */
-export function runningYearFirst<T extends {academicYear:number}>(groups:readonly T[],now:Date=new Date()):T[]{
-  const {year}=dhakaCalendar(now),rank=(group:T)=>Number(group.academicYear)===year?0:1;
-  return [...groups].sort((a,b)=>rank(a)-rank(b));
 }
 
 /** The students behind a class in one year. Class 10 of 2026 and SSC 2027 are the SAME students: "ssc-2027". */
@@ -73,6 +72,25 @@ export function gradeOfKey(key:ClassKey|null,year:number):number|null{
 /** The class 1-12 of a saved class in its own year, or null for a custom class. */
 export const gradeOfGroup=(group:ClassLike&{year:number}):number|null=>gradeOfKey(classKeyOfGroup(group),group.year);
 
+/**
+ * The fixed list every screen shows, without a year: Class 1-12, then the two Model Test batches.
+ * null for a class the center made itself, and for a batch whose exam year is over.
+ */
+export type ClassPlace=`c${number}`|'ssc'|'hsc';
+export const CLASS_PLACES:readonly ClassPlace[]=[...CLASS_GRADES.map(grade=>`c${Number(grade)}` as const),'ssc','hsc'];
+export function placeOf(group:ClassLike&{year:number}):ClassPlace|null{
+  const key=classKeyOfGroup(group),exam=/^(ssc|hsc)-(\d+)$/.exec(key||'');
+  if(exam&&Number(exam[2])===group.year)return exam[1] as 'ssc'|'hsc';
+  const grade=gradeOfKey(key,group.year);
+  return grade?`c${grade}`:null;
+}
+/** Where the students of a class go on 1 January. After the SSC or the HSC there is no next class. */
+export function nextPlace(place:ClassPlace|null):ClassPlace|null{
+  if(place==='c10')return 'ssc';
+  if(place==='c12')return 'hsc';
+  return place?.startsWith('c')?`c${Number(place.slice(1))+1}`:null;
+}
+
 /** Do students of this class have Science, Commerce or Arts? Yes from class 9 up, no below; null for a custom class. */
 export function splitsIntoGroups(group:ClassLike&{year:number}):boolean|null{
   const key=classKeyOfGroup(group);
@@ -88,9 +106,10 @@ export function splitsIntoGroups(group:ClassLike&{year:number}):boolean|null{
  * Select one automatically ONLY when exactly one comes back.
  */
 export function matchClasses<T extends ClassLike>(label:string,groups:readonly T[],now:Date=new Date()):T[]{
-  const key=classKeyOf(label,now);
+  const {year}=dhakaCalendar(now),read=classKeyOf(label,now),model=/^special:(ssc|hsc) model test$/.exec(read||'');
+  const key=model?`${model[1]}-${year}`:read;
   if(!key)return [];
-  const {year}=dhakaCalendar(now),cohort=cohortOf(key,year);
+  const cohort=cohortOf(key,year);
   const exact=groups.filter(group=>classKeyOfGroup(group,now)===key);
   const same=groups.filter(group=>group.year&&!exact.includes(group)&&/^(ssc|hsc)-/.test(cohort||'')
     &&cohortOf(classKeyOfGroup(group,now),group.year)===cohort);

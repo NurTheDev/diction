@@ -14,7 +14,7 @@ export function LeadTaps({classLabel,value,onChange}:{classLabel:string;value:Le
   const pick=(key:keyof LeadTapValues)=>(next:string)=>onChange({...value,[key]:next});
   return <div className="lead-taps">
     <TapChoice label={t('shift')} name="shift" value={value.shift} onChange={pick('shift')}
-      options={(['morning','day','evening'] as const).map(key=>[key,shiftLabel(t,key)] as const)}/>
+      options={(['morning','day','evening','night'] as const).map(key=>[key,shiftLabel(t,key)] as const)}/>
     {(!!read.exam||(read.classGroup??0)>=9)&&<TapChoice label={t('group')} name="group" value={value.group} onChange={pick('group')}
       options={(['science','arts','commerce'] as const).map(key=>[key,groupLabel(t,key)] as const)}/>}
     <TapChoice label={t('medium')} name="medium" value={value.medium} onChange={pick('medium')}

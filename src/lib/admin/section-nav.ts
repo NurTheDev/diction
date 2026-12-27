@@ -8,7 +8,7 @@
 import { permitted,featureForNav } from "@/components/admin/nav-items";
 
 export type SectionKey =
-  "visitors" | "intake" | "academics" | "finance" | "people" | "learning";
+  "visitors" | "intake" | "academics" | "exams" | "finance" | "reports" | "people" | "learning";
 
 const ADMINS = ["superadmin", "admin"] as const;
 const ARCHIVERS = ["superadmin", "admin", "staff"] as const;
@@ -40,13 +40,25 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/batches", key: "batches" },
     { href: "/admin/routine/master", key: "routineMaster" },
     { href: "/admin/routine/daily", key: "routineDaily" },
-    { href: "/admin/students/exam-routine", key: "examRoutine", roles: [...ARCHIVERS, "exam_manager"] },
+  ],
+  exams: [
     {
       href: "/admin/center-exams",
       key: "centerExams",
       roles: [...ARCHIVERS, "exam_manager"],
     },
+    { href: "/admin/students/exam-routine", key: "examRoutine", roles: [...ARCHIVERS, "exam_manager"] },
     { href: "/admin/grading-scale", key: "gradingScale", roles: ADMINS },
+    {
+      href: "/admin/model-tests",
+      key: "modelTests",
+      roles: [...ARCHIVERS, "exam_manager"],
+    },
+    {
+      href: "/admin/practice-tests",
+      key: "practice",
+      roles: ["superadmin", "admin", "staff", "exam_manager"],
+    },
   ],
   finance: [
     { href: "/admin/students/collect", key: "centerDailyCash", roles: ADMINS },
@@ -56,6 +68,10 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       key: "centerSheetView",
       roles: ADMINS,
     },
+    { href: "/admin/reports", key: "reportsHub" },
+  ],
+  /* The hub is in both: it is a money door, and the way back from a single report. */
+  reports: [
     { href: "/admin/reports", key: "reportsHub" },
     { href: "/admin/reports/daily", key: "reportsDaily" },
     { href: "/admin/reports/monthly", key: "reportsMonthly" },
@@ -81,16 +97,6 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
       href: "/admin/public-sheets",
       key: "sheets",
       roles: ["superadmin", "admin", "staff", "content_editor"],
-    },
-    {
-      href: "/admin/model-tests",
-      key: "modelTests",
-      roles: [...ARCHIVERS, "exam_manager"],
-    },
-    {
-      href: "/admin/practice-tests",
-      key: "practice",
-      roles: ["superadmin", "admin", "staff", "exam_manager"],
     },
   ],
 };

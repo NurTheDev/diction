@@ -341,7 +341,7 @@ export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classe
           {t("class")}
           <select className="admin-select" name="classGroup" required value={classGroup} onChange={event=>pick(event.target.value)}>
             <option value="">{t("choose")}</option>
-            {classes.map(group=><option key={group.id} value={group.id}>{group.name} · {group.year}</option>)}
+            {classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}
           </select>
         </label>}
         {picked?.grade ? <input type="hidden" name="grade" value={grade} /> : (!!picked || !classes.length) && <label>

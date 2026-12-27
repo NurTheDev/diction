@@ -9,7 +9,7 @@ import {flushQueuedSms} from '@/lib/center/sms-send';
 import {routineRetention} from '@/lib/routine/retention';
 import {runAutoDue} from '@/lib/center/sms-dialog';
 import {runDailySteps} from '@/lib/admin/daily-job-steps';
-import {ensureClassYears} from '@/lib/classes/class-setup-db';
+import {runNewYear} from '@/lib/classes/new-year';
 import {runMorningSummary} from '@/lib/admin/morning-summary';
 
 export const dynamic='force-dynamic';
@@ -41,6 +41,8 @@ export async function GET(request:Request){
 async function runDaily(){
   // Work continues when one independent task fails. In particular, the SMS flush
   // still runs *after* the reminder step even if that step rejected.
+  // The New Year move goes first and alone: the reminders below read every student's class and fee.
+  const newYear=await runDailySteps({classYears:()=>runNewYear()});
   const {results,failures}=await runDailySteps({
     purge:()=>purgeExpired(),
     trim:()=>trimOldLogs(),
@@ -49,12 +51,11 @@ async function runDaily(){
     routine:()=>routineRetention(),
     students:()=>purgeRemovedStudents(),
     indexes:()=>syncClassIndexes(),
-    classYears:()=>ensureClassYears(),
     morningSummary:()=>runMorningSummary(),
   });
   const flushed=await runDailySteps({flush:()=>flushQueuedSms()});
-  const failed:string[]=[...failures,...flushed.failures].map(String);
-  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,classYears,morningSummary}=results;
+  const failed:string[]=[...newYear.failures,...failures,...flushed.failures].map(String);
+  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,morningSummary}=results;
   const purged=purge?.reduce((sum,report)=>sum+report.purged,0)??null;
   const assetFailures=purge?.reduce((sum,report)=>sum+report.assetFailures,0)??null;
   if(assetFailures){
@@ -70,6 +71,6 @@ async function runDaily(){
     ...(failed.length ? {error:'partial_failure',failed} : {}),
     purged,assetFailures,
     trim:trim?{...trim,proofMilestones}:null,
-    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,classYears,
+    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,classYears:newYear.results.classYears,
   },{status:failed.length?503:200});
 }

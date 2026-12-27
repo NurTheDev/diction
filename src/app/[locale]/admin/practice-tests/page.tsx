@@ -14,7 +14,7 @@ export default async function Page({
   const progress = await getTranslations("progress");
   return (
     <>
-      <AdminSectionTabs section="learning" role={user.role} pathname="/admin/practice-tests" />
+      <AdminSectionTabs section="exams" role={user.role} pathname="/admin/practice-tests" />
       <WorkflowGuide kind="practice" />
     <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
     <PracticeManager

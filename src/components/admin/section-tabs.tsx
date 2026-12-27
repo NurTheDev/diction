@@ -10,8 +10,8 @@ import {
 } from "@/lib/admin/section-nav";
 
 /**
- * UX-G · Persistent local navigation across one job family (Visitors, Fees & accounts, Academics,
- * Intake, People & access, Learning content). Rendered only when the role can open ≥ 2 of its doors.
+ * UX-G · Persistent local navigation across one job family (Visitors, Fees & accounts, Reports,
+ * Academics, Exams, Intake, People & access, Learning content). Rendered only when the role can open ≥ 2 of its doors.
  */
 export async function AdminSectionTabs({
   section,
@@ -25,10 +25,7 @@ export async function AdminSectionTabs({
   search?: Record<string, string | string[] | undefined>;
 }) {
   const viewer = await getStaff();
-  const allowed = tabsForRole(section, role,viewer?.featurePermissions).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
-  const tabs = section === "finance" && pathname === "/admin/reports"
-    ? allowed.filter(tab => !["reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear", "reportsProfit", "reportsMonthEnd"].includes(tab.key))
-    : allowed;
+  const tabs = tabsForRole(section, role,viewer?.featurePermissions).filter(tab => permitted(tab.key,role,viewer?.featurePermissions));
   if (tabs.length < 2) return null;
   const t = await getTranslations("adminRedesign");
   const current = activeTabKey(tabs, pathname, search);

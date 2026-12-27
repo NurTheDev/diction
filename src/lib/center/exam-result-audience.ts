@@ -62,7 +62,7 @@ export async function resultSmsAudience(examId:string,now=new Date(),published=f
   let messages=0,students=0;
   let sample:ResultSmsAudience['sample']=null;
   for(const classGroup of classGroups){
-    const resolved=await resolveSmsSource({source:'class',classGroup:String(classGroup)},now);
+    const resolved=await resolveSmsSource({source:'class',classGroup:String(classGroup),exam:examId},now);
     const guests=await examGuestSmsCandidates(examId,String(classGroup));
     if(!resolved.candidates.length&&!guests.length)continue;
     const valuesBy=new Map(rows.filter(row=>row.classId===String(classGroup)).map(row=>[row.studentId,row.values]));

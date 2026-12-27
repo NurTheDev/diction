@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -37,9 +38,9 @@ export default async function TeacherHomework({ params, searchParams }: { params
           <label>{t('class')}<select name="classGroup" required>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>{t('title')}<input name="title" required maxLength={120} /></label>
           <label className="homework-wide">{t('details')}<textarea name="details" rows={4} maxLength={2000} /></label>
-          <label>{t('dueDate')}<input type="date" name="dueDate" required defaultValue={dhakaDay()} /></label>
+          <label>{t('dueDate')}<DayInput name="dueDate" required defaultValue={dhakaDay()} /></label>
           <label>{t('link')}<input type="url" name="link" maxLength={500} placeholder="https://" /></label>
-          <button type="submit" className="admin-button">{t('post')}</button>
+          <button type="submit" className="button button-navy">{t('post')}</button>
         </form>
       </section> : <p className="notice-box">{t('noClasses')}</p>}
       <section className="portal-card">

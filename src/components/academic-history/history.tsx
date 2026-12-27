@@ -1,42 +1,26 @@
 import {getTranslations} from 'next-intl/server';
-import {Student,Batch,Attendance} from '@/models/Academic';
-import {User} from '@/models/User';
+import {PortalHero} from '@/components/portal/learner';
 import {Pagination} from '@/components/admin/pagination';
-import type {Types} from 'mongoose';
+import {attendanceHistory} from '@/lib/academic-read';
+import {dashboardDigits} from '@/lib/admin/digits';
+import {formatDate} from '@/lib/admin/format';
 
-type Profile={_id:Types.ObjectId;user:Types.ObjectId;batches:Types.ObjectId[]};
-type AttendanceRow={_id:Types.ObjectId;student:Types.ObjectId;batch:Types.ObjectId;day:string;status:'present'|'absent'|'late'};
-/** Attendance history for each currently enrolled batch. Centre results have their own portal page. */
-export async function AcademicHistory({role,userId,locale,page}:{role:'student'|'parent';userId:string;locale:string;page:number}){
-  const [t,academic]=await Promise.all([getTranslations('history'),getTranslations('academic')]);
-  const profiles:Profile[]=await Student.find(role==='student'?{user:userId}:{parent:userId})
-    .select('user batches').limit(role==='student'?1:50).lean();
-  const userDocs=await User.find({_id:{$in:profiles.map(p=>p.user)}}).select('name').lean();
-  const userNames=new Map(userDocs.map(user=>[String(user._id),user.name]));
-  const names=new Map(profiles.map(p=>[String(p._id),userNames.get(String(p.user))||'—']));
-  const path=role==='student'?'/dashboard/history':'/parent/history';
-  const scope=profiles.map(p=>({student:p._id,batch:{$in:p.batches}}));
-  const [total,attendance]:[number,AttendanceRow[]]=scope.length
-    ?await Promise.all([
-      Attendance.countDocuments({$or:scope}),
-      Attendance.find({$or:scope}).select('student batch day status')
-        .sort({day:-1,createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean<AttendanceRow[]>(),
-    ]):[0,[]];
-  const batches=await Batch.find({_id:{$in:attendance.map(row=>row.batch)}}).select('titleBn titleEn').lean();
-  const batchNames=new Map(batches.map(batch=>[String(batch._id),locale==='bn'?batch.titleBn:batch.titleEn]));
-  return <div className="plain wrap">
-    <div className="admin-heading"><div><span className="section-tag">✦ &nbsp; {t('section')}</span>
-      <h1>{t('title')}</h1><p>{t('description')}</p></div></div>
-    <div className="notice-box">{t('note')}</div>
-    <section className="admin-panel"><div className="admin-panel-head"><h2>{t('attendance')}</h2></div>
-      {attendance.length?<div className="admin-table-wrap"><table className="admin-table admin-responsive-table">
-        <thead><tr>{role==='parent'&&<th>{t('student')}</th>}<th>{t('batch')}</th><th>{t('date')}</th><th>{t('status')}</th></tr></thead>
-        <tbody>{attendance.map(row=><tr key={String(row._id)}>
-          {role==='parent'&&<td data-label={t('student')}>{names.get(String(row.student))||'—'}</td>}
-          <td data-label={t('batch')}>{batchNames.get(String(row.batch))||'—'}</td><td data-label={t('date')}>{row.day}</td><td data-label={t('status')}>{academic(row.status)}</td>
+/** Every roll call this learner was marked in. Centre results have their own portal page. */
+export async function AcademicHistory({role,userId,name,locale,page}:{role:'student'|'parent';userId:string;name:string;locale:string;page:number}){
+  const [t,academic,digits,{total,rows}]=await Promise.all([getTranslations('history'),getTranslations('academic'),
+    dashboardDigits(userId),attendanceHistory({id:userId,role},locale,page)]);
+  return <><PortalHero title={t('title')} name={name} showAnchors={false}/>
+    <section className="portal-area"><div className="wrap portal-container">
+    <p className="notice-box">{t('note')}</p>
+    <section className="admin-panel" data-attendance-history>
+      {rows.length?<div className="admin-table-wrap"><table className="admin-table admin-responsive-table">
+        <thead><tr>{role==='parent'&&<th>{t('student')}</th>}<th>{t('date')}</th><th>{t('status')}</th><th>{t('batch')}</th></tr></thead>
+        <tbody>{rows.map(row=><tr key={row.id}>
+          {role==='parent'&&<td data-label={t('student')}>{row.student}</td>}
+          <td data-label={t('date')}>{formatDate(row.day,digits,locale==='en'?'en':'bn')}</td><td data-label={t('status')}>{academic(row.status)}</td>
+          <td data-label={t('batch')}>{row.batch}</td>
         </tr>)}</tbody>
       </table></div>:<p className="admin-empty">{t('noAttendance')}</p>}
-      <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>
-    </section>
-  </div>;
+      {total>20&&<Pagination path={role==='student'?'/dashboard/history':'/parent/history'} page={page} totalPages={Math.ceil(total/20)}/>}
+    </section></div></section></>;
 }

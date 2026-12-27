@@ -50,7 +50,7 @@ export default async function ReceiptAudit({
   );
 
   return (
-    <><AdminSectionTabs section="finance" role={admin.role} pathname="/admin/reports/receipt-audit" />
+    <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/receipt-audit" />
       <div className="admin-heading">
         <div>
           <span className="section-tag">✦ {t("hub.title")}</span>

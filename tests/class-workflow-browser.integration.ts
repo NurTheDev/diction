@@ -383,6 +383,10 @@ async function run(){
       'the empty class closed',TOAST_MS);
     await until(async()=>await card(newId).getAttribute('data-class-active')==='false',
       'the card to read the class as closed',TOAST_MS);
+    // Closed classes are folded away under the running ones; one press on the line shows them.
+    const closedFold=page.locator('details[data-class-year-head]').filter({has:card(newId)});
+    await until(async()=>await closedFold.count()===1&&!await card(newId).isVisible(),'the closed class to leave the running list',TOAST_MS);
+    await closedFold.locator('> summary').click();
     assert.equal((await card(newId).locator('[data-class-status]').innerText()).trim(),caBn.statusArchived,
       'and its card says so in the word the board uses for a closed class');
 

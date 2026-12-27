@@ -33,6 +33,7 @@ import {AdminAudit} from '../src/models/AdminAudit';
 import {Lead} from '../src/models/Lead';
 import {softDelete,restoreRecord} from '../src/lib/admin/recycle';
 import {createQuickLead,createSheetLead,listLeads,searchLeadsByPhone} from '../src/lib/leads/leads';
+import {phoneViews} from '../src/lib/leads/lead-ui';
 import {leadListQuery,leadPath,maskPhone} from '../src/lib/leads/vocab';
 import {phoneSearchDigits,phoneSearchMask,PHONE_SEARCH_MIN_DIGITS} from '../src/lib/leads/lead-phone';
 
@@ -174,9 +175,10 @@ async function run(){
       assert.ok(!JSON.stringify(result.masked).match(/01[3-9]\d{8}/),'the echo of a search is a mask, never a number');
       for(const hit of result.hits){
         assert.ok(!leadPath(hit.leadId).match(/01[3-9]\d{8}/),'the app route to a lead carries no number');
-        for(const phone of hit.phones){
-          assert.equal(phone.tel,`tel:+88${phone.normalized}`,'the only hrefs carrying a number are the two destinations the brief requires');
-          assert.ok(phone.whatsapp.startsWith('https://wa.me/8801'));
+        const links=phoneViews(hit.phones);
+        for(const [index,phone] of hit.phones.entries()){
+          assert.equal(links[index].tel,`tel:+88${phone.normalized}`,'the only hrefs carrying a number are the two destinations the brief requires');
+          assert.ok(links[index].whatsapp.startsWith('https://wa.me/8801'));
           assert.equal(phone.masked,maskPhone(phone.normalized),'and every row also carries its mask, for anywhere that must not show the number');
         }
       }

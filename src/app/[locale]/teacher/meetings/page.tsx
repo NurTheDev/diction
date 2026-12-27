@@ -1,3 +1,4 @@
+import {DayInput} from '@/components/admin/popover';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -32,11 +33,11 @@ export default async function TeacherMeetings({ params, searchParams }: { params
       <section className="portal-card">
         <div className="portal-card-head"><div className="portal-icon"><Handshake size={20} /></div><div><h2>{t('newTitle')}</h2><p>{t('newHelp')}</p></div></div>
         <form action={addMeetingSlot} className="homework-form" data-meeting-form>
-          <label>{t('date')}<input type="date" name="date" required min={dhakaDay()} defaultValue={dhakaDay()} /></label>
+          <label>{t('date')}<DayInput name="date" required min={dhakaDay()} defaultValue={dhakaDay()} /></label>
           <label>{t('time')}<input type="time" name="time" required /></label>
           <label>{t('minutes')}<input type="number" name="minutes" min={5} max={120} defaultValue={15} required /></label>
           <label>{t('place')}<input name="place" maxLength={200} /></label>
-          <button type="submit" className="admin-button">{t('open')}</button>
+          <button type="submit" className="button button-navy">{t('open')}</button>
         </form>
       </section>
       <section className="portal-card">

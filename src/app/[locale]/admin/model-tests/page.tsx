@@ -40,7 +40,7 @@ export default async function AdminModelTests({
   return (
     <>
       <AdminSectionTabs
-        section="learning"
+        section="exams"
         role={viewer.role}
         pathname="/admin/model-tests"
       />
