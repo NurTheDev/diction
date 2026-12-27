@@ -4,6 +4,8 @@ import {
   BulkSelectAll,
 } from "@/components/admin/bulk-delete-bar";
 import { CourseForm } from "@/components/admin/course-form";
+import {FormBox} from '@/components/admin/form-box';
+import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
 import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
@@ -125,35 +127,26 @@ export default async function CoursesAdmin({
       <header className="crs-head">
         <div className="crs-head-text">
           <h1>
-            {formOpen
-              ? editing
-                ? m("editCourse")
-                : m("newCourse")
-              : t("adminTitle")}
+            {t("adminTitle")}
           </h1>
           <p>{m("coursesDesc")}</p>
         </div>
-        {formOpen ? (
-          <Link className="crs-btn-ghost" href="/admin/courses">
-            {m("back")}
+        {canDelete && (
+          <Link className="crs-btn" href={listHref("/admin/courses", query, { new: "1" })}>
+            {m("new")}
           </Link>
-        ) : (
-          canDelete && (
-            <Link className="crs-btn" href="/admin/courses?new=1">
-              {m("new")}
-            </Link>
-          )
         )}
       </header>
 
-      {formOpen ? (
-        <CourseForm
-          item={value}
-          customSubjects={customSubjects}
-          classes={formOpen ? (await classChoices()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn })) : []}
-        />
-      ) : (
-        <>
+      {formOpen && (
+        <FormBox title={editing ? m("editCourse") : m("newCourse")} size="lg" closeHref={listHref("/admin/courses", query)}>
+          <CourseForm
+            item={value}
+            customSubjects={customSubjects}
+            classes={(await classChoices()).map((g) => ({ id: String(g._id), name: (locale === "en" && g.name.en) || g.name.bn }))}
+          />
+        </FormBox>
+      )}
           <form className="crs-filter">
             <input
               name="q"
@@ -262,7 +255,7 @@ export default async function CoursesAdmin({
                               {canDelete && (
                                 <Link
                                   className="crs-btn-sm"
-                                  href={`/admin/courses?edit=${String(x._id)}`}>
+                                  href={listHref("/admin/courses", query, { edit: String(x._id) })}>
                                   {m("edit")}
                                 </Link>
                               )}
@@ -301,8 +294,6 @@ export default async function CoursesAdmin({
               />
             </div>
           </section>
-        </>
-      )}
     </div>
     </>
   );

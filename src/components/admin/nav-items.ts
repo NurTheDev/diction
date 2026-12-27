@@ -40,7 +40,7 @@ import {
  *
  * The owner asked for every job to live in ONE place rather than being split across sections:
  *   1. `daily`         — Overview, all five Visitors screens (folded), Admissions.
- *   2. `students`      — Classes & batches, Students, portal Batches, weekly/daily Routine, Exams & tests (folded).
+ *   2. `students`      — Classes, Students, weekly/daily Routine, Exams & tests (folded).
  *   3. `finance`       — Collect fee, Due list, Monthly fee sheet, and all money Reports (folded).
  *   4. `communication` — SMS, contact Messages, Portal notices, public Notices.
  *   5. `website`       — Courses, Learning materials, Lecture sheets, public Faculty profiles, Website CMS (folded).
@@ -79,7 +79,6 @@ export const navGroups = [
       ["/admin/classes", "classes", School],
       ["/admin/students", "centerStudents", UsersRound],
       ["/admin/students/attendance", "attendance", UserCheck],
-      ["/admin/batches", "batches", CalendarRange],
       ["/admin/routine/master", "routineMaster", CalendarClock],
       ["/admin/routine/daily", "routineDaily", ClipboardCheck],
       /* Exams & tests ▸ centre exams & results, grading scales, online model tests, practice tests. */

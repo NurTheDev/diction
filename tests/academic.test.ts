@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
-import {createBatchSchema,editBatchSchema,removeEnrollmentSchema,enrollSchema,attendanceEntrySchema,portalAccountSchema} from '../src/schemas/academic';
+import {editBatchSchema,removeEnrollmentSchema,attendanceEntrySchema,portalAccountSchema} from '../src/schemas/academic';
 import {accountHolder,duplicateKeyField,isPortalRole} from '../src/lib/academic/portal-account';
 import {assignedBatchFilter,batchTeacherIds} from '../src/lib/academic/batch-teachers';
 import {Batch} from '../src/models/Academic';
 import {Types} from 'mongoose';
 const id='507f1f77bcf86cd799439011';
-assert.equal(createBatchSchema.safeParse({titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',grade:'8',teachers:[id],scheduleBn:'',scheduleEn:''}).success,true);
+assert.equal(editBatchSchema.safeParse({id,titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',grade:'8',teachers:[id],scheduleBn:'',scheduleEn:''}).success,true);
 const other='507f1f77bcf86cd799439012';
-const batchFields={titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',scheduleBn:'',scheduleEn:''};
-assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other]}).success,true);
+const batchFields={id,titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',scheduleBn:'',scheduleEn:''};
+assert.equal(editBatchSchema.safeParse({...batchFields,teachers:[id,other]}).success,true);
 const scheduled={...batchFields,teachers:[id],classGroup:other,trialWeekdays:[0,3],trialStart:'16:00',trialEnd:'17:30'};
-assert.equal(createBatchSchema.safeParse(scheduled).success,true);
-for(const invalid of [{...scheduled,classGroup:''},{...scheduled,trialWeekdays:[0,0]},{...scheduled,trialWeekdays:[]},{...scheduled,trialEnd:'15:00'}])assert.equal(createBatchSchema.safeParse(invalid).success,false);
+assert.equal(editBatchSchema.safeParse(scheduled).success,true);
+for(const invalid of [{...scheduled,classGroup:''},{...scheduled,trialWeekdays:[0,0]},{...scheduled,trialWeekdays:[]},{...scheduled,trialEnd:'15:00'}])assert.equal(editBatchSchema.safeParse(invalid).success,false);
 
 const math={subjectBn:'গণিত',subjectEn:'Mathematics',teachers:[id,other]};
 const english={subjectBn:'ইংরেজি',subjectEn:'English',teachers:[other]};
-assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id,other],subjectAssignments:[math,english]}).success,true);
-assert.equal(createBatchSchema.parse({...batchFields,teachers:[id]}).subjectAssignments.length,0,'unmapped single-teacher batches still work');
+assert.equal(editBatchSchema.safeParse({...batchFields,teachers:[id,other],subjectAssignments:[math,english]}).success,true);
+assert.equal(editBatchSchema.parse({...batchFields,teachers:[id]}).subjectAssignments.length,0,'unmapped single-teacher batches still work');
 for(const assignments of [
   [math,{...math,subjectEn:'Math'}], // same Bangla name
   [math,{...math,subjectBn:'পাটিগণিত'}], // same English name
@@ -25,35 +25,32 @@ for(const assignments of [
   [{...math,teachers:[id,id]}],
   [{...math,subjectBn:' ',subjectEn:'A'}],
   Array(21).fill(math),
-])assert.equal(createBatchSchema.safeParse({...batchFields,teachers:[id],subjectAssignments:assignments}).success,false);
-assert.equal(editBatchSchema.safeParse({id,...batchFields,teachers:[id],subjectAssignments:[{...math,teachers:[other]}]}).success,false);
+])assert.equal(editBatchSchema.safeParse({...batchFields,teachers:[id],subjectAssignments:assignments}).success,false);
+assert.equal(editBatchSchema.safeParse({...batchFields,teachers:[id],subjectAssignments:[{...math,teachers:[other]}]}).success,false);
 assert.equal(Batch.schema.path('subjectAssignments').options.default,undefined,'old batches must remain unmapped');
-assert.equal(new Batch({...batchFields,teacher:id,teachers:[id],subjectAssignments:[{subjectBn:'গণিত',subjectEn:'Math',teachers:[]}]}).validateSync()?.name,'ValidationError');
+assert.equal(new Batch({titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',teacher:id,teachers:[id],subjectAssignments:[{subjectBn:'গণিত',subjectEn:'Math',teachers:[]}]}).validateSync()?.name,'ValidationError');
 
 for(const teachers of [[],[id,id],[id,'invalid'],Array(1001).fill(id)])
-  assert.equal(createBatchSchema.safeParse({...batchFields,teachers}).success,false);
-assert.equal(createBatchSchema.safeParse({...batchFields,teacher:id}).success,false,'new submissions must supply the selected teachers');
-assert.equal(editBatchSchema.safeParse({id,...batchFields,teachers:[]}).success,false);
+  assert.equal(editBatchSchema.safeParse({...batchFields,teachers}).success,false);
+assert.equal(editBatchSchema.safeParse({...batchFields,teacher:id}).success,false,'new submissions must supply the selected teachers');
+assert.equal(editBatchSchema.safeParse({...batchFields,teachers:[]}).success,false);
 const primary=new Types.ObjectId(id),secondary=new Types.ObjectId(other);
 assert.deepEqual(batchTeacherIds({teacher:primary}),[primary],'old single-teacher batches remain readable');
 assert.deepEqual(batchTeacherIds({teacher:primary,teachers:[secondary]}),[secondary],'removed legacy primary must not regain access');
 assert.deepEqual(batchTeacherIds({teacher:primary,teachers:[]}),[],'explicit empty list must fail closed');
 assert.equal(Batch.schema.path('teachers').options.default,undefined,'legacy documents must not acquire a default empty array');
 assert.deepEqual(assignedBatchFilter(id),{$or:[{teachers:id},{teachers:{$exists:false},teacher:id}]});
-assert.equal(enrollSchema.safeParse({user:id,parent:'',grade:'4',school:'School',batch:id}).success,true);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2024-02-30',status:'present'}).success,false);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2099-01-01',status:'present'}).success,false);
 assert.equal(attendanceEntrySchema.safeParse({student:id,batch:id,day:'2024-01-01',status:'present'}).success,true);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'short',role:'student'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'superadmin'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student'}).success,true);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',grade:'8',school:'School',batch:id}).success,true);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',grade:'8'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Student Name',email:'test@example.com',password:'longstrongpassword',role:'student',batch:id}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'A',email:'test@example.com',password:'longstrongpassword',role:'teacher'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'bad-email',password:'longstrongpassword',role:'teacher'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'test@example.com',password:'অ'.repeat(25),role:'teacher'}).success,false);
-assert.equal(portalAccountSchema.safeParse({name:'Teacher Name',email:'test@example.com',password:'longstrongpassword',role:'teacher'}).success,true);
+const login={name:'Teacher Name',email:'test@example.com',password:'longstrongpassword',role:'teacher'};
+const parentLogin={...login,role:'parent',phone:'+880 1712-345678'};
+assert.equal(portalAccountSchema.safeParse(login).success,true,'a teacher login needs no number');
+for(const bad of [{password:'short'},{password:'অ'.repeat(25)},{name:'A'},{email:'bad-email'},{role:'superadmin'},{role:'student'},{phone:'12345'},{phone:'abc'}])
+  assert.equal(portalAccountSchema.safeParse({...login,...bad}).success,false,JSON.stringify(bad));
+assert.equal(portalAccountSchema.parse(parentLogin).phone,'01712345678','the number is saved the way a guardian number is');
+assert.equal(portalAccountSchema.parse({...parentLogin,phone:'০১৭১২৩৪৫৬৭৮'}).phone,'01712345678');
+for(const phone of ['',undefined])assert.equal(portalAccountSchema.safeParse({...parentLogin,phone}).success,false,'a parent login without a number could never see a child');
 const edited=editBatchSchema.parse({id,titleBn:'অষ্টম শ্রেণি',titleEn:'Class Eight',teachers:[id],scheduleBn:'',scheduleEn:'',grade:'12'});assert.equal('grade' in edited,false);
 assert.equal(removeEnrollmentSchema.safeParse({student:id,batch:'invalid'}).success,false);
 

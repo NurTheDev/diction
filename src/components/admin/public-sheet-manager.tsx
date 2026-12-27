@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ClassSelect } from "./class-select";
 import { DeleteRow } from "./delete-row";
+import { FormBox } from "./form-box";
 
 type Item = {
   id: string;
@@ -36,10 +37,12 @@ export function PublicSheetManager({
   canDelete = true,
   canArchive = true,
   canWrite = true,
+  open = false,
 }: {
   canDelete?: boolean;
   canArchive?: boolean;
   canWrite?: boolean;
+  open?: boolean;
 }) {
   const locale = useLocale(),
     t = useTranslations("sheets");
@@ -47,7 +50,8 @@ export function PublicSheetManager({
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false),
-    [className, setClassName] = useState("");
+    [className, setClassName] = useState(""),
+    [adding, setAdding] = useState(open && canWrite);
   const language = locale === "en" ? "en" : "bn";
 
   const load = useCallback(async () => {
@@ -79,6 +83,7 @@ export function PublicSheetManager({
       if (!r.ok) throw Error(d.error);
       form.reset();
       setClassName("");
+      setAdding(false);
       await load();
       setMessage(t("msg.draftSaved"));
     } catch (err) {
@@ -121,6 +126,7 @@ export function PublicSheetManager({
       <header className="psm-head">
         <h1>{t("sheet.title")}</h1>
         <p>{t("sheet.steps")}</p>
+        {canWrite && <button type="button" className="button button-navy" onClick={() => { setMessage(""); setAdding(true); }} data-sheet-add="">{t("form.newDraft")}</button>}
       </header>
 
       <div className="psm-notice" role="note">
@@ -129,8 +135,7 @@ export function PublicSheetManager({
         </p>
       </div>
 
-      {canWrite && <form onSubmit={upload} className="psm-card">
-        <h2>{t("form.newDraft")}</h2>
+      {adding && <FormBox title={t("form.newDraft")} onClose={() => setAdding(false)}><form onSubmit={upload}>
         <div className="psm-grid">
           <label className="psm-field psm-span-2">
             <span className="psm-label">{t("form.titleBn")}</span>
@@ -171,15 +176,16 @@ export function PublicSheetManager({
             />
           </label>
         </div>
-        <div className="psm-form-foot">
+        {message && <p role="alert" className="admin-feedback error">{message}</p>}
+        <div className="psm-form-foot form-box-foot">
           <button disabled={busy} className="psm-btn psm-btn-primary">
             {busy ? t("msg.pleaseWait") : t("form.saveDraft")}
           </button>
         </div>
-      </form>}
+      </form></FormBox>}
 
       <p role="status" aria-live="polite" className="psm-status">
-        {message}
+        {adding ? "" : message}
       </p>
 
       <div className="psm-list-head">

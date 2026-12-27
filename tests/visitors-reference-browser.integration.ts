@@ -539,7 +539,7 @@ async function run(){
     await until(async()=>Boolean((await stored(FIRST))?.callAppointments?.some((call:{status:string})=>call.status==='done')),
       'the manual call to be marked complete');
     // The parent-video admin editor keeps a normal-sized checkbox and a readable form on both screens.
-    await boss.page.goto(`${origin}/bn/admin/parent-videos`,{waitUntil:'domcontentloaded',timeout:180000});
+    await boss.page.goto(`${origin}/bn/admin/parent-videos?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
     const videoForm=boss.page.locator('[data-parent-video-form]');
     await videoForm.waitFor({state:'visible',timeout:60000});
     const visibilityBox=await videoForm.locator('input[name="published"]').boundingBox();

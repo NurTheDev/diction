@@ -1,24 +1,11 @@
 "use client";
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
-import {SuggestInput} from '@/components/admin/suggest-input';
-import {SCHOOLS} from '@/lib/suggest/reference-lists';
-import {loadSavedNames} from '@/components/admin/saved-name-loader';
-import {
-  createBatch,
-  createPortalAccount,
-  enrollStudent,
-} from "@/actions/academic";
+import { createPortalAccount } from "@/actions/academic";
 import type { ActionState } from "@/actions/admin";
 import { Link } from "@/i18n/navigation";
 import { isPortalRole } from "@/lib/academic/portal-account";
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
-import { StudentSearchPicker } from "./student-search-picker";
-import { BatchTeacherPicker } from "./batch-teacher-picker";
-import { BatchTrialScheduleFields,type ClassChoice } from "./batch-trial-schedule-fields";
-
-type Option = { id: string; name: string };
-type BatchOption = Option & { grade: string };
+import { use, useActionState, useEffect, useState } from "react";
+import { FormBoxContext } from "./form-box-context";
 
 const initial: ActionState = { status: "idle" };
 const STAFF_ROLES = [
@@ -41,6 +28,9 @@ function Feedback({
   const t = useTranslations("academic");
   const tRole = useTranslations("accounts");
   const tNav = useTranslations("adminRedesign");
+  const boxSaved = use(FormBoxContext);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (state.status === "ok") boxSaved?.(t("saved")); }, [state]);
   if (state.status === "idle") return null;
   const holder = state.status === "conflict" ? state.holder : undefined;
   const roleLabel = holder
@@ -76,8 +66,8 @@ function Feedback({
   else if (state.message === "errName") text = t("errName");
   else if (state.message === "errEmail") text = t("errEmail");
   else if (state.message === "errPassword") text = t("errPassword");
-  else if (state.message === "errProfile") text = t("errProfile");
-  else if (state.message === "errBatch") text = t("errBatch");
+  else if (state.message === "errPhone") text = t("errPhone");
+  else if (state.message === "errPhoneTaken") text = t("errPhoneTaken");
   else if (state.message === "errIndexBuild") text = t("errIndexBuild");
   return (
     <p
@@ -95,18 +85,12 @@ function Feedback({
   );
 }
 
-function Button({
-  pending,
-  disabled = false,
-}: {
-  pending: boolean;
-  disabled?: boolean;
-}) {
+function Button({ pending }: { pending: boolean }) {
   const t = useTranslations("academic");
   return (
     <button
       type="submit"
-      disabled={pending || disabled}
+      disabled={pending}
       aria-busy={pending}
       className="button button-navy"
     >
@@ -115,38 +99,10 @@ function Button({
   );
 }
 
-function Options({ items }: { items: Option[] }) {
-  const t = useTranslations("academic");
-  return (
-    <>
-      <option value="">{t("choose")}</option>
-      {items.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
-    </>
-  );
-}
-
-function Grade() {
-  return (
-    <select className="admin-select" name="grade">
-      {CLASS_GRADES.map((n) => (
-        <option key={n} value={n}>
-          {n}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 export function PortalAccountForm({
-  batches,
   defaultRole = "teacher",
   canManageStaff = false,
 }: {
-  batches: BatchOption[];
   defaultRole?: string;
   /** A plain admin cannot open Users & permissions, so the form never links them there. */
   canManageStaff?: boolean;
@@ -156,30 +112,22 @@ export function PortalAccountForm({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState(
-    defaultRole === "student" || defaultRole === "parent"
-      ? defaultRole
-      : "teacher",
-  );
-  const [grade, setGrade] = useState("");
-  const [batch, setBatch] = useState("");
-  const [school, setSchool] = useState("");
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState(defaultRole === "parent" ? "parent" : "teacher");
   useEffect(() => {
     if (state.status !== "ok") return;
     setName("");
     setEmail("");
     setPassword("");
-    setGrade("");
-    setBatch("");
-    setSchool("");
+    setPhone("");
   }, [state]);
-  const isStudent = role === "student";
-  const gradeBatches = batches.filter((b) => b.grade === grade);
-  const incomplete = isStudent && Boolean(grade) !== Boolean(batch);
   return (
     <form className="academic-form admin-edit" action={action}>
       <p className="admin-help">{t("createUserHelp")}</p>
-      <p className="admin-help">{t("createUserLinkHint")}</p>
+      <p className="admin-help">
+        {t("createUserLinkHint")}{" "}
+        <Link className="text-link" href="/admin/students?new=1">{t("createUserLink")}</Link>
+      </p>
       <div className="admin-slot-grid">
         <label>
           {t("name")}
@@ -227,248 +175,35 @@ export function PortalAccountForm({
             className="admin-select"
             name="role"
             value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
-              if (e.target.value !== "student") {
-                setGrade("");
-                setBatch("");
-              }
-            }}
+            onChange={(e) => setRole(e.target.value)}
           >
-            <option value="student">{t("student")}</option>
             <option value="teacher">{t("teacher")}</option>
             <option value="parent">{t("parent")}</option>
           </select>
         </label>
-        {isStudent && (
-          <>
-            <label>
-              {t("class")}
-              <select
-                className="admin-select"
-                name="grade"
-                value={grade}
-                onChange={(e) => {
-                  setGrade(e.target.value);
-                  setBatch("");
-                }}
-              >
-                <option value="">{t("choose")}</option>
-                {CLASS_GRADES.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("batch")}
-              <select
-                className="admin-select"
-                name="batch"
-                value={batch}
-                onChange={(e) => setBatch(e.target.value)}
-              >
-                <option value="">{t("choose")}</option>
-                {gradeBatches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("school")}
-              <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')}
-                className="admin-input"
-                name="school"
-                maxLength={160}
-                value={school}
-                onChange={(e) => setSchool(e.target.value)}
-              />
-            </label>
-          </>
-        )}
+        <label>
+          {t("phone")}
+          <input
+            className="admin-input"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            maxLength={20}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required={role === "parent"}
+          />
+          <small>{t(role === "parent" ? "phoneParentHelp" : "phoneHelp")}</small>
+        </label>
       </div>
-      {isStudent && (
-        <small className="academic-form-note">
-          {grade && !gradeBatches.length
-            ? t("noBatchForClass")
-            : t("studentProfileOptional")}
-        </small>
-      )}
       <div className="academic-form-foot">
-        <Button pending={pending} disabled={incomplete} />
+        <Button pending={pending} />
         <Feedback
           state={state}
           duplicateEmail
           canManageStaff={canManageStaff}
         />
-      </div>
-    </form>
-  );
-}
-
-export function BatchForm({ teachers, classes=[] }: { teachers: Option[]; classes?:ClassChoice[] }) {
-  const t = useTranslations("academic");
-  const [state, action, pending] = useActionState(createBatch, initial);
-  const noTeachers = teachers.length === 0;
-  const [grade,setGrade]=useState("");
-  const [classGroup,setClassGroup]=useState("");
-  const [titles,setTitles]=useState({titleBn:"",titleEn:""});
-  const picked=classes.find(group=>group.id===classGroup);
-  function pick(id:string){
-    const next=classes.find(group=>group.id===id);
-    setClassGroup(id);
-    setGrade(next?.grade?String(next.grade):"");
-    setTitles(old=>next&&(!old.titleBn&&!old.titleEn||old.titleBn===picked?.titleBn&&old.titleEn===picked?.titleEn)?{titleBn:next.titleBn||"",titleEn:next.titleEn||""}:old);
-  }
-  // After saving start empty, so a second press cannot make the same batch again.
-  useEffect(()=>{if(state.status==="ok"){setGrade("");setClassGroup("");setTitles({titleBn:"",titleEn:""})}},[state]);
-  return (
-    <form className="academic-form admin-edit" action={action}>
-      <p className="admin-help">
-        {t("teacherAccountHelp")}{" "}
-        {noTeachers && (
-          <span className="academic-form-warn">{t("noTeacherAccount")}</span>
-        )}{" "}
-        <Link className="text-link" href="/admin/accounts?new=1&role=teacher">
-          {t("createTeacherLink")}
-        </Link>
-      </p>
-      <div className="admin-slot-grid">
-        {!!classes.length && <label>
-          {t("class")}
-          <select className="admin-select" name="classGroup" required value={classGroup} onChange={event=>pick(event.target.value)}>
-            <option value="">{t("choose")}</option>
-            {classes.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}
-          </select>
-        </label>}
-        {picked?.grade ? <input type="hidden" name="grade" value={grade} /> : (!!picked || !classes.length) && <label>
-          {t("batchGrade")}
-          <select className="admin-select" name="grade" required value={grade} onChange={event=>setGrade(event.target.value)}>
-            <option value="">{t("choose")}</option>
-            {CLASS_GRADES.map(n=><option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>}
-        <label>
-          {t("titleBn")}
-          <input
-            className="admin-input"
-            name="titleBn"
-            value={titles.titleBn}
-            onChange={event=>setTitles({...titles,titleBn:event.target.value})}
-            required
-            minLength={2}
-            maxLength={120}
-          />
-        </label>
-        <label>
-          {t("titleEn")}
-          <input
-            className="admin-input"
-            name="titleEn"
-            value={titles.titleEn}
-            onChange={event=>setTitles({...titles,titleEn:event.target.value})}
-            required
-            minLength={2}
-            maxLength={120}
-          />
-        </label>
-        <BatchTeacherPicker teachers={teachers} />
-        <label>
-          {t("scheduleBn")}
-          <input className="admin-input" name="scheduleBn" maxLength={200} />
-        </label>
-        <label>
-          {t("scheduleEn")}
-          <input className="admin-input" name="scheduleEn" maxLength={200} />
-        </label>
-      </div>
-      <BatchTrialScheduleFields/>
-      <div className="academic-form-foot">
-        <Button pending={pending} disabled={noTeachers} />
-        <Feedback state={state} />
-      </div>
-    </form>
-  );
-}
-
-export function EnrollmentForm({
-  students,
-  parents,
-  batches,
-}: {
-  students: Option[];
-  parents: Option[];
-  batches: BatchOption[];
-}) {
-  const t = useTranslations("academic");
-  const [state, action, pending] = useActionState(enrollStudent, initial);
-  const [grade, setGrade] = useState("");
-  const [batch, setBatch] = useState("");
-  const gradeBatches = batches.filter((b) => b.grade === grade);
-  return (
-    <form className="academic-form admin-edit" action={action}>
-      <div className="admin-slot-grid">
-        <label>
-          {t("student")}
-          <StudentSearchPicker name="user" items={students} />
-        </label>
-        <label>
-          {t("parentOptional")}
-          <select className="admin-select" name="parent">
-            <Options items={parents} />
-          </select>
-        </label>
-        <label>
-          {t("class")}
-          <select
-            className="admin-select"
-            name="grade"
-            value={grade}
-            required
-            onChange={(e) => {
-              setGrade(e.target.value);
-              setBatch("");
-            }}
-          >
-            <option value="">{t("choose")}</option>
-            {CLASS_GRADES.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("school")}
-          <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" maxLength={160} />
-        </label>
-        <label>
-          {t("batch")}
-          <select
-            className="admin-select"
-            name="batch"
-            value={batch}
-            required
-            onChange={(e) => setBatch(e.target.value)}
-          >
-            <option value="">{t("choose")}</option>
-            {gradeBatches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <small className="academic-form-note">
-        {grade && !gradeBatches.length ? t("noBatchForClass") : t("parentHelp")}
-      </small>
-      <div className="academic-form-foot">
-        <Button pending={pending} />
-        <Feedback state={state} />
       </div>
     </form>
   );

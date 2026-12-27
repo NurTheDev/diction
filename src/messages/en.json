@@ -620,8 +620,13 @@
     }
   },
   "academic": {
+    "errPhoneTaken": "Another login already uses this mobile number.",
+    "errPhone": "Enter a correct mobile number. A parent login must have one.",
+    "phoneParentHelp": "Use the guardian number saved on the student. A parent sees a child only when this number matches.",
+    "phoneHelp": "Optional. This number also works for signing in.",
+    "phone": "Mobile number",
+    "createUserLink": "Admit a student",
     "academic": "Academic setup",
-    "academicDesc": "Manage portal accounts, batches, students and exams.",
     "studentPortal": "Student dashboard",
     "teacherPortal": "Teacher workspace",
     "parentPortal": "Parent portal",
@@ -675,22 +680,17 @@
     "publishConfirm": "Publish these results? Students and parents will be able to see them.",
     "unpublishConfirm": "Unpublish these results? Students and parents will no longer see them.",
     "createUser": "Create a portal account",
-    "createUserHelp": "Create an account for a student, teacher or parent. Use at least 12 characters and at most 72 UTF-8 bytes; share the password securely.",
-    "createUserLinkHint": "Creating a student? Choose the Student role, then the class and batch, to create the study profile in the same step.",
-    "studentProfileOptional": "Choose both a class and a batch to create the student profile now, or leave both empty to create the login only.",
-    "noBatchForClass": "No active batch in this class. Create a batch first, or clear the class to create the login only.",
+    "createUserHelp": "Create a login for a teacher or a parent. The password needs at least 12 characters; share it safely.",
+    "createUserLinkHint": "A student login is made by itself when you admit the student.",
     "name": "Full name",
     "email": "Email",
     "password": "Password (at least 12 characters)",
     "role": "Role",
-    "createBatch": "Create a batch",
     "titleBn": "Bangla name",
     "titleEn": "English name",
     "scheduleBn": "Schedule in Bangla (optional)",
     "scheduleEn": "Schedule in English (optional)",
     "linkStudent": "Link a student and parent",
-    "parentOptional": "Parent (optional)",
-    "parentHelp": "Leaving this blank removes any existing parent link for this student.",
     "createExam": "Create an exam",
     "exams": "Exams & publication",
     "setupNote": "First create portal accounts, then add batches and link students. Publishing an exam makes its marks visible to its students and their linked parents. Account and batch selectors show up to 1,000 records.",
@@ -724,8 +724,6 @@
     "viewPortal": "View dashboard",
     "tryAgain": "Try again",
     "manageBatches": "Manage batches",
-    "teacherAccountHelp": "This list holds active teacher portal logins, not public website profiles.",
-    "noTeacherAccount": "No active teacher logins yet.",
     "duplicateEmail": "This email already belongs to an account. Use a different email or manage the existing account.",
     "conflictLive": "{name} ({role}) already uses this email. Manage that account instead of creating a second one.",
     "conflictBinned": "{name} ({role}) is in the Recycle Bin and still holds this email. Restore that account instead of creating a second one.",
@@ -737,12 +735,7 @@
     "errName": "Full name must be at least 2 characters.",
     "errEmail": "Enter a valid email address.",
     "errPassword": "Password must be at least 12 characters and at most 72 UTF-8 bytes.",
-    "errProfile": "Choose both a class and a batch for a student profile, or leave both empty.",
-    "errBatch": "The selected class and batch are not active.",
-    "errIndexBuild": "The account could not be created because a unique account field (email, phone, sign-in ID or student link) already has duplicate records. Ask the developer to clean up the duplicates, then try again.",
-    "createTeacherLink": "Create a teacher login →",
-    "batchName": "{name} - Batch {letter}",
-    "batchGrade": "Same level as class (1–12)"
+    "errIndexBuild": "The account could not be created because a unique account field (email, phone, sign-in ID or student link) already has duplicate records. Ask the developer to clean up the duplicates, then try again."
   },
   "study": {
     "title": "Study Lab",
@@ -1389,9 +1382,10 @@
     "publishHelp": "Uncheck and save to restore the default banner."
   },
   "batchAdmin": {
+    "toClasses": "Go to classes",
     "section": "Academic management",
-    "title": "Batch management",
-    "description": "Edit batch names, schedules and teachers; manage enrolled students.",
+    "title": "Old batches",
+    "description": "A class with its shifts does this job now, so no new batch is needed. Old batches can be seen, changed or closed here.",
     "archiveHelp": "Archiving stops new enrollment and teacher entries; enrolled students and historical records are retained.",
     "createLink": "Create batch",
     "batch": "Batch",
@@ -1425,7 +1419,7 @@
     "scheduleBn": "Schedule in Bangla",
     "scheduleEn": "Schedule in English",
     "choose": "Choose a teacher",
-    "immutable": "Class cannot be changed to protect history; create a new batch for a different class.",
+    "immutable": "A batch keeps its class, so its history stays right.",
     "save": "Save changes",
     "saving": "Saving…",
     "saved": "Saved.",
@@ -1440,42 +1434,40 @@
     "accountInactive": "account inactive",
     "classLabel": "Class",
     "classNone": "No class picked",
-    "readOnlyHelp": "You can view running and archived batches. Ask an administrator to create, edit or archive a batch.",
+    "readOnlyHelp": "You can look at the old batches. Ask an admin to change or close one.",
     "linkClass": "Link a class"
   },
   "materials": {
-    "section": "Learning resources",
-    "title": "Learning materials",
-    "description": "Approved PDF resources for your batches.",
-    "uploadTitle": "Add a PDF",
-    "batch": "Batch",
+    "title": "Class PDFs",
+    "description": "PDF sheets sent to your class.",
+    "uploadTitle": "Send a PDF",
     "class": "Class",
-    "choose": "Choose a batch",
-    "titleBn": "Title in Bangla",
+    "titleBn": "Title",
     "titleEn": "Title in English",
-    "descriptionBn": "Description in Bangla (optional)",
-    "descriptionEn": "Description in English (optional)",
+    "descriptionBn": "Short note",
+    "descriptionEn": "Short note in English",
     "file": "PDF file",
-    "uploadHelp": "PDF only, maximum 2 MB. Supply optional descriptions in both languages. Verify rights and safety; an admin must approve each upload.",
-    "upload": "Upload",
-    "uploading": "Uploading…",
-    "uploadError": "Upload failed. Check the file, batch, details and permissions.",
-    "uploadSuccess": "Draft uploaded. Students and parents can see it once an admin publishes it.",
-    "javascript": "JavaScript is required to upload.",
-    "material": "Material",
+    "uploadHelp": "PDF only, up to 2 MB.",
+    "upload": "Send",
+    "uploading": "Sending…",
+    "uploadError": "Could not send. Check the file, the class and the title.",
+    "uploadSuccess": "Saved.",
+    "material": "PDF",
     "date": "Date",
     "status": "Status",
     "actions": "Actions",
-    "published": "Published",
+    "published": "Sent",
     "draft": "Draft",
     "download": "Download PDF",
-    "publish": "Publish",
+    "publish": "Send",
     "hide": "Hide",
-    "delete": "Delete",
-    "deleteConfirm": "Permanently delete this file and its details?",
     "actionError": "The change could not be saved.",
-    "empty": "No materials are available.",
-    "open": "Open materials"
+    "empty": "No PDFs yet.",
+    "open": "Open materials",
+    "writerHelp": "Pick a class, choose the file, send. Students of that class and their parents can open it.",
+    "more": "Note and English (optional)",
+    "saveDraft": "Save as draft",
+    "noClass": "You have no running class to send to. Ask the office to add you to a class."
   },
   "fees": {
     "title": "Fees and balances",
@@ -1490,43 +1482,42 @@
     "help": "These colors apply to primary and action buttons, text links and active navigation. Each must have at least 5:1 contrast against white. Other brand colors remain unchanged.",
     "contrast": "Choose darker colors so text remains legible."
   },
+  "classPost": {
+    "class": "Which class?",
+    "chooseClass": "Choose a class",
+    "shift": "Which shift?",
+    "everyShift": "All shifts"
+  },
+  "formBox": {
+    "close": "Close"
+  },
   "portalNotices": {
     "seenBy": "Seen by {seen} of {audience}",
-    "section": "Batch communication",
-    "title": "Batch notices",
-    "description": "Notices published by the institution for your batches.",
-    "adminNote": "These are private batch notices, separate from public website notices. Check the text and batch before publishing. Enrolled students, their linked parents, and the assigned teacher of an active batch can read them. Do not include sensitive personal information.",
-    "portalNote": "Only published notices for batches associated with you are shown. Contact the institution if you have questions.",
-    "newTitle": "Create a notice draft",
-    "batch": "Batch",
-    "class": "Class",
-    "chooseBatch": "Choose a batch",
-    "titleBn": "Title in Bangla",
+    "title": "Class notices",
+    "description": "Notices sent to your class.",
+    "newTitle": "New notice",
+    "titleBn": "Title",
     "titleEn": "Title in English",
-    "bodyBn": "Message in Bangla",
+    "bodyBn": "Message",
     "bodyEn": "Message in English",
-    "draftHelp": "Plain text only. New notices are saved as drafts. The batch cannot be changed after creation.",
-    "retryHelp": "If a request fails, check the list before retrying; reloading creates a new request key.",
-    "create": "Create draft",
     "saving": "Saving…",
-    "javascript": "Creating a draft requires JavaScript and a secure connection.",
     "saved": "Saved.",
     "conflict": "The notice changed or this request was already recorded. Check the list before trying again.",
     "error": "Could not save. Check the information and your permissions.",
     "edit": "Edit draft",
     "save": "Save changes",
-    "publish": "Publish",
+    "publish": "Send",
     "hide": "Hide",
-    "delete": "Delete draft",
-    "confirmPublish": "Publish this notice to the users associated with this batch?",
-    "confirmHide": "Hide this notice?",
-    "confirmDelete": "Permanently delete this draft?",
+    "confirmPublish": "Send this notice to its class?",
+    "confirmHide": "Hide this notice from the class?",
     "draft": "Draft",
-    "published": "Published",
-    "archived": "Archived batch",
-    "listTitle": "Notice list",
     "empty": "No notices yet.",
-    "open": "View notices"
+    "open": "View notices",
+    "writerHelp": "Pick a class, write, send. Everybody in that class and their parents get it at once.",
+    "english": "English version (optional)",
+    "send": "Send",
+    "saveDraft": "Save as draft",
+    "noClass": "You have no running class to send to. Ask the office to add you to a class."
   },
   "history": {
     "section": "Academic history",
@@ -1575,8 +1566,8 @@
     "safety": "AI answers can be wrong. Do not enter names, phone numbers, passwords or other personal information. Questions and your class are sent to the configured AI provider. Guardian permission and the institution’s privacy and safety review are required."
   },
   "aiSetup": {
-    "batchesAvailable": "Active batches with weekly times: {count}.",
-    "manageBatches": "Regular batches",
+    "manageClasses": "Open classes",
+    "classesAvailable": "Running classes: {count}.",
     "manageTrialRequests": "Trial requests",
     "tag": "SERVICE SETUP",
     "title": "AI Study Buddy",
@@ -1601,9 +1592,9 @@
     "intakeTitle": "Admission & trial class setup",
     "intakeDescription": "Check setup and find the pages used to manage online applications and trial classes.",
     "intakeStatus": "Public intake status",
-    "intakeOn": "Online admission, trial requests and the contact form are open. Staff arrange trial dates in a regular batch.",
+    "intakeOn": "Online admission, trial requests and the contact form are open. The office arranges the trial days.",
     "intakeOff": "Online admission, trial requests and the contact form are closed. To open them, DATA_COLLECTION_ENABLED must be turned on in the hosting settings (ask your developer).",
-    "noSlotsWarning": "No active batch is linked to a class and weekly times. Set up a regular batch before staff confirm trial dates.",
+    "noSlotsWarning": "No class is running. Open a class before staff arrange trial dates.",
     "intakeSafety": "Remember: take guardian consent at the office; the app does not check it.",
     "manageAdmissions": "Manage applications"
   },
@@ -2056,9 +2047,8 @@
       "faculty": "Public faculty profiles",
       "siteContent": "Facilities & FAQ",
       "courses": "Courses",
-      "batches": "Batches",
-      "portalNotices": "Private batch notices",
-      "materials": "Batch-only PDFs",
+      "portalNotices": "Class notices",
+      "materials": "Class PDFs",
       "sheets": "Public lecture sheets",
       "modelTests": "Timed model exams",
       "practice": "Self-paced practice",
@@ -2147,7 +2137,7 @@
     "action": "Action",
     "loading": "Loading…",
     "contentDesc": "View, edit and publish content.",
-    "addContent": "+ Add new",
+    "addContent": "Add new",
     "backList": "Back to list",
     "edit": "Edit",
     "date": "Date",
@@ -2178,7 +2168,7 @@
       "Add institution details",
       "Add a teacher photo",
       "Publish the first notice",
-      "Set regular batch trial times"
+      "Make the class routine"
     ],
     "fieldNames": {
       "reference": "Application ID",
@@ -2499,7 +2489,6 @@
     "unsavedLeave": "Leave page"
   },
   "adminModules": {
-    "trialBatchSetup": "Configure regular batches",
     "teachersDesc": "Add teachers’ photos, qualifications and introductions.",
     "coursesDesc": "Manage subjects, packages and fees by class.",
     "editTeacher": "Edit teacher",
@@ -2670,8 +2659,7 @@
       "legacyReview": "Older paperwork",
       "dues": "Due list",
       "feeGrid": "Monthly fee sheet",
-      "sheetPreview": "Bring in a spreadsheet",
-      "enrollPortal": "Link portal student & parent"
+      "sheetPreview": "Bring in a spreadsheet"
     },
     "selectAll": "Select all",
     "smsSelected": "SMS {count} selected",
@@ -2687,11 +2675,6 @@
       "note": "When restoring, give the new fee start month; the months in between are not billed.",
       "lastDay": "Last day",
       "none": "No removed students."
-    },
-    "picker": {
-      "chooseFromList": "Select a student from the suggestions",
-      "searchAria": "Search student name or ID",
-      "placeholder": "Search name or ID"
     },
     "summary": {
       "none": "No records"
@@ -3001,7 +2984,6 @@
     "sectionGuardian": "Guardian & contact",
     "sectionBilling": "Start month & fee",
     "sectionMore": "School, address & notes",
-    "enrollHelp": "Link an existing student portal login to a batch and an optional parent login.",
     "newYearStart": "Admission for {next}? With the current month, the student moves up a class on 1 January.",
     "newYearStartButton": "Start from {month} {next}",
     "examShift": "Shift",
@@ -4354,14 +4336,14 @@
   },
   "workflowGuide": {
     "materials": {
-      "title": "Private batch PDFs",
-      "body": "Learning materials are assigned to enrolled classes in the student portal. They are not public lecture sheets.",
+      "title": "Class PDFs",
+      "body": "Only students of the chosen class get these PDFs in the portal. They are not the public lecture sheets of the website.",
       "link": "Open public lecture sheets"
     },
     "sheets": {
       "title": "Public lecture sheets",
-      "body": "These are downloadable website sheets. Batch-only materials are managed separately and only reach enrolled students.",
-      "link": "Open private batch PDFs"
+      "body": "Anyone can download these from the website. Class PDFs are separate and only for admitted students.",
+      "link": "Open class PDFs"
     },
     "model": {
       "title": "Timed model exams",
@@ -4374,14 +4356,14 @@
       "link": "Open timed model exams"
     },
     "batchNotice": {
-      "title": "Private batch notices",
-      "body": "These notices go to enrolled portal users by batch. Public website announcements are managed separately.",
+      "title": "Class notices",
+      "body": "These notices go only to the portals of students and parents of the chosen class. Public website notices are separate.",
       "link": "Open public notices"
     },
     "publicNotice": {
       "title": "Public website notices",
-      "body": "These announcements appear on the public website. Private batch notices are delivered through the student portal.",
-      "link": "Open batch notices"
+      "body": "Everyone sees these notices on the public website. Class notices are separate and stay in the portal.",
+      "link": "Open class notices"
     }
   },
   "sms": {
@@ -6063,6 +6045,7 @@
       "csvRules": "Save from Excel as CSV UTF-8. Use the exact header below; correct is the option number 1, 2, 3 or 4. Maximum 30 questions.",
       "csvTemplate": "Download blank CSV template",
       "csvQuote": "Quote cells containing commas or newlines. Importing replaces the questions currently in the form.",
+      "new": "New practice test",
       "savedHeading": "Saved tests",
       "viewTest": "View test",
       "withdraw": "Withdraw",
@@ -7290,6 +7273,7 @@
     "monthlyExamLink": "Open monthly exam routine"
   },
   "classAdmin": {
+    "oldBatches": "Old batches",
     "yearFees": {
       "title": "Class fees for {year}",
       "help": "These classes have no monthly fee yet. Last year’s fee is already typed: check it and press once. A box left empty stays “not set”.",
@@ -7301,8 +7285,8 @@
     "newYearReason": "New year {year}: next class",
     "section": "Classes",
     "title": "Classes",
-    "desc": "Which class runs in which shift, in which room, with how many students and how many batches — all of it in one place.",
-    "cardsHelp": "Each card holds the class's own facts: its shifts, its room, its student count and its running batches.",
+    "desc": "Which class runs in which shift, in which room and with how many students, all in one place.",
+    "cardsHelp": "Each card shows the shifts, the room and the student count of one class.",
     "addClass": "Add a special class",
     "newTitle": "A new special class",
     "newHelp": "Class 1–12 and the SSC and HSC batches are already here for every year. Add a class here only for something special. For another shift, open the class and tick it there.",

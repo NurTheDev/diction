@@ -8,8 +8,8 @@ for(const [kind,items,field] of [['university','UNIVERSITIES','university'],['de
 }
 assert.ok(form.includes('const INSTITUTES=[...SCHOOLS,...UNIVERSITIES]'));
 assert.equal(form.split('data-cv-university=""').length-1,2);
-const fold=form.indexOf('{more&&<>'),department=form.indexOf('name="department"'),availability=form.indexOf('name="availabilityText"');
-assert.ok(department<fold&&availability<fold,'department and free time are always visible');
+const fold=form.indexOf('hidden={!more}'),department=form.indexOf('name="department"'),availability=form.indexOf('name="availabilityText"');
+assert.ok(fold>0&&department<fold&&availability<fold,'department and free time are always visible');
 assert.ok(!existsSync('src/components/admin/cv-qualification-input.tsx'));
 assert.ok(!readFileSync('src/actions/teacher-cvs.ts','utf8').includes('suggestCvQualifications'));
 console.log('CV suggestions: immediate built-ins plus saved names; department and free time on the main form.');

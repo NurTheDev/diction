@@ -1,11 +1,53 @@
-import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
-import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
-import {Batch,Student} from '@/models/Academic';
-import {LearningMaterial} from '@/models/LearningMaterial';
-import {MaterialUpload,MaterialControls} from '@/components/admin/material-controls';
+import {FormBox} from '@/components/admin/form-box';
+import {MaterialControls,MaterialUpload} from '@/components/admin/material-controls';
 import {Pagination} from '@/components/admin/pagination';
+import {Link} from '@/i18n/navigation';
 import {formatDate} from '@/lib/admin/helpers';
-import type {Types} from 'mongoose';
+import {postAudienceNames,postClasses,readablePosts} from '@/lib/portal/class-posts';
+import {LearningMaterial} from '@/models/LearningMaterial';
+
 type Role='admin'|'superadmin'|'teacher'|'student'|'parent';
-export async function MaterialLibrary({user,locale,page}:{user:{id:string;role:Role};locale:string;page:number}){const t=await getTranslations('materials');const academic=await getTranslations('academic');const isAdmin=user.role==='admin'||user.role==='superadmin';let allowed:Types.ObjectId[]=[];if(user.role==='teacher')allowed=(await Batch.find({...assignedBatchFilter(user.id),active:true}).select('_id').limit(1000).lean()).map(b=>b._id);if(user.role==='student'||user.role==='parent'){const profiles=await Student.find(user.role==='student'?{user:user.id}:{parent:user.id}).select('batches').limit(user.role==='student'?1:50).lean();const ids=new Map<string,Types.ObjectId>();for(const profile of profiles)for(const id of profile.batches)ids.set(String(id),id);allowed=[...ids.values()]}const filter=isAdmin?{}:{batch:{$in:allowed},...(['student','parent'].includes(user.role)?{published:true}:{})};const [total,items,uploadBatches]=await Promise.all([LearningMaterial.countDocuments(filter),LearningMaterial.find(filter).select('title description batch published bytes createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),isAdmin?Batch.find({active:true}).sort({createdAt:-1}).limit(1000).lean():user.role==='teacher'?Batch.find({...assignedBatchFilter(user.id),active:true}).sort({createdAt:-1}).limit(1000).lean():Promise.resolve([])]);const batches=await Batch.find({_id:{$in:items.map(i=>i.batch)}}).select('titleBn titleEn').lean();const names=new Map(batches.map(b=>[String(b._id),locale==='bn'?b.titleBn:b.titleEn]));const path=isAdmin?'/admin/materials':user.role==='teacher'?'/teacher/materials':user.role==='parent'?'/parent/materials':'/dashboard/materials';const lang=locale==='bn'?'bn':'en';return <div className={isAdmin?'': 'plain wrap'}><div className="admin-heading"><div>{isAdmin?<span className="section-tag">✦ &nbsp; {t('section')}</span>:<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}<h1>{t('title')}</h1><p>{t('description')}</p></div></div>{(isAdmin||user.role==='teacher')&&<section className="admin-panel"><div className="admin-panel-head"><h2>{t('uploadTitle')}</h2></div><div className="admin-panel-body"><MaterialUpload batches={uploadBatches.map(b=>({id:String(b._id),name:`${locale==='bn'?b.titleBn:b.titleEn} · ${t('class')} ${b.grade}`}))}/></div></section>}<section className="admin-panel"><div className="admin-panel-head"><h2>{t('title')}</h2></div>{items.length?<div className="admin-table-wrap"><table className="admin-table admin-responsive-table"><thead><tr><th>{t('material')}</th><th>{t('batch')}</th><th>{t('date')}</th><th>{t('status')}</th><th>{t('actions')}</th></tr></thead><tbody>{items.map(item=><tr key={String(item._id)}><td data-label={t('material')}><div><strong>{item.title[lang]}</strong>{item.description?.[lang]&&<div>{item.description[lang]}</div>}</div></td><td data-label={t('batch')}>{names.get(String(item.batch))||'—'}</td><td data-label={t('date')}>{formatDate(item.createdAt,locale)}</td><td data-label={t('status')}><span className={`admin-badge ${item.published?'enabled':'disabled'}`}>{t(item.published?'published':'draft')}</span></td><td data-label={t('actions')}><a className="admin-mini-button" href={`/api/materials/${item._id}`}>{t('download')}</a>{isAdmin&&<MaterialControls id={String(item._id)} published={item.published} name={item.title[lang]||item.title.bn}/>}</td></tr>)}</tbody></table></div>:<p className="admin-empty">{t('empty')}</p>}<Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/></section></div>}
+const HOME:Record<string,string>={teacher:'/teacher/materials',student:'/dashboard/materials',parent:'/parent/materials'};
+
+/** PDFs sent to a class or one of its shifts. Students and parents see only what was sent to theirs. */
+export async function MaterialLibrary({user,locale,page,adding=false}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean}){
+  const [t,academic]=await Promise.all([getTranslations('materials'),getTranslations('academic')]);
+  const admin=user.role==='admin'||user.role==='superadmin',writes=admin||user.role==='teacher';
+  const path=HOME[user.role]||'/admin/materials',lang=locale==='bn'?'bn':'en';
+  const filter=admin?{}:{$and:[writes?{}:{published:true},await readablePosts(user)]};
+  const [total,items,classes]=await Promise.all([
+    LearningMaterial.countDocuments(filter),
+    LearningMaterial.find(filter).select('title description batch classGroup shift published createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
+    writes&&adding?postClasses(user,locale):[],
+  ]);
+  const audience=await postAudienceNames(items,locale);
+  return <div className={admin?'':'plain wrap'}>
+    <div className="admin-heading">
+      <div>
+        {!admin&&<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}
+        <h1>{t('title')}</h1><p>{t(writes?'writerHelp':'description')}</p>
+      </div>
+      {writes&&<Link className="button button-navy" href={`${path}?new=1`} data-material-new>{t('uploadTitle')}</Link>}
+    </div>
+    {adding&&writes&&<FormBox title={t('uploadTitle')} closeHref={path}>
+      {classes.length?<MaterialUpload classes={classes}/>:<p className="admin-empty">{t('noClass')}</p>}
+    </FormBox>}
+    <section className="admin-panel">
+      {items.length?<div className="admin-table-wrap"><table className="admin-table admin-responsive-table">
+        <thead><tr><th>{t('material')}</th><th>{t('class')}</th><th>{t('date')}</th>{writes&&<th>{t('status')}</th>}<th>{t('actions')}</th></tr></thead>
+        <tbody>{items.map(item=>{
+          const id=String(item._id),mine=admin||user.role==='teacher'&&String(item.createdBy)===user.id&&!!item.classGroup;
+          return <tr key={id}>
+            <td data-label={t('material')}><div><strong>{item.title[lang]}</strong>{item.description?.[lang]&&<div>{item.description[lang]}</div>}</div></td>
+            <td data-label={t('class')}>{audience(item)}</td>
+            <td data-label={t('date')}>{formatDate(item.createdAt,locale)}</td>
+            {writes&&<td data-label={t('status')}><span className={`admin-badge ${item.published?'enabled':'disabled'}`}>{t(item.published?'published':'draft')}</span></td>}
+            <td data-label={t('actions')}><a className="admin-mini-button" href={`/api/materials/${id}`}>{t('download')}</a>
+              {mine&&<MaterialControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>}</td>
+          </tr>})}</tbody>
+      </table></div>:<p className="admin-empty">{t('empty')}</p>}
+      <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>
+    </section>
+  </div>;
+}

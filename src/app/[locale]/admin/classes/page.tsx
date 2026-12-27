@@ -1,3 +1,4 @@
+import {Batch} from '@/models/Academic';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
@@ -51,6 +52,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
   const recent=canMove?await CenterSessionMove.find({$or:[{createdAt:{$gt:new Date(Date.now()-sessionUndoMs())}},{auto:true,createdAt:{$gt:new Date(Date.now()-sessionUndoMs(true))}}]})
     .select('_id createdAt status source target').sort({createdAt:-1}).limit(40)
     .lean<{_id:unknown;createdAt:Date;status:string;source:unknown;target:unknown}[]>():[];
+  const oldBatches=!!await Batch.exists({}).catch(()=>null);
   const sessionText=await getTranslations('center.sessionMove');
   return <>
     <AdminSectionTabs section="academics" role={admin.role} pathname="/admin/classes"/>
@@ -60,6 +62,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
         <h1 data-class-title>{t('title')}</h1>
         <p data-class-desc>{t('desc')}</p>
       </div>
+      {oldBatches&&['admin','superadmin','staff'].includes(admin.role)&&<Link href="/admin/batches" className="admin-mini-button" data-old-batches>{t('oldBatches')}</Link>}
       {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/exports" className="admin-mini-button" data-classes-export="">{tx('link')}</Link>}
     </div>
     {read.failure&&<p className="admin-feedback error" role="alert" data-class-error

@@ -2593,13 +2593,6 @@
 .cv-bank .cv-tools > .button-navy {
   min-height: 44px;
 }
-.cv-bank .cv-tools > [data-cv-quick-add] {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-.cv-bank .cv-tools > [data-cv-quick-add] + .cv-search {
-  grid-column: 1 / -1;
-}
 .cv-bank .cv-tools .cv-search {
   width: 100%;
   max-width: none;

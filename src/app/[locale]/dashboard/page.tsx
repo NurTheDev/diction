@@ -71,7 +71,7 @@ export default async function Dashboard({
   // A card is shown only when its page can really be used by this student.
   const profile = await studyProfile(user.id);
   const canStudy = !!profile && intakeEnabled();
-  const buddy = !!profile?.old && aiStatus().ready;
+  const buddy = !!profile && aiStatus().ready;
 
   return (
     <div className="portal-home portal-home--student">

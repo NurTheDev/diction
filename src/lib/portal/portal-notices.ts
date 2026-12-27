@@ -1,13 +1,11 @@
-import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
 import "server-only";
 /**
  * UX-E · Latest notices for a teacher or student home: centre-wide published `Editorial` notices
- * (visible to everyone, including centre-class students who have no legacy `Batch`) merged with
- * published `PortalNotice`s for the legacy batches they belong to.
+ * (visible to everyone) merged with the published `PortalNotice`s sent to their own class or shift.
  */
-import { Batch, Student } from "@/models/Academic";
 import { Editorial } from "@/models/Editorial";
 import { PortalNotice } from "@/models/PortalNotice";
+import { postAudienceNames, readablePosts } from "./class-posts";
 
 export type PortalNoticePeek = {
   id: string;
@@ -33,27 +31,7 @@ export async function latestPortalNotices(
   const local = (v?: { bn?: string; en?: string }) =>
     (lang === "en" ? v?.en || v?.bn : v?.bn || v?.en) || "";
 
-  let batchIds: unknown[] = [];
-  try {
-    if (user.role === "teacher") {
-      batchIds = (
-        await Batch.find({ ...assignedBatchFilter(user.id), active: true })
-          .select("_id")
-          .limit(200)
-          .lean<{ _id: unknown }[]>()
-      ).map((b) => b._id);
-    } else if (user.role === "student" || user.role === "parent") {
-      const profiles = await Student.find(
-        user.role === "student" ? { user: user.id } : { parent: user.id },
-      )
-        .select("batches")
-        .limit(user.role === "student" ? 1 : 50)
-        .lean<{ batches: unknown[] }[]>();
-      batchIds = [...new Map(profiles.flatMap((p) => p.batches || []).map((b) => [String(b), b])).values()];
-    }
-  } catch {
-    batchIds = [];
-  }
+  const mine = await readablePosts(user).catch(() => null);
 
   const [publicDocs, privateDocs] = await Promise.all([
     Editorial.find({ kind: "notice", published: true })
@@ -69,34 +47,16 @@ export async function latestPortalNotices(
         createdAt: Date;
       }[]>()
       .catch(() => []),
-    batchIds.length
-      ? PortalNotice.find({ batch: { $in: batchIds }, published: true })
-          .select("title body batch createdAt")
+    mine
+      ? PortalNotice.find({ $and: [{ published: true }, mine] })
+          .select("title body batch classGroup shift createdAt")
           .sort({ createdAt: -1, _id: -1 })
           .limit(limit)
-          .lean<{
-            _id: unknown;
-            title: { bn?: string; en?: string };
-            body: { bn?: string; en?: string };
-            batch: unknown;
-            createdAt: Date;
-          }[]>()
+          .lean()
           .catch(() => [])
       : Promise.resolve([]),
   ]);
-
-  const batches = privateDocs.length
-    ? await Batch.find({ _id: { $in: privateDocs.map((d) => d.batch) } })
-        .select("titleBn titleEn")
-        .lean<{ _id: unknown; titleBn?: string; titleEn?: string }[]>()
-        .catch(() => [])
-    : [];
-  const batchNames = new Map(
-    batches.map((b) => [
-      String(b._id),
-      (lang === "en" ? b.titleEn || b.titleBn : b.titleBn || b.titleEn) || "",
-    ]),
-  );
+  const audience = await postAudienceNames(privateDocs, lang).catch(() => () => "");
 
   const publicItems: PortalNoticePeek[] = publicDocs.map((d) => ({
     id: `pub-${String(d._id)}`,
@@ -112,8 +72,8 @@ export async function latestPortalNotices(
     title: local(d.title),
     excerpt: excerptOf(local(d.body)),
     date: d.createdAt?.toISOString?.() || "",
-    href: user.role === "teacher" ? "/teacher/notices" : "/dashboard/notices",
-    batchName: batchNames.get(String(d.batch)) || "",
+    href: user.role === "teacher" ? "/teacher/notices" : user.role === "parent" ? "/parent/notices" : "/dashboard/notices",
+    batchName: audience(d),
     centreWide: false,
   }));
 

@@ -1,0 +1,93 @@
+/* The box every add and edit form opens in: src/components/admin/form-box.tsx */
+.form-box {
+  width: min(760px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(90dvh, 940px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--rf-text);
+  box-shadow: 0 32px 80px -20px rgba(16, 20, 60, 0.45);
+}
+.form-box-sm { width: min(560px, calc(100vw - 32px)); }
+.form-box-lg { width: min(1040px, calc(100vw - 32px)); }
+.form-box[open] { display: flex; animation: form-box-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.form-box::backdrop { background: rgba(16, 20, 60, 0.48); animation: form-box-shade 0.2s ease-out; }
+body:has(dialog.form-box[open]) { overflow: hidden; }
+@keyframes form-box-in { from { opacity: 0; translate: 0 14px; } }
+@keyframes form-box-shade { from { opacity: 0; } }
+
+/* A flex column with one scrolling part, so the title and the Save row never leave the screen. */
+.form-box-frame { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.form-box-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 16px 24px;
+  border-bottom: 1px solid var(--rf-line-soft);
+}
+.form-box-head > div:first-child { flex: 1; min-width: 0; }
+.form-box .form-box-head h2 { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.form-box-head p { margin: 3px 0 0; color: var(--rf-muted); font-size: 0.86rem; line-height: 1.5; }
+.form-box-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+.form-box-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--rf-muted);
+  cursor: pointer;
+}
+.form-box-close:hover { background: var(--rf-canvas); color: var(--rf-ink); }
+.form-box-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--palette-indigo) 40%, transparent); outline-offset: 1px; }
+.form-box-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; }
+
+/* The forms were drawn as whole pages. In the box they use its width and drop their own card. */
+:is(.admin-shell, .plain) .form-box-body form { max-width: none !important; }
+:is(.admin-shell, .plain) .form-box-body > :is(form, .cf-card, .admin-panel) { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+:is(.admin-shell, .plain) .form-box-body :is(.csf-submit-row, .cf-actions, .academic-form-foot, .exf-actions, .form-box-foot) {
+  position: sticky;
+  bottom: -24px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 8px -24px -24px;
+  padding: 14px 24px;
+  border: 0;
+  border-top: 1px solid var(--rf-line-soft);
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+}
+
+@media (max-width: 650px) {
+  .form-box { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
+  .form-box-head { flex-wrap: wrap; padding: 12px 10px 12px 16px; }
+  .form-box-actions { order: 3; width: 100%; }
+  .form-box-body { padding: 16px 16px 20px; }
+  :is(.admin-shell, .plain) .form-box-body :is(.csf-submit-row, .cf-actions, .academic-form-foot, .exf-actions, .form-box-foot) {
+    bottom: -20px;
+    margin: 8px -16px -20px;
+    padding: 12px 16px;
+  }
+  .form-box-body :is(.csf-submit-row, .cf-actions, .academic-form-foot, .exf-actions, .form-box-foot) > button { flex: 1; min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .form-box[open], .form-box::backdrop { animation: none; } }
+
+:is(.admin-shell, .plain) .lead-quick-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; align-items: start; }
+:is(.admin-shell, .plain) .lead-quick-form[hidden] { display: none; }
+.lead-quick-form > label { display: grid; gap: 6px; font-weight: 600; }
+.lead-quick-form > :is(:not(label), .form-full) { grid-column: 1 / -1; }
+.lead-quick-form > .admin-mini-button { justify-self: start; }
+@media (max-width: 650px) { :is(.admin-shell, .plain) .lead-quick-form { grid-template-columns: minmax(0, 1fr); } }

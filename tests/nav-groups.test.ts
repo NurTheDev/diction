@@ -78,13 +78,13 @@ assert.equal(
    (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. */
 assert.equal(
   keys.length,
-  55,
-  `the menu now carries all 55 screens (found ${keys.length})`,
+  54,
+  `the menu now carries all 54 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
   false,
-  "the legacy academics hub is retired from the menu — its forms live on accounts, batches and students",
+  "the legacy academics hub is retired from the menu — its forms live on accounts and students",
 );
 assert.equal(
   keys.includes("classes"),
@@ -133,7 +133,7 @@ for (const key of ["centerExams", "examRoutine", "gradingScale", "modelTests", "
 assert.equal(
   groupOf("classes"),
   "students",
-  "a class sits with the students and batches it holds",
+  "a class sits with the students it holds",
 );
 assert.equal(
   groupOf("centerExams"),

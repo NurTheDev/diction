@@ -36,22 +36,13 @@ async function main(){let mongo:MongoMemoryReplSet|undefined,server:ChildProcess
   const adminSession=new Session(origin),firstSession=new Session(origin),secondSession=new Session(origin),outsiderSession=new Session(origin);
   await Promise.all([adminSession.login(admin.email!,password),firstSession.login(first.email!,password),secondSession.login(second.email!,password),outsiderSession.login(outsider.email!,password)]);
   const context=await browser.newContext();await context.addCookies([...adminSession.cookies].map(([name,value])=>({name,value,url:origin})));const page=await context.newPage();page.setDefaultTimeout(30000);
-  await page.goto(origin+'/en/admin/batches?new=1',{waitUntil:'networkidle'});
-  const form=page.locator('[data-create-panel=batch] form.admin-edit');
-  await form.locator('[name=titleBn]').fill('সব বিষয়');await form.locator('[name=titleEn]').fill('All subjects');await form.locator('[name=grade]').selectOption('8');
-  await form.locator(`[name=teachers][value="${first._id}"]`).check();await form.locator(`[name=teachers][value="${second._id}"]`).check();
-  await form.getByRole('button',{name:'+ Add subject'}).click();
-  const math=form.locator('[data-batch-subject-row]').nth(0);await math.locator('[data-subject-bn]').fill('গণিত');await math.locator('[data-subject-en]').fill('Mathematics');
-  await math.locator(`[data-subject-teacher="${first._id}"]`).check();await math.locator(`[data-subject-teacher="${second._id}"]`).check();
-  await form.getByRole('button',{name:'+ Add subject'}).click();
-  const english=form.locator('[data-batch-subject-row]').nth(1);await english.locator('[data-subject-bn]').fill('ইংরেজি');await english.locator('[data-subject-en]').fill('English');await english.locator(`[data-subject-teacher="${second._id}"]`).check();
-  await form.getByRole('button',{name:'Save',exact:true}).click();await form.getByText('Saved successfully.').waitFor({state:'visible'});
-  const batch=await Batch.findOne({titleEn:'All subjects'});assert(batch);assert.deepEqual(batch.teachers?.map(String),[String(first._id),String(second._id)]);assert.deepEqual(batch.subjectAssignments?.map(subject=>[subject.subjectEn,...subject.teachers.map(String)]),[['Mathematics',String(first._id),String(second._id)],['English',String(second._id)]]);
+  // Nobody makes a batch any more; this one stands for the batches that already exist.
+  const batch=await Batch.create({titleBn:'সব বিষয়',titleEn:'All subjects',grade:'8',teacher:first._id,teachers:[first._id,second._id],scheduleBn:'',scheduleEn:'',subjectAssignments:[
+    {subjectBn:'গণিত',subjectEn:'Mathematics',teachers:[first._id,second._id]},{subjectBn:'ইংরেজি',subjectEn:'English',teachers:[second._id]}]});
   await page.goto(origin+'/en/admin/batches',{waitUntil:'networkidle'});
   const row=page.locator('tr').filter({hasText:'All subjects'});assert((await row.innerText()).includes('First teacher')&&(await row.innerText()).includes('Second teacher'));assert((await row.innerText()).includes('Mathematics')&&(await row.innerText()).includes('English'));
   for(const [session,name,allowed] of [[firstSession,'first',true],[secondSession,'second',true],[outsiderSession,'outsider',false]] as const){
     assert.equal((await (await session.get('/en/teacher')).text()).includes('All subjects'),allowed,`${name} teacher home membership`);
-    assert.equal((await (await session.get('/en/teacher/materials')).text()).includes('All subjects'),allowed,`${name} material upload scope`);
   }
   const student=await Student.create({user:studentUser._id,grade:'8',school:'',batches:[batch._id]});
   const studentSession=new Session(origin);await studentSession.login(studentUser.email!,password);
@@ -59,6 +50,8 @@ async function main(){let mongo:MongoMemoryReplSet|undefined,server:ChildProcess
   const pdf=Buffer.from('%PDF-1.4\nTEST\n%%EOF');
   const material=await LearningMaterial.create({batch:batch._id,title:{bn:'পাঠ',en:'Private lesson'},description:{bn:'',en:''},data:pdf,bytes:pdf.length,createdBy:admin._id,published:false});
   await PortalNotice.create({batch:batch._id,title:{bn:'গোপন নোটিশ',en:'Private batch notice'},body:{bn:'শুধু শিক্ষক',en:'For assigned teachers'},published:true,createdBy:admin._id,idempotencyKey:randomBytes(16).toString('hex')});
+  for(const [session,allowed] of [[firstSession,true],[secondSession,true],[outsiderSession,false]] as const)
+    assert.equal((await (await session.get('/en/teacher/materials')).text()).includes('Private lesson'),allowed,'an old batch PDF stays with its teachers');
   const path=`/api/materials/${material._id}`;
   assert.equal((await firstSession.get(path)).status,200);assert.equal((await secondSession.get(path)).status,200);assert.equal((await outsiderSession.get(path)).status,404);
   assert((await (await secondSession.get('/en/teacher/notices')).text()).includes('Private batch notice'));

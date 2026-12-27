@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ClassSelect } from "./class-select";
 import { DeleteRow } from "./delete-row";
+import { FormBox } from "./form-box";
 
 type Item = {
   id: string;
@@ -27,14 +28,15 @@ const empty = (): PracticeQuestion => ({
   explanation: "",
 });
 
-export function PracticeManager({ canDelete = true, canWrite = true }: { canDelete?: boolean; canWrite?: boolean }) {
+export function PracticeManager({ canDelete = true, canWrite = true, open = false }: { canDelete?: boolean; canWrite?: boolean; open?: boolean }) {
   const locale = useLocale(),
     t = useTranslations("practice");
   const [questions, setQuestions] = useState<PracticeQuestion[]>([empty()]),
     [items, setItems] = useState<Item[]>([]),
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false),
-    [grade, setGrade] = useState("");
+    [grade, setGrade] = useState(""),
+    [adding, setAdding] = useState(open && canWrite);
   const language = locale === "en" ? "en" : "bn",
     tClass = useTranslations("leads");
 
@@ -96,6 +98,7 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
       form.reset();
       setGrade("");
       setQuestions([empty()]);
+      setAdding(false);
       await load();
       setMsg(t("msg.draftSaved"));
     } catch {
@@ -130,8 +133,10 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
       <header className="pm-head">
         <h1 className="pm-title">{t("practice.title")}</h1>
         <p className="pm-lead">{t("practice.notice")}</p>
+        {canWrite && <button type="button" className="button button-navy" onClick={() => { setMsg(""); setAdding(true); }} data-practice-add="">{t("practice.new")}</button>}
       </header>
 
+      {adding && <FormBox title={t("practice.new")} size="lg" onClose={() => setAdding(false)}><form className="pm-form" data-busy={busy} onSubmit={save}>
       <details className="pm-csv">
         <summary>{t("practice.csvFormat")}</summary>
         <div className="pm-csv-body">
@@ -147,8 +152,6 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
           <p>{t("practice.csvQuote")}</p>
         </div>
       </details>
-
-      {canWrite && <form className="pm-form" data-busy={busy} onSubmit={save}>
         <div className="pm-card pm-basics">
           <label className="pm-field pm-field-wide">
             <span>{t("form.title")}</span>
@@ -257,7 +260,8 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
           </fieldset>
         ))}
 
-        <div className="pm-actions">
+        {msg && <p className="pm-msg" role="status">{msg}</p>}
+        <div className="pm-actions form-box-foot">
           <span className="pm-qcount">{questions.length}/30</span>
           <button
             type="button"
@@ -273,10 +277,10 @@ export function PracticeManager({ canDelete = true, canWrite = true }: { canDele
             {t("form.saveDraft")}
           </button>
         </div>
-      </form>}
+      </form></FormBox>}
 
       <p className="pm-msg" role="status">
-        {msg}
+        {adding ? "" : msg}
       </p>
 
       <h2 className="pm-listhead">

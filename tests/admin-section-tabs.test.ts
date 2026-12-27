@@ -7,7 +7,7 @@
  *   2. A tab bar never offers a door whose page guard would bounce that role — staff see Call schedules
  *      nowhere, because `/admin/leads/schedules` is `requireAdminPage()`.
  *   3. Every screen listed in a section's tab map actually mounts that section's `<AdminSectionTabs>`.
- *   4. Create batch lives on `/admin/batches?new=1`, create portal login on `/admin/accounts?new=1`
+ *   4. Old batches are only edited or closed (nothing makes a new one), create portal login on `/admin/accounts?new=1`
  *      (with role preselect + Teachers/Students/Parents filter tabs + the three-list teacher guide), and
  *      portal student/parent enrollment lives on `/admin/students?enroll=1`.
  *   5. No link anywhere in `src/` still points at the retired `/admin/academics` hub or the retired
@@ -75,8 +75,8 @@ assert.deepEqual(
   "the exam tabs are the exam fold of the sidebar",
 );
 assert.equal(
-  activeTabKey(SECTION_TABS.academics, "/admin/batches/665f"),
-  "batches",
+  activeTabKey(SECTION_TABS.academics, "/admin/students/attendance"),
+  "attendance",
   "a batch detail page keeps the Batches tab lit",
 );
 assert.equal(activeTabKey(visitors, "/admin"), null);
@@ -165,10 +165,9 @@ for (const key of [
 
 // ── 3. In-place creation & teacher directory clarity ────────────────────────────────────────
 const batches = read("src/app/[locale]/admin/batches/page.tsx");
-assert.ok(
-  batches.includes('query.new === "1"') && batches.includes("<BatchForm"),
-);
-assert.ok(batches.includes('href="/admin/batches?new=1"'));
+assert.ok(!batches.includes("BatchForm") && !read("src/actions/academic.ts").includes("Batch.create("), "nothing makes a new batch: a class with its shifts does that job");
+assert.ok(!Object.values(SECTION_TABS).flat().some((tab) => tab.href.startsWith("/admin/batches")), "old batches have no tab");
+assert.ok(read("src/app/[locale]/admin/classes/page.tsx").includes("oldBatches&&"), "they open from Classes, only while some exist");
 assert.ok(!batches.includes("<ExamForm") && !batches.includes("<PublicationForm"));
 assert.ok(batches.includes('query.view === "portal-exams"') && batches.includes('redirect({href:"/admin/batches",locale})'),
   "old batch-exam bookmarks return to batches without showing duplicate exams");
@@ -192,21 +191,17 @@ assert.ok(
 );
 assert.ok(
   read("src/components/admin/academic-forms.tsx").includes(
-    'defaultRole === "student" || defaultRole === "parent"',
+    'defaultRole === "parent" ? "parent" : "teacher"',
   ),
 );
 
 const students = read("src/app/[locale]/admin/students/page.tsx");
-assert.ok(
-  students.includes('query.enroll === "1"') &&
-    students.includes("<EnrollmentForm"),
-);
 assert.ok(students.includes('section="academics"') && SECTION_TABS.academics.some((tab) => tab.href === '/admin/classes'),
   'the class screen is one tap from the student list, on the shared tab bar and not again in the More menu');
 
 assert.ok(
   read("src/actions/academic.ts").includes("'/admin/accounts'"),
-  "creating a portal login or batch revalidates /admin/accounts",
+  "creating a portal login revalidates /admin/accounts",
 );
 
 const legacyClassList = read(

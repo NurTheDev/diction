@@ -5,6 +5,8 @@ import {
   BulkSelectAll,
 } from "@/components/admin/bulk-delete-bar";
 import { EditorialForm } from "@/components/admin/editorial-form";
+import {FormBox} from '@/components/admin/form-box';
+import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
 import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
@@ -83,13 +85,14 @@ export default async function ContentManager({
     w = await getTranslations("adminWork"),
     v = await getTranslations("adminPages");
   const base = `/admin/content?${new URLSearchParams(returnKind ? { kind: returnKind } : {})}`;
-  const sep = base.endsWith("?") ? "" : "&";
   const editId = idSchema.safeParse(query.edit);
   const editFilter = kind ? { kind } : requested==='other' ? {kind:{$in:['testimonial','topper']}} : {};
   const editing = editId.success
     ? await Editorial.findOne({ _id: editId.data, ...editFilter }).lean()
     : null;
   const formOpen = canEdit && (query.new === "1" || !!editing);
+  // An article is long writing, so it keeps the whole page. Everything else is a few boxes over the list.
+  const inBox = formOpen && (editing?.kind || kind) !== "blog" && !!returnKind;
   const [total, items, sheets] = await Promise.all([
     Editorial.countDocuments(filter),
     Editorial.find(filter)
@@ -146,7 +149,18 @@ export default async function ContentManager({
     gallery: [w("emptyGallery"), w("emptyGalleryHelp")],
   };
   const [emptyTitle, emptyHelp] = empty[returnKind] || [r("emptyContent"), ""];
-  const add = `${base}${sep}new=1`;
+  const add = listHref("/admin/content", query, { new: "1" });
+
+  const form = formOpen && (
+    <EditorialForm
+      key={editing ? String(editing._id) : returnKind}
+      ownerKey={user.id}
+      sheets={sheetOptions}
+      blogOnly={restricted}
+      fixedKind={(kind as EditorialKind) || undefined}
+      item={val}
+    />
+  );
 
   return (
     <div className="cnt">
@@ -157,7 +171,7 @@ export default async function ContentManager({
           </span>
           <div>
             <h1>
-              {formOpen
+              {formOpen && !inBox
                 ? editing
                   ? v("contentEdit", { kind: heading })
                   : v("contentNew", { kind: heading })
@@ -166,7 +180,7 @@ export default async function ContentManager({
             <p>{desc[returnKind] || r("contentDesc")}</p>
           </div>
         </div>
-        {formOpen ? (
+        {formOpen && !inBox ? (
           <Link className="cnt-btn cnt-btn-ghost" href={base}>
             <ArrowLeft size={17} aria-hidden="true" />
             {r("backList")}
@@ -181,17 +195,13 @@ export default async function ContentManager({
         )}
       </header>
 
-      {formOpen ? (
-        <section className="cnt-form-card">
-          <EditorialForm
-            key={editing ? String(editing._id) : returnKind}
-            ownerKey={user.id}
-            sheets={sheetOptions}
-            blogOnly={restricted}
-            fixedKind={(kind as EditorialKind) || undefined}
-            item={val}
-          />
-        </section>
+      {inBox && (
+        <FormBox title={editing ? v("contentEdit", { kind: heading }) : v("contentNew", { kind: heading })} closeHref={listHref("/admin/content", query)}>
+          {form}
+        </FormBox>
+      )}
+      {formOpen && !inBox ? (
+        <section className="cnt-form-card">{form}</section>
       ) : (
         <>
           <form className="cnt-filter" aria-label={v("filters")}>
@@ -326,7 +336,7 @@ export default async function ContentManager({
                               {canEdit && (
                                 <Link
                                   className="cnt-btn cnt-btn-ghost cnt-btn-sm"
-                                  href={`${base}${sep}edit=${id}`}>
+                                  href={listHref("/admin/content", query, { edit: id })}>
                                   <Pencil size={15} aria-hidden="true" />
                                   {r("edit")}
                                 </Link>

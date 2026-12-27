@@ -112,7 +112,8 @@ export default async function Teacher({
           })} />
           <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams} />
-          <div className="notice-box">{t("teacherNote")}</div>
+          {/* Old batches only: a teacher without one works from the classes above. */}
+          {batches.length > 0 && <><div className="notice-box">{t("teacherNote")}</div>
 
           <section className="portal-card" id="courses">
             <div className="portal-card-head">
@@ -124,24 +125,20 @@ export default async function Teacher({
                 <h2>{t("teacherBatches")}</h2>
               </div>
             </div>
-            {batches.length ? (
-              <div className="batch-list">
-                {batches.map((b) => (
-                  <div className="batch-row" key={String(b._id)}>
-                    <strong>
-                      {local(b.titleBn, b.titleEn)} · {t("class")} {b.grade}
-                    </strong>
-                    <span>{local(b.scheduleBn, b.scheduleEn) || t("noRoutine")}</span>
-                    {!!b.subjectAssignments?.length&&<span className="batch-subject-portal" data-batch-subjects>{t('mySubjects')}: {b.subjectAssignments.filter(subject=>subject.teachers.some(id=>String(id)===user.id)).map(subject=>local(subject.subjectBn,subject.subjectEn)).join(', ')||'—'}</span>}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="portal-empty">{t("noBatches")}</p>
-            )}
+            <div className="batch-list">
+              {batches.map((b) => (
+                <div className="batch-row" key={String(b._id)}>
+                  <strong>
+                    {local(b.titleBn, b.titleEn)} · {t("class")} {b.grade}
+                  </strong>
+                  <span>{local(b.scheduleBn, b.scheduleEn) || t("noRoutine")}</span>
+                  {!!b.subjectAssignments?.length&&<span className="batch-subject-portal" data-batch-subjects>{t('mySubjects')}: {b.subjectAssignments.filter(subject=>subject.teachers.some(id=>String(id)===user.id)).map(subject=>local(subject.subjectBn,subject.subjectEn)).join(', ')||'—'}</span>}
+                </div>
+              ))}
+            </div>
           </section>
 
-          <TeacherForms batches={options} />
+          <TeacherForms batches={options} /></>}
 
           {(['students','payments','sms'] as const).some(feature=>featureAccess('teacher',user.featurePermissions,feature,'read'))&&<div className="study-entry" data-teacher-records-entry><div><strong>{tr('entryTitle')}</strong><span>{tr('entryDesc')}</span></div><Link className="button button-navy" href="/teacher/records">{tr('open')}</Link></div>}
           <h2 className="ph-section-label">{ph("directoryTitle")}</h2>

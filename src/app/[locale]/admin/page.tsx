@@ -41,7 +41,7 @@ import { overviewScope } from "@/lib/admin/overview-access";
 import { dhakaToday } from "@/lib/admin/today";
 import { Editorial } from "@/models/Editorial";
 import { Admission, ContactMessage } from "@/models/Intake";
-import { Batch } from "@/models/Academic";
+import { MasterRoutine } from "@/models/Routine";
 import { SiteSettingsContent, TeacherContent } from "@/models/PublicContent";
 import { subjectValues } from "@/schemas/intake";
 import { getTranslations } from "next-intl/server";
@@ -153,7 +153,7 @@ export default async function AdminHome({
     }),
     TeacherContent.exists({ photoUrl: { $type: "string", $ne: "" } }),
     Editorial.exists({ kind: "notice", published: true }),
-    Batch.exists({ active: true, "trialWeekdays.0": { $exists: true } }),
+    MasterRoutine.exists({}),
   ]);
 
   const f = (k: string, v: unknown): [string, string] => [

@@ -60,10 +60,10 @@ async function run(){
     assert.equal(linkedEn.school,'Centre School');
     // Self-study: the old record keeps its points, the class is the centre's; a centre-only student has one too.
     const mixed=await studyProfile(String(linkedUser._id));
-    assert.deepEqual([String(mixed?._id),mixed?.grade,mixed?.old],[String(shadowProfile._id),'9',true]);
+    assert.deepEqual([String(mixed?._id),mixed?.grade],[String(shadowProfile._id),'9']);
     const fresh=await CenterStudent.create({...base,studentId:'P-9',name:{bn:'নতুন'},classGroup:group._id,guardianPhone:'01711000055'});
     const onlyCentre=await User.create({name:'Only centre',passwordHash:'x',role:'student',centerStudent:fresh._id});
-    assert.deepEqual(await studyProfile(String(onlyCentre._id)),{_id:fresh._id,grade:'9',old:false});
+    assert.deepEqual(await studyProfile(String(onlyCentre._id)),{_id:fresh._id,grade:'9'});
     const nobody=await User.create({name:'Nobody',passwordHash:'x',role:'student'});
     assert.equal(await studyProfile(String(nobody._id)),null);
     const firstPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',1),lastPage=await attendanceHistory({id:String(linkedUser._id),role:'student'},'en',2);

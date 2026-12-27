@@ -1,3 +1,5 @@
+import {FormBox} from '@/components/admin/form-box';
+import {listHref} from '@/lib/admin/form-box-href';
 import {classChoices} from '@/lib/classes/class-choices';
 import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
@@ -81,13 +83,12 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
       <div className="exam-workspace-hero">
         <div className="exam-workspace-intro">
           <span className="exam-workspace-eyebrow">{t('list.title')}</span>
-          <h1>{creating?t('list.createHeading'):t('list.title')}</h1>
-          <p>{creating?t('form.createIntro'):t('list.desc')}</p>
+          <h1>{t('list.title')}</h1>
+          <p>{t('list.desc')}</p>
         </div>
-        {creating?<Link href="/admin/center-exams" className="admin-mini-button exam-workspace-back">← {t('list.back')}</Link>
-          :scope.manage&&<Link href={newExamHref} className="button button-navy exam-workspace-new" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}
+        {scope.manage&&<Link href={newExamHref} className="button button-navy exam-workspace-new" data-exam-new><Plus size={18} aria-hidden="true"/>{t('list.new')}</Link>}
       </div>
-      {!creating&&<nav className="exam-workspace-tools" aria-label={t('list.quickTools')}>
+      <nav className="exam-workspace-tools" aria-label={t('list.quickTools')}>
         <span className="exam-workspace-tools-title">{t('list.quickTools')}</span>
         <div className="exam-workspace-tools-grid">
           {scope.scale&&<Link className="exam-workspace-tool" href="/admin/grading-scale" data-link-scale>
@@ -107,9 +108,10 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
             <span>{t('guest.directory')}</span><ArrowRight size={16} aria-hidden="true" className="exam-workspace-tool-arrow"/>
           </Link>}
         </div>
-      </nav>}
+      </nav>
     </div>
-    {creating?<section className="admin-panel exam-create-panel" data-exam-create-panel>
+    {creating&&<FormBox title={t('list.createHeading')} help={t('form.createIntro')} size="lg" closeHref={listHref('/admin/center-exams',query)}>
+      <div className="exam-create-panel" data-exam-create-panel>
       {latest&&<div className="admin-panel-head" data-copy-last-exam>
         <div><strong>{t('copyLast.source',{name:(locale==='en'&&latest.name.en)||latest.name.bn})}</strong>
           <p className="admin-help">{t('copyLast.date',{date:formatDate(latest.date,digits,locale==='en'?'en':'bn')})}</p></div>
@@ -120,7 +122,8 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         {copied.classIds.length<latest!.classGroups.length?` ${t('copyLast.unavailableClasses')}`:''}</p>}
       <div className="admin-panel-body"><ExamShapeForm key={copying?'copied':'blank'} mode="create" groups={choices} scales={scales}
         value={copied||fresh} presetClassId={copying?undefined:query.classId} subjectNames={planSubjects(await subjectPlan())} digits={digits}/></div>
-    </section>:<>
+      </div>
+    </FormBox>}
     <section className="admin-panel exam-list-panel">
       <div className="admin-panel-head"><h2>{t('list.heading')}</h2><span className="exam-list-count" data-exam-total>{formatNumber(list.total,digits)}</span></div>
       <form className="admin-filters" method="get" data-exam-filters>
@@ -171,7 +174,6 @@ export default async function Exams({params,searchParams}:{params:Promise<{local
         </div>
       </div>
     </section>
-    </>}
     </div>
   </>;
 }

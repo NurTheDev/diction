@@ -215,16 +215,18 @@ async function run(){
     //     holder. The two invisible cases are a staff account (the portal list only shows student,
     //     teacher and parent) and a binned one (every list hides it) — the operator used to get a bare
     //     "this email already has an account" and no way to find it.
-    const heldByStaff=await createPortalAccountRecord({name:'Fresh Parent',email:'staff-holder@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    const heldByStaff=await createPortalAccountRecord({name:'Fresh Parent',email:'staff-holder@example.test',passwordHash:hash,role:'parent',phone:''});
     assert.equal(heldByStaff.status,'conflict','a staff account still holds its email');
     assert.deepEqual(heldByStaff.holder,{name:'Staff Holder',role:'staff',email:'staff-holder@example.test',binned:false},'the refusal names the live staff holder');
     const binnedHolder=await User.create({name:'Binned Holder',email:'binned-holder@example.test',passwordHash:hash,role:'parent',active:true});
     assert.equal((await softDelete('portalAccount',String(binnedHolder._id),actorId)).status,'ok');
-    const heldByBin=await createPortalAccountRecord({name:'Fresh Parent',email:'binned-holder@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    const heldByBin=await createPortalAccountRecord({name:'Fresh Parent',email:'binned-holder@example.test',passwordHash:hash,role:'parent',phone:''});
     assert.equal(heldByBin.status,'conflict','a binned account keeps its email and blocks a second one');
     assert.deepEqual(heldByBin.holder,{name:'Binned Holder',role:'parent',email:'binned-holder@example.test',binned:true},'the refusal says the holder is in the Recycle Bin');
-    const free=await createPortalAccountRecord({name:'Fresh Parent',email:'fresh-parent@example.test',passwordHash:hash,role:'parent',grade:'',batch:'',school:''});
+    const free=await createPortalAccountRecord({name:'Fresh Parent',email:'fresh-parent@example.test',passwordHash:hash,role:'parent',phone:'01700000091'});
     assert.equal(free.status,'ok','an email nobody holds still creates the account');
+    assert.equal((await User.findOne({email:'fresh-parent@example.test'}).lean())?.phone,'01700000091','the number that joins a parent to a child is saved');
+    assert.deepEqual(await createPortalAccountRecord({name:'Second Parent',email:'second-parent@example.test',passwordHash:hash,role:'parent',phone:'01700000091'}),{status:'error',message:'errPhoneTaken'},'a used number is named as the reason');
 
     console.log('Recycle Bin engine: reference-blocked delete with exact counts, 30-day bin, restore, purge, audit rows, every query shape hidden, and the daily job (401 without the secret; purges only expired rows and trims old logs) passed.');
   }finally{

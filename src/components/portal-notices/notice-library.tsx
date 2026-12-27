@@ -1,13 +1,61 @@
-import {assignedBatchFilter} from '@/lib/academic/batch-teachers';
-import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
-import {Batch,Student} from '@/models/Academic';
-import {PortalNotice} from '@/models/PortalNotice';
-import {NoticeCreate,NoticeEditor,NoticeControls} from './notice-controls';
+import {FormBox} from '@/components/admin/form-box';
 import {Pagination} from '@/components/admin/pagination';
+import {Link} from '@/i18n/navigation';
 import {formatDate} from '@/lib/admin/helpers';
-import type {Types} from 'mongoose';
+import {postAudienceNames,postClasses,readablePosts} from '@/lib/portal/class-posts';
 import {markNoticesSeen,noticeReachFor} from '@/lib/portal/notice-reads';
+import {PortalNotice} from '@/models/PortalNotice';
+import {NoticeControls,NoticeCreate,NoticeEditor} from './notice-controls';
+
 type Role='admin'|'superadmin'|'teacher'|'student'|'parent';
-/** Admins see drafts; all other roles see only published notices for currently associated batches. */
-export async function NoticeLibrary({user,locale,page}:{user:{id:string;role:Role};locale:string;page:number}){const t=await getTranslations('portalNotices');const academic=await getTranslations('academic');const admin=user.role==='admin'||user.role==='superadmin';let allowed:Types.ObjectId[]=[];if(user.role==='teacher')allowed=(await Batch.find({...assignedBatchFilter(user.id),active:true}).select('_id').limit(1000).lean()).map(b=>b._id);if(user.role==='student'||user.role==='parent'){const profiles=await Student.find(user.role==='student'?{user:user.id}:{parent:user.id}).select('batches').limit(user.role==='student'?1:50).lean();const ids=new Map<string,Types.ObjectId>();for(const profile of profiles)for(const batch of profile.batches)ids.set(String(batch),batch);allowed=[...ids.values()]}const filter=admin?{}:{batch:{$in:allowed},published:true};const [total,items,options]=await Promise.all([PortalNotice.countDocuments(filter),PortalNotice.find(filter).select('title body batch published createdAt updatedAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),admin?Batch.find({active:true}).sort({createdAt:-1}).select('titleBn titleEn grade').limit(1000).lean():Promise.resolve([])]);/* Roadmap #20: a portal reader's visit marks what it shows as seen; the office sees how far each notice reached. */const published=items.filter(i=>i.published).map(i=>({id:String(i._id),batch:String(i.batch)}));const [reach]=await Promise.all([admin?noticeReachFor(published):Promise.resolve(null),admin?Promise.resolve():markNoticesSeen(user.id,published.map(n=>n.id))]);const batches=await Batch.find({_id:{$in:items.map(i=>i.batch)}}).select('titleBn titleEn active').lean();const names=new Map(batches.map(b=>[String(b._id),{name:locale==='bn'?b.titleBn:b.titleEn,active:b.active}]));const path=admin?'/admin/portal-notices':user.role==='teacher'?'/teacher/notices':user.role==='parent'?'/parent/notices':'/dashboard/notices';const lang=locale==='bn'?'bn':'en';return <div className={admin?'':'plain wrap'}><div className="admin-heading"><div>{admin?<span className="section-tag">✦ &nbsp; {t('section')}</span>:<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}<h1>{t('title')}</h1><p>{t('description')}</p></div></div><div className="notice-box">{t(admin?'adminNote':'portalNote')}</div>{admin&&<section className="admin-panel"><div className="admin-panel-head"><h2>{t('newTitle')}</h2></div><div className="admin-panel-body"><NoticeCreate batches={options.map(b=>({id:String(b._id),name:`${locale==='bn'?b.titleBn:b.titleEn} · ${t('class')} ${b.grade}`}))}/></div></section>}<section className="admin-panel"><div className="admin-panel-head"><h2>{t('listTitle')}</h2></div>{items.length?<div className="private-notice-list">{items.map(item=>{const batch=names.get(String(item.batch));return <article key={String(item._id)} className="private-notice"><div className="private-notice-heading"><h3>{item.title[lang]}</h3>{admin&&<span className={`admin-badge ${item.published?'enabled':'disabled'}`}>{t(item.published?'published':'draft')}</span>}</div><p className="private-notice-meta">{batch?.name||'—'}{batch&&!batch.active?` · ${t('archived')}`:''} · <time dateTime={item.createdAt.toISOString()}>{formatDate(item.createdAt,locale)}</time>{reach?.has(String(item._id))&&<> · <span data-notice-reach>{t('seenBy',{seen:reach.get(String(item._id))!.seen,audience:reach.get(String(item._id))!.audience})}</span></>}</p><p className="private-notice-body">{item.body[lang]}</p>{admin&&<div className="private-notice-actions">{!item.published&&<NoticeEditor id={String(item._id)} values={{titleBn:item.title.bn,titleEn:item.title.en,bodyBn:item.body.bn,bodyEn:item.body.en}}/>}<NoticeControls id={String(item._id)} published={item.published} name={item.title[lang]||item.title.bn}/></div>}</article>})}</div>:<p className="admin-empty">{t('empty')}</p>}<Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/></section></div>}
+const HOME:Record<string,string>={teacher:'/teacher/notices',student:'/dashboard/notices',parent:'/parent/notices'};
+
+/** One list for everybody. The office sees every notice; a teacher sees what reached their classes and their own drafts;
+    students and parents see what was sent to their class or shift. */
+export async function NoticeLibrary({user,locale,page,adding=false}:{user:{id:string;role:Role};locale:string;page:number;adding?:boolean}){
+  const [t,academic]=await Promise.all([getTranslations('portalNotices'),getTranslations('academic')]);
+  const admin=user.role==='admin'||user.role==='superadmin',writes=admin||user.role==='teacher';
+  const path=HOME[user.role]||'/admin/portal-notices',lang=locale==='bn'?'bn':'en';
+  const filter=admin?{}:{$and:[user.role==='teacher'?{$or:[{published:true},{createdBy:user.id}]}:{published:true},await readablePosts(user)]};
+  const [total,items,classes]=await Promise.all([
+    PortalNotice.countDocuments(filter),
+    PortalNotice.find(filter).select('title body batch classGroup shift published createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
+    writes&&adding?postClasses(user,locale):[],
+  ]);
+  /* Roadmap #20: a portal reader's visit marks what it shows as seen; the office sees how far each notice reached. */
+  const published=items.filter(i=>i.published).map(i=>({id:String(i._id),batch:i.batch&&String(i.batch),classGroup:i.classGroup&&String(i.classGroup),shift:i.shift}));
+  const [reach,audience]=await Promise.all([
+    writes?noticeReachFor(published):null,
+    postAudienceNames(items,locale),
+    admin?Promise.resolve():markNoticesSeen(user.id,published.map(n=>n.id)),
+  ]);
+  return <div className={admin?'':'plain wrap'}>
+    <div className="admin-heading">
+      <div>
+        {!admin&&<Link href="/portal" className="text-link">← {academic('backToPortal')}</Link>}
+        <h1>{t('title')}</h1><p>{t(writes?'writerHelp':'description')}</p>
+      </div>
+      {writes&&<Link className="button button-navy" href={`${path}?new=1`} data-notice-new>{t('newTitle')}</Link>}
+    </div>
+    {adding&&writes&&<FormBox title={t('newTitle')} closeHref={path}>
+      {classes.length?<NoticeCreate classes={classes}/>:<p className="admin-empty">{t('noClass')}</p>}
+    </FormBox>}
+    <section className="admin-panel">
+      {items.length?<div className="private-notice-list">{items.map(item=>{
+        const id=String(item._id),seen=reach?.get(id),mine=admin||user.role==='teacher'&&String(item.createdBy)===user.id&&!!item.classGroup;
+        return <article key={id} className="private-notice">
+          <div className="private-notice-heading"><h3>{item.title[lang]}</h3>
+            {writes&&!item.published&&<span className="admin-badge disabled">{t('draft')}</span>}</div>
+          <p className="private-notice-meta"><span data-notice-audience>{audience(item)}</span> · <time dateTime={item.createdAt.toISOString()}>{formatDate(item.createdAt,locale)}</time>
+            {seen&&<> · <span data-notice-reach>{t('seenBy',seen)}</span></>}</p>
+          <p className="private-notice-body">{item.body[lang]}</p>
+          {mine&&<div className="private-notice-actions">
+            {!item.published&&<NoticeEditor id={id} values={{titleBn:item.title.bn,titleEn:item.title.en,bodyBn:item.body.bn,bodyEn:item.body.en}}/>}
+            <NoticeControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>
+          </div>}
+        </article>})}</div>:<p className="admin-empty">{t('empty')}</p>}
+      <Pagination path={path} page={page} totalPages={Math.ceil(total/20)}/>
+    </section>
+  </div>;
+}

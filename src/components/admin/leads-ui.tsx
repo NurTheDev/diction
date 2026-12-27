@@ -85,6 +85,7 @@ import { LeadTaps, NO_TAPS } from "./lead-taps";
 import { shortDate } from "./list-dates";
 import type { PhoneFamily } from "@/lib/leads/phone-family";
 import { DatePopover, DayField } from "./popover";
+import { FormBox } from "./form-box";
 import { LeadEditForm } from "./lead-edit-form";
 import { LeadHandoff } from "./lead-handoff";
 import { TrialStatusHelp } from "./trial-status-help";
@@ -196,8 +197,8 @@ export function LeadQuickAdd({
       ]),
     );
   }
-  if (!expanded) {
-    return (
+  return (
+    <>
       <button
         type="button"
         className="button button-navy"
@@ -205,24 +206,13 @@ export function LeadQuickAdd({
         <UserPlus size={18} aria-hidden="true" />
         {t("add")}
       </button>
-    );
-  }
-  return (
-    <section className="admin-panel" aria-label={t("addTitle")}>
-      <div className="admin-panel-head">
-        <h2>{t("addTitle")}</h2>
-        <button
-          type="button"
-          className="admin-mini-button"
-          onClick={() => setExpanded(false)}>
-          {t("close")}
-        </button>
-      </div>
+      {/* Stays open after a save: a busy desk writes several visitors in a row. */}
+      {expanded && <FormBox title={t("addTitle")} closeOnSave={false} onClose={() => setExpanded(false)}>
       <form
         ref={formRef}
         action={action}
         onSubmit={captureSubmission}
-        className="admin-panel-body list-filter">
+        className="lead-quick-form">
         <LeadPhones label={t("phone")} value={phones} onChange={setPhones} onTyped={lookUp} inputRef={phoneRef} required />
         <PhoneFamilyNotice family={family} digits={digits} language={language} onSibling={addSibling} />
         <label>
@@ -416,7 +406,8 @@ export function LeadQuickAdd({
           )}
         </div>
       </form>
-    </section>
+      </FormBox>}
+    </>
   );
 }
 

@@ -1,60 +1,47 @@
-import { BatchForm } from "@/components/admin/academic-forms";
 import { BatchToggle } from "@/components/admin/batch-management";
 import { NameMark } from "@/components/admin/name-mark";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link, redirect } from "@/i18n/navigation";
 import { batchTeacherIds } from "@/lib/academic/batch-teachers";
-import { teacherAccountOptions } from "@/lib/academic/setup-options";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { Batch } from "@/models/Academic";
-import { nextBatchTitles } from "@/lib/academic/batch-name";
-import { gradeOfGroup } from "@/lib/classes/class-catalog";
-import { classChoices } from "@/lib/classes/class-choices";
 import { User } from "@/models/User";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Batch management only. The retired batch-exam feature is separate from centre exams and
- * monthly exam routines, so an old bookmarked exam tab returns to this page.
+ * Old batches only: a class with its shifts does this job now, so nothing new is made here. The page
+ * opens from Classes while old batches exist, to edit or close them. An old bookmarked batch-exam tab
+ * returns to this page.
  */
 export default async function Batches({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ page?: string; new?: string; view?: string }>;
+  searchParams: Promise<{ page?: string; view?: string }>;
 }) {
   const viewer = await requireArchiverPage();
   const canEdit = viewer.role === "admin" || viewer.role === "superadmin";
-  const [{ locale }, query, t, ta] = await Promise.all([
+  const [{ locale }, query, t] = await Promise.all([
     params,
     searchParams,
     getTranslations("batchAdmin"),
-    getTranslations("academic"),
   ]);
   const page = pageNumber(query.page);
-  const showNew = canEdit && query.new === "1";
   if (query.view === "portal-exams") redirect({href:"/admin/batches",locale});
 
-  const [count, batches, teacherOptions, classGroups] = await Promise.all([
+  const [count, batches] = await Promise.all([
     Batch.countDocuments(),
     Batch.find()
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * 20)
       .limit(20)
       .lean(),
-    canEdit && showNew ? teacherAccountOptions() : Promise.resolve([]),
-    canEdit && showNew ? classChoices() : Promise.resolve([]),
   ]);
-  const [named, nameBn, nameEn] = showNew ? await Promise.all([
-    Batch.find({classGroup:{$in:classGroups.map(g=>g._id)}}).select('titleBn titleEn classGroup').lean(),
-    getTranslations({locale:'bn',namespace:'academic'}),
-    getTranslations({locale:'en',namespace:'academic'}),
-  ]) : [[], t, t];
   const users = await User.find({ _id: { $in: batches.flatMap(batchTeacherIds) } })
     .select("name")
     .lean();
@@ -73,29 +60,12 @@ export default async function Batches({
           <h1>{t("title")}</h1>
           <p>{t("description")}</p>
         </div>
-        {canEdit && (showNew ? (
-          <Link href="/admin/batches" className="admin-mini-button">{t("back")}</Link>
-        ) : (
-          <Link href="/admin/batches?new=1" className="button button-navy">+ {t("createLink")}</Link>
-        ))}
+        <Link href="/admin/classes" className="admin-mini-button">{t("toClasses")}</Link>
       </div>
 
-      {showNew && (
-        <section className="admin-panel" data-create-panel="batch">
-          <div className="admin-panel-head">
-            <h2>{ta("createBatch")}</h2>
-          </div>
-          <div className="admin-panel-body">
-            <BatchForm teachers={teacherOptions} classes={classGroups.map(g=>({id:String(g._id),name:(locale==='en'?g.name.en:g.name.bn)||g.name.bn,grade:gradeOfGroup({id:String(g._id),name:g.name,level:g.level,year:g.academicYear})||0,year:g.academicYear,
-              ...nextBatchTitles(named.filter(b=>String(b.classGroup)===String(g._id)),letter=>({titleBn:nameBn('batchName',{name:g.name.bn,letter}),titleEn:nameEn('batchName',{name:g.name.en||g.name.bn,letter})}))}))} />
-          </div>
-        </section>
-      )}
-      {!showNew && (
-        <div className="notice-box">
-          {canEdit ? t("archiveHelp") : t("readOnlyHelp")}
-        </div>
-      )}
+      <div className="notice-box">
+        {canEdit ? t("archiveHelp") : t("readOnlyHelp")}
+      </div>
       <section className="admin-panel">
         <div className="admin-panel-head">
           <h2>{t("title")}</h2>

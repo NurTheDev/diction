@@ -292,7 +292,7 @@ function CenterStudentFormBody({
     else feedback = t('failure');
   }
 
-  /* These same boxes stand in the sections below, or fold under "More details" when a visitor is admitted. */
+  /* These boxes stand in the sections below when a student is edited, and fold under "More details" for a new one. */
   const loginFields = (
     <>
       <label>
@@ -387,7 +387,6 @@ function CenterStudentFormBody({
       }}
       className="admin-edit center-student-form"
       data-enroll-class={presetClassId || undefined}>
-      <p className="admin-help csf-full">{t('required')}</p>
       {sourceLead&&!item&&<><input type="hidden" name="sourceLead" value={sourceLead.id}/><p className="notice-box csf-full">{t(sourceLead.trial?'trialPrefill':'visitorPrefill')}</p>
         {sourceLead.student&&state.status!=='ok'&&<p className="notice-box csf-full" data-lead-already-student>{t('leadAlreadyStudent')} <Link href={`/admin/students/${sourceLead.student}`}>{t('view')} →</Link></p>}
         {joining&&<p className="csf-full csf-joining" data-joining>{t('joining',{
@@ -458,7 +457,7 @@ function CenterStudentFormBody({
       {plan && (item || classes.find((entry) => entry.id === values.classGroup)?.splits) && (
         <StudentGroupFields plan={plan} saved={item ? item.groups : { group: sourceLead?.group }} />
       )}
-      {!sourceLead&&loginFields}
+      {item&&loginFields}
 
       <p className="csf-section">{t('sectionGuardian')}</p>
       <label>
@@ -479,10 +478,10 @@ function CenterStudentFormBody({
         />
       </label>
       <small id="center-phone-help" className="csf-full">{t('phoneHelp')}</small>
-      {!sourceLead&&otherPhones}
+      {item&&otherPhones}
 
       <p className="csf-section">{t('sectionBilling')}</p>
-      {!sourceLead&&admissionDay}
+      {item&&admissionDay}
       {!item && (
         <>
           <label>
@@ -531,8 +530,8 @@ function CenterStudentFormBody({
         </>
       )}
 
-      {sourceLead && schoolField}
-      {sourceLead ? (
+      {!item && schoolField}
+      {!item ? (
         <details className="csf-full csf-more" open={moreBad || undefined} data-more-details>
           <summary>{t('moreDetails')}</summary>
           <div className="csf-more-body">

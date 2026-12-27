@@ -27,7 +27,7 @@ export function AlumniForm({ value }: { value?: AlumniValue }) {
       <label className="alumni-check"><input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {t("consent")}</label>
       <label className="alumni-check"><input type="checkbox" name="published" defaultChecked={!!value?.published} disabled={!consent} /> {t("published")}</label>
       {!consent && <p className="admin-help">{t("consentHelp")}</p>}
-      <button type="submit" className="button button-navy" disabled={pending || uploading}>{t("save")}</button>
+      <div className="form-box-foot"><button type="submit" className="button button-navy" disabled={pending || uploading}>{t("save")}</button></div>
       <ActionFeedback state={state} success={t("saved")} error={t("error")} />
     </form>
   );

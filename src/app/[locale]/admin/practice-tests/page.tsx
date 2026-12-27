@@ -6,9 +6,9 @@ import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 export default async function Page({
-  params,
+  searchParams,
 }: {
-  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ new?: string }>;
 }) {
   const user = await requireFeaturePage("practice");
   const progress = await getTranslations("progress");
@@ -17,7 +17,7 @@ export default async function Page({
       <AdminSectionTabs section="exams" role={user.role} pathname="/admin/practice-tests" />
       <WorkflowGuide kind="practice" />
     <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
-    <PracticeManager
+    <PracticeManager open={(await searchParams).new === "1"}
       canWrite={!!await getFeaturePermission('practice','write')}
       canDelete={user.role === "admin" || user.role === "superadmin"}
     />

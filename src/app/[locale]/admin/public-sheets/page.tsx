@@ -4,9 +4,9 @@ import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 export default async function Page({
-  params,
+  searchParams,
 }: {
-  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ new?: string }>;
 }) {
   const user = await requireFeaturePage("sheets");
   const canDelete = user.role === "admin" || user.role === "superadmin";
@@ -15,7 +15,7 @@ export default async function Page({
     <>
       <AdminSectionTabs section="learning" role={user.role} pathname="/admin/public-sheets" />
       <WorkflowGuide kind="sheets" />
-      <PublicSheetManager canDelete={canDelete} canArchive={canDelete} canWrite={canWrite} />
+      <PublicSheetManager open={(await searchParams).new === "1"} canDelete={canDelete} canArchive={canDelete} canWrite={canWrite} />
     </>
-  );;
+  );
 }

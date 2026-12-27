@@ -814,7 +814,7 @@ async function run() {
       );
     assert.deepEqual(
       verbs.map((verb) => verb.key),
-      ["centerDailyCash", "leads", "batches", "sms", "centerStudents", "centerExams"],
+      ["centerDailyCash", "leads", "routineMaster", "sms", "centerStudents", "centerExams"],
       "the owner's four morning verbs lead, followed by the two permitted creation doors",
     );
     assert.deepEqual(
@@ -822,7 +822,7 @@ async function run() {
       [
         "/bn/admin/students/collect",
         "/bn/admin/leads?new=1",
-        "/bn/admin/batches",
+        "/bn/admin/routine/master",
         "/bn/admin/sms",
         "/bn/admin/students?new=1",
         "/bn/admin/center-exams?new=1",

@@ -274,7 +274,7 @@ async function run(){
     await boss.page.setViewportSize({width:360,height:900});
     await boss.page.goto(`${origin}${LIST}?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
     const addPanel=boss.page.locator('[data-cv-quick-add]');
-    await addPanel.locator('h2',{hasText:t.addTitle}).waitFor({state:'visible',timeout:60000});
+    await boss.page.locator('[data-form-box] h2',{hasText:t.addTitle}).waitFor({state:'visible',timeout:60000});
     await boss.page.locator('[data-cv-name]').fill(TYPED);
     // Typing before the page is awake asks nobody, so type again until the saved name is offered.
     await until(async()=>{
@@ -286,9 +286,6 @@ async function run(){
     assert.ok(await addPanel.locator('[data-cv-teaching] button').count()>0,'class-specific teaching presets are available on quick add');
     await boss.page.locator('[data-cv-phone]').fill(`0 ${P3.slice(0,5)}-${P3.slice(5)}`);
     await boss.page.locator('[data-cv-subjects-text]').fill(MESSY);
-    // The free-time box lives behind "more fields"; the shift it reads is printed in the same chips, so
-    // opening it is part of proving the reading rather than a detour.
-    await boss.page.locator('[data-cv-quick-add] button[aria-expanded="false"]').first().click();
     await boss.page.locator('[data-cv-quick-add] input[name="availabilityText"]').fill('3.00-6.00');
     const read=await boss.page.locator('[data-cv-read]').innerText();
     assert.ok(read.includes(subjectLabel(ct,'math')),'the subjects read out of the cell appear as chips as they are typed…');

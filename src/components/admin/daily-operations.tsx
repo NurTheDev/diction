@@ -153,8 +153,8 @@ export async function DailyOperations({
       label: t("operations.newVisitor"),
     },
     {
-      key: "batches",
-      href: "/admin/batches",
+      key: "routineMaster",
+      href: "/admin/routine/master",
       icon: CalendarRange,
       label: t("operations.routine"),
     },

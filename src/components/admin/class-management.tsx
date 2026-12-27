@@ -347,23 +347,15 @@ function ClassCard({
             </span>
           </span>
         </div>
-        <div
-          className={`cm-stat cm-stat-batches${card.batches > 0 ? "" : " cm-stat-empty"}`}
-          data-class-batches>
+        {card.batches > 0 && <div className="cm-stat cm-stat-batches" data-class-batches>
           <span className="cm-stat-icon" aria-hidden="true">
             <Layers size={18} />
           </span>
           <span className="cm-stat-text">
             <b>{t("batches")}:</b>
-            <span>
-              {card.batches > 0
-                ? t("batchesCount", {
-                    count: formatNumber(card.batches, digits),
-                  })
-                : t("noBatches")}
-            </span>
+            <span>{t("batchesCount", { count: formatNumber(card.batches, digits) })}</span>
           </span>
-        </div>
+        </div>}
       </div>
 
       <ul className="cm-info">
@@ -463,13 +455,7 @@ function ClassCard({
                   canArchive={canArchive}
                 />
               </div>}
-              <span className="cm-help">
-                {batchCount
-                  ? t("batchesCount", {
-                      count: formatNumber(batchCount, digits),
-                    })
-                  : t("noBatches")}
-              </span>
+              {batchCount > 0 && <span className="cm-help">{t("batchesCount", { count: formatNumber(batchCount, digits) })}</span>}
             </div>
           </details>
         </div>
@@ -1002,9 +988,9 @@ function ClassModal({
           }}
         />
 
-        {/* A class that exists can be given its batches. It is a second write on purpose: the batches are
+        {/* Only while old batches exist: a class can be given them. It is a second write on purpose: the batches are
             the batch screen's own records, and assigning them must not have to re-save the class. */}
-        {!isNew && (
+        {!isNew && batchOptions.length > 0 && (
           <form
             className="cm-form cm-form-batches"
             action={batchAction}
@@ -1048,7 +1034,6 @@ function ClassModal({
             <div className="routine-form-actions cm-actions">
               <SubmitButton
                 pending={batchPending}
-                disabled={batchOptions.length === 0}
                 data-class-batch-save
                 busyLabel={t("saving")}
                 label={t("saveBatches")}

@@ -1744,37 +1744,6 @@
 .bangla-date small {
   font-weight: 400;
 }
-.student-picker {
-  display: block;
-  position: relative;
-  min-width: 0;
-}
-.student-picker-options {
-  position: absolute;
-  z-index: 20;
-  top: 100%;
-  left: 0;
-  right: 0;
-  max-height: 240px;
-  overflow: auto;
-  background: white;
-  border: 1px solid #c5cce0;
-  border-radius: 8px;
-  box-shadow: 0 8px 25px #14225322;
-}
-.student-picker-options button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: white;
-  border: 0;
-  padding: 10px;
-  cursor: pointer;
-}
-.student-picker-options button:hover,
-.student-picker-options button[aria-selected="true"] {
-  background: var(--palette-indigo-tint);
-}
 .center-student-actions {
   display: flex;
   flex-wrap: wrap;

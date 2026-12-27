@@ -1,6 +1,5 @@
 import { formatNumber } from "@/lib/admin/format";
 import { searchCenterStudents } from "@/actions/center-students";
-import { EnrollmentForm } from "@/components/admin/academic-forms";
 import {
   CenterClassForm,
   CenterStudentForm,
@@ -8,12 +7,10 @@ import {
 import { CenterStudentList } from "@/components/admin/center-student-list";
 import { StudentCountStrip } from "@/components/admin/student-count-strip";
 import { readStudentCounts } from "@/lib/center/student-counts";
+import { FormBox } from "@/components/admin/form-box";
+import { listHref } from "@/lib/admin/form-box-href";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { Link } from "@/i18n/navigation";
-import {
-  activeBatchOptions,
-  enrollmentAccountOptions,
-} from "@/lib/academic/setup-options";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { getExamScope } from "@/lib/exams/exam-actor";
@@ -54,7 +51,6 @@ export default async function Students({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     new?: string;
-    enroll?: string;
     lead?: string;
     admission?: string;
     name?: string;
@@ -72,7 +68,6 @@ export default async function Students({
     t = await getTranslations("center"),
     tx = await getTranslations("dataExports"),
     te = await getTranslations("exams"),
-    ta = await getTranslations("academic"),
     progress = await getTranslations("progress"),
     classText = await getTranslations("classAdmin");
   const { year, month, day } = dhakaCalendar(new Date());
@@ -102,43 +97,6 @@ export default async function Students({
   const canSms=!!await getFeaturePermission('sms','write');
   const examScope=canPay?await getExamScope():null;
   const canExamOnly=!!examScope?.publish&&!!await getFeaturePermission('payments','write');
-  if (query.enroll === "1" && ['admin','superadmin'].includes(admin.role)) {
-    const [batchOptions, accounts] = await Promise.all([
-      activeBatchOptions(locale, ta("class")),
-      enrollmentAccountOptions(),
-    ]);
-    return (
-      <>
-        <AdminSectionTabs
-          section="academics"
-          role={admin.role}
-          pathname="/admin/students"
-        />
-        <div className="admin-heading">
-          <div>
-            <span className="section-tag">✦ &nbsp; {ta("academic")}</span>
-            <h1>{ta("linkStudent")}</h1>
-            <p>{t("enrollHelp")}</p>
-          </div>
-          <Link href="/admin/students" className="admin-mini-button">
-            {t("back")}
-          </Link>
-        </div>
-        <section className="admin-panel" data-create-panel="enrollment">
-          <div className="admin-panel-head">
-            <h2>{ta("linkStudent")}</h2>
-          </div>
-          <div className="admin-panel-body">
-            <EnrollmentForm
-              students={accounts.students}
-              parents={accounts.parents}
-              batches={batchOptions}
-            />
-          </div>
-        </section>
-      </>
-    );
-  }
   let sourceLead:LeadPrefill|undefined;
   const may=query.new==='1'&&query.lead?await mayAdmit(admin.role):null;
   if(query.lead&&(may?.trial||may?.direct)){
@@ -174,57 +132,7 @@ export default async function Students({
     sourceAdmission={id:query.admission,name:form.studentName,guardianName:form.guardianName||'',guardianPhone:normalizePhone(form.phone)||form.phone,school:form.school||'',dob:form.dob||'',grade:form.grade,status:form.status,
       suggestedClassIds:admissionClassSuggestions(form.grade,groups.map(g=>({id:String(g._id),level:g.level,name:g.name,year:g.academicYear})))};
   }
-  if (query.new === "1" && (['admin','superadmin'].includes(admin.role) || sourceLead))
-    return (
-      <>
-        <AdminSectionTabs
-          section="academics"
-          role={admin.role}
-          pathname="/admin/students"
-        />
-        <div className="admin-heading">
-          <div>
-            <h1>{t("new")}</h1>
-            <p>{t("desc")}</p>
-          </div>
-          <div className="center-student-actions" data-student-admission-types>
-            {canExamOnly&&!sourceLead&&<Link className="admin-mini-button" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')}</Link>}
-            <Link href="/admin/students" className="admin-mini-button">{t("back")}</Link>
-          </div>
-        </div>
-        {!choices.length && (
-          <p className="admin-feedback error">{t("noClass")}</p>
-        )}
-        {!groups.some((g) => g.academicYear === year) && (
-          <p className="notice-box" data-class-year-missing>
-            {classText("setup.missing", { year: formatNumber(year, digits) })}{" "}
-            {canClass && <Link href="/admin/classes?setup=1">{classText("setup.missingLink")}</Link>}
-          </p>
-        )}
-        {!choices.length&&<CenterClassForm year={year} digits={digits} />}
-        <section className="admin-panel">
-          <div className="admin-panel-body">
-            <CenterStudentForm
-              classes={choices}
-              lists={classLists(groups, [year, year + 1], locale)}
-              year={year}
-              month={month}
-              today={today}
-              digits={digits}
-              initialName={(query.name || "").trim().slice(0, 120) || undefined}
-              plan={await subjectPlan()}
-              sourceLead={sourceLead}
-              sourceAdmission={sourceAdmission}
-              presetClassId={sourceAdmission?undefined:sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
-                query.class && choices.some((c) => c.id === query.class)
-                  ? query.class
-                  : undefined
-              }
-            />
-          </div>
-        </section>
-      </>
-    );
+  const adding = enrolling && (['admin','superadmin'].includes(admin.role) || !!sourceLead);
   const showAll = query.includeRemoved === '1';
   const [initial, sms, counts] = await Promise.all([
     searchCenterStudents({ q: "", classId: "", status: "", page: 1, removed: showAll }),
@@ -253,9 +161,6 @@ export default async function Students({
               {admin.role==='admin'||admin.role==='superadmin' ? <Link href="/admin/students/removed">{t("links.removed")}</Link> : null}
               <Link href="/admin/students/groups" data-groups-link="">{te("groups.title")}</Link>
               <Link href="/admin/students/at-risk" data-at-risk-link="">{t("atRisk.link")}</Link>
-              {['admin','superadmin'].includes(admin.role)&&<Link href="/admin/students?enroll=1">
-                {t("links.enrollPortal")}
-              </Link>}
               <Link href="/admin/students/progress">{progress("entry")}</Link>
               {(admin.role==='admin'||admin.role==='superadmin')&&<Link href="/admin/students/legacy-review">
                 {t("links.legacyReview")}
@@ -272,9 +177,46 @@ export default async function Students({
           </Link>}
         </div>
       </div>
+      {/* The answer holds the student's one-time password, so this box waits to be closed by hand. */}
+      {adding && (
+        <FormBox
+          title={t("new")}
+          closeOnSave={false}
+          closeHref={listHref("/admin/students", query)}
+          actions={canExamOnly&&!sourceLead&&<Link className="admin-mini-button" href="/admin/center-exams/exam-only/new" data-create-exam-only-student>{te('guest.createStandalone')}</Link>}>
+          {!choices.length && (
+            <p className="admin-feedback error">{t("noClass")}</p>
+          )}
+          {!groups.some((g) => g.academicYear === year) && (
+            <p className="notice-box" data-class-year-missing>
+              {classText("setup.missing", { year: formatNumber(year, digits) })}{" "}
+              {canClass && <Link href="/admin/classes?setup=1">{classText("setup.missingLink")}</Link>}
+            </p>
+          )}
+          {!choices.length&&<CenterClassForm year={year} digits={digits} />}
+          <CenterStudentForm
+            classes={choices}
+            lists={classLists(groups, [year, year + 1], locale)}
+            year={year}
+            month={month}
+            today={today}
+            digits={digits}
+            initialName={(query.name || "").trim().slice(0, 120) || undefined}
+            plan={await subjectPlan()}
+            sourceLead={sourceLead}
+            sourceAdmission={sourceAdmission}
+            presetClassId={sourceAdmission?undefined:sourceLead&&choices.some(c=>c.id===sourceLead.classGroup)?sourceLead.classGroup:
+              query.class && choices.some((c) => c.id === query.class)
+                ? query.class
+                : undefined
+            }
+          />
+        </FormBox>
+      )}
       <StudentCountStrip counts={counts} digits={digits} canOpenRemoved={['admin','superadmin'].includes(admin.role)}/>
       <CenterStudentList
-        key={showAll ? 'all-records' : 'current-records'}
+        /* The list keeps its own search while a box is opened and closed, and starts again after an admission. */
+        key={`${showAll ? 'all' : 'current'}-${initial.total}`}
         initial={initial}
         classes={choices}
         digits={digits}

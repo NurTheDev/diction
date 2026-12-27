@@ -1,16 +1,15 @@
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
 import {z} from 'zod';
 import {idSchema} from './admin';
+import {normalizePhone} from '@/lib/center/phone';
 import {securePassword} from './recovery';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
-const grade=z.enum(CLASS_GRADES);
 const title=z.string().trim().min(2).max(120);
 const subjectAssignments=z.array(z.object({
   subjectBn:z.string().trim().min(2).max(80),
   subjectEn:z.string().trim().min(2).max(80),
   teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),
 })).max(20).default([]);
-const batchFields=z.object({titleBn:title,titleEn:title,grade,teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),subjectAssignments,scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200),classGroup:z.union([z.literal(''),idSchema]).default(''),trialWeekdays:z.array(z.coerce.number().int().min(0).max(6)).max(7).default([]),trialStart:z.string().default(''),trialEnd:z.string().default('')});
+const batchFields=z.object({titleBn:title,titleEn:title,teachers:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length),subjectAssignments,scheduleBn:z.string().trim().max(200),scheduleEn:z.string().trim().max(200),classGroup:z.union([z.literal(''),idSchema]).default(''),trialWeekdays:z.array(z.coerce.number().int().min(0).max(6)).max(7).default([]),trialStart:z.string().default(''),trialEnd:z.string().default('')});
 function validateAssignments(v:{teachers:string[];subjectAssignments:{subjectBn:string;subjectEn:string;teachers:string[]}[];classGroup:string;trialWeekdays:number[];trialStart:string;trialEnd:string},ctx:z.RefinementCtx){
   if(v.trialWeekdays.length||v.trialStart||v.trialEnd){
     if(!v.classGroup||!validWeeklySchedule(v.trialWeekdays,v.trialStart,v.trialEnd))
@@ -26,12 +25,18 @@ function validateAssignments(v:{teachers:string[];subjectAssignments:{subjectBn:
     if(subject.teachers.some(id=>!selected.has(id)))ctx.addIssue({code:'custom',path:['subjectAssignments',i,'teachers'],message:'Subject teachers must belong to the batch'});
   }
 }
-export const createBatchSchema=batchFields.superRefine(validateAssignments);
-export const enrollSchema=z.object({user:idSchema,parent:z.union([z.literal(''),idSchema]),grade,school:z.string().trim().max(160),batch:idSchema});
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`${v}T00:00:00Z`);const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v&&v<=today;});
 export const attendanceEntrySchema=z.object({student:idSchema,batch:idSchema,day,status:z.enum(['present','absent','late'])});
 
-export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),password:securePassword,role:z.enum(['student','teacher','parent']),grade:z.union([z.literal(''),grade]).default(''),school:z.string().trim().max(160).default(''),batch:z.union([z.literal(''),idSchema]).default('')}).superRefine((v,ctx)=>{if(v.role!=='student'||Boolean(v.grade)===Boolean(v.batch))return;ctx.addIssue({code:'custom',path:[v.grade?'batch':'grade'],message:'Choose both a class and a batch, or neither'});});
+/** A parent sees a child only when this number is the child's guardian number, so a parent login must have one. */
+export const portalPhone=z.string().trim().max(30).default('').transform((value,ctx)=>{
+  if(!value)return '';
+  const phone=normalizePhone(value);
+  if(!phone)ctx.addIssue({code:'custom',message:'Not a mobile number'});
+  return phone||'';
+});
+export const portalAccountSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),password:securePassword,role:z.enum(['teacher','parent']),phone:portalPhone})
+  .refine(v=>v.role!=='parent'||!!v.phone,{path:['phone'],message:'A parent login needs a mobile number'});
 
-export const editBatchSchema=batchFields.omit({grade:true}).extend({id:idSchema}).superRefine(validateAssignments);
+export const editBatchSchema=batchFields.extend({id:idSchema}).superRefine(validateAssignments);
 export const removeEnrollmentSchema=z.object({student:idSchema,batch:idSchema});

@@ -1,12 +1,13 @@
 import { AccountEdit, AccountToggle } from "@/components/admin/account-toggle";
 import { PortalAccountForm } from "@/components/admin/academic-forms";
+import {FormBox} from '@/components/admin/form-box';
+import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
 import { RowControls } from "@/components/admin/row-controls";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 import { TeacherDirectoryNote } from "@/components/admin/teacher-directory-note";
 import { NameMark } from "@/components/admin/name-mark";
 import { Link } from "@/i18n/navigation";
-import { activeBatchOptions } from "@/lib/academic/setup-options";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { pageNumber } from "@/lib/admin/helpers";
 import { User } from "@/models/User";
@@ -20,23 +21,20 @@ type RoleTab = (typeof ROLE_TABS)[number];
 /**
  * UX-G · Portal logins (teacher, student, parent).
  *
- * Creating an account happens here (`?new=1`, optionally `&role=teacher|student|parent`), not on a
+ * Creating an account happens here (`?new=1`, optionally `&role=teacher|parent`), not on a
  * separate Academics hub. A guide strip keeps the three "teacher" lists apart:
  *   · Portal logins — who can sign in to /teacher (this page)
  *   · Public faculty profiles — the teacher cards shown on the website (/admin/faculty)
  *   · Teacher CVs — applications received from job applicants (/admin/teacher-cvs)
  */
 export default async function Accounts({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ page?: string; role?: string; new?: string }>;
 }) {
   const viewer = await requireArchiverPage();
   const canDelete = viewer.role === "admin" || viewer.role === "superadmin";
-  const [{ locale }, query, t, ta] = await Promise.all([
-    params,
+  const [query, t, ta] = await Promise.all([
     searchParams,
     getTranslations("accounts"),
     getTranslations("academic"),
@@ -51,7 +49,7 @@ export default async function Accounts({
       ? { role: { $in: ["student", "teacher", "parent"] } }
       : { role };
 
-  const [count, users, batches] = await Promise.all([
+  const [count, users] = await Promise.all([
     User.countDocuments(filter),
     User.find(filter)
       .select("name email phone role active")
@@ -59,7 +57,6 @@ export default async function Accounts({
       .skip((page - 1) * 20)
       .limit(20)
       .lean(),
-    showNew ? activeBatchOptions(locale, ta("class")) : Promise.resolve([]),
   ]);
 
   const roleHref = (r: RoleTab) =>
@@ -79,36 +76,22 @@ export default async function Accounts({
           <p>{t("description")}</p>
         </div>
         {canDelete && <Link href="/admin/permissions" className="admin-mini-button">{t("individualPermissions")}</Link>}
-        {canDelete &&
-          (showNew ? (
-            <Link href={roleHref(role)} className="admin-mini-button">
-              {t("backToList")}
-            </Link>
-          ) : (
-            <Link
-              href={`/admin/accounts?new=1${role !== "all" ? `&role=${role}` : ""}`}
-              className="button button-navy"
-            >
-              + {t("createLink")}
-            </Link>
-          ))}
+        {canDelete && (
+          <Link href={listHref("/admin/accounts", query, { new: "1" })} className="button button-navy">
+            + {t("createLink")}
+          </Link>
+        )}
       </div>
 
       <TeacherDirectoryNote role={viewer.role} current="accounts" />
 
       {showNew && (
-        <section className="admin-panel" data-create-panel="account">
-          <div className="admin-panel-head">
-            <h2>{ta("createUser")}</h2>
-          </div>
-          <div className="admin-panel-body">
-            <PortalAccountForm
-              batches={batches}
-              defaultRole={role === "all" ? "teacher" : role}
-              canManageStaff={viewer.role === "superadmin"}
-            />
-          </div>
-        </section>
+        <FormBox title={ta("createUser")} closeHref={listHref("/admin/accounts", query)}>
+          <PortalAccountForm
+            defaultRole={role}
+            canManageStaff={viewer.role === "superadmin"}
+          />
+        </FormBox>
       )}
 
       <div className="notice-box">{t("note")}</div>
@@ -149,7 +132,7 @@ export default async function Accounts({
                     <td data-label={t("name")}>
                       <span className="row-name"><NameMark name={u.name} /><strong>{u.name}</strong></span>
                     </td>
-                    <td data-label={t("email")}>{u.email || u.phone || "—"}</td>
+                    <td data-label={t("email")}>{u.email || u.phone || "—"}{u.email && u.phone && <><br /><small>{u.phone}</small></>}</td>
                     <td data-label={t("role")}><span className="role-chip" data-role={u.role}>{t(u.role)}</span></td>
                     <td data-label={t("status")}>
                       <span
@@ -163,7 +146,7 @@ export default async function Accounts({
                         <summary className="admin-mini-button">{t("more")}</summary>
                         <div className="account-more-items">
                           {canDelete && u.role === "teacher" && <Link className="admin-mini-button" href={`/admin/permissions?person=${String(u._id)}`}>{t("individualPermissions")}</Link>}
-                          <AccountEdit id={String(u._id)} name={u.name} email={u.email || ""} />
+                          <AccountEdit id={String(u._id)} name={u.name} email={u.email || ""} phone={u.phone || ""} parent={u.role === "parent"} />
                           <AccountToggle id={String(u._id)} active={u.active} />
                           <RowControls kind="portalAccount" id={String(u._id)}
                             name={u.email || u.phone || u.name} canDelete={canDelete}

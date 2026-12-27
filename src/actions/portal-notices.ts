@@ -1,18 +1,63 @@
 'use server';
 import {revalidatePath} from 'next/cache';
 import {after} from 'next/server';
-import {requireAdmin} from '@/lib/admin/guard';
 import {audit} from '@/lib/admin/helpers';
-import {Batch} from '@/models/Academic';
-import {PortalNotice} from '@/models/PortalNotice';
-import {softDelete} from '@/lib/admin/recycle';
+import {ownPosts,postTarget} from '@/lib/portal/class-posts';
+import {requirePostWriter} from '@/lib/portal/post-writer';
 import {notifyNotice} from '@/lib/push/portal';
-import {idSchema,toggleSchema} from '@/schemas/admin';
+import {PortalNotice} from '@/models/PortalNotice';
+import {toggleSchema} from '@/schemas/admin';
 import {createPortalNoticeSchema,editPortalNoticeSchema} from '@/schemas/portal-notices';
 import type {ActionState} from './admin';
-function refresh(){for(const locale of ['bn','en'])for(const path of ['/admin/portal-notices','/dashboard/notices','/parent/notices','/teacher/notices'])revalidatePath(`/${locale}${path}`)}
-export async function createPortalNotice(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const v=createPortalNoticeSchema.safeParse(Object.fromEntries(form.entries()));if(!v.success)return {status:'error'};await PortalNotice.init();const old=await PortalNotice.findOne({idempotencyKey:v.data.idempotencyKey}).lean();if(old)return {status:String(old.createdBy)===admin.id&&String(old.batch)===v.data.batch&&old.title.bn===v.data.titleBn&&old.title.en===v.data.titleEn&&old.body.bn===v.data.bodyBn&&old.body.en===v.data.bodyEn?'ok':'conflict'};if(!await Batch.exists({_id:v.data.batch,active:true}))return {status:'error'};const notice=await PortalNotice.create({batch:v.data.batch,title:{bn:v.data.titleBn,en:v.data.titleEn},body:{bn:v.data.bodyBn,en:v.data.bodyEn},createdBy:admin.id,idempotencyKey:v.data.idempotencyKey,published:false});await audit(admin.id,'portal-notice.create',String(notice._id));refresh();return {status:'ok'};}catch(error){return {status:(error as {code?:number}).code===11000?'conflict':'error'}}}
-/** Only drafts can be edited; atomic filter prevents edits to a concurrently published notice. */
-export async function editPortalNotice(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const v=editPortalNoticeSchema.safeParse(Object.fromEntries(form.entries()));if(!v.success)return {status:'error'};const result=await PortalNotice.updateOne({_id:v.data.id,published:false},{$set:{title:{bn:v.data.titleBn,en:v.data.titleEn},body:{bn:v.data.bodyBn,en:v.data.bodyEn}}},{runValidators:true});if(!result.matchedCount)return {status:'conflict'};await audit(admin.id,'portal-notice.edit',v.data.id);refresh();return {status:'ok'};}catch{return {status:'error'}}}
-export async function setPortalNoticePublished(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const v=toggleSchema.safeParse(Object.fromEntries(form.entries()));if(!v.success)return {status:'error'};const publish=v.data.enabled==='true';const result=await PortalNotice.updateOne({_id:v.data.id,published:!publish},{$set:{published:publish}});if(!result.matchedCount)return {status:'conflict'};await audit(admin.id,publish?'portal-notice.publish':'portal-notice.hide',v.data.id);if(publish)after(()=>notifyNotice(v.data.id));refresh();return {status:'ok'};}catch{return {status:'error'}}}
-export async function deletePortalNotice(_:ActionState,form:FormData):Promise<ActionState>{try{const admin=await requireAdmin();const id=idSchema.safeParse(form.get('id'));if(!id.success)return {status:'error'};const outcome=await softDelete('portalNotice',id.data,admin.id);if(outcome.status==='blocked')return {status:'conflict',message:outcome.message};if(outcome.status==='missing')return {status:'error'};refresh();return {status:'ok'};}catch{return {status:'error'}}}
+
+const PAGES=['/admin/portal-notices','/teacher/notices','/dashboard/notices','/parent/notices'];
+const refresh=()=>{for(const locale of ['bn','en'])for(const path of PAGES)revalidatePath(`/${locale}${path}`)};
+type Text={titleBn:string;titleEn:string;bodyBn:string;bodyEn:string};
+const texts=(v:Text)=>({title:{bn:v.titleBn,en:v.titleEn||v.titleBn},body:{bn:v.bodyBn,en:v.bodyEn||v.bodyBn}});
+
+/** One step: `send` puts it in front of the class at once, otherwise it waits as a draft. */
+export async function createPortalNotice(_:ActionState,form:FormData):Promise<ActionState>{
+  try{
+    const writer=await requirePostWriter(),v=createPortalNoticeSchema.safeParse(Object.fromEntries(form.entries()));
+    if(!v.success)return {status:'error'};
+    await PortalNotice.init();
+    const text=texts(v.data),published=v.data.send==='1';
+    const old=await PortalNotice.findOne({idempotencyKey:v.data.idempotencyKey}).lean();
+    if(old)return {status:String(old.createdBy)===writer.id&&String(old.classGroup)===v.data.classGroup&&old.shift===v.data.shift&&old.published===published
+      &&old.title.bn===text.title.bn&&old.title.en===text.title.en&&old.body.bn===text.body.bn&&old.body.en===text.body.en?'ok':'conflict'};
+    const target=await postTarget(writer,v.data.classGroup,v.data.shift);
+    if(!target)return {status:'error'};
+    const id=String((await PortalNotice.create({...target,...text,createdBy:writer.id,idempotencyKey:v.data.idempotencyKey,published}))._id);
+    await audit(writer.id,published?'portal-notice.publish':'portal-notice.create',id);
+    if(published)after(()=>notifyNotice(id));
+    refresh();
+    return {status:'ok'};
+  }catch(error){return {status:(error as {code?:number}).code===11000?'conflict':'error'}}
+}
+
+/** Only drafts can be edited; the filter also stops an edit to a notice published a moment ago. */
+export async function editPortalNotice(_:ActionState,form:FormData):Promise<ActionState>{
+  try{
+    const writer=await requirePostWriter(),v=editPortalNoticeSchema.safeParse(Object.fromEntries(form.entries()));
+    if(!v.success)return {status:'error'};
+    const result=await PortalNotice.updateOne({$and:[{_id:v.data.id,published:false},await ownPosts(writer)]},{$set:texts(v.data)},{runValidators:true});
+    if(!result.matchedCount)return {status:'conflict'};
+    await audit(writer.id,'portal-notice.edit',v.data.id);
+    refresh();
+    return {status:'ok'};
+  }catch{return {status:'error'}}
+}
+
+export async function setPortalNoticePublished(_:ActionState,form:FormData):Promise<ActionState>{
+  try{
+    const writer=await requirePostWriter(),v=toggleSchema.safeParse(Object.fromEntries(form.entries()));
+    if(!v.success)return {status:'error'};
+    const publish=v.data.enabled==='true';
+    const result=await PortalNotice.updateOne({$and:[{_id:v.data.id,published:!publish},await ownPosts(writer)]},{$set:{published:publish}});
+    if(!result.matchedCount)return {status:'conflict'};
+    await audit(writer.id,publish?'portal-notice.publish':'portal-notice.hide',v.data.id);
+    if(publish)after(()=>notifyNotice(v.data.id));
+    refresh();
+    return {status:'ok'};
+  }catch{return {status:'error'}}
+}

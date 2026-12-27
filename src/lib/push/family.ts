@@ -23,8 +23,12 @@ export const clip = (text: string, max = 140) => { const clean = text.replace(/\
  * switched notifications on for a phone. Same matching as the parent portal: the guardian or alternate
  * number. Reads the switched-on people first, so a centre where few families use it does little work.
  */
-export async function subscribedFamilies(filter: FilterQuery<unknown>): Promise<Family[]> {
-  const users = await User.find({ _id: { $in: await PushSubscription.distinct('user', { active: true }) }, role: { $in: ['student', 'parent'] }, active: true })
+export const subscribedFamilies = async (filter: FilterQuery<unknown>) =>
+  familiesOf(filter, { _id: { $in: await PushSubscription.distinct('user', { active: true }) } });
+
+/** The same matching for every student and parent login, or for the ones `accounts` picks. */
+export async function familiesOf(filter: FilterQuery<unknown>, accounts: FilterQuery<unknown> = {}): Promise<Family[]> {
+  const users = await User.find({ ...accounts, role: { $in: ['student', 'parent'] }, active: true })
     .select('role phone centerStudent').lean<{ _id: unknown; role: 'student' | 'parent'; phone?: string; centerStudent?: unknown }[]>();
   if (!users.length) return [];
   const byPhone = new Map<string, string[]>(), byStudent = new Map<string, string[]>();

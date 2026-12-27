@@ -138,7 +138,7 @@ async function run(){
     const hrefs=await locator.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>(node as HTMLAnchorElement).href));
     for(const href of hrefs)assert.ok(!href.includes(number.slice(1))||href.startsWith('tel:')||href.startsWith('https://wa.me/'),`${label}: no link carries the number except call and WhatsApp (${href})`);
   };
-  const panel=(page:Page,heading:string)=>page.locator('section.admin-panel',{has:page.locator('h2',{hasText:heading})}).first();
+  const panel=(page:Page,heading:string)=>page.locator('section.admin-panel, dialog.form-box',{has:page.locator('h2',{hasText:heading})}).first();
   /**
    * The list's own rows, never the search panel's: after a search the page can hold two tables, and
    * counting rows across both would pass or fail on whichever one happened to render last.

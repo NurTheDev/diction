@@ -5,6 +5,8 @@ import { connectDB } from '@/lib/db';
 import { idSchema } from '@/schemas/admin';
 import { ParentVideo } from '@/models/ParentVideo';
 import { saveParentVideo, toggleParentVideo } from '@/actions/parent-videos';
+import { FormBox } from '@/components/admin/form-box';
+import { listHref } from '@/lib/admin/form-box-href';
 import { RowControls } from '@/components/admin/row-controls';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +14,7 @@ export const dynamic = 'force-dynamic';
 type Row = { _id: unknown; title: string; youtubeId: string; note?: string; order?: number; published?: boolean };
 
 /** #52 · The parent video library: paste a YouTube link, set the order, hide or show, delete to the bin. */
-export default async function ParentVideosAdmin({ searchParams }: { searchParams: Promise<{ edit?: string; saved?: string; error?: string }> }) {
+export default async function ParentVideosAdmin({ searchParams }: { searchParams: Promise<{ new?: string; edit?: string; saved?: string; error?: string }> }) {
   const viewer = await requireArchiverPage();
   const q = await searchParams;
   const t = await getTranslations('parentVideos');
@@ -22,11 +24,10 @@ export default async function ParentVideosAdmin({ searchParams }: { searchParams
   const rows = await ParentVideo.find({}).sort({ order: 1, _id: 1 }).limit(200).lean<Row[]>();
   const canDelete = viewer.role === 'admin' || viewer.role === 'superadmin';
   return <>
-    <div className="admin-heading"><div><h1>{t('adminTitle')}</h1><p>{t('adminDesc')}</p></div></div>
+    <div className="admin-heading"><div><h1>{t('adminTitle')}</h1><p>{t('adminDesc')}</p></div><Link className="button button-navy" href="/admin/parent-videos?new=1">+ {t('newTitle')}</Link></div>
     {q.saved && <p className="notice-box" role="status">{t('saved')}</p>}
     {q.error && <p className="notice-box notice-error" role="alert">{t('error')}</p>}
-    <section className="admin-panel"><div className="admin-panel-body">
-      <h2>{t(editing ? 'editTitle' : 'newTitle')}</h2>
+    {(q.new === '1' || editing) && <FormBox title={t(editing ? 'editTitle' : 'newTitle')} size="sm" closeHref={listHref('/admin/parent-videos', q)}>
       <form action={saveParentVideo} className="parent-video-form" data-parent-video-form key={editing ? String(editing._id) : 'new'}>
         {editing && <input type="hidden" name="id" value={String(editing._id)} />}
         <label>{t('title')}<input className="admin-input" name="title" required minLength={2} maxLength={160} defaultValue={editing?.title || ''} /></label>
@@ -34,10 +35,9 @@ export default async function ParentVideosAdmin({ searchParams }: { searchParams
         <label className="parent-video-wide">{t('note')}<input className="admin-input" name="note" maxLength={300} defaultValue={editing?.note || ''} /></label>
         <label>{t('order')}<input className="admin-input" type="number" name="order" min={0} max={10000} defaultValue={editing?.order ?? rows.length} /></label>
         <label className="parent-video-visibility"><input type="checkbox" name="published" defaultChecked={editing ? !!editing.published : true} /> {t('published')}</label>
-        <div className="parent-video-actions"><button type="submit" className="button button-navy">{t('save')}</button>
-          {editing && <Link className="admin-mini-button" href="/admin/parent-videos">{t('cancel')}</Link>}</div>
+        <div className="parent-video-actions form-box-foot"><button type="submit" className="button button-navy">{t('save')}</button></div>
       </form>
-    </div></section>
+    </FormBox>}
     <section className="admin-panel">{rows.length ? <div className="admin-table-wrap"><table className="admin-table admin-responsive-table" data-parent-videos-admin>
       <thead><tr><th>{t('order')}</th><th>{t('title')}</th><th>{t('status')}</th><th>{t('action')}</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={String(r._id)}>

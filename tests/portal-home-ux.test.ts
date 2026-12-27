@@ -172,7 +172,8 @@ assert.match(compact(studentPulseSrc), /CenterExam\.find\(\{classGroups:student\
 // ── 5. Notices reader ──────────────────────────────────────────────────────────────────────────
 const noticesSrc = code(read("src/lib/portal/portal-notices.ts"));
 assert.match(compact(noticesSrc), /Editorial\.find\(\{kind:"notice",published:true\}\)/);
-assert.match(compact(noticesSrc), /PortalNotice\.find\(\{batch:\{\$in:batchIds\},published:true\}\)/);
+assert.match(compact(noticesSrc), /PortalNotice\.find\(\{\$and:\[\{published:true\},mine\]\}\)/);
+assert.match(noticesSrc, /mine = await readablePosts\(user\)/);
 
 // ── 6. Page ordering & preserved contracts ────────────────────────────────────────────────────
 const teacherPage = read("src/app/[locale]/teacher/page.tsx");

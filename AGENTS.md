@@ -74,7 +74,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - **Sanitize user HTML** with `src/lib/sanitize.ts` (`sanitize-html`). Never render raw HTML.
 - **Respect the server/client boundary** (`tests/rsc-boundary.test.ts`). Add `"use client"` only when needed.
 - **New list screens follow `docs/LIST-PATTERN.md`.**
-- **Create where you list.** New batches are created on `/admin/batches?new=1`, portal logins (teacher/student/parent) on `/admin/accounts?new=1[&role=...]`, portal student/parent links on `/admin/students?enroll=1`. `/admin/academics` is retired (redirects to `/admin/classes`); `/admin/students/classes` is an unlinked legacy URL kept live for staff class-archive and the frozen inline `CenterClassEdit` (R5/F-08) panel — never link to it from menus or breadcrumbs.
+- **Create where you list.** `?new=1` on a list page opens the add form in `<FormBox>` (`src/components/admin/form-box.tsx`, rules in `docs/LIST-PATTERN.md`); only what must be filled shows, the rest is folded. Teacher and parent logins are made on `/admin/accounts?new=1[&role=...]`; a student's login is made with the admission. Nothing makes a new `Batch`: a class with its shifts does that job, and `/admin/batches` only edits or closes old ones. `/admin/academics` is retired (redirects to `/admin/classes`); `/admin/students/classes` is an unlinked legacy URL kept live for staff class-archive and the frozen inline `CenterClassEdit` (R5/F-08) panel — never link to it from menus or breadcrumbs.
 - Fonts are self-hosted (`public/fonts`, `src/fonts`). No CDN font links.
 - Don't edit `public/pdfjs/` (vendored) or `tests/retired/`.
 - Don't touch `.env*` or commit secrets.

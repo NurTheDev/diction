@@ -99,7 +99,7 @@ Only admins can upload and change the sheets. Draft records and their bytes are 
 
 ### Student AI
 
-Student dashboard → AI Study Buddy, or `/bn/dashboard/study#ai-study-buddy`, requires an active student account linked to a student profile. The new public assistant is at `/bn/study-buddy`; see the public-AI section below for its additional flag. Admin status and a safe connection diagnostic are at Admin → AI Study Buddy. The feature intentionally defaults off. `SETUP.md` explains local private key and model configuration, both required flags, restart, student test account, and the prerequisite guardian/privacy/provider/safety review. The broader data-collection flag affects other features too. A configuration checklist is not a live AI test. No live Gemini provider was tested here; never send keys in chat. AI responses may be wrong and students must not enter personal information.
+Student dashboard → AI Study Buddy, or `/bn/dashboard/study#ai-study-buddy`, is open to every active student account that is linked to a student (center classes and the old batch system alike). The new public assistant is at `/bn/study-buddy`; see the public-AI section below for its additional flag. Admin status and a safe connection diagnostic are at Admin → AI Study Buddy. The feature intentionally defaults off. `SETUP.md` explains local private key and model configuration, both required flags, restart, student test account, and the prerequisite guardian/privacy/provider/safety review. The broader data-collection flag affects other features too. A configuration checklist is not a live AI test. No live Gemini provider was tested here; never send keys in chat. AI responses may be wrong and students must not enter personal information.
 
 ### Verification and limitations
 
@@ -209,9 +209,10 @@ portal-account form was needed before a student could sign in, and the two recor
   change, or — only after explicit confirmation — issues a fresh temporary password, clears reset
   tokens, and revokes all existing sessions. Removing a student deactivates their linked login;
   restoring reactivates it.
-- **Legacy portal accounts.** `createPortalAccount` (`/admin/accounts?new=1`) remains for legacy
-  `Batch`-based teacher/parent/student profiles (moved off `/admin/academics` in UX-G; linking an
-  existing student + parent login to a batch lives on `/admin/students?enroll=1`).
+- **Teacher and parent logins.** `createPortalAccount` (`/admin/accounts?new=1`) makes them. A parent login
+  must have a mobile number: a parent sees a child only when it is the child's guardian number. A number that
+  another login already uses is refused with that reason. The number can be changed under **Edit**, and a parent
+  login can never be left without one.
 - **A duplicate email names its holder.** A refused email returns the account's name, role and recycle
   state instead of a bare "email taken": a binned holder links to the Recycle Bin
   (`?kind=portalAccount&q=<email>`), a live portal login links to its role-filtered list, and a staff
@@ -245,9 +246,9 @@ portal-account form was needed before a student could sign in, and the two recor
 
 ## Portal home workspaces (teacher & student)
 
-- **Teacher home (`/teacher`).** Above the legacy batch overview, forms and directory links (all preserved: `#courses`, `TeacherForms`, `[data-teacher-exams-entry]`, `[data-teacher-routine-entry]`, `[data-teacher-routine-open]`), `getTeacherPulse` reads only live-scope (`getExamScope()`) academic data: a 4-KPI strip (assigned classes, periods this week, upcoming exams, awaiting marks), today's periods (falling forward to the next non-empty teaching day when today is clear), draft exams still awaiting marks with per-class mark progress and one-tap **Enter marks**, upcoming exams, and published class performance across the latest 8 exams of assigned classes (present-only average, pass rate, A+ count, highest percentage, plus a compact bar chart when ≥ 2 exams exist). Absence is never averaged as zero. Headcounts come from `CenterStudent` aggregation only; student documents, phones, guardians, fees, dues and ledger models are never queried.
+- **Teacher home (`/teacher`).** Above the old-batch overview and forms (only for a teacher who still has one) and the directory links ( `#courses`, `TeacherForms`, `[data-teacher-exams-entry]`, `[data-teacher-routine-entry]`, `[data-teacher-routine-open]`), `getTeacherPulse` reads only live-scope (`getExamScope()`) academic data: a 4-KPI strip (assigned classes, periods this week, upcoming exams, awaiting marks), today's periods (falling forward to the next non-empty teaching day when today is clear), draft exams still awaiting marks with per-class mark progress and one-tap **Enter marks**, upcoming exams, and published class performance across the latest 8 exams of assigned classes (present-only average, pass rate, A+ count, highest percentage, plus a compact bar chart when ≥ 2 exams exist). Absence is never averaged as zero. Headcounts come from `CenterStudent` aggregation only; student documents, phones, guardians, fees, dues and ledger models are never queried.
 - **Student home (`/dashboard`).** Resolves the centre student from `User.centerStudent` first, falling back to `portalResultStudents`' exact phone match, and renders above `Learner` and the directory links: identity strip (name, student ID, roll, class + localized shift, on-hold note), today's class sheet via `dailySheet` (same shift resolution as `admin/routine/daily`: `classShiftWords()` + `shiftsForClass()`), upcoming class exams with date/type/subject count/full marks, the latest published result with a direct report-card link (`/dashboard/results?student=...&report=...`), the shared server `<ResultTrend>` chart, and average score across present exams. The study goals, online model tests, mistakes notebook and practice history open for every linked student, old record or center record (`src/lib/study-profile.ts`; class 10 for SSC Model Test, 12 for HSC). Their cards are hidden while `DATA_COLLECTION_ENABLED` is off, because those pages are locked then. The AI Study Buddy still opens only for old student records and is not shown to anybody else.
-- **Notices.** `latestPortalNotices` merges centre-wide published `Editorial` notices (they reach centre-class students with no `Batch`) with published `PortalNotice`s of the teacher's or student's batches, newest first. A section that fails to load says so in one line. Notes for developers ("needs backend work", "coming soon") are no longer shown to students, parents or teachers.
+- **Notices.** `latestPortalNotices` merges centre-wide published `Editorial` notices (they reach centre-class students with no `Batch`) with the published class notices this person may read, newest first. A section that fails to load says so in one line. Notes for developers ("needs backend work", "coming soon") are no longer shown to students, parents or teachers.
 - **Attendance history (`/dashboard/history`, `/parent/history`).** Reads the center's own daily roll (`attendanceHistory`, `src/lib/academic-read.ts`), 20 days a page; the old batch register only for an account without a center student.
 - **Pages behind the home** show their own title and "← Back to the portal". The student home offers each door once.
 - **Styles & guard.** `src/styles/portals/home-pulse.css` (imported in `globals.css`, ahead of `src/styles/motion.css`); all strings live in `portalHome` in both `bn.json` and `en.json` (server-only namespace, 0 locale ternaries). Guard: `npm run test:portal:home` (`tests/portal-home-ux.test.ts`, wired into `test:unit:core`).
@@ -274,9 +275,10 @@ portal-account form was needed before a student could sign in, and the two recor
 - **Old exams keep their students.** The move writes on each exam of the old class who sat in it (`movedStudents`, `src/lib/exams/exam-roster.ts`), so December marks can be entered and published in January under the old class.
 - **Classes page.** The running year is open; other years and closed classes are one folded line each.
 - **Special class.** **Add a special class** is only for something outside that list. A class whose Bangla and English names are of different classes shows a warning and cannot be saved until both names agree. An empty level is filled from the name.
+- **Old batches.** A class with its shifts does the job of a batch, so nothing makes a new one. While old batches exist, Classes shows an **Old batches** link (`/admin/batches`: edit or close), the class dialog lets staff link them, and the teacher home shows them. With none, no screen mentions them.
 - **Batches of a class.** The class dialog lists only the batches of that class and the ones without a class whose grade is that class. Batches without a class whose grade says nothing sit in a closed list below. A batch of another class is never offered.
 - **Set up classes for a year (`/admin/classes?setup=1`).** This button shows only when a standard class of the year is missing, for example after one was deleted. The admin ticks what to add; classes that already exist are never created twice.
-- **Batch form.** The first box is the real class. The grade and both batch names ("Class 8 - Batch A", then B, C…) are filled in and stay editable. A linked class is the truth: trials never compare the batch's saved grade, so an SSC batch keeps working after New Year. Old batches without a class keep working and show a **Link a class** link in the batch list.
+- **A linked class is the truth.** Trials never compare an old batch's saved grade, so an SSC batch keeps working after New Year. Old batches without a class show a **Link a class** link in the list.
 - **One-time correction of old SSC/HSC visitors (Backup page, Super Admin only).** The old reader saved those visitors one class too low. The panel shows counts per batch, asks for a backup first, and changes only `Lead.classGroup`, only where it still holds the old wrong value. It disappears when nothing is left to correct. Nothing runs it automatically (`npm run test:lead:class-fix`).
 
 ## Visitor multi-day trials and direct student enrollment
@@ -307,18 +309,17 @@ portal-account form was needed before a student could sign in, and the two recor
 
 - **Six task-based sidebar sections (`src/components/admin/nav-items.ts`).**
   1. **Daily operations** — Overview, the *Visitors* sub-fold (Visitors, Follow-ups, Call schedules, Visitor funnel, Visitor import), Admissions.
-  2. **Students & academics** — Classes and batches (`/admin/classes`), Students, Batches, Class routine, Daily working sheet, and the *Exams & tests* sub-fold (Exams & results, Grading scales, Model tests, Practice tests).
+  2. **Students & academics** — Classes and batches (`/admin/classes`), Students, Class routine, Daily working sheet, and the *Exams & tests* sub-fold (Exams & results, Grading scales, Model tests, Practice tests).
   3. **Fees & accounts** — Collect fee, Due list, Monthly fee sheet, and the *Money reports* sub-fold (Reports hub, Daily collection, Monthly collection, Cashbook check, Year summary).
-  4. **Communication** — SMS, Messages, Batch notices, public Notices.
+  4. **Communication** — SMS, Messages, Class notices, public Notices.
   5. **Website & learning content** — Courses, Learning materials, Lecture sheets, Public faculty profiles, and the *Website & CMS* sub-fold (Banners, Blog, Demo videos, Gallery, Testimonials & top students, Achievement cards, Facilities & FAQ, Media library, Site settings).
   6. **System & access** — Portal logins, Teacher CVs, Intake settings, Users & permissions, AI settings, and the *Data & history* sub-fold (Backup, Recycle Bin, Change history).
 - **Grouping is presentation, permission is not.** `permitted()` returns the exact same answer for every pre-existing key as before the regroup (`tests/nav-groups.test.ts` holds a frozen per-role set). `leadSchedules` joined as admin/superadmin only because `/admin/leads/schedules` spends SMS credit later and is gated by `requireAdminPage()`. Sections with fewer than `FOLD_MIN_ITEMS` (6) visible doors flatten their folds so narrow roles (`content_editor`, `exam_manager`) never hunt inside a fold.
 - **Data-driven sub-folds.** `NAV_FOLDS` in `nav-items.ts` replaces the hardcoded `EXAM_FOLD` array. Both expanded groups and rail flyouts render through one `renderGroupItems`, interleaving folds in item order. A fold opens automatically when it holds the active page or during search; in the phone drawer the Visitors fold starts open. Pin stars, per-item counts and a folded count badge (summing waiting items such as today's follow-ups) are preserved. Legacy `.admin-exams` class hooks remain on `<details data-fold="...">` so existing styles apply unchanged.
 - **Persistent local tab bars (`src/lib/admin/section-nav.ts` + `src/components/admin/section-tabs.tsx`).** Six families — `visitors`, `intake`, `academics`, `finance`, `people`, `learning` — render the same `<AdminSectionTabs>` strip above the page heading whenever the role may open at least two doors. `activeTabKey` uses the sidebar's exact deepest-path + query rule (`/admin/leads?followUp=today` lights Follow-ups, not Visitors). Each tab declares its destination page's guard roles, so no tab ever offers a door that would bounce or 404 the current role (e.g. staff never see Call schedules, Lecture sheets or Practice tests in a tab bar).
 - **Create where you list (legacy `/admin/academics` hub retired).**
-  - `/admin/batches?new=1` embeds `BatchForm` inline (admin/superadmin; staff get a read-only batch list matching their existing menu visibility, without links into admin-only batch detail pages). A **Create a teacher login** link beside the teacher picker jumps straight to `/admin/accounts?new=1&role=teacher`. `/admin/batches?view=portal-exams` holds `ExamForm` and the legacy `Batch`-exam publication table previously on `/admin/academics`.
-  - `/admin/accounts?new=1[&role=teacher|student|parent]` embeds `PortalAccountForm` inline with role preselect, and All / Teachers / Students / Parents filter tabs filter the paginated account table (`?role=`). `createPortalAccount` / `createBatch` revalidate `/admin/accounts` (and `/admin/classes`) so new teacher logins appear in batch pickers immediately.
-  - `/admin/students?enroll=1` embeds `EnrollmentForm` (link an existing student login + optional parent login to a batch), linked from Students → More.
+  - `/admin/batches` holds old batches only (see *Old batches*). `/admin/batches?view=portal-exams` returns there.
+  - `/admin/accounts?new=1[&role=teacher|parent]` opens `PortalAccountForm` in a box; All / Teachers / Students / Parents tabs filter the paginated table (`?role=`).
   - `/admin/academics` now redirects in the reader's locale to `/admin/classes` (`redirect({href:'/admin/classes',locale})`).
 - **Three teacher lists, clearly separated.** `<TeacherDirectoryNote>` renders above `/admin/accounts`, `/admin/faculty` and `/admin/teacher-cvs`, explaining and cross-linking **Teacher portal logins** (sign-in to `/teacher`), **Public faculty profiles** (website cards, no login) and **Teacher CV bank** (job applications, neither a login nor a public profile). Sidebar labels name them `Portal logins` and `Public faculty profiles` to end the collision with money "accounts" and generic "Teachers".
 - **Class links & legacy list.** `/admin/classes` fixes its misleading breadcrumb to `← Students` (naming its destination) and adds `RowControls` (Archive / Delete) inside each card's More fold. Roll-page breadcrumbs (`/admin/students/classes/[id]`), archived-class edit buttons, routine empty-state "Create class" buttons and Students → More all point to `/admin/classes`. `/admin/students/classes` stays reachable as an **unlinked** legacy URL: it holds the frozen inline `CenterClassEdit` teacher-scope / shift-backfill panel (R5/F-04/F-08) and staff's class-archive access (`getArchiver`), and signposts admins to `/admin/classes`.
@@ -493,7 +494,7 @@ All free web push, never SMS, and only to people who tapped **Turn on**. Each au
 | at once | student, parents | new homework |
 | 07:05, the day before | student, parents | homework due tomorrow, if the teacher has not ticked it |
 | 07:05, the next morning | student, parents | fee received: taka after discount, receipt number, date. Waiting a night lets a wrong receipt be undone first; voided lines are left out, and a receipt dated more than a week ago is silent |
-| at once | the batch's students, parents | a published portal notice |
+| at once | the students and parents of the class and shift | a published class notice |
 | at once | teacher / parent | meeting booked or cancelled / booked time removed |
 | 07:05 | teachers, office | their own *To do today* list; nothing when it is empty |
 | at once | super admin, admin, front desk | admission request, trial request, message, call request (parent or online test). No name or number in the text |
@@ -543,12 +544,23 @@ student whose birthday is today, to their own login and to their parents, once p
 (`PushLedger`); 29 February birthdays are wished on 28 February in other years. Off with push itself; never
 SMS. Tests: `tests/push-rules.test.ts`, `tests/push.integration.ts`.
 
+## Class notices and class PDFs
+
+- **Who gets it.** One class, and if wanted one shift. Students of it and their parents read it in the portal;
+  parents and students with notifications on also get a free push. No SMS is sent.
+- **Who can send.** The office to any running class; a teacher only to the classes they teach
+  (`src/lib/portal/class-posts.ts` holds both rules, `post-writer.ts` the sign-in check).
+- **How.** `/admin/portal-notices?new=1` and `/admin/materials?new=1`, and the same boxes in the teacher portal.
+  **Send** publishes at once, **Save as draft** waits. English text may be left empty.
+- **Old ones.** Notices and PDFs that belong to an old batch stay readable for that batch.
+- Tests: `npm run test:class-posts:db`.
+
 ## Notice read receipts (roadmap #20)
 
 When a student, parent or teacher opens their notices page (`/dashboard/notices`, `/parent/notices`,
 `/teacher/notices`), every published notice on it is marked seen for that person (`NoticeRead`, one row per
 notice and person, first sight only). On `/admin/portal-notices` each published notice shows **Seen by N of
-M**, where M is the student and parent accounts linked to that notice's batch and N is how many of those
+M**, where M is the student and parent accounts the notice was sent to (its class and shift, or an old batch) and N is how many of those
 have opened it; reads by anyone else (a teacher, an account unlinked since) are not counted, and the office
 viewing the list never marks anything. Drafts are neither marked nor counted. Code:
 `src/lib/portal/notice-{reach,reads}.ts`. Tests: `npm run test:notices` (in `npm test`),

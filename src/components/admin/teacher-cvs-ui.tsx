@@ -37,6 +37,7 @@ import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
 import {formatDate,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 import SmsDialogTrigger from './sms-dialog-trigger';
 import {DeleteRow} from './delete-row';
+import {FormBox} from './form-box';
 import {DayField} from './popover';
 import {SuggestInput} from './suggest-input';
 import {loadSavedNames} from './saved-name-loader';
@@ -136,16 +137,9 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
   const capture=(event:FormEvent<HTMLFormElement>)=>{
     snapshot.current=Object.fromEntries([...new FormData(event.currentTarget).entries()].map(([key,value])=>[key,String(value)]));
   };
-  if(!expanded){
-    return <button type="button" className="button button-navy" onClick={()=>setExpanded(true)}><UserPlus size={18} aria-hidden="true"/>{t('add')}</button>;
-  }
-  return <section className="admin-panel" aria-label={t('addTitle')} data-cv-quick-add="">
-    <div className="admin-panel-head">
-      <h2>{t('addTitle')}</h2>
-      <button type="button" className="admin-mini-button" onClick={()=>setExpanded(false)}>{t('close')}</button>
-    </div>
-    <form ref={formRef} action={action} onSubmit={capture} className="admin-panel-body list-filter">
-      <p className="admin-help cv-form-hint">{t('addHint')}</p>
+  return <><button type="button" className="button button-navy" onClick={()=>setExpanded(true)}><UserPlus size={18} aria-hidden="true"/>{t('add')}</button>
+  {expanded&&<FormBox title={t('addTitle')} help={t('addHint')} size="lg" onClose={()=>setExpanded(false)}>
+    <form ref={formRef} action={action} onSubmit={capture} className="lead-quick-form" data-cv-quick-add="">
       <label>{t('fields.name')}
         <input ref={nameRef} className="admin-input" name="name" required maxLength={120} autoComplete="off" data-cv-name=""/>
       </label>
@@ -189,9 +183,9 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
           ][index]}
         </button>)}
       </div>
-      <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
       <button type="button" className="admin-mini-button" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{t('drawer.fieldsTitle')} <span aria-hidden="true">{more?'−':'＋'}</span></button>
-      {more&&<>
+      <div className="lead-quick-form" hidden={!more}>
+      <CvTeachingAssignments digits={digits} resetKey={teachingReset}/>
         <label>{t('fields.currentInstitute')}<SuggestInput items={INSTITUTES} loadSaved={()=>loadSavedNames('institute')} className="admin-input" name="currentInstitute" maxLength={160} autoComplete="off"/></label>
         <label>{t('fields.email')}<input className="admin-input" name="email" type="email" maxLength={160} autoComplete="off"/></label>
         <label>{t('fields.expectedSalary')}
@@ -212,7 +206,7 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
           <span className="admin-help">{t('fields.classLevelsHint')}</span>
         </div>
         <CvFileField name="cvFile" kind="cv" label={t('fields.cv')} hint={t('fields.cvHint')}/>
-      </>}
+      </div>
       {state.status==='dup'&&<div className="cv-dup" role="alert" data-cv-dup="true">
         <p className="admin-feedback error">{state.message}</p>
         <ul className="cv-notes">{(state.duplicates||[]).map(holder=><li key={holder.id}>
@@ -226,13 +220,13 @@ export function CvQuickAdd({open=false,digits='bn',language='bn'}:{open?:boolean
           <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>setExpanded(false)}>{t('close')}</button>
         </div>
       </div>}
-      <div className="cv-form-foot">
+      <div className="cv-form-foot form-box-foot">
         <button type="submit" className="button button-navy" disabled={pending} data-cv-save=""><Plus size={18} aria-hidden="true"/>{pending?t('loading'):t('saveAnother')}</button>
         <p className="admin-help">{t('enterSaves')}</p>
         {state.status!=='idle'&&state.status!=='dup'&&<p role="status" className={`admin-feedback ${state.status==='ok'?'':'error'}`} data-cv-form-message="">{state.message}</p>}
       </div>
     </form>
-  </section>;
+  </FormBox>}</>;
 }
 
 /** The picker's context: which CVs are ticked, and the tally the bar reads out loud. */

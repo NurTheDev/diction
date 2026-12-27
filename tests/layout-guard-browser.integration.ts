@@ -29,7 +29,7 @@ import {dhakaDay} from '../src/lib/admin/today';
 import {monthBefore} from '../src/lib/reports/profit';
 
 const WIDTHS=[360,768,1366,1600,1920],LANGUAGES=['bn','en'] as const,AT_ONCE=4;
-const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/batches?new=1','/admin/classes','/admin/center-exams?new=1','/admin/reports/profit'];
+const ADMIN_PAGES=['/admin','/admin/leads','/admin/students','/admin/students/dues','/admin/permissions','/admin/teacher-cvs','/admin/teacher-cvs/find?subject=math','/admin/batches','/admin/classes','/admin/center-exams?new=1','/admin/reports/profit'];
 const TEACHER_PAGE='/teacher/voice-notes';
 /** Pages whose rows must be there, or the cell check would pass on an empty table. */
 const ROWS:Record<string,string>={'/admin/leads':'.list-table tbody tr.list-row','/admin/students':'.list-table tbody tr.list-row','/admin/students/dues':'.list-table tbody tr.list-row','/admin/teacher-cvs':'[data-cv-row]','/admin/teacher-cvs/find?subject=math':'[data-cv-find-rows] tbody tr','/admin/batches':'.admin-table tbody tr:has([data-batch-unlinked])'};
@@ -139,6 +139,9 @@ async function run(){
           if(odd.length)fail(odd.join(', '));
           await page.keyboard.press('Escape');
         }
+        /* An add box covers the page, so it is closed before the top bar is tried. */
+        const added=page.locator('dialog.form-box[open]');
+        if(await added.count()){await page.keyboard.press('Escape');await added.waitFor({state:'detached'})}
         if(path!==TEACHER_PAGE)for(const [name,button,box] of [
           ['the help box','.tph details.admin-help-panel > summary:visible','.admin-help-popover:visible'],
           ['the account menu','.tph-user > summary:visible','.tph-drop:visible'],

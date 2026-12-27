@@ -1,7 +1,8 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {use,useEffect,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import type {ActionState} from '@/actions/admin';
+import {FormBoxContext} from './form-box-context';
 
 export type FeedbackAction={label:string;run:()=>void};
 
@@ -13,6 +14,10 @@ export type FeedbackAction={label:string;run:()=>void};
 export function ActionFeedback({state,success,error,conflict,actions,onDismiss}:{state:ActionState;success:string;error:string;conflict?:string;actions?:FeedbackAction[];onDismiss?:()=>void}){
   const w=useTranslations('adminWork'),[visible,setVisible]=useState(state.status!=='idle');
   const windowMs=actions?.length?10000:6500;
+  // In a box that closes after saving, the words move to the corner message that outlives it.
+  const boxSaved=use(FormBoxContext);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(state.status==='ok')boxSaved?.(success)},[state]);
   useEffect(()=>{if(state.status==='idle')return;setVisible(true);const timer=window.setTimeout(()=>{setVisible(false);onDismiss?.()},windowMs);return()=>window.clearTimeout(timer)},[state,windowMs,onDismiss]);
   if(state.status==='idle')return null;
   const ok=state.status==='ok',message=ok?success:state.status==='conflict'&&conflict?conflict:error;

@@ -645,8 +645,8 @@ async function run():Promise<void>{
       'read in the operator\'s own language rather than as the key that stores it');
     assert.ok((await seeded.locator('[data-class-students]').innerText()).includes('৩'),
       'counting the three children enrolled on it');
-    assert.ok((await seeded.locator('[data-class-batches]').innerText()).includes(C.noBatches),
-      'and saying plainly that no batch runs in it yet');
+    assert.equal(await seeded.locator('[data-class-batches]').count(),0,
+      'and not a word about batches, because it has none');
     assert.ok((await seeded.locator('[data-class-fee]').innerText()).includes('১২০০'),
       'with the month it costs');
     assert.ok(String(await seeded.locator('[data-class-students-link]').getAttribute('href'))
