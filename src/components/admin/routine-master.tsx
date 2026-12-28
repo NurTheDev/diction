@@ -992,7 +992,7 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                             <span>{formatDate(entry.date, props.digits, props.language)} · {entry.subject}</span>
                             <ArrowRight size={16} aria-hidden="true" />
                           </Link>
-                          <p className="rm-linked-exam-syllabus">{entry.syllabus}</p>
+                          <p className="rm-linked-exam-syllabus">{entry.syllabus || t("linked.syllabusLater")}</p>
                           <span className="rm-linked-exam-marks">{t("linked.marks", {full:formatNumber(entry.fullMarks,props.digits),pass:formatNumber(entry.passMarks,props.digits)})}</span>
                         </li>)}
                       </ul>

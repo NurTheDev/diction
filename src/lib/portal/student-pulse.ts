@@ -19,6 +19,8 @@ import { localName, meanPercent } from "@/lib/portal/teacher-summary";
 import { latestPortalNotices, type PortalNoticePeek } from "@/lib/portal/portal-notices";
 import { dailySheet, routineClass, shiftsForClass } from "@/lib/routine/read";
 import type { DailySheetView } from "@/lib/routine/read";
+import { isStudentGroup, takesSubject } from "@/lib/exams/subject-groups";
+import { subjectPlan } from "@/lib/exams/subject-plan";
 import { examShiftForRoutine } from "@/lib/routine/linked-exams";
 import type { Language } from "@/lib/routine/time";
 import { CenterExam, CenterStudent } from "@/models/CenterRecords";
@@ -72,30 +74,37 @@ type StudentIdentity = {
   classGroup: mongoose.Types.ObjectId;
   examShift?: string;
   group?: string;
+  subjectsOff?: string[];
+  subjectsOn?: string[];
 };
 
-const IDENTITY_SELECT = "studentId name roll status classGroup examShift group";
+const IDENTITY_SELECT = "studentId name roll status classGroup examShift group subjectsOff subjectsOn";
+
+type ExamPerson = Pick<StudentIdentity, "classGroup" | "examShift" | "group" | "subjectsOff" | "subjectsOn">;
 
 /** The next exams of a student's class and exam shift, with the syllabus the routine gives for each. */
 async function upcomingExams(
-  student: Pick<StudentIdentity, "classGroup" | "examShift">,
+  student: ExamPerson,
   language: Language,
 ): Promise<StudentUpcomingExam[]> {
-  const docs = await CenterExam.find({
+  const all = await CenterExam.find({
     classGroups: student.classGroup,
     examShift: { $in: ["", null, "general", student.examShift || ""] },
     date: { $gte: todayIso() },
   })
     .select("name type date subjects")
     .sort({ date: 1, _id: -1 })
-    .limit(4)
+    .limit(30)
     .lean<{
       _id: mongoose.Types.ObjectId;
       name: { bn: string; en?: string };
       type: string;
       date: string;
-      subjects: { fullMarks: number }[];
+      subjects: { name: { bn: string }; fullMarks: number }[];
     }[]>();
+  // The departments of Class 9 and up sit side by side: show what this student sits. Three subjects a day is usual.
+  const sits = isStudentGroup(student.group) && all.length ? takesSubject(await subjectPlan(), student) : null;
+  const docs = all.filter((exam) => !sits || !exam.subjects?.length || exam.subjects.some((subject) => sits(subject.name.bn))).slice(0, 6);
   const plans = docs.length
     ? await CenterExamRoutine.find({ exam: { $in: docs.map((d) => d._id) }, classGroup: student.classGroup })
         .select("exam syllabus")
@@ -116,8 +125,8 @@ async function upcomingExams(
 /** One child for a parent's home. The caller passes an id it already resolved as this parent's own child. */
 export async function childAcademics(studentId: string, language: Language): Promise<ChildAcademics | null> {
   const student = await CenterStudent.findOne({ _id: studentId, status: { $ne: "removed" } })
-    .select("classGroup examShift")
-    .lean<Pick<StudentIdentity, "classGroup" | "examShift"> | null>();
+    .select("classGroup examShift group subjectsOff subjectsOn")
+    .lean<ExamPerson | null>();
   if (!student) return null;
   const [history, upcoming] = await Promise.all([
     studentResultHistory(studentId, language),

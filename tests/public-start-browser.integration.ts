@@ -32,6 +32,16 @@ async function run(){
       for(const row of await rows.locator('ul').all())assert.ok(await row.evaluate(node=>node.scrollWidth/2>=node.parentElement!.clientWidth),'no empty end comes into view');
       assert.equal(await rows.locator('li:not([aria-hidden]) svg').count(),18);
       await rows.hover();const held=await left();await page.waitForTimeout(500);assert.ok(Math.abs(await left()-held)<1,'it waits under the pointer');
+      // The parent card is a sample and says so; the question answers itself on one tap, and another one follows.
+      assert.match(await page.locator('[data-home-parents] figcaption').innerText(),language==='bn'?/নমুনা/:/Sample/i);// i18n-scan-allow
+      const quiz=page.locator('[data-home-quiz]'),ask=await quiz.locator('h3').innerText();
+      assert.equal(await quiz.locator('[data-quiz-answer]').count(),0,'nothing is given away first');
+      await quiz.locator('.quiz-options button').first().click();
+      await quiz.locator('[data-quiz-answer]').waitFor();
+      assert.equal(await quiz.locator('[data-mark="right"]').count(),1,'the right one is always shown');
+      await quiz.locator('[data-quiz-next]').click();
+      assert.notEqual(await quiz.locator('h3').innerText(),ask);
+      assert.equal(await quiz.locator('[data-mark]').count(),0,'the next question starts clean');
       assert.equal(await page.locator('.home-visit .contact-actions a').count(),3);
       const phone=width<600;
       assert.equal(await page.locator('.mobile-quick-bar').isVisible(),phone);

@@ -100,6 +100,18 @@ async function main(){
     if(shots){await phone.goto(`${origin}/bn/admin/portal-notices`,{waitUntil:'networkidle'});await shot('notices-phone',phone);
       await page.emulateMedia({media:'screen'});await page.goto(`${origin}/bn/admin/portal-notices`,{waitUntil:'networkidle'});await shot('notices');
       await page.goto(`${origin}/bn/admin/routine/master?class=${ids[0]}`,{waitUntil:'networkidle'});await shot('centre-master')}
+    // The public front page reads the same routine: a class, its shifts, its hours, and no teacher.
+    const seven=await group('সপ্তম শ্রেণি','Class 7');ids.push(String(seven._id)); // i18n-scan-allow
+    await MasterRoutine.create({classGroup:seven._id,shift:'সকাল',weekday:1,periods:[{start:'07:00',end:'07:50',subject:{bn:'গণিত',en:'Mathematics'}},{start:'07:50',end:'08:40',subject:{bn:'বাংলা',en:'Bangla'}}]}); // i18n-scan-allow
+    for(const [on,language,name] of [[phone,'bn','home-times-phone'],[page,'en','home-times']] as const){
+      await on.goto(`${origin}/${language}`,{waitUntil:'networkidle'});
+      const board=on.locator('[data-home-times]'),row=board.locator('tbody tr',{hasText:language==='bn'?'সপ্তম শ্রেণি':'Class 7'}); // i18n-scan-allow
+      assert.match(await row.locator('strong').first().getAttribute('aria-label')||'',language==='bn'?/৭:০০ থেকে ৮:৪০/:/7:00 to 8:40/); // i18n-scan-allow
+      assert.doesNotMatch(await board.innerText(),new RegExp(tag),'no teacher is named on a public page');
+      assert.ok(await board.locator('.times-board').evaluate(node=>node.scrollWidth<=node.clientWidth),'the board fits');
+      assert.ok(await wide(on)<=0);
+      if(shots){await board.scrollIntoViewIfNeeded();await board.screenshot({path:`${shots}/${name}.png`})}
+    }
     console.log('routine-centre-browser: ok');
   }finally{
     await Promise.all([MasterRoutine.deleteMany({classGroup:{$in:ids}}),CenterClassGroup.deleteMany({_id:{$in:ids}}),User.deleteMany({_id:{$in:[admin._id,...teachers.map(row=>row._id)]}})]);

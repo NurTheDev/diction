@@ -108,6 +108,143 @@
       "sheets": "Lecture sheets",
       "ai": "AI Study Buddy",
       "admission": "Admission"
+    },
+    "times": {
+      "tag": "CLASS TIMES",
+      "title": "When each class sits",
+      "text": "Taken from our own weekly routine. Pick the shift that fits around school.",
+      "class": "Class",
+      "whole": "Time",
+      "days": "{count, plural, one {# day} other {# days}} a week",
+      "range": "{start} to {end}",
+      "none": "No class in this shift",
+      "trial": "Try a class for free"
+    },
+    "parents": {
+      "tag": "FOR PARENTS",
+      "title": "Know how your child is doing, from home",
+      "text": "After admission every guardian gets a page of their own. Open your phone and it is all in one place.",
+      "one": "Whether your child came to class today",
+      "two": "When the next exam is, and its syllabus",
+      "three": "Marks of every exam, and progress",
+      "four": "Which months are paid and which are due",
+      "open": "Open the parent page",
+      "sample": "Sample",
+      "child": "Your child",
+      "card": {
+        "today": "Today's class",
+        "todayValue": "Present",
+        "exam": "Next exam",
+        "examValue": "Mathematics, chapter 3",
+        "result": "Last exam",
+        "resultValue": "English 26 / 30",
+        "fee": "This month's fee",
+        "feeValue": "Paid"
+      }
+    },
+    "quiz": {
+      "tag": "TODAY'S QUESTION",
+      "title": "Can you solve it?",
+      "right": "That is right!",
+      "wrong": "Not this time.",
+      "next": "Another question",
+      "more": "Take a full practice test",
+      "q1": {
+        "ask": "What is the sum of all numbers from 1 to 10?",
+        "why": "Make pairs: 1+10, 2+9, 3+8… each is 11 and there are 5 pairs. 5 × 11 = 55.",
+        "a": "50",
+        "b": "55",
+        "c": "45",
+        "d": "60"
+      },
+      "q2": {
+        "ask": "Which planet is closest to the Sun?",
+        "why": "From the Sun outward: Mercury, Venus, Earth, Mars.",
+        "a": "Mercury",
+        "b": "Venus",
+        "c": "Earth",
+        "d": "Mars"
+      },
+      "q3": {
+        "ask": "2, 4, 8, 16, … What comes next?",
+        "why": "Each number is double the one before. 16 × 2 = 32.",
+        "a": "18",
+        "b": "24",
+        "c": "32",
+        "d": "20"
+      },
+      "q4": {
+        "ask": "How many degrees do the three angles of a triangle add up to?",
+        "why": "The angles of any triangle make two right angles together: 180°.",
+        "a": "90°",
+        "b": "270°",
+        "c": "360°",
+        "d": "180°"
+      },
+      "q5": {
+        "ask": "What is the plural of ‘child’?",
+        "why": "It is an irregular word, so no -s is added: child → children.",
+        "a": "Childs",
+        "b": "Children",
+        "c": "Childrens",
+        "d": "Childes"
+      },
+      "q6": {
+        "ask": "What is the largest organ of the human body?",
+        "why": "Skin covers the whole body and protects it from germs.",
+        "a": "Skin",
+        "b": "Heart",
+        "c": "Brain",
+        "d": "Lungs"
+      },
+      "q7": {
+        "ask": "Who wrote ‘Gitanjali’?",
+        "why": "Its English version brought Tagore the Nobel Prize in 1913.",
+        "a": "Kazi Nazrul Islam",
+        "b": "Jasimuddin",
+        "c": "Rabindranath Tagore",
+        "d": "Jibanananda Das"
+      },
+      "q8": {
+        "ask": "How many minutes are there in two and a half hours?",
+        "why": "Two hours are 120 minutes and half an hour is 30. Together 150.",
+        "a": "120",
+        "b": "150",
+        "c": "180",
+        "d": "250"
+      },
+      "q9": {
+        "ask": "Which gas do plants take from the air to make food?",
+        "why": "In photosynthesis plants take in carbon dioxide and give out oxygen.",
+        "a": "Oxygen",
+        "b": "Nitrogen",
+        "c": "Hydrogen",
+        "d": "Carbon dioxide"
+      },
+      "q10": {
+        "ask": "Which is the smallest prime number?",
+        "why": "A prime has exactly two factors. 1 has only one, so 2 is the smallest.",
+        "a": "2",
+        "b": "1",
+        "c": "3",
+        "d": "0"
+      },
+      "q11": {
+        "ask": "When is Victory Day in Bangladesh?",
+        "why": "The Liberation War was won on 16 December 1971.",
+        "a": "26 March",
+        "b": "21 February",
+        "c": "16 December",
+        "d": "14 April"
+      },
+      "q12": {
+        "ask": "What is 25% of 200?",
+        "why": "25% is one quarter. 200 ÷ 4 = 50.",
+        "a": "25",
+        "b": "50",
+        "c": "75",
+        "d": "100"
+      }
     }
   },
   "stats": {
@@ -7343,7 +7480,8 @@
       "marks": "Full {full} · Pass {pass}",
       "openMonth": "Open monthly exam routine",
       "liveHelp": "This comes from the published monthly schedule and updates automatically. Your daily subject and exam-only choices remain separate; change the published exam in the monthly routine.",
-      "dispatchLine": "Published exam: {subject} · Syllabus: {syllabus} · Full {full} · Pass {pass}"
+      "dispatchLine": "Published exam: {subject} · Syllabus: {syllabus} · Full {full} · Pass {pass}",
+      "syllabusLater": "to be told later"
     },
     "dispatch": {
       "title": "Send the day out",
@@ -8069,7 +8207,49 @@
     "clashSameDay": "{date}: more than one exam on the same day ({subjects}).",
     "clashHoliday": "{date}: {subject} falls on a holiday in the class routine ({reason}).",
     "clashOffDay": "{date}: {subject} falls on the class's weekly day off.",
-    "clashHelp": "This is only a warning. If it is intended, nothing needs to change."
+    "clashHelp": "This is only a warning. If it is intended, nothing needs to change.",
+    "syllabusLater": "To be told later",
+    "auto": {
+      "open": "Make the whole month",
+      "printAll": "Print all classes",
+      "title": "Exam routine of the whole month",
+      "sub": "The dates and subjects are filled in from the weekly exam day of each shift. Look, change, and save once.",
+      "step1": "Look at the dates and subjects",
+      "step2": "Write the syllabus if you know it",
+      "step3": "Save once",
+      "showMonth": "Show month",
+      "include": "Save the exams of {class}",
+      "every": "Every {day}",
+      "written": "Already has {count} exams",
+      "count": "{count} exams on {days} days",
+      "noDay": "Choose an exam day",
+      "savedOne": "Saved",
+      "examDay": "Weekly exam day",
+      "anyDay": "Any day",
+      "perDay": "Subjects a day",
+      "dates": "Dates",
+      "pickDates": "Tap the dates above. The subjects fill in by themselves.",
+      "syllabusLater": "Syllabus (can be written later)",
+      "drop": "Remove {subject}",
+      "addSubject": "Add a subject",
+      "saveHelp": "A syllabus written once for a class goes to all its shifts. After saving, students see the routine and the mark sheets are ready.",
+      "save": "Save {count} routines",
+      "saving": "Saving…",
+      "progress": "Saving {now} of {all}…",
+      "saved": "{count} exams are on the routine.",
+      "print": "Print all classes",
+      "check": "Check the dates, subjects and marks, then save again.",
+      "denied": "You may not change this class, or it is closed.",
+      "failed": "It was not saved. Please try again.",
+      "missingTitle": "{count} exams have no syllabus yet",
+      "missingHelp": "Write the ones you know; the rest can wait.",
+      "everyShift": "Give the other shifts of this class the same syllabus",
+      "saveSyllabus": "Save the syllabus",
+      "printTitle": "Print the exam routines",
+      "printHelp": "Four on each page. Cut them and hand them out.",
+      "marksLine": "Full {full}, pass {pass}",
+      "printNote": "Tell the office at least two days before the exam if there is a problem with the syllabus. Finish the whole syllabus before the exam."
+    }
   },
   "teacherRecords": {
     "monthlyUnpaid": "This month not paid",

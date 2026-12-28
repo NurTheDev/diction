@@ -40,7 +40,8 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 
 - `npm test` passing does NOT mean you're done. Also run the scripts for the area you changed:
   - leads: `npm run test:leads` (+ `test:lead:db`, `test:lead:import`, etc.)
-  - exams: `npm run test:exams`, `test:exam:db`
+  - exams: `npm run test:exams`, `test:exam:db`; exam routine: `test:exam:routine`
+  - front page: `npm run test:home`, `test:public:start`
   - teacher CVs: `npm run test:teacher`, `test:teacher:db`
   - reports: `npm run test:report:math`
   - student money: `npm run test:s1:money`, `test:s1:db`

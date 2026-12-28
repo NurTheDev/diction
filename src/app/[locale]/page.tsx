@@ -1,4 +1,4 @@
-import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomePath, HomeSubjects } from "@/components/public/home-start";
+import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomeParents, HomePath, HomeQuiz, HomeSubjects, HomeTimes } from "@/components/public/home-start";
 import { ContactPanel } from "@/components/public/contact-panel";
 import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
@@ -373,6 +373,7 @@ export default async function Home({
       <section className="home-subjects" aria-labelledby="home-subjects-title">
         <HomeSubjects locale={locale} />
       </section>
+      <HomeTimes locale={locale} />
       <section className="section home-features">
         <div className="wrap">
           <div className="section-head">
@@ -404,6 +405,7 @@ export default async function Home({
         </div>
       </section>
       <HomePath locale={locale} />
+      <HomeParents />
       {faculty.length > 0 && (
         <section className="section">
           <div className="wrap">
@@ -449,6 +451,7 @@ export default async function Home({
           </div>
         </div>
       </section>
+      <HomeQuiz />
       <HomeGallery photos={photos} />
       {(posts.length > 0 || toppers.length > 0 || testimonials.length > 0) && (
         <section className="section">

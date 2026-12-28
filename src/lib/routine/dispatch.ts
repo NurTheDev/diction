@@ -62,7 +62,7 @@ export function classDispatchText(args:{
     lines.push(say('dispatch.examDay'));
     if(args.examSubject)lines.push(say('dispatch.examSubject',{subject:args.examSubject}));
     for(const entry of args.linkedExams||[]){
-      lines.push(say('linked.dispatchLine',{subject:entry.subject,syllabus:entry.syllabus,
+      lines.push(say('linked.dispatchLine',{subject:entry.subject,syllabus:entry.syllabus||say('linked.syllabusLater'),
         full:formatNumber(entry.fullMarks,args.digits),pass:formatNumber(entry.passMarks,args.digits)}));
     }
   }

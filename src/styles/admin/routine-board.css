@@ -1430,6 +1430,7 @@ html[lang="en"] .rcm-steps li::before { content: counter(step); }
 .rcm-class summary span { color: var(--rm-muted); font-size: 0.86rem; }
 .rcm-class summary em, .rcm-away summary em { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 3px 11px; border-radius: 999px; background: var(--rm-warn-soft); color: #92400e; font-size: 0.8rem; font-style: normal; font-weight: 700; }
 .rcm-class summary em[data-ready] { background: var(--rm-success-soft); color: #166534; }
+.rcm-only > button { max-width: 100%; white-space: normal; }
 .rcm-editor { display: grid; gap: 14px; min-width: 0; padding: 4px 16px 14px 0; }
 .rcm-only { padding: 0 16px 16px 0; }
 .rcm-check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; cursor: pointer; }
@@ -1500,6 +1501,21 @@ html[lang="en"] .rcm-steps li::before { content: counter(step); }
   .rcm-go > button { width: 100%; }
 }
 
+/* A month of exams: the same frame, a block for each date. */
+.xmm .rcm-track { border-bottom: 0; }
+.xmm-date { display: grid; justify-items: start; gap: 7px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--rm-border); }
+.xmm-date h4 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 0.98rem; }
+.xmm-date h4 small { color: var(--rm-muted); font-weight: 500; }
+.xmm-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) auto; align-items: center; gap: 8px; width: 100%; }
+.xmm-subject { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.xmm-subject input { flex: 1 1 auto; min-width: 0; }
+.xmm-subject .rt-dept { flex: none; }
+.xmm .rcm-day[data-holiday] span { border-style: dashed; color: var(--rm-muted); }
+@media (max-width: 640px) {
+  .xmm-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px; }
+  .xmm-subject { grid-column: 1 / -1; flex-wrap: wrap; }
+}
+
 /* The weekly routine on paper: four small sheets on an A4 page, black on white. */
 .rp-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 .rp-sheets article { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border: 1px solid #8d93ab; border-radius: 10px; background: #fff; color: #14163c; }
@@ -1515,6 +1531,11 @@ html[lang="en"] .rcm-steps li::before { content: counter(step); }
 .rp-sheets td :is(small, span) { font-size: 0.68rem; }
 .rp-sheets .rp-none { background: #eef0f7; font-weight: 600; }
 .rp-sheets footer { margin-top: auto; font-size: 0.7rem; line-height: 1.35; }
+.rp-exams th { width: 92px; }
+.rp-exams th small { display: block; font-weight: 500; }
+.rp-exams td { text-align: left; }
+.rp-exams td p + p { margin-top: 2px; }
+.rp-exams td strong { display: inline; }
 @media print {
   @page { size: A4; }
   .rp-sheets, .rp-sheets * { visibility: visible !important; }

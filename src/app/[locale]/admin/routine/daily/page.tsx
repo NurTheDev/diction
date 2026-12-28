@@ -370,7 +370,7 @@ export default async function RoutineDailyPage({
             {sheet.dayType==='exam'&&sheet.status!=='holiday'&&<div className="routine-linked-exams" data-daily-linked-exams>
               <strong>{t('linked.title')}</strong>
               {sheet.linkedExams.length?<ul>{sheet.linkedExams.map(entry=><li key={entry.id} data-daily-linked-exam={entry.id}>
-                <strong>{entry.subject}</strong> · {entry.syllabus} · {t('linked.marks',{full:formatNumber(entry.fullMarks,digits),pass:formatNumber(entry.passMarks,digits)})}
+                <strong>{entry.subject}</strong> · {entry.syllabus||t('linked.syllabusLater')} · {t('linked.marks',{full:formatNumber(entry.fullMarks,digits),pass:formatNumber(entry.passMarks,digits)})}
               </li>)}</ul>:<p>{t('linked.noneDate')}</p>}
               <p className="admin-help">{t('linked.liveHelp')}</p>
               <Link href={`/admin/students/exam-routine?class=${chosen.id}&shift=${encodeURIComponent(examShiftForRoutine(chosen,shift,shiftLabels))}&month=${date.slice(0,7)}`} className="admin-mini-button" data-linked-month-link>{t('linked.openMonth')}</Link>
@@ -466,7 +466,7 @@ export default async function RoutineDailyPage({
                 )}
                 {entry.linkedExams.length>0&&entry.status!=='holiday'&&<ul className="notice-linked-exams" data-notice-linked-exams>
                   {entry.linkedExams.map(exam=><li key={exam.id}>
-                    <strong>{exam.subject}</strong> · {exam.syllabus} · {t('linked.marks',{full:formatNumber(exam.fullMarks,digits),pass:formatNumber(exam.passMarks,digits)})}
+                    <strong>{exam.subject}</strong> · {exam.syllabus||t('linked.syllabusLater')} · {t('linked.marks',{full:formatNumber(exam.fullMarks,digits),pass:formatNumber(exam.passMarks,digits)})}
                   </li>)}
                 </ul>}
                 {entry.status === "holiday" ? (

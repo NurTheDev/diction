@@ -126,6 +126,58 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+.exam-routine-heading .exam-routine-toolbar-actions {
+  margin-top: 16px;
+}
+.exam-routine-heading .exam-routine-toolbar-actions .button.button-navy {
+  background: #fff;
+  color: #172d54;
+  box-shadow: none;
+}
+.exam-routine-heading .exam-routine-toolbar-actions .admin-mini-button {
+  border-color: #ffffff80;
+  background: transparent;
+  color: #fff;
+}
+.exam-routine-missing {
+  display: grid;
+  gap: 6px;
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid #e8c78e;
+  border-radius: 16px;
+  background: #fffaf0;
+}
+.exam-routine-missing :is(h2, p) {
+  margin: 0;
+}
+.exam-routine-missing h2 {
+  font-size: 1.1rem;
+}
+.exam-routine-missing form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 8px;
+}
+.exam-routine-missing label:not(.rcm-check) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 6px 14px;
+  width: 100%;
+}
+.exam-routine-missing .rcm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+@media (max-width: 640px) {
+  .exam-routine-missing label:not(.rcm-check) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .exam-routine-count {
   padding: 8px 12px;
   border-radius: 999px;
@@ -670,9 +722,6 @@
   }
   .exam-routine-sheet-footer span:last-child {
     display: none;
-  }
-  .exam-routine-marks {
-    white-space: normal;
   }
 }
 @media (max-width: 430px) {

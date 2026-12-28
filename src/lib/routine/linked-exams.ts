@@ -9,7 +9,7 @@ export interface LinkedExam{
 }
 type ExamDoc={_id:unknown;date:string;subject:string;syllabus:string;fullMarks:number;passMarks:number;classGroup?:unknown;shift?:string};
 const view=(row:ExamDoc):LinkedExam=>({id:String(row._id),date:row.date,subject:row.subject,
-  syllabus:row.syllabus,fullMarks:row.fullMarks,passMarks:row.passMarks});
+  syllabus:row.syllabus||'',fullMarks:row.fullMarks,passMarks:row.passMarks});
 const byDate=(a:LinkedExam,b:LinkedExam)=>a.date.localeCompare(b.date)||a.subject.localeCompare(b.subject);
 
 /** Routine shifts use Bangla display words; the monthly publisher uses class shift keys.

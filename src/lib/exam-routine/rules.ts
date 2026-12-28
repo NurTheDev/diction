@@ -13,7 +13,7 @@ export function assignedShift(group:ShiftGroup,studentShift:string){
   return studentShift&&choices.includes(studentShift)?studentShift:choices.length===1?choices[0]:null;
 }
 export function validateEntry(entry:{date:string;month:string;subject:string;syllabus:string;fullMarks:number;passMarks:number}){
-  if(!validDate(entry.date,entry.month)||!entry.subject.trim()||entry.subject.length>100||!entry.syllabus.trim()||entry.syllabus.length>1200||
+  if(!validDate(entry.date,entry.month)||!entry.subject.trim()||entry.subject.length>100||entry.syllabus.length>1200||
     !Number.isSafeInteger(entry.fullMarks)||entry.fullMarks<1||entry.fullMarks>10000||
     !Number.isSafeInteger(entry.passMarks)||entry.passMarks<0||entry.passMarks>entry.fullMarks)throw Error('INVALID_ENTRY');
 }

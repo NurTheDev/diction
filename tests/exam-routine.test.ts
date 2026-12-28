@@ -14,8 +14,9 @@ assert.ok(CenterExam.schema.path('examShift'));
 assert.equal(keyOf(' SCIENCE '),'science');
 assert.equal(validDate('2027-02-29','2027-02'),false);
 assert.equal(validDate('2028-02-29','2028-02'),true);
-for(const bad of [{date:'2027-03-01'}, {subject:' '}, {syllabus:' '}, {fullMarks:0}, {passMarks:81}, {passMarks:1.5}])
+for(const bad of [{date:'2027-03-01'}, {subject:' '}, {syllabus:'x'.repeat(1201)}, {fullMarks:0}, {passMarks:81}, {passMarks:1.5}])
  assert.throws(()=>validateEntry({...row.toObject(),...bad}),/INVALID_ENTRY/);
+assert.doesNotThrow(()=>validateEntry({...row.toObject(),syllabus:''}),'the dates can be told before the syllabus');
 const group={shifts:['morning','evening']};
 assert.deepEqual(shiftsOf(group),['morning','evening']);
 assert.equal(assignedShift(group,''),null,'never guess one shift for a multi-shift class');

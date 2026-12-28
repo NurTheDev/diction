@@ -27,6 +27,9 @@ The home page follows the order a family asks its questions.
 - **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
 - **Subjects.** Two rows glide past each other by themselves (`HomeSubjects`, CSS only, no buttons): every subject of the center's own list (Students → groups, `subjectPlan()`), each with its own icon, and how many there are. They wait under a pointer or finger; with *reduce motion* all subjects stand still in full view.
 - **Photos and "visit us".** Three or more published gallery photos show as a strip on the home page (`HomeGallery`); fewer show nothing. Before the last banner stand call, WhatsApp, directions and the map (`ContactPanel`, the same part as on the contact page).
+- **Class times.** `HomeTimes`, under the subjects: every class and shift with its usual start and end, read from the weekly routine (`src/lib/routine/public-times.ts`, rule in `usual-time.ts`: the hours most class days share; exam days and days off do not count). No teacher or room is shown. With fewer than three classes written it stays hidden.
+- **For parents.** `HomeParents`, after the path: a sample of the guardian's page, marked "Sample" and without any name, and the four things a family sees there.
+- **Question of the day.** `HomeQuiz` + `home-quiz.tsx`: twelve built-in school questions (`homeStart.quiz`, right letters in `src/lib/content/home-quiz.ts`), a new one each Dhaka day, answered on the spot with the reason. Nothing is saved. Test: `npm run test:home`.
 - **Your path.** `HomePath`, between the reasons and the teachers: free class, admission, learning, following from home, joined by one pencil line and each a link. Texts in `homeStart.path`.
 - **Community.** One result, one opinion and as many blog posts as it takes to fill three cards.
 - The look of these parts is `src/styles/public/home-touches.css`; taking its line out of `globals.css` gives the plain look back.
@@ -764,10 +767,19 @@ and the pass-rate change in points against the previous exam. Each exam links to
 `src/lib/exams/teacher-results.ts` (tested in `tests/teacher-results.test.ts`). The teacher home has a
 "Class results" shortcut, hidden like the marks shortcut when exams are off for that teacher.
 
+## Exam routine of a whole month
+
+`/admin/students/exam-routine/auto` (`ExamMonthMaker`) makes a month of exams for every class and shift at once. The dates are the class's weekly exam day from the class routine; the subjects follow the centre's own order (`src/lib/exam-routine/month-plan.ts`), with a separate line for each department from Class 9. Full marks 30 and pass marks 10 are filled in and can be changed, as can every date, subject and row. *Save* skips a subject that date already has, so pressing it twice adds nothing.
+- The syllabus may be left empty. Students then read "will be told later", and the exam page lists what is still missing in one box; one syllabus goes to every shift of the class.
+- A student sees only the exams of their own department (`familySchedule`, `student-pulse.ts`).
+- `/admin/students/exam-routine/print?month=` prints the month, four classes on an A4 page.
+- Next year's classes read the exam day of the same class this year until they have a routine of their own.
+Code: `src/lib/exam-routine/month-{plan,data}.ts`, `saveExamMonth` and `saveSyllabuses` in `src/actions/exam-routine.ts`. Tests: `npm run test:exam:routine`, `tests/exam-month-browser.integration.ts`.
+
 ## Timetable clash checker (roadmap #50)
 
 The **class routine** already warned when a teacher or a room is booked twice at the same time (R9, `src/lib/routine/conflicts.ts`). The **monthly exam routine** now warns too, above the exam sheet, when one class and shift has:
-- two or more exams on the same date;
+- more than three exams for one student on the same date (each department is counted by itself, because the centre's own sheet has two or three a day);
 - an exam on a date the daily routine marks as a holiday (the reason is shown);
 - an exam on the class's weekly day off.
 

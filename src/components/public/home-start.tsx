@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
-  ArrowRight, Atom, Banknote, Bell, BookA, BookOpen, Briefcase, Calculator, ChartNoAxesCombined, ChartPie, ClipboardCheck, Dna, FileText, FlaskConical, Globe,
+  ArrowRight, Atom, Banknote, Bell, BookA, BookOpen, CalendarCheck, Briefcase, Calculator, ChartNoAxesCombined, ChartPie, Check, ClipboardCheck, Dna, FileText, FlaskConical, Globe,
   HeartHandshake, Landmark, Languages, Map as MapIcon, Microscope, Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Scale, Sigma, Sparkles, UserPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -14,8 +14,13 @@ import {
 } from "@/lib/content/course-catalog";
 import type { PublicEditorial } from "@/lib/content/editorial";
 import { connectDB } from "@/lib/db";
+import { SAVED_SHIFT_WORDS, WHOLE_CLASS, shiftIn, shiftLabelsOf } from "@/lib/classes/class-shared";
+import { QUIZ_LETTERS, QUIZ_RIGHT, quizOfDay } from "@/lib/content/home-quiz";
 import { subjectPlan } from "@/lib/exams/subject-plan";
 import { DEFAULT_SUBJECT_PLAN, planSubjects, subjectKey } from "@/lib/exams/subject-groups";
+import { publicClassTimes } from "@/lib/routine/public-times";
+import { clock12Word } from "@/lib/routine/time";
+import { HomeQuizCard } from "./home-quiz";
 
 /** The first question of every visitor: "is there a class for my child?" One tap opens that class's courses. */
 export async function ClassPicker({ locale }: { locale: string }) {
@@ -210,6 +215,120 @@ export async function HomeNotices({ notices, locale }: { notices: { id: string; 
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The question before "how much?": "is there a class after school?" Straight from the saved routine, so it is never out of date. */
+export async function HomeTimes({ locale }: { locale: string }) {
+  const language = locale === "bn" ? "bn" : "en";
+  const rows = await publicClassTimes(language);
+  if (rows.length < 3) return null;
+  const [t, admin] = await Promise.all([getTranslations("homeStart.times"), getTranslations("classAdmin")]);
+  const labels = shiftLabelsOf(admin);
+  const used = new Set(rows.flatMap((row) => Object.keys(row.shifts)));
+  const shifts = [...SAVED_SHIFT_WORDS.filter((word) => used.has(word)), ...[...used].filter((word) => !SAVED_SHIFT_WORDS.includes(word))];
+  return (
+    <section className="section home-times" aria-labelledby="home-times-title" data-home-times>
+      <div className="wrap">
+        <div className="section-head">
+          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+          <h2 id="home-times-title">{t("title")}</h2>
+          <p>{t("text")}</p>
+        </div>
+        <div className="times-board">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t("class")}</th>
+                {shifts.map((word) => <th scope="col" key={word}>{word === WHOLE_CLASS ? t("whole") : shiftIn(word, labels)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">{row.name}</th>
+                  {shifts.map((word) => {
+                    const time = row.shifts[word];
+                    if (!time) return <td key={word}><span className="sr-only">{t("none")}</span></td>;
+                    const start = clock12Word(time.start, language), end = clock12Word(time.end, language);
+                    return (
+                      <td key={word}>
+                        <strong aria-label={t("range", { start, end })}><span>{start}</span><i aria-hidden="true">–</i><span>{end}</span></strong>
+                        <small>{t("days", { count: time.days })}</small>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="center-link">
+          <Link className="text-link" href="/trial-class">{t("trial")} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const PEEK = [
+  { key: "today", icon: CalendarCheck },
+  { key: "exam", icon: NotebookPen },
+  { key: "result", icon: ChartNoAxesCombined },
+  { key: "fee", icon: Banknote },
+] as const;
+
+/** What a guardian gets after admission. The card is an example and says so; it names no student. */
+export async function HomeParents() {
+  const t = await getTranslations("homeStart.parents");
+  return (
+    <section className="section home-parents" aria-labelledby="home-parents-title" data-home-parents>
+      <div className="wrap">
+        <figure className="peek" aria-label={t("sample")}>
+          <figcaption><strong>{t("child")}</strong><span>{t("sample")}</span></figcaption>
+          <ul>
+            {PEEK.map(({ key, icon: Icon }) => (
+              <li key={key}>
+                <span><Icon size={21} aria-hidden="true" /></span>
+                <small>{t(`card.${key}`)}</small>
+                <strong>{t(`card.${key}Value`)}</strong>
+              </li>
+            ))}
+          </ul>
+        </figure>
+        <div className="peek-copy">
+          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+          <h2 id="home-parents-title">{t("title")}</h2>
+          <p>{t("text")}</p>
+          <ul>
+            {(["one", "two", "three", "four"] as const).map((key) => <li key={key}><Check size={18} aria-hidden="true" />{t(key)}</li>)}
+          </ul>
+          <Link href="/portal" className="button button-navy">{t("open")} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A small reason to come back tomorrow: one school question a day, answered on the spot. */
+export async function HomeQuiz() {
+  const t = await getTranslations("homeStart.quiz");
+  const questions = QUIZ_RIGHT.map((right, i) => ({
+    ask: t(`q${i + 1}.ask`), options: QUIZ_LETTERS.map((letter) => t(`q${i + 1}.${letter}`)), right: QUIZ_LETTERS.indexOf(right), why: t(`q${i + 1}.why`),
+  }));
+  return (
+    <section className="section home-quiz" aria-labelledby="home-quiz-title">
+      <div className="wrap">
+        <div className="section-head">
+          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+          <h2 id="home-quiz-title">{t("title")}</h2>
+        </div>
+        <HomeQuizCard questions={questions} first={quizOfDay()} words={{ right: t("right"), wrong: t("wrong"), next: t("next") }} />
+        <div className="center-link">
+          <Link className="text-link" href="/practice-tests">{t("more")} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
       </div>
     </section>
   );

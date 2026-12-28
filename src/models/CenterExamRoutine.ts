@@ -9,7 +9,8 @@ const schema=new Schema({
   date:{type:String,required:true,match:/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/},
   subject:{type:String,required:true,trim:true,maxlength:100},
   subjectKey:{type:String,required:true,maxlength:100},
-  syllabus:{type:String,required:true,trim:true,maxlength:1200},
+  /** Empty until the teacher says it; every screen then says it will be told later. */
+  syllabus:{type:String,default:'',trim:true,maxlength:1200},
   fullMarks:{type:Number,required:true,min:1,max:10000},passMarks:{type:Number,required:true,min:0,max:10000},
   exam:{type:Schema.Types.ObjectId,ref:'CenterExam',required:true},
   revision:{type:Number,default:1,min:1},history:{type:[version],default:[]},
