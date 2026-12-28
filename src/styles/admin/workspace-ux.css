@@ -736,11 +736,15 @@
   display: flex;
   align-items: stretch;
   gap: 4px;
-  overflow-x: auto;
+  overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
+}
+/* The line under the current tab covers the line of the bar; the pull is on the track, so it never has to scroll up and down. */
+.sec-tabs-track {
+  margin-bottom: -1px;
 }
 /* A soft fade on the edge that hides more tabs. */
 .sec-tabs-track[data-more-before],
@@ -768,7 +772,6 @@
   min-height: 44px;
   padding: 0 14px;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   color: #4d5370;
   font-size: 0.9rem;
   font-weight: 600;

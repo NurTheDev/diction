@@ -533,7 +533,8 @@
   line-height: 1.45;
 }
 
-.cv-bank .cv-hired {
+.cv-bank .admin-badge.cv-hired {
+  white-space: normal;
   margin-top: 6px;
 }
 
