@@ -1,5 +1,6 @@
 import { Schema, Types, model, models } from "mongoose";
 import { addRecycleFields } from "./recycle";
+import { dropStale } from "./stale";
 import { validExamScore } from "@/lib/exams/score";
 /* Namespaced model names avoid collisions with the existing portal Student, Exam and FeePayment models.
    No existing data is migrated or deleted merely by defining these schemas. */
@@ -928,6 +929,8 @@ const activitySchema = new Schema(
 );
 activitySchema.index({ target: 1, createdAt: -1 });
 activitySchema.index({ createdAt: 1 });
+dropStale("CenterClassGroup", groupSchema);
+dropStale("CenterStudent", studentSchema);
 export const CenterClassGroup =
   models.CenterClassGroup || model("CenterClassGroup", groupSchema);
 export const CenterStudent =

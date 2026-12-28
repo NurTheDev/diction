@@ -23,8 +23,9 @@
  * beside it rather than a refusal. The only fields nobody can write are the system's own — `_id`, the
  * timestamps, `createdBy`, and the bin stamps.
  */
-import mongoose,{Schema,model,models} from 'mongoose';
+import {Schema,model,models} from 'mongoose';
 import {addRecycleFields} from './recycle';
+import {dropStale} from './stale';
 
 /** A name the operator types, in both languages: Bangla is what the centre reads, English is optional. */
 const text={bn:{type:String,required:true,trim:true,maxlength:200},en:{type:String,default:'',trim:true,maxlength:200}};
@@ -175,13 +176,8 @@ assignmentSchema.index({teacher:1,classGroup:1,'subject.bn':1},{unique:true,part
 assignmentSchema.index({classGroup:1,active:1});
 assignmentSchema.index({teacher:1,active:1});
 
-/* `models.X||model(...)` keeps whatever shape a dev server compiled first, so a field added afterwards is
-   dropped by Mongoose without a word until the whole server restarts. A cached model that lacks the newest
-   field is replaced instead. A production process has nothing cached, so it is unaffected. */
-const current=(name:string,schema:Schema,newestPath:string)=>{
-  if(models[name]&&!models[name].schema.path(newestPath))mongoose.deleteModel(name);
-  return models[name]||model(name,schema);
-};
-export const MasterRoutine=current('MasterRoutine',masterSchema,'dayType');
-export const DailyRoutine=current('DailyRoutine',dailySchema,'examMode');
+dropStale('MasterRoutine',masterSchema);
+dropStale('DailyRoutine',dailySchema);
+export const MasterRoutine=models.MasterRoutine||model('MasterRoutine',masterSchema);
+export const DailyRoutine=models.DailyRoutine||model('DailyRoutine',dailySchema);
 export const TeachingAssignment=models.TeachingAssignment||model('TeachingAssignment',assignmentSchema);
