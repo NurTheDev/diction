@@ -15,6 +15,7 @@ import {classNeeds,saveMissingFees} from '../src/lib/classes/class-needs';
 import {classChoices} from '../src/lib/classes/class-choices';
 import {rosterFilter} from '../src/lib/exams/exam-roster';
 import {runShifts} from '../src/lib/classes/class-shifts';
+import {familyWhatsappGroups,whatsappBoard} from '../src/lib/classes/class-whatsapp';
 
 const Y=2150,december=new Date(`${Y-1}-12-20T06:00:00Z`),january=new Date(`${Y-1}-12-31T19:00:00Z`); // 01:00 on 1 January in Dhaka
 type Klass={_id:mongoose.Types.ObjectId;name:{bn:string;en:string};level:string;academicYear:number;active:boolean;monthlyFee:number;room:string;shifts:string[];teachers:unknown[]};
@@ -125,8 +126,17 @@ async function run(){
     assert.equal(await saveMissingFees([{id:String((await at(`SSC ${Y}`))._id),fee:1700},{id:String(seven._id),fee:1}],String(actor._id),december),1,'a class that has a fee is not touched');
     assert.equal((await CenterClassGroup.findById(seven._id).lean<Klass>())!.monthlyFee,1000);
 
+    // The WhatsApp groups of next year can be made in December: they must be the groups the move will really give.
+    const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night'},board=async(now:Date)=>(await whatsappBoard(Y,'en',words,now)).groups.filter(row=>row.students).map(row=>[row.name,row.classId,row.shift,row.students,row.prefix]);
+    const planned=await board(december),groupLink='https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
+    assert.deepEqual(planned.map(row=>[row[0],row[3]]),[['Class 7 (Morning)',1],['Class 8 (Morning)',4],['SSC Model Test (Morning)',1],['Spoken (Morning)',1]],'the finished batch needs no new group; a class the center made itself goes on');
+    await CenterClassGroup.updateOne({_id:(await at('Class 8'))._id},{$set:{whatsappShifts:[{shift:'morning',link:groupLink}]}});
+    assert.deepEqual(await familyWhatsappGroups([String(normal._id)],'en',words),[],'not theirs before January');
+
     // ---- 1 January
     const report=await runNewYear(january);
+    assert.deepEqual(await board(january),planned,'the same students in the same groups');
+    assert.deepEqual((await familyWhatsappGroups([String(normal._id),String(joiner._id)],'en',words)).map(row=>[row.name,row.link]),[['Class 8 (Morning)',groupLink]],'the family sees the group of the new class by itself');
     assert.deepEqual([report.moved,report.priced],[6,0]);
     const newSeven=await at('Class 7'),newEight=await at('Class 8'),ssc=await at(`SSC ${Y}`);
     const read=async(row:{_id:unknown})=>(await CenterStudent.findById(row._id).lean<Pupil|null>())!;

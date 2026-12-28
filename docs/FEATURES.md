@@ -25,7 +25,8 @@ The home page follows the order a family asks its questions.
 - **Which class?** `ClassPicker` (`src/components/public/home-start.tsx`) shows Class 4–12 and the two model tests as buttons in the first screen. One tap opens `/courses?grade=…` with that class chosen; "Free trial class" there opens `/trial-class?grade=…` with the class already filled in. An unknown value is ignored and the form asks.
 - **Quick links.** `HomeDoors`: results, fees and homework (opens the family's own portal, or the login page), notices, practice tests, lecture sheets, the AI helper and admission.
 - **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
-- **Subjects.** One still row (`pages.subjectMarquee`), each with its own small icon (`HomeSubjects`; the icons follow the order of the list).
+- **Subjects.** A row that rolls (`SubjectCarousel`): every subject of the center's own list (Students → groups, `subjectPlan()`), each with its own icon, and how many there are. It stops for a pointer, a finger, the keyboard, a hidden tab and *reduce motion*; it has pause, back and next buttons and scrolls by hand without script.
+- **Photos and "visit us".** Three or more published gallery photos show as a strip on the home page (`HomeGallery`); fewer show nothing. Before the last banner stand call, WhatsApp, directions and the map (`ContactPanel`, the same part as on the contact page).
 - **Your path.** `HomePath`, between the reasons and the teachers: free class, admission, learning, following from home, joined by one pencil line and each a link. Texts in `homeStart.path`.
 - **Community.** One result, one opinion and as many blog posts as it takes to fill three cards.
 - The look of these parts is `src/styles/public/home-touches.css`; taking its line out of `globals.css` gives the plain look back.
@@ -356,12 +357,17 @@ portal-account form was needed before a student could sign in, and the two recor
   - `/admin/academics` now redirects in the reader's locale to `/admin/classes` (`redirect({href:'/admin/classes',locale})`).
 - **Class links & legacy list.** `/admin/classes` fixes its misleading breadcrumb to `← Students` (naming its destination) and adds `RowControls` (Archive / Delete) inside each card's More fold. Archived-class edit buttons, routine empty-state "Create class" buttons and Students → More all point to `/admin/classes`. `/admin/students/classes` stays reachable as an **unlinked** legacy URL: it holds the frozen inline `CenterClassEdit` teacher-scope / shift-backfill panel (R5/F-04/F-08) and staff's class-archive access (`getArchiver`), and signposts admins to `/admin/classes`.
 - **Guards.** `npm run test:ux-g:ia` runs `nav-groups.test.ts`, `sidebar-rail.test.ts`, `admin-nav-results.test.ts` (previously failing against `nav-groups`; reconciled) and `admin-section-tabs.test.ts` (also in `test:unit:core`). Styles live at the end of `src/styles/admin/workspace-ux.css` (44px targets, horizontal scroll within the workspace, zero hover lift/transition).
-- **WhatsApp group of a class (class page → "WhatsApp group", `?whatsapp=1`, `ClassWhatsapp`).** Four steps in one box: the group name to
-  copy; the class's numbers with *has it / no WhatsApp / not known* (ticked visitor numbers are known already, the desk marks the rest,
-  `CenterStudent.hasWhatsapp` / `noWhatsapp`); one contacts file for the phone, every name starting with a word such as `DCC-8-27`; and the
-  group's invite link (`CenterClassGroup.whatsappLink`). With a link, the class's students and parents see a join button on their portal
-  home (`ClassGroupJoin`). The site cannot make the group itself: WhatsApp gives no website a way to add people to a normal group. Nothing
-  is sent by the site. Rules in `src/lib/classes/whatsapp-rules.ts`; tests `test:class-whatsapp`, `test:teacher-visitors:browser`.
+- **WhatsApp groups (Messages → WhatsApp groups, `/admin/whatsapp`, `WhatsappGroups`).** One row for every class and shift of a year. In
+  December the page opens on next year: students are put where 1 January will put them (`whatsappBoard`, the rules of `runNewYear`), so the
+  groups can be made before the first class. One contacts file holds every number once, each name starting with the search word of its group
+  (`DCC-8-M-27`: Class 8, morning, 2027). A pasted invite link saves itself (`CenterClassGroup.whatsappShifts`, or `whatsappLink` for a class
+  without shifts); a link that another group already has is refused. From then on it is automatic: families get one free phone notification
+  (`runWhatsappInvites`, when a link is saved and every morning) and a join button on their portal home (`ClassGroupJoin`), also after a change
+  of shift or class. *QR posters* prints one poster per group (`src/lib/qr.ts`, no package). *Send a message* opens WhatsApp with a ready
+  text or a class notice; published class notices have the same button. The desk marks numbers *has it / no*
+  (`CenterStudent.hasWhatsapp` / `noWhatsapp`). WhatsApp gives no website a way to make a normal group, add people to it or write in it, so
+  those taps stay on the phone; the site sends no WhatsApp message and no SMS here. Tests: `test:class-whatsapp`, `test:new-year:db`,
+  `test:teacher-visitors:browser`.
 - **Visitor calls for a teacher (`/teacher/visitors`).** Opens with the personal permission *Visitors and calls* (Website and settings →
   People and access → Permissions; read = see numbers, write = also save results and notes), or by itself while the teacher has an open
   assigned task of the type *Visitor*. A level chosen by hand is never widened by a task. The page lists calls given to that teacher,

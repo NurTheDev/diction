@@ -6,6 +6,7 @@ import {reconcileLeadSchedules,runDueLeadSchedules} from '@/lib/leads/lead-sched
 import {runWeeklySummary} from '@/lib/push/weekly';
 import {runBirthdays} from '@/lib/push/birthday';
 import {runDuePush} from '@/lib/push/dues';
+import {runWhatsappInvites} from '@/lib/push/whatsapp';
 import {runExamReminders,runFeeReceived,runHomeworkReminders,runStaffMorning} from '@/lib/push/morning';
 
 export const dynamic='force-dynamic';
@@ -53,6 +54,7 @@ async function runMorning(){
     const exams=await push('exams',()=>runExamReminders({deadline}));
     const homework=await push('homework',()=>runHomeworkReminders({deadline}));
     const fees=await push('fees',()=>runFeeReceived({deadline}));
+    const whatsapp=await push('whatsapp',()=>runWhatsappInvites({deadline}));
     const birthdays=await push('birthdays',()=>runBirthdays());
     const duesPush=await push('duesPush',()=>runDuePush());
     // Every person's list is worked out on its own, so it gets a share of the time and no more.
@@ -60,7 +62,7 @@ async function runMorning(){
     // Last, because on Fridays it is the longest: it stops at the deadline rather than being cut off.
     const weekly=await push('weekly',()=>runWeeklySummary({deadline}));
     if(weekly.ran)console.log(`Weekly push: ${weekly.people} people, ${weekly.sent} sent, ${weekly.skipped} skipped, ${weekly.failed} failed.`);
-    return NextResponse.json({ok:true,...outcome,schedules,reconciled,staff,exams,homework,fees,weekly,birthdays,duesPush,pushFailed});
+    return NextResponse.json({ok:true,...outcome,schedules,reconciled,staff,exams,homework,fees,whatsapp,weekly,birthdays,duesPush,pushFailed});
   }catch(error){
     console.error('SMS flush failed.',error);
     return NextResponse.json({error:'unavailable'},{status:503});

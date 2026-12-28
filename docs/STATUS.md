@@ -1,6 +1,6 @@
 # STATUS — Diction Coaching Center
 
-Last updated: **2026-12-28** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
+Last updated: **2026-12-29** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
 
 **Status vocabulary (agreed with the owner):** *code complete, awaiting owner verification* until the
 owner runs `npm run verify` and sends back an all-PASS report; *verified* only after that. Never
@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-29 (WhatsApp groups for every class and shift, home page):** Messages → WhatsApp groups lists every class and shift, already for 2027: one contacts file, pasted links that save themselves, free invitations, QR posters and ready messages (FEATURES, "WhatsApp groups"). The home page shows all subjects of the center's own list in a rolling row, a strip of gallery photos and a "visit us" part. Code complete, awaiting owner verification.
+>
 > **Update 2026-12-28 (teacher visitor calls, class WhatsApp group):** A teacher given visitor work, or the new *Visitors and calls* permission, sees the visitors with their numbers in the teacher portal and records the result; the desk's call list prints numbers too. A class page helps make the class's WhatsApp group and shows a join button to its families. Code complete, awaiting owner verification.
 >
 > **Update 2026-12-28 (home page touches):** Same design as before, with colours by stage in the class picker, icons on the subjects, a hand-drawn "your path" line and coloured paper behind the classroom photo. The cards around the first photo are no longer cut off on tablets and laptops (FEATURES, "Public website: the first path").

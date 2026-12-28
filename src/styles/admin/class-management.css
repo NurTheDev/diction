@@ -1054,16 +1054,59 @@ body:has(dialog.cm-modal[open]) {
 #class-fees + *{margin-top:16px}
 .cm-year .cm-count{margin-left:8px}
 
-/* The class's WhatsApp group: four steps in one box. */
-.cw { display: grid; gap: 26px; }
-.cw h3 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; }
+/* The WhatsApp groups page: numbers once, then one row for each class and shift, then the message. */
+.wa { display: grid; gap: 18px; }
+.wa-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }
+.wa-progress progress { flex: 1 1 200px; max-width: 420px; height: 10px; overflow: hidden; border: 0; border-radius: 999px; background: var(--rf-line); appearance: none; }
+.wa-progress progress::-webkit-progress-bar { background: var(--rf-line); }
+.wa-progress progress::-webkit-progress-value { background: var(--rf-paid); }
+.wa-progress progress::-moz-progress-bar { background: var(--rf-paid); }
+.admin-heading ~ .wa-chips { margin-bottom: 14px; }
+.wa .admin-panel { margin: 0; }
+.wa .admin-panel-body { display: grid; justify-items: start; gap: 12px; }
+.wa .admin-panel-body > :is(ul, ol, p, label) { margin: 0; justify-self: stretch; }
+.wa-list { padding: 0; list-style: none; border-block: 1px solid var(--rf-line); }
+.wa-list > li { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2.4fr); gap: 8px 18px; align-items: center; padding: 14px 2px; scroll-margin-top: 90px; }
+.wa-list > li + li { border-top: 1px solid var(--rf-line); }
+.wa-list > li:target { background: var(--rf-brand-tint); }
+.wa-name { display: grid; min-width: 0; }
+.wa-name span { color: var(--rf-muted); }
+.wa-make, .wa-paste, .wa-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.wa-paste { flex: 1 1 260px; flex-wrap: nowrap; }
+.wa-paste .admin-input { flex: 1; min-width: 0; }
+.wa-ready { display: inline-flex; align-items: center; gap: 6px; color: var(--rf-paid); font-weight: 700; }
+.wa-list > li > :is(.admin-feedback, .wa-numbers) { grid-column: 1 / -1; margin: 0; }
+.wa-numbers summary { display: inline-flex; align-items: center; min-height: 40px; color: var(--rf-brand); font-weight: 600; cursor: pointer; }
+.wa-numbers summary::before { content: "+"; width: 1.1em; }
+.wa-numbers[open] summary::before { content: "−"; }
+.wa-chips + .notice-box { margin-top: 12px; }
+.wa-chips .admin-mini-button:is([aria-current="page"], [data-sent="true"]) { background: var(--rf-brand); border-color: transparent; color: var(--rf-surface); }
+.wa-message > label { display: grid; gap: 6px; font-weight: 600; }
+.wa-message select { max-width: 460px; }
+.wa-message .cw-line { margin: 0; }
+/* The door poster: two on a page, black on white so any phone reads it. */
+.wa-posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.wa-posters article { display: grid; justify-items: center; align-content: center; gap: 6px; padding: 28px 20px; border: 2px dashed #b9bfd6; border-radius: 18px; background: #fff; color: #14163c; text-align: center; }
+.wa-posters :is(p, h2) { margin: 0; color: inherit; }
+.wa-posters h2 { font-size: 2rem; line-height: 1.3; }
+.wa-posters svg { width: min(100%, 260px); margin: 8px 0; fill: #000; background: #fff; }
+.wa-posters strong { font-size: 1.05rem; }
+@media print {
+  /* The admin print layer hides everything but named print blocks; the posters are one. */
+  .wa-posters, .wa-posters * { visibility: visible !important; }
+  .wa-posters { position: absolute; inset: 0 0 auto; display: block; }
+  .wa-posters article { height: 124mm; margin-bottom: 5mm; break-inside: avoid; }
+  .wa-posters article:nth-child(even) { break-after: page; }
+  .wa-posters article:last-child { break-after: auto; }
+  .wa-posters svg { width: 68mm; }
+}
+@media (max-width: 760px) {
+  .wa-list > li { grid-template-columns: minmax(0, 1fr); }
+}
 .cw-line { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cw-line .admin-input { flex: 1 1 240px; min-width: 0; }
 .cw-who { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
 .cw-who label { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-weight: 600; }
-.cw-count { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; }
-.cw-count [data-state="yes"] { color: var(--rf-paid); }
-.cw-count [data-state="no"] { color: var(--rf-due); }
 .cw-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border-block: 1px solid var(--rf-line); }
 .cw-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 2px; }
 .cw-list li + li { border-top: 1px solid var(--rf-line); }

@@ -2,6 +2,8 @@ import {getTranslations} from 'next-intl/server';
 import {FormBox} from '@/components/admin/form-box';
 import {Pagination} from '@/components/admin/pagination';
 import {Link} from '@/i18n/navigation';
+import {MessageCircle} from 'lucide-react';
+import {whatsappShare} from '@/lib/classes/whatsapp-rules';
 import {listHref} from '@/lib/admin/form-box-href';
 import {formatDate} from '@/lib/admin/helpers';
 import {postAudienceNames,postClasses,readablePosts} from '@/lib/portal/class-posts';
@@ -56,6 +58,7 @@ export async function NoticeLibrary({user,locale,page,adding=false,classId,close
           <p className="private-notice-body">{item.body[lang]}</p>
           {mine&&<div className="private-notice-actions">
             {!item.published&&<NoticeEditor id={id} values={{titleBn:item.title.bn,titleEn:item.title.en,bodyBn:item.body.bn,bodyEn:item.body.en}}/>}
+            {item.published&&<a className="admin-mini-button" style={{justifySelf:"start"}} href={whatsappShare(`*${item.title[lang]}*\n\n${item.body[lang]}`)} target="_blank" rel="noreferrer" data-notice-whatsapp><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>}
             <NoticeControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>
           </div>}
         </article>})}</div>:<p className="admin-empty">{t('empty')}</p>}

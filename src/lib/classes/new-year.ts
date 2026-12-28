@@ -31,18 +31,18 @@ import {runShifts} from './class-shifts';
 import {joinsThisYear,keptShift,newFeeStep,newYearStudent,normalFee} from './new-year-rules';
 
 type Id=mongoose.Types.ObjectId;
-type Group={_id:Id;name:{bn:string;en?:string};level?:string;academicYear:number;active?:boolean;shift?:string;shifts?:string[];
+export type Group={_id:Id;name:{bn:string;en?:string};level?:string;academicYear:number;active?:boolean;shift?:string;shifts?:string[];
   room?:string;teachers?:Id[];monthlyFee?:number;feeFree?:boolean;updatedAt:Date};
 type Pupil={_id:Id;classGroup:Id;examShift?:string;startMonth:YearMonth;revision?:number;feeHistory:FeeStepRow[];classHistory:ClassStepRow[]};
 type Batch=mongoose.Document&{source:Id;target:Id;sourceFee:number|null;targetUpdatedAt:Date;createdAt:Date;
   rows:{student:Id;feeWaiting?:boolean;savedRevision:number;savedUpdatedAt:Date}[]};
 
-const FIELDS='name level academicYear active shift shifts room teachers monthlyFee feeFree updatedAt';
+export const FIELDS='name level academicYear active shift shifts room teachers monthlyFee feeFree updatedAt';
 const STUDENT='classGroup examShift startMonth revision feeHistory classHistory';
 const RUNNING={$in:['active','on_hold']};
-const place=(group:Group)=>placeOf({id:String(group._id),name:group.name,level:group.level,year:group.academicYear});
+export const place=(group:Group)=>placeOf({id:String(group._id),name:group.name,level:group.level,year:group.academicYear});
 /** The shift keys a class runs, also when it only has the old single word or says it in its name. */
-const shiftsOf=(group:Group):string[]=>{
+export const shiftsOf=(group:Group):string[]=>{
   if(group.shifts?.length)return group.shifts;
   const word=shiftKeyOfWord(String(group.shift||''),SAVED_SHIFT_WORDS)||CLASS_SHIFT_KEYS[Math.max(shiftInName(group.name.bn),shiftInName(group.name.en))];
   return word?[word]:[];
@@ -50,7 +50,7 @@ const shiftsOf=(group:Group):string[]=>{
 const reasonFor=(year:number)=>bn.classAdmin.newYearReason.replace('{year}',formatDigits(String(year),'bn'));
 
 /** The class of this year at that place; of two, the one with the same shift. Never a guess. */
-function targetAt(at:ClassPlace|null,from:Group,current:readonly Group[]):Group|null{
+export function targetAt(at:ClassPlace|null,from:Group,current:readonly Group[]):Group|null{
   const there=at?current.filter(group=>place(group)===at):[];
   if(there.length<2)return there[0]||null;
   const own=shiftsOf(from),same=there.filter(group=>shiftsOf(group).some(shift=>own.includes(shift)));

@@ -1,22 +1,42 @@
 'use server';
-/** The class's WhatsApp box: the group's link, and which numbers have WhatsApp. Nothing here sends a message. */
+/** The WhatsApp groups page: each group's link, and which numbers have WhatsApp. Nothing here sends an SMS. */
 import mongoose from 'mongoose';
 import {revalidatePath} from 'next/cache';
+import {after} from 'next/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
+import {isShiftKey} from '@/lib/classes/class-shared';
 import {groupInvite} from '@/lib/classes/whatsapp-rules';
+import {runWhatsappInvites} from '@/lib/push/whatsapp';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 
-export type WhatsappLinkState={status:'idle'|'ok'|'removed'|'invalid'|'error';link?:string};
+export type WhatsappLinkReply={status:'ok'|'removed'|'invalid'|'used'|'error';link?:string;other?:{bn:string;en?:string};otherShift?:string};
 
-export async function saveClassWhatsappLink(_:WhatsappLinkState,form:FormData):Promise<WhatsappLinkState>{
+/** Save, change or (with an empty text) take away the group link of a class, or of one of its shifts. */
+export async function saveWhatsappLink(classId:string,shift:string,typed:string):Promise<WhatsappLinkReply>{
   try{
     const user=await requireFeaturePermission('classes');
-    const id=String(form.get('classId')||''),typed=String(form.get('link')||'').trim(),link=typed?groupInvite(typed):'';
-    if(!mongoose.isValidObjectId(id)||link===null)return {status:'invalid'};
-    const before=await CenterClassGroup.findOneAndUpdate({_id:id,active:true},{$set:{whatsappLink:link}},{runValidators:true}).select('whatsappLink').lean<{whatsappLink?:string}|null>();
-    if(!before)return {status:'error'};
-    if((before.whatsappLink||'')!==link)await CenterActivityLog.create({actor:user.id,action:'class.whatsapp',target:id,before:{link:before.whatsappLink||''},after:{link}});
-    for(const lang of ['bn','en'])for(const page of [`admin/classes/${id}`,'parent','dashboard'])revalidatePath(`/${lang}/${page}`);
+    const text=String(typed??'').trim(),link=text?groupInvite(text):'';
+    if(!mongoose.isValidObjectId(classId)||link===null)return {status:'invalid'};
+    const group=await CenterClassGroup.findOne({_id:classId,active:true}).select('name academicYear shift shifts whatsappLink whatsappShifts')
+      .lean<{name:{bn:string;en?:string};academicYear:number;shift?:string;shifts?:string[];whatsappLink?:string;whatsappShifts?:{shift:string;link:string}[]}|null>();
+    if(!group||shift&&!isShiftKey(shift)&&shift!==group.shift&&!group.shifts?.includes(shift))return {status:'error'};
+    if(link){
+      // The easy mistake: the link of the group made just before is still on the clipboard.
+      const other=await CenterClassGroup.findOne({_id:{$ne:classId},academicYear:group.academicYear,active:true,$or:[{whatsappLink:link},{'whatsappShifts.link':link}]}).select('name').lean<{name:{bn:string;en?:string}}|null>();
+      if(other)return {status:'used',other:other.name};
+      const twin=group.whatsappShifts?.find(row=>row.link===link&&row.shift!==shift);
+      if(twin)return {status:'used',other:group.name,otherShift:twin.shift};
+    }
+    const own=shift?group.whatsappShifts?.find(row=>row.shift===shift)?.link||'':group.whatsappLink||'';
+    const rest=(group.whatsappShifts||[]).filter(row=>row.shift!==shift);
+    // Taking the link away from a shift that only shares the class's group takes that one away.
+    const next=shift&&(link||own)?{whatsappShifts:link?[...rest,{shift,link}]:rest}:{whatsappLink:link};
+    // The class's own date stays, so an open class form and the undo of a move are not disturbed.
+    const written=await CenterClassGroup.updateOne({_id:classId,active:true,whatsappLink:group.whatsappLink??null,whatsappShifts:group.whatsappShifts??null},{$set:next},{runValidators:true,timestamps:false});
+    if(!written.matchedCount)return {status:'error'};
+    if(own!==link)await CenterActivityLog.create({actor:user.id,action:'class.whatsapp',target:classId,before:{shift,link:own},after:{shift,link}});
+    for(const lang of ['bn','en'])for(const page of ['admin/whatsapp','parent','dashboard'])revalidatePath(`/${lang}/${page}`);
+    if(link)after(()=>runWhatsappInvites({classId}).catch(error=>console.error('WHATSAPP_INVITES_FAILED',error instanceof Error?error.name:'')));
     return {status:link?'ok':'removed',link};
   }catch(error){console.error('CLASS_WHATSAPP_LINK_FAILED',error instanceof Error?error.name:'');return {status:'error'}}
 }

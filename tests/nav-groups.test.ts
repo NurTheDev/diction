@@ -61,11 +61,11 @@ assert.equal(
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
    (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
-   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. */
+   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55). */
 assert.equal(
   keys.length,
-  54,
-  `the menu now carries all 54 screens (found ${keys.length})`,
+  55,
+  `the menu now carries all 55 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -101,7 +101,7 @@ for (const [group, wanted] of Object.entries({
   classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherCvs"],
   exams: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
   finance: ["centerDailyCash", "centerDues", "centerSheetView", "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"],
-  communication: ["sms", "portalNotices", "messages", "parentVideos"],
+  communication: ["sms", "portalNotices", "whatsappGroups", "messages", "parentVideos"],
   settings: ["roles", "ai", "backup", "recycleBin", "audit", "siteSettings", "blog", "sheets", "courses", "notice"],
 }))
   for (const key of wanted)
@@ -147,6 +147,7 @@ const expected: Record<string, string[]> = {
   admin: without("audit", "ai", "backup"),
   staff: without(
     "classes",
+    "whatsappGroups", // the numbers of a whole class: behind the same door as the class page
     "centerStudents",
     "centerDailyCash",
     "centerSheetView",

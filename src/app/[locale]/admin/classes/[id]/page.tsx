@@ -25,9 +25,6 @@ import {CenterStudentForm,type ClassChoice} from '@/components/admin/center-form
 import {CenterStudentList} from '@/components/admin/center-student-list';
 import {ClassShiftPanel} from '@/components/admin/class-shift-panel';
 import {ClassFeeChange} from '@/components/admin/class-fee-change';
-import {ClassWhatsapp} from '@/components/admin/class-whatsapp';
-import {classWhatsappNumbers} from '@/lib/classes/class-whatsapp';
-import {contactPrefix} from '@/lib/classes/whatsapp-rules';
 import {searchCenterStudents} from '@/actions/center-students';
 import {smsDialogData} from '@/lib/center/sms-dialog-data';
 import {dashboardDigits} from '@/lib/admin/digits';
@@ -39,7 +36,7 @@ import {classBadge,placeOf,splitsIntoGroups} from '@/lib/classes/class-catalog';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 export const dynamic='force-dynamic';
 type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};level?:string;academicYear:number;shift?:string;shifts?:string[];
-  active:boolean;monthlyFee?:number;feeFree?:boolean;whatsappLink?:string;updatedAt:Date};
+  active:boolean;monthlyFee?:number;feeFree?:boolean;updatedAt:Date};
 type RollRow={feeHistory:{amount:number;effectiveFrom:{year:number;month:number}}[]};
 
 const TABS=['students','attendance','routine','exams','notices','files','fees'] as const;
@@ -55,7 +52,7 @@ type Tab=typeof TABS[number];
  * and the dues come from the same engine the dues screen reads.
  */
 export default async function ClassHub({params,searchParams}:{params:Promise<{locale:string;id:string}>;
-  searchParams:Promise<{tab?:string;new?:string;whatsapp?:string;page?:string;day?:string;shift?:string}>}){
+  searchParams:Promise<{tab?:string;new?:string;page?:string;day?:string;shift?:string}>}){
   const query=await searchParams;
   const admin=await requireFeaturePage('classes'),{locale,id}=await params,bn=locale==='bn',digits=await dashboardDigits(admin.id);
   await requireFeaturePage('students');
@@ -163,7 +160,7 @@ export default async function ClassHub({params,searchParams}:{params:Promise<{lo
       <div className="ch-actions">
         {group.active&&canManage&&<Link href={`${home}?new=1`} className="button button-navy" data-class-enroll><Plus size={16} aria-hidden="true"/>{t('hub.newStudent')}</Link>}
         {canPayWrite&&<Link href="/admin/students/collect" className="admin-mini-button" data-class-collect>{t('hub.collectFee')}</Link>}
-        {group.active&&<Link href={`${home}?whatsapp=1`} scroll={false} className="admin-mini-button" data-class-whatsapp-open><MessageCircle size={16} aria-hidden="true"/>{tw('open')}</Link>}
+        {group.active&&group.academicYear>=dhakaCalendar(new Date()).year&&<Link href={`/admin/whatsapp?year=${group.academicYear}`} className="admin-mini-button" data-class-whatsapp-open><MessageCircle size={16} aria-hidden="true"/>{tw('open')}</Link>}
         {canEdit&&card&&board&&<ClassEditButton card={card} batchOptions={board.batchOptions} teacherOptions={board.teacherOptions} year={year} digits={digits}/>}
         <details className="admin-more admin-page-more" data-class-more>
           <summary>{t('hub.more')}</summary>
@@ -233,11 +230,6 @@ export default async function ClassHub({params,searchParams}:{params:Promise<{lo
 
     {tab==='students'&&adding&&canManage&&<FormBox size="lg" closeOnSave={false} title={t('hub.addStudent')} help={t('hub.addStudentHelp',{name})} closeHref={listHref(home,{})}>
       <CenterStudentForm classes={[choice]} presetClassId={id} year={year} month={month} today={today} digits={digits} plan={await subjectPlan()}/>
-    </FormBox>}
-    {group.active&&query.whatsapp==='1'&&<FormBox size="lg" closeOnSave={false} title={tw('title',{className:name})} help={tw('help')} closeHref={home}>
-      <ClassWhatsapp classId={id} className={name} groupName={tw('defaultName',{className:name,year:formatNumber(group.academicYear,digits)})}
-        prefix={contactPrefix(classBadge({id,name:group.name,level:group.level,year:group.academicYear}),group.academicYear)}
-        numbers={await classWhatsappNumbers(id,locale)} link={group.whatsappLink||''} digits={digits} canLink={canEdit} canMark={!!await getFeaturePermission('students','write')}/>
     </FormBox>}
   </>;
 }

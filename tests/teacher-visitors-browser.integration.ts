@@ -2,7 +2,7 @@
  * Two owner requests of 2026-12-28, in a real browser:
  *  1. a teacher who was given visitor work sees the visitors with their numbers and records the result;
  *     without the permission or such work the page, the door and the numbers are not there;
- *  2. a class's WhatsApp group: numbers, marks, the contacts file, the group link, and the join button at home.
+ *  2. the WhatsApp groups of every class and shift: numbers, marks, contacts file, links, message, QR poster, and the join button at home.
  *
  * Needs a running test-mode app: TEST_ORIGIN and TEST_MONGO_URI (docs/STALE-TESTS.md).
  */
@@ -29,8 +29,8 @@ async function main(){
   const [adminPhone,parentPhone,studentPhone,leadPhone,laterPhone]=[phone(),phone(),phone(),phone(),phone()];
   const person=(name:string,role:string,extra={})=>User.create({name:`${name} ${tag}`,email:`${name}-${tag}@example.test`,passwordHash:hash,role,active:true,...extra});
   const [admin,teacher,parent]=[await person('admin','superadmin',{phone:adminPhone}),await person('teacher','teacher'),await person('parent','parent',{phone:parentPhone})];
-  const group=await CenterClassGroup.create({name:{bn:`ক্লাস ৮ ${tag}`,en:`Class 8 ${tag}`},academicYear:year,active:true}); // i18n-scan-allow
-  const student=await CenterStudent.create({studentId:`WA-${tag}`,name:{bn:'Rahim Test',en:'Rahim Test'},classGroup:group._id,guardianPhone:parentPhone,studentPhone,
+  const group=await CenterClassGroup.create({name:{bn:`ক্লাস ৮ ${tag}`,en:`Class 8 ${tag}`},academicYear:year,active:true,shift:'সকাল',shifts:['morning','day']}); // i18n-scan-allow
+  const student=await CenterStudent.create({studentId:`WA-${tag}`,name:{bn:'Rahim Test',en:'Rahim Test'},classGroup:group._id,examShift:'morning',guardianPhone:parentPhone,studentPhone,
     startMonth:{year,month:1},feeHistory:[{effectiveFrom:{year,month:1},amount:1000}]});
   const lead=(name:string,number:string,nextFollowUp:string|null)=>Lead.create({leadId:`V-T-${name}-${tag}`,date:today,studentName:`${name} ${tag}`,phones:[{normalized:number,original:number,whatsapp:true}],nextFollowUp});
   const [due,later]=[await lead('Due',leadPhone,today),await lead('Later',laterPhone,null)];
@@ -42,7 +42,7 @@ async function main(){
       await context.request.post(`${origin}/api/auth/callback/credentials`,{form:{csrfToken,identifier:user.email!,password,callbackUrl:`${origin}/en`}});
       const page=await context.newPage();page.setDefaultTimeout(30000);return page;
     };
-    const shot=async(page:Awaited<ReturnType<typeof login>>,name:string)=>{if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:name.startsWith('teacher')||name.startsWith('parent')})};
+    const shot=async(page:Awaited<ReturnType<typeof login>>,name:string)=>{if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:name.startsWith('teacher')||name.startsWith('whatsapp')||name.startsWith('parent')})};
     const wide=(page:Awaited<ReturnType<typeof login>>)=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 
     // Closed until the owner opens it.
@@ -94,34 +94,56 @@ async function main(){
     await office.goto(`${origin}/en/admin/leads`,{waitUntil:'networkidle'});
     assert.equal(await office.locator(`[data-visitor-call="${later._id}"] [data-visitor-number]`).innerText(),laterPhone);
 
-    // The class's WhatsApp group.
+    // The WhatsApp groups: the class page leads there, one row for each shift.
     await office.goto(`${origin}/en/admin/classes/${group._id}`,{waitUntil:'networkidle'});
     await office.locator('[data-class-whatsapp-open]').click();
-    const box=office.locator('[data-class-whatsapp]');await box.waitFor();
-    assert.match(await box.locator('[data-wa-name]').inputValue(),/Class 8/);
-    assert.equal(await box.locator('[data-wa-number]').count(),2);
-    await box.locator('[data-wa-who="student"]').check();assert.equal(await box.locator('[data-wa-number]').count(),1);
-    await box.locator('[data-wa-who="all"]').check();
-    const guardian=box.locator(`[data-wa-number="${parentPhone}"]`);
+    const row=(shift:string)=>office.locator(`[data-wa-group="${group._id}-${shift}"]`),morning=row('morning'),day=row('day');
+    await morning.waitFor();assert.equal(new URL(office.url()).pathname,'/en/admin/whatsapp');
+    assert.equal(await day.locator('[data-wa-number]').count(),0,'the other shift has its own row');
+    await morning.locator('.wa-numbers summary').click();
+    assert.equal(await morning.locator('[data-wa-number]').count(),2);
+    await office.locator('[data-wa-who="student"]').check();assert.equal(await morning.locator('[data-wa-number]').count(),1);
+    await office.locator('[data-wa-who="all"]').check();
+    const guardian=morning.locator(`[data-wa-number="${parentPhone}"]`);
     await guardian.locator('[data-wa-mark="yes"]').click();
-    await box.locator(`[data-wa-number="${studentPhone}"] [data-wa-mark="no"]`).click();
+    await morning.locator(`[data-wa-number="${studentPhone}"] [data-wa-mark="no"]`).click();
     for(let i=0;i<40&&!(await CenterStudent.findById(student._id))?.get('noWhatsapp')?.length;i++)await new Promise(done=>setTimeout(done,150));
     const marked=await CenterStudent.findById(student._id);
     assert.deepEqual([[...marked!.get('hasWhatsapp')],[...marked!.get('noWhatsapp')]],[[parentPhone],[studentPhone]]);
     assert.equal(String(marked!.get('updatedAt')),String(student.get('updatedAt')),'an open edit form is not made stale');
-    await shot(office,'class-whatsapp');
-    const [file]=await Promise.all([office.waitForEvent('download'),box.locator('[data-wa-file]').click()]);
+    const [file]=await Promise.all([office.waitForEvent('download'),office.locator('[data-wa-file]').click()]);
     const contacts=await readFile((await file.path())!,'utf8');
     assert.ok(contacts.includes(`+88${parentPhone}`)&&!contacts.includes(studentPhone),'only numbers that can be in WhatsApp');
-    await box.locator('[data-wa-link]').fill('https://example.test/group');await box.locator('[data-wa-save]').click();
-    await box.locator('[data-wa-answer="invalid"]').waitFor();
-    const link='https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
-    await box.locator('[data-wa-link]').fill(`${link}?mode=ac_t`);await box.locator('[data-wa-save]').click();
-    await box.locator('[data-wa-answer="ok"]').waitFor();
-    assert.equal((await CenterClassGroup.findById(group._id))?.get('whatsappLink'),link);
+    assert.match(contacts,/FN:DCC-\S*-M-\d\d Rahim Test/,'the search word of the class and shift');
+
+    // A pasted link saves itself; a wrong one and the link of the other shift are refused; it can be changed again.
+    const link=`https://chat.whatsapp.com/${tag}CdEfGhIjKlMnOp`,second=`https://chat.whatsapp.com/${tag}QrStUvWxYz1234`;
+    await morning.locator('[data-wa-link]').fill('https://example.test/group');await morning.locator('[data-wa-answer="invalid"]').waitFor();
+    await morning.locator('[data-wa-link]').fill(`${link}?mode=ac_t`);await morning.locator('[data-wa-answer="ok"]').waitFor();
+    await day.locator('[data-wa-link]').fill(link);await day.locator('[data-wa-answer="used"]').waitFor();
+    assert.match(await day.locator('[data-wa-answer]').innerText(),/\(Morning\)/,'it says which group has this link');
+    await day.locator('[data-wa-link]').fill(second);await day.locator('[data-wa-answer="ok"]').waitFor();
+    const saved=async()=>Object.fromEntries(((await CenterClassGroup.findById(group._id).lean<{whatsappShifts?:{shift:string;link:string}[]}>())?.whatsappShifts||[]).map(own=>[own.shift,own.link]));
+    assert.deepEqual(await saved(),{morning:link,day:second});
+    await day.locator('[data-wa-change]').click();await day.locator('[data-wa-remove]').click();await day.locator('[data-wa-answer="removed"]').waitFor();
+    assert.deepEqual(await saved(),{morning:link});
+    assert.equal(String((await CenterClassGroup.findById(group._id))?.get('updatedAt')),String(group.get('updatedAt')),'the class form and the undo of a move are not disturbed');
     assert.ok(decodeURIComponent(await guardian.locator('a').getAttribute('href')||'').includes(link),'the link can be sent to one person');
-    await office.setViewportSize({width:390,height:844});assert.ok(await wide(office)<=0);await shot(office,'class-whatsapp-phone');
-    await office.locator('[data-form-box-close]').click();await box.waitFor({state:'detached'});
+
+    // One message for the groups, written once.
+    await office.locator('[data-wa-ready="closed"]').click();
+    const text=await office.locator('[data-wa-text]').inputValue();assert.match(text,/Diction Coaching Center will be closed/);
+    assert.equal(await office.locator('[data-wa-send]').getAttribute('href'),`https://wa.me/?text=${encodeURIComponent(text)}`);
+    await shot(office,'whatsapp-groups');
+    await office.setViewportSize({width:390,height:844});assert.ok(await wide(office)<=0);await shot(office,'whatsapp-groups-phone');
+    await office.setViewportSize({width:1280,height:860});
+    await office.goto(`${origin}/en/admin/whatsapp/print?year=${year}`,{waitUntil:'networkidle'});
+    assert.ok(await office.locator('[data-wa-poster]',{hasText:`Class 8 ${tag}`}).locator('svg path').count(),'a QR poster for the door');
+    await shot(office,'whatsapp-posters');
+    await office.emulateMedia({media:'print'});
+    assert.equal(await office.locator('[data-wa-poster] h2').first().evaluate(node=>getComputedStyle(node).visibility),'visible','the printed page is not blank');
+    await office.emulateMedia({media:null});
+    if(shots)await office.pdf({path:`${shots}/whatsapp-posters.pdf`,preferCSSPageSize:true});
 
     const home=await login(parent,{width:390,height:844});
     await home.goto(`${origin}/bn/parent`,{waitUntil:'networkidle'});

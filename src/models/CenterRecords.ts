@@ -79,7 +79,8 @@ const groupSchema = new Schema(
       hub could not tell "free" from "not set" and an operator who cleared a fee by accident had no way
       to say which they meant. The number stays the number; this flag is the sentence behind a zero. */
     feeFree: { type: Boolean, default: false },
-    /* The invite link of this year's WhatsApp group, shown to the class's own families. */
+    /* The invite link of this year's WhatsApp group, shown to the class's own families; a class with shifts has one for each. */
+    whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 } }], default: undefined },
     whatsappLink: { type: String, trim: true, default: "", match: /^(?:|https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40})$/ },
     order: {
       type: Number,

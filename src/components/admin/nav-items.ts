@@ -22,6 +22,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListChecks,
+  MessageCircle,
   MessageSquare,
   Newspaper,
   PanelsTopLeft,
@@ -124,6 +125,7 @@ export const navGroups = [
     items: [
       ["/admin/sms", "sms", MessageSquare],
       ["/admin/portal-notices", "portalNotices", Bell],
+      ["/admin/whatsapp", "whatsappGroups", MessageCircle],
       ["/admin/messages", "messages", Inbox],
       ["/admin/parent-videos", "parentVideos", Video],
     ],
@@ -200,6 +202,7 @@ const CENTER_STUDENT_SCREENS = [
 ];
 const ADMIN_ONLY_SCREENS = [
   "classes",
+  "whatsappGroups",
   "teacherCvs",
   "intake",
   "gradingScale",
@@ -211,7 +214,7 @@ const ADMIN_ONLY_SCREENS = [
 export const featureForNav:Record<string,IndividualFeature>={
   blog:'blog',notice:'notice',video:'video',gallery:'gallery',otherContent:'otherContent',sheets:'sheets',hero:'hero',faculty:'faculty',
   centerExams:'centerExams',examRoutine:'examRoutine',modelTests:'modelTests',practice:'practice',
-  classes:'classes',routineMaster:'schedule',routineDaily:'schedule',centerStudents:'students',
+  classes:'classes',whatsappGroups:'classes',routineMaster:'schedule',routineDaily:'schedule',centerStudents:'students',
   centerDailyCash:'payments',centerDues:'payments',centerSheetView:'payments',sms:'sms',
 };
 export function permitted(key:string,role:string,overrides?:PermissionOverrides){

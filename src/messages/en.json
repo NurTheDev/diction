@@ -1569,6 +1569,7 @@
     "close": "Close"
   },
   "portalNotices": {
+    "whatsapp": "Send in WhatsApp",
     "seenBy": "Seen by {seen} of {audience}",
     "title": "Class notices",
     "description": "Notices sent to your class.",
@@ -2119,6 +2120,7 @@
       "lede": "Banner, testimonials, the class sheet and the blog — the weekly work"
     },
     "items": {
+      "whatsappGroups": "WhatsApp groups",
       "overview": "Overview",
       "workTasks": "Team work",
       "admissions": "Admissions",
@@ -3189,6 +3191,7 @@
         "never": "Has not run yet"
       },
       "steps": {
+        "whatsapp": "WhatsApp group invitations",
         "purge": "Emptying the Recycle Bin",
         "purge_assets": "Deleting old pictures",
         "trim": "Deleting old logs",
@@ -8277,6 +8280,8 @@
     "working": "Please wait…"
   },
   "push": {
+    "whatsappTitle": "{class}: the WhatsApp group is open",
+    "whatsappBody": "Tap here, then press the join button to get class news.",
     "manualTitle": "Diction Coaching notice",
     "manualBody": "A new message is available. Open your account for details.",
     "resultTitle": "Results ready: {exam}",
@@ -8667,51 +8672,93 @@
     }
   },
   "classWhatsapp": {
+    "title": "WhatsApp groups",
+    "help": "The group of every class and shift on one page: open it, add the link, send messages.",
     "open": "WhatsApp group",
-    "title": "{className}: WhatsApp group",
-    "help": "Open the class group in four steps.",
-    "defaultName": "Diction {className} ({year})",
-    "nameTitle": "1. Group name",
-    "copy": "Copy",
-    "copied": "Copied",
-    "numbersTitle": "2. Whose numbers",
+    "yearLabel": "Year",
+    "ahead": "The list for {year}: each student is in the class they move to on 1 January. You can make the groups now.",
+    "unplaced": "{count} students of {className} have no shift yet, so they are in no group.",
+    "openClass": "Set the shift",
+    "noClass": "No running class in this year.",
+    "made": "{made} of {all} groups made",
+    "madeLabel": "Groups made",
+    "phoneTitle": "1. Put every number on the phone, once",
+    "phoneHelp": "Open the file on the phone you use WhatsApp on and save the contacts. Once is enough for all classes.",
+    "whoLabel": "Whose numbers",
     "choose": {
       "all": "Everybody",
-      "student": "Students only",
-      "guardian": "Guardians only"
+      "student": "Only students",
+      "guardian": "Only guardians"
     },
     "who": {
       "student": "student",
       "guardian": "guardian",
       "other": "other number"
     },
+    "download": "Download all contacts ({count} numbers)",
+    "groupsTitle": "2. Make the group and add its link",
+    "step1": "Copy the group name and start a new group in WhatsApp.",
+    "step2": "Copy the code that starts with DCC and search it there. Only people who have WhatsApp appear; tick them all.",
+    "step3": "Copy the link from the group's “Invite via link” and paste it here. It saves itself, and families get a free notification and a join button in their portal.",
+    "limits": "WhatsApp lets no website make a group or add people to it, so that step is done on the phone. Everybody in a group can see each other's number.",
+    "counts": "Students: {students}, numbers: {numbers}",
+    "ready": "Ready",
+    "sharedReady": "One group for the whole class",
+    "openGroup": "Open group",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "copy": "Copy",
+    "change": "Change link",
+    "keep": "Keep it",
+    "remove": "Remove link",
+    "copyName": "Copy name",
+    "pasteHere": "Paste the group's link",
+    "paste": "Paste",
+    "linkOf": "{className}: group link",
+    "defaultName": "Diction {className} {year}",
+    "answer": {
+      "ok": "Saved. Families can now join by themselves.",
+      "removed": "The link is removed.",
+      "invalid": "This is not a WhatsApp group link. The link starts with https://chat.whatsapp.com/",
+      "used": "This link is already used for {className}. Copy the link of this group and paste again.",
+      "error": "Not saved. Open the page again and try once more."
+    },
+    "numbersTitle": "See the numbers",
+    "numbersHelp": "A number marked “No” is left out of the contacts file. You can also send the link to one person.",
     "yes": "Has it",
-    "no": "No WhatsApp",
-    "unknown": "Not known",
-    "numbersHelp": "Press Check on a “Not known” number and WhatsApp itself shows whether it exists. Then press “Has it” or “No WhatsApp”. Numbers ticked as WhatsApp on the visitor form are already marked.",
+    "no": "No",
     "check": "Check",
     "sendInvite": "Send link",
     "markFailed": "Not saved. Please try again.",
-    "nobody": "There are no numbers in this list.",
-    "phoneTitle": "3. Open the group on a phone",
-    "download": "Download contacts file ({count} numbers)",
-    "step1": "Open the file on the phone that has WhatsApp and save the contacts.",
-    "step2": "In WhatsApp start a new group and search “{prefix}”. Only people who have WhatsApp appear; tick them all.",
-    "step3": "Paste the copied name and create the group.",
-    "limits": "WhatsApp does not let any website add people to a group by itself, so this step is done on the phone. Everybody in a group can see the others' numbers.",
-    "linkTitle": "4. Group link",
-    "linkHelp": "Copy the link from “Invite via link” in the group and paste it here. The students and guardians of this class then see a join button in their portal, and new admissions can join by themselves.",
-    "saveLink": "Save link",
-    "openGroup": "Open group",
-    "copyLink": "Copy link",
-    "inviteText": "Assalamu alaikum. Please join the {className} WhatsApp group of Diction Coaching Center: {link}",
-    "answer": {
-      "ok": "Link saved.",
-      "removed": "Link removed.",
-      "invalid": "This is not a WhatsApp group link. It starts with https://chat.whatsapp.com/",
-      "error": "Not saved. Please try again."
+    "inviteText": "Assalamu alaikum. Join the {className} WhatsApp group of Diction Coaching Center: {link}",
+    "messageTitle": "3. Send a message to the groups",
+    "fromNotice": "Use a class notice",
+    "chooseNotice": "Choose a notice",
+    "messageLabel": "Message",
+    "send": "Send in WhatsApp",
+    "oneByOne": "Or tap a group: the message is copied and the group opens, just paste it.",
+    "writeFirst": "Pick a ready message, or write your own.",
+    "community": "All groups with one message: make a Community in WhatsApp and add the groups to it. Then what you write once in Announcements reaches everybody in every group.",
+    "readyName": {
+      "closed": "Center closed",
+      "exam": "Exam",
+      "fee": "Fee",
+      "meeting": "Parents' meeting",
+      "result": "Result"
     },
+    "readyText": {
+      "closed": "Assalamu alaikum. Diction Coaching Center will be closed on ____ for ____. Regular classes start again on ____.",
+      "exam": "Assalamu alaikum. The ____ exam is on ____ at ____. Please be there on time.",
+      "fee": "Assalamu alaikum. Please pay the fee of ____ by ____. Thank you if you have already paid.",
+      "meeting": "Assalamu alaikum. There is a parents' meeting on ____ at ____. We hope to see you there.",
+      "result": "Assalamu alaikum. The result of ____ is published. Please see it in your account on our website."
+    },
+    "printQr": "QR posters",
+    "printHelp": "Print them for the classroom door. Scanning with the phone's camera is all it takes to join the right group.",
+    "posterYear": "WhatsApp group {year}",
+    "posterText": "Scan with your phone camera to join the group",
+    "noLinks": "No group link has been added yet.",
     "joinTitle": "Join the {className} WhatsApp group",
-    "joinHelp": "Get class news and notices first"
+    "joinHelp": "Be the first to get class news and notices"
   }
 }

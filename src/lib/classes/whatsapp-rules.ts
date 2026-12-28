@@ -1,5 +1,5 @@
 /**
- * A class's WhatsApp group. WhatsApp lets no website open a group and add people to it, so the site does
+ * The WhatsApp group of a class, or of each of its shifts. WhatsApp lets no website open a group and add people to it, so the site does
  * everything around that step: it lists the numbers, says which are known to have WhatsApp, writes one
  * contacts file for the phone, and keeps the group's invite link so new families can join by themselves.
  */
@@ -30,14 +30,37 @@ export function classNumbers(people:readonly ClassPerson[],known:ReadonlySet<str
   return [...seen.values()];
 }
 
-/** The word every contact of the class starts with, so one search in WhatsApp finds them all: DCC-8-27. */
-export const contactPrefix=(badge:string,year:number):string=>`DCC-${badge.replace(/\s+/g,'-')}-${String(year).slice(-2)}`;
+type GroupLinks={whatsappLink?:string;whatsappShifts?:{shift:string;link:string}[]};
+/** The group a shift uses: its own, or the one the whole class shares. */
+export const groupLinkOf=(row:GroupLinks,shift:string):string|null=>
+  groupInvite((shift&&row.whatsappShifts?.find(own=>own.shift===shift)?.link)||row.whatsappLink);
+
+const SHIFT_LETTER:Record<string,string>={morning:'M',day:'D',evening:'E',night:'N'};
+/** The word every contact of the group starts with, so one search in WhatsApp finds them all: DCC-8-M-27. */
+export const contactPrefix=(badge:string,year:number,shift=''):string=>
+  ['DCC',badge,shift&&(SHIFT_LETTER[shift]||shift),String(year).slice(-2)].filter(Boolean).join('-').replace(/\s+/g,'-');
 
 const vcardText=(value:string):string=>value.replace(/[\r\n]+/g,' ').replace(/([\\;,])/g,'\\$1');
-/** One contacts file for the phone. A number marked "no WhatsApp" is left out. */
-export function contactsFile(rows:readonly ClassNumber[],prefix:string,words:Record<WhatsappWho,string>):string{
-  return rows.filter(row=>row.state!=='no').map(row=>{
-    const name=vcardText(`${prefix} ${row.name} (${words[row.who]})`);
-    return `BEGIN:VCARD\r\nVERSION:3.0\r\nN:;${name};;;\r\nFN:${name}\r\nTEL;TYPE=CELL:+88${row.number}\r\nEND:VCARD\r\n`;
+/** One contacts file for the phone, each number once: a father with children in two groups wears both search words. A number marked "no WhatsApp" is left out. */
+export function contactsFile(groups:readonly {prefix:string;rows:readonly ClassNumber[]}[],words:Record<WhatsappWho,string>):string{
+  const people=new Map<string,{prefixes:Set<string>;names:Set<string>;who:WhatsappWho}>();
+  for(const {prefix,rows} of groups)for(const row of rows){
+    if(row.state==='no')continue;
+    const person=people.get(row.number)||{prefixes:new Set(),names:new Set(),who:row.who};
+    person.prefixes.add(prefix);row.name.split(', ').forEach(name=>person.names.add(name));
+    people.set(row.number,person);
+  }
+  return [...people].map(([number,person])=>{
+    const name=vcardText(`${[...person.prefixes].join(' ')} ${[...person.names].join(', ')} (${words[person.who]})`);
+    return `BEGIN:VCARD\r\nVERSION:3.0\r\nN:;${name};;;\r\nFN:${name}\r\nTEL;TYPE=CELL:+88${number}\r\nEND:VCARD\r\n`;
   }).join('');
 }
+
+/** This year, and from December also the next one: that is then the year the groups are made for. */
+export function readWhatsappYear(asked:string|undefined,today:{year:number;month:number}):number{
+  const years=today.month===12?[today.year+1,today.year]:[today.year];
+  return years.find(year=>String(year)===asked)??years[0];
+}
+
+/** Opens WhatsApp with the text written, and lets the person pick the chats. */
+export const whatsappShare=(text:string):string=>`https://wa.me/?text=${encodeURIComponent(text)}`;
