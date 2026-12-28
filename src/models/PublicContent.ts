@@ -35,6 +35,8 @@ export interface ISiteSettingsContent {
   website?: string;
   googleReviews?: string;
   taglineBn?: string;
+  /** The first day of the next board exams, for the front page. Not set yet: the built-in dates. */
+  examDays?: { ssc?: string; hsc?: string };
   phone?: string;
   proof?: {
     published: boolean;
@@ -143,6 +145,7 @@ const settingsSchema = new Schema<ISiteSettingsContent>(
       maxlength: 120,
     },
     phone: { type: String, default: "", trim: true, maxlength: 30 },
+    examDays: { type: new Schema({ ssc: { type: String, default: "", maxlength: 10 }, hsc: { type: String, default: "", maxlength: 10 } }, { _id: false }), default: undefined },
     proof: { type: proofSchema, default: undefined },
     key: { type: String, required: true, unique: true },
     name: localized,

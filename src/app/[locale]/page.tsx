@@ -1,9 +1,11 @@
 import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomeParents, HomePath, HomeQuiz, HomeSubjects, HomeTimes } from "@/components/public/home-start";
+import { HomeAsk, HomeSeason } from "@/components/public/home-season";
 import { ContactPanel } from "@/components/public/contact-panel";
 import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
 import { Link } from "@/i18n/navigation";
+import { publicAiReady } from "@/lib/ai";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
 import { getPublicHero } from "@/lib/content/hero";
@@ -368,11 +370,13 @@ export default async function Home({
           <path d="M0 35 C260 76 430 2 720 32 S1160 72 1440 21 L1440 70 L0 70Z" />
         </svg>
       </section>
+      <HomeSeason examDays={site.examDays} locale={locale} />
       <HomeDoors />
       <HomeNotices notices={notices} locale={locale} />
       <section className="home-subjects" aria-labelledby="home-subjects-title">
         <HomeSubjects locale={locale} />
       </section>
+      {publicAiReady() && <HomeAsk locale={locale} />}
       <HomeTimes locale={locale} />
       <section className="section home-features">
         <div className="wrap">
@@ -451,7 +455,7 @@ export default async function Home({
           </div>
         </div>
       </section>
-      <HomeQuiz />
+      <HomeQuiz locale={locale} />
       <HomeGallery photos={photos} />
       {(posts.length > 0 || toppers.length > 0 || testimonials.length > 0) && (
         <section className="section">

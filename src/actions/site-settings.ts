@@ -26,6 +26,7 @@ export async function saveSiteSettings(
           ...(d.website !== undefined ? { website: d.website } : {}),
           ...(d.googleReviews !== undefined ? { googleReviews: d.googleReviews } : {}),
           ...(d.taglineBn !== undefined ? { taglineBn: d.taglineBn } : {}),
+          ...(d.sscDay !== undefined || d.hscDay !== undefined ? { examDays: { ssc: d.sscDay || "", hsc: d.hscDay || "" } } : {}),
           name: { bn: d.nameBn, en: d.nameEn },
           address: { bn: d.addressBn, en: d.addressEn },
           phone: normalizePhone(d.phone) || d.phone,

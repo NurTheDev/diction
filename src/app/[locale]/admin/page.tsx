@@ -38,7 +38,10 @@ import {
 import { getStaff, requireAdmin, getFeaturePermission, getArchiver } from "@/lib/admin/guard";
 import { overviewScope } from "@/lib/admin/overview-access";
 import { dhakaToday } from "@/lib/admin/today";
+import { currentStore } from "@/lib/cloud/store";
+import { CenterClassGroup } from "@/models/CenterRecords";
 import { Editorial } from "@/models/Editorial";
+import { User } from "@/models/User";
 import { Admission, ContactMessage } from "@/models/Intake";
 import { MasterRoutine } from "@/models/Routine";
 import { SiteSettingsContent, TeacherContent } from "@/models/PublicContent";
@@ -134,6 +137,11 @@ export default async function AdminHome({
     teacher,
     editorialNotice,
     anyTrialTimes,
+    unpriced,
+    anyClass,
+    teacherLogin,
+    photos,
+    store,
   ] = await Promise.all([
     Admission.countDocuments({ status: "pending" }),
     Admission.countDocuments({
@@ -149,6 +157,12 @@ export default async function AdminHome({
     TeacherContent.exists({ photoUrl: { $type: "string", $ne: "" } }),
     Editorial.exists({ kind: "notice", published: true }),
     MasterRoutine.exists({}),
+    // Zero without the "free" mark means nobody has set the fee yet.
+    CenterClassGroup.exists({ active: true, monthlyFee: { $not: { $gt: 0 } }, feeFree: { $ne: true } }),
+    CenterClassGroup.exists({ active: true }),
+    User.exists({ role: "teacher", active: true }),
+    Editorial.countDocuments({ kind: "gallery", published: true }),
+    admin.role === "superadmin" ? currentStore() : null,
   ]);
 
   const f = (k: string, v: unknown): [string, string] => [
@@ -242,7 +256,17 @@ export default async function AdminHome({
           role={admin.role}
           digits={digits}
           userId={admin.id}
-          checklist={[!!settings, !!teacher, !!editorialNotice, !!anyTrialTimes]}
+          checklist={{
+            site: !!settings,
+            fees: !!anyClass && !unpriced,
+            routine: !!anyTrialTimes,
+            teacherLogin: !!teacherLogin,
+            teacherPhoto: !!teacher,
+            notice: !!editorialNotice,
+            gallery: photos >= 3,
+            // The backup page opens for a super admin only.
+            ...(admin.role === "superadmin" ? { backup: !!store } : {}),
+          }}
         />
       </div>
 

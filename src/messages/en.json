@@ -244,6 +244,135 @@
         "b": "50",
         "c": "75",
         "d": "100"
+      },
+      "levelLabel": "Which class are you in?",
+      "level": {
+        "small": "Class 4–5",
+        "middle": "Class 6–8",
+        "big": "Class 9–12"
+      },
+      "streak": "{count}-day streak",
+      "share": "Challenge a friend",
+      "shareText": "Can you solve it? Answer here:",
+      "q13": {
+        "ask": "How many sides does a hexagon have?",
+        "why": "‘Hexa’ means six, so it has 6 sides.",
+        "a": "5",
+        "b": "6",
+        "c": "7",
+        "d": "8"
+      },
+      "q14": {
+        "ask": "What is the opposite of ‘ancient’?",
+        "why": "Ancient means very old; modern means of today.",
+        "a": "Old",
+        "b": "Modern",
+        "c": "Big",
+        "d": "Early"
+      },
+      "q15": {
+        "ask": "What is the national flower of Bangladesh?",
+        "why": "Our national emblem also shows a floating water lily.",
+        "a": "Rose",
+        "b": "Sunflower",
+        "c": "Jasmine",
+        "d": "Water lily"
+      },
+      "q16": {
+        "ask": "What is three quarters of 20?",
+        "why": "One quarter of 20 is 5, so three quarters are 15.",
+        "a": "5",
+        "b": "10",
+        "c": "15",
+        "d": "12"
+      },
+      "q17": {
+        "ask": "What is log₁₀ 1000?",
+        "why": "10³ = 1000, so the log is 3.",
+        "a": "2",
+        "b": "3",
+        "c": "10",
+        "d": "100"
+      },
+      "q18": {
+        "ask": "What is sin²θ + cos²θ?",
+        "why": "It follows from Pythagoras: for every angle the sum is 1.",
+        "a": "1",
+        "b": "0",
+        "c": "2",
+        "d": "tan²θ"
+      },
+      "q19": {
+        "ask": "What is the pH of pure water at 25 °C?",
+        "why": "Below 7 is acid and above 7 is base. Pure water is neutral: 7.",
+        "a": "0",
+        "b": "14",
+        "c": "1",
+        "d": "7"
+      },
+      "q20": {
+        "ask": "What is the unit of force?",
+        "why": "Force = mass × acceleration. 1 kg gets 1 m/s² from 1 newton.",
+        "a": "Joule",
+        "b": "Newton",
+        "c": "Watt",
+        "d": "Pascal"
+      },
+      "q21": {
+        "ask": "Which part is the powerhouse of the cell?",
+        "why": "Most of the cell’s energy (ATP) is made in the mitochondria.",
+        "a": "Nucleus",
+        "b": "Ribosome",
+        "c": "Mitochondria",
+        "d": "Vacuole"
+      },
+      "q22": {
+        "ask": "What are the roots of x² − 5x + 6 = 0?",
+        "why": "(x − 2)(x − 3) = 0, so x = 2 or 3.",
+        "a": "1, 6",
+        "b": "2, 3",
+        "c": "−2, −3",
+        "d": "5, 6"
+      },
+      "q23": {
+        "ask": "What is the passive of ‘She writes a letter.’?",
+        "why": "The passive of the present simple is am/is/are + past participle: A letter is written by her.",
+        "a": "A letter was written by her.",
+        "b": "A letter is wrote by her.",
+        "c": "A letter is written by her.",
+        "d": "A letter is writing by her."
+      },
+      "q24": {
+        "ask": "When was the Six-Point Programme announced?",
+        "why": "Sheikh Mujibur Rahman presented it in Lahore in February 1966",
+        "a": "1952",
+        "b": "1969",
+        "c": "1971",
+        "d": "1966"
+      }
+    },
+    "season": {
+      "label": "What is near now",
+      "left": "{count} days left",
+      "days": "days left",
+      "ssc": "SSC {year}",
+      "hsc": "HSC {year}",
+      "starts": "The exam starts on {date}",
+      "model": "See the model test batch",
+      "admission": "Admission for {year}",
+      "admissionText": "Fill in the form at home. We will call you and explain everything.",
+      "apply": "Admission form"
+    },
+    "ask": {
+      "title": "Stuck on a lesson? Ask",
+      "text": "Write any school question and the AI will explain it simply.",
+      "label": "Your question",
+      "send": "Ask",
+      "note": "Do not write names, phone numbers or addresses.",
+      "sample": {
+        "one": "Explain photosynthesis simply",
+        "two": "What is an easy way to know the tenses?",
+        "three": "How do I add fractions?"
       }
     }
   },
@@ -310,7 +439,7 @@
     "back": "Back to home",
     "loginTitle": "Welcome back",
     "loginDesc": "Sign in to your account",
-    "identifier": "Email or phone",
+    "identifier": "Phone, email or student ID",
     "password": "Password",
     "login": "Sign in",
     "loginError": "Could not sign in. Please check your details and try again.",
@@ -1191,7 +1320,12 @@
     "website": "Official website URL (HTTPS)",
     "taglineBn": "Card tagline (Bangla)",
     "googleReviews": "Google reviews link (optional)",
-    "googleReviewsHelp": "From your Google Business Profile: Share → \"Ask for reviews\" link. The website footer then shows \"Review us on Google\"."
+    "googleReviewsHelp": "From your Google Business Profile: Share → \"Ask for reviews\" link. The website footer then shows \"Review us on Google\".",
+    "sscDay": "First day of the SSC exam",
+    "hscDay": "First day of the HSC exam",
+    "examDayHelp": "The front page counts the days to it. Change it when the board changes the date; leave it empty to hide it.",
+    "dayPlaceholder": "Day/month/year",
+    "dayClear": "Clear"
   },
   "courseCms": {
     "adminTitle": "Course management",
@@ -1473,6 +1607,41 @@
       "teacher": "Teachers",
       "student": "Students",
       "parent": "Parents"
+    },
+    "familyLogins": "Logins for a whole class",
+    "families": {
+      "title": "Logins for a whole class",
+      "help": "Choose a class and press once. Only those without a login get one.",
+      "choose": "Choose a class",
+      "noStudent": "This class has no students yet.",
+      "students": "{className}: {count} students",
+      "make": {
+        "guardian": "Make guardian logins ({count})",
+        "student": "Make student logins ({count})"
+      },
+      "all": {
+        "guardian": "Every guardian has a login",
+        "student": "Every student has a login"
+      },
+      "working": "{done} of {all} made, keep this page open",
+      "missed": "No login was made for:",
+      "badPhone": "the guardian has no mobile number, or it is used by another login",
+      "failed": "it could not be made, press again",
+      "slips": "New logins: {count}",
+      "once": "The passwords are shown only now. Print or send them before leaving. If one is lost, give a new password from the list of logins.",
+      "print": "Print all",
+      "send": "Send on WhatsApp",
+      "opened": "WhatsApp opened",
+      "id": "Sign-in ID",
+      "password": "First password",
+      "rule": "Set your own password when you first sign in.",
+      "slip": {
+        "guardian": "Guardian of {name}",
+        "student": "{name}"
+      },
+      "guardianOf": "Guardian of {name}",
+      "one": "Make the guardian's login too",
+      "hasOne": "This guardian already has a login. The child shows there too."
     }
   },
   "audit": {
@@ -2382,12 +2551,16 @@
     "resetPassword": "Forgot password?",
     "progress": "{done}/{total} complete",
     "examOpen": "Exam menu",
-    "checkItems": [
-      "Add institution details",
-      "Add a teacher photo",
-      "Publish the first notice",
-      "Make the class routine"
-    ],
+    "checkItems": {
+      "site": "Add institution details",
+      "fees": "Set the monthly fee of every class",
+      "routine": "Make the class routine",
+      "teacherLogin": "Make a login for a teacher",
+      "teacherPhoto": "Add a teacher photo",
+      "notice": "Publish the first notice",
+      "gallery": "Add at least 3 gallery photos",
+      "backup": "Connect Google Drive for automatic backups"
+    },
     "fieldNames": {
       "reference": "Application ID",
       "student": "Student",
@@ -2558,7 +2731,7 @@
       "Choose a new image.",
       "Select Save."
     ],
-    "checklistTitle": "Getting started",
+    "checklistTitle": "Ready to launch",
     "dismiss": "Dismiss checklist",
     "checklist": [
       "Check the site logo and phone number",

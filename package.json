@@ -66,6 +66,7 @@
     "test:visitors:reference": "tsx tests/visitors-reference-browser.integration.ts",
     "test:layout": "tsx tests/layout-guard-browser.integration.ts",
     "test:public:start": "tsx tests/public-start-browser.integration.ts",
+    "test:launch": "tsx --conditions=react-server tests/launch-browser.integration.ts",
     "test:class-posts:db": "tsx --conditions=react-server tests/class-posts.integration.ts",
     "test:form-box": "tsx tests/form-box-browser.integration.ts",
     "test:teachers:page": "tsx tests/teachers-page-browser.integration.ts",

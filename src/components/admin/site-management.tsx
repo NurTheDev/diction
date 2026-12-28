@@ -14,7 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { AdminChecklist } from "./checklist";
+import { AdminChecklist, type Readiness } from "./checklist";
 import { permitted } from "./nav-items";
 
 /**
@@ -34,13 +34,13 @@ export async function SiteManagement({
   role,
   digits,
   userId,
-  checklist = [],
+  checklist,
   open = false,
 }: {
   role: string;
   digits: Digits;
   userId: string;
-  checklist?: boolean[];
+  checklist?: Readiness;
   open?: boolean;
 }) {
   const t = await getTranslations("adminRedesign");
@@ -98,7 +98,7 @@ export async function SiteManagement({
     },
   ].filter((door) => permitted(door.key, role));
 
-  if (!doors.length && !checklist.length) return null;
+  if (!doors.length && !checklist) return null;
   return (
     <section className="sm" data-site-management="">
       <details className="sm-fold" open={open || undefined} data-site-fold="">
@@ -137,7 +137,7 @@ export async function SiteManagement({
               })}
             </div>
           )}
-          {checklist.length > 0 && (
+          {checklist && (
             <div className="sm-checklist">
               <AdminChecklist
                 done={checklist}

@@ -5,6 +5,7 @@ import { safeImage } from "@/lib/safe-image";
 import { SiteSettingsContent } from "@/models/PublicContent";
 import { validSocial, validWebsite, validGoogleReviews } from "@/schemas/site-settings";
 import { socialProofSchema, type SocialProof } from "@/schemas/social-proof";
+import { DEFAULT_EXAM_DAYS, type ExamDays } from "@/lib/content/home-season";
 import { DEFAULT_THEME, safeThemeColor } from "@/schemas/theme";
 import { cache } from "react";
 export type PublicSettings = {
@@ -20,6 +21,7 @@ export type PublicSettings = {
   themePrimary: string;
   themeAction: string;
   proof: SocialProof | null;
+  examDays: ExamDays;
 };
 // i18n-scan-allow: the stored tagline's own default — site content, in the language it is written in,
 // not a sentence this interface chooses.
@@ -40,6 +42,7 @@ export const getPublicSettings = cache(
       themePrimary: DEFAULT_THEME.primary,
       themeAction: DEFAULT_THEME.action,
       proof: null,
+      examDays: DEFAULT_EXAM_DAYS,
     };
     if (
       !process.env.MONGODB_URI ||
@@ -66,6 +69,7 @@ export const getPublicSettings = cache(
         website: data.website && validWebsite(data.website) ? data.website : "",
         googleReviews: data.googleReviews && validGoogleReviews(data.googleReviews) ? data.googleReviews : "",
         taglineBn: data.taglineBn || fallback.taglineBn,
+        examDays: data.examDays ? { ssc: data.examDays.ssc || "", hsc: data.examDays.hsc || "" } : fallback.examDays,
         proof: proof.success && proof.data.published ? proof.data : null,
         phone: normalizePhone(data.phone || "") || fallback.phone,
         name: data.name?.[lang] || fallback.name,

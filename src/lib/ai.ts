@@ -5,6 +5,8 @@ export type AIConfig={key:string;model:string;base:string};
 export type AIMessage={role:'system'|'user'|'assistant';content:string};
 export type ProviderErrorKind='rate'|'daily'|'model'|'busy'|'unavailable';
 export function aiStatus(env:Record<string,string|undefined>=process.env):AIStatus{const dataEnabled=env.DATA_COLLECTION_ENABLED==='true',featureEnabled=env.AI_STUDY_BUDDY_ENABLED==='true';const keyConfigured=Boolean((env.GEMINI_API_KEY||env.AI_API_KEY||'').trim());const modelConfigured=/^[a-zA-Z0-9._/-]{1,100}$/.test((env.AI_MODEL||'').trim());let endpointConfigured=false;try{const url=new URL((env.AI_API_BASE_URL||GEMINI_COMPAT_BASE).trim());endpointConfigured=url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash}catch{/* bad URL */}const preview=env.NODE_ENV!=='production'&&env.PREVIEW_WITHOUT_SERVICES==='1';return {dataEnabled,featureEnabled,keyConfigured,modelConfigured,endpointConfigured,preview,ready:!preview&&dataEnabled&&featureEnabled&&keyConfigured&&modelConfigured&&endpointConfigured}}
+/** The study helper on the public pages has its own switch. */
+export const publicAiReady=()=>aiStatus().ready&&process.env.PUBLIC_AI_ENABLED==='true';
 export function aiConfig():AIConfig|null{if(!aiStatus().ready)return null;return {key:(process.env.GEMINI_API_KEY||process.env.AI_API_KEY||'').trim(),model:process.env.AI_MODEL!.trim(),base:(process.env.AI_API_BASE_URL||GEMINI_COMPAT_BASE).trim().replace(/\/+$/,'')}}
 /**
  * Gemini 3.x thinks before it answers, and those hidden tokens count against `max_tokens`. At the

@@ -85,6 +85,7 @@ async function run(){
   await mongoose.connect(mongo.getUri(),{dbName:testDbName()});
   if(shared){for(const c of await mongoose.connection.db.listCollections().toArray()){await mongoose.connection.db.collection(c.name).deleteMany({}).catch(()=>{})}}
   process.env.SMS_PROVIDER='mock';
+  process.env.NEXTAUTH_SECRET||='test-only-lead-sms-secret-0123456789';
   process.env.BULKSMSBD_API_KEY='sk-lead-sms-integration';
 
   try{
@@ -264,7 +265,9 @@ async function run(){
     assert.equal(previousMonthKey('nonsense'),'nonsense','and so does an unreadable one');
 
     // ── 7. The dialog: refusals first, then a preview that names who is left out, then the send's refusal.
-    const call=(input,options={})=>runSmsDialog(input,actorId,{now,provider:options.provider||fakeProvider().provider,...options});
+    // A send carries the approval its preview gave, exactly as the dialog does.
+    const ask=(input,options={})=>runSmsDialog(input,actorId,{now,provider:options.provider||fakeProvider().provider,...options});
+    const call=async(input,options={})=>ask(input.mode==='send'?{...input,approval:(await ask({...input,mode:'preview'})).body.approval}:input,options);
     const base={mode:'preview',templateKey:'visitor_thanks',target:'guardian',requestId:randomUUID()};
     assert.equal((await call({...base,source:'lead',id:'nope'})).body.detail,'id','a malformed lead id is refused, not guessed at');
     assert.equal((await call({...base,source:'leads',ids:[]})).body.detail,'ids','an empty selection is refused rather than read as everybody');

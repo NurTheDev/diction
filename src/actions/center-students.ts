@@ -8,6 +8,9 @@ import {getFeaturePermission,requireAdmin,requireFeaturePermission} from '@/lib/
 import {acquireCenterLocks,identityLock,studentLock,normalizeIdentityName} from '@/lib/center/import-locks';
 import {centerStudentSchema,centerStudentEditSchema,optEmail,
   centerStudentFeeSchema,centerStudentHoldSchema,centerStudentTransferSchema} from '@/schemas/center';
+import {createPortalAccountRecord} from '@/lib/academic/portal-account-create';
+import {audit} from '@/lib/admin/helpers';
+import {normalizePhone} from '@/lib/center/phone';
 import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
 import {Lead} from '@/models/Lead';
@@ -132,7 +135,8 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         /* Siblings often share a family number. A phone already on another login is left off `User.phone`
            rather than blocking the admission: the student signs in with email or their DC code, and the
            direct `centerStudent` ref still links their results. */
-        const phoneTaken=p.studentPhone?Boolean(await User.exists({phone:p.studentPhone}).session(session)):false;
+        // The guardian's own number is kept for the guardian's login: one number opens one login.
+        const phoneTaken=p.studentPhone?p.studentPhone===p.guardianPhone||Boolean(await User.exists({phone:p.studentPhone}).session(session)):false;
         phoneShared=Boolean(p.studentPhone&&phoneTaken);
         const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
         pref.kind=resolved.kind;pref.value=resolved.value;
@@ -269,7 +273,13 @@ export async function provisionStudentAccount(_:CenterActionState,form:FormData)
   if(!await checkRateLimit(`student-account-provision:${admin.id}`,20))return {status:'error'};
   const emailParsed=optEmail.safeParse(form.get('email'));
   if(!emailParsed.success)return {status:'invalid',fields:['email']};
-  const email=emailParsed.data;
+  const result=await issueStudentLogin(admin.id,id,emailParsed.data,reset);
+  if(result.status==='ok'){refresh();for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/${id}`)}
+  return result;
+}
+
+/** One student's login, new or (with `reset`) a fresh first password. The caller has checked who is asking. */
+async function issueStudentLogin(actor:string,id:string,email:string,reset:boolean):Promise<CenterActionState>{
   await User.init();
   const temporaryPassword=generateTemporaryPassword();
   const passwordHash=await bcrypt.hash(temporaryPassword,12);
@@ -289,7 +299,7 @@ export async function provisionStudentAccount(_:CenterActionState,form:FormData)
       if(effectiveEmail&&await User.exists({email:effectiveEmail,...(existing?{_id:{$ne:existing._id}}:{})}).session(session))
         throw new Error('EMAIL_TAKEN');
       const phone=String(student.studentPhone||'');
-      const phoneTaken=phone?await User.exists({phone,...(existing?{_id:{$ne:existing._id}}:{})}).session(session):null;
+      const phoneTaken=phone?phone===student.guardianPhone||await User.exists({phone,...(existing?{_id:{$ne:existing._id}}:{})}).session(session):null;
       const phoneShared=Boolean(phone&&phoneTaken);
       const pref=preferredIdentifier({email:effectiveEmail,studentPhone:phone,phoneUsable:!phoneShared,studentId:code});
       let accountId:mongoose.Types.ObjectId;
@@ -325,12 +335,10 @@ export async function provisionStudentAccount(_:CenterActionState,form:FormData)
       student.portalAccount=accountId as typeof student.portalAccount;
       if(effectiveEmail)student.email=effectiveEmail;
       await student.save({session});
-      await CenterActivityLog.create([{actor:admin.id,action:existing?'student.account.reset':'student.account.create',
+      await CenterActivityLog.create([{actor,action:existing?'student.account.reset':'student.account.create',
         target:accountId,after:{student:student._id,studentId:code,identifierKind:pref.kind,phoneShared,mustChangePassword:true}}],{session});
       credentials={...pref,studentCode:code,temporaryPassword,phoneShared};
     });
-    refresh();
-    for(const lang of ['bn','en'])revalidatePath(`/${lang}/admin/students/${id}`);
     return {status:'ok',studentId:id,credentials};
   }catch(e){
     const message=(e as Error).message;
@@ -342,6 +350,37 @@ export async function provisionStudentAccount(_:CenterActionState,form:FormData)
     if(dupField)return {status:'conflict',fields:[dupField]};
     return {status:'error'};
   }finally{await session.endSession()}
+}
+
+export type FamilyLogin={id:string;status:'ok'|'has'|'phone'|'error';login?:{value:string;password:string}};
+/**
+ * First logins for several students of a list, or for their guardians. Few at a time: each password takes a
+ * moment to lock, so the screen asks again for the next ones. The passwords are in this answer and nowhere else.
+ */
+export async function makeFamilyLogins(ids:unknown,who:unknown):Promise<FamilyLogin[]>{
+  const admin=await requireAdmin();
+  if(!Array.isArray(ids)||ids.length>5||!ids.every(id=>typeof id==='string'&&mongoose.isValidObjectId(id))||(who!=='student'&&who!=='guardian'))return [];
+  if(!await checkRateLimit(`family-logins:${admin.id}`,200))return ids.map(id=>({id,status:'error'}));
+  const answers:FamilyLogin[]=[];
+  for(const id of ids as string[]){
+    if(who==='student'){
+      const made=await issueStudentLogin(admin.id,id,'',false);
+      answers.push(made.credentials?{id,status:'ok',login:{value:made.credentials.value,password:made.credentials.temporaryPassword}}
+        :{id,status:made.fields?.includes('portalAccount')?'has':'error'});
+      continue;
+    }
+    const student=await CenterStudent.findOne({_id:id,status:{$ne:'removed'}}).select('name guardianName guardianPhone').lean<{name:{bn:string};guardianName?:string;guardianPhone?:string}|null>();
+    const phone=normalizePhone(student?.guardianPhone||'');
+    if(!student||!phone){answers.push({id,status:student?'phone':'error'});continue}
+    // One guardian of two children has one login, which shows both.
+    const holder=await User.findOne({phone}).select('role').lean<{role:string}|null>();
+    if(holder){answers.push({id,status:holder.role==='parent'?'has':'phone'});continue}
+    const password=generateTemporaryPassword(),name=(student.guardianName||'').trim()||(await getTranslations({locale:'bn',namespace:'accounts.families'}))('guardianOf',{name:student.name.bn});
+    const made=await createPortalAccountRecord({name:name.slice(0,120),email:'',phone,role:'parent',passwordHash:await bcrypt.hash(password,12)});
+    if(made.status==='ok')await audit(admin.id,'portal.user.create',made.userId);
+    answers.push(made.status==='ok'?{id,status:'ok',login:{value:phone,password}}:{id,status:made.status==='error'&&made.message==='errPhoneTaken'?'phone':'error'});
+  }
+  return answers;
 }
 
 export type CenterSearchItem={id:string;studentId:string;nameBn:string;nameEn:string;classId:string;classBn:string;classEn:string;

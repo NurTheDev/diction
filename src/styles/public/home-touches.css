@@ -18,6 +18,228 @@
   --hue: #00749a;
 }
 
+/* What is near now, right under the first screen: days on tear-off pages, and next year's admission */
+.home-season {
+  position: relative;
+  z-index: 1;
+  padding: 6px 0 40px;
+}
+.home-season .wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px;
+}
+.home-season article {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 28px;
+  border-radius: 24px;
+  background: var(--palette-indigo);
+  color: #fff;
+  box-shadow: 0 16px 34px rgb(38 40 105 / 20%);
+}
+/* Two exams and the admission: the third takes the whole second row. */
+.home-season article:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.home-season h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 1.75rem;
+  line-height: 1.35;
+}
+.home-season article div p {
+  margin: 2px 0 6px;
+  color: inherit;
+  line-height: 1.6;
+}
+.home-season a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.home-season a:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.season-days {
+  flex: none;
+  margin: 0;
+  text-align: center;
+}
+.season-days span {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  perspective: 500px;
+}
+.season-days b {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 90px;
+  border-top: 15px solid var(--palette-red);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--palette-indigo);
+  font-size: 3.2rem;
+  line-height: 1;
+  box-shadow: 0 6px 0 rgb(255 255 255 / 28%);
+  transform-origin: top;
+}
+.season-days small {
+  display: block;
+  margin-top: 13px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.home-season .season-admission {
+  position: relative;
+  overflow: hidden;
+  background: var(--palette-red);
+}
+.season-admission > b {
+  flex: none;
+  padding: 12px 14px;
+  border: 3px dashed currentcolor;
+  border-radius: 16px;
+  font-size: 2rem;
+  line-height: 1.1;
+  transform: rotate(-6deg);
+}
+
+/* A question typed here goes on to the study helper */
+.home-ask .wrap {
+  max-width: 860px;
+  text-align: center;
+}
+.home-ask h2 {
+  margin: 0 0 6px;
+  color: var(--rf-ink);
+  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+  line-height: 1.35;
+}
+.home-ask p {
+  margin: 0 0 22px;
+  color: var(--rf-text);
+  line-height: 1.7;
+}
+.home-ask small {
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+}
+.ask-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 9px 9px 22px;
+  border: 3px solid #00749a;
+  border-radius: 999px;
+  background: var(--rf-surface);
+  box-shadow: 0 0 0 9px color-mix(in srgb, #00749a 12%, var(--rf-surface));
+}
+.ask-box:focus-within {
+  box-shadow: 0 0 0 9px color-mix(in srgb, #00749a 30%, var(--rf-surface));
+}
+.ask-box svg {
+  flex: none;
+  color: #00749a;
+}
+.ask-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--rf-ink);
+  font: inherit;
+  font-size: 1.12rem;
+}
+.ask-box .button {
+  border-radius: 999px;
+}
+.ask-samples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 28px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.ask-samples button {
+  min-height: 44px;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #00749a 11%, var(--rf-surface));
+  color: #005a78;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ask-samples button:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .season-days b {
+    animation: page-turn 520ms var(--motion-ease-out) both;
+  }
+}
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: rotateX(-90deg);
+  }
+}
+@media (max-width: 600px) {
+  .home-season {
+    padding-bottom: 24px;
+  }
+  .home-season .wrap {
+    gap: 14px;
+  }
+  .home-season article {
+    gap: 16px;
+    padding: 18px 16px;
+  }
+  .home-season h2 {
+    font-size: 1.25rem;
+  }
+  .season-days b {
+    width: 40px;
+    height: 58px;
+    border-top-width: 10px;
+    font-size: 1.9rem;
+  }
+  .season-days span {
+    gap: 5px;
+  }
+  .season-admission > b {
+    padding: 10px;
+    font-size: 1.45rem;
+  }
+  .ask-box {
+    flex-wrap: wrap;
+    padding: 8px 14px 14px;
+    border-radius: 26px;
+  }
+  .ask-box .button {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 /* Every subject, on two rows that glide past each other and fade out at the edges */
 .home-subjects header {
   display: flex;
@@ -345,9 +567,58 @@
 .quiz-answer strong {
   color: var(--rf-ink);
 }
-.quiz-card > .text-link {
+.quiz-top,
+.quiz-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.quiz-top {
+  margin-bottom: 18px;
+}
+.quiz-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quiz-levels button {
   min-height: 44px;
+  padding: 6px 16px;
+  border: 2px solid color-mix(in srgb, var(--palette-indigo) 22%, var(--rf-surface));
+  border-radius: 999px;
+  background: var(--rf-surface);
+  color: var(--palette-indigo);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quiz-levels [aria-pressed="true"] {
+  border-color: var(--palette-indigo);
+  background: var(--palette-indigo);
+  color: #fff;
+}
+.quiz-levels button:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.quiz-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--palette-red);
+  font-weight: 750;
+}
+.quiz-after {
+  justify-content: flex-start;
   margin-top: 6px;
+}
+.quiz-after .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -399,6 +670,13 @@
     background:
       linear-gradient(90deg, transparent 24px, color-mix(in srgb, var(--palette-red) 45%, var(--rf-surface)) 24px 26px, transparent 26px),
       var(--rf-surface);
+  }
+  .quiz-levels {
+    gap: 6px;
+  }
+  .quiz-levels button {
+    padding: 6px 11px;
+    font-size: 0.92rem;
   }
   .quiz-options {
     grid-template-columns: minmax(0, 1fr);

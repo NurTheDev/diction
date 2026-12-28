@@ -1,3 +1,4 @@
+import { DEFAULT_EXAM_DAYS } from "@/lib/content/home-season";
 import { SettingsScreen } from "@/components/admin/settings-screen";
 import { siteSettings } from "@/data/seed-content";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -41,6 +42,8 @@ export default async function Settings() {
           youtube: s.social.youtube,
           website: current?.website || "",
           googleReviews: current?.googleReviews || "",
+          sscDay: current?.examDays ? current.examDays.ssc || "" : DEFAULT_EXAM_DAYS.ssc,
+          hscDay: current?.examDays?.hsc || "",
           taglineBn: current?.taglineBn || "পড়ালেখার প্রিয় প্রাঙ্গণ" /* i18n-scan-allow: the saved default Bangla tagline — stored content, not interface text */,
         }}
         proof={proof.success ? proof.data : emptySocialProof}

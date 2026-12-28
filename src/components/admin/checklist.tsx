@@ -3,36 +3,42 @@ import { Link } from "@/i18n/navigation";
 import { formatNumber, type Digits } from "@/lib/admin/format";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+/** What the center needs before it opens its doors here; each line ticks itself from the records. */
+const DOORS = {
+  site: "/admin/site-settings",
+  fees: "/admin/classes",
+  routine: "/admin/routine/master",
+  teacherLogin: "/admin/faculty",
+  teacherPhoto: "/admin/faculty",
+  notice: "/admin/content?kind=notice&new=1",
+  gallery: "/admin/content?kind=gallery&new=1",
+  backup: "/admin/backup",
+};
+export type Readiness = Partial<Record<keyof typeof DOORS, boolean>>;
 export function AdminChecklist({
-  done = [false, false, false, false],
+  done = {},
   digits = "bn",
   userId = "preview",
 }: {
-  done?: boolean[];
+  done?: Readiness;
   digits?: Digits;
   userId?: string;
 }) {
   const t = useTranslations("adminWork"),
     r = useTranslations("adminRedesign");
+  const items = (Object.keys(DOORS) as (keyof typeof DOORS)[]).filter((key) => key in done);
   const [show, setShow] = useState(false);
   useEffect(() => {
     try {
       setShow(
-        localStorage.getItem(`admin-checklist-dismissed-${userId}`) !== "1",
+        localStorage.getItem(`admin-launch-list-dismissed-${userId}`) !== "1",
       );
     } catch {
       setShow(true);
     }
   }, [userId]);
-  if (!show || done.every(Boolean)) return null;
-  const labels = r.raw("checkItems") as string[];
-  const links = [
-    "/admin/site-settings",
-    "/admin/faculty",
-    "/admin/content?kind=notice&new=1",
-    "/admin/routine/master",
-  ];
-  const completed = done.filter(Boolean).length;
+  if (!show || items.every((key) => done[key])) return null;
+  const completed = items.filter((key) => done[key]).length;
   return (
     <section className="admin-panel checklist">
       <details>
@@ -41,32 +47,32 @@ export function AdminChecklist({
           <span>
             {r("progress", {
               done: formatNumber(completed, digits),
-              total: formatNumber(4, digits),
+              total: formatNumber(items.length, digits),
             })}
           </span>
         </summary>
         <div className="checklist-body">
           <progress
             value={completed}
-            max={4}
+            max={items.length}
             aria-label={r("progress", {
               done: formatNumber(completed, digits),
-              total: formatNumber(4, digits),
+              total: formatNumber(items.length, digits),
             })}
           />
           <ul>
-            {labels.map((label, i) => (
-              <li key={label}>
+            {items.map((key) => (
+              <li key={key}>
                 <label>
                   <input
                     type="checkbox"
-                    checked={done[i]}
+                    checked={done[key]}
                     disabled
-                    aria-label={label}
+                    aria-label={r(`checkItems.${key}`)}
                   />{" "}
-                  {label}
+                  {r(`checkItems.${key}`)}
                 </label>
-                <Link className="admin-mini-button" href={links[i]}>
+                <Link className="admin-mini-button" href={DOORS[key]}>
                   {r("view")}
                 </Link>
               </li>
@@ -78,7 +84,7 @@ export function AdminChecklist({
             onClick={() => {
               try {
                 localStorage.setItem(
-                  `admin-checklist-dismissed-${userId}`,
+                  `admin-launch-list-dismissed-${userId}`,
                   "1",
                 );
               } catch {}

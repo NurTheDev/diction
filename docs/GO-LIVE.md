@@ -51,17 +51,19 @@ Admin reaches the Overview.
 
 ## c) The scheduled jobs (Vercel Cron)
 
-1. Open **Project → Settings → Crons** (or the *Crons* panel). Both schedules from `vercel.json`
+1. Open **Project → Settings → Crons** (or the *Crons* panel). All four schedules from `vercel.json`
    must appear: `0 19 * * *` for `/api/admin/jobs/daily` (01:00 Asia/Dhaka — due-date snapshots,
    recycle-bin purge, 12-month log trim) and `5 1 * * *` for `/api/admin/jobs/sms-flush` (07:05
-   Asia/Dhaka — the queued messages from quiet hours).
+   Asia/Dhaka — the queued messages from quiet hours), `30 20 * * *` for `/api/admin/jobs/cloud` (02:30
+   Asia/Dhaka — the weekly backup and old records) and `55 17 28-31 * *` for
+   `/api/admin/jobs/month-end-dues` (23:55 on the last days of a month).
 2. On the first night, read the daily run's log: it must answer `{"ok":true,…}` with the `purged`,
    `trim` and `proofMilestones` numbers you expect. The next morning read the flush run's
    `{"ok":true,"batches":…}`.
 3. A quick manual proof any time: call the job URL with no secret — it must answer 401 and touch
    nothing.
 
-*Proof:* both schedules visible in the panel; one `{"ok":true}` log each; 401 without the secret.
+*Proof:* all four schedules visible in the panel; one `{"ok":true}` log each; 401 without the secret.
 
 ## d) Live SMS: connect and test before anything is automatic
 
@@ -78,6 +80,10 @@ Admin reaches the Overview.
 *Proof:* balance number on the Connection card; one real SMS on the owner's phone; its log row.
 
 ## e) Progressive automatic-SMS rollout, and the emergency brake
+
+**These switches are paused now.** The due day, results and receipts reach families as free phone
+notifications, and an SMS is sent only after its preview is approved. The steps below are for the day the
+automatic SMS is opened again.
 
 Turn the four automatic switches on **one at a time, a week apart**, on the SMS settings panel, and
 read the log each morning:
@@ -96,6 +102,16 @@ and nobody else needs permission to pull it first and ask later.
 
 *Proof:* each week, the log's automatic rows match the payments/reminders/results you expect, and the
 balance falls by roughly the stored costs.
+
+## Before the first family signs in
+
+On the admin home, open **Other management → Centre & public site → Ready to launch**. It ticks itself from the records:
+the center's information, a fee for every class, the routine, a teacher's login and photo, a notice, three
+gallery photos and the Google Drive backup. A line that is not ticked has a button to the right page.
+
+**Logins for everybody at once.** Under **Students → Student and parent logins → Logins for a whole class**, choose a class and
+press once for the guardians and once for the students. The first passwords are shown only then: send each on
+WhatsApp or print the slips.
 
 ## f) Ten-line mobile smoke test (on the live site, from a phone)
 

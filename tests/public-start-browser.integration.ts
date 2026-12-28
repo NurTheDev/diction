@@ -42,6 +42,29 @@ async function run(){
       await quiz.locator('[data-quiz-next]').click();
       assert.notEqual(await quiz.locator('h3').innerText(),ask);
       assert.equal(await quiz.locator('[data-mark]').count(),0,'the next question starts clean');
+      // Another class group has its own question; both the group and the days in a row stay on this device.
+      await quiz.locator('[data-quiz-level="big"]').click();
+      assert.equal(await quiz.locator('[data-mark]').count(),0);
+      await quiz.locator('.quiz-options button').nth(1).click();
+      assert.match(decodeURIComponent(await quiz.locator('[data-quiz-share]').getAttribute('href')||''),/^https:\/\/wa\.me\/\?text=[^]+#quiz$/);
+      await page.reload({waitUntil:'networkidle'});
+      assert.equal(await quiz.locator('[data-quiz-level="big"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await quiz.locator('[data-quiz-streak]').getAttribute('data-quiz-streak'),'1');
+      // The band under the first screen counts real days and only stands there when something is near.
+      for(const row of await page.locator('[data-countdown]').all()){
+        const days=Number(await row.getAttribute('data-left'));assert.ok(days>0&&days<=366);
+        assert.equal(await row.locator('.season-days b').count(),String(days).length);
+      }
+      // The question box carries what was written to the study helper; nothing is sent before the visitor agrees there.
+      const ask2=page.locator('[data-home-ask]');
+      if(await ask2.count()){
+        await ask2.locator('.ask-samples button').first().click();
+        const written=await ask2.locator('input').inputValue();
+        await ask2.locator('form button').click();
+        await page.waitForURL(`**/${language}/study-buddy?q=*`);
+        assert.ok(await page.locator('textarea, input').evaluateAll((nodes,text)=>nodes.some(node=>(node as HTMLInputElement).value===text),written),'the question is already written there');
+        await page.goto(`${origin}/${language}`,{waitUntil:'networkidle'});
+      }
       assert.equal(await page.locator('.home-visit .contact-actions a').count(),3);
       const phone=width<600;
       assert.equal(await page.locator('.mobile-quick-bar').isVisible(),phone);

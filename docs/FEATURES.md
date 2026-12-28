@@ -29,7 +29,9 @@ The home page follows the order a family asks its questions.
 - **Photos and "visit us".** Three or more published gallery photos show as a strip on the home page (`HomeGallery`); fewer show nothing. Before the last banner stand call, WhatsApp, directions and the map (`ContactPanel`, the same part as on the contact page).
 - **Class times.** `HomeTimes`, under the subjects: every class and shift with its usual start and end, read from the weekly routine (`src/lib/routine/public-times.ts`, rule in `usual-time.ts`: the hours most class days share; exam days and days off do not count). No teacher or room is shown. With fewer than three classes written it stays hidden.
 - **For parents.** `HomeParents`, after the path: a sample of the guardian's page, marked "Sample" and without any name, and the four things a family sees there.
-- **Question of the day.** `HomeQuiz` + `home-quiz.tsx`: twelve built-in school questions (`homeStart.quiz`, right letters in `src/lib/content/home-quiz.ts`), a new one each Dhaka day, answered on the spot with the reason. Nothing is saved. Test: `npm run test:home`.
+- **Exam countdown and admission season.** `HomeSeason` (`home-season.tsx`) stands under the first screen: the days left to the SSC and HSC exams (Dhaka days) and, from November to February, next year's online admission. The two dates are in Website settings (`examDays`); a cleared box hides that exam, and until settings are saved once the built-in SSC date in `src/lib/content/home-season.ts` is used (14 March 2027). HSC has none until the board announces it.
+- **Ask box.** `HomeAsk` shows only while the public study helper is on (`publicAiReady`). It opens `/study-buddy?q=…` with the question written in; the visitor still agrees and presses send there.
+- **Question of the day.** `HomeQuiz` + `home-quiz.tsx`: 24 built-in school questions (`homeStart.quiz`, right letters and class groups in `src/lib/content/home-quiz.ts`) for Class 4–5, 6–8 and 9–12, a new one each Dhaka day, answered on the spot with the reason. The class group and the days in a row stay in the visitor's own browser; "Challenge a friend" opens WhatsApp with the question. Test: `npm run test:home`.
 - **Your path.** `HomePath`, between the reasons and the teachers: free class, admission, learning, following from home, joined by one pencil line and each a link. Texts in `homeStart.path`.
 - **Community.** One result, one opinion and as many blog posts as it takes to fill three cards.
 - The look of these parts is `src/styles/public/home-touches.css`; taking its line out of `globals.css` gives the plain look back.
@@ -196,6 +198,13 @@ On synthetic data, `npm run typecheck`, `npm test`, and `npm run build -- --webp
 ---
 
 ## Student portal accounts (automatic provisioning)
+
+**A whole class at once.** `/admin/accounts/families` (admins) makes the missing guardian and student logins of
+one class, five per request, and shows a slip for each person to send on WhatsApp or print. Brothers and sisters
+with one guardian number share one guardian login. A number that already opens another login is named, never taken
+over. Right after a new admission the box also offers the guardian's login. A student whose own number is the same
+as the guardian's signs in with the student ID, so the number stays free for the guardian. Test:
+`tests/launch-browser.integration.ts`.
 
 Added 2026-12-06. Previously, `createCenterStudent` wrote only a `CenterStudent` record; a separate manual
 portal-account form was needed before a student could sign in, and the two records had no stored link.

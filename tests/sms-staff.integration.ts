@@ -52,6 +52,7 @@ function fakeProvider(){
 
 async function run(){
   await preflight({mongo:true,test:'tests/sms-staff.integration.ts — needs a MongoDB (or TEST_MONGO_URI from npm run test-mode)'});
+  process.env.NEXTAUTH_SECRET||='test-only-staff-sms-secret-0123456789';
   const shared=process.env.TEST_MONGO_URI||null;
   const mongo=shared?{getUri:()=>shared,stop:async()=>{}}:await MongoMemoryReplSet.create({replSet:{count:1}});
   await mongoose.connect(mongo.getUri(),{dbName:testDbName()});
@@ -116,7 +117,9 @@ async function run(){
     // ── 4. The ceiling end to end: the first thank-you goes, the second is refused in Bangla with the
     //       number in it, and the refusal lands BEFORE the provider is asked — so nothing is logged.
     const fake=fakeProvider();
-    const call=(input,options={})=>runSmsDialog(input,deskId,{now,role:'staff',provider:fake.provider,...options});
+    // A send carries the approval its preview gave, exactly as the dialog does.
+    const ask=(input,options={})=>runSmsDialog(input,deskId,{now,role:'staff',provider:fake.provider,...options});
+    const call=async(input,options={})=>ask(input.mode==='send'?{...input,approval:(await ask({...input,mode:'preview'},options)).body.approval}:input,options);
     const base={templateKey:STAFF_SMS_TEMPLATE,target:'guardian',text:''};
     const firstId=randomUUID();
 

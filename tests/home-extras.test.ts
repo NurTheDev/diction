@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {usualTime} from '@/lib/routine/usual-time';
-import {QUIZ_LETTERS,QUIZ_RIGHT,quizOfDay} from '@/lib/content/home-quiz';
+import {QUIZ_LETTERS,QUIZ_LEVELS,QUIZ_RIGHT,nextStreak,quizDay} from '@/lib/content/home-quiz';
+import {admissionYear,examCountdowns} from '@/lib/content/home-season';
 
 const day=(...times:string[])=>({dayType:'class',periods:times.map(time=>{const [start,end]=time.split('-');return {start,end}})});
 const three=day('07:00-07:50','07:50-08:40','08:40-09:30');
@@ -22,5 +23,18 @@ for(const language of ['bn','en']){
   });
   assert.equal(quiz[`q${QUIZ_RIGHT.length+1}`],undefined,'every question has its answer marked');
 }
-assert.equal(quizOfDay(new Date('2026-12-28T18:00:00Z')),(quizOfDay(new Date('2026-12-28T17:59:00Z'))+1)%QUIZ_RIGHT.length,'it changes at midnight in Dhaka');
-console.log('Front page extras: the usual time of a class, twelve whole questions, a new one every Dhaka day.');
+assert.deepEqual(Object.values(QUIZ_LEVELS).flat().sort((a,b)=>a-b),QUIZ_RIGHT.map((_,i)=>i+1),'every question is asked in exactly one class group');
+assert.equal(quizDay(new Date('2026-12-28T18:00:00Z')),quizDay(new Date('2026-12-28T17:59:00Z'))+1,'it changes at midnight in Dhaka');
+assert.deepEqual(nextStreak(null,10),{day:10,days:1});
+assert.deepEqual(nextStreak({day:9,days:4},10),{day:10,days:5},'the next day grows it');
+assert.deepEqual(nextStreak({day:10,days:5},10),{day:10,days:5},'a second answer on the same day does not');
+assert.deepEqual(nextStreak({day:8,days:5},10),{day:10,days:1},'a missed day starts again');
+
+const days={ssc:'2027-03-14',hsc:''},left=(at:string,dates=days)=>examCountdowns(dates,new Date(at)).map(({exam,left})=>[exam,left]);
+assert.deepEqual(left('2026-12-29T06:00:00Z'),[['ssc',75]]);
+assert.deepEqual(left('2027-03-12T18:00:00Z'),[['ssc',1]],'the day is a Dhaka day');
+assert.deepEqual(left('2027-03-13T18:00:00Z'),[],'nothing on the day itself or after it');
+assert.deepEqual(left('2027-03-01T06:00:00Z',{ssc:'2028-03-14',hsc:'2027-06-06'}),[['hsc',97]],'the near one only; more than a year away waits');
+assert.deepEqual(left('2027-03-01T06:00:00Z',{ssc:'',hsc:''}),[]);
+assert.deepEqual(['2026-10-31T17:59:00Z','2026-10-31T18:00:00Z','2027-02-28T17:59:00Z','2027-02-28T18:00:00Z'].map(at=>admissionYear(new Date(at))),[null,2027,2027,null],'November to February');
+console.log('Front page extras: the usual time of a class, whole questions for three class groups, days in a row, exam countdown, admission season.');

@@ -14,7 +14,7 @@ import { AssistantStarters } from "@/components/public/assistant-starters";
 import { PublicPageHero } from "@/components/public/page-hero";
 import { PublicAssistant } from "@/components/public/public-assistant";
 import { Link } from "@/i18n/navigation";
-import { aiStatus } from "@/lib/ai";
+import { publicAiReady } from "@/lib/ai";
 import { publicAlternates } from "@/lib/seo/site-url";
 
 export const dynamic = "force-dynamic";
@@ -38,13 +38,16 @@ export async function generateMetadata({
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
   const { locale } = await params;
   const pub = await getTranslations("publicPages.assistant");
   const pages = await getTranslations("pages");
-  const enabled = aiStatus().ready && process.env.PUBLIC_AI_ENABLED === "true";
+  const enabled = publicAiReady();
+  const { q } = await searchParams;
 
   return (
     <>
@@ -60,7 +63,7 @@ export default async function Page({
       <section className="content-section ai-hub-section">
         <div className="wrap ai-hub">
           <div className="ai-hub-main">
-            <PublicAssistant locale={locale} enabled={enabled} />
+            <PublicAssistant locale={locale} enabled={enabled} ask={enabled && typeof q === "string" ? q.trim().slice(0, 300) : ""} />
           </div>
 
           <aside className="ai-hub-aside">

@@ -15,10 +15,11 @@ import {
 import type { PublicEditorial } from "@/lib/content/editorial";
 import { connectDB } from "@/lib/db";
 import { SAVED_SHIFT_WORDS, WHOLE_CLASS, shiftIn, shiftLabelsOf } from "@/lib/classes/class-shared";
-import { QUIZ_LETTERS, QUIZ_RIGHT, quizOfDay } from "@/lib/content/home-quiz";
+import { QUIZ_LETTERS, QUIZ_LEVELS, QUIZ_RIGHT, quizDay, type QuizLevel } from "@/lib/content/home-quiz";
 import { subjectPlan } from "@/lib/exams/subject-plan";
 import { DEFAULT_SUBJECT_PLAN, planSubjects, subjectKey } from "@/lib/exams/subject-groups";
 import { publicClassTimes } from "@/lib/routine/public-times";
+import { siteOrigin } from "@/lib/seo/site-url";
 import { clock12Word } from "@/lib/routine/time";
 import { HomeQuizCard } from "./home-quiz";
 
@@ -313,19 +314,23 @@ export async function HomeParents() {
 }
 
 /** A small reason to come back tomorrow: one school question a day, answered on the spot. */
-export async function HomeQuiz() {
+export async function HomeQuiz({ locale }: { locale: string }) {
   const t = await getTranslations("homeStart.quiz");
-  const questions = QUIZ_RIGHT.map((right, i) => ({
-    ask: t(`q${i + 1}.ask`), options: QUIZ_LETTERS.map((letter) => t(`q${i + 1}.${letter}`)), right: QUIZ_LETTERS.indexOf(right), why: t(`q${i + 1}.why`),
+  const levels = (Object.keys(QUIZ_LEVELS) as QuizLevel[]).map((key) => ({
+    key, name: t(`level.${key}`),
+    questions: QUIZ_LEVELS[key].map((n) => ({
+      ask: t(`q${n}.ask`), options: QUIZ_LETTERS.map((letter) => t(`q${n}.${letter}`)), right: QUIZ_LETTERS.indexOf(QUIZ_RIGHT[n - 1]), why: t(`q${n}.why`),
+    })),
   }));
   return (
-    <section className="section home-quiz" aria-labelledby="home-quiz-title">
+    <section className="section home-quiz" id="quiz" aria-labelledby="home-quiz-title">
       <div className="wrap">
         <div className="section-head">
           <div className="section-tag">✦ &nbsp; {t("tag")}</div>
           <h2 id="home-quiz-title">{t("title")}</h2>
         </div>
-        <HomeQuizCard questions={questions} first={quizOfDay()} words={{ right: t("right"), wrong: t("wrong"), next: t("next") }} />
+        <HomeQuizCard levels={levels} today={quizDay()} locale={locale} link={`${siteOrigin()}/${locale}#quiz`}
+          words={{ right: t("right"), wrong: t("wrong"), next: t("next"), level: t("levelLabel"), streak: t.raw("streak") as string, share: t("share"), shareText: t("shareText") }} />
         <div className="center-link">
           <Link className="text-link" href="/practice-tests">{t("more")} <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>

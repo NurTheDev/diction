@@ -1,5 +1,6 @@
 'use client';
 
+import { GuardianLogin } from '@/components/admin/family-logins';
 import {CLASS_SHIFT_KEYS,isShiftKey,shiftLabelsOf,shownShift} from '@/lib/classes/class-shared';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
@@ -600,6 +601,7 @@ function CenterStudentFormBody({
             )}
             {sourceAdmission&&state.studentId&&<Link className="admin-mini-button" data-print-enrolled-id-card
               href={`/admin/students/${state.studentId}/id-card`}>{t('admissionPrintCard')} →</Link>}
+            {!sourceLead&&state.studentId&&state.credentials&&<GuardianLogin id={state.studentId} name={values.nameBn||values.nameEn} phone={values.guardianPhone}/>}
             {!sourceLead&&!sourceAdmission&&<button
               type="button"
               className="admin-mini-button"

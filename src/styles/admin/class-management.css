@@ -1124,3 +1124,21 @@ body:has(dialog.cm-modal[open]) {
 .cw-mark [data-wa-mark="yes"][aria-pressed="true"] { background: var(--rf-paid); border-color: transparent; color: var(--rf-surface); }
 .cw-mark [data-wa-mark="no"][aria-pressed="true"] { background: var(--rf-due); border-color: transparent; color: var(--rf-surface); }
 .cw-steps { display: grid; gap: 6px; margin: 14px 0 8px; padding-left: 1.4em; list-style: decimal; }
+/* The first logins of a class: a slip for each person, cut apart after printing */
+.family-logins { display: grid; gap: 14px; }
+.family-logins > p { margin: 0; }
+.family-logins progress { width: min(260px, 100%); }
+.login-slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; margin-top: 14px; }
+.login-slips article { display: grid; align-content: start; justify-items: start; gap: 8px; padding: 16px; border: 1px dashed var(--rf-muted); border-radius: 14px; background: var(--rf-surface); color: var(--rf-text); }
+.login-slips h3 { margin: 0; color: var(--rf-ink); font-size: 1.05rem; line-height: 1.4; }
+.login-slips dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+.login-slips dd { margin: 0; color: var(--rf-ink); font-weight: 700; user-select: all; overflow-wrap: anywhere; }
+.login-slips [data-slip-password] { white-space: nowrap; }
+.login-slips p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.login-slips [data-sent="true"] { background: var(--rf-paid); border-color: transparent; color: var(--rf-surface); }
+@media print {
+  .login-slips, .login-slips * { visibility: visible !important; }
+  .login-slips { position: absolute; inset: 0 0 auto; display: block; column-count: 2; column-gap: 6mm; margin: 0; }
+  .login-slips article { break-inside: avoid; margin-bottom: 5mm; }
+  .login-slips .admin-mini-button { display: none; }
+}

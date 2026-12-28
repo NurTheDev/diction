@@ -73,9 +73,12 @@ export default async function Accounts({
           <p>{t("description")}</p>
         </div>
         {canDelete && (
-          <Link href={listHref("/admin/accounts", query, { new: "1" })} className="button button-navy">
-            + {t("createLink")}
-          </Link>
+          <div className="wa-chips">
+            <Link href="/admin/accounts/families" className="button button-white" data-family-logins-link>{t("familyLogins")}</Link>
+            <Link href={listHref("/admin/accounts", query, { new: "1" })} className="button button-navy">
+              + {t("createLink")}
+            </Link>
+          </div>
         )}
       </div>
 

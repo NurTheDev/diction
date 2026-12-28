@@ -20,14 +20,17 @@ type Message = { role: "user" | "assistant"; content: string };
 export function PublicAssistant({
   locale,
   enabled,
+  ask = "",
 }: {
   locale: string;
   enabled: boolean;
+  /** Written on the front page; the visitor still reads the notice and presses send. */
+  ask?: string;
 }) {
   const bn = locale === "bn",
     pub = useTranslations("publicPages.assistant");
   const [messages, setMessages] = useState<Message[]>([]),
-    [input, setInput] = useState(""),
+    [input, setInput] = useState(ask),
     [consent, setConsent] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
