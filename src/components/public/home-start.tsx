@@ -1,5 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import { Bell, BookOpen, ClipboardCheck, FileText, Sparkles, UserPlus } from "lucide-react";
+import {
+  Atom, Bell, BookA, BookOpen, Briefcase, Calculator, ChartNoAxesCombined, ClipboardCheck, Dna, FileText, FlaskConical, Languages, Microscope,
+  Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Sigma, Sparkles, UserPlus,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import {
   COURSE_GRADE_LABEL_KEYS,
@@ -60,6 +63,56 @@ export async function HomeDoors() {
         </div>
       </div>
     </nav>
+  );
+}
+
+/** In the order of `pages.subjectMarquee`. */
+const SUBJECT_ICONS = [Languages, BookA, Calculator, Microscope, Atom, FlaskConical, Dna, Sigma, Monitor, ReceiptText, Briefcase, BookOpen];
+
+export function HomeSubjects({ names }: { names: string[] }) {
+  return names.map((name, i) => {
+    const Icon = SUBJECT_ICONS[i] ?? BookOpen;
+    return <li key={name}><Icon size={18} aria-hidden="true" />{name}</li>;
+  });
+}
+
+const PATH = [
+  { key: "trial", href: "/trial-class", icon: Presentation },
+  { key: "admit", href: "/admission", icon: UserPlus },
+  { key: "learn", href: "/practice-tests", icon: NotebookPen },
+  { key: "follow", href: "/portal", icon: ChartNoAxesCombined },
+] as const;
+
+/** What happens after the first visit, as one pencil line from a free class to the family's own page. */
+export async function HomePath({ locale }: { locale: string }) {
+  const t = await getTranslations("homeStart.path");
+  const number = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
+  return (
+    <section className="section home-path" aria-labelledby="home-path-title">
+      <div className="wrap">
+        <div className="section-head">
+          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+          <h2 id="home-path-title">{t("title")}</h2>
+        </div>
+        <div className="path-line">
+          <svg viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M150 48 C260 48 340 112 450 112 S640 48 750 48 S940 112 1050 112 S1150 100 1186 40" />
+          </svg>
+          <Pencil className="path-pencil" size={30} aria-hidden="true" />
+          <ol>
+            {PATH.map(({ key, href, icon: Icon }, i) => (
+              <li key={key}>
+                <Link href={href}>
+                  <span className="path-stop"><Icon size={32} aria-hidden="true" /><b>{number.format(i + 1)}</b></span>
+                  <strong>{t(`${key}.title`)}</strong>
+                  <span>{t(`${key}.text`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }
 

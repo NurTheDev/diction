@@ -25,7 +25,10 @@ The home page follows the order a family asks its questions.
 - **Which class?** `ClassPicker` (`src/components/public/home-start.tsx`) shows Class 4–12 and the two model tests as buttons in the first screen. One tap opens `/courses?grade=…` with that class chosen; "Free trial class" there opens `/trial-class?grade=…` with the class already filled in. An unknown value is ignored and the form asks.
 - **Quick links.** `HomeDoors`: results, fees and homework (opens the family's own portal, or the login page), notices, practice tests, lecture sheets, the AI helper and admission.
 - **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
-- **Subjects.** One still row (`pages.subjectMarquee`).
+- **Subjects.** One still row (`pages.subjectMarquee`), each with its own small icon (`HomeSubjects`; the icons follow the order of the list).
+- **Your path.** `HomePath`, between the reasons and the teachers: free class, admission, learning, following from home, joined by one pencil line and each a link. Texts in `homeStart.path`.
+- **Community.** One result, one opinion and as many blog posts as it takes to fill three cards.
+- The look of these parts is `src/styles/public/home-touches.css`; taking its line out of `globals.css` gives the plain look back.
 - There is no welcome screen before the page. On a phone one bar at the bottom holds free class, call and WhatsApp (number from Site settings); the round WhatsApp button is for wider screens only.
 - **Contact** starts with three things to tap: call, WhatsApp, directions.
 

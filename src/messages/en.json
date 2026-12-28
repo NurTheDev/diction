@@ -46,6 +46,26 @@
     "scroll": "Discover more"
   },
   "homeStart": {
+    "path": {
+      "tag": "YOUR PATH",
+      "title": "From the first class to a good result",
+      "trial": {
+        "title": "Free trial class",
+        "text": "Sit in a class first, then decide."
+      },
+      "admit": {
+        "title": "Join your class",
+        "text": "Pick your class and subjects, and start."
+      },
+      "learn": {
+        "title": "Learn, test, solve",
+        "text": "Take regular tests and understand every mistake."
+      },
+      "follow": {
+        "title": "Follow it from home",
+        "text": "Guardians see results, attendance and fees on their own page."
+      }
+    },
     "subjectsTitle": "Subjects we teach",
     "pickClass": "Which class are you in?",
     "classNumber": "Class {number}",

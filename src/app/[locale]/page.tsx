@@ -1,4 +1,4 @@
-import { ClassPicker, HomeDoors, HomeNotices } from "@/components/public/home-start";
+import { ClassPicker, HomeDoors, HomeNotices, HomePath, HomeSubjects } from "@/components/public/home-start";
 import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
@@ -371,9 +371,7 @@ export default async function Home({
         <div className="wrap">
           <h2 id="home-subjects-title">{start("subjectsTitle")}</h2>
           <ul>
-            {(p.raw("subjectMarquee") as string[]).map((subject) => (
-              <li key={subject}>{subject}</li>
-            ))}
+            <HomeSubjects names={p.raw("subjectMarquee") as string[]} />
           </ul>
         </div>
       </section>
@@ -396,6 +394,7 @@ export default async function Home({
                   <h3>{title}</h3>
                   <p>{desc}</p>
                 </div>
+                <Icon className="feature-mark" size={116} strokeWidth={1.25} aria-hidden="true" />
               </article>
             ))}
           </div>
@@ -406,6 +405,7 @@ export default async function Home({
           </div>
         </div>
       </section>
+      <HomePath locale={locale} />
       {faculty.length > 0 && (
         <section className="section">
           <div className="wrap">
@@ -460,20 +460,19 @@ export default async function Home({
               <p>{p("communityDesc")}</p>
             </div>
             <div className="public-card-grid home-stories">
-              {posts.length > 0 && (
-                <article className="public-card">
+              {/* As many posts as it takes to fill the row. */}
+              {posts.slice(0, 3 - Number(toppers.length > 0) - Number(testimonials.length > 0)).map((post) => (
+                <article className="public-card" key={post.id}>
                   <div className="card-icon">
                     <BookOpen size={22} />
                   </div>
                   <h3>{p("latestBlog")}</h3>
-                  <p>{posts[0]?.title || p("blogEmpty")}</p>
-                  <Link
-                    href={posts[0] ? `/blog/${posts[0].slug}` : "/blog"}
-                    className="text-link">
+                  <p>{post.title}</p>
+                  <Link href={`/blog/${post.slug}`} className="text-link">
                     {p("viewAll")} <ArrowRight size={16} />
                   </Link>
                 </article>
-              )}
+              ))}
               {toppers.length > 0 && (
                 <article className="public-card">
                   <div className="card-icon">

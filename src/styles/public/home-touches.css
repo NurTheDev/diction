@@ -1,0 +1,282 @@
+/* Home page: small touches in the site's own hand. The layout is vibrant-scholar.css and refresh/public.css. */
+
+/* Four crest colours that a row of things takes in turn */
+.home-subjects li:nth-child(4n + 1),
+.path-line li:nth-child(1) {
+  --hue: var(--palette-indigo);
+}
+.home-subjects li:nth-child(4n + 2),
+.path-line li:nth-child(2) {
+  --hue: var(--palette-red);
+}
+.home-subjects li:nth-child(4n + 3),
+.path-line li:nth-child(3) {
+  --hue: var(--palette-green);
+}
+.home-subjects li:nth-child(4n),
+.path-line li:nth-child(4) {
+  --hue: #00749a;
+}
+
+/* Subjects wear their own sign */
+.home-subjects ul {
+  gap: 10px;
+}
+.home-subjects li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border-color: color-mix(in srgb, var(--hue) 22%, var(--rf-surface));
+  background: color-mix(in srgb, var(--hue) 7%, var(--rf-surface));
+}
+.home-subjects li svg {
+  color: var(--hue);
+}
+
+/* The class picker: one row of numbers that warms up as the classes go up, and no empty corner */
+.class-picker ul {
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+}
+.class-picker li {
+  --hue: var(--palette-green);
+  grid-column: span 2;
+}
+.class-picker li:nth-child(n + 3) {
+  --hue: #00749a;
+}
+.class-picker li:nth-child(n + 6) {
+  --hue: var(--palette-indigo);
+}
+.class-picker li:nth-child(n + 8) {
+  --hue: var(--palette-red);
+}
+.class-picker .is-wide {
+  grid-column: span 9;
+}
+.class-picker a {
+  min-height: 50px;
+  background: color-mix(in srgb, var(--hue) 9%, var(--rf-surface));
+  color: var(--hue);
+  font-size: 1.25rem;
+}
+.class-picker a:hover {
+  background: var(--hue);
+}
+
+/* A faint sign in the corner of each reason */
+.feature-mark {
+  position: absolute;
+  right: -22px;
+  bottom: -26px;
+  color: var(--benefit-accent);
+  opacity: 0.09;
+  transform: rotate(-10deg);
+}
+
+/* From the first class to the result: one pencil line */
+.path-line {
+  position: relative;
+}
+.path-line > svg:first-child {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 160px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--palette-indigo) 45%, var(--rf-surface));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 11;
+}
+.path-line path {
+  vector-effect: non-scaling-stroke;
+}
+.path-pencil {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  color: var(--palette-red);
+  transform: rotate(6deg);
+}
+.path-line ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-line li:nth-child(even) {
+  padding-top: 64px;
+}
+.path-line a {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  color: var(--rf-text);
+  text-align: center;
+}
+.path-stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 12px;
+  border: 5px solid var(--rf-surface);
+  border-radius: 58% 42% 52% 48% / 48% 56% 44% 52%;
+  background: color-mix(in srgb, var(--hue) 13%, var(--rf-surface));
+  color: var(--hue);
+  box-shadow: var(--rf-shadow-3);
+}
+.path-line li:nth-child(even) .path-stop {
+  border-radius: 44% 56% 46% 54% / 56% 44% 58% 42%;
+}
+.path-stop b {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--hue);
+  color: var(--rf-surface);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.path-line strong {
+  color: var(--rf-ink);
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.path-line a:hover strong {
+  color: var(--hue);
+}
+.path-line a:focus-visible {
+  outline: none;
+  border-radius: 18px;
+  box-shadow: var(--rf-ring);
+}
+
+/* The classroom picture sits on two sheets of coloured paper */
+.public-motion-root .home-demo .demo-image {
+  box-shadow:
+    -12px 13px 0 color-mix(in srgb, var(--palette-indigo) 16%, var(--rf-surface)),
+    12px -12px 0 color-mix(in srgb, var(--palette-red) 13%, var(--rf-surface));
+}
+
+/* The cards around the photo stay inside the screen and off the class picker. */
+@media (min-width: 601px) and (max-width: 1360px) {
+  .hero-art :is(.float-mcq, .float-class) {
+    right: -10px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1200px) {
+  .hero-art :is(.float-daily, .float-test) {
+    left: -24px;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .class-picker a,
+  .path-stop,
+  .feature-mark {
+    transition:
+      transform 220ms var(--motion-ease-out),
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+  .class-picker a:hover {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+  .path-line a:hover .path-stop {
+    transform: translateY(-5px) rotate(4deg);
+  }
+  .home-features .feature:hover .feature-mark {
+    transform: rotate(4deg) scale(1.1);
+  }
+}
+/* The line is drawn as the section comes into view; a browser that cannot do this shows it whole. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 801px) {
+    .path-line > svg:first-child {
+      animation: path-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes path-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 800px) {
+  .path-line > svg:first-child,
+  .path-pencil {
+    display: none;
+  }
+  .path-line ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .path-line li,
+  .path-line li:nth-child(even) {
+    position: relative;
+    padding: 0;
+  }
+  .path-line li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 76px;
+    bottom: -26px;
+    left: 38px;
+    border-left: 3px dotted color-mix(in srgb, var(--palette-indigo) 40%, var(--rf-surface));
+  }
+  .path-line a {
+    grid-template-columns: 78px minmax(0, 1fr);
+    justify-items: start;
+    gap: 0 16px;
+    padding: 0;
+    text-align: left;
+  }
+  .path-stop {
+    grid-row: span 2;
+    width: 78px;
+    height: 78px;
+    margin: 0;
+  }
+  .path-line strong {
+    align-self: end;
+  }
+}
+@media (max-width: 600px) {
+  .class-picker ul {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    gap: 7px 0;
+  }
+  .class-picker li {
+    grid-column: span 4;
+    padding: 0 3px;
+  }
+  .class-picker li:nth-child(n + 6) {
+    grid-column: span 5;
+  }
+  .class-picker li.is-wide {
+    grid-column: span 10;
+  }
+}
+/* The English name takes two lines here, so the line under it has no room. (!important: the header sets display inline.) */
+@media (max-width: 380px) {
+  .header .brand-sub {
+    display: none !important;
+  }
+}
