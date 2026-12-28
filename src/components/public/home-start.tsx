@@ -1,14 +1,21 @@
 import { getTranslations } from "next-intl/server";
+import Image from "next/image";
 import {
-  Atom, Bell, BookA, BookOpen, Briefcase, Calculator, ChartNoAxesCombined, ClipboardCheck, Dna, FileText, FlaskConical, Languages, Microscope,
-  Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Sigma, Sparkles, UserPlus,
+  ArrowRight, Atom, Banknote, Bell, BookA, BookOpen, Briefcase, Calculator, ChartNoAxesCombined, ChartPie, ClipboardCheck, Dna, FileText, FlaskConical, Globe,
+  HeartHandshake, Landmark, Languages, Map as MapIcon, Microscope, Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Scale, Sigma, Sparkles, UserPlus,
+  type LucideIcon,
 } from "lucide-react";
+import { SubjectCarousel } from "@/components/public/subject-carousel";
 import { Link } from "@/i18n/navigation";
 import {
   COURSE_GRADE_LABEL_KEYS,
   COURSE_REGULAR_GRADES,
   courseBatchOptions,
 } from "@/lib/content/course-catalog";
+import type { PublicEditorial } from "@/lib/content/editorial";
+import { connectDB } from "@/lib/db";
+import { subjectPlan } from "@/lib/exams/subject-plan";
+import { DEFAULT_SUBJECT_PLAN, planSubjects, subjectKey } from "@/lib/exams/subject-groups";
 
 /** The first question of every visitor: "is there a class for my child?" One tap opens that class's courses. */
 export async function ClassPicker({ locale }: { locale: string }) {
@@ -66,14 +73,60 @@ export async function HomeDoors() {
   );
 }
 
-/** In the order of `pages.subjectMarquee`. */
-const SUBJECT_ICONS = [Languages, BookA, Calculator, Microscope, Atom, FlaskConical, Dna, Sigma, Monitor, ReceiptText, Briefcase, BookOpen];
+/** By `subjectKey`; a subject the owner adds later gets the book. */
+const SUBJECT_ICONS: Record<string, LucideIcon> = {
+  bangla: Languages, english: BookA, math: Calculator, higher_math: Sigma, ict: Monitor, religion: HeartHandshake, physics: Atom, chemistry: FlaskConical,
+  biology: Dna, bgs: Globe, accounting: ReceiptText, finance: Banknote, business: Briefcase, science: Microscope, civics: Scale, history: Landmark,
+  geography: MapIcon, economics: ChartPie,
+};
 
-export function HomeSubjects({ names }: { names: string[] }) {
-  return names.map((name, i) => {
-    const Icon = SUBJECT_ICONS[i] ?? BookOpen;
-    return <li key={name}><Icon size={18} aria-hidden="true" />{name}</li>;
-  });
+/** Every subject of the owner's own list (Students → groups), so the front page never falls behind it. */
+export async function HomeSubjects({ locale }: { locale: string }) {
+  const [t, plan] = await Promise.all([
+    getTranslations("homeStart"),
+    connectDB().then(() => subjectPlan()).catch(() => DEFAULT_SUBJECT_PLAN),
+  ]);
+  const names = planSubjects(plan);
+  const count = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(names.length);
+  return (
+    <SubjectCarousel title={t("subjectsTitle")} count={t("carousel.count", { count })}
+      labels={{ previous: t("carousel.previous"), next: t("carousel.next"), pause: t("carousel.pause"), play: t("carousel.play") }}>
+      {names.map((name) => {
+        const key = subjectKey(name), Icon = SUBJECT_ICONS[key] ?? BookOpen;
+        return <li key={key}><span><Icon size={30} aria-hidden="true" /></span><strong>{SUBJECT_ICONS[key] ? t(`subject.${key}`) : name}</strong></li>;
+      })}
+    </SubjectCarousel>
+  );
+}
+
+/** Real days from the owner's gallery. Fewer than three photos would look like a gap, so then nothing shows. */
+export async function HomeGallery({ photos }: { photos: PublicEditorial[] }) {
+  const shown = photos.filter((photo) => photo.imageUrl).slice(0, 5);
+  if (shown.length < 3) return null;
+  const t = await getTranslations("homeStart.gallery");
+  return (
+    <section className="section home-gallery" aria-labelledby="home-gallery-title" data-home-gallery>
+      <div className="wrap">
+        <div className="section-head">
+          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+          <h2 id="home-gallery-title">{t("title")}</h2>
+        </div>
+        <ul data-photos={shown.length}>
+          {shown.map((photo) => (
+            <li key={photo.id}>
+              <Link href="/gallery">
+                <Image src={photo.imageUrl} alt="" fill sizes="(max-width: 700px) 50vw, 600px" />
+                <span>{photo.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="center-link">
+          <Link className="text-link" href="/gallery">{t("all")} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 const PATH = [

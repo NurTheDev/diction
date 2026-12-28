@@ -46,6 +46,42 @@
     "scroll": "Discover more"
   },
   "homeStart": {
+    "subject": {
+      "bangla": "Bangla",
+      "english": "English",
+      "math": "Mathematics",
+      "higher_math": "Higher Mathematics",
+      "ict": "ICT",
+      "religion": "Religion",
+      "physics": "Physics",
+      "chemistry": "Chemistry",
+      "biology": "Biology",
+      "bgs": "Bangladesh & Global Studies",
+      "accounting": "Accounting",
+      "finance": "Finance & Banking",
+      "business": "Business Entrepreneurship",
+      "science": "General Science",
+      "civics": "Civics",
+      "history": "History",
+      "geography": "Geography",
+      "economics": "Economics"
+    },
+    "carousel": {
+      "count": "{count} subjects",
+      "previous": "Previous subjects",
+      "next": "Next subjects",
+      "pause": "Pause",
+      "play": "Play"
+    },
+    "gallery": {
+      "tag": "DICTION IN PICTURES",
+      "title": "Our days, as they are",
+      "all": "See all photos"
+    },
+    "visit": {
+      "tag": "COME AND SEE",
+      "title": "Visit us and see for yourself"
+    },
     "path": {
       "tag": "YOUR PATH",
       "title": "From the first class to a good result",
@@ -205,20 +241,6 @@
     "saveFailed": "That could not be done. Please try again."
   },
   "pages": {
-    "subjectMarquee": [
-      "Bangla",
-      "English",
-      "Mathematics",
-      "General Science",
-      "Physics",
-      "Chemistry",
-      "Biology",
-      "Higher Mathematics",
-      "ICT",
-      "Accounting",
-      "Business Studies",
-      "Other subjects"
-    ],
     "whatsappHint": "Send a message",
     "eyebrow": "DICTION COACHING CENTER",
     "home": "Home",

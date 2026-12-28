@@ -23,6 +23,19 @@ async function run(){
       assert.equal(await page.locator('[data-class-picker] a').count(),11,'Class 4–12 and the two model tests, each once');
       assert.equal(await page.locator('[data-home-doors] a').count(),6);
       assert.ok(await wide()<=0,`home fits ${width}px`);
+      // Every subject is there, the row moves by its buttons, and a visitor's own press stops the rolling.
+      const row=page.locator('.home-subjects ul'),left=()=>row.evaluate(node=>node.scrollLeft);
+      assert.equal(await row.locator('li').count(),18);
+      await row.scrollIntoViewIfNeeded();
+      assert.equal(await page.locator('[data-subject-play="true"]').count(),1,'it rolls');
+      const buttons=page.locator('.subject-buttons button');
+      await buttons.nth(2).click();await page.waitForTimeout(900);
+      const moved=await left();assert.ok(moved>100,'next shows other subjects');
+      assert.equal(await page.locator('[data-subject-play="false"]').count(),1);
+      await page.waitForTimeout(3200);assert.equal(await left(),moved,'and it stays where the visitor put it');
+      for(let i=0;i<12&&await left()<await row.evaluate(node=>node.scrollWidth-node.clientWidth)-4;i++){await buttons.nth(2).click();await page.waitForTimeout(700)}
+      assert.ok(await row.locator('li').last().evaluate(node=>node.getBoundingClientRect().right<=innerWidth+1),'the last subject can be reached');
+      assert.equal(await page.locator('.home-visit .contact-actions a').count(),3);
       const phone=width<600;
       assert.equal(await page.locator('.mobile-quick-bar').isVisible(),phone);
       assert.equal(await page.locator('.quick-whatsapp').isVisible(),!phone,'WhatsApp is offered once');

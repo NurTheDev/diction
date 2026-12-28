@@ -223,24 +223,7 @@ main :is(h3, h4) {
 }
 
 .home-subjects {
-  padding: 22px 0 6px;
-}
-.home-subjects ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.home-subjects li {
-  padding: 7px 14px;
-  border: 1px solid var(--rf-line);
-  border-radius: 999px;
-  background: var(--rf-surface);
-  color: var(--rf-ink);
-  font-size: 0.9rem;
-  font-weight: 600;
+  padding: 26px 0 40px;
 }
 
 /* One, two or three stories fill the row instead of leaving a hole. */

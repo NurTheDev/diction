@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {DEFAULT_SUBJECT_PLAN,planSubjects,subjectKey} from '../src/lib/exams/subject-groups';
 const source=(file:string)=>readFileSync(file,'utf8');
 const en=JSON.parse(source('src/messages/en.json')).pages;
 const bn=JSON.parse(source('src/messages/bn.json')).pages;
 for(const pages of [en,bn]){
   assert.equal(pages.subjects.length,5,'the existing course / sheet taxonomy is unchanged');
-  assert.equal(pages.subjectMarquee.length,12,'the homepage shows more than the original five categories');
-  assert.equal(new Set(pages.subjectMarquee).size,pages.subjectMarquee.length,'avoid repeated subjects within one marquee circuit');
 }
 const home=source('src/app/[locale]/page.tsx');
-assert.match(home,/p\.raw\("subjectMarquee"\)/);
+// Every subject of the center's own list is on the front page, once, with words in both languages and its own icon.
+const start=source('src/components/public/home-start.tsx'),keys=planSubjects(DEFAULT_SUBJECT_PLAN).map(subjectKey);
+assert.equal(keys.length,18);assert.equal(new Set(keys).size,keys.length,'no subject twice');
+for(const key of keys)for(const lang of ['bn','en'])assert(JSON.parse(source(`src/messages/${lang}.json`)).homeStart.subject[key],`${key} in ${lang}`);
+for(const key of keys)assert.match(start,new RegExp(`\\b${key}: [A-Z]`),`${key} has an icon`);
+assert.match(start,/subjectPlan\(\)/,'the list the owner edits, not a copy of it');
+assert.match(home,/<HomeSubjects locale/);
 assert.match(home,/className="home-subjects"/,'one still list, so no duplicate has to be hidden from a screen reader');
 assert.doesNotMatch(home,/copy !== 0/);
 const schedule=source('src/components/admin/lead-schedule-form.tsx');

@@ -4,6 +4,7 @@ import { Gallery } from "@/components/editorial/gallery";
 import { VideoList } from "@/components/editorial/video-list";
 import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { ContactForm } from "@/components/forms/contact-form";
+import { ContactPanel } from "@/components/public/contact-panel";
 import { CourseExplorer } from "@/components/public/course-explorer";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { Link } from "@/i18n/navigation";
@@ -25,14 +26,9 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  Facebook,
   GraduationCap,
-  MapPin,
-  MessageCircle,
-  Phone,
   Target,
   Trophy,
-  Youtube,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
@@ -221,7 +217,6 @@ export default async function PublicPage({
     slug === "contact" || slug === "demo-classes" || slug === "about"
       ? await getPublicSettings(locale)
       : null;
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site?.address || "")}`;
   const faculty = slug === "teachers" ? await getPublicFaculty(locale) : [];
   const channel =
     slug === "demo-classes" ? await channelVideos(site!.youtube) : null;
@@ -525,45 +520,7 @@ export default async function PublicPage({
       )}
       {slug === "contact" && (
         <section className="content-section">
-          <div className="wrap contact-grid">
-            <div className="contact-panel">
-              <ul className="contact-actions">
-                <li>
-                  <a href={`tel:${site!.phone}`}>
-                    <span className="contact-icon"><Phone size={20} aria-hidden="true" /></span>
-                    <span><strong>{t("call")}</strong><small>{site!.phone}</small></span>
-                  </a>
-                </li>
-                <li>
-                  <a href={`https://wa.me/88${site!.phone}`}>
-                    <span className="contact-icon"><MessageCircle size={20} aria-hidden="true" /></span>
-                    <span><strong>WhatsApp</strong><small>{t("whatsappHint")}</small></span>
-                  </a>
-                </li>
-                <li>
-                  <a href={mapUrl}>
-                    <span className="contact-icon"><MapPin size={20} aria-hidden="true" /></span>
-                    <span><strong>{t("visit")}</strong><small>{site!.address}</small></span>
-                  </a>
-                </li>
-              </ul>
-              <div className="contact-social">
-                <a href={site!.facebook}>
-                  <Facebook size={17} aria-hidden="true" /> Facebook
-                </a>
-                <a href={site!.youtube}>
-                  <Youtube size={17} aria-hidden="true" /> YouTube
-                </a>
-              </div>
-            </div>
-            <iframe
-              className="contact-map"
-              title={t("mapTitle")}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(site!.address)}&output=embed`}
-            />
-          </div>
+          <ContactPanel site={site!} />
           <div className="wrap" style={{ maxWidth: 760, marginTop: 35 }}>
             {intakeEnabled() ? <ContactForm /> : <AvailabilityNotice />}
           </div>

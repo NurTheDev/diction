@@ -1,4 +1,5 @@
-import { ClassPicker, HomeDoors, HomeNotices, HomePath, HomeSubjects } from "@/components/public/home-start";
+import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomePath, HomeSubjects } from "@/components/public/home-start";
+import { ContactPanel } from "@/components/public/contact-panel";
 import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
@@ -55,6 +56,7 @@ export default async function Home({
     site,
     videos,
     notices,
+    photos,
   ] = await Promise.all([
     getPublicFaculty(locale),
     publicEditorial("blog", locale),
@@ -66,6 +68,7 @@ export default async function Home({
     getPublicSettings(locale),
     publicEditorial("video", locale),
     publicEditorial("notice", locale),
+    publicEditorial("gallery", locale),
   ]);
   const h = await getTranslations("hero");
   const s = await getTranslations("stats");
@@ -368,12 +371,7 @@ export default async function Home({
       <HomeDoors />
       <HomeNotices notices={notices} locale={locale} />
       <section className="home-subjects" aria-labelledby="home-subjects-title">
-        <div className="wrap">
-          <h2 id="home-subjects-title">{start("subjectsTitle")}</h2>
-          <ul>
-            <HomeSubjects names={p.raw("subjectMarquee") as string[]} />
-          </ul>
-        </div>
+        <HomeSubjects locale={locale} />
       </section>
       <section className="section home-features">
         <div className="wrap">
@@ -451,6 +449,7 @@ export default async function Home({
           </div>
         </div>
       </section>
+      <HomeGallery photos={photos} />
       {(posts.length > 0 || toppers.length > 0 || testimonials.length > 0) && (
         <section className="section">
           <div className="wrap">
@@ -521,6 +520,13 @@ export default async function Home({
           </div>
         </section>
       )}
+      <section className="section home-visit" aria-labelledby="home-visit-title">
+        <div className="wrap section-head">
+          <div className="section-tag">✦ &nbsp; {start("visit.tag")}</div>
+          <h2 id="home-visit-title">{start("visit.title")}</h2>
+        </div>
+        <ContactPanel site={site} />
+      </section>
       <section className="cta-section">
         <div className="wrap">
           <div className="cta-box">
