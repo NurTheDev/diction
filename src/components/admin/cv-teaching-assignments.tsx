@@ -11,7 +11,8 @@ import {
   ALL_SUBJECTS,CLASS_STAGES,SUBJECT_GROUPS,groupAssignments,
   type TeachingAssignment,type TeachingAssignmentGroup,
 } from '@/lib/teachers/teaching-assignments';
-import {TEACHER_CLASS_LEVELS,TEACHER_SUBJECTS} from '@/lib/teachers/vocab';
+import {CLASS_GRADES,TAUGHT_GRADES,offeredGrades} from '@/lib/classes/class-catalog';
+import {TEACHER_SUBJECTS} from '@/lib/teachers/vocab';
 
 const pairKey=(classLevel:string,subject:string)=>`${classLevel}:${subject}`;
 const sortLevels=(levels:readonly string[])=>[...new Set(levels)].sort((a,b)=>Number(a)-Number(b));
@@ -20,7 +21,7 @@ const sortSubjects=(subjects:readonly string[])=>
 
 /**
  * Class–subject capability builder:
- *  - Select any mix of classes (via stage shortcuts or individual class pills 1–12).
+ *  - Select any mix of classes (via stage shortcuts or individual class pills 4–12).
  *  - Select any mix of subjects (via academic group toggles or individual chips).
  *  - Add cleanly into auto-grouped rules, edit any rule, or tweak one subject for one class.
  *  - Always stores exact `{classLevel, subject}` pairs with zero cross-product guessing.
@@ -62,7 +63,7 @@ export function CvTeachingAssignments({initial=[],digits='bn',resetKey}:{
       list.push(pair.subject);
       map.set(pair.classLevel,list);
     }
-    return TEACHER_CLASS_LEVELS
+    return CLASS_GRADES
       .filter(level=>map.has(level))
       .map(level=>({level,subjects:sortSubjects(map.get(level)||[])}));
   },[pairs]);
@@ -158,7 +159,7 @@ export function CvTeachingAssignments({initial=[],digits='bn',resetKey}:{
     commitPairs(new Set());
   };
 
-  const allClassesSelected=selectedClasses.length===TEACHER_CLASS_LEVELS.length;
+  const allClassesSelected=TAUGHT_GRADES.every(level=>selectedClasses.includes(level));
   const allSubjectsSelected=ALL_SUBJECTS.every(subject=>selectedSubjects.includes(subject));
   const canApply=selectedClasses.length>0&&selectedSubjects.length>0;
 
@@ -180,7 +181,7 @@ export function CvTeachingAssignments({initial=[],digits='bn',resetKey}:{
           <span className="cv-teaching-step-label">{t('teaching.stepClasses')}</span>
           <div className="cv-teaching-quick-links">
             <button type="button" className={`cv-teaching-text-btn${allClassesSelected?' is-active':''}`}
-              onClick={()=>toggleManyClasses(TEACHER_CLASS_LEVELS)}>{t('teaching.allClasses')}</button>
+              onClick={()=>toggleManyClasses(TAUGHT_GRADES)}>{t('teaching.allClasses')}</button>
             {selectedClasses.length>0&&<button type="button" className="cv-teaching-text-btn"
               onClick={()=>setSelectedClasses([])}>{t('teaching.clearSelection')}</button>}
           </div>
@@ -200,7 +201,7 @@ export function CvTeachingAssignments({initial=[],digits='bn',resetKey}:{
           })}
         </div>
         <div className="cv-teaching-class-grid">
-          {TEACHER_CLASS_LEVELS.map(level=>{
+          {offeredGrades(...classCounts.keys(),...selectedClasses).map(level=>{
             const active=selectedClasses.includes(level);
             const assignedCount=classCounts.get(level)||0;
             const num=formatNumber(Number(level),digits);

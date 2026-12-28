@@ -36,7 +36,7 @@ import SendSmsDialog,{type SmsTemplateOption} from './send-sms-dialog';
     so a page that has emptied is stepped back from by the number the server actually used (F-14). */
 const PER_PAGE=20;
 
-export function CenterStudentList({initial,classes,digits,sms,canManage,maySendSms,lockClassId}:{
+export function CenterStudentList({initial,classes,digits,sms,canManage,maySendSms,lockClassId,lockShift}:{
   initial:CenterSearchResult;classes:ClassChoice[];digits:Digits;
   sms:{templates:SmsTemplateOption[];institutePhone:string};
   /** Only an Admin or a Super Admin removes or restores a student; the row says so to anybody else. */
@@ -44,6 +44,8 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
   /** Group 3: a class page's list. The class is where the operator is standing, so it is not a filter
       they could change — the picker stays out and every read is this class's roll. */
   lockClassId?:string;
+  /** One shift of that class, chosen in its shift boxes. */
+  lockShift?:string;
 }){
   const t=useTranslations('center'),a=useTranslations('admin'),ts=useTranslations('sms'),common=useTranslations('common'),locale=useLocale();
   const language=locale==='en'?'en':'bn';
@@ -68,7 +70,7 @@ export function CenterStudentList({initial,classes,digits,sms,canManage,maySendS
          filter that no longer matches — left a table with no rows under a pager that still counted the
          page it was standing on, and the only way off it was a click that went nowhere. */
       for(let attempt=0;attempt<3;attempt++){
-        const next=await searchCenterStudents({q:filter.q,classId:filter.classId,status:filter.status,page:target,removed:filter.removed});
+        const next=await searchCenterStudents({q:filter.q,classId:filter.classId,status:filter.status,page:target,removed:filter.removed,shift:lockShift});
         const lastPage=Math.max(1,Math.ceil(next.total/PER_PAGE));
         if(!next.items.length&&next.total>0&&target>lastPage){target=lastPage;continue}
         setResult(next);

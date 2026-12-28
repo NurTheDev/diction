@@ -33,7 +33,7 @@ assert.deepEqual(options('SSC 2028').find(([,text])=>text.startsWith('Class 9'))
 assert.ok(options('SSC 2025').some(([saved])=>saved==='SSC 2025'),'a batch that is over stays selectable on its own row');
 const ui=readFileSync('src/components/admin/class-select.tsx','utf8');
 assert.deepEqual(fresh.slice(-3).map(([saved])=>saved),['SSC Model Test','HSC Model Test','__custom__'],'New 9, Old 10, New 10 and Old HSC are the classes above');
-assert.equal(fresh.length,16,'choose, Class 1-12, two Model Test batches, other');
+assert.equal(fresh.length,13,'choose, Class 4-12, two Model Test batches, other');
 for(const [saved,line] of [['New 9','Class 9 (SSC 2028)'],['Old 10','Class 10 (SSC 2027)'],['Old HSC','Class 12 (HSC 2027)'],['SSC 2026','SSC Model Test']]){
   assert.equal(options(saved).length,fresh.length,`${saved} adds no line`);
   assert.deepEqual(options(saved).find(([value])=>value===saved),[saved,line]);

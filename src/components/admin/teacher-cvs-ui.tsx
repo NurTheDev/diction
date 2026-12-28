@@ -16,6 +16,7 @@
  *     the operator's language; a timeline note, a hire or an interview change re-reads the CV so what is on
  *     screen is what is stored, not what the form hoped for.
  */
+import {TAUGHT_GRADES} from '@/lib/classes/class-catalog';
 import {createContext,useActionState,useCallback,useContext,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
@@ -30,7 +31,7 @@ import {
 } from '@/lib/teachers/cv-ui';
 import {readAvailability,readSalary,readSubjectsText} from '@/lib/teachers/subjects';
 import {
-  TEACHER_CLASS_LEVELS,TEACHER_NOTE_OUTCOMES,TEACHER_RATINGS,TEACHER_SHIFTS,TEACHER_SOURCES,
+  TEACHER_NOTE_OUTCOMES,TEACHER_RATINGS,TEACHER_SHIFTS,TEACHER_SOURCES,
   TEACHER_STATUSES,TEACHER_SUBJECTS,
 } from '@/lib/teachers/vocab';
 import type {TeacherSmsKit} from '@/lib/teachers/cv-sms';
@@ -584,7 +585,7 @@ export function CvNeedForm({digits='bn'}:{digits?:Digits}){
       <label>{t('needs.note')}<input className="admin-input" name="note" maxLength={300} placeholder={t('needs.notePlaceholder')}/></label>
       <div className="cvf-class-group" role="group" aria-labelledby="cvf-need-classes">
         <p id="cvf-need-classes" className="cvf-class-title">{t('needs.chooseClasses')}</p>
-        {TEACHER_CLASS_LEVELS.map(level=><label key={level} className="admin-check">
+        {TAUGHT_GRADES.map(level=><label key={level} className="admin-check">
           <input type="checkbox" name="classLevels" value={level}/><span>{formatNumber(Number(level),digits)}</span>
         </label>)}
       </div>

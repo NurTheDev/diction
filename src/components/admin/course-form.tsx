@@ -2,9 +2,9 @@
 
 import type { ActionState } from "@/actions/admin";
 import { deleteCourse, saveCourse } from "@/actions/course";
+import { offeredGrades } from "@/lib/classes/class-catalog";
 import {
   COURSE_CUSTOM_SUBJECT_SENTINEL,
-  COURSE_REGULAR_GRADES,
   courseBatchOptions,
   COURSE_SUBJECT_VALUES,
   COURSE_GRADE_LABEL_KEYS,
@@ -77,7 +77,7 @@ export function CourseForm({
                 name="grade"
                 defaultValue={item?.grade || "9"}>
                 <optgroup label={t("gradeGroupRegular")}>
-                  {COURSE_REGULAR_GRADES.map((g) => (
+                  {offeredGrades(item?.grade).map((g) => (
                     <option key={g} value={g}>
                       {formatCourseGrade(g, locale, p("class"), t, false)}
                     </option>

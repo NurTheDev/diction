@@ -5,9 +5,9 @@
  * Pure and client-safe. The original 5 `subjectValues` in `src/lib/subjects.ts`
  * remain unchanged for Admissions, Trial Booking, and Public Sheets compatibility.
  */
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {CLASS_GRADES,TAUGHT_GRADES} from '@/lib/classes/class-catalog';
 
-export const COURSE_REGULAR_GRADES = CLASS_GRADES;
+export const COURSE_REGULAR_GRADES = TAUGHT_GRADES;
 
 export const COURSE_SPECIAL_GRADES = [
   'old-10',
@@ -16,7 +16,7 @@ export const COURSE_SPECIAL_GRADES = [
   'hsc-model-test',
 ] as const;
 
-/** What a list offers beside Class 1-12. Old 10 and Old HSC are Class 10 and 12, so they show only where a course uses them. */
+/** What a list offers beside Class 4-12. Old 10 and Old HSC are Class 10 and 12, so they show only where a course uses them. */
 export const courseBatchOptions = (used: readonly string[] = []): CourseSpecialGrade[] =>
   COURSE_SPECIAL_GRADES.filter((grade) => grade.endsWith('model-test') || used.includes(grade));
 

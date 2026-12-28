@@ -1,4 +1,5 @@
 'use server';
+import bn from '@/messages/bn.json';
 import mongoose,{type ClientSession} from 'mongoose';
 import {revalidatePath} from 'next/cache';
 import {getFeaturePermission} from '@/lib/admin/guard';
@@ -125,7 +126,8 @@ export async function undoSessionMove(batchId:string):Promise<SessionReply>{
  const session=await mongoose.startSession();let source='',target='';
  try{await session.withTransaction(async()=>{
   const batch=await CenterSessionMove.findById(batchId).session(session);
-  if(!batch||batch.status!=='applied')throw Error('UNAVAILABLE');
+  // Two halves of one class are one class: taking them apart would only bring the double back.
+  if(!batch||batch.status!=='applied'||batch.reason===bn.classAdmin.twins.reason)throw Error('UNAVAILABLE');
   source=String(batch.source);target=String(batch.target);
   if(Date.now()-batch.createdAt.getTime()>=sessionUndoMs(batch.auto))throw Error('EXPIRED');
   const ids=batch.rows.map((r:{student:mongoose.Types.ObjectId})=>r.student);

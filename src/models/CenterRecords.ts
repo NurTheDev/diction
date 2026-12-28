@@ -776,6 +776,8 @@ const settingsSchema = new Schema(
     classYearsReady: { type: [Number], default: [] },
     /* The years whose classes already took over last year's teachers, room and timetable (new-year.ts). */
     classYearsCarried: { type: [Number], default: [] },
+    /* Class 1-3, once added by themselves and not taught here, were closed where nobody sat in them (new-year.ts). */
+    untaughtClosed: { type: Boolean, default: false },
     /* Which subjects each group sits. Empty until the owner changes the built-in list. */
     subjectGroups: { common: [String], science: [String], commerce: [String], arts: [String] },
   },

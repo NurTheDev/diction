@@ -7,6 +7,10 @@ import {BANGLA_WORDS,examGrade,normalizeClassLabel} from '@/lib/leads/lead-class
 import {dhakaCalendar} from '@/lib/center/month-status';
 
 export const CLASS_GRADES=['1','2','3','4','5','6','7','8','9','10','11','12'] as const;
+/** What this center teaches (owner, 2026-12-28), so what every screen offers. Class 1-3 stay readable: old records may say them. */
+export const TAUGHT_GRADES=['4','5','6','7','8','9','10','11','12'] as const;
+/** The taught classes, and an older one where the record or link on screen already says it. */
+export const offeredGrades=(...saved:unknown[])=>CLASS_GRADES.filter(grade=>(TAUGHT_GRADES as readonly string[]).includes(grade)||saved.some(value=>String(value)===grade));
 
 /** "c9", "ssc-2027", "hsc-2028" or "special:old 10". Two texts with the same key are the same class. */
 export type ClassKey=string;
@@ -20,13 +24,22 @@ const MODEL_TEST=/^(ssc|hsc|এসএসসি|এইচএসসি)\s*(?:model
 const CLASS_WORD='class|grade|std|standard|শ্রেণি|শ্রেণী|ক্লাস';
 const ORDINAL='st|nd|rd|th|ম|য়|র্থ|ষ্ঠ|শ';
 const WHOLE_BATCH=/^(?:ssc|hsc|এসএসসি|এইচএসসি)\s*[-–]?\s*(?:(?:batch|ব্যাচ)\s*[-–]?\s*)?(?:\d{4}|\d{2})(?:\s*(?:batch|ব্যাচ))?$/i;
+/** "Class 4 (Day)" is Class 4 in one of its shifts, never a class of its own (owner, 2026-12-28). In the order of the shift keys. */
+const SHIFT_NAMES=['সকাল|morning','দুপুর|day|noon','বিকাল|বিকেল|সন্ধ্যা|afternoon|evening','রাত|night'];
+const SHIFT_TAIL=new RegExp(`[\\s,|(–-]+(${SHIFT_NAMES.join('|')})(?:\\s*(?:শিফট|ব্যাচ|shift|batch))?\\s*\\)?$`.normalize('NFC'),'i');
 // i18n-scan-allow-end
+/** Which of the four shifts a class name ends with (0-3), or -1. */
+export function shiftInName(raw:string|null|undefined):number{
+  const word=SHIFT_TAIL.exec(String(raw||'').normalize('NFC').trim())?.[1].toLowerCase();
+  return word?SHIFT_NAMES.findIndex(names=>names.normalize('NFC').split('|').includes(word)):-1;
+}
+const withoutShift=(text:string):string=>text.normalize('NFC').replace(SHIFT_TAIL,'');
 const WORDS=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const WORDED=new RegExp(`^(?:class\\s+)?(${WORDS.join('|')})(?:\\s+class)?$`,'i');
 const WHOLE_CLASS=new RegExp(`^(?:(?:${CLASS_WORD})\\s*[-–]?\\s*)?(?:\\d{1,2}(?:${ORDINAL})?|[ivx]{1,4}|${[...Object.keys(BANGLA_WORDS),...WORDS].join('|')})(?:\\s*(?:${CLASS_WORD}))?$`.normalize('NFC'),'i');
 
 export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassKey|null{
-  const text=asciiDigits(String(raw||'')).trim().replace(/\s+/g,' ');
+  const text=withoutShift(asciiDigits(String(raw||'')).trim().replace(/\s+/g,' '));
   if(!text)return null;
   if(SPECIAL.includes(text.toLowerCase()))return `special:${text.toLowerCase()}`;
   const model=MODEL_TEST.exec(text);
@@ -41,7 +54,7 @@ export function classKeyOf(raw:string|null|undefined,now:Date=new Date()):ClassK
 
 /** Does the text say a class and nothing more? "Class 9" and "SSC 2027" do; "Class 9 A" is a section the center made itself. */
 export function isPlainName(raw:string|null|undefined):boolean{
-  const text=asciiDigits(String(raw||'')).normalize('NFC').trim().replace(/\s+/g,' ');
+  const text=withoutShift(asciiDigits(String(raw||'')).trim().replace(/\s+/g,' '));
   return [WHOLE_CLASS,WHOLE_BATCH,MODEL_TEST].some(rule=>rule.test(text));
 }
 /** One of the fixed classes under its ordinary name, so two of them in one year are the same class saved twice. */

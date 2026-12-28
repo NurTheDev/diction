@@ -1,10 +1,10 @@
 /** What "Set up classes for a year" offers, and which rows already exist. Pure and client-safe. */
-import {CLASS_GRADES,classKeyOfGroup,cohortOf,gradeOfKey,type ClassKey,type ClassLike} from './class-catalog';
+import {TAUGHT_GRADES,classKeyOfGroup,cohortOf,gradeOfKey,type ClassKey,type ClassLike} from './class-catalog';
 
 type YearClass=ClassLike&{year:number;active:boolean;fee?:number};
 
-/** Class 1–12, then the one SSC and one HSC batch that sit their exam in that year. */
-export const setupKeys=(year:number):ClassKey[]=>[...CLASS_GRADES.map(grade=>`c${grade}`),`ssc-${year}`,`hsc-${year}`];
+/** Class 4–12, then the one SSC and one HSC batch that sit their exam in that year. */
+export const setupKeys=(year:number):ClassKey[]=>[...TAUGHT_GRADES.map(grade=>`c${grade}`),`ssc-${year}`,`hsc-${year}`];
 
 /** The students behind every running class of the year. An old "SSC 2027" saved under 2026 is Class 10 of 2026. */
 export const yearCohorts=(classes:readonly YearClass[],year:number):Set<ClassKey|null>=>new Set(classes
@@ -18,7 +18,7 @@ const nextYearRow=(group:YearClass,year:number):ClassKey|null=>{
   return setupKeys(year).includes(row)?row:null;
 };
 
-/** What the center gets without asking: Class 1-12 of the year, and its SSC and HSC batch until their exam season is over. */
+/** What the center gets without asking: Class 4-12 of the year, and its SSC and HSC batch until their exam season is over. */
 export const standardKeys=(year:number,now:{year:number;month:number}):ClassKey[]=>setupKeys(year)
   .filter(key=>/^c/.test(key)||year>now.year||now.month<9);
 

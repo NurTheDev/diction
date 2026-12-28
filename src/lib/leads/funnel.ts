@@ -33,7 +33,7 @@
  * Nothing here translates: the buckets come back as keys (`2026-01`, `walk_in`, `7`, `none`) and the
  * page turns them into words and digits, because `src/lib` must stay importable from both runtimes.
  */
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {TAUGHT_GRADES} from '@/lib/classes/class-catalog';
 import type {FilterQuery} from 'mongoose';
 import {Lead} from '@/models/Lead';
 import {LEAD_SOURCES} from './vocab';
@@ -116,7 +116,7 @@ export function funnelFilter(query:FunnelQuery):FilterQuery<unknown>{
 /** Every bucket the report prints, in order, before any lead is counted. */
 export function funnelBuckets(query:FunnelQuery,monthsInData:string[]):string[]{
   if(query.breakdown==='source')return [...LEAD_SOURCES];
-  if(query.breakdown==='class')return [...CLASS_GRADES,FUNNEL_NO_CLASS];
+  if(query.breakdown==='class')return [...TAUGHT_GRADES,FUNNEL_NO_CLASS];
   if(query.from&&query.to){
     const filled=monthsBetween(query.from,query.to);
     if(filled.length&&filled.length<=FUNNEL_MONTH_FILL_LIMIT)return filled;

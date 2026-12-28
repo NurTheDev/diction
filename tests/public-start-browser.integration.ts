@@ -20,20 +20,20 @@ async function run(){
       await page.goto(`${origin}/${language}`,{waitUntil:'networkidle'});
       const wide=()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
       assert.equal(await page.locator('dialog[open]').count(),0,'nothing stands between the visitor and the page');
-      assert.equal(await page.locator('[data-class-picker] a').count(),14,'Class 1–12 and the two model tests, each once');
+      assert.equal(await page.locator('[data-class-picker] a').count(),11,'Class 4–12 and the two model tests, each once');
       assert.equal(await page.locator('[data-home-doors] a').count(),6);
       assert.ok(await wide()<=0,`home fits ${width}px`);
       const phone=width<600;
       assert.equal(await page.locator('.mobile-quick-bar').isVisible(),phone);
       assert.equal(await page.locator('.quick-whatsapp').isVisible(),!phone,'WhatsApp is offered once');
 
-      await page.locator('[data-class-picker] a[href$="grade=3"]').click();
-      await page.waitForURL(`**/${language}/courses?grade=3`);
-      assert.equal(await page.locator('#grade').inputValue(),'3','the class that was tapped is chosen, not "all"');
+      await page.locator('[data-class-picker] a[href$="grade=5"]').click();
+      await page.waitForURL(`**/${language}/courses?grade=5`);
+      assert.equal(await page.locator('#grade').inputValue(),'5','the class that was tapped is chosen, not "all"');
       assert.ok(await wide()<=0,`courses fit ${width}px`);
       await page.locator('[data-course-trial]').click();
-      await page.waitForURL(`**/${language}/trial-class?grade=3`);
-      assert.equal(await page.locator('#trial-request-grade').inputValue(),'3','the class is already filled in');
+      await page.waitForURL(`**/${language}/trial-class?grade=5`);
+      assert.equal(await page.locator('#trial-request-grade').inputValue(),'5','the class is already filled in');
 
       await page.goto(`${origin}/${language}/courses?grade=ssc-model-test`,{waitUntil:'networkidle'});
       assert.equal(await page.locator('#grade').inputValue(),'ssc-model-test','a model-test chip is kept too');

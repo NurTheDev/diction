@@ -1,5 +1,5 @@
 'use client';
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {TAUGHT_GRADES} from '@/lib/classes/class-catalog';
 import {useState,useTransition} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {submitTrialRequest} from '@/actions/intake';
@@ -26,7 +26,7 @@ export function TrialRequestForm({grade}:{grade?:string}){
       <div className="field"><label htmlFor="trial-request-phone">{t('phone')} *</label><input id="trial-request-phone" name="phone" type="tel" required pattern="(?:01[3-9][0-9]{8}|[+]8801[3-9][0-9]{8}|8801[3-9][0-9]{8})" placeholder="01XXXXXXXXX"/></div>
       <div className="field"><label htmlFor="trial-request-grade">{t('grade')} *</label><select id="trial-request-grade" name="grade" required defaultValue={grade||''}>
         <option value="" disabled>{t('gradePick')}</option>
-        {CLASS_GRADES.map(n=><option key={n} value={n}>{number.format(Number(n))}</option>)}
+        {TAUGHT_GRADES.map(n=><option key={n} value={n}>{number.format(Number(n))}</option>)}
       </select></div>
       <div className="field full"><label htmlFor="trial-request-note">{t('note')}</label><textarea id="trial-request-note" name="note" maxLength={500}/></div>
     </div>

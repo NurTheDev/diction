@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation';
 import {ListPlus,X} from 'lucide-react';
 import {setupClassYearAction,type ClassActionState} from '@/actions/class-admin';
 import {formatNumber,type Digits} from '@/lib/admin/format';
-import {CLASS_GRADES,cohortOf} from '@/lib/classes/class-catalog';
+import {TAUGHT_GRADES,cohortOf} from '@/lib/classes/class-catalog';
 import {CLASS_SHIFT_KEYS} from '@/lib/classes/class-shared';
 import {lastYearRows,setupKeys,standardKeys,yearCohorts} from '@/lib/classes/class-setup';
 import type {ClassCardView} from '@/lib/classes/class-shared';
@@ -68,7 +68,7 @@ function SetupDialog({cards,years,first,digits,onClose}:{cards:ClassCardView[];y
             {years.map(option=><option key={option} value={option}>{formatNumber(option,digits)}</option>)}
           </select></label>
         <div className="cm-setup-quick">
-          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick(CLASS_GRADES.map(grade=>`c${grade}`))}>{t('setup.allGrades')}</button>
+          <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick(TAUGHT_GRADES.map(grade=>`c${grade}`))}>{t('setup.allGrades')}</button>
           <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`ssc-${year}`])}>{label(`ssc-${year}`)}</button>
           <button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([`hsc-${year}`])}>{label(`hsc-${year}`)}</button>
           {last.size>0&&<button type="button" className="cm-btn cm-btn-soft cm-btn-sm" onClick={()=>tick([...last.keys()])}>{t('setup.copyLast')}</button>}

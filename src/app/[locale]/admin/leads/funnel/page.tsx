@@ -1,5 +1,5 @@
 import {DayInput} from '@/components/admin/popover';
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {offeredGrades} from '@/lib/classes/class-catalog';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {redirect} from 'next/navigation';
@@ -123,7 +123,7 @@ export default async function LeadsFunnel({params,searchParams}:{params:Promise<
         </select></label>
         <label>{t('classGroup')}<select className="admin-select" name="classGroup" defaultValue={classGroup}>
           <option value="">{t('all')}</option>
-          {CLASS_GRADES.map(value=><option key={value} value={value}>{formatClass(value,digits,language,t('colClass'))}</option>)}
+          {offeredGrades(classGroup).map(value=><option key={value} value={value}>{formatClass(value,digits,language,t('colClass'))}</option>)}
         </select></label>
         <div className="lead-form-foot">
           <button type="submit" className="button button-navy">{t('apply')}</button>

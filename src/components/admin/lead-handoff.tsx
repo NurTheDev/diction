@@ -26,7 +26,8 @@ import {CalendarCheck,FilePlus2,UserCheck,XCircle} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {submitLeadAdmission,submitLeadNotInterested} from '@/actions/leads';
 import {leadFormMessage,type LeadFormState,type LeadHandoffView} from '@/lib/leads/lead-ui';
-import {HANDOFF_GRADES,NOT_INTERESTED_REASON_MAX,NOT_INTERESTED_REASON_MIN} from '@/lib/leads/lead-handoff';
+import {offeredGrades} from '@/lib/classes/class-catalog';
+import {NOT_INTERESTED_REASON_MAX,NOT_INTERESTED_REASON_MIN} from '@/lib/leads/lead-handoff';
 import {subjectValues} from '@/schemas/intake';
 import {toastOnWrite} from '@/components/admin/recycle-toast-host';
 import {formatClass,formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
@@ -192,7 +193,7 @@ function AdmissionBody({leadId,handoff,language,digits,subjectLabels,genders,med
       <small>{t('handoffPhoneNote')}</small></label>
     <label><span>{f('grade')} *</span>
       <select className="admin-select" name="grade" defaultValue={prefill.grade||'4'} data-handoff-grade="true">
-        {HANDOFF_GRADES.map(grade=><option key={grade} value={grade}>{formatClass(grade,digits,language,t('colClass'))}</option>)}
+        {offeredGrades(prefill.grade).map(grade=><option key={grade} value={grade}>{formatClass(grade,digits,language,t('colClass'))}</option>)}
       </select></label>
     <label><span>{f('school')} *</span>
       <SuggestInput items={SCHOOLS} loadSaved={()=>loadSavedNames('school')} className="admin-input" name="school" defaultValue={prefill.school} required minLength={2} maxLength={160}/></label>

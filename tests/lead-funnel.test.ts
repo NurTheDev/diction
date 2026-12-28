@@ -56,10 +56,10 @@ assert.deepEqual(funnelFilter(funnelQuery({})),{},'an unfiltered report filters 
 assert.deepEqual(funnelBuckets(funnelQuery({breakdown:'source'}),[]),[...LEAD_SOURCES],
   'all five sources are printed in vocabulary order, so a source that stopped working is a visible zero');
 const classes=funnelBuckets(funnelQuery({breakdown:'class'}),[]);
-assert.equal(classes.length,13,'twelve classes plus the leads whose class was never read');
-assert.equal(classes[0],'1');
-assert.equal(classes[11],'12');
-assert.equal(classes[12],FUNNEL_NO_CLASS);
+assert.equal(classes.length,10,'Class 4-12, which the center teaches, plus the leads whose class was never read');
+assert.equal(classes[0],'4');
+assert.equal(classes[8],'12');
+assert.equal(classes[9],FUNNEL_NO_CLASS);
 assert.deepEqual(funnelBuckets(funnelQuery({breakdown:'month'}),['2026-03','2026-01']),['2026-03','2026-01'],
   'with no range, only the months that hold a lead appear, newest first');
 assert.deepEqual(monthsBetween('2026-01-15','2026-03-02'),['2026-03','2026-02','2026-01'],

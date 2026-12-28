@@ -259,8 +259,9 @@ const saved=(level:string,year:number,active=true,fee=0)=>({id:level+year,name:{
 assert.ok(yearCohorts([saved('SSC 2027',2026)],2026).has(cohortOf('c10',2026)),'SSC 2027 saved under 2026 is Class 10 of 2026');
 assert.ok(!yearCohorts([saved('Class 8',2026,false)],2026).size,'an archived class does not count');
 assert.deepEqual([...lastYearRows([saved('Class 8',2026,true,900),saved('SSC 2026',2026),saved('Spoken',2026)],2027)],[['c8',900],['ssc-2027',0]]);
-// The classes nobody has to add: 1-12 always, this year's SSC and HSC batch until their exam season is over.
-assert.equal(standardKeys(2026,{year:2026,month:12}).length,12);
+// The classes nobody has to add: Class 4-12 (what the center teaches) always, this year's SSC and HSC batch until their exam season is over.
+assert.equal(standardKeys(2026,{year:2026,month:12}).length,9);
+assert.equal(setupKeys(2027)[0],'c4');
 assert.deepEqual(standardKeys(2026,{year:2026,month:3}).slice(-2),['ssc-2026','hsc-2026']);
 assert.deepEqual(standardKeys(2027,{year:2026,month:12}).slice(-2),['ssc-2027','hsc-2027']);
 assert.deepEqual([...lastYearShifts([{...saved('Class 8',2026),shifts:['morning']},{...saved('Class 8',2026),shifts:['evening']},{...saved('Class 9',2026,false),shifts:['day']}],2027)]

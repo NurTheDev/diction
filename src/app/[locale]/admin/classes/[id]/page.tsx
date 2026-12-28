@@ -17,11 +17,13 @@ import {classBoard} from '@/lib/classes/class-view';
 import {classChoices} from '@/lib/classes/class-choices';
 import {shiftText} from '@/lib/classes/class-list';
 import {shiftLabelsOf} from '@/lib/classes/class-shared';
+import {shiftsRun} from '@/lib/classes/class-shifts';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {progressScope} from '@/lib/progress/data';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {CenterStudentForm,type ClassChoice} from '@/components/admin/center-forms';
 import {CenterStudentList} from '@/components/admin/center-student-list';
+import {ClassShiftPanel} from '@/components/admin/class-shift-panel';
 import {ClassFeeChange} from '@/components/admin/class-fee-change';
 import {searchCenterStudents} from '@/actions/center-students';
 import {smsDialogData} from '@/lib/center/sms-dialog-data';
@@ -50,7 +52,7 @@ type Tab=typeof TABS[number];
  * and the dues come from the same engine the dues screen reads.
  */
 export default async function ClassHub({params,searchParams}:{params:Promise<{locale:string;id:string}>;
-  searchParams:Promise<{tab?:string;new?:string;page?:string;day?:string}>}){
+  searchParams:Promise<{tab?:string;new?:string;page?:string;day?:string;shift?:string}>}){
   const query=await searchParams;
   const admin=await requireFeaturePage('classes'),{locale,id}=await params,bn=locale==='bn',digits=await dashboardDigits(admin.id);
   await requireFeaturePage('students');
@@ -95,14 +97,17 @@ export default async function ClassHub({params,searchParams}:{params:Promise<{lo
   const tabs=TABS.filter(key=>open[key]),tab:Tab=tabs.find(key=>key===query.tab)||'students';
   const home=`/admin/classes/${id}`,here=(key:Tab)=>key==='students'?home:`${home}?tab=${key}`;
   const adding=query.new==='1'&&group.active;
-  const [active,onHold,roll,board,others,rollToday]=await Promise.all([
+  const [active,onHold,roll,board,others,rollToday,pupils]=await Promise.all([
     CenterStudent.countDocuments({classGroup:id,status:'active'}),
     CenterStudent.countDocuments({classGroup:id,status:'on_hold'}),
     CenterStudent.find({classGroup:id,status:'active'}).select('feeHistory').limit(500).lean<RollRow[]>(),
     classBoard(locale).catch(()=>null),
     classChoices('',{},{keep:id}),
     CenterAttendance.findOne({classGroup:id,day:today}).select('marks.status').lean<{marks:{status:string}[]}|null>(),
+    tab==='students'&&group.active?CenterStudent.find({classGroup:id,status:{$in:['active','on_hold']}}).select('name roll examShift').sort({'name.bn':1,_id:1}).limit(500)
+      .lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};roll?:string;examShift?:string}[]>():[],
   ]);
+  const runs=shiftsRun(group),shift=runs.length>1&&runs.includes(query.shift||'')?query.shift!:'';
   const card=board?.cards.find(item=>item.id===id);
   const came=rollToday?.marks.filter(mark=>mark.status!=='absent').length??0;
   /* What a month of this class costs: the class's own amount when the owner has set one, otherwise the
@@ -206,7 +211,10 @@ export default async function ClassHub({params,searchParams}:{params:Promise<{lo
         aria-current={key===tab?'page':undefined} data-class-tab={key}>{t(`hub.tabs.${key}`)}</Link>)}
     </SectionTabTrack></nav>
 
-    {tab==='students'&&<ClassRoll id={id} choice={choice} digits={digits} canManage={canManage}/>}
+    {tab==='students'&&group.active&&<ClassShiftPanel classId={id} runs={runs} chosen={shift} home={home} digits={digits} canEdit={canEdit}
+      canMove={canEdit&&!!await getFeaturePermission('students','write')}
+      pupils={pupils.map(row=>({id:String(row._id),name:(!bn&&row.name.en)||row.name.bn,roll:row.roll||'',shift:row.examShift||''}))}/>}
+    {tab==='students'&&<ClassRoll key={shift} id={id} shift={shift} choice={choice} digits={digits} canManage={canManage}/>}
     {tab==='attendance'&&rollScope&&<RollPage scope={rollScope} section="admin" locale={locale} canCall query={{class:id,day:query.day}} home={here('attendance')}/>}
     {tab==='routine'&&<ClassWeek classId={id} language={bn?'bn':'en'} digits={digits} canWrite={!!routineWrite}/>}
     {tab==='exams'&&examScope&&<ClassExams classId={id} scope={examScope} page={pageNumber(query.page)} language={bn?'bn':'en'} digits={digits}/>}
@@ -225,8 +233,8 @@ export default async function ClassHub({params,searchParams}:{params:Promise<{lo
 }
 
 /** The Students screen's own list, scoped to this class: the same row, the same edit, hold, payment and remove. */
-async function ClassRoll({id,choice,digits,canManage}:{id:string;choice:ClassChoice;digits:Digits;canManage:boolean}){
-  const [sms,list]=await Promise.all([smsDialogData(),searchCenterStudents({q:'',classId:id,status:'',page:1})]);
+async function ClassRoll({id,shift,choice,digits,canManage}:{id:string;shift:string;choice:ClassChoice;digits:Digits;canManage:boolean}){
+  const [sms,list]=await Promise.all([smsDialogData(),searchCenterStudents({q:'',classId:id,status:'',page:1,shift})]);
   return <CenterStudentList initial={list} classes={[choice]} digits={digits} sms={sms}
-    canManage={canManage} maySendSms={canManage} lockClassId={id}/>;
+    canManage={canManage} maySendSms={canManage} lockClassId={id} lockShift={shift}/>;
 }

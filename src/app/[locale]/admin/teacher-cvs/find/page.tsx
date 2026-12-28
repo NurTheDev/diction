@@ -1,3 +1,4 @@
+import { offeredGrades } from "@/lib/classes/class-catalog";
 import { Pagination } from "@/components/admin/pagination";
 import {
   CvDetailDrawer,
@@ -28,7 +29,6 @@ import {
 } from "@/lib/teachers/cv-ui";
 import { listNeeds, needMatches } from "@/lib/teachers/needs";
 import {
-  TEACHER_CLASS_LEVELS,
   TEACHER_RATINGS,
   TEACHER_SHIFTS,
   TEACHER_STATUSES,
@@ -226,7 +226,7 @@ export default async function FindTeacher({
               defaultValue={checked.classLevel}
               data-cv-find-class="">
               <option value="">{t("filters.all")}</option>
-              {TEACHER_CLASS_LEVELS.map((option) => (
+              {offeredGrades(checked.classLevel).map((option) => (
                 <option key={option} value={option}>
                   {formatNumber(Number(option), digits)}
                 </option>

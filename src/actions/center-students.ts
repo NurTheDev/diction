@@ -387,7 +387,7 @@ async function classScopeOf(classId:string):Promise<string>{
   return await CenterClassGroup.exists({_id:id})?id:'';
 }
 
-export async function searchCenterStudents(input:{q:string;classId:string;status:string;page:number;removed?:boolean}):Promise<CenterSearchResult>{
+export async function searchCenterStudents(input:{q:string;classId:string;status:string;page:number;removed?:boolean;shift?:string}):Promise<CenterSearchResult>{
   await requireFeaturePermission('students','read');
   const paymentAccess=!!await getFeaturePermission('payments','read');
   const {literalSearch}=await import('@/lib/admin/literal-search');
@@ -410,6 +410,7 @@ export async function searchCenterStudents(input:{q:string;classId:string;status
   const scoped=await classScopeOf(classId);
   const filter:Record<string,unknown>=studentDirectoryStatusFilter(status,removed);
   if(scoped)filter.classGroup=scoped;
+  if(scoped&&typeof input.shift==='string'&&isShiftKey(input.shift))filter.examShift=input.shift;
   if(q){
     const re=literalSearch(q),digits=literalSearch(formatDigits(q,'en'));
     const matches=[{'name.bn':re},{'name.en':re},{guardianPhone:digits},{studentId:digits}];

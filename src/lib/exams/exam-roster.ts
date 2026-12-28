@@ -28,9 +28,9 @@ export function asExamStudent<T extends {_id:unknown;classGroup?:unknown}>(exam:
   return row?{...student,classGroup:row.classGroup}:student;
 }
 
-/** Written with the move, in its transaction. */
-export async function rememberExamRosters(classId:unknown,students:{student:unknown;examShift:string}[],session:ClientSession):Promise<void>{
-  if(students.length)await CenterExam.updateMany({classGroups:classId,deletedAt:{$nin:[]}},
+/** Written with the move, in its transaction. `which` narrows the exams, for a move that leaves some of them alone. */
+export async function rememberExamRosters(classId:unknown,students:{student:unknown;examShift:string}[],session:ClientSession,which:object={}):Promise<void>{
+  if(students.length)await CenterExam.updateMany({classGroups:classId,deletedAt:{$nin:[]},...which},
     {$push:{movedStudents:{$each:students.map(row=>({student:row.student,classGroup:classId,examShift:row.examShift}))}}},{session,timestamps:false});
 }
 export async function forgetExamRosters(classId:unknown,students:unknown[],session:ClientSession):Promise<void>{

@@ -1486,6 +1486,142 @@
 .ch-facts [data-tone="due"] dd {
   color: var(--rf-due);
 }
+/* The shifts of one class */
+.cs-panel {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface);
+}
+.cs-panel header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 10px;
+}
+.admin-shell .cs-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.cs-panel header p,
+.cs-none {
+  margin: 0;
+  color: var(--rf-muted);
+  font-size: 0.86rem;
+}
+.cs-panel > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cs-panel li {
+  min-width: 0;
+}
+.cs-on {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius);
+  background: var(--rf-surface-sunk);
+}
+.cs-on[data-chosen] {
+  border-color: var(--rf-brand);
+  box-shadow: inset 0 0 0 1px var(--rf-brand);
+}
+.cs-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--rf-ink);
+  text-decoration: none;
+}
+.cs-name svg {
+  flex: none;
+  color: var(--rf-brand);
+}
+.cs-name strong,
+.cs-name small {
+  display: block;
+}
+.cs-name small {
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+}
+.cs-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rf-muted);
+  cursor: pointer;
+}
+.cs-icon:hover {
+  background: var(--rf-surface);
+  color: var(--rf-brand);
+}
+.cs-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+  padding: 0 12px;
+  border: 1px dashed var(--rf-line);
+  border-radius: var(--rf-radius);
+  background: transparent;
+  color: var(--rf-brand);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cs-add:hover:not(:disabled) {
+  border-color: var(--rf-brand);
+  background: var(--rf-surface-sunk);
+}
+.cs-none {
+  margin-top: 10px;
+}
+.cs-fill > ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cs-fill .admin-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rf-line-soft);
+}
+.cs-fill .cs-all {
+  font-weight: 650;
+}
+.cs-fill .admin-check span {
+  flex: 1;
+  min-width: 0;
+}
+.cs-fill em {
+  color: var(--rf-muted);
+  font-size: 0.82rem;
+  font-style: normal;
+}
 .ch-blank {
   display: grid;
   justify-items: center;

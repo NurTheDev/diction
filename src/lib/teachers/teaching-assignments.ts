@@ -28,7 +28,7 @@ export const SUBJECT_GROUPS:{key:'core'|'science'|'business'|'humanities'|'other
 
 export type ClassStageKey='primary'|'junior'|'ssc'|'hsc';
 export const CLASS_STAGES:{key:ClassStageKey;levels:readonly string[]}[]=[
-  {key:'primary',levels:['1','2','3','4','5']},
+  {key:'primary',levels:['4','5']},
   {key:'junior',levels:['6','7','8']},
   {key:'ssc',levels:['9','10']},
   {key:'hsc',levels:['11','12']},

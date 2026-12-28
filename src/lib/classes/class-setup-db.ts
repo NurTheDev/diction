@@ -5,8 +5,8 @@ import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {CenterActivityLog,CenterClassGroup,CenterSettings} from '@/models/CenterRecords';
 import {User} from '@/models/User';
-import {classKeyOf,cohortOf,namesClash} from './class-catalog';
-import {lastYearShifts,setupKeys,standardKeys,yearCohorts} from './class-setup';
+import {CLASS_PLACES,classKeyOf,cohortOf,namesClash,type ClassPlace} from './class-catalog';
+import {lastYearShifts,standardKeys,yearCohorts} from './class-setup';
 import {CLASS_SHIFT_KEYS,shiftKeyOfWord} from './class-shared';
 import {classShiftWords} from './shift-words';
 
@@ -30,14 +30,14 @@ type StoredClass={_id:unknown;name:{bn:string;en:string};level:string;shift?:str
 /** Create the rows whose students have no class in `groups` yet. */
 async function createMissing(input:{year:number;shifts:string[];shift:string;rows:SetupRow[]},taken:Set<string|null>,
   actorId:unknown,session:mongoose.ClientSession):Promise<number>{
-  const order=setupKeys(input.year);let added=0;
+  let added=0;
   for(const row of input.rows){
     const cohort=cohortOf(row.key,input.year);
     if(taken.has(cohort))continue;
     taken.add(cohort);added++;
     const name=setupName(row.key),shift=row.shift??input.shift,shifts=row.shifts??input.shifts;
     const [created]=await CenterClassGroup.create([{name,level:setupLevel(row.key),shift,shifts,
-      academicYear:input.year,active:true,monthlyFee:row.fee??0,feeFree:false,order:order.indexOf(row.key)+1}],{session});
+      academicYear:input.year,active:true,monthlyFee:row.fee??0,feeFree:false,order:CLASS_PLACES.indexOf(row.key.split('-')[0] as ClassPlace)+1}],{session});
     await CenterActivityLog.create([{actor:actorId,action:'class.create',target:created._id,after:{name,academicYear:input.year,
       shift,shifts,monthlyFee:created.monthlyFee,feeFree:false}}],{session});
   }
@@ -67,7 +67,7 @@ export async function yearActor(actorId?:string):Promise<unknown>{
 }
 
 /**
- * The classes nobody should have to type: Class 1-12 and the SSC and HSC batch of the running year, and
+ * The classes nobody should have to type: Class 4-12 and the SSC and HSC batch of the running year, and
  * from December those of the next year, so the new-year move has somewhere to go.
  *
  * Each year is filled ONCE and remembered in the settings, so a class the owner closes or deletes stays

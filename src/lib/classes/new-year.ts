@@ -22,9 +22,11 @@ import {LeadTrial} from '@/models/LeadTrial';
 import {LearningMaterial} from '@/models/LearningMaterial';
 import {PortalNotice} from '@/models/PortalNotice';
 import {DailyRoutine,MasterRoutine,TeachingAssignment} from '@/models/Routine';
-import {isPlainClass,nextPlace,placeOf,type ClassPlace} from './class-catalog';
+import {isPlainClass,nextPlace,placeOf,shiftInName,type ClassPlace} from './class-catalog';
 import {ensureClassYears,setupLevel,setupName,yearActor} from './class-setup-db';
-import {SAVED_SHIFT_WORDS,shiftKeyOfWord} from './class-shared';
+import {CLASS_SHIFT_KEYS,SAVED_SHIFT_WORDS,shiftKeyOfWord} from './class-shared';
+import {purgeAtFor} from '@/models/recycle';
+import {overlaps} from '@/lib/routine/time';
 import {runShifts} from './class-shifts';
 import {joinsThisYear,keptShift,newFeeStep,newYearStudent,normalFee} from './new-year-rules';
 
@@ -39,10 +41,10 @@ const FIELDS='name level academicYear active shift shifts room teachers monthlyF
 const STUDENT='classGroup examShift startMonth revision feeHistory classHistory';
 const RUNNING={$in:['active','on_hold']};
 const place=(group:Group)=>placeOf({id:String(group._id),name:group.name,level:group.level,year:group.academicYear});
-/** The shift keys a class runs, also when it only has the old single word. */
+/** The shift keys a class runs, also when it only has the old single word or says it in its name. */
 const shiftsOf=(group:Group):string[]=>{
   if(group.shifts?.length)return group.shifts;
-  const word=shiftKeyOfWord(String(group.shift||''),SAVED_SHIFT_WORDS);
+  const word=shiftKeyOfWord(String(group.shift||''),SAVED_SHIFT_WORDS)||CLASS_SHIFT_KEYS[Math.max(shiftInName(group.name.bn),shiftInName(group.name.en))];
   return word?[word]:[];
 };
 const reasonFor=(year:number)=>bn.classAdmin.newYearReason.replace('{year}',formatDigits(String(year),'bn'));
@@ -216,17 +218,32 @@ const closeIfEmpty=(id:Id,reason:string,actor:unknown):Promise<void>=>transactio
   if(closed.modifiedCount)await CenterActivityLog.create([{actor,action:'class.update',target:id,after:{active:false,reason}}],{session});
 });
 
-/** Last year's Class 1-12 and Model Test batches without a student close, so a list shows each class once. */
+/** Last year's classes and Model Test batches without a student close, so a list shows each class once. */
 async function closeEmpty(year:number,actor:unknown):Promise<void>{
   const old=(await CenterClassGroup.find({academicYear:year,active:true}).select(FIELDS).lean<Group[]>()).filter(group=>place(group));
   for(const group of old)await closeIfEmpty(group._id,reasonFor(year+1),actor);
 }
 
 /**
- * One class saved twice: the class that stays and the one that goes into it. `ask` says why the site does
- * not do it alone: the two have different fees ("fee") or both have a timetable on the same day ("routine").
+ * Class 1-3 were added by themselves before the owner said the center teaches from Class 4. Closed once, never
+ * deleted: a class with students stays, and so does the class those students go to next year.
  */
-export type ClassTwin={main:Group&{students:number};twin:Group&{students:number};ask:''|'fee'|'routine'};
+async function closeUntaught(year:number,actor:unknown):Promise<void>{
+  if(await CenterSettings.exists({key:'main',untaughtClosed:true}))return;
+  const low=(await CenterClassGroup.find({academicYear:{$in:[year,year+1]},active:true}).select(FIELDS).lean<Group[]>())
+    .filter(group=>/^c[1-3]$/.test(place(group)||'')&&isPlainClass(group));
+  const busy=new Set((await CenterStudent.distinct('classGroup',{classGroup:{$in:low.map(group=>group._id)},status:RUNNING})).map(String));
+  const used=new Set(low.filter(group=>busy.has(String(group._id))).map(group=>`${group.academicYear}:${place(group)}`));
+  for(const group of low){
+    const grade=Number(place(group)!.slice(1));
+    if(group.academicYear>year&&(used.has(`${year}:c${grade}`)||used.has(`${year}:c${grade-1}`)))continue;
+    await closeIfEmpty(group._id,bn.classAdmin.untaughtReason,actor);
+  }
+  await CenterSettings.updateOne({key:'main'},{$set:{untaughtClosed:true}},{upsert:true});
+}
+
+/** One class saved twice: the class that stays (the one with more students) and the one that goes into it. */
+export type ClassTwin={main:Group&{students:number};twin:Group&{students:number}};
 export async function classTwins(now:Date=new Date()):Promise<ClassTwin[]>{
   const {year}=dhakaCalendar(now);
   const groups=(await CenterClassGroup.find({academicYear:{$in:[year,year+1]},active:true}).select(`${FIELDS} order`).sort({order:1,_id:1}).lean<Group[]>())
@@ -235,25 +252,35 @@ export async function classTwins(now:Date=new Date()):Promise<ClassTwin[]>{
   for(const group of groups){const key=`${group.academicYear}:${place(group)}`;sets.set(key,[...sets.get(key)||[],group])}
   const doubles=[...sets.values()].filter(set=>set.length>1);
   if(!doubles.length)return [];
-  const ids=doubles.flat().map(group=>group._id);
-  const [rolls,weeks,undone]=await Promise.all([
-    CenterStudent.aggregate<{_id:Id;count:number}>([{$match:{classGroup:{$in:ids},status:RUNNING}},{$group:{_id:'$classGroup',count:{$sum:1}}}]),
-    MasterRoutine.find({classGroup:{$in:ids},'periods.0':{$exists:true}}).select('classGroup shift weekday').lean<{classGroup:Id;shift:string;weekday:number}[]>(),
-    CenterSessionMove.find({auto:true,status:'undone',source:{$in:ids},target:{$in:ids}}).select('source target').lean<{source:Id;target:Id}[]>(),
-  ]);
+  const rolls=await CenterStudent.aggregate<{_id:Id;count:number}>([{$match:{classGroup:{$in:doubles.flat().map(group=>group._id)},status:RUNNING}},{$group:{_id:'$classGroup',count:{$sum:1}}}]);
   const students=new Map(rolls.map(row=>[String(row._id),row.count]));
-  const days=(group:Group)=>weeks.filter(week=>String(week.classGroup)===String(group._id)).map(week=>`${week.shift}:${week.weekday}`);
   return doubles.flatMap(set=>{
     const [main,...rest]=set.map(group=>({...group,students:students.get(String(group._id))||0})).sort((a,b)=>b.students-a.students);
-    // A person took this one apart again: it stays apart.
-    return rest.filter(twin=>!undone.some(row=>[row.source,row.target].every(id=>[main,twin].some(group=>String(group._id)===String(id))))).map(twin=>{
-      const fees=[normalFee(main),normalFee(twin)],own=days(main);
-      return {main,twin,ask:fees[0]!==null&&fees[1]!==null&&fees[0]!==fees[1]?'fee' as const:days(twin).some(day=>own.includes(day))?'routine' as const:'' as const};
-    });
+    return rest.map(twin=>({main,twin}));
   });
 }
 
-/** Put the second record of a class into the first: every student keeps the fee they pay, then the empty record closes. */
+/**
+ * Both halves had a timetable for the same day and shift. What fits beside the periods of the class that stays
+ * is added; a period at the same time goes to that day's own bin, where it can be brought back for 30 days.
+ */
+async function mergeDays(Model:typeof MasterRoutine|typeof DailyRoutine,goes:Group,stays:Group,filter:object,session:mongoose.ClientSession):Promise<void>{
+  type Period={toObject():object;start:string;end:string;deletedAt?:Date|null;purgeAt?:Date|null};
+  type Day=mongoose.Document&{shift:string;weekday?:number;date?:string;periods:Period[]};
+  const now=new Date();
+  for(const from of await Model.find({classGroup:goes._id,...filter}).session(session) as unknown as Day[]){
+    const into=await Model.findOne({classGroup:stays._id,shift:from.shift,...(from.date?{date:from.date}:{weekday:from.weekday})}).session(session) as unknown as Day|null;
+    const live=from.periods.filter(period=>!period.deletedAt);
+    if(!into||!live.length)continue;
+    const own=into.periods.filter(period=>!period.deletedAt);
+    into.periods.push(...live.map(period=>({...period.toObject(),_id:new mongoose.Types.ObjectId(),
+      ...(own.some(other=>overlaps(period.start,period.end,other.start,other.end))?{deletedAt:now,purgeAt:purgeAtFor(now)}:{})}) as unknown as Period));
+    for(const period of live){period.deletedAt=now;period.purgeAt=purgeAtFor(now)}
+    await into.save({session});await from.save({session});
+  }
+}
+
+/** Put the second record of a class into the first: every student keeps the fee they pay (also when the two halves had different fees; the class that stays keeps its own), then the empty record closes. */
 export async function joinClassTwin({main,twin}:Pick<ClassTwin,'main'|'twin'>,actor:unknown,now:Date=new Date()):Promise<number>{
   const today=dhakaCalendar(now),day=dhakaDay(now),reason=bn.classAdmin.twins.reason;
   let ready=false;
@@ -262,12 +289,17 @@ export async function joinClassTwin({main,twin}:Pick<ClassTwin,'main'|'twin'>,ac
     await acquireCenterLocks([`class:${main._id}`,`class:${twin._id}`],session);
     const [stays,goes]=await Promise.all([main,twin].map(group=>CenterClassGroup.findOne({_id:group._id,active:true}).select(FIELDS).session(session).lean<Group|null>()));
     if(!stays||!goes)return;
+    // One name, year and shift may be there once, and the class that stays is about to get this shift: the other lets go of the word first.
+    if(!stays.shift&&goes.shift)await CenterClassGroup.updateOne({_id:goes._id},{$set:{shifts:shiftsOf(goes),shift:String(goes._id)}},{session,timestamps:false});
     const teachers=[...new Map([...stays.teachers||[],...goes.teachers||[]].map(id=>[String(id),id])).values()];
     await handOver(goes,stays,day,actor,session,{
       ...(teachers.length>(stays.teachers?.length||0)?{teachers}:{}),
       ...(normalFee(stays)===null&&normalFee(goes)!==null?{monthlyFee:goes.monthlyFee||0,feeFree:goes.feeFree===true}:{}),
     });
+    await mergeDays(MasterRoutine,goes,stays,{},session);
+    await mergeDays(DailyRoutine,goes,stays,{date:{$gte:day}},session);
     await runShifts(stays._id,shiftsOf(goes),session);
+    if(!stays.shift||String(stays.shift)!==goes.shift)await CenterClassGroup.updateOne({_id:goes._id,shift:String(goes._id)},{$set:{shift:goes.shift}},{session,timestamps:false});
     const move=[{classGroup:goes._id},{$set:{classGroup:stays._id}},{session,timestamps:false}] as const;
     await PortalNotice.updateMany(...move);
     await LearningMaterial.updateMany(...move);
@@ -312,9 +344,14 @@ async function tidyClassNames(years:number[],actor:unknown):Promise<void>{
 export async function oneClassEach(now:Date,actor:unknown):Promise<number>{
   const {year}=dhakaCalendar(now);
   let joined=0;
-  for(const pair of await classTwins(now))if(!pair.ask)
+  // "Class 4 (Day)": the shift goes into the class before its name loses it.
+  for(const group of await CenterClassGroup.find({academicYear:{$in:[year,year+1]},active:true}).select(FIELDS).lean<Group[]>())
+    if(!group.shifts?.length&&!group.shift&&place(group)&&isPlainClass(group)&&shiftsOf(group).length)
+      await transaction(session=>runShifts(group._id,shiftsOf(group),session));
+  for(const pair of await classTwins(now))
     try{await joinClassTwin(pair,actor,now);joined++}catch(error){console.error('[classes] not joined',String(pair.twin._id),error)}
   await tidyClassNames([year,year+1],actor);
+  await closeUntaught(year,actor);
   return joined;
 }
 let tidied='';

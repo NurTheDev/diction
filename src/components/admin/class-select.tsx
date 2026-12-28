@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
-import {CLASS_GRADES} from '@/lib/classes/class-catalog';
+import {offeredGrades} from '@/lib/classes/class-catalog';
 import {classLabelText,classLineOf,classOptionText,type Label,type Language} from '@/lib/classes/class-text';
 import {LEAD_OFFERED_BATCHES} from '@/lib/leads/lead-class';
 import type {Digits} from '@/lib/admin/format';
@@ -10,7 +10,7 @@ import type {Digits} from '@/lib/admin/format';
 type CustomClass={value:string;label:string};
 
 /**
- * A single class-label picker: Class 1-12 and the two Model Test batches, each offered once. Class 9, SSC 2028 and
+ * A single class-label picker: Class 4-12 and the two Model Test batches, each offered once. Class 9, SSC 2028 and
  * "New 9" are the same students, so a row saved in one of those ways is the Class 9 line, still saved in its own
  * words. Other saved labels remain selectable (and unchanged) on edit.
  */
@@ -39,7 +39,7 @@ export function ClassSelect({name='classLabel',value,onChange,digits,language,id
       <option value="">{t('classSelectPlaceholder')}</option>
       {value&&!known&&<option value={value}>{classLabelText(value,t,digits,language,now)}</option>}
       <optgroup label={t('classGroupRegular')}>
-        {CLASS_GRADES.map(grade=><option key={grade} value={as(grade)}>{classOptionText(grade,t,digits,language,now)}</option>)}
+        {offeredGrades(line).map(grade=><option key={grade} value={as(grade)}>{classOptionText(grade,t,digits,language,now)}</option>)}
       </optgroup>
       <optgroup label={t('classGroupBatches')}>
         {LEAD_OFFERED_BATCHES.map(batch=><option key={batch.value} value={as(batch.value)}>

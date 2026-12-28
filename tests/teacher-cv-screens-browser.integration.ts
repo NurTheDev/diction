@@ -429,8 +429,8 @@ async function run(){
     assert.ok(savedBounds.height<formBounds.height,
       'one saved need stays content-height rather than stretching into an empty tall rail');
     const classGroup=needForm.getByRole('group',{name:t.needs.chooseClasses});
-    assert.equal(await classGroup.locator('input[name="classLevels"]').count(),12,
-      'all twelve class choices remain in an accessible labelled group');
+    assert.equal(await classGroup.locator('input[name="classLevels"]').count(),9,
+      'every class the center teaches (4 to 12) is in an accessible labelled group');
     assert.equal(await classGroup.evaluate(el=>getComputedStyle(el).display),'grid',
       'the class choices use a real grid, not a fieldset flex fallback');
     const firstClass=await classGroup.locator('label').nth(0).boundingBox();

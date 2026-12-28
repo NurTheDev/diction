@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import {useTranslations,useLocale} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {ArrowRight,Atom,BookOpen,Calculator,CalendarDays,GraduationCap,Info,Languages,Layers,Shapes,Users,Wallet} from 'lucide-react';
+import {offeredGrades} from '@/lib/classes/class-catalog';
 import {subjectValues} from '@/lib/subjects';
 import {
   COURSE_REGULAR_GRADES,
@@ -39,7 +40,7 @@ export function CourseExplorer({status,courses,initialGrade='all',initialSubject
   const filtered=courses.filter(c=>(grade==='all'||c.grade===grade)&&(subject==='all'||c.subject===subject));
   return <div className="course-explorer">
     <div className="filter-bar" role="group" aria-label={t('coursesTag')}>
-      <div className="filter-field"><label htmlFor="grade"><GraduationCap size={17} aria-hidden="true"/>{t('filterClass')}</label><select id="grade" value={grade} onChange={e=>setGrade(e.target.value)}><option value="all">{t('all')}</option><optgroup label={cc('gradeGroupRegular')}>{COURSE_REGULAR_GRADES.map(g=><option key={g} value={g}>{formatCourseGrade(g,locale,t('class'),cc)}</option>)}</optgroup><optgroup label={cc('gradeGroupBatches')}>{courseBatchOptions(courses.map(course=>course.grade)).map(g=><option key={g} value={g}>{cc(COURSE_GRADE_LABEL_KEYS[g])}</option>)}</optgroup></select></div>
+      <div className="filter-field"><label htmlFor="grade"><GraduationCap size={17} aria-hidden="true"/>{t('filterClass')}</label><select id="grade" value={grade} onChange={e=>setGrade(e.target.value)}><option value="all">{t('all')}</option><optgroup label={cc('gradeGroupRegular')}>{offeredGrades(...courses.map(course=>course.grade)).map(g=><option key={g} value={g}>{formatCourseGrade(g,locale,t('class'),cc)}</option>)}</optgroup><optgroup label={cc('gradeGroupBatches')}>{courseBatchOptions(courses.map(course=>course.grade)).map(g=><option key={g} value={g}>{cc(COURSE_GRADE_LABEL_KEYS[g])}</option>)}</optgroup></select></div>
       <div className="filter-field"><label htmlFor="subject"><BookOpen size={17} aria-hidden="true"/>{t('filterSubject')}</label><select id="subject" value={subject} onChange={e=>setSubject(e.target.value)}><option value="all">{t('all')}</option>{COURSE_SUBJECT_VALUES.map(value=><option key={value} value={value}>{cc(`subjectLabels.${value}`)}</option>)}{customSubjects.map(cs=><option key={cs.key} value={cs.key}>{cs.label}</option>)}</select></div>
     </div>
     {status==='guide'&&<div className="info-line course-guide-note"><Info size={18} aria-hidden="true"/><span>{t('courseGuideNote')}</span></div>}

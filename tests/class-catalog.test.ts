@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {inClassOrder,isPlainClass,isPlainName,placeOf,batchesFor,namesClash,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
+import {inClassOrder,shiftInName,isPlainClass,isPlainName,placeOf,batchesFor,namesClash,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
 import {normalizeClassLabel} from '../src/lib/leads/lead-class';
 const dec=new Date('2026-12-22T06:00:00Z'),jan=new Date('2027-01-05T06:00:00Z');
 const same:Record<string,string|null>={'9':'c9','৯':'c9','Class 9':'c9','Class 11 (XI)':'c11','XII':'c12','Class 9 BS':'c9','Class 9 Science':'c9','নবম শ্রেণি':'c9','পঞ্চম':'c5','অষ্টম শ্রেণি':'c8','ক্লাস ৭':'c7',
@@ -47,4 +47,9 @@ assert.deepEqual([isPlainClass({name:{bn:'নবম শ্রেণি',en:'Clas
 const listed=[['একাদশ শ্রেণি','Class 11',2026],['নবম শ্রেণি','Class 10',2026],['স্পোকেন','Spoken',2026],['এসএসসি ২০২৭','SSC 2027',2026],['প্রথম শ্রেণি','Class 1',2027],['নবম শ্রেণি','Class 9',2027]].map(([bn,en,year])=>({id:`${en}${year}`,name:{bn:String(bn),en:String(en)},year:Number(year)}));
 assert.equal(placeOf(listed[1]),'c9','the Bangla name is what everybody reads, so it decides');
 assert.deepEqual(inClassOrder(listed,row=>row).map(row=>row.id),['Class 12027','Class 92027','Class 102026','SSC 20272026','Class 112026','Spoken2026']);
+/* A shift in the name is not another class (owner, 2026-12-28). */
+assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','চতুর্থ শ্রেণি - সকাল শিফট','Class 4 Morning','Class 9 (Day Shift)','SSC 2027 Night'].map(isPlainName),Array(5).fill(true));
+assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','Class 4 Morning','Class 9 (Day Shift)'].map(name=>classKeyOf(name)),['c4','c4','c9']);
+assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','Class 4 Evening','চতুর্থ শ্রেণি','Class 4 Holiday'].map(shiftInName),[1,2,-1,-1]);
+assert.equal(isPlainName('Class 9 (Girls) Day'),false,'a section stays a section');
 console.log('class catalog ok');

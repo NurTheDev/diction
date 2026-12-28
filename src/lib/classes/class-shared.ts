@@ -23,7 +23,9 @@ export const SAVED_SHIFT_WORDS:readonly string[]=['সকাল','দুপু�
 /** The third shift is called the afternoon now (owner, 2026-12-27); everything saved before keeps its old word underneath. */
 const AFTERNOON='বিকাল';
 // i18n-scan-allow-end
-export const shownShift=(word:string):string=>word===SAVED_SHIFT_WORDS[2]?AFTERNOON:word;
+/** What a class without a shift is saved under, in its exams and its routine. It has no word of its own on screen. */
+export const WHOLE_CLASS='general';
+export const shownShift=(word:string):string=>word===WHOLE_CLASS?'':word===SAVED_SHIFT_WORDS[2]?AFTERNOON:word;
 /** The word a typed shift is saved under. */
 export const savedShift=(word:string):string=>word===AFTERNOON?SAVED_SHIFT_WORDS[2]:word;
 export type ShiftLabels=Record<ClassShiftKey,string>;
@@ -32,7 +34,7 @@ export const shiftLabelsOf=(t:(key:'shiftMorning'|'shiftDay'|'shiftEvening'|'shi
   ({morning:t('shiftMorning'),day:t('shiftDay'),evening:t('shiftEvening'),night:t('shiftNight')});
 
 /** The ONE shift an exam is for, or '' when it is for the whole class: 'general' is written for a class without shifts. */
-export const oneShift=(shift:string|null|undefined):string=>shift&&shift!=='general'?shift:'';
+export const oneShift=(shift:string|null|undefined):string=>shift&&shift!==WHOLE_CLASS?shift:'';
 
 /** The shift a student takes along into another class: their own, when that class runs it. */
 export const shiftInClass=(own:string|undefined,group:{shifts?:string[]}):string=>own&&group.shifts?.includes(own)?own:'';

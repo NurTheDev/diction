@@ -1,4 +1,4 @@
-import { CLASS_GRADES, classFilterValues, examBatches } from "@/lib/classes/class-catalog";
+import { classFilterValues, examBatches, offeredGrades } from "@/lib/classes/class-catalog";
 import { classLabelText, classOptionText } from "@/lib/classes/class-text";
 import { LeadSmsBar, LeadSmsPicker } from "@/components/admin/lead-sms";
 import { LeadQuickAdd, LeadSearch } from "@/components/admin/leads-ui";
@@ -300,7 +300,7 @@ export default async function Leads({
               name="classGroup"
               defaultValue={classGroup}>
               <option value="">{t("all")}</option>
-              {CLASS_GRADES.map((value) => (
+              {offeredGrades(classGroup).map((value) => (
                 <option key={value} value={value}>
                   {classOptionText(value, (key, params) => t(key as "colClass", params), digits, language)}
                 </option>

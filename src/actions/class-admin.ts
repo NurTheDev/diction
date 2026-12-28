@@ -43,16 +43,18 @@ import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,classFeesSchema,classYearSchema,shiftsOf} from '@/schemas/center';
 import {classKeyOfGroup,isPlainClass,namesClash,placeOf} from '@/lib/classes/class-catalog';
 import {setupClassYear,setupLevel} from '@/lib/classes/class-setup-db';
-import {classTwins,joinClassTwin,settleNewYearFees} from '@/lib/classes/new-year';
+import {settleNewYearFees} from '@/lib/classes/new-year';
 import {saveMissingFees} from '@/lib/classes/class-needs';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
-import {acquireCenterLocks} from '@/lib/center/import-locks';
+import {acquireCenterLocks,studentLock} from '@/lib/center/import-locks';
 import {Batch} from '@/models/Academic';
 import {User} from '@/models/User';
 import {appendFileSync,mkdirSync} from 'node:fs';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {CLASS_SHIFT_KEYS,shiftKeyOfWord} from '@/lib/classes/class-shared';
 import {classShiftWords} from '@/lib/classes/shift-words';
+import {dropShift,mayRunShifts,putInShift,runShifts,shiftsRun,weekGetsShift} from '@/lib/classes/class-shifts';
+import {dhakaDay} from '@/lib/admin/today';
 
 /**
  * The server's own account of a write, appended where the verification run reads its logs.
@@ -279,10 +281,13 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
       const picked=shifts.length?shifts
         :stored.length?[]
         :(()=>{const key=shiftKeyOfWord(String(current.shift||''),words);return key?[key]:[]})();
+      const may=await mayRunShifts(current._id,shiftsRun(current),picked,tx);
+      if(may!=='ok')throw new Error(`SHIFT_BUSY:${may}`);
       const shift=shiftOf(words,picked,String(current.shift||''));
       const after={name:{bn:value.nameBn,en:value.nameEn},level:value.level,shift,shifts:picked,
         room:value.room,active,teachers,...(write??{})};
       await CenterClassGroup.updateOne({_id:id},{$set:after},{session:tx});
+      await weekGetsShift(id,shift,tx);
       await CenterActivityLog.create([{actor:admin.id,action:'class.update',target:current._id,
         after:{...after,teachers:teacherIds}}],{session:tx});
     });
@@ -302,10 +307,55 @@ export async function saveClassGroupAction(previous:ClassActionState,form:FormDa
       actionLog(`archive refused classId=${id} running=${running}`);
       return {status:'refused',classId:id,count:running,message:await archiveRefused(running),detail};
     }
+    if(message.startsWith('SHIFT_BUSY:'))return {status:'refused',classId:id,fields:['shifts'],detail,
+      message:(await getTranslations('classAdmin'))(message.endsWith('routine')?'shiftPanel.busyRoutine':'shiftPanel.busyStudents')};
     if(message==='YEAR')return {status:'invalid',classId:id,fields:['academicYear'],detail};
     if(message==='MISSING')return {status:'error',classId:id,detail};
     return {status:message==='TWIN'||(error as {code?:number}).code===11000?'duplicate':'error',classId:id,detail};
   }finally{await session?.endSession()}
+}
+
+/** One tap on the class page: this class also runs that shift, or no longer does. */
+export async function changeShiftAction(classId:string,shift:string,run:boolean):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    if(!mongoose.isValidObjectId(classId)||!(CLASS_SHIFT_KEYS as readonly string[]).includes(shift))return {status:'invalid'};
+    const session=await mongoose.startSession();
+    let reply='ok';
+    try{await session.withTransaction(async()=>{
+      await acquireCenterLocks([`class:${classId.toLowerCase()}`],session);
+      if(!await CenterClassGroup.exists({_id:classId,active:true}).session(session)){reply='missing';return}
+      reply=run?(await runShifts(classId,[shift],session),'ok'):await dropShift(classId,shift,session);
+      if(reply==='ok')await CenterActivityLog.create([{actor:admin.id,action:'class.update',target:classId,after:{shift,run}}],{session});
+    })}finally{await session.endSession()}
+    const t=await getTranslations('classAdmin.shiftPanel');
+    refresh(classId);
+    if(reply==='missing')return {status:'error'};
+    return reply==='ok'?{status:'ok',message:t(run?'added':'removed')}
+      :{status:'refused',message:t(reply==='last'?'busyLast':reply==='routine'?'busyRoutine':'busyStudents')};
+  }catch(error){actionLog(`shift threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
+}
+
+/** Put the ticked students of a class into one of the shifts it runs. */
+export async function putInShiftAction(classId:string,shift:string,ids:string[]):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    await requireFeaturePermission('students');
+    if(![classId,...(Array.isArray(ids)?ids:[''])].every(id=>/^[0-9a-f]{24}$/i.test(String(id)))||!ids.length||ids.length>500
+      ||!(CLASS_SHIFT_KEYS as readonly string[]).includes(shift))return {status:'invalid'};
+    const session=await mongoose.startSession();
+    let moved=-1;
+    try{await session.withTransaction(async()=>{
+      await acquireCenterLocks([`class:${classId.toLowerCase()}`,...ids.map(id=>studentLock(id))],session);
+      const group=await CenterClassGroup.findOne({_id:classId,active:true}).select('shift shifts').session(session).lean<{shift?:string;shifts?:string[]}|null>();
+      if(!group||!shiftsRun(group).includes(shift)){moved=-1;return}
+      moved=await putInShift(classId,shift,ids,dhakaDay(),session);
+      if(moved)await CenterActivityLog.create([{actor:admin.id,action:'class.shift.students',target:classId,after:{shift,students:ids}}],{session});
+    })}finally{await session.endSession()}
+    if(moved<0)return {status:'conflict'};
+    refresh(classId);
+    return {status:'ok',count:moved,message:(await getTranslations('classAdmin.shiftPanel'))('moved',{count:formatNumber(moved,await languageOf())})};
+  }catch(error){actionLog(`put in shift threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
 }
 
 /** The fees of the classes that have none, saved together. Classes with a fee are never touched here. */
@@ -318,20 +368,6 @@ export async function saveClassFeesAction(_:ClassActionState,form:FormData):Prom
     refresh();
     return {status:'ok',message:t('saved',{count:formatNumber(saved,await languageOf())})};
   }catch(error){actionLog(`fees threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
-}
-
-/** Join one class that is saved twice, when the fees or the timetables differ and a person has to say yes. */
-export async function joinClassTwinAction(_:ClassActionState,form:FormData):Promise<ClassActionState>{
-  try{
-    const admin=await requireFeaturePermission('classes');
-    await requireFeaturePermission('students');await requireFeaturePermission('payments');
-    // Read again: only a pair that is still a pair can be joined, never two ids somebody typed.
-    const pair=(await classTwins()).find(row=>String(row.main._id)===form.get('main')&&String(row.twin._id)===form.get('twin'));
-    if(!pair)return {status:'conflict'};
-    const count=await joinClassTwin(pair,admin.id),[tw,locale,digits]=await Promise.all([getTranslations('classAdmin.twins'),getLocale(),languageOf()]);
-    refresh(String(pair.main._id));
-    return {status:'ok',message:tw('done',{name:(locale==='en'?pair.main.name.en:pair.main.name.bn)||pair.main.name.bn,count:formatNumber(count,digits)})};
-  }catch(error){actionLog(`join threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
 }
 
 /** Create every ticked class of one year. Classes the year already has are left exactly as they are. */
