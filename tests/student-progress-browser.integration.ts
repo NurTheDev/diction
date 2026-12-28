@@ -14,6 +14,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { preflight } from './helpers/env-preflight';
 import { User } from '../src/models/User';
 import { CenterStudent, CenterClassGroup, CenterExam, CenterExamResult, CenterSettings } from '../src/models/CenterRecords';
+import { CenterAttendance } from '../src/models/CenterAttendance';
 import { CenterProgress, CenterProgressMeeting, CenterProgressObservation } from '../src/models/CenterProgress';
 import { dhakaCalendar } from '../src/lib/center/month-status';
 import { blankAssessment, monthDays, score, previousMonth } from '../src/lib/progress/rules';
@@ -322,6 +323,42 @@ async function run() {
     assert.ok(!(await parentPage.locator('body').innerText()).includes('New action after the conversation'));
     await goto(adminPage,`/en/admin/students/${s1._id}/progress/print`);
     assert.ok(!(await adminPage.locator('.progress-print').innerText()).includes('STAFF_SECRET_MEETING_ONLY'));
+
+    // The whole class in one press: the roll fills attendance, only an empty box is filled by the shortcut,
+    // a family sees the live card at once but the teacher's ratings only after they are published.
+    const classRoute=(section:string)=>`/en/${section}/progress?class=${b._id}&month=${month}`;
+    await CenterAttendance.create([4,5,6].map(day=>({classGroup:b._id,day:`${month}-0${day}`,recordedBy:admin._id,marks:[{student:other._id,status:day===6?'absent':'present'}]})));
+    await goto(outsiderPage,classRoute('teacher'));
+    const quickRow=outsiderPage.locator(`[data-quick-row="${other._id}"]`);
+    assert.ok((await quickRow.innerText()).includes('67%'),'attendance is already in the row');
+    await quickRow.locator(`select[name="focus:${other._id}"]`).selectOption('2');
+    await outsiderPage.locator('[data-quick-all]').selectOption('4');
+    assert.equal(await outsiderPage.locator('[data-quick-left]').getAttribute('data-quick-left'),'0');
+    assert.equal(await outsiderPage.locator('[data-quick-publish]').count(),0,'a teacher saves, the office publishes');
+    await outsiderPage.locator('[data-quick-save]').click();
+    await outsiderPage.waitForURL(/notice=class&saved=1&published=0&left=0/);
+    assert.equal(await outsiderPage.locator('[data-quick-answer]').count(),1);
+    const whole=await CenterProgress.findOne({student:other._id,month});
+    assert.deepEqual([whole?.draft.daysHeld,whole?.draft.daysAttended,whole?.draft.ratings.focus,whole?.draft.ratings.writing],[3,2,2,4]);
+    await goto(unrelatedPage,'/en/parent/progress');
+    assert.equal(await unrelatedPage.locator('[data-progress-live] [data-live-part=attendance]').getAttribute('data-blank'),null);
+    assert.equal(await unrelatedPage.locator('[data-progress-live] [data-live-part=classwork]').getAttribute('data-blank'),'true');
+    await goto(adminPage,classRoute('admin/students'));
+    await adminPage.locator('[data-quick-publish]').click();
+    await adminPage.waitForURL(/notice=class&saved=0&published=1&left=0/);
+    assert.ok((await CenterProgress.findOne({student:other._id,month}))?.published);
+    await goto(adminPage,classRoute('admin/students'));
+    await adminPage.locator('[data-quick-publish]').click();
+    await adminPage.waitForURL(/notice=class&saved=0&published=0&left=0/);
+    assert.equal((await CenterProgress.findOne({student:other._id,month}))?.history.length,0,'a second press sends nothing twice');
+    await goto(unrelatedPage,'/en/parent/progress');
+    assert.equal(await unrelatedPage.locator('[data-progress-live] [data-live-part=classwork]').getAttribute('data-blank'),null);
+    // The student's own button opens that student's form, already unfolded.
+    await goto(adminPage,`/en/admin/students/${sibling._id}?tab=progress`);
+    const evaluate=await adminPage.locator('[data-student-evaluate]').getAttribute('href');
+    assert.ok(evaluate?.includes(`student=${sibling._id}`));
+    await goto(adminPage,evaluate!);
+    assert.ok(await adminPage.locator('.progress-row').filter({hasText:'Sample PROG-2'}).evaluate(row=>(row as HTMLDetailsElement).open||!!row.querySelector('details[open]')));
 
     // A first published review anchors each dimension, while the next month's target outcome
     // must be recorded before correcting that next report. Months have no fixed review day.

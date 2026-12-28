@@ -8,6 +8,8 @@ import {BookOpen, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, Histor
 import {notFound} from 'next/navigation';
 import mongoose from 'mongoose';
 import {history as progressHistory} from '@/lib/progress/data';
+import {liveMonths,monthsUpTo} from '@/lib/progress/live';
+import {ProgressLive} from '@/components/progress/live';
 import {ProgressReports} from '@/components/progress/report';
 import {Link} from '@/i18n/navigation';
 import {FormBox} from '@/components/admin/form-box';
@@ -69,8 +71,9 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
  const visibleInfo=optionalInfo.filter(([,value])=>value.trim());
  const shiftName=(value:string)=>isShiftKey(value)?schedule(`shift.${value}`):shownShift(value);
  const home=`/admin/students/${id}`,thisMonth=`${today.year}-${String(today.month).padStart(2,'0')}`;
- const [glance,reports,payment]=await Promise.all([studentGlance({id,classId:String(x.classGroup||''),month:thisMonth,locale,withDues:canPay}),
-   tab==='progress'?progressHistory(id):[],tab==='payments'?loadCashStudent(id,Number(q.year)||g?.academicYear||today.year):null]);
+ const [glance,reports,payment,live]=await Promise.all([studentGlance({id,classId:String(x.classGroup||''),month:thisMonth,locale,withDues:canPay}),
+   tab==='progress'?progressHistory(id):[],tab==='payments'?loadCashStudent(id,Number(q.year)||g?.academicYear||today.year):null,
+   tab==='progress'?liveMonths([id],monthsUpTo(thisMonth,6),date,true):null]);
  const phone=phoneContactLinks(x.guardianPhone||''),year=Number(q.year)||g?.academicYear||today.year;
  const door=(key:string,href:string,label:string,mark:Record<string,string>={})=><Link href={href} scroll={false} className={`sec-tab${tab===key?' is-active':''}`} aria-current={tab===key?'page':undefined} {...mark}>{label}</Link>;
  return <div className="student-detail" data-student-detail>
@@ -125,7 +128,8 @@ export default async function StudentProfile({params,searchParams}:{params:Promi
    </>}
    {tab==='results'&&<AdminStudentResults studentId={id} report={q.report} locale={locale} digits={digits}/>}
    {tab==='progress'&&<>
-     <div className="admin-heading"><p>{progress('subtitle')}</p><div className="admin-heading-actions"><Link href="/admin/students/progress" className="admin-mini-button">{progress('entry')}</Link>{reports.some(report=>!!report.published)&&<Link className="admin-mini-button" href={`/admin/students/${id}/progress/print`}>{progress('meeting')}</Link>}</div></div>
+     <div className="admin-heading"><p>{progress('subtitle')}</p><div className="admin-heading-actions"><Link href={`/admin/students/progress?class=${x.classGroup||''}&month=${thisMonth}&student=${id}#student-${id}`} className="admin-mini-button" data-student-evaluate>{progress('entry')}</Link>{reports.some(report=>!!report.published)&&<Link className="admin-mini-button" href={`/admin/students/${id}/progress/print`}>{progress('meeting')}</Link>}</div></div>
+     <ProgressLive months={live?.get(id)||[]} locale={locale} digits={digits} staff/>
      <ProgressReports reports={reports} name={name} locale={locale} digits={digits}/>
    </>}
    {q.edit==='1'&&<FormBox size="lg" title={t('edit')} help={name} closeHref={home}>

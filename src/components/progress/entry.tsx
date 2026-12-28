@@ -1,18 +1,24 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { writeProgress } from '@/actions/center-progress';
-import { classList, currentMonth, roster, type ProgressScope } from '@/lib/progress/data';
+import { classList, currentMonth, roster, todayDhaka, type ProgressScope } from '@/lib/progress/data';
+import { liveMonths, monthsUpTo } from '@/lib/progress/live';
+import { liveChange } from '@/lib/progress/live-rules';
+import { ChangeMark } from './live';
+import { QuickReview, type QuickRow } from './quick-review';
 import { classMonthRollTotals } from '@/lib/attendance/data';
 import { AREA_KEYS, blankAssessment, concerns, previousMonth, validMonth } from '@/lib/progress/rules';
 import { dashboardDigits } from '@/lib/admin/digits';
-import { formatMonth, formatNumber } from '@/lib/admin/format';
+import { formatDigits, formatMonth, formatNumber } from '@/lib/admin/format';
+
+export type ProgressQuery = { class?: string; month?: string; student?: string; error?: string; notice?: string; saved?: string; published?: string; left?: string };
 
 const ratingPrompts = {
   homework: 'rateHomeworkHelp', focus: 'rateFocusHelp', behavior: 'rateBehaviorHelp', writing: 'rateWritingHelp',
 } as const;
 
 export async function ProgressEntry({ scope, locale, section, query }:{ scope: ProgressScope; locale: string;
-  section: 'teacher' | 'admin'; query: { class?: string; month?: string; error?: string; notice?: string } }) {
+  section: 'teacher' | 'admin'; query: ProgressQuery }) {
   const t = await getTranslations('progress');
   const ratingDescriptions = [t('ratingNeedsSupport'),t('ratingDeveloping'),t('ratingMakingProgress'),t('ratingDoingWell'),t('ratingConsistentlyStrong')];
   const digits = await dashboardDigits(scope.userId);
@@ -23,20 +29,35 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
   /* Roll-call totals fill the attendance pair only when nothing was saved yet; the reviewer still checks and saves. */
   const rollTotals = chosen ? await classMonthRollTotals(chosen.id, month) : new Map();
   const rollT = await getTranslations('attendance');
+  const [live, q, lt] = await Promise.all([liveMonths(students.map(row => row.id), monthsUpTo(month, 3), todayDhaka(), true),
+    getTranslations('progress.quick'), getTranslations('progress.live')]);
+  const here = `/${locale}/${section === 'teacher' ? 'teacher' : 'admin/students'}/progress?class=${chosen?.id}&month=${month}`;
+  const quick = students.map((student): QuickRow => {
+    const months = live.get(student.id) || [], { now, change, parts, verdict } = liveChange(months), current = months[0];
+    const share = (key: 'attendance' | 'exams') => current?.parts[key] === undefined ? [] : [`${t(key)} ${formatNumber(Math.round(current.parts[key]!), digits)}%`];
+    return { id: student.id, name: (locale === 'en' && student.name.en) || student.name.bn, roll: formatDigits(student.roll, digits),
+      revision: student.report?.revision || 0, ratings: (student.report?.draft || blankAssessment()).ratings, last: student.previous?.assessment.ratings || null,
+      status: student.report?.published ? 'published' : student.report ? 'draft' : 'notStarted', care: (now === current && verdict === 'care') || (current?.parts.attendance ?? 100) < 75
+        || (!!student.report?.published && concerns(student.report.published.assessment, student.report.published.index, student.previous?.index).length > 0),
+      facts: current?.value == null ? [q('noFacts')] : [...share('attendance'), ...share('exams'), ...(current.counts.given ? [`${t('homework')} ${formatNumber(current.counts.done, digits)}/${formatNumber(current.counts.given, digits)}`] : [])],
+      change: now === current && Object.keys(parts).length ? <ChangeMark points={change} digits={digits} label={lt('thanBefore')}/> : null,
+      detail: `${here}&student=${student.id}#student-${student.id}` };
+  });
+  const care = quick.filter(row => row.care).length;
+  const count = (value?: string) => formatNumber(Number(/^\d{1,3}$/.exec(value || '')?.[0] || 0), digits);
   const error = query.error && ['INVALID_INPUT','INVALID_MONTH','INVALID_ATTENDANCE','INVALID_HOMEWORK','INVALID_DATE','TARGET_OUTCOME_REQUIRED','INVALID_RATING','TOO_LONG','STUDENT_UNAVAILABLE','STALE','NO_DRAFT','INCOMPLETE','REASON_REQUIRED','UNAUTHORIZED','FAILED'].includes(query.error) ? query.error : null;
   const submitted = students.filter(row => !!row.report).length;
   const published = students.filter(row => !!row.report?.published).length;
-  const attention = students.filter(row => row.report?.published &&
-    concerns(row.report.published.assessment,row.report.published.index,row.previous?.index).length).length;
   return <div className="progress-entry">
     <div className="progress-heading"><div><span className="progress-eyebrow">{t('entryProgress')}</span><h1>{t('entry')}</h1>
       <p>{t('overviewGuide')}</p></div><div className="progress-counter"><strong>{formatNumber(published,digits)} / {formatNumber(students.length,digits)}</strong><span>{t('published')}</span></div></div>
     {section === 'teacher' && <p className="progress-callout">{t('teacherNote')}</p>}
     {month === previousMonth(currentMonth()) && published < students.length &&
       <p className="progress-callout" role="status">{t('overdue')}: {formatNumber(students.length-published,digits)}</p>}
-    {attention > 0 && <p className="progress-callout" role="status">{t('attentionTitle')}: {formatNumber(attention,digits)}</p>}
     {error && <p className="progress-callout progress-error" role="alert">{t(error)}</p>}
     {!error && query.notice === 'saved' && <p className="progress-callout progress-success" role="status">{t('saved')}</p>}
+    {!error && query.notice === 'class' && <p className="progress-callout progress-success" role="status" data-quick-answer>{q('answer', { saved: count(query.saved) })}
+      {scope.publish && ` ${q('answerPublished', { published: count(query.published) })}`}{Number(query.left) > 0 && ` ${q('answerLeft', { left: count(query.left) })}`}</p>}
     <form method="get" className="progress-filters"><label>{t('class')}
       <select name="class" className="admin-input" defaultValue={chosen?.id || ''}>{classes.map(group => <option key={group.id} value={group.id}>{(locale === 'en' ? group.name.en : group.name.bn) || group.name.bn}</option>)}</select>
       </label><label>{t('month')}<input className="admin-input" type="month" name="month" max={currentMonth()} defaultValue={month}/></label><button className="admin-mini-button" type="submit">{t('choose')}</button>
@@ -45,6 +66,10 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
     {chosen && !students.length && <p className="admin-empty">{t('empty')}</p>}
     {chosen && students.length > 0 && <div className="progress-list-heading"><div><h2>{formatMonth(month,section === 'admin' ? (locale === 'en' ? 'en' : 'bn') : digits,locale === 'en' ? 'en' : 'bn')}</h2>
       <p>{formatNumber(submitted,digits)} {t('reviewsSaved')} · {t('noReminders')}</p></div></div>}
+    {quick.length > 0 && <><p className="qr-help">{q('help')}{care > 0 && <> <strong data-quick-care={care}>{q('care', { count: formatNumber(care, digits) })}</strong></>}</p>
+      <QuickReview key={`${chosen?.id}:${month}:${quick.map(row => row.revision).join('.')}`} rows={quick} labels={ratingDescriptions} publish={scope.publish} digits={digits}
+        hidden={{ locale, section, classId: chosen!.id, month }}/>
+      <h2 className="qr-more">{q('detailTitle')}</h2></>}
     <div className="progress-roster">{students.map((student,position) => {
       const draft = student.report?.draft || blankAssessment();
       const roll = rollTotals.get(student.id);
@@ -53,7 +78,7 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
         student.report.published.index,student.previous?.index) : [];
       const name = (locale === 'en' ? student.name.en : student.name.bn) || student.name.bn;
       return <section className="progress-row" key={student.id} id={`student-${student.id}`}>
-        <details className="progress-student" open={position === 0}>
+        <details className="progress-student" open={query.student ? query.student === student.id : position === 0}>
           <summary className="progress-row-head"><span className="progress-student-name"><span className="progress-avatar" aria-hidden="true">{name.slice(0,1)}</span>
             <span><strong>{name}</strong><small>{student.label}{student.roll ? ` · ${student.roll}` : ''}</small></span></span>
             <span className="progress-row-meta"><span className="progress-status">{t(student.report?.published ? 'published' : student.report ? 'draft' : 'notStarted')}</span>

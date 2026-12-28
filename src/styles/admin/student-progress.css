@@ -1414,3 +1414,335 @@
     transition: none !important;
   }
 }
+
+/* ───────────── How a student is doing, from the records (pl-*) ───────────── */
+.pl {
+  --pl-main: #2e3192;
+  --pl-up: #147a3d;
+  --pl-down: #b0141c;
+  --pl-line: #e1e6ed;
+  --pl-muted: #526577;
+  display: grid;
+  gap: 18px;
+  max-width: 1100px;
+  margin: 1rem auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--pl-line);
+  border-radius: 1rem;
+  background: #fff;
+}
+.pl-empty {
+  justify-items: center;
+  padding-block: 2rem;
+  color: var(--pl-muted);
+  text-align: center;
+}
+.pl h2,
+.pl p {
+  margin: 0;
+}
+.pl h2 {
+  color: #1a1d3a;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.pl-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.pl-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #eef0fb;
+  color: var(--pl-main);
+}
+.pl[data-verdict="better"] .pl-face {
+  background: #e6f4ea;
+  color: var(--pl-up);
+}
+.pl[data-verdict="care"] .pl-face {
+  background: #fce9ea;
+  color: var(--pl-down);
+}
+.pl-say {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.pl-say p {
+  margin-top: 3px;
+  color: var(--pl-muted);
+}
+.pl-score {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.pl-score small {
+  grid-column: 1 / -1;
+  color: var(--pl-muted);
+  font-size: 0.82rem;
+}
+.pl-score strong {
+  color: #1a1d3a;
+  font-size: 2.1rem;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.pl-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--pl-muted, #526577);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pl-change[data-way="up"] {
+  color: #147a3d;
+}
+.pl-change[data-way="down"] {
+  color: #b0141c;
+}
+.pl-change small {
+  margin-left: 3px;
+  font-weight: 500;
+}
+.pl-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-parts li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.pl-name {
+  color: #1a1d3a;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.pl-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #1a1d3a;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.pl-parts small,
+.pl-note,
+.pl-table > summary {
+  color: var(--pl-muted);
+  font-size: 0.84rem;
+}
+.pl-meter {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #e8ebf3;
+  overflow: hidden;
+}
+.pl-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--pl-main);
+}
+.pl-parts [data-blank] .pl-value {
+  color: var(--pl-muted);
+}
+.pl-chart {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--pl-line);
+}
+.pl-chart figcaption {
+  margin-bottom: 8px;
+  color: #1a1d3a;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.pl-chart ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-chart li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.pl-chart b {
+  color: #1a1d3a;
+  font-size: 0.9rem;
+}
+.pl-chart li > span {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 40px;
+  height: 96px;
+  border-bottom: 1px solid #c5cce0;
+}
+.pl-chart li i {
+  width: 100%;
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: #9ea3d6;
+}
+.pl-chart [data-now] i {
+  background: var(--pl-main);
+}
+.pl-chart small {
+  color: var(--pl-muted);
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+.pl-table > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pl-main);
+  font-weight: 600;
+  cursor: pointer;
+}
+.progress-no-reports {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+/* ───────────── The whole class in one form (qr-*) ───────────── */
+.qr-help {
+  margin: 0 0 10px;
+  color: #526577;
+}
+.qr-help strong {
+  color: #b0141c;
+}
+.qr {
+  border: 1px solid #e1e6ed;
+  border-radius: 1rem;
+  background: #fff;
+}
+.qr-tools {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e1e6ed;
+}
+.qr-tools label,
+.qr-rate label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #526577;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.qr-tools small {
+  flex: 1 1 200px;
+  color: #526577;
+}
+.qr-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qr-rows > li {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) minmax(0, 3fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eef1f6;
+}
+.qr-rows > li[data-care] {
+  box-shadow: inset 4px 0 0 #d7262e;
+}
+.qr-who strong {
+  color: #1a1d3a;
+}
+.qr-who small {
+  color: #526577;
+}
+.qr-who p {
+  margin: 2px 0 0;
+  color: #526577;
+  font-size: 0.84rem;
+}
+.qr-rate {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.qr-rate .admin-select {
+  width: 100%;
+  min-width: 0;
+}
+.qr-end {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.qr-foot {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid #e1e6ed;
+  border-radius: 0 0 1rem 1rem;
+  background: #fff;
+}
+.qr-foot span {
+  flex: 1;
+  color: #526577;
+  font-weight: 600;
+}
+.qr-more {
+  margin: 26px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+/* A phone keeps its own menu at the bottom of the screen. */
+@media (max-width: 900px) {
+  .qr-foot {
+    position: static;
+  }
+  .qr-rows > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .qr-rate {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .qr-rate {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-foot > span {
+    flex: 1 0 100%;
+  }
+}

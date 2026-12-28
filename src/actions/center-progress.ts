@@ -3,14 +3,16 @@ import mongoose from 'mongoose';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CenterActivityLog, CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
+import { CenterAttendance } from '@/models/CenterAttendance';
 import { CenterProgress, CenterProgressObservation, CenterProgressMeeting } from '@/models/CenterProgress';
 import { getPortalUser } from '@/lib/portal-guard';
 import { portalResultStudents } from '@/lib/exams/student-results';
 import { CenterSettings } from '@/models/CenterRecords';
 import { classDuring, type Membership } from '@/lib/progress/membership';
 import { asciiDigits } from '@/lib/admin/format';
-import { progressScope, covers, publishedExams, currentMonth, todayDhaka, asOfFor, score } from '@/lib/progress/data';
-import { AREA_KEYS, previousMonth, validObservationDate, validMonth, validateAssessment, type Assessment } from '@/lib/progress/rules';
+import { progressScope, covers, publishedExams, publishedExamsForClass, roster, currentMonth, todayDhaka, asOfFor, score, type ProgressScope } from '@/lib/progress/data';
+import { liveMonths } from '@/lib/progress/live';
+import { AREA_KEYS, blankAssessment, previousMonth, validObservationDate, validMonth, validateAssessment, type Assessment, type ExamEvidence } from '@/lib/progress/rules';
 
 const read = (form: FormData, key: string) => String(form.get(key) || '').trim();
 function integer(form: FormData, key: string, max: number): number | null {
@@ -47,6 +49,65 @@ function refresh(studentId: string) {
   for (const locale of ['bn', 'en']) for (const path of ['/admin/students/progress', `/admin/students/${studentId}`,
     '/teacher/progress', '/dashboard/progress', '/parent/progress']) revalidatePath(`/${locale}${path}`);
 }
+type DraftWrite = { id: string; classId: string; month: string; expected: number; draft: Assessment };
+/** One student's draft; the revision the screen was opened with decides whether somebody else was first. */
+async function saveDraft(scope: ProgressScope, { id, classId, month, expected, draft }: DraftWrite): Promise<void> {
+  let created = false;
+  if (expected === 0) {
+    const exists = await CenterProgress.exists({ student: id, month });
+    if (!exists) {
+      try {
+        await CenterProgress.create({ student: id, classGroup: classId, month,
+          revision: 1, draft, draftBy: scope.userId, draftDirty: true });
+        created = true;
+      } catch (error) {
+        // Another request won the unique (student, month) insert; report a conflict below.
+        if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
+      }
+    }
+  }
+  if (!created) {
+    const updated = await CenterProgress.findOneAndUpdate({ student: id, month, classGroup: classId,
+      revision: expected }, { $set: { draft, draftBy: scope.userId, draftDirty: true }, $inc: { revision: 1 } });
+    if (!updated) throw Error('STALE');
+  }
+}
+/** A class that takes no roll has no attendance to write; where a roll was taken, the report must say it. */
+const rollTaken = async (classId: string, month: string) => !!await CenterAttendance.exists({ classGroup: classId, day: { $gte: `${month}-01`, $lte: `${month}-31` } });
+async function publishReport(scope: ProgressScope, { id, classId, month, expected, className, reason, exams, rolled }: {
+  id: string; classId: string; month: string; expected: number; className: { bn: string; en?: string }; reason: string; exams: ExamEvidence[]; rolled: boolean }): Promise<void> {
+  const doc = await CenterProgress.findOne({ student: id, month, classGroup: classId, revision: expected });
+  if (!doc) throw Error('STALE');
+  const draft = doc.draft.toObject() as Assessment;
+  validateAssessment(draft, month);
+  if ((draft.daysHeld === null && rolled) || draft.daysHeld === 0 ||
+      (month === currentMonth() && Number(draft.daysHeld) > Number(todayDhaka().slice(-2))) ||
+      AREA_KEYS.some(key => draft.ratings[key] === null)) throw Error('INCOMPLETE');
+  if (doc.published && (!reason || reason.length > 500)) throw Error('REASON_REQUIRED');
+  const prior=await CenterProgress.findOne({student:id,month:previousMonth(month),published:{$ne:null}})
+    .select('published.assessment.targets').lean<{published?:{assessment?:{targets?:string}}}|null>();
+  const priorTarget=String(prior?.published?.assessment?.targets||'').slice(0,500);
+  if(priorTarget && !draft.priorTargetStatus)throw Error('TARGET_OUTCOME_REQUIRED');
+  const asOf=asOfFor(month);
+  const observations=await CenterProgressObservation.find({student:id,classGroup:classId,visibility:'family',
+    day:{$gte:`${month}-01`,$lte:asOf}}).select('day kind note').sort({day:1,createdAt:1}).limit(100).lean();
+  const snapshot = { assessment: draft, exams, className,priorTarget,
+    observations:observations.map(note=>({id:String(note._id),day:note.day,kind:note.kind,note:note.note})),
+    asOf, index: score(draft, exams), by: scope.userId, at: new Date(), reason };
+  const previous = doc.published?.toObject();
+  const changed = await CenterProgress.findOneAndUpdate({ _id: doc._id, revision: expected },
+    { $set: { published: snapshot, draftDirty: false }, ...(previous ? { $push: { history: previous } } : {}),
+      $inc: { revision: 1 } });
+  if (!changed) throw Error('STALE');
+  // The published snapshot and former version are retained in the report itself; the
+  // activity log is a second, retention-limited audit trail and cannot undo a committed report.
+  try {
+    await CenterActivityLog.create({ actor: scope.userId,
+      action: previous ? 'progress.revised' : 'progress.published', target: doc._id,
+      before: previous ? { revision: expected, reason } : null,
+      after: { student: id, month, revision: expected + 1 } });
+  } catch { console.error('Progress activity log failed for a committed report.'); }
+}
 /** Forms supply a revision; every sensitive field is independently verified against live DB state. */
 export async function writeProgress(form: FormData): Promise<void> {
   let failure = '';
@@ -74,60 +135,11 @@ export async function writeProgress(form: FormData): Promise<void> {
     if (operation === 'save') {
       const draft = assessment(form);
       validateAssessment(draft, month);
-      let created = false;
-      if (expected === 0) {
-        const exists = await CenterProgress.exists({ student: id, month });
-        if (!exists) {
-          try {
-            await CenterProgress.create({ student: id, classGroup: classId, month,
-              revision: 1, draft, draftBy: scope.userId, draftDirty: true });
-            created = true;
-          } catch (error) {
-            // Another request won the unique (student, month) insert; report a conflict below.
-            if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
-          }
-        }
-      }
-      if (!created) {
-        const updated = await CenterProgress.findOneAndUpdate({ student: id, month, classGroup: classId,
-          revision: expected }, { $set: { draft, draftBy: scope.userId, draftDirty: true }, $inc: { revision: 1 } });
-        if (!updated) throw Error('STALE');
-      }
+      await saveDraft(scope, { id, classId, month, expected, draft });
     } else if (operation === 'publish') {
       if (!scope.publish) throw Error('UNAUTHORIZED');
-      const doc = await CenterProgress.findOne({ student: id, month, classGroup: classId, revision: expected });
-      if (!doc) throw Error('STALE');
-      const draft = doc.draft.toObject() as Assessment;
-      validateAssessment(draft, month);
-      if (draft.daysHeld === null || draft.daysHeld === 0 ||
-          (month === currentMonth() && draft.daysHeld > Number(todayDhaka().slice(-2))) ||
-          AREA_KEYS.some(key => draft.ratings[key] === null)) throw Error('INCOMPLETE');
-      const reason = read(form, 'reason');
-      if (doc.published && (!reason || reason.length > 500)) throw Error('REASON_REQUIRED');
-      const prior=await CenterProgress.findOne({student:id,month:previousMonth(month),published:{$ne:null}})
-        .select('published.assessment.targets').lean<{published?:{assessment?:{targets?:string}}}|null>();
-      const priorTarget=String(prior?.published?.assessment?.targets||'').slice(0,500);
-      if(priorTarget && !draft.priorTargetStatus)throw Error('TARGET_OUTCOME_REQUIRED');
-      const exams = await publishedExams(id, classId, month);
-      const asOf=asOfFor(month);
-      const observations=await CenterProgressObservation.find({student:id,classGroup:classId,visibility:'family',
-        day:{$gte:`${month}-01`,$lte:asOf}}).select('day kind note').sort({day:1,createdAt:1}).limit(100).lean();
-      const snapshot = { assessment: draft, exams, className: group.name,priorTarget,
-        observations:observations.map(note=>({id:String(note._id),day:note.day,kind:note.kind,note:note.note})),
-        asOf, index: score(draft, exams), by: scope.userId, at: new Date(), reason };
-      const previous = doc.published?.toObject();
-      const changed = await CenterProgress.findOneAndUpdate({ _id: doc._id, revision: expected },
-        { $set: { published: snapshot, draftDirty: false }, ...(previous ? { $push: { history: previous } } : {}),
-          $inc: { revision: 1 } });
-      if (!changed) throw Error('STALE');
-      // The published snapshot and former version are retained in the report itself; the
-      // activity log is a second, retention-limited audit trail and cannot undo a committed report.
-      try {
-        await CenterActivityLog.create({ actor: scope.userId,
-          action: previous ? 'progress.revised' : 'progress.published', target: doc._id,
-          before: previous ? { revision: expected, reason } : null,
-          after: { student: id, month, revision: expected + 1 } });
-      } catch { console.error('Progress activity log failed for a committed report.'); }
+      await publishReport(scope, { id, classId, month, expected, className: group.name, reason: read(form, 'reason'),
+        exams: await publishedExams(id, classId, month), rolled: await rollTaken(classId, month) });
     } else throw Error('INVALID_INPUT');
     refresh(id);
   } catch (error) {
@@ -137,6 +149,61 @@ export async function writeProgress(form: FormData): Promise<void> {
     console.error('Progress write failed:', failure);
   }
   redirect(route(form) + (failure ? `&error=${failure}` : '&notice=saved'));
+}
+
+/**
+ * A whole class in one press. Only the ratings come from the screen; attendance and homework come from
+ * the roll and the homework list, unless somebody typed at least as many days or tasks. "Publish" sends out
+ * the reports that are complete and were never published: a correction of a published one still needs its own
+ * reason, on the student's own form.
+ */
+export async function writeClassProgress(form: FormData): Promise<void> {
+  let failure = '', answer = '';
+  try {
+    const scope = await progressScope(), section = read(form, 'section');
+    if (!scope || (scope.role === 'teacher') !== (section === 'teacher')) throw Error('UNAUTHORIZED');
+    const classId = read(form, 'classId'), month = read(form, 'month'), publish = read(form, 'operation') === 'publish';
+    if (!mongoose.isValidObjectId(classId) || !covers(scope, classId) || (publish && !scope.publish)) throw Error('UNAUTHORIZED');
+    if (!validMonth(month) || month > currentMonth()) throw Error('INVALID_MONTH');
+    const [group, students] = await Promise.all([
+      CenterClassGroup.findById(classId).select('name active').lean<{ name: { bn: string; en?: string }; active: boolean } | null>(), roster(scope, classId, month)]);
+    if (!group) throw Error('STUDENT_UNAVAILABLE');
+    const rows = students.filter(row => form.has(`revision:${row.id}`) && (group.active || row.report)), ids = rows.map(row => row.id);
+    const [facts, exams, rolled] = await Promise.all([liveMonths(ids, [month], todayDhaka(), true),
+      publish ? publishedExamsForClass(classId, month, ids) : new Map<string, ExamEvidence[]>(), publish && rollTaken(classId, month)]);
+    let saved = 0, published = 0, left = 0;
+    const write = async (row: typeof rows[number]) => {
+      const expected = integer(form, `revision:${row.id}`, 1_000_000), was = row.report?.draft || blankAssessment(), counts = facts.get(row.id)?.[0]?.counts;
+      const ratings = Object.fromEntries(AREA_KEYS.map(key => [key, integer(form, `${key}:${row.id}`, 5)])) as Assessment['ratings'];
+      const draft: Assessment = { ...was, ratings,
+        ...(counts && counts.held > (was.daysHeld ?? 0) ? { daysHeld: Math.min(counts.held, 31), daysAttended: Math.min(counts.attended, 31) } : {}),
+        ...(counts && counts.given > (was.homeworkAssigned ?? 0) ? { homeworkAssigned: Math.min(counts.given, 200), homeworkCompleted: Math.min(counts.done, 200) } : {}) };
+      const rated = AREA_KEYS.some(key => ratings[key] !== null), changed = AREA_KEYS.some(key => ratings[key] !== was.ratings[key]);
+      if (!row.report && !rated) { left++; return; }
+      if (expected !== (row.report?.revision || 0)) throw Error('STALE');
+      let revision = expected;
+      if (changed || !row.report || (publish && !row.report.published)) {
+        validateAssessment(draft, month);
+        await saveDraft(scope, { id: row.id, classId, month, expected, draft });
+        revision++; if (changed || !row.report) saved++;
+      }
+      if (!publish || (row.report?.published && !changed && !row.report.draftDirty)) return;
+      if (row.report?.published) { left++; return; }
+      await publishReport(scope, { id: row.id, classId, month, expected: revision, className: group.name, reason: '', exams: exams.get(row.id) || [], rolled: !!rolled });
+      published++;
+    };
+    // One student whose report cannot go out yet does not stop the others: they are counted and said.
+    for (let at = 0; at < rows.length; at += 8) await Promise.all(rows.slice(at, at + 8).map(row => write(row).catch(error => {
+      left++; if (!(error instanceof Error && errors.has(error.message))) console.error('Class progress row failed:', error);
+    })));
+    for (const id of ids) refresh(id);
+    answer = `&notice=class&saved=${saved}&published=${published}&left=${left}`;
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'FAILED';
+    failure = errors.has(code) ? code : 'FAILED';
+    console.error('Class progress write failed:', failure);
+  }
+  redirect(route(form) + (failure ? `&error=${failure}` : answer));
 }
 
 const NOTE_KINDS = ['homework', 'focus', 'behavior', 'writing', 'positive', 'other'] as const;

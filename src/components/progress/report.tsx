@@ -13,7 +13,7 @@ export async function ProgressReports({ reports, name, locale, digits, meeting =
   const t = await getTranslations('progress');
   const language = locale === 'en' ? 'en' : 'bn';
   const published = reports.filter(report => !!report.published).sort((a,b) => b.month.localeCompare(a.month));
-  if (!published.length) return <p className="admin-empty">{t('noReports')}</p>;
+  if (!published.length) return <p className="admin-help progress-no-reports">{t('noReports')}</p>;
   const first = published[published.length - 1];
   return <div className={meeting ? 'progress-print' : 'progress-reports'}>
     {meeting && <PrintProgressButton label={t('print')}/>}
