@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin/guard';
 import { audit } from '@/lib/admin/helpers';
-import { individualFeatures, type IndividualFeature, type PermissionMode } from '@/lib/admin/individual-permissions';
+import { featureOffered, individualFeatures, type IndividualFeature, type PermissionMode } from '@/lib/admin/individual-permissions';
 import { User } from '@/models/User';
 
 export type PermissionState = { status: 'idle'|'ok'|'invalid'|'denied'|'conflict' };
@@ -15,7 +15,7 @@ export async function updateIndividualPermission(_:PermissionState, form:FormDat
     if(!mongoose.isValidObjectId(id)||id===actor.id||!individualFeatures.includes(feature)||!['inherit','none','read','write'].includes(mode))return {status:'invalid'};
     // Teacher records, payments and SMS use their own class-scoped portal, never the unscoped admin workspace.
     const target=await User.findOne({_id:id,active:true,role:{$in:['teacher','staff','content_editor','exam_manager']}}).select('role').lean();
-    if(!target || (target.role==='teacher' && !['centerExams','examRoutine','students','payments','sms'].includes(feature)))return {status:'denied'};
+    if(!target || !featureOffered(target.role,feature))return {status:'denied'};
     const result=await User.updateOne({_id:id,active:true,role:{$in:['teacher','staff','content_editor','exam_manager']}},
       {$set:{[`featurePermissions.${feature}`]:mode}},{runValidators:true});
     if(!result.matchedCount)return {status:'conflict'};

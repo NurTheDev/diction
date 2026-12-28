@@ -11,6 +11,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
 
+> **Update 2026-12-28 (teacher visitor calls, class WhatsApp group):** A teacher given visitor work, or the new *Visitors and calls* permission, sees the visitors with their numbers in the teacher portal and records the result; the desk's call list prints numbers too. A class page helps make the class's WhatsApp group and shows a join button to its families. Code complete, awaiting owner verification.
+>
 > **Update 2026-12-28 (Class 4–12, each class once, routine maker, live progress):** The center teaches Class 4 to 12, so Class 1–3 are no longer offered and their empty records close by themselves. A class saved twice now always joins, also with different fees or timetables, and shifts are added on the class page. *Weekly off* works for a class without shifts; a day can be closed for every class at once; the site can make a week's routine. Student progress is read from the roll, exams and homework, and a whole class is rated in one form (FEATURES, "One class list", "Class routine", "Student progress from the daily records"). Status: code complete, awaiting owner verification.
 >
 > **Update 2026-12-28 (public website):** The welcome screen, the moving subject strip, the numbers strip and the three class cards are gone. Home now starts with a class picker, quick links and new notices, and the chosen class follows the visitor to the free-class form (FEATURES, "Public website: the first path"). Courses now accept every class in the address; before, Class 1–3 and the model tests were silently ignored.

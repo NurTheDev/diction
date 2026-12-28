@@ -5,6 +5,7 @@ const desk=morningAccess('staff');assert(desk.visitors&&desk.tasks&&!desk.dues&&
 assert(desk.callbacks&&desk.admissions&&desk.messages&&desk.rolls,'the front desk may open all four screens');
 const deskGrant=morningAccess('staff',{payments:'write',students:'read'});assert(deskGrant.dues&&deskGrant.absences);
 const teacher=morningAccess('teacher');assert(teacher.homework&&teacher.marks&&teacher.tasks&&!teacher.dues&&!teacher.visitors&&!teacher.absences);
+assert(morningAccess('teacher',{visitors:'write'} as never).visitors&&!morningAccess('teacher',{visitors:'read'} as never).visitors,'a teacher who may record calls gets them in the morning list');
 assert(teacher.rolls&&!teacher.callbacks&&!teacher.admissions&&!teacher.messages,'a teacher takes rolls; the office answers families');
 const teacherGrant=morningAccess('teacher',{payments:'write',students:'read'});assert(teacherGrant.dues&&teacherGrant.absences,'teacher must explicitly get scoped records permission');
 const editor=morningAccess('content_editor');assert.deepEqual(Object.entries(editor).filter(([,v])=>v).map(([key])=>key),['tasks']);

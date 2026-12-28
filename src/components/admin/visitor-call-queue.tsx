@@ -7,10 +7,11 @@ import {saveVisitorCall} from '@/actions/leads';
 import {respondParentCallback} from '@/actions/parent-callback';
 import type {CallbackRow} from '@/lib/portal/parent-callback';
 import {sortOfficeCalls} from '@/lib/portal/office-call-sort';
+import {CallNumbers} from './call-numbers';
 import {DatePopover} from './popover';
 import {showRecycleToast,toastOnWrite} from './recycle-toast-host';
 import {shortDate} from './list-dates';
-import {formatNumber,type Digits} from '@/lib/admin/format';
+import {formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 import type {LeadRowView} from '@/lib/leads/lead-ui';
 
 const save=toastOnWrite(saveVisitorCall);
@@ -26,7 +27,8 @@ function CallCard({row,digits,language}:{row:LeadRowView;digits:Digits;language:
   const phone=row.phones[0]?.tel;
   return <li className="vc-card" data-visitor-call={row.id}>
     <div><strong><Link href={`/admin/leads/${row.id}`}>{row.studentName}</Link></strong> <span>{row.leadId}{row.classLabel?` · ${classLabelText(row.classLabel,(key,params)=>tl(key as 'colClass',params),digits,language)}`:''}</span>
-      <small>{t('promised',{date:shortDate(row.nextFollowUp||'',digits,language)})}</small></div>
+      <small>{t('promised',{date:shortDate(row.nextFollowUp||'',digits,language)})}</small>
+      {row.phones.length>0&&<CallNumbers phones={row.phones} digits={digits} label={tl('whatsapp')}/>}</div>
     <div className="vc-actions">
       {phone?<a className="admin-mini-button" href={phone} data-visitor-dial>{t('call')}</a>:<span>{t('noPhone')}</span>}
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>submit('interested')} data-visitor-coming>{t('coming')}</button>
@@ -46,7 +48,8 @@ function ParentCallCard({row,digits,language}:{row:CallbackRow;digits:Digits;lan
   function respond(outcome:'done'|'again',day?:string){start(async()=>{const result=await respondParentCallback(row.id,outcome,day).catch(()=>({ok:false}));if(result.ok)router.refresh();else setError(true)})}
   return <li className="vc-card" data-parent-callback-call={row.id}>
     <div><strong>{row.name}</strong> <span>{pc('officeBadge')}</span>
-      <small>{pc('requested',{date:shortDate(row.nextFollowUp,digits,language)})}</small></div>
+      <small>{pc('requested',{date:shortDate(row.nextFollowUp,digits,language)})}</small>
+      <span className="vc-numbers"><span className="vc-number"><a href={`tel:${row.phone}`}>{formatDigits(row.phone,digits)}</a></span></span></div>
     <div className="vc-actions">
       <a className="admin-mini-button" href={`tel:${row.phone}`} data-parent-callback-dial>{pc('call')}</a>
       <button type="button" className="admin-mini-button" disabled={pending} onClick={()=>respond('done')}>{pc('done')}</button>

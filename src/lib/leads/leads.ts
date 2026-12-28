@@ -631,6 +631,7 @@ export async function listLeads(params:LeadListParams,now:Date=new Date()):Promi
 export function visitorCallFilter(now:Date=new Date()){
   return {...leadListFilter({},now),doNotContact:CONTACTABLE_LEAD_FILTER.doNotContact,nextFollowUp:{$ne:null,$lte:dhakaDay(now)}};
 }
+export const visitorCallsDue=(now:Date=new Date()):Promise<number>=>Lead.countDocuments(visitorCallFilter(now)).exec();
 export async function visitorCallQueue(now:Date=new Date()):Promise<LeadRow[]>{
   const docs=await Lead.find(visitorCallFilter(now)).sort({nextFollowUp:1,date:1,_id:1})
     .limit(1001).lean<LeadDoc[]>();
@@ -639,9 +640,11 @@ export async function visitorCallQueue(now:Date=new Date()):Promise<LeadRow[]>{
 }
 
 /** One outcome, one atomic change. A stale tab cannot change a moved, closed or blocked lead. */
-export async function recordVisitorCall(id:string,outcome:'interested'|'again'|'not_interested',actorId:string,now:Date=new Date(),day?:string,reason?:string):Promise<{ok:true}|Refusal|HandoffRefusal>{
+export async function recordVisitorCall(id:string,outcome:'interested'|'again'|'not_interested',actorId:string,now:Date=new Date(),day?:string,reason?:string,
+  /** A visitor called before the promised day, or one with no day: the follow-up day the caller saw, so a stale tab still changes nothing. */
+  seen?:{due:string|null}):Promise<{ok:true}|Refusal|HandoffRefusal>{
   if(!mongoose.isValidObjectId(id))return refuse('MISSING','errors.MISSING');
-  const today=dhakaDay(now);
+  const today=dhakaDay(now),still=seen?{...visitorCallFilter(now),nextFollowUp:seen.due}:visitorCallFilter(now);
   let nextFollowUp:string|null=null;
   if(outcome==='again'){
     nextFollowUp=nextFollowUpDay('custom',now,day);
@@ -649,8 +652,8 @@ export async function recordVisitorCall(id:string,outcome:'interested'|'again'|'
   }
   const note=outcome==='not_interested'?notInterestedReason(reason):null;
   if(note&&note.ok===false)return note;
-  const prior=note?.ok?await closeLead(id,note.reason,actorId,now,visitorCallFilter(now),{nextFollowUp:null})
-    :await Lead.findOneAndUpdate({_id:id,...visitorCallFilter(now)},{$set:{nextFollowUp,...(outcome==='again'?{}:{status:outcome})}},{runValidators:true}).select('leadId').lean<{leadId:string}|null>();
+  const prior=note?.ok?await closeLead(id,note.reason,actorId,now,still,{nextFollowUp:null})
+    :await Lead.findOneAndUpdate({_id:id,...still},{$set:{nextFollowUp,...(outcome==='again'?{}:{status:outcome})}},{runValidators:true}).select('leadId').lean<{leadId:string}|null>();
   if(!prior)return refuse('MISSING','errors.MISSING');
   await audit(actorId,`lead.call.${outcome}`,prior.leadId);
   return {ok:true};

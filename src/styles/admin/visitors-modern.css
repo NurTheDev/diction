@@ -909,3 +909,17 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .batch-trial-days {display:flex;flex-wrap:wrap;gap:12px;}
 .batch-trial-fields .batch-trial-days label.admin-check {display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
 @media (max-width:650px) {.batch-trial-fields {grid-template-columns:minmax(0,1fr);}}
+
+/* The numbers themselves, on the desk's call list and in the teacher portal. */
+.vc-numbers { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
+.vc-number { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.vc-number a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-weight: 700; color: var(--rf-brand, #2f2b8f); }
+.vc-number a:hover { text-decoration: underline; }
+.vc-queue--open ol { max-height: none; }
+.vc-queue--open li:first-child { padding-top: 0; border-top: 0; }
+@media (max-width: 600px) { .vc-actions details[open] { width: 100%; } .vc-actions details form { position: static; width: 100%; margin-top: 8px; } }
+.tv-tabs { display: flex; gap: 8px; margin: 18px 0 0; }
+.tv-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--rf-line, #cbd5e1); border-radius: 999px; background: var(--rf-surface, #fff); font-weight: 700; }
+.tv-tabs a[aria-current="page"] { background: var(--rf-brand, #2f2b8f); border-color: transparent; color: #fff; }
+.tv-search { display: flex; gap: 8px; margin: 14px 0 0; max-width: 520px; }
+.tv-search .admin-input { flex: 1; min-width: 0; }

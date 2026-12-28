@@ -1053,3 +1053,23 @@ body:has(dialog.cm-modal[open]) {
 #class-fees .cm-actions{margin-top:14px}
 #class-fees + *{margin-top:16px}
 .cm-year .cm-count{margin-left:8px}
+
+/* The class's WhatsApp group: four steps in one box. */
+.cw { display: grid; gap: 26px; }
+.cw h3 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; }
+.cw-line { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cw-line .admin-input { flex: 1 1 240px; min-width: 0; }
+.cw-who { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
+.cw-who label { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-weight: 600; }
+.cw-count { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; }
+.cw-count [data-state="yes"] { color: var(--rf-paid); }
+.cw-count [data-state="no"] { color: var(--rf-due); }
+.cw-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border-block: 1px solid var(--rf-line); }
+.cw-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 2px; }
+.cw-list li + li { border-top: 1px solid var(--rf-line); }
+.cw-list li > div:first-child { display: grid; min-width: 0; }
+.cw-list li span { color: var(--rf-muted); }
+.cw-mark { display: flex; flex-wrap: wrap; gap: 6px; }
+.cw-mark [data-wa-mark="yes"][aria-pressed="true"] { background: var(--rf-paid); border-color: transparent; color: var(--rf-surface); }
+.cw-mark [data-wa-mark="no"][aria-pressed="true"] { background: var(--rf-due); border-color: transparent; color: var(--rf-surface); }
+.cw-steps { display: grid; gap: 6px; margin: 14px 0 8px; padding-left: 1.4em; list-style: decimal; }

@@ -19,6 +19,8 @@ import { formatNumber } from "@/lib/admin/format";
 import type { DoorKey } from "@/lib/portal/doors";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
+import { teacherVisitorMode } from "@/lib/leads/visitor-teachers";
+import { visitorCallsDue } from "@/lib/leads/leads";
 import { emptyTeacherPulse, getTeacherPulse } from "@/lib/portal/teacher-pulse";
 import { Batch, Student } from "@/models/Academic";
 import { User } from "@/models/User";
@@ -89,7 +91,10 @@ export default async function Teacher({
     featureAccess("teacher", user.featurePermissions, feature, mode);
   const canExams = can("exams");
   const canWriteExams = can("exams", "write");
+  const visitors = await teacherVisitorMode(user).catch(() => "none" as const);
+  const visitorsDue = visitors === "none" ? 0 : await visitorCallsDue().catch(() => 0);
   const hidden: DoorKey[] = [
+    ...(visitors === "none" ? ["visitors"] as const : []),
     ...(canExams ? [] : ["marks", "classResults"] as const),
     ...(can("students") || can("payments") || can("sms") ? [] : ["records"] as const),
     ...(can("payments") ? [] : ["unpaid"] as const),
@@ -109,7 +114,7 @@ export default async function Teacher({
           <MorningJobs read={morningRead} digits={digits}/>
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams}>
             <PortalHomeShortcuts role="teacher" hidden={hidden}
-              counts={{ tasks: tasks.remaining, marks: canWriteExams ? pulse.awaitingMarks.length : 0 }} />
+              counts={{ visitors: visitorsDue, tasks: tasks.remaining, marks: canWriteExams ? pulse.awaitingMarks.length : 0 }} />
             {tasks.active.length > 0 && <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>}
           </TeacherHomePulse>
           {/* Old batches only: a teacher without one works from the classes above. */}

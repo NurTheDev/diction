@@ -43,7 +43,7 @@ export async function loadMorningJobs(actor:MorningActor,now=new Date(),assigned
    if(teacher){if(!classIds.length)return {count:0,href:'/teacher/records'};let count=0;for(const id of classIds){const due=await liveClassDues(id,now,undefined,{held:false});count+=due.rows.length}return {count,href:'/teacher/records'}}
    const due=await liveClassDueSummary(now,undefined,{held:false});if(due.rows.some(x=>x.partial))throw Error('INCOMPLETE_DUES');return {count:due.rows.reduce((sum,x)=>sum+x.owing,0),href:'/admin/students/collect'};
   },
-  visitors:async()=>({count:await Lead.countDocuments(visitorCallFilter(now)),href:'/admin/leads#visitor-calls'}),
+  visitors:async()=>({count:await Lead.countDocuments(visitorCallFilter(now)),href:teacher?'/teacher/visitors':'/admin/leads#visitor-calls'}),
   absences:()=>absenceWork(now,teacher?classIds:undefined),
   rolls:()=>missedRollWork(now,teacher?classIds:undefined),
   callbacks:async()=>({count:(await parentCallbackQueue(now)).length,href:'/admin/leads'}),

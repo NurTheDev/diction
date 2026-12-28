@@ -10,7 +10,7 @@ export function morningAccess(role:string,permissions?:PermissionOverrides):Morn
  const teacher=role==='teacher';
  return {
   dues:office?featureAccess(role,permissions,'payments','write'):teacher&&featureAccess(role,permissions,'payments','write'),
-  visitors:office,
+  visitors:office||teacher&&featureAccess(role,permissions,'visitors','write'),
   absences:office?featureAccess(role,permissions,'students','read'):teacher&&featureAccess(role,permissions,'students','read'),
   homework:teacher,
   callbacks:office,admissions:office,messages:office,rolls:office||teacher,

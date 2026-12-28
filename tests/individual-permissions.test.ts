@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseFeatureAccess, canChangeArchivedKind, canWriteScopedExam, featureAccess } from '../src/lib/admin/individual-permissions';
+import { baseFeatureAccess, canChangeArchivedKind, canWriteScopedExam, featureAccess, featureOffered } from '../src/lib/admin/individual-permissions';
 import { permitted } from '../src/components/admin/nav-items';
 
 assert.equal(baseFeatureAccess('teacher','exams'),'write');
@@ -18,6 +18,13 @@ assert.equal(canWriteScopedExam('staff',{exams:'none'}),false);
 assert.equal(featureAccess('staff',{exams:'write'},'exams','write'),true,'explicit grant allows staff to author exam work');
 assert.equal(featureAccess('staff',{content:'write'},'content','write'),true);
 assert.equal(featureAccess('staff',{content:'none'},'content','read'),false);
+assert.equal(featureAccess('teacher',undefined,'visitors','read'),false,'visitor numbers stay closed until the owner opens them');
+assert.equal(featureAccess('teacher',{visitors:'read'},'visitors','read'),true);
+assert.equal(featureAccess('teacher',{visitors:'read'},'visitors','write'),false);
+assert.equal(featureAccess('teacher',{visitors:'write'},'visitors','write'),true);
+assert.equal(featureAccess('parent',{visitors:'write'},'visitors','read'),false);
+assert.equal(featureAccess('staff',undefined,'visitors','write'),true,'the front desk always has the visitors');
+assert(featureOffered('teacher','visitors')&&!featureOffered('staff','visitors')&&!featureOffered('teacher','content'),'the page offers a switch only where it changes something');
 assert.equal(featureAccess('admin',{exams:'none'},'exams','write'),true,'the editor cannot strip administrator access');
 assert.equal(featureAccess('student',{content:'write'},'content','read'),false,'student cannot enter staff screens even with a malformed grant');
 assert.equal(featureAccess('teacher',{content:'write'},'content','read'),false,'teacher grants cannot open unscoped admin content');

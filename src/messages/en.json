@@ -1133,6 +1133,7 @@
     "back": "Portal logins",
     "scopeTitle": "What this controls",
     "scope": "Choose which features this person can view or edit. Inherit keeps their current role. Teacher exams, student records, payments and messages stay limited to assigned classes in the teacher portal. Account management, achievement studio, security, backups and audit remain administrator-only.",
+    "staffVisitors": "Staff can always see visitors and their numbers; no extra permission is needed.",
     "manageRoles": "Manage team roles",
     "backToList": "Back to list",
     "choosePerson": "Select a person",
@@ -1173,6 +1174,7 @@
       "schedule": "Manage teaching schedule",
       "students": "Manage student records",
       "payments": "Collect & edit payments",
+      "visitors": "Visitors and calls",
       "sms": "Send SMS"
     },
     "descriptions": {
@@ -1192,6 +1194,7 @@
       "schedule": "View or edit teaching routines.",
       "students": "View student records; write allows record changes (teachers: assigned-class contact and notes only).",
       "payments": "View payments; write allows collection and changes (teachers: monthly collection only).",
+      "visitors": "See visitors and their numbers; write allows saving call results and notes. Opens in the teacher portal. Assigned visitor work turns it on by itself until that work is finished.",
       "sms": "View message history; write allows sending (teachers: one assigned student at a time)."
     },
     "roles": {
@@ -7551,6 +7554,7 @@
       "routine": "My routine",
       "tasks": "My tasks",
       "records": "Student records",
+      "visitors": "Visitor calls",
       "unpaid": "Unpaid this month"
     }
   },
@@ -8585,5 +8589,87 @@
     "rolls": "Take missed roll calls · {count}",
     "admissions": "Look at new admission requests · {count}",
     "messages": "Unread messages · {count}"
+  },
+  "teacherVisitors": {
+    "title": "Visitor calls",
+    "intro": "Who to call, with their numbers. Write the result after you talk.",
+    "mine": "Calls given to me ({count})",
+    "today": "Call today",
+    "all": "All visitors",
+    "search": "Name, school or visitor ID",
+    "find": "Find",
+    "nameOnly": "Search by name, not by number.",
+    "promised": "Call day: {date}",
+    "lastNote": "Last note",
+    "whatsapp": "WhatsApp",
+    "noPhone": "No number to call",
+    "coming": "Coming for admission",
+    "again": "Call again on …",
+    "notInterested": "Not interested",
+    "reason": "Reason (required)",
+    "confirm": "Confirm",
+    "note": "Note",
+    "noteLabel": "What was said",
+    "saveNote": "Save note",
+    "done": "Call done",
+    "noneToday": "Nobody to call today. Press “All visitors” to see the others.",
+    "noneFound": "No visitor found.",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "answer": {
+      "ok": "Saved",
+      "invalid": "Something is wrong. Please check.",
+      "gone": "This visitor changed in the meantime. Refresh the page.",
+      "denied": "Not saved. Check your permission or internet."
+    }
+  },
+  "classWhatsapp": {
+    "open": "WhatsApp group",
+    "title": "{className}: WhatsApp group",
+    "help": "Open the class group in four steps.",
+    "defaultName": "Diction {className} ({year})",
+    "nameTitle": "1. Group name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "numbersTitle": "2. Whose numbers",
+    "choose": {
+      "all": "Everybody",
+      "student": "Students only",
+      "guardian": "Guardians only"
+    },
+    "who": {
+      "student": "student",
+      "guardian": "guardian",
+      "other": "other number"
+    },
+    "yes": "Has it",
+    "no": "No WhatsApp",
+    "unknown": "Not known",
+    "numbersHelp": "Press Check on a “Not known” number and WhatsApp itself shows whether it exists. Then press “Has it” or “No WhatsApp”. Numbers ticked as WhatsApp on the visitor form are already marked.",
+    "check": "Check",
+    "sendInvite": "Send link",
+    "markFailed": "Not saved. Please try again.",
+    "nobody": "There are no numbers in this list.",
+    "phoneTitle": "3. Open the group on a phone",
+    "download": "Download contacts file ({count} numbers)",
+    "step1": "Open the file on the phone that has WhatsApp and save the contacts.",
+    "step2": "In WhatsApp start a new group and search “{prefix}”. Only people who have WhatsApp appear; tick them all.",
+    "step3": "Paste the copied name and create the group.",
+    "limits": "WhatsApp does not let any website add people to a group by itself, so this step is done on the phone. Everybody in a group can see the others' numbers.",
+    "linkTitle": "4. Group link",
+    "linkHelp": "Copy the link from “Invite via link” in the group and paste it here. The students and guardians of this class then see a join button in their portal, and new admissions can join by themselves.",
+    "saveLink": "Save link",
+    "openGroup": "Open group",
+    "copyLink": "Copy link",
+    "inviteText": "Assalamu alaikum. Please join the {className} WhatsApp group of Diction Coaching Center: {link}",
+    "answer": {
+      "ok": "Link saved.",
+      "removed": "Link removed.",
+      "invalid": "This is not a WhatsApp group link. It starts with https://chat.whatsapp.com/",
+      "error": "Not saved. Please try again."
+    },
+    "joinTitle": "Join the {className} WhatsApp group",
+    "joinHelp": "Get class news and notices first"
   }
 }

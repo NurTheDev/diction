@@ -5,14 +5,17 @@ import mongoose from 'mongoose';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
 import {Lead} from '../src/models/Lead';
-import {visitorCallQueue,recordVisitorCall} from '../src/lib/leads/leads';
+import {WorkTask} from '../src/models/WorkTask';
+import {visitorCallQueue,visitorCallsDue,recordVisitorCall} from '../src/lib/leads/leads';
+import {callStaffOptions,listCallAppointments,resolveCallAppointment,scheduleCallAppointment} from '../src/lib/leads/call-appointments-db';
+import {teacherVisitorMode} from '../src/lib/leads/visitor-teachers';
 const now=new Date('2026-12-06T12:00:00Z'),today='2026-12-06';
 async function main(){
   await preflight({mongo:true,test:'Visitor call queue DB test'});
   const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
   await mongoose.connect(mongo.getUri(),{dbName:testDbName()});
   const prefix=`V-CALL-${randomBytes(4).toString('hex')}-`;
-  let actor:mongoose.Types.ObjectId|undefined;
+  let actor:mongoose.Types.ObjectId|undefined;const teachers:unknown[]=[];
   try{
     const user=await User.create({name:'Call tester',email:`call-${randomBytes(6).toString('hex')}@example.test`,passwordHash:'x',role:'admin',active:true});actor=user._id;
     let index=0;
@@ -42,9 +45,35 @@ async function main(){
     const finished=await Lead.findById(reason._id);
     assert.equal(finished?.status,'not_interested');assert.equal(finished?.notes.at(-1)?.text,'No longer interested');
     assert.deepEqual(await ids(),[]);
+    // A teacher: permission, or visitor work that is still open, and nothing beyond it.
+    const teacher=async(name:string,featurePermissions?:Record<string,string>)=>{const row=await User.create({name,email:`${name}-${randomBytes(5).toString('hex')}@example.test`,passwordHash:'x',role:'teacher',active:true,...(featurePermissions?{featurePermissions}:{})});teachers.push(row._id);return row};
+    const [plain,granted,reader,tasked]=await Promise.all([teacher('plain'),teacher('granted',{visitors:'write'}),teacher('reader',{visitors:'read'}),teacher('tasked')]);
+    const mode=async(id:unknown)=>{const row=await User.findById(id).lean<{featurePermissions?:Record<string,'none'|'read'|'write'>}>();return teacherVisitorMode({id:String(id),featurePermissions:row?.featurePermissions as never})};
+    const work=(assignee:unknown,kind='visitor')=>WorkTask.create({title:'Call visitors',kind,assignee,assignedBy:actor,dueDay:today});
+    assert.deepEqual([await mode(plain._id),await mode(granted._id),await mode(reader._id),await mode(tasked._id)],['none','write','read','none'],'nothing opens by itself');
+    await work(tasked._id,'other');assert.equal(await mode(tasked._id),'none','another kind of work does not open visitors');
+    const task=await work(tasked._id);assert.equal(await mode(tasked._id),'write','assigned visitor work opens the calls');
+    await work(reader._id);assert.equal(await mode(reader._id),'read','a level chosen by hand is not widened by work');
+    const options=(await callStaffOptions()).map(row=>row.name);
+    assert(options.includes('granted')&&options.includes('tasked')&&!options.includes('plain')&&!options.includes('reader'),'a call goes only to a person who may write its result');
+    // A visitor with no call day, or called early: recorded against the day the caller saw.
+    assert.equal((await recordVisitorCall(String(undated._id),'again',String(granted._id),now,'2026-12-10',undefined,{due:null})).ok,true);
+    assert.equal((await Lead.findById(undated._id))?.nextFollowUp,'2026-12-10');
+    assert.equal((await recordVisitorCall(String(undated._id),'interested',String(granted._id),now,undefined,undefined,{due:null})).ok,false,'a stale tab changes nothing');
+    assert.equal((await recordVisitorCall(String(blocked._id),'interested',String(granted._id),now,undefined,undefined,{due:today})).ok,false,'do-not-contact stays closed');
+    assert.equal((await recordVisitorCall(String(admitted._id),'interested',String(granted._id),now,undefined,undefined,{due:'2026-12-02'})).ok,false,'admitted stays admitted');
+    assert.equal(await visitorCallsDue(now),(await visitorCallQueue(now)).length);
+    // Appointments: each teacher sees and finishes only their own.
+    const given=await scheduleCallAppointment({leadId:String(future._id),staffId:String(granted._id),day:'2026-12-07',time:'17:30',note:''},String(actor),now);
+    assert(given.ok);if(!given.ok)return;
+    assert.equal((await listCallAppointments(50,1,String(granted._id))).rows.length,1);
+    assert.equal((await listCallAppointments(50,1,String(tasked._id))).rows.length,0);
+    assert.equal((await resolveCallAppointment(String(future._id),given.id,'done',String(tasked._id),now,String(tasked._id))).ok,false,'not their call');
+    assert.equal((await resolveCallAppointment(String(future._id),given.id,'done',String(granted._id),now,String(granted._id))).ok,true);
+    await WorkTask.updateOne({_id:task._id},{$set:{status:'verified'}});assert.equal(await mode(tasked._id),'none','finished work closes the access');
     console.log('Visitor call DB passed: sorted due/overdue, safety exclusions, future reschedule, interested clears, reason and stale-write protection.');
   }finally{
-    await Lead.deleteMany({leadId:{$regex:`^${prefix}`}});if(actor)await User.deleteOne({_id:actor});
+    await Lead.deleteMany({leadId:{$regex:`^${prefix}`}});await WorkTask.deleteMany({assignee:{$in:teachers}});await User.deleteMany({_id:{$in:[actor,...teachers]}});
     await mongoose.disconnect();await mongo.stop();
   }
 }

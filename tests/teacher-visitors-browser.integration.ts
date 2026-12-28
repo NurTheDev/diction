@@ -1,0 +1,138 @@
+/**
+ * Two owner requests of 2026-12-28, in a real browser:
+ *  1. a teacher who was given visitor work sees the visitors with their numbers and records the result;
+ *     without the permission or such work the page, the door and the numbers are not there;
+ *  2. a class's WhatsApp group: numbers, marks, the contacts file, the group link, and the join button at home.
+ *
+ * Needs a running test-mode app: TEST_ORIGIN and TEST_MONGO_URI (docs/STALE-TESTS.md).
+ */
+import assert from 'node:assert/strict';
+import {randomBytes,randomInt} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import {chromium} from 'playwright';
+import {User} from '../src/models/User';
+import {Lead} from '../src/models/Lead';
+import {WorkTask} from '../src/models/WorkTask';
+import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
+import {dhakaDay} from '../src/lib/admin/today';
+import {dhakaCalendar} from '../src/lib/center/month-status';
+
+const origin=process.env.TEST_ORIGIN,uri=process.env.TEST_MONGO_URI,shots=process.env.SHOT_DIR;
+if(!origin||!uri||!/127\.0\.0\.1|localhost/.test(uri))throw Error('Set TEST_ORIGIN and a local TEST_MONGO_URI');
+const tag=randomBytes(4).toString('hex'),password='Teacher-Visitors-2026!',phone=()=>`017${String(randomInt(1e8)).padStart(8,'0')}`;
+
+async function main(){
+  await mongoose.connect(uri!,{dbName:process.env.TEST_MONGO_DB||'dictioncoaching_test'});
+  const browser=await chromium.launch(),hash=await bcrypt.hash(password,12),today=dhakaDay(),{year}=dhakaCalendar(new Date());
+  const [adminPhone,parentPhone,studentPhone,leadPhone,laterPhone]=[phone(),phone(),phone(),phone(),phone()];
+  const person=(name:string,role:string,extra={})=>User.create({name:`${name} ${tag}`,email:`${name}-${tag}@example.test`,passwordHash:hash,role,active:true,...extra});
+  const [admin,teacher,parent]=[await person('admin','superadmin',{phone:adminPhone}),await person('teacher','teacher'),await person('parent','parent',{phone:parentPhone})];
+  const group=await CenterClassGroup.create({name:{bn:`ক্লাস ৮ ${tag}`,en:`Class 8 ${tag}`},academicYear:year,active:true}); // i18n-scan-allow
+  const student=await CenterStudent.create({studentId:`WA-${tag}`,name:{bn:'Rahim Test',en:'Rahim Test'},classGroup:group._id,guardianPhone:parentPhone,studentPhone,
+    startMonth:{year,month:1},feeHistory:[{effectiveFrom:{year,month:1},amount:1000}]});
+  const lead=(name:string,number:string,nextFollowUp:string|null)=>Lead.create({leadId:`V-T-${name}-${tag}`,date:today,studentName:`${name} ${tag}`,phones:[{normalized:number,original:number,whatsapp:true}],nextFollowUp});
+  const [due,later]=[await lead('Due',leadPhone,today),await lead('Later',laterPhone,null)];
+  const task=()=>WorkTask.create({title:`Call ${tag}`,kind:'visitor',assignee:teacher._id,assignedBy:admin._id,dueDay:today});
+  try{
+    const login=async(user:{email?:string|null},viewport={width:1280,height:860})=>{
+      const context=await browser.newContext({viewport,acceptDownloads:true});
+      const {csrfToken}=await (await context.request.get(`${origin}/api/auth/csrf`)).json() as {csrfToken:string};
+      await context.request.post(`${origin}/api/auth/callback/credentials`,{form:{csrfToken,identifier:user.email!,password,callbackUrl:`${origin}/en`}});
+      const page=await context.newPage();page.setDefaultTimeout(30000);return page;
+    };
+    const shot=async(page:Awaited<ReturnType<typeof login>>,name:string)=>{if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:name.startsWith('teacher')||name.startsWith('parent')})};
+    const wide=(page:Awaited<ReturnType<typeof login>>)=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+
+    // Closed until the owner opens it.
+    const desk=await login(teacher,{width:390,height:844});
+    await desk.goto(`${origin}/en/teacher/visitors`,{waitUntil:'networkidle'});
+    assert.equal(new URL(desk.url()).pathname,'/en/teacher');
+    assert.equal(await desk.locator('a[href$="/teacher/visitors"]').count(),0,'no door that bounces');
+
+    // Visitor work opens it by itself, with the numbers.
+    const work=await task();
+    await desk.goto(`${origin}/en/teacher`,{waitUntil:'networkidle'});
+    await shot(desk,'teacher-home');
+    await desk.locator('a[href$="/teacher/visitors"]').first().click();
+    const card=desk.locator(`[data-teacher-visitor="${due._id}"]`);await card.waitFor();
+    assert.equal(await card.locator('[data-visitor-number]').innerText(),leadPhone,'the number itself is on the screen');
+    assert.equal(await card.locator('[data-visitor-number]').getAttribute('href'),`tel:+88${leadPhone}`);
+    assert.equal(await card.locator('[data-visitor-whatsapp]').getAttribute('href'),`https://wa.me/88${leadPhone}`);
+    assert.equal(await desk.locator(`[data-teacher-visitor="${later._id}"]`).count(),0,'nobody without a call day today');
+    assert.ok(await wide(desk)<=0);await shot(desk,'teacher-visitors');
+    await card.locator('[data-teacher-coming]').click();await card.waitFor({state:'detached'});
+    assert.equal((await Lead.findById(due._id))?.status,'interested');
+
+    // Every open visitor, by name, and a note.
+    await desk.goto(`${origin}/bn/teacher/visitors?view=all&q=${encodeURIComponent(`Later ${tag}`)}`,{waitUntil:'networkidle'});
+    const other=desk.locator(`[data-teacher-visitor="${later._id}"]`);await other.waitFor();
+    const note=other.locator('details').last();await note.locator('summary').click();
+    await note.locator('input[name="text"]').fill('Will ask the father');await note.locator('button').click();
+    await other.locator('[role="status"]').waitFor();
+    assert.equal((await Lead.findById(later._id))?.notes.at(-1)?.text,'Will ask the father');
+    await shot(desk,'teacher-visitors-bn');
+    await desk.goto(`${origin}/en/teacher/visitors?view=all&q=${laterPhone}`,{waitUntil:'networkidle'});
+    assert.equal(await desk.locator('.tv-search input[type="search"]').inputValue(),'','a number is never searched from the address');
+    assert.equal(await desk.locator('.admin-feedback.error').count(),1);
+
+    // The work is confirmed: the door closes again. Then the owner gives the permission by hand.
+    await WorkTask.updateOne({_id:work._id},{$set:{status:'verified'}});
+    await desk.goto(`${origin}/en/teacher/visitors`,{waitUntil:'networkidle'});assert.equal(new URL(desk.url()).pathname,'/en/teacher');
+    const office=await login(admin);
+    await office.goto(`${origin}/en/admin/permissions?person=${teacher._id}`,{waitUntil:'networkidle'});
+    assert.ok(await office.locator('text=Visitors and calls').count()>0,'the permission is on the page');
+    await shot(office,'permissions');
+    await User.updateOne({_id:teacher._id},{$set:{'featurePermissions.visitors':'read'}});
+    await desk.goto(`${origin}/en/teacher/visitors?view=all&q=${encodeURIComponent(`Later ${tag}`)}`,{waitUntil:'networkidle'});
+    assert.equal(await other.locator('[data-visitor-number]').innerText(),laterPhone);
+    assert.equal(await other.locator('button').count(),0,'read shows the number and no buttons');
+
+    // The desk's own call list prints the numbers too.
+    await Lead.updateOne({_id:later._id},{$set:{nextFollowUp:today}});
+    await office.goto(`${origin}/en/admin/leads`,{waitUntil:'networkidle'});
+    assert.equal(await office.locator(`[data-visitor-call="${later._id}"] [data-visitor-number]`).innerText(),laterPhone);
+
+    // The class's WhatsApp group.
+    await office.goto(`${origin}/en/admin/classes/${group._id}`,{waitUntil:'networkidle'});
+    await office.locator('[data-class-whatsapp-open]').click();
+    const box=office.locator('[data-class-whatsapp]');await box.waitFor();
+    assert.match(await box.locator('[data-wa-name]').inputValue(),/Class 8/);
+    assert.equal(await box.locator('[data-wa-number]').count(),2);
+    await box.locator('[data-wa-who="student"]').check();assert.equal(await box.locator('[data-wa-number]').count(),1);
+    await box.locator('[data-wa-who="all"]').check();
+    const guardian=box.locator(`[data-wa-number="${parentPhone}"]`);
+    await guardian.locator('[data-wa-mark="yes"]').click();
+    await box.locator(`[data-wa-number="${studentPhone}"] [data-wa-mark="no"]`).click();
+    for(let i=0;i<40&&!(await CenterStudent.findById(student._id))?.get('noWhatsapp')?.length;i++)await new Promise(done=>setTimeout(done,150));
+    const marked=await CenterStudent.findById(student._id);
+    assert.deepEqual([[...marked!.get('hasWhatsapp')],[...marked!.get('noWhatsapp')]],[[parentPhone],[studentPhone]]);
+    assert.equal(String(marked!.get('updatedAt')),String(student.get('updatedAt')),'an open edit form is not made stale');
+    await shot(office,'class-whatsapp');
+    const [file]=await Promise.all([office.waitForEvent('download'),box.locator('[data-wa-file]').click()]);
+    const contacts=await readFile((await file.path())!,'utf8');
+    assert.ok(contacts.includes(`+88${parentPhone}`)&&!contacts.includes(studentPhone),'only numbers that can be in WhatsApp');
+    await box.locator('[data-wa-link]').fill('https://example.test/group');await box.locator('[data-wa-save]').click();
+    await box.locator('[data-wa-answer="invalid"]').waitFor();
+    const link='https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
+    await box.locator('[data-wa-link]').fill(`${link}?mode=ac_t`);await box.locator('[data-wa-save]').click();
+    await box.locator('[data-wa-answer="ok"]').waitFor();
+    assert.equal((await CenterClassGroup.findById(group._id))?.get('whatsappLink'),link);
+    assert.ok(decodeURIComponent(await guardian.locator('a').getAttribute('href')||'').includes(link),'the link can be sent to one person');
+    await office.setViewportSize({width:390,height:844});assert.ok(await wide(office)<=0);await shot(office,'class-whatsapp-phone');
+    await office.locator('[data-form-box-close]').click();await box.waitFor({state:'detached'});
+
+    const home=await login(parent,{width:390,height:844});
+    await home.goto(`${origin}/bn/parent`,{waitUntil:'networkidle'});
+    assert.equal(await home.locator('[data-class-group-join] a').getAttribute('href'),link,'the family joins by itself');
+    await shot(home,'parent-home');
+    console.log('Teacher visitors and class WhatsApp passed: closed by default, opened by work or permission, numbers shown, results saved; numbers, marks, contacts file, link and join button.');
+  }finally{
+    await browser.close();
+    await Promise.all([Lead.deleteMany({_id:{$in:[due._id,later._id]}}),WorkTask.deleteMany({assignee:teacher._id}),CenterStudent.deleteOne({_id:student._id}),
+      CenterClassGroup.deleteOne({_id:group._id}),User.deleteMany({_id:{$in:[admin._id,teacher._id,parent._id]}})]);
+    await mongoose.disconnect();
+  }
+}
+main().catch(error=>{console.error(error);process.exit(1)});

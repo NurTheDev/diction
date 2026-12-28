@@ -353,6 +353,17 @@ portal-account form was needed before a student could sign in, and the two recor
   - `/admin/academics` now redirects in the reader's locale to `/admin/classes` (`redirect({href:'/admin/classes',locale})`).
 - **Class links & legacy list.** `/admin/classes` fixes its misleading breadcrumb to `← Students` (naming its destination) and adds `RowControls` (Archive / Delete) inside each card's More fold. Archived-class edit buttons, routine empty-state "Create class" buttons and Students → More all point to `/admin/classes`. `/admin/students/classes` stays reachable as an **unlinked** legacy URL: it holds the frozen inline `CenterClassEdit` teacher-scope / shift-backfill panel (R5/F-04/F-08) and staff's class-archive access (`getArchiver`), and signposts admins to `/admin/classes`.
 - **Guards.** `npm run test:ux-g:ia` runs `nav-groups.test.ts`, `sidebar-rail.test.ts`, `admin-nav-results.test.ts` (previously failing against `nav-groups`; reconciled) and `admin-section-tabs.test.ts` (also in `test:unit:core`). Styles live at the end of `src/styles/admin/workspace-ux.css` (44px targets, horizontal scroll within the workspace, zero hover lift/transition).
+- **WhatsApp group of a class (class page → "WhatsApp group", `?whatsapp=1`, `ClassWhatsapp`).** Four steps in one box: the group name to
+  copy; the class's numbers with *has it / no WhatsApp / not known* (ticked visitor numbers are known already, the desk marks the rest,
+  `CenterStudent.hasWhatsapp` / `noWhatsapp`); one contacts file for the phone, every name starting with a word such as `DCC-8-27`; and the
+  group's invite link (`CenterClassGroup.whatsappLink`). With a link, the class's students and parents see a join button on their portal
+  home (`ClassGroupJoin`). The site cannot make the group itself: WhatsApp gives no website a way to add people to a normal group. Nothing
+  is sent by the site. Rules in `src/lib/classes/whatsapp-rules.ts`; tests `test:class-whatsapp`, `test:teacher-visitors:browser`.
+- **Visitor calls for a teacher (`/teacher/visitors`).** Opens with the personal permission *Visitors and calls* (Website and settings →
+  People and access → Permissions; read = see numbers, write = also save results and notes), or by itself while the teacher has an open
+  assigned task of the type *Visitor*. A level chosen by hand is never widened by a task. The page lists calls given to that teacher,
+  today's calls and every open visitor, with each number printed. Staff always have the visitors screens. Every read and write checks
+  again (`src/lib/leads/visitor-teachers.ts`, `src/lib/portal/teacher-visitor-access.ts`). The desk's "Call today" list prints the numbers too.
 
 ## Do-next lists, morning SMS and the installable dashboard (UX-H6)
 

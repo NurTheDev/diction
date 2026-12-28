@@ -3,7 +3,7 @@
 export const individualFeatures = [
   'blog','notice','video','gallery','otherContent','sheets','hero','faculty',
   'centerExams','examRoutine','modelTests','practice',
-  'classes','schedule','students','payments','sms',
+  'classes','schedule','students','payments','visitors','sms',
 ] as const;
 export type IndividualFeature = typeof individualFeatures[number];
 export type PermissionMode = 'inherit'|'none'|'read'|'write';
@@ -15,16 +15,21 @@ export function editorialFeature(kind:string):IndividualFeature {
 export const featureGroups = {
   people: ['classes','students','schedule'] as const,
   finance: ['payments'] as const,
-  communication: ['sms'] as const,
+  communication: ['visitors','sms'] as const,
   content: ['blog','notice','video','gallery','otherContent','sheets','hero','faculty'] as const,
   exams: ['centerExams','examRoutine','modelTests','practice'] as const,
 } as const;
+/** What a teacher can be given. Each one opens in the teacher portal, never in the admin workspace. */
+const teacherFeatures:readonly string[]=['centerExams','examRoutine','students','payments','visitors','sms'];
+/** Visitor calls are a teacher's grant only: the front desk always has the visitors screens. */
+export const featureOffered=(role:string,feature:string):boolean=>role==='teacher'?teacherFeatures.includes(feature):feature!=='visitors';
 const contentFeatures:readonly string[]=featureGroups.content;
 const examFeatures:readonly string[]=featureGroups.exams;
 export function baseFeatureAccess(role:string,feature:IndividualFeature|'content'|'exams'):'none'|'read'|'write' {
   if(role==='admin'||role==='superadmin')return 'write';
   if(role==='teacher')return feature==='exams'||feature==='centerExams'||feature==='examRoutine'?'write':'none';
   if(role==='staff'){
+    if(feature==='visitors')return 'write';
     if(feature==='sms'||feature==='classes'||feature==='students'||feature==='payments')return 'none';
     if(feature==='schedule')return 'read';
     return 'read';
@@ -38,7 +43,7 @@ export function baseFeatureAccess(role:string,feature:IndividualFeature|'content
 export function featureAccess(role:string,overrides:PermissionOverrides|undefined,feature:IndividualFeature|'content'|'exams',action:'read'|'write'):boolean {
   if(role==='admin'||role==='superadmin')return true;
   if(!['teacher','staff','content_editor','exam_manager'].includes(role))return false;
-  if(role==='teacher'&&!['exams','centerExams','examRoutine','students','payments','sms'].includes(feature))return false;
+  if(role==='teacher'&&feature!=='exams'&&!teacherFeatures.includes(feature))return false;
   const own=overrides?.[feature];
   const parent=contentFeatures.includes(feature)?overrides?.content:examFeatures.includes(feature)?overrides?.exams:undefined;
   const mode=own&&own!=='inherit'?own:parent&&parent!=='inherit'?parent:baseFeatureAccess(role,feature);

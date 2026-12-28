@@ -79,6 +79,8 @@ const groupSchema = new Schema(
       hub could not tell "free" from "not set" and an operator who cleared a fee by accident had no way
       to say which they meant. The number stays the number; this flag is the sentence behind a zero. */
     feeFree: { type: Boolean, default: false },
+    /* The invite link of this year's WhatsApp group, shown to the class's own families. */
+    whatsappLink: { type: String, trim: true, default: "", match: /^(?:|https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40})$/ },
     order: {
       type: Number,
       default: 0,
@@ -196,6 +198,9 @@ const studentSchema = new Schema(
     guardianPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     studentPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
     altPhone: { type: String, default: "", match: /^(?:|01[3-9]\d{8})$/ },
+    /* Numbers the desk has checked by hand; a number in neither list is simply not known. */
+    hasWhatsapp: { type: [String], default: undefined },
+    noWhatsapp: { type: [String], default: undefined },
     /* Optional contact/sign-in email, and the portal login issued with the enrolment. Both are
        additive: students imported or enrolled before portal auto-provisioning have neither. */
     email: { type: String, default: "", trim: true, lowercase: true, maxlength: 254 },

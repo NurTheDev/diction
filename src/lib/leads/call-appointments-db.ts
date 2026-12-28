@@ -6,6 +6,7 @@ import {audit} from '@/lib/admin/helpers';
 import {telHref} from './lead-phone';
 import {LEAD_CLOSED_STATUSES} from './vocab';
 import {checkCallAppointment} from './call-appointments';
+import {visitorTeachers} from './visitor-teachers';
 
 export type CallAppointmentError='INVALID_DAY'|'INVALID_TIME'|'PAST_TIME'|'BAD_LEAD'|'BAD_STAFF'|
   'CONTACT_BLOCKED'|'CLOSED'|'NO_PHONE'|'ALREADY_PENDING'|'NOT_PENDING'|'NOTE_TOO_LONG';
@@ -15,9 +16,9 @@ const staffRoles=['admin','superadmin','staff'];
 export async function callStaffOptions():Promise<{id:string;name:string}[]>{
   const settings=await CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}|null>();
   const disabled=settings?.disabledRoles||[];
-  const users=await User.find({active:true,mustChangePassword:{$ne:true},role:{$in:staffRoles.filter(role=>!disabled.includes(role))}})
-    .select('name').sort({name:1}).lean<{_id:unknown;name:string}[]>();
-  return users.map(row=>({id:String(row._id),name:row.name}));
+  const [users,teachers]=await Promise.all([User.find({active:true,mustChangePassword:{$ne:true},role:{$in:staffRoles.filter(role=>!disabled.includes(role))}})
+    .select('name').sort({name:1}).lean<{_id:unknown;name:string}[]>(),visitorTeachers()]);
+  return [...users.map(row=>({id:String(row._id),name:row.name})),...teachers];
 }
 
 export async function scheduleCallAppointment(input:{leadId:unknown;staffId:unknown;day:unknown;time:unknown;note:unknown},
@@ -50,10 +51,10 @@ export async function scheduleCallAppointment(input:{leadId:unknown;staffId:unkn
 }
 
 export async function resolveCallAppointment(leadId:unknown,appointmentId:unknown,kind:'done'|'cancelled',actorId:string,
-  now:Date=new Date()):Promise<CallAppointmentResult>{
+  now:Date=new Date(),/** Set for a teacher, who may finish only a call given to them. */assignedTo?:string):Promise<CallAppointmentResult>{
   if(!mongoose.isValidObjectId(leadId)||!mongoose.isValidObjectId(appointmentId)||
     (kind!=='done'&&kind!=='cancelled'))return {ok:false,code:'NOT_PENDING'};
-  const updated=await Lead.updateOne({_id:leadId,callAppointments:{$elemMatch:{_id:appointmentId,status:'scheduled'}}},
+  const updated=await Lead.updateOne({_id:leadId,callAppointments:{$elemMatch:{_id:appointmentId,status:'scheduled',...(assignedTo?{assignedTo:new mongoose.Types.ObjectId(assignedTo)}:{})}}},
     {$set:{'callAppointments.$.status':kind,'callAppointments.$.completedAt':now,
       'callAppointments.$.completedBy':new mongoose.Types.ObjectId(actorId)}});
   if(updated.modifiedCount!==1)return {ok:false,code:'NOT_PENDING'};
@@ -72,12 +73,13 @@ export interface VisitorCallAppointmentView{
   day:string;time:string;scheduledAt:string;note:string;status:string;contactable:boolean;
   tel:string;phone:string;
 }
-export async function listCallAppointments(limit=100,page=1):Promise<{rows:VisitorCallAppointmentView[];more:boolean}>{
+export async function listCallAppointments(limit=100,page=1,assignedTo?:string):Promise<{rows:VisitorCallAppointmentView[];more:boolean}>{
   const skip=(Math.max(1,page)-1)*limit;
+  const own=assignedTo?{'callAppointments.assignedTo':new mongoose.Types.ObjectId(assignedTo)}:{};
   const [leads,total]=await Promise.all([
     Lead.aggregate<StoredLead>([
-      {$match:{'callAppointments.status':'scheduled'}},{$unwind:'$callAppointments'},
-      {$match:{'callAppointments.status':'scheduled'}},{$sort:{'callAppointments.scheduledAt':1}},
+      {$match:{'callAppointments.status':'scheduled',...own}},{$unwind:'$callAppointments'},
+      {$match:{'callAppointments.status':'scheduled',...own}},{$sort:{'callAppointments.scheduledAt':1}},
       {$skip:skip},{$limit:limit},{$project:{leadId:1,studentName:1,classLabel:1,status:1,doNotContact:1,phones:1,callAppointments:1}},
     ]),
     Lead.countDocuments({'callAppointments.status':'scheduled'}),

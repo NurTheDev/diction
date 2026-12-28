@@ -45,6 +45,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
   const ownPath = role === 'teacher' && task.kind === 'routine' ? '/teacher/routine'
     : role === 'teacher' && (task.kind === 'marks' || task.kind === 'exam') ? '/teacher/exams'
     : role === 'staff' && task.kind === 'visitor' ? '/admin/leads'
+    : role === 'teacher' && task.kind === 'visitor' ? '/teacher/visitors'
     : role === 'exam_manager' && (task.kind === 'marks' || task.kind === 'exam') ? '/admin/center-exams' : '';
   const dateTime = (value: string) => new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB',
     { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(value));

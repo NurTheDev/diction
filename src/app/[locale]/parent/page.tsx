@@ -8,6 +8,7 @@ import {portalLearnerViews} from '@/lib/academic-read';
 import {Learner,PortalHero} from '@/components/portal/learner';
 import {PortalHomeShortcuts} from '@/components/portal/home-shortcuts';
 import {HomeNotices} from '@/components/portal/home-notices';
+import {ClassGroupJoin} from '@/components/portal/class-group-join';
 import {TodayBriefing} from '@/components/admin/today-briefing';
 import {ParentHomeDues} from '@/components/fees/parent-home-dues';
 import {aiStatus} from '@/lib/ai';
@@ -45,6 +46,7 @@ export default async function Parent({params}:{params:Promise<{locale:string}>})
       <NextIntlClientProvider messages={callbackMessages}>
         <ParentHomeDues locale={locale} children={views.map(view=>({id:view.id,name:view.name}))} dues={family} phone={site.phone} callbackPending={callbackPending}/>
       </NextIntlClientProvider>
+      <ClassGroupJoin user={self} locale={locale}/>
       {next.length>0&&<TodayBriefing namespace="portalBriefing" digits={digits} items={next}/>}
       {views.length?views.map((view,i)=><Learner key={view.id} view={view} locale={locale} academics={academics[i]}/>)
         :<div className="portal-card"><p className="portal-empty">{t('noChildren')}</p></div>}

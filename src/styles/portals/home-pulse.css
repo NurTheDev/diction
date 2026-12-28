@@ -1249,3 +1249,10 @@
     box-shadow: none;
   }
 }
+
+/* The class's own WhatsApp group: one tap to join. */
+.class-group-join { display: grid; gap: 10px; margin-bottom: 18px; }
+.class-group-join a { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 12px 18px; border: 1px solid var(--rf-paid-line); border-radius: var(--rf-radius-lg); background: var(--rf-paid-tint); color: var(--rf-paid); }
+.class-group-join a:hover { background: var(--rf-surface); }
+.class-group-join span { display: grid; }
+.class-group-join small { color: var(--rf-text); }

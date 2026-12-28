@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Learner, PortalHero } from "@/components/portal/learner";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
+import { ClassGroupJoin } from "@/components/portal/class-group-join";
 import { TodayBriefing } from "@/components/admin/today-briefing";
 import { buildFamilyBriefing } from "@/lib/admin/briefing";
 import { familyBriefingData } from "@/lib/portal/family-briefing";
@@ -74,6 +75,7 @@ export default async function Dashboard({
       <section className="portal-area">
         <div className="wrap portal-container">
           {family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/dashboard',dueMonths:family.children.reduce((sum,child)=>sum+child.dueMonths.length,0),homework,examsSoon:family.examsSoon})}/>}
+          <ClassGroupJoin user={self} locale={locale} />
           {!view && !pulse?.studentId && (
             <div className="portal-card">
               <p className="portal-empty">{t("noStudent")}</p>

@@ -4,7 +4,7 @@ import { Link } from '@/i18n/navigation';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { User } from '@/models/User';
 import { IndividualPermissionEditor } from '@/components/admin/individual-permission-editor';
-import { featureGroups, type IndividualFeature, type ManagedPermissionRole } from '@/lib/admin/individual-permissions';
+import { featureGroups, featureOffered, type IndividualFeature, type ManagedPermissionRole } from '@/lib/admin/individual-permissions';
 export const dynamic='force-dynamic';
 const managed: ManagedPermissionRole[]=['teacher','staff','content_editor','exam_manager'];
 export default async function Permissions({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{person?:string;role?:string;page?:string;q?:string}>}){
@@ -35,9 +35,9 @@ export default async function Permissions({params,searchParams}:{params:Promise<
       <div className="ip-details">{selected? <>
         <Link className="ip-back admin-mini-button" href={link(page)}>{t('backToList')}</Link>
         <header className="ip-profile"><span className="ip-avatar ip-avatar-large" aria-hidden="true">{selected.name.slice(0,1)}</span><div><span className="section-tag">{t('profile')}</span><h2>{selected.name}</h2><p>{selected.email||'—'} · {t(`roles.${selected.role as ManagedPermissionRole}`)}</p></div></header>
-        <p className="ip-help">{t('scope')}</p>
+        <p className="ip-help">{t('scope')}{selected.role==='staff'&&<> <strong data-staff-visitors>{t('staffVisitors')}</strong></>}</p>
         {Object.entries(featureGroups).map(([group,features])=>{
-          const allowed=features.filter(f=>selected.role!=='teacher'||['centerExams','examRoutine','students','payments','sms'].includes(f));
+          const allowed=features.filter(f=>featureOffered(selected.role,f));
           if(!allowed.length)return null;
           return <section className="ip-feature-section" key={group} aria-label={t(`groups.${group}`)}><header><h3>{t(`groups.${group}`)}</h3><span>{allowed.length}</span></header><div className="ip-feature-list">{allowed.map(feature=><IndividualPermissionEditor key={`${String(selected._id)}:${feature}`} id={String(selected._id)} role={selected.role as ManagedPermissionRole} feature={feature as IndividualFeature} overrides={selected.featurePermissions||{}}/>)}</div></section>;
         })}
