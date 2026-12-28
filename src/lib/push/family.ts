@@ -11,7 +11,7 @@ import { claimPush, pushToUsers, type PushMessage } from './send';
 export type Name = { bn: string; en?: string };
 export type Locale = 'bn' | 'en';
 export type FamilyMember = { id: string; role: 'student' | 'parent' };
-export type Family = { id: string; name: Name; classGroup: string; examShift: string; people: FamilyMember[] };
+export type Family = { id: string; name: Name; classGroup: string; examShift: string; group: string; people: FamilyMember[] };
 
 export const pushText = (locale: Locale) => (locale === 'en' ? en : bn).push;
 export const pickName = (name: Name, locale: Locale) => (locale === 'en' && name.en) || name.bn;
@@ -38,15 +38,15 @@ export async function familiesOf(filter: FilterQuery<unknown>, accounts: FilterQ
     if (phone) put(byPhone, phone, String(user._id));
     if (user.role === 'student' && user.centerStudent) put(byStudent, String(user.centerStudent), String(user._id));
   }
-  const students = await CenterStudent.find(filter).select('name classGroup examShift guardianPhone altPhone').limit(5000)
-    .lean<{ _id: unknown; name: Name; classGroup?: unknown; examShift?: string; guardianPhone?: string; altPhone?: string }[]>();
+  const students = await CenterStudent.find(filter).select('name classGroup examShift group guardianPhone altPhone').limit(5000)
+    .lean<{ _id: unknown; name: Name; classGroup?: unknown; examShift?: string; group?: string; guardianPhone?: string; altPhone?: string }[]>();
   return students.flatMap((student) => {
     const parents = [student.guardianPhone, student.altPhone].flatMap((raw) => byPhone.get(normalizePhone(String(raw || '')) || '') || []);
     const people: FamilyMember[] = [
       ...(byStudent.get(String(student._id)) || []).map((id) => ({ id, role: 'student' as const })),
       ...[...new Set(parents)].map((id) => ({ id, role: 'parent' as const })),
     ];
-    return people.length ? [{ id: String(student._id), name: student.name, classGroup: String(student.classGroup || ''), examShift: student.examShift || '', people }] : [];
+    return people.length ? [{ id: String(student._id), name: student.name, classGroup: String(student.classGroup || ''), examShift: student.examShift || '', group: student.group || '', people }] : [];
   });
 }
 

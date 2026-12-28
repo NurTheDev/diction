@@ -1071,6 +1071,14 @@ body:has(dialog.cm-modal[open]) {
 .wa-list > li:target { background: var(--rf-brand-tint); }
 .wa-name { display: grid; min-width: 0; }
 .wa-name span { color: var(--rf-muted); }
+.wa-name .cw-line { margin-top: 6px; }
+.wa-pencil { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -8px 0 -8px 2px; border: 0; border-radius: 50%; background: none; color: var(--rf-brand); vertical-align: middle; cursor: pointer; }
+.wa-pencil:hover { background: var(--rf-brand-tint); }
+.wa-pencil:focus-visible { outline: none; box-shadow: var(--rf-ring); }
+.wa-list > .wa-split { display: block; padding: 12px; background: var(--rf-brand-tint); }
+.wa-split label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.wa-split input { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.wa-split small { display: block; color: var(--rf-muted); font-size: 0.92em; }
 .wa-make, .wa-paste, .wa-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .wa-paste { flex: 1 1 260px; flex-wrap: nowrap; }
 .wa-paste .admin-input { flex: 1; min-width: 0; }

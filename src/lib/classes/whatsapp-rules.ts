@@ -3,6 +3,9 @@
  * everything around that step: it lists the numbers, says which are known to have WhatsApp, writes one
  * contacts file for the phone, and keeps the group's invite link so new families can join by themselves.
  */
+import {isStudentGroup,type StudentGroup} from '../exams/subject-groups';
+import {isShiftKey,shiftLabelsOf,shownShift,type ShiftLabels} from './class-shared';
+
 export type WhatsappState='yes'|'no'|'unknown';
 export type WhatsappWho='student'|'guardian'|'other';
 export interface ClassNumber{number:string;name:string;who:WhatsappWho;state:WhatsappState}
@@ -30,15 +33,27 @@ export function classNumbers(people:readonly ClassPerson[],known:ReadonlySet<str
   return [...seen.values()];
 }
 
-type GroupLinks={whatsappLink?:string;whatsappShifts?:{shift:string;link:string}[]};
-/** The group a shift uses: its own, or the one the whole class shares. */
-export const groupLinkOf=(row:GroupLinks,shift:string):string|null=>
-  groupInvite((shift&&row.whatsappShifts?.find(own=>own.shift===shift)?.link)||row.whatsappLink);
+/** What is saved of one group. `shift` '' is the whole class, no `group` is every department together. */
+export interface WhatsappEntry{shift:string;group?:StudentGroup;name?:string;link?:string}
+export type GroupLinks={whatsappLink?:string;whatsappShifts?:WhatsappEntry[];whatsappByGroup?:boolean};
+export type WhatsappLabels=ShiftLabels&Record<StudentGroup,string>;
+/** From the `classAdmin` and `exams.groups` texts. */
+export const whatsappLabels=(shifts:Parameters<typeof shiftLabelsOf>[0],departments:(key:StudentGroup)=>string):WhatsappLabels=>
+  ({...shiftLabelsOf(shifts),science:departments('science'),commerce:departments('commerce'),arts:departments('arts')});
+export const isEntry=(entry:WhatsappEntry,shift:string,group:string):boolean=>entry.shift===shift&&(entry.group||'')===group;
+export const entryOf=(row:GroupLinks,shift:string,group=''):WhatsappEntry|undefined=>row.whatsappShifts?.find(entry=>isEntry(entry,shift,group));
+/** The group these students use: their own, else the one of the shift, else the one of the whole class. */
+export const groupLinkOf=(row:GroupLinks,shift:string,group=''):string|null=>
+  groupInvite([[shift,group],[shift,''],['','']].map(([a,b])=>entryOf(row,a,b)?.link).find(Boolean)||row.whatsappLink);
+/** "Class 9, Science (Morning)": says exactly whose group it is. */
+export const groupLabel=(name:string,shift:string,group:string,labels:WhatsappLabels):string=>
+  `${name}${isStudentGroup(group)?`, ${labels[group]}`:''}${shift?` (${isShiftKey(shift)?labels[shift]:shownShift(shift)})`:''}`;
 
 const SHIFT_LETTER:Record<string,string>={morning:'M',day:'D',evening:'E',night:'N'};
-/** The word every contact of the group starts with, so one search in WhatsApp finds them all: DCC-8-M-27. */
-export const contactPrefix=(badge:string,year:number,shift=''):string=>
-  ['DCC',badge,shift&&(SHIFT_LETTER[shift]||shift),String(year).slice(-2)].filter(Boolean).join('-').replace(/\s+/g,'-');
+const DEPARTMENT:Record<StudentGroup,string>={science:'SCI',commerce:'COM',arts:'ART'};
+/** The word every contact of the group starts with, so one search in WhatsApp finds them all: DCC-8-M-27, DCC-9-SCI-M-27. */
+export const contactPrefix=(badge:string,year:number,shift='',group=''):string=>
+  ['DCC',badge,isStudentGroup(group)&&DEPARTMENT[group],shift&&(SHIFT_LETTER[shift]||shift),String(year).slice(-2)].filter(Boolean).join('-').replace(/\s+/g,'-');
 
 const vcardText=(value:string):string=>value.replace(/[\r\n]+/g,' ').replace(/([\\;,])/g,'\\$1');
 /** One contacts file for the phone, each number once: a father with children in two groups wears both search words. A number marked "no WhatsApp" is left out. */

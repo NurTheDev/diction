@@ -5,40 +5,76 @@ import {revalidatePath} from 'next/cache';
 import {after} from 'next/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {isShiftKey} from '@/lib/classes/class-shared';
-import {groupInvite} from '@/lib/classes/whatsapp-rules';
+import {entryOf,groupInvite,isEntry,type GroupLinks,type WhatsappEntry} from '@/lib/classes/whatsapp-rules';
+import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {isStudentGroup,type StudentGroup} from '@/lib/exams/subject-groups';
 import {runWhatsappInvites} from '@/lib/push/whatsapp';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 
-export type WhatsappLinkReply={status:'ok'|'removed'|'invalid'|'used'|'error';link?:string;other?:{bn:string;en?:string};otherShift?:string};
+export type WhatsappLinkReply={status:'ok'|'removed'|'invalid'|'used'|'error';link?:string;/** The group that already has this link. */other?:{name:{bn:string;en?:string};shift:string;group:string}};
+type Klass=GroupLinks&{_id:unknown;name:{bn:string;en?:string};level?:string;academicYear:number;shift?:string;shifts?:string[]};
 
-/** Save, change or (with an empty text) take away the group link of a class, or of one of its shifts. */
-export async function saveWhatsappLink(classId:string,shift:string,typed:string):Promise<WhatsappLinkReply>{
+/** The class behind one row of the page, or null when that row cannot exist. */
+async function classOfRow(classId:string,shift:string,group:string):Promise<Klass|null>{
+  if(!mongoose.isValidObjectId(classId)||group&&!isStudentGroup(group))return null;
+  const row=await CenterClassGroup.findOne({_id:classId,active:true}).select('name level academicYear shift shifts whatsappLink whatsappShifts whatsappByGroup').lean<Klass|null>();
+  return row&&(!shift||isShiftKey(shift)||shift===row.shift||row.shifts?.includes(shift))?row:null;
+}
+/** Writes only when nobody changed the groups in between. The class's own date stays, so an open class form and the undo of a move are not disturbed. */
+async function writeGroups(row:Klass,set:GroupLinks,actor:string,before:object,after:object):Promise<boolean>{
+  const written=await CenterClassGroup.updateOne({_id:row._id,active:true,whatsappLink:row.whatsappLink??null,whatsappShifts:row.whatsappShifts??null},{$set:set},{runValidators:true,timestamps:false});
+  if(!written.matchedCount)return false;
+  await CenterActivityLog.create({actor,action:'class.whatsapp',target:String(row._id),before,after});
+  for(const lang of ['bn','en'])for(const page of ['admin/whatsapp','parent','dashboard'])revalidatePath(`/${lang}/${page}`);
+  return true;
+}
+/** The saved list with one entry changed; an entry that says nothing any more is dropped. */
+function withEntry(row:Klass,shift:string,group:string,change:{link?:string;name?:string}):WhatsappEntry[]{
+  const own={...entryOf(row,shift,group),...change},rest=(row.whatsappShifts||[]).filter(entry=>!isEntry(entry,shift,group));
+  return own.link||own.name?[...rest,{shift,...(group?{group:group as StudentGroup}:{}),...(own.name?{name:own.name}:{}),link:own.link||''}]:rest;
+}
+
+/** Save, change or (with an empty text) take away the link of one group: of a class, a shift, or a department of a shift. */
+export async function saveWhatsappLink(classId:string,shift:string,group:string,typed:string):Promise<WhatsappLinkReply>{
   try{
     const user=await requireFeaturePermission('classes');
     const text=String(typed??'').trim(),link=text?groupInvite(text):'';
-    if(!mongoose.isValidObjectId(classId)||link===null)return {status:'invalid'};
-    const group=await CenterClassGroup.findOne({_id:classId,active:true}).select('name academicYear shift shifts whatsappLink whatsappShifts')
-      .lean<{name:{bn:string;en?:string};academicYear:number;shift?:string;shifts?:string[];whatsappLink?:string;whatsappShifts?:{shift:string;link:string}[]}|null>();
-    if(!group||shift&&!isShiftKey(shift)&&shift!==group.shift&&!group.shifts?.includes(shift))return {status:'error'};
+    if(link===null)return {status:'invalid'};
+    const row=await classOfRow(classId,shift,group);
+    if(!row)return {status:'error'};
     if(link){
+      // Only the groups that are in use now count: a class just divided may give its old group to one department.
       // The easy mistake: the link of the group made just before is still on the clipboard.
-      const other=await CenterClassGroup.findOne({_id:{$ne:classId},academicYear:group.academicYear,active:true,$or:[{whatsappLink:link},{'whatsappShifts.link':link}]}).select('name').lean<{name:{bn:string;en?:string}}|null>();
-      if(other)return {status:'used',other:other.name};
-      const twin=group.whatsappShifts?.find(row=>row.link===link&&row.shift!==shift);
-      if(twin)return {status:'used',other:group.name,otherShift:twin.shift};
+      const twin=row.whatsappShifts?.find(entry=>entry.link===link&&!isEntry(entry,shift,group)&&!!entry.group===!!row.whatsappByGroup);
+      if(twin)return {status:'used',other:{name:row.name,shift:twin.shift,group:twin.group||''}};
+      const other=await CenterClassGroup.findOne({_id:{$ne:classId},academicYear:row.academicYear,active:true,$or:[{whatsappLink:link},{'whatsappShifts.link':link}]}).select('name whatsappShifts').lean<Klass|null>();
+      if(other){const entry=other.whatsappShifts?.find(own=>own.link===link);return {status:'used',other:{name:other.name,shift:entry?.shift||'',group:entry?.group||''}}}
     }
-    const own=shift?group.whatsappShifts?.find(row=>row.shift===shift)?.link||'':group.whatsappLink||'';
-    const rest=(group.whatsappShifts||[]).filter(row=>row.shift!==shift);
-    // Taking the link away from a shift that only shares the class's group takes that one away.
-    const next=shift&&(link||own)?{whatsappShifts:link?[...rest,{shift,link}]:rest}:{whatsappLink:link};
-    // The class's own date stays, so an open class form and the undo of a move are not disturbed.
-    const written=await CenterClassGroup.updateOne({_id:classId,active:true,whatsappLink:group.whatsappLink??null,whatsappShifts:group.whatsappShifts??null},{$set:next},{runValidators:true,timestamps:false});
-    if(!written.matchedCount)return {status:'error'};
-    if(own!==link)await CenterActivityLog.create({actor:user.id,action:'class.whatsapp',target:classId,before:{shift,link:own},after:{shift,link}});
-    for(const lang of ['bn','en'])for(const page of ['admin/whatsapp','parent','dashboard'])revalidatePath(`/${lang}/${page}`);
+    // Taking the link away where only a wider group's link is shown takes that one away.
+    const from=link||entryOf(row,shift,group)?.link?[shift,group]:entryOf(row,shift)?.link?[shift,'']:['',''];
+    const before=entryOf(row,from[0],from[1])?.link||'',whole=!from[0]&&!from[1];
+    if(!await writeGroups(row,{whatsappShifts:withEntry(row,from[0],from[1],{link}),...(whole?{whatsappLink:''}:{})},user.id,{shift,group,link:before||(whole?row.whatsappLink:'')||''},{shift,group,link}))return {status:'error'};
     if(link)after(()=>runWhatsappInvites({classId}).catch(error=>console.error('WHATSAPP_INVITES_FAILED',error instanceof Error?error.name:'')));
     return {status:link?'ok':'removed',link};
   }catch(error){console.error('CLASS_WHATSAPP_LINK_FAILED',error instanceof Error?error.name:'');return {status:'error'}}
+}
+
+/** The office's own name for a group; an empty text brings the usual name back. */
+export async function saveWhatsappName(classId:string,shift:string,group:string,typed:string):Promise<boolean>{
+  try{
+    const user=await requireFeaturePermission('classes'),row=await classOfRow(classId,shift,group),name=String(typed??'').replace(/\s+/g,' ').trim();
+    if(!row||name.length>100)return false;
+    return await writeGroups(row,{whatsappShifts:withEntry(row,shift,group,{name})},user.id,{shift,group,name:entryOf(row,shift,group)?.name||''},{shift,group,name});
+  }catch(error){console.error('CLASS_WHATSAPP_NAME_FAILED',error instanceof Error?error.name:'');return false}
+}
+
+/** One group for each department of this class, or one for all of them. Links already saved are kept either way. */
+export async function saveWhatsappSplit(classId:string,on:boolean):Promise<boolean>{
+  try{
+    const user=await requireFeaturePermission('classes'),row=await classOfRow(classId,'','');
+    if(!row||splitsIntoGroups({id:classId,name:row.name,level:row.level,year:row.academicYear})!==true)return false;
+    return await writeGroups(row,{whatsappByGroup:on===true},user.id,{byGroup:!!row.whatsappByGroup},{byGroup:on===true});
+  }catch(error){console.error('CLASS_WHATSAPP_SPLIT_FAILED',error instanceof Error?error.name:'');return false}
 }
 
 /** "This number has WhatsApp" is about the number: it is written on every student who carries it. */

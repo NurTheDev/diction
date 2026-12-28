@@ -360,8 +360,11 @@ portal-account form was needed before a student could sign in, and the two recor
 - **WhatsApp groups (Messages → WhatsApp groups, `/admin/whatsapp`, `WhatsappGroups`).** One row for every class and shift of a year. In
   December the page opens on next year: students are put where 1 January will put them (`whatsappBoard`, the rules of `runNewYear`), so the
   groups can be made before the first class. One contacts file holds every number once, each name starting with the search word of its group
-  (`DCC-8-M-27`: Class 8, morning, 2027). A pasted invite link saves itself (`CenterClassGroup.whatsappShifts`, or `whatsappLink` for a class
-  without shifts); a link that another group already has is refused. From then on it is automatic: families get one free phone notification
+  (`DCC-8-M-27`: Class 8, morning, 2027). A pasted invite link saves itself (`CenterClassGroup.whatsappShifts`; an older `whatsappLink` still counts for the whole
+  class); a link that another group already has is refused. **Class 9 and up** have a tick *a separate group for each department*
+  (`whatsappByGroup`): Science, Commerce and Arts then get one group in every shift, from the student's own department (`DCC-9-SCI-M-27`).
+  A pencil changes a group's name (`whatsappShifts.name`), which is then used on the list, the poster, the notification and the join button.
+  From then on it is automatic: families get one free phone notification
   (`runWhatsappInvites`, when a link is saved and every morning) and a join button on their portal home (`ClassGroupJoin`), also after a change
   of shift or class. *QR posters* prints one poster per group (`src/lib/qr.ts`, no package). *Send a message* opens WhatsApp with a ready
   text or a class notice; published class notices have the same button. The desk marks numbers *has it / no*

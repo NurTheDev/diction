@@ -127,7 +127,7 @@ async function run(){
     assert.equal((await CenterClassGroup.findById(seven._id).lean<Klass>())!.monthlyFee,1000);
 
     // The WhatsApp groups of next year can be made in December: they must be the groups the move will really give.
-    const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night'},board=async(now:Date)=>(await whatsappBoard(Y,'en',words,now)).groups.filter(row=>row.students).map(row=>[row.name,row.classId,row.shift,row.students,row.prefix]);
+    const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night',science:'Science',commerce:'Commerce',arts:'Arts'},board=async(now:Date)=>(await whatsappBoard(Y,'en',words,now)).groups.filter(row=>row.students).map(row=>[row.name,row.classId,row.shift,row.students,row.prefix]);
     const planned=await board(december),groupLink='https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
     assert.deepEqual(planned.map(row=>[row[0],row[3]]),[['Class 7 (Morning)',1],['Class 8 (Morning)',4],['SSC Model Test (Morning)',1],['Spoken (Morning)',1]],'the finished batch needs no new group; a class the center made itself goes on');
     await CenterClassGroup.updateOne({_id:(await at('Class 8'))._id},{$set:{whatsappShifts:[{shift:'morning',link:groupLink}]}});
@@ -137,6 +137,16 @@ async function run(){
     const report=await runNewYear(january);
     assert.deepEqual(await board(january),planned,'the same students in the same groups');
     assert.deepEqual((await familyWhatsappGroups([String(normal._id),String(joiner._id)],'en',words)).map(row=>[row.name,row.link]),[['Class 8 (Morning)',groupLink]],'the family sees the group of the new class by itself');
+    // From class 9 up each department can have its own group, in every shift; the office can name one itself.
+    const model=await at(`SSC ${Y}`),science='https://chat.whatsapp.com/SciEnCeGhIjKlMnOpQrStU';
+    await CenterClassGroup.updateOne({_id:model._id},{$set:{whatsappByGroup:true,whatsappShifts:[{shift:'morning',group:'science',name:'Batch Alpha',link:science}]}});
+    const split=async()=>{const all=await whatsappBoard(Y,'en',words,january);return {rows:all.groups.filter(row=>row.classId===String(model._id)).map(row=>[row.name,row.label,row.students,row.link]),
+      left:all.unplaced.filter(row=>row.classId===String(model._id)).map(row=>[row.missing,row.count])}};
+    assert.deepEqual((await split()).left,[['group',1]],'a student without a department is named, not lost');
+    assert.deepEqual(await familyWhatsappGroups([String(tenth._id)],'en',words),[]);
+    await CenterStudent.updateOne({_id:tenth._id},{$set:{group:'science'}});
+    assert.deepEqual(await split(),{rows:[['Batch Alpha','SSC Model Test, Science (Morning)',1,science],['SSC Model Test, Commerce (Morning)','SSC Model Test, Commerce (Morning)',0,''],['SSC Model Test, Arts (Morning)','SSC Model Test, Arts (Morning)',0,'']],left:[]});
+    assert.deepEqual(await familyWhatsappGroups([String(tenth._id)],'en',words),[{name:'Batch Alpha',link:science}]);
     assert.deepEqual([report.moved,report.priced],[6,0]);
     const newSeven=await at('Class 7'),newEight=await at('Class 8'),ssc=await at(`SSC ${Y}`);
     const read=async(row:{_id:unknown})=>(await CenterStudent.findById(row._id).lean<Pupil|null>())!;

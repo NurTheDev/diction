@@ -1,17 +1,17 @@
 'use client';
-import {useState,useTransition} from 'react';
+import {Fragment,useState,useTransition} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
-import {Check,ClipboardPaste,Copy,Download,ExternalLink,MessageCircle,Send} from 'lucide-react';
-import {markWhatsappNumber,saveWhatsappLink,type WhatsappLinkReply} from '@/actions/class-whatsapp';
+import {useRouter} from '@/i18n/navigation';
+import {Check,ClipboardPaste,Copy,Download,ExternalLink,MessageCircle,Pencil,Send} from 'lucide-react';
+import {markWhatsappNumber,saveWhatsappLink,saveWhatsappName,saveWhatsappSplit,type WhatsappLinkReply} from '@/actions/class-whatsapp';
 import type {WhatsappGroup} from '@/lib/classes/class-whatsapp';
-import {nameWithShift,shiftLabelsOf} from '@/lib/classes/class-shared';
-import {contactsFile,groupInvite,whatsappShare,type WhatsappState} from '@/lib/classes/whatsapp-rules';
+import {contactsFile,groupInvite,groupLabel,whatsappShare,type WhatsappLabels,type WhatsappState} from '@/lib/classes/whatsapp-rules';
 import {formatDigits,formatNumber,type Digits} from '@/lib/admin/format';
 
 const WHO={all:['student','guardian','other'],student:['student'],guardian:['guardian','other']} as const;
 type Who=keyof typeof WHO;
 type Marks=Record<string,WhatsappState>;
-const keyOf=(group:WhatsappGroup)=>`${group.classId}-${group.shift||'all'}`;
+const keyOf=(group:WhatsappGroup)=>`${group.classId}-${group.shift||'all'}${group.group&&`-${group.group}`}`;
 
 /** Copies a text and says so on the button itself. */
 function CopyButton({text,label,mark}:{text:string;label:string;mark:string}){
@@ -22,8 +22,8 @@ function CopyButton({text,label,mark}:{text:string;label:string;mark:string}){
 }
 
 /** Contacts once for everybody, then a name, a search word and a link for each group, then the messages. */
-export function WhatsappGroups({groups,year,digits,canLink,canMark,notices}:{
-  groups:WhatsappGroup[];year:string;digits:Digits;canLink:boolean;canMark:boolean;notices:{id:string;title:string;text:string}[];
+export function WhatsappGroups({groups,year,labels,digits,canLink,canMark,notices}:{
+  groups:WhatsappGroup[];year:string;labels:WhatsappLabels;digits:Digits;canLink:boolean;canMark:boolean;notices:{id:string;title:string;text:string}[];
 }){
   const t=useTranslations('classWhatsapp');
   const [who,setWho]=useState<Who>('all'),[marks,setMarks]=useState<Marks>({}),[links,setLinks]=useState<Record<string,string>>({});
@@ -48,8 +48,10 @@ export function WhatsappGroups({groups,year,digits,canLink,canMark,notices}:{
 
     <section className="admin-panel"><div className="admin-panel-head"><h2>{t('groupsTitle')}</h2></div><div className="admin-panel-body">
       <ol className="cw-steps"><li>{t('step1')}</li><li>{t('step2')}</li><li>{t('step3')}</li></ol>
-      <ul className="wa-list">{groups.map(group=><GroupRow key={keyOf(group)} group={group} link={linkOf(group)} rows={rowsOf(group)} year={year} digits={digits} canLink={canLink} canMark={canMark}
-        onLink={link=>setLinks(old=>({...old,[keyOf(group)]:link}))} onMark={(number,state)=>setMarks(old=>({...old,[number]:state}))}/>)}</ul>
+      <ul className="wa-list">{groups.map((group,at)=><Fragment key={keyOf(group)}>
+        {canLink&&group.canSplit&&groups[at-1]?.classId!==group.classId&&<SplitChoice classId={group.classId} split={group.split} name={group.className} help={groups.findIndex(row=>row.canSplit)===at}/>}
+        <GroupRow group={group} link={linkOf(group)} rows={rowsOf(group)} year={year} labels={labels} digits={digits} canLink={canLink} canMark={canMark}
+        onLink={link=>setLinks(old=>({...old,[keyOf(group)]:link}))} onMark={(number,state)=>setMarks(old=>({...old,[number]:state}))}/></Fragment>)}</ul>
       <p className="admin-help">{t('limits')}</p>
     </div></section>
 
@@ -57,12 +59,39 @@ export function WhatsappGroups({groups,year,digits,canLink,canMark,notices}:{
   </div>;
 }
 
-function GroupRow({group,link,rows,year,digits,canLink,canMark,onLink,onMark}:{group:WhatsappGroup;link:string;rows:WhatsappGroup['numbers'];year:string;digits:Digits;
+/** Class 9 and up: one group for everybody, or one for Science, Commerce and Arts each. */
+function SplitChoice({classId,split,name,help}:{classId:string;split:boolean;name:string;help:boolean}){
+  const t=useTranslations('classWhatsapp'),router=useRouter(),[failed,setFailed]=useState(false),[busy,start]=useTransition();
+  return <li className="wa-split"><label><input type="checkbox" checked={busy?!split:split} disabled={busy} data-wa-split={classId}
+    onChange={event=>{const on=event.target.checked;start(async()=>{const ok=await saveWhatsappSplit(classId,on).catch(()=>false);setFailed(!ok);if(ok)router.refresh()})}}/>
+    <span><strong>{t('split',{className:name})}</strong>{help&&<small>{t('splitHelp')}</small>}</span></label>
+    {failed&&<p className="admin-feedback error" role="alert">{t('markFailed')}</p>}</li>;
+}
+
+/** The name people read, and a pencil to change it. */
+function GroupName({group,usual,counts,canEdit}:{group:WhatsappGroup;usual:string;counts:string;canEdit:boolean}){
+  const t=useTranslations('classWhatsapp'),router=useRouter(),[text,setText]=useState<string|null>(null),[failed,setFailed]=useState(false),[busy,start]=useTransition();
+  const save=(name:string)=>start(async()=>{
+    const ok=await saveWhatsappName(group.classId,group.shift,group.group,name).catch(()=>false);
+    setFailed(!ok);if(ok){setText(null);router.refresh()}
+  });
+  if(text!==null)return <form className="wa-name" onSubmit={event=>{event.preventDefault();save(text.trim()===usual?'':text)}}>
+    <input className="admin-input" autoFocus value={text} maxLength={100} onChange={event=>setText(event.target.value)} aria-label={t('nameOf',{className:group.label})} data-wa-name-input/>
+    <span className="cw-line"><button className="admin-mini-button" disabled={busy} data-wa-name-save>{t('saveName')}</button>
+      <button type="button" className="admin-mini-button" onClick={()=>{setText(null);setFailed(false)}}>{t('keep')}</button>
+      {group.ownName&&<button type="button" className="admin-mini-button" disabled={busy} onClick={()=>save('')} data-wa-name-usual>{t('usualName')}</button>}</span>
+    {failed&&<p className="admin-feedback error" role="alert">{t('markFailed')}</p>}</form>;
+  return <div className="wa-name"><strong data-wa-name>{group.name}{canEdit&&<button type="button" className="wa-pencil" onClick={()=>setText(group.ownName||usual)} aria-label={t('editName',{className:group.label})} title={t('editName',{className:group.label})} data-wa-name-edit><Pencil size={15} aria-hidden="true"/></button>}</strong>
+    <span>{group.ownName&&`${group.label}: `}{counts}</span></div>;
+}
+
+function GroupRow({group,link,rows,year,labels,digits,canLink,canMark,onLink,onMark}:{group:WhatsappGroup;link:string;rows:WhatsappGroup['numbers'];year:string;labels:WhatsappLabels;digits:Digits;
   canLink:boolean;canMark:boolean;onLink:(link:string)=>void;onMark:(number:string,state:WhatsappState)=>void}){
-  const t=useTranslations('classWhatsapp'),locale=useLocale(),labels=shiftLabelsOf(useTranslations('classAdmin'));
+  const t=useTranslations('classWhatsapp'),locale=useLocale();
+  const usual=t('defaultName',{className:group.label,year});
   const [typed,setTyped]=useState(''),[changing,setChanging]=useState(false),[reply,setReply]=useState<WhatsappLinkReply|null>(null),[failed,setFailed]=useState(false),[busy,start]=useTransition();
   const save=(text:string)=>start(async()=>{
-    const answer=await saveWhatsappLink(group.classId,group.shift,text).catch(():WhatsappLinkReply=>({status:'error'}));
+    const answer=await saveWhatsappLink(group.classId,group.shift,group.group,text).catch(():WhatsappLinkReply=>({status:'error'}));
     setReply(answer);
     if(answer.link!==undefined){onLink(answer.link);setTyped('');setChanging(false)}
   });
@@ -75,8 +104,7 @@ function GroupRow({group,link,rows,year,digits,canLink,canMark,onLink,onMark}:{g
   const chat=(number:string)=>`https://wa.me/88${number}${link?`?text=${encodeURIComponent(t('inviteText',{className:group.name,link}))}`:''}`;
   const ok=reply?.status==='ok'||reply?.status==='removed';
   return <li id={`wa-${keyOf(group)}`} data-wa-group={keyOf(group)} data-made={!!link}>
-    <div className="wa-name"><strong>{group.name}</strong>
-      <span>{t('counts',{students:formatNumber(group.students,digits),numbers:formatNumber(rows.length,digits)})}</span></div>
+    <GroupName group={group} usual={usual} canEdit={canLink} counts={t('counts',{students:formatNumber(group.students,digits),numbers:formatNumber(rows.length,digits)})}/>
     <div className="wa-make">
       {link&&!changing?<>
         <span className="wa-ready"><Check size={16} aria-hidden="true"/>{t(group.shared&&link===group.link?'sharedReady':'ready')}</span>
@@ -84,7 +112,7 @@ function GroupRow({group,link,rows,year,digits,canLink,canMark,onLink,onMark}:{g
         <CopyButton text={link} label={t('copyLink')} mark="link"/>
         {canLink&&<button type="button" className="admin-mini-button" onClick={()=>setChanging(true)} data-wa-change>{t('change')}</button>}
       </>:<>
-        <CopyButton text={t('defaultName',{className:group.name,year})} label={t('copyName')} mark="name"/>
+        <CopyButton text={group.ownName||usual} label={t('copyName')} mark="name"/>
         <CopyButton text={group.prefix} label={group.prefix} mark="word"/>
         {canLink&&<span className="wa-paste"><input className="admin-input" value={typed} onChange={event=>take(event.target.value)} readOnly={busy} placeholder={t('pasteHere')}
             inputMode="url" autoComplete="off" aria-label={t('linkOf',{className:group.name})} data-wa-link/>
@@ -94,7 +122,7 @@ function GroupRow({group,link,rows,year,digits,canLink,canMark,onLink,onMark}:{g
       </>}
     </div>
     {(reply||typed&&!busy&&!groupInvite(typed))&&<p className={`admin-feedback ${ok?'success':'error'}`} role="status" data-wa-answer={reply?.status||'invalid'}>
-      {t(`answer.${reply?.status||'invalid'}`,{className:reply?.other?nameWithShift((locale==='en'&&reply.other.en)||reply.other.bn,reply.otherShift,labels):''})}</p>}
+      {t(`answer.${reply?.status||'invalid'}`,{className:reply?.other?groupLabel((locale==='en'&&reply.other.name.en)||reply.other.name.bn,reply.other.shift,reply.other.group,labels):''})}</p>}
     {!!rows.length&&<details className="wa-numbers"><summary>{t('numbersTitle')}</summary>
       <p className="admin-help">{t('numbersHelp')}</p>
       {failed&&<p className="admin-feedback error" role="alert">{t('markFailed')}</p>}

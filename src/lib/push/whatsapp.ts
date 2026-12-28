@@ -16,10 +16,10 @@ export async function runWhatsappInvites({ classId, deadline }: { classId?: stri
   if (!classes.size) return { ran: true, sent: 0, failed: 0 };
   const families = await subscribedFamilies({ status: 'active', classGroup: { $in: [...classes.keys()] } });
   const jobs = families.flatMap((family): PushJob[] => {
-    const group = classes.get(family.classGroup)?.(family.examShift);
+    const group = classes.get(family.classGroup)?.(family.examShift, family.group);
     if (!group) return [];
     return family.people.map((person) => ({ user: person.id, kind: 'whatsapp', key: `whatsapp:${group.link.split('/').at(-1)}:${person.id}`, message: (locale) => ({
-      title: fillText(pushText(locale).whatsappTitle, { class: pickName(group.name, locale) }), body: clip(pushText(locale).whatsappBody),
+      title: fillText(pushText(locale).whatsappTitle, { class: group.ownName || pickName(group.name, locale) }), body: clip(pushText(locale).whatsappBody),
       url: familyUrl(locale, person.role), tag: 'whatsapp-group' }) }));
   });
   return { ran: true, ...(await sendAll(jobs, deadline)) };

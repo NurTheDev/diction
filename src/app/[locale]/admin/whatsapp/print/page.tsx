@@ -5,9 +5,8 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {requireFeaturePage} from '@/lib/admin/guard';
 import {dhakaCalendar} from '@/lib/center/month-status';
-import {shiftLabelsOf} from '@/lib/classes/class-shared';
 import {whatsappBoard} from '@/lib/classes/class-whatsapp';
-import {readWhatsappYear} from '@/lib/classes/whatsapp-rules';
+import {readWhatsappYear,whatsappLabels} from '@/lib/classes/whatsapp-rules';
 import {QR_BOX,qrPath} from '@/lib/qr';
 
 export const dynamic='force-dynamic';
@@ -15,8 +14,8 @@ export const dynamic='force-dynamic';
 /** A poster for the classroom door: the families scan it and are in the right group. Two on a page. */
 export default async function WhatsappPosters({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{year?:string}>}){
   const admin=await requireFeaturePage('classes'),{locale}=await params,year=readWhatsappYear((await searchParams).year,dhakaCalendar(new Date()));
-  const [t,tc,common,digits]=await Promise.all([getTranslations('classWhatsapp'),getTranslations('classAdmin'),getTranslations('common'),dashboardDigits(admin.id)]);
-  const groups=(await whatsappBoard(year,locale,shiftLabelsOf(tc))).groups.filter(group=>group.link);
+  const [t,tc,tg,common,digits]=await Promise.all([getTranslations('classWhatsapp'),getTranslations('classAdmin'),getTranslations('exams.groups'),getTranslations('common'),dashboardDigits(admin.id)]);
+  const groups=(await whatsappBoard(year,locale,whatsappLabels(tc,tg))).groups.filter(group=>group.link);
   // One group for a whole class needs one poster, not one for each shift.
   const posters=groups.filter((group,at)=>groups.findIndex(other=>other.link===group.link)===at);
   return <>

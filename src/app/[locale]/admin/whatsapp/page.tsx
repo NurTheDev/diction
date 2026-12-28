@@ -7,8 +7,7 @@ import {formatNumber} from '@/lib/admin/format';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {whatsappBoard} from '@/lib/classes/class-whatsapp';
-import {shiftLabelsOf} from '@/lib/classes/class-shared';
-import {readWhatsappYear} from '@/lib/classes/whatsapp-rules';
+import {readWhatsappYear,whatsappLabels} from '@/lib/classes/whatsapp-rules';
 import {PortalNotice} from '@/models/PortalNotice';
 
 export const dynamic='force-dynamic';
@@ -16,9 +15,10 @@ export const dynamic='force-dynamic';
 /** The WhatsApp group of every class and shift: made once, joined by the families themselves, written to from here. */
 export default async function WhatsappPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{year?:string}>}){
   const admin=await requireFeaturePage('classes'),{locale}=await params,today=dhakaCalendar(new Date()),year=readWhatsappYear((await searchParams).year,today);
-  const [t,tc,digits]=await Promise.all([getTranslations('classWhatsapp'),getTranslations('classAdmin'),dashboardDigits(admin.id)]);
+  const [t,tc,tg,digits]=await Promise.all([getTranslations('classWhatsapp'),getTranslations('classAdmin'),getTranslations('exams.groups'),dashboardDigits(admin.id)]);
+  const labels=whatsappLabels(tc,tg);
   const [board,notices,canLink,canMark]=await Promise.all([
-    whatsappBoard(year,locale,shiftLabelsOf(tc)),
+    whatsappBoard(year,locale,labels),
     PortalNotice.find({published:true}).select('title body').sort({createdAt:-1,_id:-1}).limit(8).lean<{_id:unknown;title:{bn:string};body:{bn:string}}[]>(),
     getFeaturePermission('classes','write'),getFeaturePermission('students','write'),
   ]);
@@ -29,8 +29,8 @@ export default async function WhatsappPage({params,searchParams}:{params:Promise
     {today.month===12&&<nav className="wa-chips" aria-label={t('yearLabel')}>{[today.year,today.year+1].map(value=><Link key={value} href={`/admin/whatsapp?year=${value}`} className="admin-mini-button"
       aria-current={value===year?'page':undefined} data-wa-year={value}>{formatNumber(value,digits)}</Link>)}</nav>}
     {year>today.year&&<p className="notice-box" data-wa-ahead>{t('ahead',{year:shown})}</p>}
-    {board.unplaced.map(row=><p key={row.classId} className="notice-box" data-wa-unplaced>{t('unplaced',{className:row.name,count:formatNumber(row.count,digits)})} <Link href={`/admin/classes/${row.classId}`}>{t('openClass')}</Link></p>)}
-    {board.groups.length?<WhatsappGroups key={year} groups={board.groups} year={shown} digits={digits} canLink={!!canLink} canMark={!!canMark}
+    {board.unplaced.map(row=><p key={row.classId+row.missing} className="notice-box" data-wa-unplaced={row.missing}>{t(row.missing==='shift'?'unplaced':'noGroup',{className:row.name,count:formatNumber(row.count,digits)})} <Link href={row.missing==='shift'?`/admin/classes/${row.classId}`:'/admin/students/groups'}>{t(row.missing==='shift'?'openClass':'setGroup')}</Link></p>)}
+    {board.groups.length?<WhatsappGroups key={year} groups={board.groups} year={shown} labels={labels} digits={digits} canLink={!!canLink} canMark={!!canMark}
       notices={notices.map(row=>({id:String(row._id),title:row.title.bn,text:`*${row.title.bn}*\n\n${row.body.bn}`}))}/>:<p className="admin-empty">{t('noClass')}</p>}
   </>;
 }

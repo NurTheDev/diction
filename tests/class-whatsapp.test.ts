@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {QR_BOX,qrModules,qrPath} from '../src/lib/qr';
-import {classNumbers,contactPrefix,contactsFile,groupInvite,groupLinkOf,readWhatsappYear,whatsappShare} from '../src/lib/classes/whatsapp-rules';
+import {classNumbers,contactPrefix,contactsFile,groupInvite,groupLabel,groupLinkOf,readWhatsappYear,whatsappShare} from '../src/lib/classes/whatsapp-rules';
 
 const code='AbCdEfGhIjKlMnOpQrStUv',plain=`https://chat.whatsapp.com/${code}`;
 for(const typed of [plain,`${plain}/`,`${plain}?mode=ac_t`,`chat.whatsapp.com/${code}`,`https://chat.whatsapp.com/invite/${code}`,`  ${plain} `])assert.equal(groupInvite(typed),plain,typed);
@@ -29,6 +29,12 @@ assert.equal(file.match(/^END:VCARD\r$/gm)?.length,4);
 
 const day=`https://chat.whatsapp.com/${'d'.repeat(22)}`,both={whatsappLink:plain,whatsappShifts:[{shift:'day',link:day}]};
 assert.deepEqual([groupLinkOf(both,'day'),groupLinkOf(both,'morning'),groupLinkOf(both,''),groupLinkOf({},'day')],[day,plain,plain,null],"a shift's own group, else the class's");
+
+const sci=`https://chat.whatsapp.com/${'s'.repeat(22)}`,parts={...both,whatsappShifts:[...both.whatsappShifts,{shift:'day',group:'science' as const,link:sci}]};
+assert.deepEqual([groupLinkOf(parts,'day','science'),groupLinkOf(parts,'day','arts'),groupLinkOf(parts,'night','science'),groupLinkOf(parts,'day')],[sci,day,plain,day],'the department, else the shift, else the class');
+assert.equal(contactPrefix('9',2027,'morning','commerce'),'DCC-9-COM-M-27');
+const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night',science:'Science',commerce:'Commerce',arts:'Arts'};
+assert.deepEqual([groupLabel('Class 9','day','arts',words),groupLabel('Class 9','','',words),groupLabel('Class 8','day','',words)],['Class 9, Arts (Day)','Class 9','Class 8 (Day)']);
 
 assert.deepEqual([undefined,'2026','2027','2025','x'].map(asked=>readWhatsappYear(asked,{year:2026,month:12})),[2027,2026,2027,2027,2027],'in December the next year comes first');
 assert.deepEqual([undefined,'2028','2027'].map(asked=>readWhatsappYear(asked,{year:2027,month:1})),[2027,2027,2027]);

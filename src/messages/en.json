@@ -8666,6 +8666,14 @@
     }
   },
   "classWhatsapp": {
+    "noGroup": "{count} students of {className} have no department (Science, Commerce, Arts) yet, so they are in no group.",
+    "setGroup": "Set the department",
+    "split": "{className}: a separate group for each department",
+    "splitHelp": "With this on, Science, Commerce and Arts each get one group in every shift. The search codes change, so download the contacts file after this.",
+    "editName": "{className}: change the group name",
+    "nameOf": "{className}: group name",
+    "saveName": "Save name",
+    "usualName": "Use the usual name again",
     "title": "WhatsApp groups",
     "help": "The group of every class and shift on one page: open it, add the link, send messages.",
     "open": "WhatsApp group",
@@ -8697,7 +8705,7 @@
     "limits": "WhatsApp lets no website make a group or add people to it, so that step is done on the phone. Everybody in a group can see each other's number.",
     "counts": "Students: {students}, numbers: {numbers}",
     "ready": "Ready",
-    "sharedReady": "One group for the whole class",
+    "sharedReady": "One shared group",
     "openGroup": "Open group",
     "copyLink": "Copy link",
     "copied": "Copied",

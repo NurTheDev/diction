@@ -80,7 +80,10 @@ const groupSchema = new Schema(
       to say which they meant. The number stays the number; this flag is the sentence behind a zero. */
     feeFree: { type: Boolean, default: false },
     /* The invite link of this year's WhatsApp group, shown to the class's own families; a class with shifts has one for each. */
-    whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 } }], default: undefined },
+    /* One entry for each group: of a shift, of a department of a shift, or ('' and '') of the class; `name` only when the office chose its own. */
+    whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, group: { type: String, enum: ["science", "commerce", "arts"] }, name: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 } }], default: undefined },
+    /* Class 9 and up: Science, Commerce and Arts each have their own group. */
+    whatsappByGroup: { type: Boolean },
     whatsappLink: { type: String, trim: true, default: "", match: /^(?:|https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40})$/ },
     order: {
       type: Number,

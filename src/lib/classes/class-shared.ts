@@ -36,9 +36,6 @@ export const shiftLabelsOf=(t:(key:'shiftMorning'|'shiftDay'|'shiftEvening'|'shi
 /** The ONE shift an exam is for, or '' when it is for the whole class: 'general' is written for a class without shifts. */
 export const oneShift=(shift:string|null|undefined):string=>shift&&shift!==WHOLE_CLASS?shift:'';
 
-/** "Class 8 (Morning)", or the class alone when it has no shift. */
-export const nameWithShift=(name:string,shift:string|undefined,labels:ShiftLabels):string=>shift?`${name} (${isShiftKey(shift)?labels[shift]:shownShift(shift)})`:name;
-
 /** The shift a student takes along into another class: their own, when that class runs it. */
 export const shiftInClass=(own:string|undefined,group:{shifts?:string[]}):string=>own&&group.shifts?.includes(own)?own:'';
 
