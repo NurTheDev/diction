@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useId,useRef,type ReactNode} from 'react';
+import {useCallback,useEffect,useId,useRef,useTransition,type ReactNode} from 'react';
 import {useTranslations} from 'next-intl';
 import {X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
@@ -20,8 +20,9 @@ export function FormBox({title,help,actions,size='md',closeOnSave=true,closeHref
 }){
   const t=useTranslations('formBox'),router=useRouter(),path=usePathname(),titleId=useId();
   const dialog=useRef<HTMLDialogElement>(null),gone=useRef(false);
+  const [leaving,startLeaving]=useTransition();
   const leave=useCallback(()=>{
-    if(closeHref){router.replace(closeHref,{scroll:false});return}
+    if(closeHref){startLeaving(()=>router.replace(closeHref,{scroll:false}));return}
     onClose?.();
     // Opened by a link: without this the address still says "open", and the same link would do nothing the next time.
     const query=new URLSearchParams(window.location.search);
@@ -44,6 +45,15 @@ export function FormBox({title,help,actions,size='md',closeOnSave=true,closeHref
       node?.querySelector<HTMLElement>('.form-box-body :is(input:not([type="hidden"]), select, textarea):not(:disabled)')?.focus();
     return ()=>{gone.current=true;node?.close()};
   },[]);
+  // The list behind it comes from the server, which can take seconds: the box goes at once. Still here when that
+  // is over (the same form was asked for again, or the list never came), it opens again.
+  useEffect(()=>{
+    const node=dialog.current;
+    if(!node)return;
+    gone.current=leaving;
+    if(leaving)node.close();
+    else if(!node.open)node.showModal();
+  },[leaving]);
   return <FormBoxContext value={closeOnSave?saved:null}>
     <dialog ref={dialog} className={`form-box form-box-${size}`} aria-labelledby={titleId} data-form-box
       onCancel={event=>{if(event.target===event.currentTarget){event.preventDefault();ask()}}}

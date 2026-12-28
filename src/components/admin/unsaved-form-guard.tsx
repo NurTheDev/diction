@@ -22,6 +22,9 @@ function initialValue(field: Field): string {
   return field.defaultValue;
 }
 
+// A form box closes before the list behind it has arrived; what was in it is already given up.
+const closedBox = 'dialog[data-form-box]:not([open])';
+
 /** No warning is painted while someone edits. Ask only on a leave attempt:
  * links, cooperating code-driven moves, and cancellable Navigation API history
  * traversals. Reload/closing a tab uses the browser's native beforeunload prompt;
@@ -50,9 +53,10 @@ export function UnsavedFormGuard() {
     const hasChanges = () => {
       // The editorial rich-text editor holds its draft in component state,
       // outside ordinary form controls; it marks the form until save succeeds.
-      let changed = !!document.querySelector('form.editorial-form[data-unsaved-dirty="true"]');
+      let changed = !!document.querySelector(`form.editorial-form[data-unsaved-dirty="true"]:not(${closedBox} *)`);
       for (const [form, baseline] of baselines) {
         if (!form.isConnected) { baselines.delete(form); continue; }
+        if (form.closest(closedBox)) continue;
         if (fields(form).some(field => baseline.has(field) && baseline.get(field) !== value(field))) changed = true;
       }
       return changed;

@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import {chromium} from 'playwright';
+import {chromium,type Route} from 'playwright';
 import {User} from '../src/models/User';
 import {FAQContent} from '../src/models/PublicContent';
 import {CenterClassGroup,CenterStudent} from '../src/models/CenterRecords';
@@ -47,7 +47,27 @@ async function main(){
     assert.equal(url().searchParams.get('kind'),'faq','the list keeps its search under the box');
     assert.equal(await page.locator('.admin-filter').count(),1,'the list is still there');
     await page.keyboard.press('Escape');await box.waitFor({state:'detached'});
+    await page.waitForURL(to=>!to.search.includes('new=1'));
     assert.equal(url().search,'?kind=faq','an empty form closes without a question');
+
+    // A slow server must not hold the box: it goes at once, and the same link opens it again afterwards.
+    await page.locator('.admin-heading a[href*="new=1"]').click();await box.waitFor();
+    let held=0;
+    const slow=async(route:Route)=>{
+      const request=route.request();
+      if(request.headers().rsc&&!request.url().includes('new=1')){held++;await new Promise(done=>setTimeout(done,4000))}
+      await route.continue().catch(()=>{});
+    };
+    await page.route('**/admin/site-content*',slow);
+    await box.locator('[name="titleBn"]').fill('বাদ');
+    await box.locator('[data-form-box-close]').click();await ask.waitFor();
+    await ask.locator('button').last().click();await box.waitFor({state:'detached',timeout:1000});
+    assert.equal(await page.evaluate(()=>window.dispatchEvent(new CustomEvent('admin:request-navigation',{cancelable:true,detail:{proceed(){}}}))),true,'a closed box is not asked about again');
+    assert.equal(url().searchParams.get('new'),'1','the list was still on its way when the box closed');
+    await page.waitForURL(to=>!to.search.includes('new=1'));
+    assert.equal(held>0,true,'the list really was slow');
+    assert.equal(await box.count(),0,'the box stays closed when the list arrives');
+    await page.unroute('**/admin/site-content*',slow);
 
     await page.locator('.admin-heading a[href*="new=1"]').click();await box.waitFor();
     await box.locator('[name="titleBn"]').fill(`প্রশ্ন ${tag}`);
@@ -60,7 +80,7 @@ async function main(){
     await box.locator('[name="descriptionBn"]').fill('উত্তর এক');await box.locator('[name="descriptionEn"]').fill('Answer one');
     await box.locator('.form-box-foot button').click();
     await box.waitFor({state:'detached'});
-    await page.locator('.admin-toast[role="status"]').waitFor();
+    await page.locator('.admin-toast[role="status"]:visible').waitFor();
     await page.locator('table',{hasText:`Question ${tag}`}).waitFor();
     assert.equal(await FAQContent.countDocuments({'question.en':`Question ${tag}`}),1,'saved once');
 
