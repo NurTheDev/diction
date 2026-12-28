@@ -66,13 +66,7 @@
       "geography": "ভূগোল",
       "economics": "অর্থনীতি"
     },
-    "carousel": {
-      "count": "{count}টি বিষয়",
-      "previous": "আগের বিষয়",
-      "next": "পরের বিষয়",
-      "pause": "থামান",
-      "play": "চালান"
-    },
+    "subjectCount": "{count}টি বিষয়",
     "gallery": {
       "tag": "ক্যামেরায় ডিকশন",
       "title": "আমাদের প্রতিদিনের গল্প",

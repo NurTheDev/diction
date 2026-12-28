@@ -66,13 +66,7 @@
       "geography": "Geography",
       "economics": "Economics"
     },
-    "carousel": {
-      "count": "{count} subjects",
-      "previous": "Previous subjects",
-      "next": "Next subjects",
-      "pause": "Pause",
-      "play": "Play"
-    },
+    "subjectCount": "{count} subjects",
     "gallery": {
       "tag": "DICTION IN PICTURES",
       "title": "Our days, as they are",

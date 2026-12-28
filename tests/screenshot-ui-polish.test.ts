@@ -15,7 +15,8 @@ for(const key of keys)for(const lang of ['bn','en'])assert(JSON.parse(source(`sr
 for(const key of keys)assert.match(start,new RegExp(`\\b${key}: [A-Z]`),`${key} has an icon`);
 assert.match(start,/subjectPlan\(\)/,'the list the owner edits, not a copy of it');
 assert.match(home,/<HomeSubjects locale/);
-assert.match(home,/className="home-subjects"/,'one still list, so no duplicate has to be hidden from a screen reader');
+assert.match(start,/aria-hidden=\{copy > 0/,'a screen reader hears each subject once');
+assert.match(home,/className="home-subjects"/);
 assert.doesNotMatch(home,/copy !== 0/);
 const schedule=source('src/components/admin/lead-schedule-form.tsx');
 const scheduleCss=source('src/styles/admin/exams-results-core.css');

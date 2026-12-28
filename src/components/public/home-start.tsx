@@ -1,11 +1,11 @@
 import { getTranslations } from "next-intl/server";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
   ArrowRight, Atom, Banknote, Bell, BookA, BookOpen, Briefcase, Calculator, ChartNoAxesCombined, ChartPie, ClipboardCheck, Dna, FileText, FlaskConical, Globe,
   HeartHandshake, Landmark, Languages, Map as MapIcon, Microscope, Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Scale, Sigma, Sparkles, UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { SubjectCarousel } from "@/components/public/subject-carousel";
 import { Link } from "@/i18n/navigation";
 import {
   COURSE_GRADE_LABEL_KEYS,
@@ -86,16 +86,34 @@ export async function HomeSubjects({ locale }: { locale: string }) {
     getTranslations("homeStart"),
     connectDB().then(() => subjectPlan()).catch(() => DEFAULT_SUBJECT_PLAN),
   ]);
-  const names = planSubjects(plan);
+  const names = planSubjects(plan), half = Math.ceil(names.length / 2);
   const count = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(names.length);
   return (
-    <SubjectCarousel title={t("subjectsTitle")} count={t("carousel.count", { count })}
-      labels={{ previous: t("carousel.previous"), next: t("carousel.next"), pause: t("carousel.pause"), play: t("carousel.play") }}>
-      {names.map((name) => {
-        const key = subjectKey(name), Icon = SUBJECT_ICONS[key] ?? BookOpen;
-        return <li key={key}><span><Icon size={30} aria-hidden="true" /></span><strong>{SUBJECT_ICONS[key] ? t(`subject.${key}`) : name}</strong></li>;
-      })}
-    </SubjectCarousel>
+    <>
+      <header className="wrap">
+        <h2 id="home-subjects-title">{t("subjectsTitle")}</h2>
+        <span>{t("subjectCount", { count })}</span>
+      </header>
+      <div className="subject-rows" data-subject-rows>
+        {[names.slice(0, half), names.slice(half)].filter((row) => row.length).map((row, at) => {
+          // The row is drawn an even number of times and moves by half its length, so its end is never seen.
+          const copies = 2 * Math.ceil(9 / row.length);
+          return (
+            <ul key={at} style={{ "--time": `${(row.length * copies) / 2 * 5}s` } as CSSProperties}>
+              {Array.from({ length: copies }, (_, copy) => row.map((name, i) => {
+                const key = subjectKey(name), Icon = SUBJECT_ICONS[key] ?? BookOpen;
+                return (
+                  <li key={`${copy}-${key}`} data-hue={(i + at * 2) % 4} aria-hidden={copy > 0 || undefined}>
+                    <span><Icon size={24} aria-hidden="true" /></span>
+                    <strong>{SUBJECT_ICONS[key] ? t(`subject.${key}`) : name}</strong>
+                  </li>
+                );
+              }))}
+            </ul>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
