@@ -24,12 +24,12 @@ import {historyViews,type HistoryView,type StoredHistoryEntry} from './history';
 import {dhakaDay} from '@/lib/admin/today';
 import {hasPassed,shiftDate,weekdayOf,type Language} from './time';
 import {roomKey,type RoutineSlot} from './conflicts';
-import {routineShiftWords} from '@/lib/classes/class-shared';
+import {WHOLE_CLASS,routineShiftWords} from '@/lib/classes/class-shared';
 import {classChoices} from '@/lib/classes/class-choices';
 import {classShiftWords} from '@/lib/classes/shift-words';
 import {examShiftForRoutine,linkedExamsForDate,linkedExamsForNotice,type LinkedExam} from './linked-exams';
 
-export interface RoutineClass{id:string;nameBn:string;nameEn:string;name:string;shift:string;shifts:string[];active:boolean}
+export interface RoutineClass{id:string;nameBn:string;nameEn:string;name:string;shift:string;shifts:string[];active:boolean;level?:string;year?:number}
 export interface RoutineTeacher{id:string;name:string}
 
 export interface PeriodView{
@@ -155,7 +155,7 @@ export interface AssignmentView{
   updatedAt:string;
 }
 
-type ClassDoc={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:string;shifts?:string[];active?:boolean;order?:number;academicYear?:number};
+type ClassDoc={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:string;shifts?:string[];active?:boolean;order?:number;academicYear?:number;level?:string};
 type UserDoc={_id:mongoose.Types.ObjectId;name:string};
 type StoredPeriod={_id:mongoose.Types.ObjectId;start:string;end:string;subject:{bn:string;en?:string};
   teacher?:mongoose.Types.ObjectId|null;room?:string;jointWith?:mongoose.Types.ObjectId|null;order?:number;
@@ -177,7 +177,7 @@ export async function routineClasses(language:Language,keep?:string):Promise<Rou
   return docs.sort((a,b)=>Number(a.active===false)-Number(b.active===false)).map(doc=>({
     id:String(doc._id),nameBn:doc.name.bn,nameEn:doc.name.en||'',name:(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn,
     shift:doc.shift||'',shifts:(doc.shifts||[]).map(value=>String(value)).filter(Boolean),
-    active:doc.active!==false,
+    active:doc.active!==false,level:doc.level,year:doc.academicYear,
   }));
 }
 
@@ -197,20 +197,20 @@ export async function routineClass(classId:string,language:Language):Promise<Rou
  *
  * The class's `shifts[]` holds canonical keys while a routine stores the Bangla label behind a key, so
  * `labels` is the catalog's three words in the day's order. A legacy class with only a free `shift`
- * keeps that word exactly as it stands.
+ * keeps that word exactly as it stands, and a class without any shift has one week for the whole class.
  */
 export async function shiftsForClass(
   group:Pick<RoutineClass,'id'|'shift'|'shifts'>,
   labels:readonly string[],
 ):Promise<string[]>{
   const found=routineShiftWords(group,labels);
-  if(!mongoose.isValidObjectId(group.id))return found;
+  if(!mongoose.isValidObjectId(group.id))return found.length?found:[WHOLE_CLASS];
   const [master,daily]=await Promise.all([
     MasterRoutine.distinct('shift',{classGroup:group.id}),
     DailyRoutine.distinct('shift',{classGroup:group.id}),
   ]);
   const all=[...found,...[...master,...daily].map(value=>String(value).trim()).filter(Boolean)];
-  return [...new Set(all)];
+  return all.length?[...new Set(all)]:[WHOLE_CLASS];
 }
 
 /** Every teacher account, for the picker a period's teacher is chosen from. */

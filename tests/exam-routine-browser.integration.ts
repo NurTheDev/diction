@@ -236,7 +236,7 @@ async function run(){
   assert.equal(await childPage.locator('.exam-routine-syllabus').innerText(),'Chapter 5 only','syllabus is unchanged in either language');
   assert.equal((await CenterExam.findById(rows[0].exam).lean<{status:string;examShift:string;subjects:{passMarks:number}[]}|null>())?.status,'draft');
   // Role switches are checked live rather than trusted from the existing cookie.
-  await CenterSettings.create({disabledRoles:['teacher']});
+  await CenterSettings.updateOne({key:'main'},{$set:{disabledRoles:['teacher']}},{upsert:true}); // the site may have made it already
   await goto(teacherPage,route);
   assert.equal(await teacherPage.locator('.exam-routine-entry').count(),0);
   console.log('Exam routine: dated teacher/staff publication, shift-isolated drafts, EN/BN, home, family privacy, correction and live role gate passed.');

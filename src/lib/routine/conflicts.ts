@@ -96,6 +96,12 @@ export function clashesFor(proposed:RoutineSlot,others:RoutineSlot[]):RoutineCla
   return out.sort((a,b)=>a.kind.localeCompare(b.kind)||a.otherStart.localeCompare(b.otherStart));
 }
 
+/** The class that already has this teacher at that time, or '' when they are free: what a teacher menu says beside a name. */
+export function busyWith(teacher:string,at:RoutineSlot,others:readonly RoutineSlot[]):string{
+  const other=teacher?others.find(slot=>idOf(slot.teacher)===idOf(teacher)&&!isSelf(at,slot)&&sameTime(at,slot)):undefined;
+  return other?trim(other.className)||trim(other.subject)||'—':'';
+}
+
 /**
  * Every clash in a set of periods — the check a page loads with, so a week that already double-books a
  * teacher says so before anybody opens an editor. Each pair is reported once, from the earlier period's

@@ -20,9 +20,10 @@
 import {getTranslations} from 'next-intl/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
+import {WHOLE_CLASS} from '@/lib/classes/class-shared';
 import {inDigits} from '@/lib/admin/format';
 import {assignmentSchema,bulkEditSchema,dayOpSchema,dispatchSchema,replaceTeacherSchema,
-  restoreHistorySchema,dailySheetSchema,masterDayTypeSchema,routinePeriodSchema} from '@/schemas/routine';
+  restoreHistorySchema,dailySheetSchema,makeWeekSchema,masterDayTypeSchema,routinePeriodSchema,saveWeekSchema,weekdaySchema} from '@/schemas/routine';
 import {
   deleteMasterPeriod,markDailySheetSent,resetDailySheet,restoreMasterPeriod,saveAssignment,saveDailySheet,
   saveMasterDay,saveMasterPeriod,setMasterDayType,type RoutineOutcome,
@@ -30,6 +31,8 @@ import {
 import {applyBulkEdit,applyReplaceTeacher,duplicateMasterDay,moveMasterDay,previewReplaceTeacher,
   restoreHistory,type BulkOutcome,type DayOpOutcome,type ReplaceOutcome} from '@/lib/routine/bulk';
 import type {ReplaceRow} from '@/lib/routine/bulk';
+import {closeWeekday,planWeek,reopenDays,saveWeek} from '@/lib/routine/week-tools';
+import type {MadeWeek} from '@/lib/routine/maker';
 import type {RoutineClash} from '@/lib/routine/conflicts';
 
 export type RoutineActionStatus='idle'|'ok'|'invalid'|'clash'|'missing'|'duplicate'|'error';
@@ -47,6 +50,10 @@ export interface RoutineActionState{
   /** How many periods a bulk tool wrote, and how many days it walked to write them. */
   touched?:number;
   days?:number;
+  /** The week the routine maker proposes. Nothing is written yet. */
+  week?:MadeWeek;
+  /** The days "off in every class" closed, so the toast can undo exactly those. */
+  closed?:string[];
 }
 
 /** What the bulk tools answer: the same four refusals the single-period writer gives, plus a count. */
@@ -137,9 +144,7 @@ export async function saveMasterDayAction(_:RoutineActionState,form:FormData):Pr
   try{
     const admin=await requireFeaturePermission('schedule');
     message=(await getTranslations('routine'))('day.saved');
-    const shift=text(form,'shift');
-    if(!shift)return {status:'invalid',fields:['shift']};
-    const outcome=await saveMasterDay({id:text(form,'dayId'),shift,active:flagged(form,'active'),actor:admin.id});
+    const outcome=await saveMasterDay({id:text(form,'dayId'),shift:text(form,'shift')||WHOLE_CLASS,active:flagged(form,'active'),actor:admin.id});
     return stateFor(outcome,outcome.status==='ok'?message:undefined);
   }catch{return {status:'error'}}
 }
@@ -155,6 +160,52 @@ export async function setMasterDayTypeAction(_:RoutineActionState,form:FormData)
     if(!input.success)return {status:'invalid',fields:input.error.issues.map(issue=>String(issue.path[0]))};
     const outcome=await setMasterDayType({...input.data,actor:admin.id});
     return stateFor(outcome,outcome.status==='ok'?message:undefined);
+  }catch{return {status:'error'}}
+}
+
+/** One weekday off for every class and shift. Classes with periods or an exam on it are left alone and counted. */
+export async function closeWeekdayAction(weekday:number):Promise<RoutineActionState>{
+  try{
+    const admin=await requireFeaturePermission('schedule');
+    const day=weekdaySchema.safeParse(weekday);
+    if(!day.success)return {status:'invalid',fields:['weekday']};
+    const t=await getTranslations('routine'),words=inDigits(await dashboardDigits(admin.id));
+    const {closed,kept}=await closeWeekday({weekday:day.data,actor:admin.id});
+    return {status:'ok',closed,message:[t(closed.length?'day.closedAll':'day.closedNone',words({count:closed.length})),
+      ...(kept.length?[t('day.closedKept',words({count:kept.length}))]:[])].join(' ')};
+  }catch{return {status:'error'}}
+}
+
+/** Undo of the above, from its toast. */
+export async function reopenDaysAction(ids:string[]):Promise<RoutineActionState>{
+  try{
+    const admin=await requireFeaturePermission('schedule');
+    if(!Array.isArray(ids)||ids.length>200||ids.some(id=>!/^[a-f0-9]{24}$/i.test(String(id))))return {status:'invalid'};
+    await reopenDays({ids,actor:admin.id});
+    return {status:'ok',message:(await getTranslations('routine'))('day.typeSaved')};
+  }catch{return {status:'error'}}
+}
+
+/** The routine maker's proposal: a week on screen, nothing in the database. */
+export async function makeWeekAction(input:unknown):Promise<RoutineActionState>{
+  try{
+    await requireFeaturePermission('schedule');
+    const parsed=makeWeekSchema.safeParse(input);
+    if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(issue=>String(issue.path[0]))};
+    return {status:'ok',week:await planWeek(parsed.data)};
+  }catch{return {status:'error'}}
+}
+
+/** Write the week the maker showed. */
+export async function saveWeekAction(input:unknown):Promise<RoutineActionState>{
+  try{
+    const admin=await requireFeaturePermission('schedule');
+    const t=await getTranslations('routine'),words=inDigits(await dashboardDigits(admin.id));
+    const parsed=saveWeekSchema.safeParse(input);
+    if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(issue=>String(issue.path[0]))};
+    const saved=await saveWeek({...parsed.data,actor:admin.id});
+    if(saved.status!=='ok')return saved;
+    return {status:'ok',message:t('maker.saved',words({count:saved.periods,days:saved.days}))};
   }catch{return {status:'error'}}
 }
 

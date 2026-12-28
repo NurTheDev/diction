@@ -31,7 +31,12 @@ import {keyOf} from '../src/lib/exam-routine/rules';
 import {examShiftForRoutine,linkedExamsForMonth} from '../src/lib/routine/linked-exams';
 import {saveDailySheet,saveMasterPeriod,setMasterDayType} from '../src/lib/routine/engine';
 import {duplicateMasterDay} from '../src/lib/routine/bulk';
-import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,teacherSchedule} from '../src/lib/routine/read';
+import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,routineClass,shiftsForClass,teacherSchedule} from '../src/lib/routine/read';
+import {classShiftWords} from '../src/lib/classes/shift-words';
+import {masterDayTypeSchema} from '../src/schemas/routine';
+import {weekGetsShift} from '../src/lib/classes/class-shifts';
+import {closeWeekday,planWeek,reopenDays,saveWeek} from '../src/lib/routine/week-tools';
+import {TeachingAssignment} from '../src/models/Routine';
 import {classDispatchText} from '../src/lib/routine/dispatch';
 
 const FRIDAY=5,SATURDAY=6;
@@ -208,6 +213,54 @@ async function run(){
     assert.equal((await setMasterDayType({classId:'nope',shift:SHIFT,weekday:FRIDAY,dayType:'off',actor})).status,'invalid');
     assert.equal((await setMasterDayType({classId,shift:'  ',weekday:FRIDAY,dayType:'off',actor})).status,'invalid');
     assert.equal((await day(FRIDAY)).dayType,'class','a refused write changes nothing');
+
+    /* ── a class nobody gave a shift still has a week (owner, 2026-12-28: "weekly off does nothing") ── */
+    const plain=await CenterClassGroup.create({name:{bn:'চতুর্থ শ্রেণি',en:'Class Four'},academicYear:2026,shifts:[],active:true,monthlyFee:900});
+    const plainId=String(plain._id),plainShift=(await shiftsForClass((await routineClass(plainId,'bn'))!,await classShiftWords()))[0]||'';
+    const posted=masterDayTypeSchema.safeParse({classId:plainId,shift:plainShift,weekday:'5',dayType:'off'});
+    assert.ok(posted.success,'the board of a class without a shift posts something the server accepts');
+    assert.equal((await setMasterDayType({...posted.data,actor})).status,'ok');
+    assert.equal((await masterWeek(plainId,plainShift,'bn'))[FRIDAY].dayType,'off');
+
+    /* ── the routine maker, on that same class ─────────────────────────────────────────────────── */
+    const busyTeacher=String((await User.create({name:'Busy',passwordHash:'x',role:'teacher',email:`busy-${Date.now()}@example.test`}))._id);
+    assert.equal((await saveMasterPeriod({classId,shift:SHIFT,weekday:1,draft:period(busyTeacher),force:true,actor})).status,'ok');
+    const ask={classId:plainId,shift:plainShift,start:'09:00',minutes:50,count:2,breakAfter:0,breakMinutes:0,replace:false,seed:0,
+      subjects:[{bn:'গণিত',en:'Maths',teacher:busyTeacher,perWeek:6},{bn:'বাংলা',en:'Bangla',teacher:'',perWeek:6}]};
+    const plan=await planWeek(ask);
+    assert.equal(plan.periods.length,12,'six open days of two periods, and never the day off');
+    assert.ok(plan.periods.every(row=>row.weekday!==FRIDAY));
+    assert.equal(plan.periods.find(row=>row.weekday===1&&row.start==='09:00')!.subjectBn,'বাংলা','the teacher is with another class then');
+    const save=(periods=plan.periods,replace=false)=>saveWeek({classId:plainId,shift:plainShift,replace,periods,subjects:ask.subjects,actor});
+    assert.equal((await save(plan.periods.map(row=>({...row,teacher:busyTeacher})))).status,'clash','a double booking is refused on save too');
+    assert.equal((await save([{...plan.periods[0],weekday:FRIDAY}])).status,'invalid','nothing is written on a day off');
+    assert.equal((await save(plan.periods.map(row=>({...row,teacher:actor})))).status,'invalid','only a teacher account can teach');
+    assert.deepEqual(await save(),{status:'ok',periods:12,days:6});
+    assert.equal((await masterWeek(plainId,plainShift,'bn')).flatMap(entry=>entry.periods).length,12);
+    assert.equal((await TeachingAssignment.findOne({classGroup:plainId,teacher:busyTeacher}).lean<{periodsPerWeek:number}|null>())?.periodsPerWeek,6);
+    assert.equal((await save()).status,'invalid','a day that has periods is not written over');
+    assert.equal((await planWeek(ask)).periods.length,0,'and is not offered');
+    assert.equal((await planWeek({...ask,replace:true})).periods.length,12);
+    assert.equal((await save(plan.periods,true)).status,'ok');
+    const remade=await masterWeek(plainId,plainShift,'bn');
+    assert.deepEqual([remade[0].periods.length,remade[0].binned],[2,2],'the replaced periods are in the bin of their day');
+    assert.equal(await TeachingAssignment.countDocuments({classGroup:plainId}),1,'saving again does not repeat who teaches what');
+
+    /* ── one day off for every class ───────────────────────────────────────────────────────────── */
+    await reopenDays({ids:[String((await MasterRoutine.findOne({classGroup:plainId,weekday:FRIDAY}).select('_id'))!._id)],actor});
+    const all=await closeWeekday({weekday:FRIDAY,actor});
+    assert.equal((await masterWeek(plainId,plainShift,'bn'))[FRIDAY].dayType,'off');
+    assert.ok(all.kept.includes(classId)&&(await day(FRIDAY)).dayType==='class','a class with periods that day is left alone and named');
+    await reopenDays({ids:all.closed,actor});
+    assert.equal((await masterWeek(plainId,plainShift,'bn'))[FRIDAY].dayType,'class','undo opens exactly those days again');
+
+    /* ── the class gets a shift: its week goes along ───────────────────────────────────────────── */
+    await MasterRoutine.create({classGroup:plainId,shift:SHIFT,weekday:0,createdBy:actor});
+    const session=await mongoose.startSession();
+    await session.withTransaction(()=>weekGetsShift(plainId,SHIFT,session));await session.endSession();
+    const moved=await masterWeek(plainId,SHIFT,'bn');
+    assert.deepEqual([moved[1].periods.length,moved[0].periods.length],[2,0],'a weekday the shift already has is not doubled');
+    assert.equal((await masterWeek(plainId,plainShift,'bn'))[0].periods.length,2,'and the whole-class one stays readable');
 
     console.log('Routine day type: written on empty and full days, reversible, periods kept, off days hold nobody, '
       +'a date\'s own sheet still wins, notice and message say the right thing, old days read as taught, bad input refused.');

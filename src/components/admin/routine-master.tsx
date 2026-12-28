@@ -21,7 +21,9 @@
  */
 import {shownShift} from '@/lib/classes/class-shared';
 import {
+  closeWeekdayAction,
   deleteMasterPeriodAction,
+  reopenDaysAction,
   restoreMasterPeriodAction,
   saveMasterDayAction,
   saveMasterPeriodAction,
@@ -31,7 +33,7 @@ import {
 import { formatDate,formatMonth,formatNumber, type Digits } from "@/lib/admin/format";
 import type {LinkedExam} from "@/lib/routine/linked-exams";
 import {Link} from "@/i18n/navigation";
-import { dayTotals, type RoutineClash } from "@/lib/routine/conflicts";
+import { busyWith, dayTotals, type RoutineClash, type RoutineSlot } from "@/lib/routine/conflicts";
 import type {
   MasterDayView,
   PeriodView,
@@ -50,6 +52,7 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarDays,
+  CalendarOff,
   Clock,
   DoorOpen,
   History as HistoryIcon,
@@ -107,6 +110,8 @@ export interface RoutineMasterProps {
   rooms: string[];
   joints: JointOptions[];
   clashes: RoutineClash[];
+  /** Every period of the centre's week: who is already busy when. */
+  slots: RoutineSlot[];
   digits: Digits;
   canEdit: boolean;
   canDelete: boolean;
@@ -165,6 +170,41 @@ function DayTypeControl(props: {
         </small>
       )}
     </form>
+  );
+}
+
+/** The same weekday off in every class, with Undo. Classes that teach or sit an exam that day are left alone. */
+function OffEverywhere({ weekday }: { weekday: number }) {
+  const t = useTranslations("routine");
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const failed = (): RoutineActionState => ({ status: "error" });
+  const say = (result: RoutineActionState): void => {
+    showRecycleToast({
+      state: { status: result.status === "ok" ? "ok" : "error" },
+      success: result.message || "",
+      error: t("common.failed"),
+      actions: result.closed?.length
+        ? [{ label: t("common.undo"), run: () => void reopenDaysAction(result.closed!).catch(failed).then(say) }]
+        : [],
+    });
+    router.refresh();
+  };
+  return (
+    <button
+      type="button"
+      className="rm-btn rm-btn-soft rm-btn-sm"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      data-off-everywhere={weekday}
+      onClick={async () => {
+        setPending(true);
+        say(await closeWeekdayAction(weekday).catch(failed));
+        setPending(false);
+      }}>
+      <CalendarOff size={15} aria-hidden="true" />
+      {t("day.closeAll")}
+    </button>
   );
 }
 
@@ -459,11 +499,14 @@ function MasterPeriodDrawer({
               value={draft.teacher}
               onChange={(event) => write({ teacher: event.target.value })}>
               <option value="">{t("period.teacherNone")}</option>
-              {props.teachers.map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>
-                  {teacher.name}
-                </option>
-              ))}
+              {props.teachers.map((teacher) => {
+                const busy = busyWith(teacher.id, { periodId: period?.id, weekday: Number(draft.weekday), start: draft.start, end: draft.end }, props.slots);
+                return (
+                  <option key={teacher.id} value={teacher.id}>
+                    {busy ? t("period.teacherBusy", { name: teacher.name, class: busy }) : teacher.name}
+                  </option>
+                );
+              })}
             </select>
           </label>
           <label className="rm-field">
@@ -652,13 +695,14 @@ function MasterDayDrawer({
             onChange={(event) => setShiftValue(event.target.value)}
             maxLength={100}
             list="routine-shifts"
-            required
+            required={!!shownShift(day?.shift || props.shift)}
+            placeholder={t("master.noShift")}
           />
           <datalist id="routine-shifts">
             {[
               ...new Set(
                 [...props.days.map((entry) => entry.shift), props.shift].filter(
-                  Boolean,
+                  shownShift,
                 ),
               ),
             ].map((shift) => (
@@ -927,6 +971,9 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                     <p className="rm-daytype-help" data-day-type-help>
                       {t(`day.type.${day.dayType}Help`)}
                     </p>
+                  )}
+                  {props.canEdit && day.dayType === "off" && (
+                    <OffEverywhere weekday={day.weekday} />
                   )}
                 </header>
 

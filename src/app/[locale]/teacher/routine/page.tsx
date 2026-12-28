@@ -72,7 +72,7 @@ export default async function TeacherRoutine({params}:{params:Promise<{locale:st
                     <li key={`${row.start}${row.classId}${position}`}
                       data-teacher-row={`${row.classId}:${row.start}`}>
                       <span data-teacher-row-time>{rangeWord(row.start,row.end,digits)}</span>
-                      <span data-teacher-row-class>{row.className}{row.shift?` · ${shownShift(row.shift)}`:''}</span>
+                      <span data-teacher-row-class>{row.className}{shownShift(row.shift)?` · ${shownShift(row.shift)}`:''}</span>
                       <span data-teacher-row-subject>{subjectOf(row)}</span>
                       {row.room&&<span data-teacher-row-room>{t('portal.roomWord',{room:row.room})}</span>}
                       {row.daily&&<span className="admin-badge" data-teacher-row-daily>

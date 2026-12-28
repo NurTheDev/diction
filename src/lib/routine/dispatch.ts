@@ -53,7 +53,7 @@ export function classDispatchText(args:{
   linkedExams?:LinkedExam[];
 },say:RoutineSay):string{
   const lines=[
-    `${say('dispatch.classTitle')} — ${args.className}${args.shift?` (${shownShift(args.shift)})`:''}`,
+    `${say('dispatch.classTitle')} — ${args.className}${shownShift(args.shift)?` (${shownShift(args.shift)})`:''}`,
     say('dispatch.dateLine',{date:formatDate(new Date(`${args.date}T00:00:00${DHAKA_OFFSET}`),args.digits,args.language)}),
   ];
   if(args.exam&&!args.holiday){

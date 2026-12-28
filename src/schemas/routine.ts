@@ -164,6 +164,31 @@ export const dayOpSchema=z.object({
 
 export type DayOpFormInput=z.infer<typeof dayOpSchema>;
 
+const subjectRow=z.object({bn:name,en:optionalText(200),teacher:maybeId,perWeek:z.number().int().min(0).max(42)});
+
+/** What the routine maker is told: the clock of a day, and who teaches what how often. */
+export const makeWeekSchema=z.object({
+  classId:id,
+  shift:z.string().trim().min(1).max(100),
+  start:clock,
+  minutes:integer(20,180),
+  count:integer(1,10),
+  breakAfter:integer(0,10),
+  breakMinutes:integer(0,120),
+  replace:z.boolean().default(false),
+  seed:integer(0,100000),
+  subjects:z.array(subjectRow).min(1).max(20),
+});
+
+/** The week the maker showed, posted back to be written. */
+export const saveWeekSchema=makeWeekSchema.pick({classId:true,shift:true,replace:true,subjects:true}).extend({
+  periods:z.array(z.object({weekday:z.number().int().min(0).max(6),start:clock,end:clock,subjectBn:name,
+    subjectEn:optionalText(200),teacher:maybeId}).refine(period=>period.end>period.start,{path:['end']})).min(1).max(70),
+});
+
+export type MakeWeekInput=z.infer<typeof makeWeekSchema>;
+export type SaveWeekInput=z.infer<typeof saveWeekSchema>;
+
 /** One "restore this version" tap: which day, and which of the versions it remembers. */
 export const restoreHistorySchema=z.object({
   kind:z.enum(['master','daily']),

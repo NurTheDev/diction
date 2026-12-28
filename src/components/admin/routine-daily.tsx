@@ -30,7 +30,7 @@ import {
 } from "@/actions/routine";
 import { formatDate, formatNumber, type Digits } from "@/lib/admin/format";
 import {Link} from "@/i18n/navigation";
-import type { RoutineClash } from "@/lib/routine/conflicts";
+import { busyWith, type RoutineClash, type RoutineSlot } from "@/lib/routine/conflicts";
 import type {
   DailyPeriodView,
   DailySheetView,
@@ -94,6 +94,8 @@ const draftOf = (period: DailyPeriodView): DraftPeriod => ({
 export interface RoutineDailyProps {
   sheet: DailySheetView;
   teachers: RoutineTeacher[];
+  /** What the other classes hold on this date: who is already busy when. */
+  busy: RoutineSlot[];
   rooms: string[];
   joints: { id: string; label: string }[];
   /** The subjects a weekly exam can be about, for the exam subject picker. */
@@ -225,11 +227,14 @@ function DailyPeriodDrawer({
               value={draft.teacher}
               onChange={(event) => write({ teacher: event.target.value })}>
               <option value="">{t("period.teacherNone")}</option>
-              {props.teachers.map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>
-                  {teacher.name}
-                </option>
-              ))}
+              {props.teachers.map((teacher) => {
+                const busy = busyWith(teacher.id, { weekday: props.sheet.weekday, start: draft.start, end: draft.end }, props.busy);
+                return (
+                  <option key={teacher.id} value={teacher.id}>
+                    {busy ? t("period.teacherBusy", { name: teacher.name, class: busy }) : teacher.name}
+                  </option>
+                );
+              })}
             </select>
           </label>
 

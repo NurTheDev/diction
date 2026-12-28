@@ -25,7 +25,7 @@ const idle:RoutineActionState={status:'idle'};
 
 /** The codes this screen knows a sentence for. Anything else falls back to "a change was written". */
 const CODES=new Set(['periodSave','periodMove','periodDelete','periodRestore','daySave','dayMove',
-  'dayDuplicate','dayType','dailySave','dailyReset','bulkShift','bulkFields','replaceTeacher','restored']);
+  'dayDuplicate','dayType','dailySave','dailyReset','bulkShift','bulkFields','replaceTeacher','restored','weekMade']);
 
 /** One entry's wall clock, read in Asia/Dhaka and written in the reader's own digits. */
 export function historyWhen(iso:string,digits:Digits,language:'bn'|'en'):string{

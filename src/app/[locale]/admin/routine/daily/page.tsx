@@ -21,6 +21,7 @@ import {
 } from "@/lib/routine/dispatch";
 import {
   assignments,
+  centreSlots,
   dailySheet,
   jointOptions,
   knownRooms,
@@ -162,21 +163,22 @@ export default async function RoutineDailyPage({
   const askedShift = String(query.shift || "");
   const shift = shifts.includes(askedShift)
     ? askedShift
-    : shifts[0] || chosen.shift || "";
+    : shifts[0];
   const sheet = await dailySheet(chosen.id, shift, date, language);
   /* A date that simply follows a weekly day off carries the week's own word as its reason, so the form,
      the message and the notice all read "weekly day off" without anybody having typed it. */
   if (sheet && !sheet.stored && sheet.dayType === "off")
     sheet.holidayReason = t("day.type.off");
-  const [teachers, rooms, joints, notice, subjectRows] = sheet
+  const [teachers, rooms, joints, notice, subjectRows, busy] = sheet
     ? await Promise.all([
         teacherOptions(),
         knownRooms(),
         jointOptions(sheet.weekday),
         printNotice(date, language),
         assignments(language, chosen.id),
+        centreSlots(sheet.weekday, { excludeClass: chosen.id, excludeDailyClass: chosen.id, date }),
       ])
-    : [[], [], [], null, []];
+    : [[], [], [], null, [], []];
 
   /* The subjects a weekly exam can be about: the ones the week already teaches, the ones this date
      already holds, and the class's standing teaching assignments — so an exam day with no periods
@@ -322,16 +324,11 @@ export default async function RoutineDailyPage({
                 name="shift"
                 data-daily-shift-select
                 defaultValue={shift}>
-                {(shifts.length ? shifts : [shift])
-                  .filter(Boolean)
-                  .map((value) => (
-                    <option key={value} value={value}>
-                      {shownShift(value)}
-                    </option>
-                  ))}
-                {!shifts.length && (
-                  <option value="">{t("master.noShift")}</option>
-                )}
+                {shifts.map((value) => (
+                  <option key={value} value={value}>
+                    {shownShift(value) || t("master.noShift")}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -376,6 +373,7 @@ export default async function RoutineDailyPage({
             <RoutineDailySheet
               sheet={sheet}
               teachers={teachers}
+              busy={busy}
               rooms={rooms}
               joints={joints}
               examSubjects={examSubjects}
@@ -442,7 +440,7 @@ export default async function RoutineDailyPage({
                 data-notice-shift={entry.shift}>
                 <h2 data-notice-class-name>
                   {entry.className}
-                  {entry.shift ? ` · ${shownShift(entry.shift)}` : ""}
+                  {shownShift(entry.shift) ? ` · ${shownShift(entry.shift)}` : ""}
                   {entry.dayType === "exam" ? ` · ${t("day.type.exam")}` : ""}
                 </h2>
                 {entry.dayType === "exam" && entry.status !== "holiday" && (

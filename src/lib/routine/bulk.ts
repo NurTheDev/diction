@@ -49,7 +49,7 @@ interface PeriodList extends Array<PeriodSub>{
   push(...items:unknown[]):number;
 }
 type Saved=Promise<unknown>;
-interface MasterDoc extends HistoryCarrier{
+export interface MasterDoc extends HistoryCarrier{
   _id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;classLabel:{bn:string;en:string};
   shift:string;weekday:number;active:boolean;dayType?:string;periods:PeriodList;history:StoredHistoryEntry[];
   deletedAt:Date|null;deletedBy:mongoose.Types.ObjectId|null;purgeAt:Date|null;

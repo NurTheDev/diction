@@ -175,7 +175,7 @@ function ReplaceRowLine({row,weekdays,digits}:{row:ReplaceRow;weekdays:string[];
     : t('replace.everyWeek',{day:weekdays[row.weekday]||''});
   return <li data-replace-row={`${row.kind}:${row.date||row.weekday}:${row.start}`}>
     <span data-replace-when>{when}</span>
-    <span data-replace-class>{row.className}{row.shift?` · ${shownShift(row.shift)}`:''}</span>
+    <span data-replace-class>{row.className}{shownShift(row.shift)?` · ${shownShift(row.shift)}`:''}</span>
     <span data-replace-time>{rangeWord(row.start,row.end,digits)}</span>
     <span data-replace-subject>{row.subjectBn}</span>
     {row.room&&<span data-replace-room>{t('dispatch.roomWord',{room:row.room})}</span>}
@@ -244,7 +244,7 @@ function ReplaceForm({props}:{props:RoutineToolsProps}){
         <select className="admin-select" name="shift" data-replace-shift value={fields.shift}
           onChange={event=>write({shift:event.target.value})}>
           <option value="">{t('replace.allShifts')}</option>
-          {shifts.map(value=><option key={value} value={value}>{shownShift(value)}</option>)}
+          {shifts.map(value=><option key={value} value={value}>{shownShift(value)||t('master.noShift')}</option>)}
         </select>
       </label>
       <label className="admin-check">
