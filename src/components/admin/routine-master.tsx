@@ -69,14 +69,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { showRecycleToast } from "./recycle-toast-host";
-import {
-  DurationChips,
-  RoutineDrawer,
-  TimeField,
-  chainedEnd,
-  durationOf,
-  useClashSentence,
-} from "./routine-drawer";
+import {DepartmentBadge} from "./department-badge";
+import {DepartmentField,DurationChips,RoutineDrawer,TimeField,chainedEnd,durationOf,useClashSentence} from "./routine-drawer";
 import { RoutineHistory } from "./routine-history";
 import { RoutineDayOps, RoutineTools, type BulkPicked } from "./routine-tools";
 import { RowControls } from "./row-controls";
@@ -115,6 +109,8 @@ export interface RoutineMasterProps {
   digits: Digits;
   canEdit: boolean;
   canDelete: boolean;
+  /** Class 9 and up: a period may be for one department only. */
+  departments: boolean;
 }
 
 /**
@@ -376,6 +372,7 @@ function MasterPeriodDrawer({
     jointWith: period?.jointWith || "",
     order: String(period?.order ?? seed?.order ?? 0),
     note: period?.note || "",
+    group: period?.group || "",
   });
   const write = (patch: Partial<typeof draft>): void =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -560,6 +557,8 @@ function MasterPeriodDrawer({
             <small className="rm-help">{t("period.orderHelp")}</small>
           </label>
         </div>
+
+        <DepartmentField value={draft.group} show={props.departments} onChange={(group) => write({ group })} />
 
         <label className="rm-field">
           {t("period.note")}
@@ -1051,6 +1050,7 @@ export function RoutineMasterBoard(props: RoutineMasterProps) {
                           <strong data-period-subject>
                             {subjectOf(period)}
                           </strong>
+                          <DepartmentBadge group={period.group} />
                           <span
                             className={`rm-line${period.teacherName ? "" : " rm-dim"}`}>
                             <User size={14} aria-hidden="true" />

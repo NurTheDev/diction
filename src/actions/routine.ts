@@ -23,7 +23,7 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {WHOLE_CLASS} from '@/lib/classes/class-shared';
 import {inDigits} from '@/lib/admin/format';
 import {assignmentSchema,bulkEditSchema,dayOpSchema,dispatchSchema,replaceTeacherSchema,
-  restoreHistorySchema,dailySheetSchema,makeWeekSchema,masterDayTypeSchema,routinePeriodSchema,saveWeekSchema,weekdaySchema} from '@/schemas/routine';
+  restoreHistorySchema,dailySheetSchema,makeCentreSchema,masterDayTypeSchema,routinePeriodSchema,saveCentreClassSchema,weekdaySchema} from '@/schemas/routine';
 import {
   deleteMasterPeriod,markDailySheetSent,resetDailySheet,restoreMasterPeriod,saveAssignment,saveDailySheet,
   saveMasterDay,saveMasterPeriod,setMasterDayType,type RoutineOutcome,
@@ -31,8 +31,8 @@ import {
 import {applyBulkEdit,applyReplaceTeacher,duplicateMasterDay,moveMasterDay,previewReplaceTeacher,
   restoreHistory,type BulkOutcome,type DayOpOutcome,type ReplaceOutcome} from '@/lib/routine/bulk';
 import type {ReplaceRow} from '@/lib/routine/bulk';
-import {closeWeekday,planWeek,reopenDays,saveWeek} from '@/lib/routine/week-tools';
-import type {MadeWeek} from '@/lib/routine/maker';
+import {closeWeekday,reopenDays} from '@/lib/routine/week-tools';
+import {makeCentre,saveCentreClass,type MadeCentre,type SaveClassOutcome} from '@/lib/routine/centre-week';
 import type {RoutineClash} from '@/lib/routine/conflicts';
 
 export type RoutineActionStatus='idle'|'ok'|'invalid'|'clash'|'missing'|'duplicate'|'error';
@@ -50,8 +50,6 @@ export interface RoutineActionState{
   /** How many periods a bulk tool wrote, and how many days it walked to write them. */
   touched?:number;
   days?:number;
-  /** The week the routine maker proposes. Nothing is written yet. */
-  week?:MadeWeek;
   /** The days "off in every class" closed, so the toast can undo exactly those. */
   closed?:string[];
 }
@@ -105,7 +103,7 @@ export async function saveMasterPeriodAction(_previous:RoutineActionState,form:F
       start:text(form,'start'),end:text(form,'end'),
       subjectBn:text(form,'subjectBn'),subjectEn:text(form,'subjectEn'),
       teacher:text(form,'teacher'),room:text(form,'room'),jointWith:text(form,'jointWith'),
-      order:text(form,'order')||'0',note:text(form,'note'),
+      order:text(form,'order')||'0',note:text(form,'note'),group:text(form,'group'),
     });
     if(!draft.success)return {status:'invalid',fields:draft.error.issues.map(issue=>String(issue.path[0]))};
     const outcome=await saveMasterPeriod({classId,shift,weekday,draft:draft.data,
@@ -186,26 +184,23 @@ export async function reopenDaysAction(ids:string[]):Promise<RoutineActionState>
   }catch{return {status:'error'}}
 }
 
-/** The routine maker's proposal: a week on screen, nothing in the database. */
-export async function makeWeekAction(input:unknown):Promise<RoutineActionState>{
+/** Keep every class's plan and propose the whole centre's week. The routine itself is not touched. */
+export async function makeCentreAction(input:unknown):Promise<{status:'ok';week:MadeCentre}|{status:'invalid'|'error'}>{
   try{
     await requireFeaturePermission('schedule');
-    const parsed=makeWeekSchema.safeParse(input);
-    if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(issue=>String(issue.path[0]))};
-    return {status:'ok',week:await planWeek(parsed.data)};
+    const parsed=makeCentreSchema.safeParse(input);
+    if(!parsed.success)return {status:'invalid'};
+    return {status:'ok',week:await makeCentre(parsed.data)};
   }catch{return {status:'error'}}
 }
 
-/** Write the week the maker showed. */
-export async function saveWeekAction(input:unknown):Promise<RoutineActionState>{
+/** Write one class of the week that was shown. The screen sends them one after another. */
+export async function saveCentreClassAction(input:unknown):Promise<SaveClassOutcome|{status:'error'}>{
   try{
     const admin=await requireFeaturePermission('schedule');
-    const t=await getTranslations('routine'),words=inDigits(await dashboardDigits(admin.id));
-    const parsed=saveWeekSchema.safeParse(input);
+    const parsed=saveCentreClassSchema.safeParse(input);
     if(!parsed.success)return {status:'invalid',fields:parsed.error.issues.map(issue=>String(issue.path[0]))};
-    const saved=await saveWeek({...parsed.data,actor:admin.id});
-    if(saved.status!=='ok')return saved;
-    return {status:'ok',message:t('maker.saved',words({count:saved.periods,days:saved.days}))};
+    return await saveCentreClass({...parsed.data,actor:admin.id});
   }catch{return {status:'error'}}
 }
 

@@ -87,6 +87,9 @@ async function handOver(old:Group,next:Group,from:string,actor:unknown,session:m
     ...(!shiftsOf(next).length&&shiftsOf(old).length?{shifts:shiftsOf(old),shift:old.shift||''}:{}),
     ...extra,
   };
+  // How the week is made goes along with the week; a class that already has its own plan keeps it.
+  const plan=(await CenterClassGroup.findById(old._id).select('routinePlan').session(session).lean<{routinePlan?:unknown}|null>())?.routinePlan;
+  if(plan)await CenterClassGroup.updateOne({_id:next._id,routinePlan:{$exists:false}},{$set:{routinePlan:plan}},{session});
   const label={classGroup:next._id,classLabel:{bn:next.name.bn,en:next.name.en||''}};
   let periods=0;
   const weeks=await MasterRoutine.find({classGroup:old._id}).select('shift weekday').session(session).lean<{_id:Id;shift:string;weekday:number}[]>();

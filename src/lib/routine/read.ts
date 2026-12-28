@@ -44,6 +44,8 @@ export interface PeriodView{
   jointWith:string;
   order:number;
   note:string;
+  /** The one department this period is for; empty is everybody. */
+  group:string;
 }
 
 export interface MasterDayView{
@@ -104,7 +106,9 @@ export interface TeacherRow{
   end:string;
   classId:string;
   className:string;
-  shift:string;
+  /** Every shift that sits in it: on Saturday all shifts of a class sit together. */
+  shifts:string[];
+  group:string;
   room:string;
   subjectBn:string;
   subjectEn:string;
@@ -159,7 +163,7 @@ type ClassDoc={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};shift?:st
 type UserDoc={_id:mongoose.Types.ObjectId;name:string};
 type StoredPeriod={_id:mongoose.Types.ObjectId;start:string;end:string;subject:{bn:string;en?:string};
   teacher?:mongoose.Types.ObjectId|null;room?:string;jointWith?:mongoose.Types.ObjectId|null;order?:number;
-  note?:string;source?:string;masterPeriod?:mongoose.Types.ObjectId|null;
+  note?:string;group?:string;source?:string;masterPeriod?:mongoose.Types.ObjectId|null;
   deletedAt?:Date|null;purgeAt?:Date|null};
 type MasterDoc={_id:mongoose.Types.ObjectId;classGroup:mongoose.Types.ObjectId;shift:string;weekday:number;
   active?:boolean;dayType?:string;periods:StoredPeriod[];history?:StoredHistoryEntry[];updatedAt:Date};
@@ -242,7 +246,7 @@ function viewOf(period:StoredPeriod,teacherNames:Map<string,string>):PeriodView{
     subjectBn:period.subject?.bn||'',subjectEn:period.subject?.en||'',
     teacherId,teacherName:teacherNames.get(teacherId)||'',
     room:period.room||'',jointWith:period.jointWith?String(period.jointWith):'',
-    order:Number(period.order)||0,note:period.note||'',
+    order:Number(period.order)||0,note:period.note||'',group:period.group||'',
   };
 }
 
@@ -255,7 +259,7 @@ function byDay(a:PeriodView,b:PeriodView):number{
 /** A stored period as the comparison in `day.ts` reads it. */
 export function shapeOf(period:PeriodView):PeriodShape{
   return {start:period.start,end:period.end,subjectBn:period.subjectBn,subjectEn:period.subjectEn,
-    teacher:period.teacherId,room:period.room,jointWith:period.jointWith,order:period.order,note:period.note};
+    teacher:period.teacherId,room:period.room,jointWith:period.jointWith,order:period.order,note:period.note,group:period.group};
 }
 
 /**
@@ -501,8 +505,14 @@ export async function teacherSchedule(teacherId:string,language:Language,now:Dat
     const rows:TeacherRow[]=[];
     const push=(period:StoredPeriod,shift:string,classId:string,daily:boolean):void=>{
       if(String(period.teacher||'').toLowerCase()!==wanted)return;
+      const joint=rows.find(row=>row.classId===classId&&row.start===period.start&&row.end===period.end&&row.subjectBn===(period.subject?.bn||''));
+      if(joint){
+        if(!joint.shifts.includes(shift))joint.shifts.push(shift);
+        if(joint.group!==(period.group||''))joint.group='';
+        joint.daily||=daily;return;
+      }
       rows.push({start:period.start,end:period.end,classId,
-        className:names.get(classId)||'',shift,room:period.room||'',
+        className:names.get(classId)||'',shifts:[shift],group:period.group||'',room:period.room||'',
         subjectBn:period.subject?.bn||'',subjectEn:period.subject?.en||'',daily});
     };
     for(const doc of masters){

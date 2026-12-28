@@ -45,7 +45,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
   - reports: `npm run test:report:math`
   - student money: `npm run test:s1:money`, `test:s1:db`
   - classes: `npm run test:s2:core`, `test:s2:db`, and for the automatic new year `test:new-year:db`
-  - routine: `npm run test:r9:fields`, `test:r9:daytype`
+  - routine: `npm run test:r9:fields`, `test:r9:daytype`, `test:r9:maker`
   - recycle bin: `npm run test:recycle:coverage`, `test:recycle:db`
   - admin nav / IA / section tabs: `npm run test:ux-g:ia` (also in `test:o1:rules` and `npm test`)
 - `*.test.ts` = unit (no DB). `*.integration.ts` = needs MongoDB (`npm run test:mongo`). `*-browser.integration.ts` = Playwright.

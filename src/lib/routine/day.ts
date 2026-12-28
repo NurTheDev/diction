@@ -32,6 +32,8 @@ export interface PeriodShape{
   jointWith?:string|null;
   order?:number;
   note?:string;
+  /** The one department the period is for, or empty for everybody. */
+  group?:string;
 }
 
 export type DayStatus='normal'|'adjusted'|'holiday';
@@ -65,6 +67,8 @@ export function periodKey(period:PeriodShape):string{
     trim(period.start),trim(period.end),trim(period.subjectBn),trim(period.subjectEn),
     idOf(period.teacher),trim(period.room).toLowerCase(),idOf(period.jointWith),
     String(Number.isFinite(Number(period.order))?Number(period.order):0),trim(period.note),
+    // Only when it says something: a sheet sent before departments existed keeps its signature.
+    ...(trim(period.group)?[trim(period.group)]:[]),
   ].join('|');
 }
 

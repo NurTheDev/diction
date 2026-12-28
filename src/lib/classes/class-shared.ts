@@ -33,6 +33,12 @@ export type ShiftLabels=Record<ClassShiftKey,string>;
 export const shiftLabelsOf=(t:(key:'shiftMorning'|'shiftDay'|'shiftEvening'|'shiftNight')=>string):ShiftLabels=>
   ({morning:t('shiftMorning'),day:t('shiftDay'),evening:t('shiftEvening'),night:t('shiftNight')});
 
+/** A saved routine shift in the reader's own language; '' for a class without shifts. */
+export function shiftIn(word:string,labels:ShiftLabels):string{
+  const at=SAVED_SHIFT_WORDS.indexOf(word);
+  return at>=0?labels[CLASS_SHIFT_KEYS[at]]:shownShift(word);
+}
+
 /** The ONE shift an exam is for, or '' when it is for the whole class: 'general' is written for a class without shifts. */
 export const oneShift=(shift:string|null|undefined):string=>shift&&shift!==WHOLE_CLASS?shift:'';
 

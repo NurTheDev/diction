@@ -80,6 +80,8 @@ const groupSchema = new Schema(
       hub could not tell "free" from "not set" and an operator who cleared a fee by accident had no way
       to say which they meant. The number stays the number; this flag is the sentence behind a zero. */
     feeFree: { type: Boolean, default: false },
+    /* How this class's week is made: times, rooms, days and who teaches what (lib/routine/centre-plan.ts). Checked by its schema on every write, read only by the routine maker. */
+    routinePlan: { type: Schema.Types.Mixed, select: false },
     /* The invite link of this year's WhatsApp group, shown to the class's own families; a class with shifts has one for each. */
     /* One entry for each group: of a shift, of a department of a shift, or ('' and '') of the class; `name` only when the office chose its own. */
     whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, group: { type: String, enum: ["science", "commerce", "arts"] }, name: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 } }], default: undefined },

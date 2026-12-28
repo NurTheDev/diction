@@ -35,7 +35,9 @@ import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,routineClass,sh
 import {classShiftWords} from '../src/lib/classes/shift-words';
 import {masterDayTypeSchema} from '../src/schemas/routine';
 import {weekGetsShift} from '../src/lib/classes/class-shifts';
-import {closeWeekday,planWeek,reopenDays,saveWeek} from '../src/lib/routine/week-tools';
+import {closeWeekday,reopenDays} from '../src/lib/routine/week-tools';
+import {centreBoard,makeCentre,saveCentreClass} from '../src/lib/routine/centre-week';
+import type {ClassPlan} from '../src/lib/routine/centre-plan';
 import {TeachingAssignment} from '../src/models/Routine';
 import {classDispatchText} from '../src/lib/routine/dispatch';
 
@@ -225,26 +227,27 @@ async function run(){
     /* ── the routine maker, on that same class ─────────────────────────────────────────────────── */
     const busyTeacher=String((await User.create({name:'Busy',passwordHash:'x',role:'teacher',email:`busy-${Date.now()}@example.test`}))._id);
     assert.equal((await saveMasterPeriod({classId,shift:SHIFT,weekday:1,draft:period(busyTeacher),force:true,actor})).status,'ok');
-    const ask={classId:plainId,shift:plainShift,start:'09:00',minutes:50,count:2,breakAfter:0,breakMinutes:0,replace:false,seed:0,
-      subjects:[{bn:'গণিত',en:'Maths',teacher:busyTeacher,perWeek:6},{bn:'বাংলা',en:'Bangla',teacher:'',perWeek:6}]};
-    const plan=await planWeek(ask);
-    assert.equal(plan.periods.length,12,'six open days of two periods, and never the day off');
-    assert.ok(plan.periods.every(row=>row.weekday!==FRIDAY));
-    assert.equal(plan.periods.find(row=>row.weekday===1&&row.start==='09:00')!.subjectBn,'বাংলা','the teacher is with another class then');
-    const save=(periods=plan.periods,replace=false)=>saveWeek({classId:plainId,shift:plainShift,replace,periods,subjects:ask.subjects,actor});
-    assert.equal((await save(plan.periods.map(row=>({...row,teacher:busyTeacher})))).status,'clash','a double booking is refused on save too');
-    assert.equal((await save([{...plan.periods[0],weekday:FRIDAY}])).status,'invalid','nothing is written on a day off');
-    assert.equal((await save(plan.periods.map(row=>({...row,teacher:actor})))).status,'invalid','only a teacher account can teach');
-    assert.deepEqual(await save(),{status:'ok',periods:12,days:6});
+    const plan:ClassPlan={on:true,split:false,perDay:2,minutes:50,tracks:[{shift:plainShift,group:'',on:true,start:'09:00',room:'1201',exam:-1,off:[FRIDAY]}],joint:[],
+      subjects:[{group:'',bn:'গণিত',en:'Maths',perWeek:6,sat:0,fri:0,teachers:{[plainShift]:busyTeacher}},{group:'',bn:'বাংলা',en:'Bangla',perWeek:6,sat:0,fri:0,teachers:{}}]};
+    const ask={plans:[{id:plainId,plan}],away:[],make:[plainId],seed:0};
+    const made=await makeCentre(ask),lessons=made.lessons.map(({classId:_,...lesson})=>lesson);
+    assert.equal(lessons.length,12,'six open days of two periods, and never the day off');
+    assert.ok(lessons.every(row=>row.weekday!==FRIDAY));
+    assert.equal(lessons.find(row=>row.weekday===1&&row.start==='09:00')!.subjectBn,'বাংলা','the teacher is with another class then');
+    const save=(rows=lessons)=>saveCentreClass({classId:plainId,pending:[],lessons:rows,actor});
+    assert.equal((await save(lessons.map(row=>({...row,teacher:busyTeacher})))).status,'clash','a double booking is refused on save too');
+    assert.equal((await save(lessons.map(row=>({...row,shifts:['রাত']})))).status,'invalid','nothing is written for a shift the plan does not have');
+    assert.equal((await save(lessons.map(row=>({...row,teacher:actor})))).status,'invalid','only a teacher account can teach');
+    assert.deepEqual(await save(),{status:'ok',periods:12});
     assert.equal((await masterWeek(plainId,plainShift,'bn')).flatMap(entry=>entry.periods).length,12);
     assert.equal((await TeachingAssignment.findOne({classGroup:plainId,teacher:busyTeacher}).lean<{periodsPerWeek:number}|null>())?.periodsPerWeek,6);
-    assert.equal((await save()).status,'invalid','a day that has periods is not written over');
-    assert.equal((await planWeek(ask)).periods.length,0,'and is not offered');
-    assert.equal((await planWeek({...ask,replace:true})).periods.length,12);
-    assert.equal((await save(plan.periods,true)).status,'ok');
+    assert.equal((await save()).status,'ok');
     const remade=await masterWeek(plainId,plainShift,'bn');
     assert.deepEqual([remade[0].periods.length,remade[0].binned],[2,2],'the replaced periods are in the bin of their day');
+    assert.equal(remade[0].periods[0].room,'1201','the class keeps its own room');
+    assert.equal(remade[FRIDAY].dayType,'off');
     assert.equal(await TeachingAssignment.countDocuments({classGroup:plainId}),1,'saving again does not repeat who teaches what');
+    assert.equal((await centreBoard('bn')).classes.find(item=>item.id===plainId)!.plan.tracks[0].room,'1201','and the plan is remembered');
 
     /* ── one day off for every class ───────────────────────────────────────────────────────────── */
     await reopenDays({ids:[String((await MasterRoutine.findOne({classGroup:plainId,weekday:FRIDAY}).select('_id'))!._id)],actor});

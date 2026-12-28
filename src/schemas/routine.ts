@@ -45,6 +45,8 @@ export const routinePeriodSchema=z.object({
   jointWith:maybeId,
   order:integer(0,99).default(0),
   note:optionalText(300),
+  /** Class 9 and up: only for this department. */
+  group:z.enum(['','science','commerce','arts']).optional(),
 }).refine(period=>{
   const [startHour,startMinute]=period.start.split(':').map(Number);
   const [endHour,endMinute]=period.end.split(':').map(Number);
@@ -164,30 +166,31 @@ export const dayOpSchema=z.object({
 
 export type DayOpFormInput=z.infer<typeof dayOpSchema>;
 
-const subjectRow=z.object({bn:name,en:optionalText(200),teacher:maybeId,perWeek:z.number().int().min(0).max(42)});
 
-/** What the routine maker is told: the clock of a day, and who teaches what how often. */
-export const makeWeekSchema=z.object({
-  classId:id,
-  shift:z.string().trim().min(1).max(100),
-  start:clock,
-  minutes:integer(20,180),
-  count:integer(1,10),
-  breakAfter:integer(0,10),
-  breakMinutes:integer(0,120),
-  replace:z.boolean().default(false),
-  seed:integer(0,100000),
-  subjects:z.array(subjectRow).min(1).max(20),
+const weekdayNumber=z.number().int().min(0).max(6),department=z.enum(['','science','commerce','arts']),shiftWord=z.string().trim().min(1).max(100),room=optionalText(80);
+/** How one class's week is made: its times, rooms and days, and who teaches what how often. */
+export const classPlanSchema=z.object({
+  on:z.boolean(),split:z.boolean(),perDay:z.number().int().min(1).max(8),minutes:z.number().int().min(20).max(180),
+  tracks:z.array(z.object({shift:shiftWord,group:department,on:z.boolean(),start:clock,room,
+    exam:z.number().int().min(-1).max(6),off:z.array(weekdayNumber).max(7)})).max(16),
+  joint:z.array(z.object({weekday:weekdayNumber,group:department,on:z.boolean(),start:clock,room})).max(8),
+  subjects:z.array(z.object({group:department,bn:name,en:optionalText(200),perWeek:z.number().int().min(0).max(42),
+    sat:z.number().int().min(0).max(8),fri:z.number().int().min(0).max(8),teachers:z.record(z.string().max(100),maybeId)})).max(80),
 });
-
-/** The week the maker showed, posted back to be written. */
-export const saveWeekSchema=makeWeekSchema.pick({classId:true,shift:true,replace:true,subjects:true}).extend({
-  periods:z.array(z.object({weekday:z.number().int().min(0).max(6),start:clock,end:clock,subjectBn:name,
-    subjectEn:optionalText(200),teacher:maybeId}).refine(period=>period.end>period.start,{path:['end']})).min(1).max(70),
+/** The whole centre: every class's plan, the hours teachers cannot come, and which classes to make now. */
+export const makeCentreSchema=z.object({
+  plans:z.array(z.object({id,plan:classPlanSchema})).max(40),
+  away:z.array(z.object({teacher:id,weekday:weekdayNumber,start:clock,end:clock}).refine(row=>row.end>row.start,{path:['end']})).max(300),
+  make:z.array(id).min(1).max(40),seed:z.number().int().min(0).max(100000),
 });
-
-export type MakeWeekInput=z.infer<typeof makeWeekSchema>;
-export type SaveWeekInput=z.infer<typeof saveWeekSchema>;
+/** One class of the week that was shown, posted back to be written. `pending` are the classes that follow in the same save. */
+export const saveCentreClassSchema=z.object({
+  classId:id,pending:z.array(id).max(40),
+  lessons:z.array(z.object({shifts:z.array(shiftWord).min(1).max(8),group:department,weekday:weekdayNumber,start:clock,end:clock,
+    subjectBn:name,subjectEn:optionalText(200),teacher:maybeId,room}).refine(row=>row.end>row.start,{path:['end']})).min(1).max(400),
+});
+export type MakeCentreInput=z.infer<typeof makeCentreSchema>;
+export type SaveCentreClassInput=z.infer<typeof saveCentreClassSchema>;
 
 /** One "restore this version" tap: which day, and which of the versions it remembers. */
 export const restoreHistorySchema=z.object({

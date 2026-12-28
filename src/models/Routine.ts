@@ -63,6 +63,8 @@ const period=new Schema({
   /** The owner's own ordering inside a day, for two periods that start at the same time. */
   order:{type:Number,default:0,min:0,max:99,validate:Number.isSafeInteger},
   note:{type:String,default:'',trim:true,maxlength:300},
+  /** Class 9 and up: the one department this period is for. Empty is everybody of the shift. */
+  group:{type:String,enum:['','science','commerce','arts'],default:''},
   source:{type:String,enum:['master','own'],default:'own'},
   masterPeriod:{type:Schema.Types.ObjectId,default:null},
   deletedAt:{type:Date,default:null},
@@ -86,7 +88,7 @@ const historyPeriod=new Schema({
   start:{type:String,required:true},end:{type:String,required:true},
   subjectBn:{type:String,default:''},subjectEn:{type:String,default:''},
   teacher:{type:String,default:''},room:{type:String,default:''},
-  jointWith:{type:String,default:''},order:{type:Number,default:0},note:{type:String,default:''},
+  jointWith:{type:String,default:''},order:{type:Number,default:0},note:{type:String,default:''},group:{type:String,default:''},
   source:{type:String,default:'own'},masterPeriod:{type:String,default:''},
 },{_id:false});
 const historyEntry=new Schema({

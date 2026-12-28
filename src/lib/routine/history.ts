@@ -35,6 +35,7 @@ export interface SnapshotPeriod{
   jointWith:string;
   order:number;
   note:string;
+  group?:string;
   source:'master'|'own';
   masterPeriod:string;
 }
@@ -107,6 +108,7 @@ export interface HistoryPeriodSource{
   jointWith?:unknown;
   order?:number;
   note?:string;
+  group?:string;
   source?:string;
   masterPeriod?:unknown;
   deletedAt?:unknown;
@@ -135,7 +137,7 @@ export function recordHistory(doc:HistoryCarrier,draft:HistoryDraft):void{
       subjectBn:period.subject?.bn||'',subjectEn:period.subject?.en||'',
       teacher:period.teacher?String(period.teacher):'',
       room:period.room||'',jointWith:period.jointWith?String(period.jointWith):'',
-      order:typeof period.order==='number'?period.order:0,note:period.note||'',
+      order:typeof period.order==='number'?period.order:0,note:period.note||'',group:period.group||'',
       source:period.source==='master'?'master':'own',
       masterPeriod:period.masterPeriod?String(period.masterPeriod):'',
     }));

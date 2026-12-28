@@ -62,6 +62,13 @@ function sameTime(a:RoutineSlot,b:RoutineSlot):boolean{
   return a.weekday===b.weekday&&overlaps(a.start,a.end,b.start,b.end);
 }
 
+/**
+ * One sitting written in several shifts: on Saturday every shift of a class sits together, so the same
+ * lesson stands in each shift's routine and it is still one teacher in one room.
+ */
+export const sameSitting=(a:RoutineSlot,b:RoutineSlot):boolean=>!!trim(a.classId)&&idOf(a.classId)===idOf(b.classId)&&a.weekday===b.weekday
+  &&a.start===b.start&&a.end===b.end&&!!trim(a.subject)&&trim(a.subject)===trim(b.subject)&&idOf(a.teacher)===idOf(b.teacher);
+
 const isSelf=(a:RoutineSlot,b:RoutineSlot):boolean=>!!a.periodId&&idOf(a.periodId)===idOf(b.periodId);
 
 /**
@@ -73,7 +80,7 @@ const isSelf=(a:RoutineSlot,b:RoutineSlot):boolean=>!!a.periodId&&idOf(a.periodI
 export function clashesFor(proposed:RoutineSlot,others:RoutineSlot[]):RoutineClash[]{
   const out:RoutineClash[]=[];
   for(const other of others){
-    if(isSelf(proposed,other)||!sameTime(proposed,other))continue;
+    if(isSelf(proposed,other)||!sameTime(proposed,other)||sameSitting(proposed,other))continue;
     const teacher=idOf(proposed.teacher),otherTeacher=idOf(other.teacher);
     if(teacher&&teacher===otherTeacher){
       out.push({kind:'teacher',weekday:proposed.weekday,start:proposed.start,end:proposed.end,
@@ -98,7 +105,7 @@ export function clashesFor(proposed:RoutineSlot,others:RoutineSlot[]):RoutineCla
 
 /** The class that already has this teacher at that time, or '' when they are free: what a teacher menu says beside a name. */
 export function busyWith(teacher:string,at:RoutineSlot,others:readonly RoutineSlot[]):string{
-  const other=teacher?others.find(slot=>idOf(slot.teacher)===idOf(teacher)&&!isSelf(at,slot)&&sameTime(at,slot)):undefined;
+  const other=teacher?others.find(slot=>idOf(slot.teacher)===idOf(teacher)&&!isSelf(at,slot)&&sameTime(at,slot)&&!sameSitting(at,slot)):undefined;
   return other?trim(other.className)||trim(other.subject)||'—':'';
 }
 

@@ -37,6 +37,8 @@ const FILES={
   assignments:'src/components/admin/routine-assignments.tsx',
   /* Slice 2's own surfaces: the bulk and replacement tools, a day's memory, and the dispatch panel. They
      post to the same action file, so the reverse claim below reads them too. */
+  /* The drawer both boards open holds the fields they share, such as the department. */
+  drawer:'src/components/admin/routine-drawer.tsx',
   tools:'src/components/admin/routine-tools.tsx',
   history:'src/components/admin/routine-history.tsx',
   dispatch:'src/components/admin/routine-dispatch.tsx',
@@ -50,6 +52,7 @@ const source:Record<FileKey,string>={
   master:readFileSync(FILES.master,'utf8'),
   daily:readFileSync(FILES.daily,'utf8'),
   assignments:readFileSync(FILES.assignments,'utf8'),
+  drawer:readFileSync(FILES.drawer,'utf8'),
   tools:readFileSync(FILES.tools,'utf8'),
   history:readFileSync(FILES.history,'utf8'),
   dispatch:readFileSync(FILES.dispatch,'utf8'),
@@ -69,6 +72,8 @@ const PERIOD_EDITABLE=(file:FileKey):Record<string,Editable|'derived'>=>({
   'subject.en':{control:'subjectEn',file},
   teacher:{control:'teacher',file},
   room:{control:'room',file},
+  /* Science, Commerce or Arts; empty is the whole class. */
+  group:{control:'group',file:'drawer'},
   jointWith:{control:'jointWith',file},
   order:{control:'order',file},
   note:{control:'note',file},
@@ -234,7 +239,7 @@ for(const entry of MODELS){
     if(kind!=='system'&&kind!=='derived')known.add(kind.control);
   }
 }
-for(const file of ['master','daily','assignments','tools','history','dispatch'] as const){
+for(const file of ['master','daily','drawer','assignments','tools','history','dispatch'] as const){
   const rendered=[...source[file].matchAll(/name="([a-zA-Z][a-zA-Z0-9]*)"/g)].map(hit=>hit[1]);
   for(const control of new Set(rendered)){
     assert.ok(known.has(control),

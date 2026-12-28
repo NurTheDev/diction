@@ -47,13 +47,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { showRecycleToast } from "./recycle-toast-host";
-import {
-  DurationChips,
-  RoutineDrawer,
-  TimeField,
-  chainedEnd,
-  durationOf,
-} from "./routine-drawer";
+import {DepartmentBadge} from "./department-badge";
+import {DepartmentField,DurationChips,RoutineDrawer,TimeField,chainedEnd,durationOf} from "./routine-drawer";
 import { RoutineHistory } from "./routine-history";
 import { RowControls } from "./row-controls";
 import { SubmitButton } from "./submit-button";
@@ -73,6 +68,7 @@ interface DraftPeriod {
   jointWith: string;
   order: number;
   note: string;
+  group: string;
   source: "master" | "own";
 }
 
@@ -88,6 +84,7 @@ const draftOf = (period: DailyPeriodView): DraftPeriod => ({
   jointWith: period.jointWith,
   order: period.order,
   note: period.note,
+  group: period.group,
   source: period.source,
 });
 
@@ -105,6 +102,8 @@ export interface RoutineDailyProps {
   language: Language;
   canEdit: boolean;
   canDelete: boolean;
+  /** Class 9 and up: a period may be for one department only. */
+  departments: boolean;
 }
 
 /**
@@ -287,6 +286,7 @@ function DailyPeriodDrawer({
               ))}
             </select>
           </label>
+          <DepartmentField value={draft.group} show={props.departments} onChange={(group) => write({ group })} />
           <label className="rds-field">
             {t("period.note")}
             <textarea
@@ -368,6 +368,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
           jointWith: period.jointWith,
           order: period.order,
           note: period.note,
+          group: period.group,
           source: "master" as const,
         })),
       );
@@ -480,6 +481,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
         jointWith: "",
         order: draft.length,
         note: "",
+        group: "",
         source: "own",
       },
     });
@@ -512,6 +514,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
         jointWith: "",
         order: seed.order,
         note: "",
+        group: "",
         source: "own",
       },
     });
@@ -823,6 +826,7 @@ export function RoutineDailySheet(props: RoutineDailyProps) {
                           data-daily-period-subject>
                           {period.subjectBn}
                         </strong>
+                        <DepartmentBadge group={period.group} />
                         <span className="rds-line">
                           <span
                             className={

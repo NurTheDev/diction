@@ -44,6 +44,7 @@ async function run(){
     const tenth=await pupil(ten._id,1500),candidate=await pupil(finished._id,1500),extra=await pupil(spoken._id,500);
     await CenterPayment.create({student:paid._id,classGroupAtPayment:seven._id,type:'monthly',academicYear:Y,month:1,amount:1000,receiptNo:'NY-1',receiptKey:'ny-1',groupId:'ny',paidOn:`${Y-1}-12-28`,receivedBy:actor._id,status:'valid'});
     await MasterRoutine.create({classGroup:seven._id,classLabel:{bn:'সপ্তম শ্রেণি',en:'Class 7'},shift:'সকাল',weekday:1,periods:[]});
+    await CenterClassGroup.updateOne({_id:seven._id},{$set:{routinePlan:{on:true,perDay:4}}});
     await TeachingAssignment.create({teacher:teacher._id,classGroup:seven._id,classLabel:{bn:'সপ্তম শ্রেণি'},subject:{bn:'গণিত'},periodsPerWeek:3});
     const exam=await CenterExam.create({name:{bn:'NY ডিসেম্বর'},type:'monthly',date:`${Y-1}-12-22`,classGroups:[seven._id],subjects:[{name:{bn:'গণিত'},fullMarks:100,passMarks:33}],status:'draft',createdBy:actor._id});
 
@@ -163,6 +164,7 @@ async function run(){
     assert.deepEqual((await read(normal)).classHistory.map(row=>[String(row.classGroup),row.effectiveFrom.month]),[[String(seven._id),1],[String(newEight._id),1]]);
     assert.equal((await read(normal)).examShift,'morning','the only shift of the old class is remembered');
     assert.deepEqual([newSeven.room,newSeven.teachers.map(String)],['৩০২',[String(teacher._id)]],'Class 7 keeps its room and teachers');
+    assert.deepEqual((await CenterClassGroup.findById(newSeven._id).select('routinePlan').lean<{routinePlan?:unknown}>())!.routinePlan,{on:true,perDay:4},'how the week is made goes along');
     assert.equal(await MasterRoutine.countDocuments({classGroup:newSeven._id}),1);assert.equal(await MasterRoutine.countDocuments({classGroup:seven._id}),0);
     assert.equal(await TeachingAssignment.countDocuments({classGroup:newSeven._id}),1);
     const state=async(id:unknown)=>(await CenterClassGroup.findById(id).lean<Klass>())!.active;

@@ -50,7 +50,7 @@ export type RoutineOutcome=
 interface PeriodSub{
   _id:mongoose.Types.ObjectId;start:string;end:string;subject:{bn:string;en:string};
   teacher:mongoose.Types.ObjectId|null;room:string;jointWith:mongoose.Types.ObjectId|null;
-  order:number;note:string;source:string;masterPeriod:mongoose.Types.ObjectId|null;
+  order:number;note:string;group?:string;source:string;masterPeriod:mongoose.Types.ObjectId|null;
   deletedAt:Date|null;deletedBy:mongoose.Types.ObjectId|null;purgeAt:Date|null;
   deleteOne():void;
 }
@@ -116,20 +116,20 @@ async function upsertMasterDay(classId:string,shift:string,weekday:number,actor:
 }
 
 /** A period as the clash check reads it, with the teacher's own name so the warning can say who. */
-async function proposedSlot(draft:RoutinePeriodInput,weekday:number):Promise<RoutineSlot>{
+async function proposedSlot(draft:RoutinePeriodInput,weekday:number,classId:string):Promise<RoutineSlot>{
   let teacherName='';
   if(validId(draft.teacher)){
     const teacher=await User.findById(draft.teacher).select('name').lean<{name:string}|null>();
     teacherName=teacher?.name||'';
   }
-  return {periodId:draft.id||undefined,weekday,start:draft.start,end:draft.end,
+  return {periodId:draft.id||undefined,classId,weekday,start:draft.start,end:draft.end,
     teacher:draft.teacher||'',room:draft.room,subject:draft.subjectBn,teacherName};
 }
 
 /** A draft period as the storage comparison reads it. */
 function draftShape(draft:RoutinePeriodInput):PeriodShape{
   return {start:draft.start,end:draft.end,subjectBn:draft.subjectBn,subjectEn:draft.subjectEn,
-    teacher:draft.teacher,room:draft.room,jointWith:draft.jointWith,order:draft.order,note:draft.note};
+    teacher:draft.teacher,room:draft.room,jointWith:draft.jointWith,order:draft.order,note:draft.note,group:draft.group};
 }
 
 const shapesOf=(periods:PeriodView[]):PeriodShape[]=>periods.map(shapeOf);
@@ -163,7 +163,7 @@ export async function saveMasterPeriod({classId,shift,weekday,draft,force,actor}
   if(dayTypeOf(targetDay?.dayType)==='off'&&(!source||source.weekday!==weekday))
     return {status:'invalid',fields:['weekday']};
 
-  const proposed=await proposedSlot(draft,weekday);
+  const proposed=await proposedSlot(draft,weekday,classId);
   const clashes=clashesFor(proposed,await centreSlots(weekday));
 
   /* The warning is the answer, not a refusal: with `force` the same write goes through unchanged. */
@@ -173,7 +173,7 @@ export async function saveMasterPeriod({classId,shift,weekday,draft,force,actor}
     start:draft.start,end:draft.end,subject:{bn:draft.subjectBn,en:draft.subjectEn},
     teacher:validId(draft.teacher)?draft.teacher:null,room:draft.room,
     jointWith:validId(draft.jointWith)?draft.jointWith:null,
-    order:draft.order,note:draft.note,source:'own' as const,masterPeriod:null,
+    order:draft.order,note:draft.note,group:draft.group||'',source:'own' as const,masterPeriod:null,
   };
 
   const moving=!!source&&source.weekday!==weekday;
@@ -330,7 +330,7 @@ export async function saveMasterDay({id,shift,active,actor}:MasterDayWrite):Prom
       const live=doc.periods.filter(period=>!(period.deletedAt instanceof Date))
         .map(period=>({start:period.start,end:period.end,
           subject:{bn:period.subject?.bn||'',en:period.subject?.en||''},teacher:period.teacher,
-          room:period.room,jointWith:period.jointWith,order:period.order,note:period.note,
+          room:period.room,jointWith:period.jointWith,order:period.order,note:period.note,group:period.group||'',
           source:period.source,masterPeriod:period.masterPeriod,_id:new mongoose.Types.ObjectId()}));
       existing.periods.push(...(live as unknown as PeriodSub[]));
       existing.active=active;
@@ -428,7 +428,7 @@ export async function saveDailySheet({classId,shift,date,status,holidayReason,no
   const others=await centreSlots(weekday,{excludeClass:classId,date,excludeDailyClass:classId});
   const clashes:RoutineClash[]=[];
   for(const draft of sheetPeriods){
-    const slot=await proposedSlot({...draft,id:''},weekday);
+    const slot=await proposedSlot({...draft,id:''},weekday,classId);
     clashes.push(...clashesFor(slot,others));
   }
   if(clashes.length&&!force)return {status:'clash',clashes};
@@ -457,7 +457,7 @@ export async function saveDailySheet({classId,shift,date,status,holidayReason,no
       _id:prior?prior._id:new mongoose.Types.ObjectId(),
       start:item.start,end:item.end,subject:{bn:item.subjectBn,en:item.subjectEn},
       teacher:validId(item.teacher)?item.teacher:null,room:item.room,
-      jointWith:validId(item.jointWith)?item.jointWith:null,order:item.order,note:item.note,
+      jointWith:validId(item.jointWith)?item.jointWith:null,order:item.order,note:item.note,group:item.group||'',
       /* Where the period came from, so the sheet can say "the master routine's" or "this day's own"
          and a reset knows what to put back. */
       source:validId(item.masterPeriod)?'master':'own',
@@ -532,7 +532,7 @@ export async function resetDailySheet({classId,shift,date,actor}:{classId:string
     _id:new mongoose.Types.ObjectId(),start:period.start,end:period.end,
     subject:{bn:period.subjectBn,en:period.subjectEn},teacher:validId(period.teacherId)?period.teacherId:null,
     room:period.room,jointWith:validId(period.jointWith)?period.jointWith:null,order:period.order,
-    note:period.note,source:'master',masterPeriod:period.id,
+    note:period.note,group:period.group,source:'master',masterPeriod:period.id,
   })) as never;
   recordHistory(existing,{actor,actorName:await actorName(actor),code:'dailyReset',
     params:{count:master.length}});
@@ -556,7 +556,7 @@ export async function markDailySheetSent({classId,shift,date,actor,now=new Date(
     .map(period=>({start:period.start,end:period.end,subjectBn:period.subject?.bn||'',
       subjectEn:period.subject?.en||'',teacher:period.teacher?String(period.teacher):'',
       room:period.room||'',jointWith:period.jointWith?String(period.jointWith):'',
-      order:Number(period.order)||0,note:period.note||''}));
+      order:Number(period.order)||0,note:period.note||'',group:period.group||''}));
   sheet.sentAt=now;
   sheet.sentBy=new mongoose.Types.ObjectId(actor);
   sheet.sentSignature=sheetSignature({status:sheet.status,notes:sheet.notes,

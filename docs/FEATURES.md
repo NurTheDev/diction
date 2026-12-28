@@ -529,7 +529,12 @@ for an absence (waits for free web push, roadmap #1).
 
 - **A class without shifts has a week too.** Its routine and its days off are saved for the whole class (`WHOLE_CLASS`); before, *Weekly off* did nothing there. When the class gets its first shift, that shift takes the week over.
 - **Day off for every class.** On the master routine, one press closes a weekday (or one date on the daily page) in every class, and can be opened again.
-- **Routine maker (`src/lib/routine/maker.ts`, `RoutineMaker`).** Say the start time, period length, break, subjects, teachers and periods per week; it makes the whole week. It never puts a teacher in two classes at once, avoids a subject twice on one day, and says what did not fit. Nothing is saved until *Save*.
+- **Routine of the whole centre (`/admin/routine/auto`, `RoutineCentre`).** The office chooses one teacher for each subject of a class; one choice fills every shift. One press then makes every ticked class's week at once, by the centre's own sheet: three periods of 50 minutes in a row, a weekly exam day and day off for each shift, and Saturday (from Class 8 also Friday) as one joint class of all shifts at its own start time. From Class 9 each department has its own week. Times, periods, subjects, rooms, days and "this teacher cannot come" are all changeable, are kept on the class (`routinePlan`) and on the teacher (`offTimes`), and go along on 1 January.
+  - No teacher is ever placed in two classes at the same time, joint classes included. A period nobody can take stays without a teacher and is listed with the people who are free. Two classes wanting one room is a warning.
+  - Before saving, two taps change the places of two periods, and *Another arrangement* tries again. Saving goes class by class; the periods it replaces stay in the bin for thirty days.
+  - A period can be for one department (`group`); students see only their own department's periods.
+  - Code: `centre-plan.ts` (the defaults from the sheet), `centre-solver.ts` (the search), `centre-week.ts` (reading and saving) in `src/lib/routine/`. Tests: `npm run test:r9:maker`, `tests/routine-centre-browser.integration.ts`.
+- **Routine on paper (`/admin/routine/print`).** One small sheet for each shift and department, four on an A4 page.
 - **Busy teachers.** The teacher menu of a period says which class has the person at that time.
 - Tests: `npm run test:r9:maker`, `npm run test:r9:daytype`.
 

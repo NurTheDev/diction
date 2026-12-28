@@ -19,6 +19,7 @@ import { localName, meanPercent } from "@/lib/portal/teacher-summary";
 import { latestPortalNotices, type PortalNoticePeek } from "@/lib/portal/portal-notices";
 import { dailySheet, routineClass, shiftsForClass } from "@/lib/routine/read";
 import type { DailySheetView } from "@/lib/routine/read";
+import { examShiftForRoutine } from "@/lib/routine/linked-exams";
 import type { Language } from "@/lib/routine/time";
 import { CenterExam, CenterStudent } from "@/models/CenterRecords";
 import { CenterExamRoutine } from "@/models/CenterExamRoutine";
@@ -70,9 +71,10 @@ type StudentIdentity = {
   status?: string;
   classGroup: mongoose.Types.ObjectId;
   examShift?: string;
+  group?: string;
 };
 
-const IDENTITY_SELECT = "studentId name roll status classGroup examShift";
+const IDENTITY_SELECT = "studentId name roll status classGroup examShift group";
 
 /** The next exams of a student's class and exam shift, with the syllabus the routine gives for each. */
 async function upcomingExams(
@@ -195,11 +197,16 @@ export async function getStudentPulse(
   const groupShifts = group
     ? await shiftsForClass(group, bnShiftLabels).catch(() => [group.shift].filter(Boolean))
     : [];
-  const groupShift = groupShifts[0] || group?.shift || "";
+  /* The student's own shift, when their class has several; and only the lessons of their own department. */
+  const own = group && student.examShift
+    ? groupShifts.find((word) => examShiftForRoutine(group, word, bnShiftLabels) === student.examShift) : undefined;
+  const groupShift = own || groupShifts[0] || group?.shift || "";
+  const mine = (sheet: DailySheetView | null): DailySheetView | null => sheet && student.group
+    ? { ...sheet, periods: sheet.periods.filter((period) => !period.group || period.group === student.group) } : sheet;
 
   const [todaySheet, upcoming] = await Promise.all([
     group
-      ? dailySheet(group.id, groupShift, todayIso(), language).catch(() => {
+      ? dailySheet(group.id, groupShift, todayIso(), language).then(mine).catch(() => {
           degraded = true;
           return null;
         })
@@ -211,7 +218,7 @@ export async function getStudentPulse(
   ]);
   const classesLeft = !!todaySheet && todaySheet.status !== "holiday" && todaySheet.periods.some((p) => p.end > dhakaClock());
   const tomorrowSheet = group && !classesLeft
-    ? await dailySheet(group.id, groupShift, weekDay(todayIso(), 1), language).catch(() => null)
+    ? await dailySheet(group.id, groupShift, weekDay(todayIso(), 1), language).then(mine).catch(() => null)
     : null;
 
   const presentPcts = (history?.results || [])

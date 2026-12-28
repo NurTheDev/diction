@@ -32,6 +32,9 @@ import {
 } from "@/lib/routine/read";
 import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { getTranslations } from "next-intl/server";
+import {DepartmentBadge} from "@/components/admin/department-badge";
+import { isStudentGroup } from "@/lib/exams/subject-groups";
+import { hasDepartments } from "@/lib/routine/subject-names";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 
@@ -70,6 +73,7 @@ export default async function RoutineDailyPage({
     query = await searchParams;
   const language: Language = locale === "en" ? "en" : "bn";
   const t = await getTranslations("routine");
+  const groups = await getTranslations("exams.groups");
   const taskWords = await getTranslations("workTasks");
   const digits = await dashboardDigits(admin.id);
   const canWrite = !!await getFeaturePermission('schedule','write');
@@ -218,6 +222,7 @@ export default async function RoutineDailyPage({
               subjectEn: period.subjectEn,
               teacherName: period.teacherName,
               room: period.room,
+              department: isStudentGroup(period.group) ? groups(period.group) : "",
             })),
             language,
             digits,
@@ -382,6 +387,7 @@ export default async function RoutineDailyPage({
               language={language}
               canEdit={canWrite}
               canDelete={canWrite}
+              departments={hasDepartments(chosen)}
             />
           </div>
         </section>
@@ -487,6 +493,7 @@ export default async function RoutineDailyPage({
                             {language === "en"
                               ? period.subjectEn || period.subjectBn
                               : period.subjectBn}
+                            <DepartmentBadge group={period.group} />
                           </td>
                           <td data-notice-teacher>{period.teacherName}</td>
                           <td data-notice-room>{period.room}</td>

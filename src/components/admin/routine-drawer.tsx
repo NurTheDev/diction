@@ -35,6 +35,7 @@ import {
 } from '@/lib/routine/time';
 import {dayPeriodKey} from '@/lib/admin/format';
 import type {RoutineClash} from '@/lib/routine/conflicts';
+import {STUDENT_GROUPS,isStudentGroup,type StudentGroup} from '@/lib/exams/subject-groups';
 
 /**
  * One clash as the operator reads it: who, where, and the time it landed on. Every routine surface that
@@ -49,6 +50,17 @@ export function useClashSentence(){
     if(clash.kind==='teacher')return t('clashes.teacher',params);
     return t('clashes.room',params);
   };
+}
+
+/** Which department a period is for. A class without departments is not asked. */
+export function DepartmentField({value,show,onChange}:{value:string;show:boolean;onChange:(value:''|StudentGroup)=>void}){
+  const t=useTranslations('routine'),groups=useTranslations('exams.groups');
+  if(!show&&!value)return null;
+  return <label className="rm-field">{t('period.department')}
+    <select className="admin-select" name="group" data-period-department value={value} onChange={event=>onChange(isStudentGroup(event.target.value)?event.target.value:'')}>
+      <option value="">{t('period.everybody')}</option>
+      {STUDENT_GROUPS.map(group=><option key={group} value={group}>{groups(group)}</option>)}
+    </select></label>;
 }
 
 /** The drawer shell: one `<dialog>`, a head with its title and a close, and the body a form goes in. */

@@ -1,6 +1,7 @@
 import mongoose, { Schema, model, models } from 'mongoose';
 import { roles } from '@/schemas/auth';
 import { addRecycleFields } from './recycle';
+import { dropStale } from './stale';
 import { individualFeatures, type PermissionOverrides } from '@/lib/admin/individual-permissions';
 
 export interface IUser {
@@ -17,6 +18,8 @@ export interface IUser {
   /** Direct link to the centre student record this student login belongs to. */
   centerStudent?: mongoose.Types.ObjectId;
   featurePermissions?: PermissionOverrides;
+  /** Teachers: the weekly hours they cannot come. The routine maker never books them then. */
+  offTimes?: { weekday: number; start: string; end: string }[];
   sessionVersion?: number;
   authMutationRevision?: number;
   resetTokenHash?: string;
@@ -43,6 +46,7 @@ const userSchema = new Schema<IUser>(
     authMutationRevision: { type: Number, default: 0, min: 0 },
     resetTokenHash: { type: String, select: false },
     resetExpiresAt: { type: Date, select: false },
+    offTimes: { type: [{ _id: false, weekday: { type: Number, min: 0, max: 6 }, start: String, end: String }], default: undefined },
     twoFactor: {
       enabled: { type: Boolean, default: false },
       secret: { type: String, select: false },
@@ -66,4 +70,5 @@ userSchema.index(
   { unique: true, partialFilterExpression: { centerStudent: { $type: 'objectId' } } },
 );
 
+dropStale('User', userSchema);
 export const User = (models.User as mongoose.Model<IUser>) || model<IUser>('User', userSchema);

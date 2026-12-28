@@ -40,7 +40,7 @@ import {clockMinutes,clockOfMinutes,weekdayOf} from './time';
 interface PeriodSub{
   _id:mongoose.Types.ObjectId;start:string;end:string;subject:{bn:string;en:string};
   teacher:mongoose.Types.ObjectId|null;room:string;jointWith:mongoose.Types.ObjectId|null;
-  order:number;note:string;source:string;masterPeriod:mongoose.Types.ObjectId|null;
+  order:number;note:string;group?:string;source:string;masterPeriod:mongoose.Types.ObjectId|null;
   deletedAt:Date|null;deletedBy:mongoose.Types.ObjectId|null;purgeAt:Date|null;
   deleteOne():void;
 }
@@ -502,7 +502,7 @@ export async function applyReplaceTeacher(input:ReplaceTeacherInput&{force?:bool
             start:period.start,end:period.end,subjectBn:period.subject?.bn||'',
             subjectEn:period.subject?.en||'',teacher:period.teacher?String(period.teacher):'',
             room:period.room||'',jointWith:period.jointWith?String(period.jointWith):'',
-            order:Number(period.order)||0,note:period.note||''}));
+            order:Number(period.order)||0,note:period.note||'',group:period.group||''}));
           if(!needsDocument({status:doc.status,notes:doc.notes,holidayReason:doc.holidayReason,
             periods:shapes,masterPeriods:masterShapes,sentAt:doc.sentAt,
             exam:!!doc.examSubjectBn||!!doc.examSubjectEn||doc.examMode==='exam'})){
@@ -611,7 +611,7 @@ function valuesOf(period:PeriodSub,_id:mongoose.Types.ObjectId):Record<string,un
   return {_id,start:period.start,end:period.end,
     subject:{bn:period.subject?.bn||'',en:period.subject?.en||''},
     teacher:period.teacher,room:period.room||'',jointWith:period.jointWith,
-    order:Number(period.order)||0,note:period.note||'',source:period.source||'own',
+    order:Number(period.order)||0,note:period.note||'',group:period.group||'',source:period.source||'own',
     masterPeriod:period.masterPeriod};
 }
 
@@ -781,7 +781,7 @@ export async function restoreHistory(input:RestoreInput&{force?:boolean;actor:st
     subject:{bn:period.subjectBn,en:period.subjectEn},
     teacher:validId(period.teacher)?new mongoose.Types.ObjectId(period.teacher):null,
     room:period.room||'',jointWith:validId(period.jointWith)?new mongoose.Types.ObjectId(period.jointWith):null,
-    order:Number(period.order)||0,note:period.note||'',
+    order:Number(period.order)||0,note:period.note||'',group:period.group||'',
     source:period.source==='master'?'master':'own',
     masterPeriod:validId(period.masterPeriod)?new mongoose.Types.ObjectId(period.masterPeriod):null,
   }));

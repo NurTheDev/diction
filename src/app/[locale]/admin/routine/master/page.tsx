@@ -14,10 +14,7 @@ import {validMonth} from '@/lib/exam-routine/rules';
 import {examShiftForRoutine,linkedExamsForMonth} from '@/lib/routine/linked-exams';
 import {dayTotals,scanSlots,type RoutineSlot} from '@/lib/routine/conflicts';
 import {RoutineMasterBoard} from '@/components/admin/routine-master';
-import {FormBox} from '@/components/admin/form-box';
-import {RoutineMaker} from '@/components/admin/routine-maker';
-import {startRows} from '@/lib/routine/maker';
-import {SUBJECT_NAMES,usualSubjects} from '@/lib/routine/subject-names';
+import {hasDepartments} from '@/lib/routine/subject-names';
 import {Sparkles} from 'lucide-react';
 import {RoutineAssignments} from '@/components/admin/routine-assignments';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
@@ -44,7 +41,7 @@ export const dynamic='force-dynamic';
  *     admin panel uses.
  */
 export default async function RoutineMasterPage({params,searchParams}:{
-  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string;examMonth?:string;make?:string}>;}){
+  params:Promise<{locale:string}>;searchParams:Promise<{classId?:string;shift?:string;examMonth?:string}>;}){
   const admin=await requireFeaturePage('schedule');
   const {locale}=await params,query=await searchParams;
   const language:Language=locale==='en'?'en':'bn';
@@ -93,11 +90,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
   const totals=dayTotals(own);
   const teachingDays=days.filter(day=>day.active&&day.periods.length>0).length;
   const involved=new Set(own.filter(slot=>slot.teacher).map(slot=>String(slot.teacher))).size;
-  /* The routine maker: a class day without periods is open to it, one with periods only when the office says so. */
-  const taught=days.filter(day=>day.active&&day.dayType==='class');
-  const here=`/admin/routine/master?${new URLSearchParams({classId:chosen.id,shift,...(query.examMonth?{examMonth}:{})})}`;
-  const makeHref=`${here}&make=1`,emptyWeek=canWrite&&!totals.periods;
-  const ownIds=new Set(own.map(slot=>slot.periodId));
+  const makeHref=`/admin/routine/auto?class=${chosen.id}`,emptyWeek=canWrite&&!totals.periods;
   const dailyHref=`/admin/routine/daily?classId=${chosen.id}${shift?`&shift=${encodeURIComponent(shift)}`:''}`;
 
   return <><AdminSectionTabs section="classes" role={admin.role} pathname="/admin/routine/master" search={query} />
@@ -113,7 +106,9 @@ export default async function RoutineMasterPage({params,searchParams}:{
         <p className="admin-help" data-master-class>{chosen.name}</p>
       </div>
       <div className="center-student-actions">
-        <Link href={dailyHref} className="button button-navy" data-master-to-daily>{t('master.toDaily')}</Link>
+        {canWrite&&<Link href="/admin/routine/auto" className="button button-navy" data-master-to-auto><Sparkles size={17} aria-hidden="true"/> {t('centre.open')}</Link>}
+        <Link href="/admin/routine/print" className="button button-outline" data-master-to-print>{t('centre.print')}</Link>
+        <Link href={dailyHref} className="button button-outline" data-master-to-daily>{t('master.toDaily')}</Link>
       </div>
     </div>
 
@@ -151,30 +146,21 @@ export default async function RoutineMasterPage({params,searchParams}:{
 
     <section className="admin-panel" data-master-week-panel>
       <div className="admin-panel-head"><h2>{chosen.name}</h2>
-        {canWrite&&!emptyWeek&&<Link href={makeHref} scroll={false} className="admin-mini-button" data-make-week><Sparkles size={16} aria-hidden="true"/>{t('maker.open')}</Link>}</div>
+        {canWrite&&!emptyWeek&&<Link href={makeHref} className="admin-mini-button" data-make-week><Sparkles size={16} aria-hidden="true"/>{t('maker.open')}</Link>}</div>
       <div className="admin-panel-body">
         <p className="admin-help" data-master-shift-line>{t('master.shiftLabel')}: {shownShift(shift)||t('master.noShift')}</p>
         <p className="admin-help" data-master-week-help>{t('master.weekHelp')}</p>
         {emptyWeek&&<div className="rmk-invite" data-maker-invite><Sparkles size={26} aria-hidden="true"/>
           <div><strong>{t('maker.inviteTitle')}</strong><p>{t('maker.inviteHelp')}</p></div>
-          <Link href={makeHref} scroll={false} className="button button-navy" data-make-week>{t('maker.open')}</Link></div>}
+          <Link href={makeHref} className="button button-navy" data-make-week>{t('maker.open')}</Link></div>}
         <RoutineMasterBoard classId={chosen.id} className={chosen.name} shift={shift} days={days}
           classes={classes.map(group=>({id:group.id,name:group.name}))} shifts={everyShift}
           today={today} until={until} examMonth={examMonth} linkedExams={linkedExams} language={language}
           examShift={examShiftForRoutine(chosen,shift,shiftLabels)}
           weekdays={dayHeaders(language)} teachers={teachers} rooms={rooms} joints={joints} clashes={clashes} slots={slots}
-          digits={digits} canEdit={canWrite} canDelete={canWrite}/>
+          digits={digits} canEdit={canWrite} canDelete={canWrite} departments={hasDepartments(chosen)}/>
       </div>
     </section>
-
-    {canWrite&&query.make==='1'&&<FormBox size="lg" title={t('maker.title',{class:chosen.name})} help={t('maker.help')} closeHref={here}>
-      <RoutineMaker key={`${chosen.id}-${shift}`} classId={chosen.id} shift={shift} weekdays={dayHeaders(language)} digits={digits} teachers={teachers}
-        open={taught.filter(day=>!day.periods.length).map(day=>day.weekday)} filled={taught.filter(day=>day.periods.length).map(day=>day.weekday)}
-        rows={startRows(own.map(slot=>({bn:slot.subject||'',en:days[slot.weekday].periods.find(period=>period.id===slot.periodId)?.subjectEn||'',teacher:String(slot.teacher||'')})),
-          assignmentRows.filter(row=>row.active).map(row=>({bn:row.subjectBn,en:row.subjectEn,teacher:row.teacherId,perWeek:row.periodsPerWeek})),
-          usualSubjects({id:chosen.id,name:{bn:chosen.nameBn,en:chosen.nameEn},level:chosen.level,year:chosen.year||Number(today.slice(0,4))}))}
-        known={[...SUBJECT_NAMES]} busy={slots.filter(slot=>!ownIds.has(slot.periodId))}/>
-    </FormBox>}
 
     <RoutineAssignments assignments={assignmentRows} teachers={teachers} classes={classes} classId={chosen.id}
       digits={digits} canEdit={canWrite} canDelete={canWrite}/>

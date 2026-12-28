@@ -27,6 +27,8 @@ export interface DispatchPeriod{
   subjectEn:string;
   teacherName:string;
   room:string;
+  /** The department's name, when the period is for one department only. */
+  department?:string;
 }
 
 export interface TeacherDispatchRow{
@@ -68,7 +70,7 @@ export function classDispatchText(args:{
     :args.examOnly?say('dispatch.examOnly'):say('dispatch.noPeriods'));
   for(const period of args.periods){
     const subject=args.language==='en'?(period.subjectEn||period.subjectBn):period.subjectBn;
-    lines.push(`${rangeWord(period.start,period.end,args.digits)} · ${subject}`
+    lines.push(`${rangeWord(period.start,period.end,args.digits)} · ${subject}${period.department?` (${period.department})`:''}`
       +`${period.teacherName?` · ${period.teacherName}`:''}`
       +`${period.room?` · ${say('dispatch.roomWord',{room:period.room})}`:''}`);
   }

@@ -1,3 +1,4 @@
+import {DepartmentBadge} from './department-badge';
 import {getTranslations} from 'next-intl/server';
 import {ArrowRight,Clock3,DoorOpen,UserRound} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
@@ -26,18 +27,18 @@ export async function ClassWeek({classId,language,digits,canWrite}:{classId:stri
   const edit=(shift:string)=>`/admin/routine/master?${new URLSearchParams({classId,...(shift?{shift}:{})})}`;
   if(!weeks.length)return <section className="admin-panel ch-blank" data-class-week="empty">
     <strong>{h('noWeek')}</strong><p className="admin-help">{h('noWeekHelp')}</p>
-    {canWrite&&<div className="ch-actions"><Link className="button button-navy" href={`${edit('')}&make=1`} data-make-week>{t('maker.open')}</Link>
+    {canWrite&&<div className="ch-actions"><Link className="button button-navy" href={`/admin/routine/auto?class=${classId}`} data-make-week>{t('maker.open')}</Link>
       <Link className="admin-mini-button" href={edit('')}>{h('writeWeek')}</Link></div>}
   </section>;
   return <>{weeks.map(({shift,days})=><section key={shift} className="admin-panel" data-class-week={shift||'one'}>
     <div className="admin-panel-head"><h2>{shownShift(shift)?t('master.shiftWord',{shift:shownShift(shift)}):t('master.title')}</h2>
-      <div className="ch-actions">{canWrite&&!days.some(day=>day.periods.length)&&<Link className="button button-navy" href={`${edit(shift)}&make=1`} data-make-week>{t('maker.open')}</Link>}
+      <div className="ch-actions">{canWrite&&!days.some(day=>day.periods.length)&&<Link className="button button-navy" href={`/admin/routine/auto?class=${classId}`} data-make-week>{t('maker.open')}</Link>}
         <Link className="admin-mini-button" href={edit(shift)}>{canWrite?h('editWeek'):h('openWeek')}</Link></div></div>
     <ol className="ch-week">{days.map(day=><li key={day.weekday} className="ch-day" data-today={day.weekday===today||undefined} data-off={day.dayType==='off'||undefined}>
       <h3>{names[day.weekday]}{day.weekday===today&&<span>{h('today')}</span>}</h3>
       {day.dayType!=='class'&&<p className="ch-day-type">{t(`day.type.${day.dayType}`)}</p>}
       {day.dayType!=='off'&&day.periods.map(period=><div key={period.id} className="ch-period">
-        <strong>{(language==='en'&&period.subjectEn)||period.subjectBn}</strong>
+        <strong>{(language==='en'&&period.subjectEn)||period.subjectBn}</strong><DepartmentBadge group={period.group}/>
         <span><Clock3 size={13} aria-hidden="true"/>{formatDigits(`${period.start}–${period.end}`,digits)}</span>
         {period.teacherName&&<span><UserRound size={13} aria-hidden="true"/>{period.teacherName}</span>}
         {period.room&&<span><DoorOpen size={13} aria-hidden="true"/>{period.room}</span>}
