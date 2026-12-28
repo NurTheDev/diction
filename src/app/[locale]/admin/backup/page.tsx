@@ -10,6 +10,7 @@ import {CenterSettings} from '@/models/CenterRecords';
 import {previewExamClassFix} from '@/lib/leads/exam-class-fix';
 import {ExamClassFix} from '@/components/admin/exam-class-fix';
 import {CenterDatabaseUsage} from '@/components/admin/center-database-usage';
+import {CloudBackup} from '@/components/admin/cloud-backup';
 export const dynamic='force-dynamic';
 export default async function BackupPage({params}:{params:Promise<{locale:string}>}){
   const {locale}=await params;
@@ -40,6 +41,7 @@ export default async function BackupPage({params}:{params:Promise<{locale:string
         <p className="admin-help">{t('backup.help')}</p>
       </div>
     </section>
+    <CloudBackup digits={digits} language={language}/>
     <section className="admin-panel" id="automatic" data-auto-work>
       <div className="admin-panel-body">
         <h2>{auto('title')}</h2><p className="admin-help">{auto('desc')}</p>

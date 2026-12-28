@@ -1,9 +1,7 @@
 import { formatNumber, type Digits } from "@/lib/admin/format";
-import { databaseUsage } from "@/lib/center/database-usage";
+import { databaseUsage, FREE_BYTES as MAX_BYTES } from "@/lib/center/database-usage";
 import { Database, ShieldAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-
-const MAX_BYTES = 512 * 1024 * 1024;
 
 export async function CenterDatabaseUsage({ digits, onlyWhenFull = false }: { digits: Digits; onlyWhenFull?: boolean }) {
   const [t, data] = await Promise.all([

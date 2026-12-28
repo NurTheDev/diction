@@ -89,7 +89,8 @@ const PAGE=200;
  * records the centre has not agreed to lose. Those rows stay until an administrator removes them again —
  * or until the centre decides what to do with the history it already has.
  */
-export async function purgeRemovedStudents(now:Date=new Date()):Promise<StudentPurgeReport>{
+/** `keep` writes the record down in the cloud first; when it fails the student stays for tomorrow's try. */
+export async function purgeRemovedStudents(now:Date=new Date(),keep:(id:unknown)=>Promise<unknown>=async()=>{}):Promise<StudentPurgeReport>{
   const report:StudentPurgeReport={purged:0,logged:0,failed:0};
   for(;;){
     const due=await CenterStudent
@@ -98,6 +99,7 @@ export async function purgeRemovedStudents(now:Date=new Date()):Promise<StudentP
     if(!due.length)break;
     for(const row of due){
       try{
+        await keep(row._id);
         // Progress contains family-facing personal observations, not immutable financial evidence.
         // Erase it before deleting the student; on failure keep the student for tomorrow's retry.
         await CenterProgress.deleteMany({student:row._id});

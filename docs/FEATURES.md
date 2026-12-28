@@ -579,6 +579,15 @@ calls for today or earlier, missed roll calls, students at risk and, for super a
 A *missed roll* is one of the last three days on which the class took a roll one or two weeks earlier on the same
 weekday, is not off or on holiday, and has no roll (`missedRolls` in `src/lib/attendance/rules.ts`).
 
+**Automatic cloud backup and old records** (super admin, `/admin/backup`; how to run it: `docs/OPERATIONS.md` §1–2).
+`src/lib/cloud/` sends sealed files to the owner's Google Drive (a small Apps Script of their own, `drive-script.ts`) or
+to Cloudinary (`store.ts`); `files.ts` copies PDFs and pictures and, from 70% full, drops the database's own bytes;
+`backup.ts` takes the weekly full copy; `archive.ts` moves old roll calls and homework and keeps a student who left.
+Every route that serves a stored file reads it through `storedFile()`. `/admin/students/removed` lists **old students**
+whose record is only in the cloud: open one to read fees, results, attendance and homework, bring the record back (it
+returns as a removed student, then the usual restore form works), or, super admin only, delete the last copy.
+Money and results never leave the database. Tests: `tests/cloud-store.test.ts` (in `test:unit:core`), `npm run test:cloud:db`.
+
 **Automatic work** (super admin, `/admin/backup`): each scheduled job writes a `JobRun` when it starts and when it
 ends (kept 90 days), with the names of the steps that failed. States: fine, running, some parts failed, stopped
 halfway, did not run on time (26 hours), has not run yet. A failure reaches the super admins' phones, and the night

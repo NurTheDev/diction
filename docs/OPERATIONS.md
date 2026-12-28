@@ -4,45 +4,75 @@ The monthly and yearly rhythms of running the center's data: backups and their o
 watching the free-tier storage ceiling, and the Recycle Bin's three verbs — hold, restore, purge.
 If you are handing the site to another person, this page plus `docs/GO-LIVE.md` is the handover.
 
-## 1. Monthly backup export and offline archive
+## 1. Backups
 
-The Overview shows the Super Admin a reminder banner when no full backup exists or the last one is
-older than thirty days; a successful export writes its own date (`lastBackupAt`) and the banner
-stands down by itself. Once a month, and always before a data import or a risky edit:
+### The automatic copy in the cloud
 
-1. Sign in as Super Admin and open **ব্যাকআপ / Backup** (`/[locale]/admin/backup`). Staff and
-   teachers cannot see or reach this page — the file holds every child's record and every taka.
-2. Download **both** formats: the JSON (all fifteen center collections, complete and machine-
-   readable, password hashes excluded) and the Excel workbook (one worksheet per collection, for
-   reading and auditing by a human).
-3. Check the files before trusting them: the JSON opens in any editor and lists the collections;
-   the workbook opens with one sheet per collection and the student count you expect.
-4. Archive offline under the name the export gives you (`diction-backup-YYYY-MM-DD`): two copies on
-   two different shelves — an encrypted external drive and a second offline place. A backup that
-   lives only in the same cloud as the database is not a backup.
-5. Write the date and the file sizes in the center's operations log. The banner on the Overview is
-   the monthly calendar; the log is the proof it was honored.
+Every night at 02:30 (`/api/admin/jobs/cloud`) the site sends locked copies to the center's own cloud space:
 
-A `mongodump` from a trusted machine (`docs/DEPLOYMENT.md` §1) is the deeper copy: it captures
-indexes and every collection, not only the fifteen the center owns. Take it quarterly.
+- **Every night:** each new PDF, lecture sheet and picture that is stored in the database.
+- **Once a week:** the whole database, every collection. The newest four copies are kept. A big database takes
+  more than one night; the job goes on where it stopped.
+- **Before a removed student is erased** (30 days after removal): one file with everything about that student.
+
+**Where it goes.** The owner's Google Drive when it is linked (free, 15 GB), otherwise the Cloudinary account from
+the site's settings, otherwise nowhere: then nothing is sent and nothing is deleted. To link Google Drive once,
+open **Backup** as super admin and follow the five steps under *Connect Google Drive*. The site gives a small
+script to paste into script.google.com; it runs in the owner's own account and can read only the files in the
+folder it makes, **Diction Backup**. If a Google account is changed, do the steps again with the new account and
+copy the folder's files there first.
+
+**Every file is locked** (AES-256-GCM). The key of each file is kept in the database and, wrapped with
+`NEXTAUTH_SECRET`, inside the file itself. **Keep `NEXTAUTH_SECRET` somewhere safe outside Vercel**: with the Drive
+folder and that secret an empty database can be rebuilt; without both, nobody can read the files, not even you.
+
+**A file is written down only after it was read back and compared.** A copy that fails is reported under *Automatic
+work* on the same page and by push, and nothing is deleted from the database for it.
+
+**Download.** *Backup → Download* gives one weekly copy as a file. It carries no passwords and no PDF bytes.
+
+**Rebuild** (into an empty database only; the script refuses any other):
+
+```sh
+# From the file downloaded on the Backup page. Prints a first password for the super admin.
+MONGODB_URI="…" npx tsx scripts/restore-backup.ts diction-full-backup-2027-01-08.jsonl.gz
+# From the Google Drive folder, with passwords, PDFs and pictures.
+MONGODB_URI="…" NEXTAUTH_SECRET="…" npx tsx scripts/restore-backup.ts ./"Diction Backup"
+```
+
+Try the rebuild once, into a second free cluster, before you need it.
+
+### Monthly backup export and offline archive
+
+The Overview reminds the Super Admin when the last full backup is older than thirty days; an automatic copy
+and a download both write that date (`lastBackupAt`). Once a month, and always before a data import:
+
+1. Open **ব্যাকআপ / Backup** (`/[locale]/admin/backup`) as Super Admin. Nobody else can reach this page.
+2. Download the JSON and the Excel workbook, open both, and check that the student count is what you expect.
+3. Archive offline under the name the export gives you (`diction-backup-YYYY-MM-DD`): two copies on
+   two different shelves, one of them an encrypted external drive. A backup that lives only in the cloud is one lost account away from no backup.
+4. Write the date and the file sizes in the center's operations log.
+
+A `mongodump` from a trusted machine (`docs/DEPLOYMENT.md` §1) also captures indexes. Take it quarterly.
 
 ## 2. Storage: watching the 512 MB free-tier ceiling
 
-The Overview's **ডাটাবেস ব্যবহার / database usage** card reads the live storage against the M0
-ceiling of **512 MB**, with the record counts that explain it. It warns in the catalog's own words
-at **70% (about 358 MB)** and **90% (about 461 MB)**; if the read fails it says *unavailable* rather
-than inventing a zero.
+The Overview's **ডাটাবেস ব্যবহার / database usage** card reads the live storage against the M0 ceiling of
+**512 MB**, with the record counts that explain it. Atlas counts a free cluster by the documents *before*
+compression plus the indexes, and so does the card. It warns at **70% (about 358 MB)** and **90% (about
+461 MB)**; if the read fails it says *unavailable* rather than inventing a zero.
 
-- What grows: students, payments and cash batches, exams, and the two logs (SMS log, activity log).
-  The daily job trims both logs at **twelve months**, so log growth is bounded by design. Photos and
-  PDFs live on Cloudinary, not in the database — media never counts against the 512 MB.
-- At the 70% word: take a backup this week, and check the counts on the card for a surprise (an
-  import that ran twice, a batch that sent twice).
-- At the 90% word: take a backup today and plan the upgrade. The path is Atlas → *Upgrade*: a paid
-  cluster (M2 and up) is the same connection string shape and needs **no code change** — only a new
-  `MONGODB_URI` in Vercel and a redeploy. Export a full backup before the move and read one report
-  after it.
-- Atlas's own *Metrics → Storage* chart is the second opinion; the card is the first.
+- **What grows:** class PDFs (up to 2 MB each) and lecture sheets (up to 4 MB each) are stored in the database and
+  fill it first, then achievement photos. Pictures go to Cloudinary when it is configured. Students, fees and
+  exams grow slowly. The daily job trims the SMS and activity logs at **twelve months**.
+- **What happens at 70%:** with a cloud connected, the nightly job makes room down to 55% by itself. It first lets go
+  of the oldest PDFs and pictures that have a checked cloud copy (they still open on the site, a little slower), and
+  if that is not enough, of roll calls and homework older than last year, one year a night. Those can be read
+  on the student's *Progress* tab. **Students, fees, receipts and exam results never leave the database.**
+- **Without a cloud** the job only warns at 70%. Connect Google Drive, or plan the upgrade: Atlas → *Upgrade*. A paid
+  cluster needs **no code change**, only a new `MONGODB_URI` in Vercel and a redeploy. Export a full backup
+  before the move and read one report after it.
+- Atlas's own *Metrics → Storage* chart is the second opinion.
 
 ## 3. Recycle Bin: hold, restore, purge
 
@@ -68,8 +98,8 @@ When the site changes hands, hand over this list and nothing secret:
 - This page, `docs/GO-LIVE.md`, `docs/DEPLOYMENT.md`, and the latest `verify-report.md`.
 - Where each secret lives (Vercel environment, BulkSMSBD dashboard, Atlas) and the rotation rule:
   any credential that appeared in a chat, screenshot or email is rotated the same day.
-- The cron table: `/api/admin/jobs/daily` at 01:00 and `/api/admin/jobs/sms-flush` at 07:05
-  (Asia/Dhaka), both bearer-protected by `CRON_SECRET`; a run without the secret answers 401.
+- The cron table: `/api/admin/jobs/daily` at 01:00, `/api/admin/jobs/cloud` at 02:30 and `/api/admin/jobs/sms-flush`
+  at 07:05 (Asia/Dhaka), all bearer-protected by `CRON_SECRET`; a run without the secret answers 401.
 - **Did they run?** `/admin/backup` → *Automatic work* (super admin) shows the last run of each job and what
   failed. Super admins with notifications on are told by free push when a job fails or does not run.
 - The feature gates and their owners (`.env.example`), the SMS automatic switches and who may pull

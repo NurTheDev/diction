@@ -98,7 +98,7 @@ zip and the screenshots under `screenshots/`.
 | auth | `src/lib/auth.ts`, `src/lib/admin/guard.ts`, `src/proxy.ts` | Auth.js config, role guards, middleware area permits |
 | i18n | `src/messages/`, `src/i18n/` | bn/en catalogs, routing, the Bangla-digit and scanner helpers |
 | models | `src/models/` | every Mongoose schema, including recycle-bin wrappers |
-| jobs | `src/app/api/admin/jobs/`, `src/lib/admin/cron.ts` | the two scheduled jobs and their workers |
+| jobs | `src/app/api/admin/jobs/`, `src/lib/admin/cron.ts` | the four scheduled jobs and their workers |
 | verify | `scripts/verify*.ts`, `tests/`, `scripts/verify-plan.ts` | the registry, the harness, and every suite that proves a row |
 | docs | `docs/` | SPEC, STATUS, SETUP, FEATURES, RELEASE-READINESS, HISTORY, DEPLOYMENT, GO-LIVE, OPERATIONS, VERIFY |
 

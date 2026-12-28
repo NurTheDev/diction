@@ -9,6 +9,10 @@
       "schedule": "5 1 * * *"
     },
     {
+      "path": "/api/admin/jobs/cloud",
+      "schedule": "30 20 * * *"
+    },
+    {
       "path": "/api/admin/jobs/month-end-dues",
       "schedule": "55 17 28-31 * *"
     }

@@ -4,6 +4,7 @@ import {recordJob} from '@/lib/admin/job-runs';
 import {purgeExpired} from '@/lib/admin/recycle';
 import {syncClassIndexes,trimOldLogs} from '@/lib/admin/cron';
 import {purgeRemovedStudents} from '@/lib/center/student-purge';
+import {keepStudent} from '@/lib/cloud/archive';
 import {purgeExpiredProofMilestones} from '@/lib/admin/proof-bin';
 import {flushQueuedSms} from '@/lib/center/sms-send';
 import {routineRetention} from '@/lib/routine/retention';
@@ -49,7 +50,7 @@ async function runDaily(){
     proofMilestones:()=>purgeExpiredProofMilestones(),
     autoDue:()=>runAutoDue(),
     routine:()=>routineRetention(),
-    students:()=>purgeRemovedStudents(),
+    students:()=>purgeRemovedStudents(new Date(),keepStudent),
     indexes:()=>syncClassIndexes(),
     morningSummary:()=>runMorningSummary(),
   });

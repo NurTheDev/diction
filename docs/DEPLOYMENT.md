@@ -1,7 +1,7 @@
 # Staging deployment guide (Step 4 checkpoint)
 
 Plain-English instructions for putting this build on a real staging site: a free MongoDB Atlas
-cluster, a Vercel project, three scheduled jobs and the Bangladeshi SMS gateway. Read it top to bottom
+cluster, a Vercel project, four scheduled jobs and the Bangladeshi SMS gateway. Read it top to bottom
 once; after that, §9 is the ten-line checklist you run from a phone every time you redeploy.
 
 **Nothing in this document deploys anything by itself.** It is the operator's script. Every command
@@ -19,7 +19,7 @@ State of the build being deployed: R0–R3 verified, `npm run verify` reporting
 | Thing | Why | Time |
 | --- | --- | --- |
 | A GitHub account with this repository pushed to it | Vercel deploys from the repository | — |
-| A Vercel account (Hobby allows the three cron entries) | Hosting, preview URLs and scheduled jobs; see §4 for timing limits | 5 min |
+| A Vercel account (Hobby allows the four cron entries) | Hosting, preview URLs and scheduled jobs; see §4 for timing limits | 5 min |
 | A MongoDB Atlas account (free tier) | The database; the M0 cluster is free forever | 10 min |
 | A BulkSMSBD account with a little balance | Real SMS; keep `SMS_PROVIDER=mock` until §9 passes | 10 min |
 | Node.js 22.13 or newer on your own machine | To run the seed script and the verification harness | — |
@@ -93,7 +93,7 @@ you need it. The short version:
 | `NEXTAUTH_URL` | `https://www.dictioncoachingcenter.com` for Production | exact sign-in origin, no path, no trailing slash |
 | `AUTH_URL` | same value as `NEXTAUTH_URL` | Auth.js v5 reads this one; a mismatch fails startup validation |
 | `SITE_URL` | `https://www.dictioncoachingcenter.com` for Production | optional explicit public SEO origin; see `docs/SEO-DOMAIN.md` |
-| `CRON_SECRET` | `openssl rand -base64 32` | must be **32 characters or more**, or all three jobs answer 401 (§4) |
+| `CRON_SECRET` | `openssl rand -base64 32` | must be **32 characters or more**, or all four jobs answer 401 (§4) |
 | `CENTER_DATA_MODE` | `production` | `test` switches to the `_test` database and paints a test-mode banner |
 
 **Shipping off on purpose — leave them off on staging**
@@ -182,13 +182,14 @@ pasted into an issue, or typed into chat. Preview and Production get **different
 
 ## 4. Scheduled jobs (Vercel Cron)
 
-`vercel.json` already ships all three entries — nothing to configure except the secret:
+`vercel.json` already ships all four entries — nothing to configure except the secret:
 
 ```json
 {
   "crons": [
     { "path": "/api/admin/jobs/daily", "schedule": "0 19 * * *" },
     { "path": "/api/admin/jobs/sms-flush", "schedule": "5 1 * * *" },
+    { "path": "/api/admin/jobs/cloud", "schedule": "30 20 * * *" },
     { "path": "/api/admin/jobs/month-end-dues", "schedule": "55 17 28-31 * *" }
   ]
 }
@@ -200,18 +201,19 @@ Vercel's schedules are **UTC**. In Dhaka time (UTC+6) that is:
 | --- | --- | --- | --- |
 | `/api/admin/jobs/daily` | 19:00 | **01:00** | Adds the year's standard classes once (next year's from December), purges Recycle Bin rows whose 30 days are up (Cloudinary assets first), trims SMS and activity logs older than 12 months, sends the automatic due reminder when that toggle is on, queues the owner's morning summary SMS when that toggle is on (one message a day, held by quiet hours until the 07:05 flush), and flushes queued SMS |
 | `/api/admin/jobs/sms-flush` | 01:05 | **07:05** | Sends the batches that quiet hours queued, once the quiet window has closed |
+| `/api/admin/jobs/cloud` | 20:30 | **02:30** | The automatic cloud backup (`docs/OPERATIONS.md` §1): new PDFs and pictures every night, the whole database once a week, and room in the database from 70% full. Does nothing when neither Google Drive nor Cloudinary is connected |
 | `/api/admin/jobs/month-end-dues` | 17:55 on days 28–31 | **23:55** on days 28–31 | Captures the final local day's dues snapshot only in the last five minutes of that day; calls on earlier days return without writing |
 
-All three are `force-dynamic` with `maxDuration = 60`, so they are never cached.
+All four are `force-dynamic` with `maxDuration = 60`, so they are never cached.
 
-**Authentication.** All three routes require the header `Authorization: Bearer <CRON_SECRET>` and refuse
+**Authentication.** All four routes require the header `Authorization: Bearer <CRON_SECRET>` and refuse
 with **401** when the secret is missing, shorter than **32 characters**, wrong, or sent with any
 other scheme. Vercel adds that header automatically on every cron call **if `CRON_SECRET` is set as
 an environment variable** — that is the whole integration; there is nothing else to wire.
 
 **Plan limits.** [Vercel's current Cron Jobs limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 allow **100 jobs per Hobby project**, each running at most once per day (the month-end entry runs once
-on each of days 28–31). Three entries are within the count limit; hourly jobs require a higher plan.
+on each of days 28–31). Four entries are within the count limit; hourly jobs require a higher plan.
 Hobby executes at any point **within the scheduled UTC hour**, not necessarily at the listed minute.
 In particular, the month-end route only writes between 23:55 and 23:59 Dhaka on the final day; a
 Hobby invocation outside that five-minute window will not capture a snapshot. Monitor the saved
@@ -229,7 +231,7 @@ curl -s -H "Authorization: Bearer $CRON_SECRET" \
 ```
 
 A 200 body looks like `{"purged":{…},"trim":{…},"sms":{…}}`. In the Vercel dashboard,
-Project → *Settings → Cron Jobs* lists all three jobs with their last run; the *Observability /
+Project → *Settings → Cron Jobs* lists all four jobs with their last run; the *Observability /
 Runtime Logs* tab shows the request. The app also writes its own row: open `/bn/admin/audit` and look
 for the job's activity entries.
 
@@ -292,7 +294,7 @@ export const config={matcher:['/','/(bn|en)/:path*','/((?!api|_next|.*\\..*).*)'
 Read plainly: the locale redirect applies to `/`, to anything already under `/bn` or `/en`, and to
 any path that is **not** `api`, **not** `_next` and **not** a file name (no dot). Therefore:
 
-- `/api/admin/jobs/daily`, `/api/admin/jobs/sms-flush` and `/api/admin/jobs/month-end-dues` are **excluded** — cron is never redirected
+- `/api/admin/jobs/daily`, `/api/admin/jobs/sms-flush`, `/api/admin/jobs/cloud` and `/api/admin/jobs/month-end-dues` are **excluded** — cron is never redirected
   to `/bn` and never loses its `Authorization` header.
 - Every other `/api/*` route is excluded the same way (webhooks, public assistant, study buddy).
 - `/_next/*` assets and any URL with an extension (`.png`, `.webmanifest`, `.xml`, `.txt`) are
@@ -352,7 +354,7 @@ Work through these once after the first deploy, in a desktop browser:
    (`tests/fixtures/Visitor-Import-FAKE-SAMPLE.xlsx`) previews, flags rows, commits and undoes.
 7. `/sitemap.xml` and `/manifest.webmanifest` both return 200; the manifest is the Bangla brand block
    on purpose, in both locales.
-8. All three cron URLs answer 401 in the browser and 200 with the bearer secret (§4); month-end dues writes only in its final-day window.
+8. All four cron URLs answer 401 in the browser and 200 with the bearer secret (§4); month-end dues writes only in its final-day window.
 9. The service worker installs over HTTPS and the public pages still work offline, without caching
    any signed-in page.
 10. `/bn/admin/audit` shows the sign-in, the seed-time writes and the job runs.
@@ -443,7 +445,7 @@ if a line fails, stop and fix it before the next.
 | Symptom | Usual cause | Fix |
 | --- | --- | --- |
 | Cron answers 401 even in the dashboard | `CRON_SECRET` shorter than 32 characters, or not set for that environment | Regenerate with `openssl rand -base64 32`, set it for Production *and* Preview, redeploy |
-| Cron never appears to run | Vercel Authentication protecting preview deployments, or a more-than-daily schedule on Hobby | §3.5; check the three cron entries in §4 and Vercel's logs. For month-end snapshots, check the saved record: Hobby timing may miss the five-minute write window. |
+| Cron never appears to run | Vercel Authentication protecting preview deployments, or a more-than-daily schedule on Hobby | §3.5; check the four cron entries in §4 and Vercel's logs. For month-end snapshots, check the saved record: Hobby timing may miss the five-minute write window. |
 | `MongooseServerSelectionError` on cold start | Atlas Network Access missing `0.0.0.0/0`, or an un-encoded password character | §1.6 and §1.7 |
 | Redirect loop on sign-in | `NEXTAUTH_URL`/`AUTH_URL` not equal to the exact public origin | Set both to the deployed origin, no path, no trailing slash |
 | Everybody is signed out after a redeploy | `NEXTAUTH_SECRET` changed | Keep one secret per environment and do not rotate it casually |

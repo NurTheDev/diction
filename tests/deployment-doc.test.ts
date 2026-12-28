@@ -32,11 +32,12 @@ const vercel=JSON.parse(read('vercel.json')) as {crons:{path:string;schedule:str
 assert.deepEqual(vercel.crons,[
   {path:'/api/admin/jobs/daily',schedule:'0 19 * * *'},
   {path:'/api/admin/jobs/sms-flush',schedule:'5 1 * * *'},
+  {path:'/api/admin/jobs/cloud',schedule:'30 20 * * *'},
   {path:'/api/admin/jobs/month-end-dues',schedule:'55 17 28-31 * *'},
-],'the daily, SMS flush and month-end dues jobs all retain their paths and UTC schedules');
+],'the daily, SMS flush, cloud backup and month-end dues jobs all retain their paths and UTC schedules');
 
 const guide=read('docs/DEPLOYMENT.md');
-for(const fact of ['/api/admin/jobs/daily','/api/admin/jobs/sms-flush','/api/admin/jobs/month-end-dues','0 19 * * *','5 1 * * *','55 17 28-31 * *','0.0.0.0/0','readWrite','sin1','bom1','Bearer','32','whitelisting OFF','SMS_PROVIDER=mock','src/proxy.ts']){
+for(const fact of ['/api/admin/jobs/daily','/api/admin/jobs/sms-flush','/api/admin/jobs/cloud','30 20 * * *','/api/admin/jobs/month-end-dues','0 19 * * *','5 1 * * *','55 17 28-31 * *','0.0.0.0/0','readWrite','sin1','bom1','Bearer','32','whitelisting OFF','SMS_PROVIDER=mock','src/proxy.ts']){
   assert.ok(guide.includes(fact),`the deployment guide states ${fact}`);
 }
 
@@ -57,4 +58,4 @@ for(const secret of ['NEXTAUTH_SECRET','CRON_SECRET','BULKSMSBD_API_KEY','BULKSM
   assert.match(template,new RegExp(`^${secret}=\\s*$`,'m'),`${secret} is a placeholder, never a value`);
 }
 
-console.log('Deployment guide: proxy matcher leaves /api/*, /_next/* and file names out of locale routing; vercel.json ships all three documented jobs (daily, SMS flush and month-end dues) at their UTC schedules; §9 is a ten-line phone checklist; .env.example documents required and test-only variables.');
+console.log('Deployment guide: proxy matcher leaves /api/*, /_next/* and file names out of locale routing; vercel.json ships all four documented jobs (daily, SMS flush, cloud backup and month-end dues) at their UTC schedules; §9 is a ten-line phone checklist; .env.example documents required and test-only variables.');

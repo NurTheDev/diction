@@ -3311,7 +3311,8 @@
       "jobs": {
         "daily": "Night work (1 am)",
         "smsFlush": "Morning messages (7 am)",
-        "monthEnd": "Month-end dues record"
+        "monthEnd": "Month-end dues record",
+        "cloud": "Cloud backup (2:30 am)"
       },
       "states": {
         "ok": "Fine",
@@ -3342,7 +3343,9 @@
         "birthdays": "Birthday wishes",
         "duesPush": "Free dues messages",
         "weekly": "Weekly report",
-        "other": "The main work"
+        "other": "The main work",
+        "cloud": "Sending copies to the cloud",
+        "space": "The database is nearly full"
       },
       "phones": "Free phone notifications",
       "phonesOn": "On. Each person taps “Turn on” once on their own phone to get free messages.",
@@ -3355,6 +3358,117 @@
         "student": "Students",
         "teacher": "Teachers",
         "office": "Office"
+      }
+    },
+    "cloud": {
+      "title": "Automatic backup in the cloud",
+      "on": {
+        "drive": "It is on. Every copy goes, locked, to the “{folder}” folder of your Google Drive. New PDFs and pictures go every night, and a copy of the whole database goes once a week.",
+        "cloudinary": "It is on. Every copy goes, locked, to your Cloudinary account. For more space, connect Google Drive below (15 GB free)."
+      },
+      "off": "It is not on yet. Connect Google Drive once below and everything runs by itself.",
+      "kinds": {
+        "file": "Copies of PDFs and pictures",
+        "rows": "Files of old attendance and homework",
+        "student": "Old students"
+      },
+      "space": "Space used in the cloud",
+      "moved": "To make room, {count} files are now only in the cloud. They still open on the website as before.",
+      "copyOf": "Copy of",
+      "rows": "Records",
+      "size": "Size",
+      "file": "File",
+      "download": "Download",
+      "unfinished": "Not finished, goes on tonight",
+      "noCopy": "There is no full copy yet.",
+      "now": "Take a full backup now",
+      "working": "Working…",
+      "answer": {
+        "done": "The backup is done.",
+        "none": "Connect Google Drive first.",
+        "error": "It did not work. Try again in a little while. Nothing was deleted."
+      },
+      "stays": "When the database is 70% full, old PDFs and pictures, and attendance and homework older than two years, move to the cloud. Students, fees, receipts and exam results always stay in the database.",
+      "drive": {
+        "steps": [
+          "Press “Copy the script”.",
+          "Press “Open a new Google script page”, delete what is there, paste the script and press Save.",
+          "Choose start at the top and press Run. When Google asks, choose your account and press Allow (if it says “Google hasn’t verified”, press Advanced, then Go to project).",
+          "Press Deploy → New deployment → Web app. Set Execute as: Me and Who has access: Anyone, then press Deploy.",
+          "Copy the Web app URL and paste it below."
+        ],
+        "open": "Connect Google Drive",
+        "again": "Connect another Google Drive or a new script",
+        "why": "You do this once and it costs nothing. The script runs in your own Google account, and this website can read only the files in the folder it makes. Do it on a computer.",
+        "start": "Make the script",
+        "script": "Your script (do not give it to anybody)",
+        "copy": "Copy the script",
+        "copied": "Copied",
+        "go": "Open a new Google script page",
+        "url": "Web app URL",
+        "finish": "Connect",
+        "trying": "Testing…",
+        "ok": "Google Drive is connected. A small file was sent and read back.",
+        "errors": {
+          "url": "This address is not right. It starts with https://script.google.com/macros/s/ and ends with /exec.",
+          "access": "Google did not let the website in. When you deploy, choose “Anyone” for “Who has access”, and run start once to give permission.",
+          "token": "This is the address of another script. Paste the new script from this page and deploy again.",
+          "error": "It did not work. Try again in a little while."
+        }
+      },
+      "old": {
+        "title": "Old students (in the cloud)",
+        "desc": "Their records have left the database. Open one and everything is read back from the cloud.",
+        "search": "Name, ID or mobile",
+        "find": "Search",
+        "student": "Student",
+        "class": "Class",
+        "left": "Left on",
+        "open": "Open",
+        "noMatch": "Nobody matches this.",
+        "more": "Showing {shown} of {total}. Search to find the others.",
+        "list": "Removed students",
+        "from": "This was read from the cloud. It was moved there on {date}.",
+        "guardian": "Guardian",
+        "guardianPhone": "Guardian mobile",
+        "studentPhone": "Student mobile",
+        "school": "School",
+        "address": "Address",
+        "notes": "Notes",
+        "reason": "Reason",
+        "date": "Date",
+        "for": "For",
+        "amount": "Amount",
+        "receipt": "Receipt",
+        "void": "void",
+        "types": {
+          "monthly": "Monthly fee",
+          "admission": "Admission fee",
+          "exam_fee": "Exam fee",
+          "other": "Other"
+        },
+        "exam": "Exam",
+        "marks": "Marks",
+        "grade": "Grade",
+        "attendance": "Attendance and homework",
+        "homework": "Homework",
+        "days": "Came {came} of {held} days",
+        "done": "Handed in",
+        "missed": "Not handed in",
+        "none": "Nothing is recorded.",
+        "bring": "Bring back to the list",
+        "reading": "Reading…",
+        "back": "The record is back. Open the name in the list below to restore the student.",
+        "erase": "Delete forever",
+        "eraseBody": "This copy in the cloud is the last one. After deleting it cannot be brought back. Receipts and money records stay.",
+        "erased": "It is deleted.",
+        "errors": {
+          "gone": "This file is no longer there.",
+          "taken": "This ID now belongs to another student, so it could not be brought back.",
+          "error": "The cloud could not be read. Try again in a little while."
+        },
+        "yearTitle": "Attendance and homework of earlier years",
+        "yearDesc": "These are in the cloud. Choose a year to read it."
       }
     }
   },

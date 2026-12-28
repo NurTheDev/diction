@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {getCurrentUser} from '@/lib/current-user';
+import {storedFile} from '@/lib/cloud/files';
 import {readablePosts} from '@/lib/portal/class-posts';
 import {LearningMaterial} from '@/models/LearningMaterial';
 import {idSchema} from '@/schemas/admin';
@@ -16,8 +17,9 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
     const {id}=await params;
     if(!idSchema.safeParse(id).success)return refuse('not found',404);
     const file=await LearningMaterial.findOne({$and:[{_id:id,...(['student','parent'].includes(user.role)?{published:true}:{})},await readablePosts(user)]}).select('+data');
-    if(!file?.data)return refuse('not found',404);
-    return new Response(Uint8Array.from(file.data),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="diction-material-${id}.pdf"`,
-      'Content-Length':String(file.data.length),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'}});
+    const bytes=file&&await storedFile('learningmaterials',id,file.data);
+    if(!bytes)return refuse('not found',404);
+    return new Response(new Uint8Array(bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="diction-material-${id}.pdf"`,
+      'Content-Length':String(bytes.length),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'}});
   }catch{return refuse('unavailable',503)}
 }

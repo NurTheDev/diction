@@ -179,7 +179,7 @@ assert.ok(cron.includes('CenterClassGroup.syncIndexes()'),
   +'code now declares — without it the wider index would stay in force and the fix would be true only '
   +'in the source');
 const route=read('src/app/api/admin/jobs/daily/route.ts');
-assert.ok(route.includes('purgeRemovedStudents()')&&route.includes('syncClassIndexes()'),
+assert.ok(route.includes('purgeRemovedStudents(new Date(),keepStudent)')&&route.includes('syncClassIndexes()'),
   'and the daily job runs both');
 assert.ok(route.includes('removed student(s) past their retention window were purged'),
   'saying out loud how many records it dropped, because a nightly job that deletes quietly is a job '

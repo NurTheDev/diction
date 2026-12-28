@@ -108,7 +108,7 @@ balance falls by roughly the stored costs.
 7. Open **Reports → Daily**; the test payment is in today's total; export the CSV and open it.
 8. Open **Reports → Receipt audit**; no duplicate or gap flags appear for the test receipts.
 9. Delete the test payment into the Recycle Bin; it appears there with days left; restore it.
-10. Open **Backup** (Super Admin only), download the JSON, and see the file open with the collections.
+10. Open **Backup** (Super Admin only), connect Google Drive once, press *Take a full backup now*, download the JSON, and see the file open with the collections.
 
 Then, on import day: take a **manual backup first** (`docs/OPERATIONS.md` §1), import the real data,
 and **rotate any credential that ever appeared in a chat, screenshot or email**. Keep this page and
