@@ -80,7 +80,7 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 const THEME_BOOT =
-  'try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}';
+  'try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark";if(localStorage.getItem("text")==="large")document.documentElement.dataset.text="large"}catch(e){}';
 
 export default async function LocaleLayout({
   children,
@@ -109,7 +109,7 @@ export default async function LocaleLayout({
         } as React.CSSProperties
       }>
       <head>
-        {/* #36 · apply the saved theme before first paint (static string, no user input). */}
+        {/* #36 · apply the saved theme and letter size before first paint (static string, no user input). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body>

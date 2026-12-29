@@ -13,6 +13,7 @@ import { formatDate, formatNumber, type Digits } from "@/lib/admin/format";
 import { EXAM_TYPE_LABEL_KEYS, type ExamType } from "@/lib/exams/vocab";
 import { localName } from "@/lib/portal/teacher-summary";
 import type { StudentPulse } from "@/lib/portal/student-pulse";
+import { daysLeft } from "@/lib/content/home-season";
 import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { HomeNotices } from "./home-notices";
 
@@ -123,8 +124,9 @@ export async function StudentHomePulse({
             </Link>
           </header>
             <ul className="ph-row-list">
-              {pulse.upcoming.map((exam) => (
-                <li key={exam.id} className="ph-schedule-row" data-student-upcoming-exam={exam.id}>
+              {pulse.upcoming.map((exam, at) => (
+                <li key={exam.id} className={`ph-schedule-row${at ? "" : " ph-exam-next"}`} data-student-upcoming-exam={exam.id}>
+                  {!at && <p className="ph-exam-count" data-exam-left={daysLeft(exam.date)}><b>{daysLeft(exam.date) ? num(daysLeft(exam.date)) : t("examToday")}</b>{daysLeft(exam.date) > 0 && <small>{t("examDaysLeft")}</small>}</p>}
                   <time className="ph-date-pill" dateTime={exam.date}>
                     {formatDate(exam.date, digits, language)}
                   </time>

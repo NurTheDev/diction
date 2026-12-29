@@ -414,7 +414,7 @@ export default async function Home({
               <h2>{p("homeTeachersTitle")}</h2>
               <p>{p("homeTeachersDesc")}</p>
             </div>
-            <TeacherGrid limit={4} faculty={faculty.slice(0, 4)} />
+            <TeacherGrid limit={4} faculty={faculty.slice(0, 4)} more={(await getTranslations("teacherPage"))("open")} />
             <div className="center-link">
               <Link className="text-link" href="/teachers">
                 {p("homeTeachersButton")} <ArrowRight size={16} />

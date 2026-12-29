@@ -20,7 +20,7 @@ import { homeworkIdSchema, homeworkSchema } from '@/schemas/homework';
 async function back(path: string, outcome: string): Promise<never> {
   const locale = (await getLocale()) === 'en' ? 'en' : 'bn';
   for (const l of ['bn', 'en']) { revalidatePath(`/${l}/teacher/homework`); revalidatePath(`/${l}/dashboard/homework`); revalidatePath(`/${l}/parent/homework`); }
-  redirect(`/${locale}${path}?${outcome}`);
+  redirect(`/${locale}${path}${path.includes('?') ? '&' : '?'}${outcome}`);
 }
 
 async function teacher() {
@@ -33,11 +33,13 @@ async function teacher() {
 export async function addHomework(form: FormData): Promise<void> {
   const me = await teacher();
   const parsed = homeworkSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success || !me.classes.includes(parsed.data.classGroup)) return back('/teacher/homework', 'error=invalid');
+  // Sent from "Today's classes", the teacher stays in that class.
+  const page = form.get('from') === 'today' ? `/teacher/today${parsed.success ? `?class=${parsed.data.classGroup}` : ''}` : '/teacher/homework';
+  if (!parsed.success || !me.classes.includes(parsed.data.classGroup)) return back(page, 'error=invalid');
   const row = await CenterHomework.create({ ...parsed.data, createdBy: me.id, createdByName: me.name.slice(0, 120) });
   await CenterActivityLog.create({ actor: me.id, action: 'homework.add', target: row._id, after: { ...parsed.data } });
   after(() => notifyHomework(String(row._id)));
-  return back('/teacher/homework', 'saved=1');
+  return back(page, 'saved=1');
 }
 
 /** Save who handed it in: the ticked boxes replace the list, filtered to that class's own students. */

@@ -1,5 +1,5 @@
 import { PushCard } from "@/components/push/push-card";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Learner, PortalHero } from "@/components/portal/learner";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
@@ -9,6 +9,8 @@ import { TodayBriefing } from "@/components/admin/today-briefing";
 import { buildFamilyBriefing } from "@/lib/admin/briefing";
 import { familyBriefingData } from "@/lib/portal/family-briefing";
 import { homeworkToHandIn } from "@/lib/homework/data";
+import { LessonList } from "@/components/family/lesson-list";
+import { lessonsForStudents } from "@/lib/lessons/data";
 import { portalLearnerViews } from "@/lib/academic-read";
 import { aiStatus } from "@/lib/ai";
 import { intakeEnabled } from "@/lib/service-status";
@@ -18,6 +20,13 @@ import { dashboardDigits } from "@/lib/admin/digits";
 import { getPortalUser } from "@/lib/portal-guard";
 import { getStudentPulse } from "@/lib/portal/student-pulse";
 import type { DoorKey } from "@/lib/portal/doors";
+import { NextIntlClientProvider } from "next-intl";
+import { MyGoals } from "@/components/portal/my-goals";
+import { PractiseWeak } from "@/components/portal/practise-weak";
+import { pickedMessages } from "@/i18n/client-namespaces";
+import { studentResultHistory } from "@/lib/exams/student-results";
+import { goalState, lastMarks } from "@/lib/portal/goals";
+import { StudentGoal } from "@/models/StudentGoal";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +57,14 @@ export default async function Dashboard({
   ]);
   const homework = pulse?.studentId ? await homeworkToHandIn([pulse.studentId], locale).catch(() => 0) : 0;
 
+  const lessons = pulse?.studentId ? (await lessonsForStudents([pulse.studentId], locale, 7).catch(() => null))?.get(pulse.studentId) || [] : [];
+
+  // Targets are kept under the Bangla subject name; an English page reads the same rows with its own words.
+  const results = pulse?.history?.results || [], bangla = language === "bn" || !pulse?.studentId ? results : (await studentResultHistory(pulse.studentId, "bn").catch(() => null))?.results || [];
+  const words = new Map(bangla.flatMap((result, i) => result.subjects.map((subject, j) => [subject.name, results[i]?.subjects[j]?.name || subject.name] as const)));
+  const goals = pulse?.studentId && results.length ? await StudentGoal.find({ student: pulse.studentId, closedAt: null }).sort({ createdAt: 1 }).limit(3).lean().catch(() => []) : [];
+  const latest = results[0];
+
   // A card is shown only when its page can really be used by this student.
   const canStudy = !!profile && intakeEnabled();
   const hidden: DoorKey[] = [
@@ -64,7 +81,15 @@ export default async function Dashboard({
 
   const pages = (
     <>
+      {lessons.length > 0 && <section className="ph-panel"><LessonList latest lessons={lessons} locale={locale} href="/dashboard/lessons" /></section>}
       <PortalHomeShortcuts role="student" counts={{ homework }} hidden={hidden} />
+      {results.length > 0 && <div className="ph-grid">
+        <NextIntlClientProvider messages={pickedMessages(await getMessages(), ['studentGoals'])}>
+          <MyGoals digits={digits} choices={lastMarks(bangla).filter((row) => row.obtained < row.full).map((row) => ({ ...row, name: words.get(row.subject) || row.subject }))}
+            goals={goals.map((goal) => ({ id: String(goal._id), name: words.get(goal.subject) || goal.subject, from: goal.from, full: goal.full, target: goal.target, ...goalState(goal, bangla) }))} />
+        </NextIntlClientProvider>
+        {latest && !latest.absent && <PractiseWeak subjects={latest.subjects} className={pulse?.className || latest.className} digits={digits} grade={profile?.grade} />}
+      </div>}
       {view && <Learner view={view} locale={locale} own />}
     </>
   );

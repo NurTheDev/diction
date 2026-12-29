@@ -24,6 +24,7 @@ import {
   ListChecks,
   MessageCircle,
   MessageSquare,
+  MessageSquareHeart,
   Newspaper,
   PanelsTopLeft,
   Phone,
@@ -127,6 +128,7 @@ export const navGroups = [
       ["/admin/portal-notices", "portalNotices", Bell],
       ["/admin/whatsapp", "whatsappGroups", MessageCircle],
       ["/admin/messages", "messages", Inbox],
+      ["/admin/family-voice", "familyVoice", MessageSquareHeart],
       ["/admin/parent-videos", "parentVideos", Video],
     ],
   },
@@ -229,7 +231,7 @@ export function permitted(key:string,role:string,overrides?:PermissionOverrides)
   if(role==='content_editor')return ['workTasks','blog','sheets'].includes(key);
   if(role==='exam_manager')return ['workTasks','centerExams','examRoutine','modelTests','practice'].includes(key);
   if(key==='roles')return role==='admin'||role==='superadmin';
-  if(['audit','ai','backup'].includes(key))return role==='superadmin';
+  if(['audit','ai','backup','familyVoice'].includes(key))return role==='superadmin';
   if(key==='sms')return role==='admin'||role==='superadmin';
   return role==='admin'||role==='superadmin'||role==='staff';
 }

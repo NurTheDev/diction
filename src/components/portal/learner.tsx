@@ -4,9 +4,11 @@ import { signOut } from "@/lib/auth";
 import { formatDate, formatDigits, formatMonth, formatNumber } from "@/lib/admin/format";
 import { dhakaDay } from "@/lib/admin/today";
 import type { ChildAcademics } from "@/lib/portal/student-pulse";
+import { TextSizeToggle } from "@/components/theme/text-size-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { ArrowRight, Award, CalendarCheck, Flame, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 
 /**
  * One learner at a glance. A parent sees a card for each child: did they come today, how the last exam
@@ -18,11 +20,14 @@ export async function Learner({
   locale,
   academics,
   own = false,
+  children,
 }: {
   view: LearnerView;
   locale: string;
   academics?: ChildAcademics | null;
   own?: boolean;
+  /** More about this child, under the facts. */
+  children?: ReactNode;
 }) {
   const [t, ph, ex] = await Promise.all([getTranslations("academic"), getTranslations("portalHome"), getTranslations("exams")]);
   const language = locale === "en" ? "en" : "bn";
@@ -100,6 +105,8 @@ export async function Learner({
           </Link>
         </div>
       )}
+
+      {children}
 
       {!oneLine && view.batches.length > 0 && (
         <div className="batch-list">
@@ -192,6 +199,7 @@ export async function PortalHero({
         {home && !preview && (
           <div className="portal-anchor">
             <ThemeToggle darkLabel={nav("themeDark")} lightLabel={nav("themeLight")} />
+            <TextSizeToggle label={nav("textLarge")} />
             <Link href="/account/security" title={r("security")} aria-label={r("security")}><ShieldCheck size={18} aria-hidden="true" /></Link>
             <form action={logout}>
               <button className="portal-signout" title={t("logout")} aria-label={t("logout")}><LogOut size={18} aria-hidden="true" /></button>

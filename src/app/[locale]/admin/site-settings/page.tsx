@@ -1,6 +1,8 @@
 import { savedCards } from "@/lib/content/settings";
 import { SettingsScreen } from "@/components/admin/settings-screen";
+import { POLICY_DRAFTS } from "@/data/policy-drafts";
 import { siteSettings } from "@/data/seed-content";
+import type { PolicyKey } from "@/lib/content/policy-text";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { binnedMilestones, liveMilestones } from "@/lib/admin/proof-bin";
 import { SiteSettingsContent } from "@/models/PublicContent";
@@ -20,6 +22,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       }
     : current?.proof;
   const proof = socialProofSchema.safeParse(live);
+  const policy = (key: PolicyKey) => {
+    const saved = current?.policies?.[key];
+    return saved?.bn ? { ...saved, fresh: false } : { ...POLICY_DRAFTS[key], published: false, updated: "", fresh: true };
+  };
   const binned = binnedMilestones(current?.proof?.milestones || []);
   return (
     <>
@@ -45,7 +51,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           taglineBn: current?.taglineBn || "পড়ালেখার প্রিয় প্রাঙ্গণ" /* i18n-scan-allow: the saved default Bangla tagline — stored content, not interface text */,
         }}
         cards={savedCards(current)}
-        first={(await searchParams).tab === "cards" ? "cards" : "basic"}
+        policies={{ privacy: policy("privacy"), terms: policy("terms") }}
+        first={(await searchParams).tab === "cards" ? "cards" : (await searchParams).tab === "policies" ? "policies" : "basic"}
         proof={proof.success ? proof.data : emptySocialProof}
         binned={binned}
         primary={

@@ -1,3 +1,4 @@
+import { ReadyComments } from './ready-comments';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { writeProgress } from '@/actions/center-progress';
@@ -124,9 +125,9 @@ export async function ProgressEntry({ scope, locale, section, query }:{ scope: P
                   <label>{t('priorTargetNote')}<textarea name="priorTargetNote" className="admin-input" maxLength={500} rows={2} defaultValue={draft.priorTargetNote}/></label></div></div>
                 : <><input type="hidden" name="priorTargetStatus" value={draft.priorTargetStatus||''}/><input type="hidden" name="priorTargetNote" value={draft.priorTargetNote}/></>}
               <div className="progress-form-section"><div className="progress-section-heading"><h3>{t('sectionNotes')}</h3><p>{t('notesHelp')}</p></div>
-                <div className="progress-note-grid">{(['strengths','improvements','targets','support','familyNote'] as const).map(key => <label key={key}>{t(key)}<textarea name={key} className="admin-input" maxLength={500} rows={2} defaultValue={draft[key]}/></label>)}</div>
+                <div className="progress-note-grid">{(['strengths','improvements','targets','support','familyNote'] as const).map(key => <div key={key}><label>{t(key)}<textarea name={key} className="admin-input" maxLength={500} rows={2} defaultValue={draft[key]}/></label><ReadyComments name={key} texts={t.raw(`ready.${key}`) as string[]} label={t('ready.label')}/></div>)}</div>
                 <div className="progress-section-heading progress-feedback-heading"><h4>{t('sectionFeedback')}</h4><p>{t('feedbackHelp')}</p></div>
-                <div className="progress-note-grid">{(['writingFeedback','focusFeedback'] as const).map(key => <label key={key}>{t(key)}<textarea name={key} className="admin-input" maxLength={500} rows={2} defaultValue={draft[key]}/></label>)}</div>
+                <div className="progress-note-grid">{(['writingFeedback','focusFeedback'] as const).map(key => <div key={key}><label>{t(key)}<textarea name={key} className="admin-input" maxLength={500} rows={2} defaultValue={draft[key]}/></label><ReadyComments name={key} texts={t.raw(`ready.${key}`) as string[]} label={t('ready.label')}/></div>)}</div>
               </div>
               <div className="progress-action-panel"><div className="progress-save-action"><div><strong>{t('save')}</strong><p>{t('saveHelp')}</p></div>
                 <button className="admin-mini-button" type="submit" name="operation" value="save">{t('save')}</button></div>

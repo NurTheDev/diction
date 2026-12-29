@@ -722,6 +722,11 @@ students whose most recent roll calls are all absences, 3 or more in a row (late
 longest run first, with class, the first day of the run and a tap-to-call guardian number. Nothing is
 sent automatically (SMS costs money). Rule: `src/lib/attendance/dropout.ts` (`tests/dropout.test.ts`).
 
+Since 2026-12-29 the page is "families to check on": a long absence alone (as before), or two of absence (40% of the last 30
+days' rolls, at least five of them), falling marks (15 points under the three exams before, or under 33%) and two or more
+unpaid months together. The rules are pure (`src/lib/attendance/risk.ts`), the readers in `risk-data.ts`. Unpaid months are
+read and shown only for staff who may see payments.
+
 ## Front-desk self check-in (roadmap #23)
 
 Visitors list → "Self check-in" opens `/admin/leads/check-in`: a large form for a desk tablet that staff
@@ -1113,3 +1118,34 @@ A signed-in parent with a linked child and valid account phone can select **Call
 On Friday, each subscribed student's/parent's free weekly push links to **that specific linked student's last fully completed Monday–Sunday report**. The push's roll-call figures are now for that same completed week; dues are the **current** amount and the next-seven-days exam heads-up remains separate, as requested. The once-per-Friday claim key is unchanged, so a retried job does not re-send during deployment. Parents can also open the most recent report from the home dues card; previous completed weeks and linked children can be selected from the report. Student push opens the same read-only report under the student dashboard.
 
 The page shows recorded attendance, homework **due in that week** with the latest hand-in flag, **published** results of exams dated that week, and a clearly labelled **current** dues amount, not an invented historical week-end balance. Corrected entries update when reopened. A forged child id or incomplete week cannot expose data. `speed-idea-weekly-report` tests period/path rules, push delivery against disposable MongoDB, signed-in parent/student pages, unauthorized id denial and a phone screenshot.
+
+## Between home and class, every day (2026-12-29)
+
+- **"Can't come today".** A guardian taps it on `/parent` under the child: today, tomorrow or up to 14 days, and a reason
+  (`StudentLeave`, `src/lib/family/leave.ts`). The roll call shows it and that child starts as absent; the teacher still saves
+  the roll, which stays the only record of who came. The absent-call list puts these families last without a call button and
+  the absence push is not sent to them. "Can come" takes it back; nothing is deleted.
+- **"What was taught today".** One line per period from the class teacher (`ClassLesson`, `src/lib/lessons/data.ts`), for the
+  last seven days; a class without a routine asks for the subject. Guardians and students of that class (and shift, department)
+  see it on their home and on `/parent/lessons`, `/dashboard/lessons`. No push is sent for it.
+- **`/teacher/today`.** Today's classes by the clock, and for each: roll, what was taught, homework.
+- **Ready comments** on the monthly progress form (`src/components/progress/ready-comments.tsx`): a tap writes the sentence.
+- **A word to the owner.** `/parent/suggest` → `/admin/family-voice`, super admin only (`FamilyVoice`). Without a name nothing
+  about the sender is stored, so no answer can come back. The owner's push says only that somebody wrote.
+- **Who does not use the website.** `/admin/accounts/usage`: guardians without a login, who never signed in, or without
+  notifications; one tap makes the login and opens WhatsApp with the text. "Never" needs both no sign-in in 180 days and the
+  first password still in use, and `renewUnusedLogin` refuses anyone who has signed in.
+- **Student home.** Days left to the next exam, up to three own targets (`StudentGoal`, `src/lib/portal/goals.ts`; only exams
+  after the target count) and "fix the mistakes": the weakest subjects of the last exam with practice tests, the AI and notes.
+- **Bigger letters.** A button beside dark mode (portals, public top bar, phone menu); kept in this browser only.
+
+## Finding a class, a teacher's page, privacy and terms (2026-12-29)
+
+- **Which class fits my child?** Three questions on `/courses#find` (`src/lib/content/class-finder.ts`). It offers a free class
+  and a ready WhatsApp message; it does not promise a seat or a time.
+- **`/teachers/[id]`** is a page for every published teacher, to share on Facebook or WhatsApp.
+- **Privacy policy and terms** are edited under Website settings → Privacy & terms. The form opens with a draft
+  (`src/data/policy-drafts.ts`) that visitors never see; the owner reads, changes and publishes it. The text is plain
+  (`## ` heading, `- ` list) and never rendered as HTML. **Keep the drafts true** when the site starts or stops collecting something.
+- **Help on every admin page** (`adminHelp.pages` in the messages, keyed by address). A new menu page needs its own steps:
+  `tests/admin-help.test.ts`.

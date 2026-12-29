@@ -1,0 +1,479 @@
+/* What passes between home and class every day: "can't come today", what was taught, targets, notes to the owner.
+   The office reads the same rows (.usage-list, .voice-list). White cards, soft tints; nothing solid but the one main button. */
+.leave-box,
+.leave-form,
+.lesson-form,
+.lesson-days,
+.voice-answer {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.leave-box {
+  justify-items: start;
+  margin-top: 14px;
+}
+.leave-box > * {
+  max-width: 100%;
+}
+.leave-form {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface-sunk);
+}
+.leave-form[data-voice-form] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:is(.leave-form, .lesson-form, .voice-answer) label {
+  display: grid;
+  gap: 6px;
+  color: var(--rf-ink);
+  font-weight: 600;
+}
+:is(.leave-form, .lesson-form, .voice-answer) :is(textarea, input:not([type="checkbox"], [type="range"]), select) {
+  width: 100%;
+}
+.leave-form input[type="range"] {
+  width: 100%;
+  min-height: 34px;
+}
+.leave-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leave-chips button[aria-pressed] {
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid var(--rf-line-strong);
+  border-radius: 999px;
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  font-weight: 600;
+}
+.leave-chips button[aria-pressed="true"] {
+  border-color: var(--rf-brand);
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.leave-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+.leave-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-part-tint);
+  color: var(--rf-part);
+}
+.leave-said > svg {
+  flex: none;
+}
+:is(.leave-ok, .leave-bad) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.leave-ok {
+  color: var(--rf-paid);
+}
+.leave-bad {
+  color: var(--rf-due);
+}
+
+/* What was taught */
+.lesson-days h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--rf-ink);
+  font-size: 1rem;
+}
+.lesson-days h3 > svg {
+  color: var(--rf-brand);
+}
+.lesson-days h3 .ph-link {
+  margin-left: auto;
+}
+.learner-card .lesson-days {
+  margin-top: 14px;
+}
+.lesson-days ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lesson-days li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-surface-sunk);
+  overflow-wrap: anywhere;
+}
+.lesson-days small {
+  color: var(--rf-muted);
+}
+.lesson-form + .lesson-form {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rf-line);
+}
+.lesson-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--rf-muted);
+}
+
+/* A teacher's class hour: the classes of today, then three numbered steps */
+.today-classes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.today-classes a {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-surface);
+  color: var(--rf-text);
+}
+.today-classes a[aria-current="page"] {
+  border-color: var(--rf-brand);
+  background: var(--rf-brand-tint);
+}
+.today-classes strong {
+  color: var(--rf-ink);
+}
+.today-classes small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  color: var(--rf-paid);
+  font-weight: 600;
+}
+.today-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.today-step b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+  font-size: 1rem;
+}
+.today-step[data-done="true"] b {
+  background: var(--rf-paid-tint);
+  color: var(--rf-paid);
+}
+[data-teacher-today] > .portal-card + .portal-card {
+  margin-top: 16px;
+}
+.roll-name {
+  flex-wrap: wrap;
+}
+.roll-name .roll-told,
+[data-absent-told] {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rf-part-tint);
+  color: var(--rf-part);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+[data-usage-total] {
+  margin-bottom: 14px;
+}
+.portal-home .ph-panel:has(> .lesson-days) {
+  padding-top: 16px;
+}
+
+/* A student's own target */
+.goal {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+}
+.goal + .goal {
+  border-top: 1px solid var(--rf-line);
+}
+.goal > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}
+.goal-bar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--rf-brand-tint-2);
+}
+.goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rf-brand);
+}
+.goal[data-goal="reached"] .goal-bar i {
+  background: var(--rf-paid-line);
+}
+.goal-bar b {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 18px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--rf-ink);
+}
+.practise ul {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.practise li {
+  padding: 12px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-surface-sunk);
+}
+.practise li > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+.practise li > p span {
+  color: var(--rf-muted);
+}
+
+/* The next exam wears its days left like a leaf of a calendar */
+.ph-row-list > .ph-exam-next {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-brand-tint);
+}
+.ph-exam-next .ph-row-main {
+  flex-basis: 130px;
+}
+.ph-exam-next .ph-date-pill {
+  order: 3;
+  background: var(--rf-surface);
+}
+.ph-exam-count {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  min-width: 64px;
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 4px solid var(--palette-red);
+  border-radius: 10px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  line-height: 1.25;
+}
+.ph-exam-count b {
+  font-size: 1.45rem;
+}
+.ph-exam-count small {
+  color: var(--rf-muted);
+  font-size: 0.78rem;
+}
+
+/* Rows with a person on the left and what to do on the right */
+:is(.usage-list, .voice-list) {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usage-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 14px 0;
+}
+:is(.usage-list, .voice-list) li + li {
+  border-top: 1px solid var(--rf-line);
+}
+.usage-list li > div:first-child {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.usage-list li > div:first-child > :is(span, small) {
+  color: var(--rf-muted);
+}
+.risk-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.risk-signs span {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--rf-part-tint);
+  color: var(--rf-part);
+  font-size: 0.9rem;
+}
+.risk-signs [data-risk="absent"] {
+  background: var(--rf-due-tint);
+  color: var(--rf-due);
+}
+.risk-signs [data-risk="dues"] {
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+.voice-list li {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+}
+.voice-list p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.voice-list small {
+  color: var(--rf-muted);
+}
+.voice-list blockquote {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--rf-radius);
+  background: var(--rf-paid-tint);
+  white-space: pre-line;
+}
+.voice-answer > form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.voice-answer > form label {
+  width: 100%;
+}
+.leave-form .voice-hidden {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.voice-hidden input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+}
+.voice-hidden small {
+  display: block;
+  color: var(--rf-muted);
+  font-weight: 400;
+}
+
+/* Sentences a teacher taps instead of typing */
+.progress-note-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.ready-comments summary {
+  min-height: 32px;
+  color: var(--rf-brand);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ready-comments > div {
+  display: grid;
+  gap: 6px;
+}
+.ready-comments button {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--rf-line);
+  border-radius: var(--rf-radius-sm);
+  background: var(--rf-surface);
+  color: var(--rf-text);
+  font-size: 0.88rem;
+  text-align: start;
+}
+.ready-comments button svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--rf-brand);
+}
+@media (hover: hover) {
+  .ready-comments button:hover,
+  .leave-chips button[aria-pressed]:hover,
+  .today-classes a:hover {
+    border-color: var(--rf-brand);
+  }
+}
+:is(.leave-chips button, .ready-comments button, .ready-comments summary, .today-classes a):focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+
+/* Bigger letters for whoever asks for them, on the public site and the portals; the office screens are dense tables. */
+.text-toggle[aria-pressed="true"] {
+  border-color: currentColor;
+  background: var(--rf-brand-tint);
+  color: var(--rf-brand);
+}
+@media screen {
+  html[data-text="large"] #main-content:not(:has(.admin-shell)) {
+    zoom: 1.15;
+  }
+}
+[data-teacher-today] .admin-help {
+  margin: 0 0 12px;
+}

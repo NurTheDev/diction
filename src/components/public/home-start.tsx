@@ -44,6 +44,7 @@ export async function ClassPicker({ locale }: { locale: string }) {
           </li>
         ))}
       </ul>
+      <Link className="text-link" href="/courses#find">{(await getTranslations("classFinder"))("link")}</Link>
     </nav>
   );
 }

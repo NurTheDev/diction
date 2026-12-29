@@ -20,7 +20,7 @@ async function run(){
       await page.goto(`${origin}/${language}`,{waitUntil:'networkidle'});
       const wide=()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
       assert.equal(await page.locator('dialog[open]').count(),0,'nothing stands between the visitor and the page');
-      assert.equal(await page.locator('[data-class-picker] a').count(),11,'Class 4–12 and the two model tests, each once');
+      assert.equal(await page.locator('[data-class-picker] li a').count(),11,'Class 4–12 and the two model tests, each once');
       assert.equal(await page.locator('[data-home-doors] a').count(),6);
       assert.ok(await wide()<=0,`home fits ${width}px`);
       // Every subject is there once for a reader, the rows move by themselves without a button, and a pointer stops them to read.

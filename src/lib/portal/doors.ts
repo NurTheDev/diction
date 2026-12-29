@@ -7,7 +7,7 @@ export type PortalRole = 'student' | 'parent' | 'teacher';
 export type DoorKey =
   | 'home' | 'examRoutine' | 'results' | 'homework' | 'fees' | 'progress' | 'weekly' | 'history' | 'notices'
   | 'materials' | 'study' | 'modelTests' | 'practice' | 'ai' | 'meetings' | 'videos' | 'voice'
-  | 'rollCall' | 'marks' | 'classResults' | 'routine' | 'tasks' | 'records' | 'unpaid' | 'visitors';
+  | 'lessons' | 'suggest' | 'today' | 'rollCall' | 'marks' | 'classResults' | 'routine' | 'tasks' | 'records' | 'unpaid' | 'visitors';
 /** Colour says what kind of page it is: class work, results, money, talking to people. */
 export type DoorTone = 'class' | 'result' | 'money' | 'talk';
 export type PortalDoor = { key: DoorKey; href: string; tone: DoorTone; bar?: boolean };
@@ -20,6 +20,7 @@ export const PORTAL_DOORS: Record<PortalRole, PortalDoor[]> = {
     { key: 'results', href: '/dashboard/results', tone: 'result', bar: true },
     { key: 'examRoutine', href: '/dashboard/exam-routine', tone: 'class', bar: true },
     { key: 'fees', href: '/dashboard/fees', tone: 'money', bar: true },
+    { key: 'lessons', href: '/dashboard/lessons', tone: 'class' },
     { key: 'materials', href: '/dashboard/materials', tone: 'class' },
     { key: 'study', href: '/dashboard/study', tone: 'class' },
     { key: 'modelTests', href: '/dashboard/model-tests', tone: 'result' },
@@ -35,21 +36,24 @@ export const PORTAL_DOORS: Record<PortalRole, PortalDoor[]> = {
     { key: 'results', href: '/parent/results', tone: 'result', bar: true },
     { key: 'homework', href: '/parent/homework', tone: 'class', bar: true },
     { key: 'notices', href: '/parent/notices', tone: 'talk', bar: true },
+    { key: 'lessons', href: '/parent/lessons', tone: 'class' },
     { key: 'weekly', href: '/parent/weekly', tone: 'result' },
     { key: 'progress', href: '/parent/progress', tone: 'result' },
     { key: 'history', href: '/parent/history', tone: 'class' },
     { key: 'examRoutine', href: '/parent/exam-routine', tone: 'class' },
     { key: 'meetings', href: '/parent/meetings', tone: 'talk' },
     { key: 'voice', href: '/parent/voice-notes', tone: 'talk' },
+    { key: 'suggest', href: '/parent/suggest', tone: 'talk' },
     { key: 'materials', href: '/parent/materials', tone: 'class' },
     { key: 'videos', href: '/parent/videos', tone: 'class' },
     { key: 'ai', href: '/study-buddy', tone: 'talk' },
   ],
   teacher: [
-    { key: 'rollCall', href: '/teacher/attendance', tone: 'class', bar: true },
+    { key: 'today', href: '/teacher/today', tone: 'class', bar: true },
     { key: 'homework', href: '/teacher/homework', tone: 'class', bar: true },
     { key: 'marks', href: '/teacher/exams', tone: 'result', bar: true },
     { key: 'routine', href: '/teacher/routine', tone: 'class', bar: true },
+    { key: 'rollCall', href: '/teacher/attendance', tone: 'class' },
     { key: 'classResults', href: '/teacher/results', tone: 'result' },
     { key: 'progress', href: '/teacher/progress', tone: 'result' },
     { key: 'examRoutine', href: '/teacher/exam-routine', tone: 'class' },

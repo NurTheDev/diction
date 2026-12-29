@@ -41,6 +41,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
       <input type="hidden" name="revision" value={revision} />
       <input type="hidden" name="section" value={section} />
       {editable&&sheet.revision<0&&<p className="roll-note" data-roll-exception-help>{t('exceptionHelp')}</p>}
+      {editable&&sheet.revision<0&&markable.some(s=>s.leave)&&<p className="roll-note">{t('toldHelp')}</p>}
       <div className="roll-head">
         <p className="roll-summary" aria-live="polite">
           {t('summary', { present: digits(count('present')), absent: digits(count('absent')), late: digits(count('late')), unmarked: digits(unmarked) })}
@@ -53,7 +54,7 @@ export function RollCallForm({ sheet, section, editable, locale }: { sheet: Roll
       <ol className="roll-list">
         {sheet.students.map((s) => (
           <li key={s.id} className={`roll-row${s.onHold ? ' is-hold' : ''}`} data-roll-row={s.id}>
-            <span className="roll-name">{s.roll && <small>{s.roll}</small>}<StudentQuickPreview kind="student" id={s.id} language={locale==='en'?'en':'bn'} digits={locale==='en'?'en':'bn'}>{name(s)}</StudentQuickPreview></span>
+            <span className="roll-name">{s.roll && <small>{s.roll}</small>}<StudentQuickPreview kind="student" id={s.id} language={locale==='en'?'en':'bn'} digits={locale==='en'?'en':'bn'}>{name(s)}</StudentQuickPreview>{s.leave && <small className="roll-told" data-roll-told={s.leave.reason}>{t('toldLeave', { reason: t(`reason.${s.leave.reason}`) })}{s.leave.note && `, ${s.leave.note}`}</small>}</span>
             {s.onHold ? <span className="roll-hold">{t('onHold')}</span> : (
               <fieldset className="roll-choices" disabled={!editable}>
                 <legend className="sr-only">{name(s)}</legend>

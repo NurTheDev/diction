@@ -30,7 +30,8 @@
     "lectureSheets": "Lecture sheets",
     "languageShort": "বাং",
     "themeDark": "Dark mode",
-    "themeLight": "Light mode"
+    "themeLight": "Light mode",
+    "textLarge": "Bigger text"
   },
   "hero": {
     "eyebrow": "A brighter future starts here",
@@ -691,7 +692,8 @@
     "teacherProfile": "Faculty profile",
     "teacherQualifications": "Qualifications and experience",
     "teacherBiography": "About",
-    "curatedVideos": "Selected lessons"
+    "curatedVideos": "Selected lessons",
+    "policyUpdated": "Last changed: {date}"
   },
   "forms": {
     "trialRequest": {
@@ -1646,7 +1648,8 @@
       "guardianOf": "Guardian of {name}",
       "one": "Make the guardian's login too",
       "hasOne": "This guardian already has a login. The child shows there too."
-    }
+    },
+    "usageLink": "Who is not using it"
   },
   "audit": {
     "subjects": {
@@ -2400,7 +2403,8 @@
       "classFees": "{n, plural, one {# class has} other {# classes have}} no monthly fee yet",
       "behind": "{n, plural, one {# student is} other {# students are}} still in last year’s class",
       "moved": "{n, plural, one {# student} other {# students}} moved to the next class; please check",
-      "finished": "{n, plural, one {# exam batch is} other {# exam batches are}} over; close it?"
+      "finished": "{n, plural, one {# exam batch is} other {# exam batches are}} over; close it?",
+      "voices": "{count} guardians wrote to you"
     },
     "start": {
       "new": "New",
@@ -2511,7 +2515,8 @@
       "reportsMonthEnd": "Month-end money summary",
       "reportsProfit": "Profit",
       "alumni": "Alumni wall",
-      "parentVideos": "Parent videos"
+      "parentVideos": "Parent videos",
+      "familyVoice": "What guardians say"
     },
     "search": "Search menu",
     "clearSearch": "Clear search",
@@ -2750,21 +2755,6 @@
       "Select the button to view or change it.",
       "Save your changes and check the result."
     ],
-    "noticeHelp": [
-      "Open Notices from the menu.",
-      "Choose Add new and enter a title and details.",
-      "Select Publish."
-    ],
-    "blogHelp": [
-      "Open Blog and choose Add new.",
-      "Enter a Bangla title and text or media.",
-      "Select Publish."
-    ],
-    "bannerHelp": [
-      "Open Banners & images.",
-      "Choose a new image.",
-      "Select Save."
-    ],
     "checklistTitle": "Ready to launch",
     "dismiss": "Dismiss checklist",
     "checklist": [
@@ -2838,51 +2828,6 @@
     "deleteNo": "No, keep it",
     "publishedSuccess": "Published. It is now visible on the website.",
     "draftSuccess": "Draft saved.",
-    "overviewHelp": [
-      "Select a number to open its list.",
-      "Choose a quick task.",
-      "Review recent applications or today’s bookings."
-    ],
-    "admissionsHelp": [
-      "Search applications or filter by status.",
-      "Open an application to read the details.",
-      "Change the status or notes and save."
-    ],
-    "messagesHelp": [
-      "Review the message list.",
-      "Read the contact information and message.",
-      "Change its status after reading."
-    ],
-    "teachersHelp": [
-      "Select Add new.",
-      "Enter the teacher’s name, qualifications and photo.",
-      "Choose visibility and save."
-    ],
-    "coursesHelp": [
-      "Select Add new.",
-      "Enter the class, subject and Bangla and English information.",
-      "Choose visibility and save."
-    ],
-    "settingsHelp": [
-      "Choose the section you want to change.",
-      "Enter the information or choose an image.",
-      "Select Save."
-    ],
-    "achievementsHelp": [
-      "Open achievement cards and add a photo and details.",
-      "Confirm guardian permission before publishing.",
-      "Publish or download the card when available."
-    ],
-    "videosHelp": [
-      "Select Add new.",
-      "Enter a title and valid YouTube link.",
-      "Select Publish."
-    ],
-    "galleryHelp": [
-      "Select Add new.",
-      "Enter a title and a photo you have permission to use.",
-      "Select Publish."
-    ],
     "preview": "Preview",
     "previewTitle": "Content preview",
     "previewNote": "This is a preview; it has not been published here. Uploaded images are separately public.",
@@ -2942,7 +2887,8 @@
     "settingsNote": "Open a section to change and save its information.",
     "newLabel": "Add new",
     "continue": "Get started",
-    "cards": "Countdown & admission"
+    "cards": "Countdown & admission",
+    "policies": "Privacy & terms"
   },
   "adminPages": {
     "results": "{count} results",
@@ -3477,16 +3423,25 @@
       "back": "Back to profile"
     },
     "atRisk": {
-      "link": "Absent students (dropout risk)",
-      "title": "Dropout early warning",
-      "desc": "Active students absent at their last {count} or more roll calls in the past 30 days. Call the family.",
+      "link": "Families to check on",
+      "title": "Families to check on",
+      "desc": "Absent {count} times or more in a row, or two of these together: absence, falling marks, unpaid fees. Call before they leave.",
       "back": "Students",
-      "student": "Student",
-      "class": "Class",
-      "absences": "Absent in a row",
-      "since": "Absent since",
-      "guardian": "Guardian phone",
-      "empty": "No student has missed {count} roll calls in a row. Good."
+      "empty": "Nobody needs a call right now.",
+      "signs": "Why",
+      "sign": {
+        "absent": "Absence",
+        "marks": "Marks falling",
+        "dues": "Fees due"
+      },
+      "absentDetail": "Absent {count} classes in a row (since {since})",
+      "absentShare": "Absent {count} of {rolls} days",
+      "marksDetail": "From an average of {before}% to {now}%",
+      "marksLow": "{now}% in the last exam",
+      "duesDetail": "{count} months due",
+      "chat": "WhatsApp",
+      "duesMissing": "The fees of some classes could not be read, so “Fees due” may be incomplete.",
+      "message": "Assalamu alaikum. This is Diction Coaching Center. We would like to talk about how {name} is doing. When may we call you?"
     },
     "classFix": {
       "title": "Correct old SSC / HSC classes",
@@ -8081,9 +8036,9 @@
       "examRoutine": "Exams",
       "fees": "Fees",
       "notices": "Notices",
-      "rollCall": "Attendance",
       "marks": "Marks",
-      "routine": "Routine"
+      "routine": "Routine",
+      "today": "Today"
     },
     "door": {
       "examRoutine": "Exam routine",
@@ -8109,7 +8064,10 @@
       "tasks": "My tasks",
       "records": "Student records",
       "visitors": "Visitor calls",
-      "unpaid": "Unpaid this month"
+      "unpaid": "Unpaid this month",
+      "lessons": "Taught in class",
+      "today": "Today's classes",
+      "suggest": "Write to the owner"
     }
   },
   "weeklyReport": {
@@ -8227,7 +8185,9 @@
     "attendedOf": "Came to {count} of the last {total} classes",
     "seeAll": "See all",
     "classesCount": "{count} classes",
-    "weekPeriods": "{count} periods this week"
+    "weekPeriods": "{count} periods this week",
+    "examToday": "Today",
+    "examDaysLeft": "days left"
   },
   "progress": {
     "live": {
@@ -8473,7 +8433,51 @@
     "interruptNone": "No interruptions noted",
     "interruptYes": "Yes — support was needed",
     "interruptUnknown": "Not assessed yet",
-    "interruptHelp": "Choose No when you observed no repeated interruptions. Choose Yes only when support was needed, then describe what happened and what helped. This is separate from the behavior rating."
+    "interruptHelp": "Choose No when you observed no repeated interruptions. Choose Yes only when support was needed, then describe what happened and what helped. This is separate from the behavior rating.",
+    "ready": {
+      "label": "Take a ready comment",
+      "strengths": [
+        "Comes to class regularly.",
+        "Listens carefully and asks questions.",
+        "Hands in homework on time.",
+        "Handwriting is clear.",
+        "Writes the steps of a sum in order."
+      ],
+      "improvements": [
+        "Needs to come more regularly.",
+        "Should leave less homework undone.",
+        "Needs more care with spelling.",
+        "Should check sums instead of rushing.",
+        "Should ask at once when something is unclear."
+      ],
+      "targets": [
+        "Hand in all homework on time next month.",
+        "Read aloud for 20 minutes every day.",
+        "Do 10 sums alone every week.",
+        "Get at least 3 marks more in the next exam."
+      ],
+      "support": [
+        "Extra help in the solve class.",
+        "One sitting a week to go through the mistakes.",
+        "Practice from easy to hard."
+      ],
+      "familyNote": [
+        "Please keep a fixed study time at home every day.",
+        "Please limit the phone before bedtime.",
+        "Please look at the homework book and sign it.",
+        "Praise good work; it helps."
+      ],
+      "writingFeedback": [
+        "Handwriting has improved.",
+        "Letters should be the same size.",
+        "Write one page a day to correct spelling."
+      ],
+      "focusFeedback": [
+        "Pays attention through the whole class.",
+        "Attention drops near the end of class.",
+        "Pays more attention in the front row."
+      ]
+    }
   },
   "examRoutine": {
     "eyebrow": "Exam dates and syllabus",
@@ -8875,13 +8879,15 @@
       "trial": "Someone asked for a trial class.",
       "message": "A new message came from the website.",
       "practice": "Someone asked for a call after an online test.",
-      "callback": "A parent asked for a call."
+      "callback": "A parent asked for a call.",
+      "voice": "A guardian wrote to you."
     },
     "meeting": {
       "booked": "Meeting booked",
       "cancelled": "Meeting cancelled",
       "removed": "The teacher cancelled this meeting time"
-    }
+    },
+    "voiceReply": "There is an answer to what you wrote"
   },
   "attendance": {
     "quickCard": {"title": "Student quick card", "close": "Close", "loading": "Loading student…", "guardian": "Guardian phone", "dues": "Due now", "attendance": "Last saved attendance", "present": "Present", "absent": "Absent", "late": "Late", "notAvailable": "Not available"},
@@ -8897,7 +8903,8 @@
       "failed": "The complete absent call list could not be loaded. Try again.",
       "conflict": "This student is no longer absent today. Refresh the roll call.",
       "unauthorized": "You do not have access to guardian calls.",
-      "saveFailed": "Could not record the call. Try again."
+      "saveFailed": "Could not record the call. Try again.",
+      "told": "The guardian told us beforehand, no need to call."
     },
     "title": "Attendance",
     "desc": "Class roll call — one tap per student.",
@@ -8938,6 +8945,15 @@
       "badge": "Trial",
       "saved": "Saved",
       "failed": "Not saved. Refresh the page."
+    },
+    "toldLeave": "The guardian said: {reason}",
+    "toldHelp": "Students whose guardian told us beforehand start as “Absent”. Press “Present” if they came.",
+    "reason": {
+      "sick": "ill",
+      "family": "family matter",
+      "school": "school exam",
+      "travel": "travelling",
+      "other": "another reason"
     }
   },
   "watch": {
@@ -9444,5 +9460,528 @@
     },
     "saved": "Saved. The front page shows it now.",
     "failed": "Not saved. Check the title, the date and the link."
+  },
+  "familyClass": {
+    "leaveAsk": "Cannot come today",
+    "leaveTitle": "When can {name} not come?",
+    "when": "When",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "otherDays": "Other days",
+    "from": "From",
+    "to": "Until",
+    "why": "Why",
+    "note": "Anything else (optional)",
+    "reason": {
+      "sick": "Ill",
+      "family": "Family matter",
+      "school": "School exam",
+      "travel": "Travelling",
+      "other": "Another reason"
+    },
+    "send": "Tell the teacher",
+    "close": "Never mind",
+    "leaveSent": "Told. The teacher sees it when taking the roll.",
+    "leaveSaid": "{days}: you said they will not come.",
+    "willCome": "Can come",
+    "failed": "Not saved. Check the internet and try again.",
+    "taughtToday": "Taught today",
+    "taughtOn": "Taught on {day}",
+    "allLessons": "See all",
+    "lessonsTitle": "What was taught in class",
+    "noLessons": "The teacher has not written anything yet. It appears here after a class.",
+    "todayTitle": "Today's classes",
+    "todayClasses": "Classes today",
+    "rollDone": "Roll",
+    "lessonDone": "Lesson",
+    "stepRoll": "Take the roll",
+    "stepLesson": "What you taught today",
+    "stepHomework": "Give homework",
+    "lessonHelp": "One line is enough. Students and guardians see it at once.",
+    "subject": "Subject",
+    "taughtWhat": "What you taught",
+    "taughtHint": "For example: chapter 3, profit and loss, sums 1 to 8",
+    "lastTime": "Last class ({day}): {text}",
+    "useAgain": "Write this",
+    "save": "Save",
+    "saveChange": "Save the change",
+    "familiesSee": "Guardians can see it"
+  },
+  "familyUsage": {
+    "title": "Families not using the website",
+    "help": "Results, fees and notices reach a guardian only when they sign in. Send a login from here with one tap.",
+    "back": "Login list",
+    "summary": "{using} of {all} families get everything",
+    "using": "Families using the site",
+    "withoutPhone": "{count} students have no valid guardian number, so they cannot have a login.",
+    "state": {
+      "none": "No login",
+      "never": "Never signed in",
+      "noPush": "Notifications off",
+      "using": "Using it"
+    },
+    "stateHelp": {
+      "none": "No login has been made for them yet.",
+      "never": "They have a login and never used it. Send it again with a new password; the old one stops working.",
+      "noPush": "They sign in, but have not turned on the free notifications on a phone.",
+      "using": "They sign in and get the news on a phone."
+    },
+    "lastSeen": "Last sign-in {date}",
+    "make": "Make a login",
+    "again": "Send with a new password",
+    "sendHow": "Send how to turn it on",
+    "opened": "WhatsApp opened",
+    "failed": "That did not work. Open the page again and retry.",
+    "empty": "Nobody is in this list.",
+    "pushMessage": "Assalamu alaikum. To get your child's attendance, results and notices from Diction Coaching Center on your phone at once, open this link and press “Turn on” near the bottom: {link}"
+  },
+  "familyVoice": {
+    "title": "Write to the owner",
+    "help": "A suggestion or a complaint: only the owner of the center reads it. No teacher and nobody in the office can see it.",
+    "kindLabel": "What it is",
+    "kind": {
+      "suggestion": "Suggestion",
+      "complaint": "Complaint",
+      "thanks": "Thanks"
+    },
+    "text": "Your words",
+    "hidden": "Do not show my name",
+    "hiddenHelp": "Your name is then not saved anywhere, but no answer can reach you either.",
+    "send": "Send",
+    "sent": "It has arrived. Thank you.",
+    "failed": "It was not sent. Try again in a while.",
+    "mine": "What you wrote before",
+    "ownerReply": "Answer:",
+    "read": "Read",
+    "waiting": "Not read yet",
+    "adminTitle": "What guardians say",
+    "adminHelp": "What guardians wrote to you directly. Only a super admin can see it.",
+    "open": "Open",
+    "closed": "Closed",
+    "none": "Nothing new.",
+    "noneClosed": "Nothing is closed yet.",
+    "noName": "No name was given, so there is nobody to answer.",
+    "noNameShort": "No name",
+    "replyLabel": "Write an answer",
+    "reply": "Answer",
+    "yourReply": "Your answer:",
+    "close": "Close",
+    "reopen": "Open again"
+  },
+  "studentGoals": {
+    "title": "My targets",
+    "help": "Choose the mark you want in a subject. When the next result comes, the bar moves by itself.",
+    "line": "Now {now} of {full}, target {target}",
+    "reached": "Target reached! {now} of {full} (you wanted {target})",
+    "waiting": "Started from {from}. Waiting for the next exam.",
+    "since": "Started from {from}.",
+    "drop": "Drop it",
+    "finish": "Done",
+    "add": "New target",
+    "subject": "Which subject",
+    "choice": "{name} (last mark {obtained}/{full})",
+    "want": "I want {mark} / {full}",
+    "save": "This is my target",
+    "cancel": "Never mind",
+    "failed": "Not saved. Try again.",
+    "practiseTitle": "Fix the mistakes",
+    "practiseHelp": "These subjects cost the most marks in the last exam. Start with one today.",
+    "markOf": "{obtained} of {full}",
+    "ask": "Practise with the AI",
+    "notes": "See the notes",
+    "askText": "I am in {className}. My mark in {subject} was low. Give me questions one at a time, starting with easy ones, and explain when I am wrong."
+  },
+  "classFinder": {
+    "title": "Which class fits your child?",
+    "step": "Question {step} of 3",
+    "resultHelp": "From your answers",
+    "again": "Start again",
+    "askGrade": "Which class are they in now?",
+    "askNeed": "What do they need most?",
+    "askTime": "When can they come?",
+    "need": {
+      "all": "Regular study in every subject",
+      "weak": "One or two weak subjects",
+      "exam": "Getting ready for an exam"
+    },
+    "time": {
+      "any": "Any time",
+      "morning": "Morning",
+      "day": "Noon",
+      "evening": "Afternoon",
+      "night": "Night"
+    },
+    "fits": "A good fit",
+    "why": {
+      "all": "Study of every subject goes together with regular model tests.",
+      "weak": "Beside the class there are separate solve classes for the weak subjects.",
+      "exam": "Model tests, and going through every mistake: what matters most before an exam."
+    },
+    "timeNote": "Please call to check that there is a seat ({time}).",
+    "trial": "Try a free class",
+    "ask": "Ask on WhatsApp",
+    "details": "See the courses",
+    "link": "Not sure which class is right?",
+    "message": "Assalamu alaikum. I am looking for a class for my child. Class: {grade}. They need: {need}. Time: {time}. Which class should we join?",
+    "askGradeNext": "Which class will they be in, in {year}?"
+  },
+  "teacherPage": {
+    "all": "All teachers",
+    "trial": "Free trial class",
+    "share": "Share on Facebook",
+    "copy": "Copy the link",
+    "copied": "Copied",
+    "others": "Other teachers",
+    "open": "Full page and share"
+  },
+  "policyForm": {
+    "title": "Privacy policy and terms",
+    "help": "We prepared a draft of both texts. Read them, change what is not right for you, ask a lawyer if needed, then publish. Visitors see nothing before that.",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "isLive": "Published",
+    "isFresh": "Draft to read",
+    "isDraft": "Saved draft",
+    "bangla": "Bangla",
+    "english": "English (empty shows the Bangla)",
+    "format": "A line that starts with “## ” is a heading, one that starts with “- ” is a list line.",
+    "publish": "Publish",
+    "unpublish": "Stop showing it",
+    "saveDraft": "Save the draft",
+    "see": "See the page",
+    "answer": {
+      "draft": "Draft saved.",
+      "live": "Published.",
+      "failed": "Not saved. Check that there is a Bangla text."
+    }
+  },
+  "adminHelp": {
+    "pages": {
+      "/admin": [
+        "Press the call button: the people to phone today come one by one.",
+        "Press any box to open its full list.",
+        "Search anything from the bar on top by name, phone or receipt number."
+      ],
+      "/admin/tasks": [
+        "Give a task: choose who does it and by when.",
+        "When they report it done, it moves to the reported list.",
+        "It is finished only after you confirm it."
+      ],
+      "/admin/leads": [
+        "Press New visitor when somebody asks about the center. A name and a mobile number are enough.",
+        "Press a person: their details open beside the list, and you write the result of the call and a note there.",
+        "Give the next call a day and they come back to the call list on that day by themselves."
+      ],
+      "/admin/leads/calls": [
+        "The people to phone today are here.",
+        "Press the number to call, then choose what happened.",
+        "No SMS is sent from this page."
+      ],
+      "/admin/leads/check-in": [
+        "Write the name and mobile number of whoever came to the office, and save.",
+        "A number we already know makes no second row: the visit is added to that person’s notes."
+      ],
+      "/admin/leads/schedules": [
+        "Choose on which day which visitors get an SMS.",
+        "SMS costs money: look at how many people will get it before you schedule.",
+        "Times for phone calls are on the call schedule page."
+      ],
+      "/admin/leads/funnel": [
+        "See side by side how many came, how many tried a class and how many joined.",
+        "Use the filter for a month, a source or a class."
+      ],
+      "/admin/leads/weekly": [
+        "The last full week, Saturday to Friday.",
+        "The source that brought most admissions is on top."
+      ],
+      "/admin/leads/referrals": [
+        "See who sent people to us and how many of them joined.",
+        "A name appears here when it is written as the sender on a visitor."
+      ],
+      "/admin/leads/import": [
+        "Choose an Excel or CSV file and look at the preview.",
+        "Decide what to do with wrong or repeated rows.",
+        "Import at the end. Nothing is saved before that."
+      ],
+      "/admin/leads/[id]": [
+        "Call or open WhatsApp from the top.",
+        "Write the result and a note, and choose the next day.",
+        "When they agree, book the free class or admit them from here."
+      ],
+      "/admin/admissions": [
+        "Applications from the website arrive here.",
+        "Open one, read it and phone the guardian.",
+        "Change its status and save, so everybody knows it was handled."
+      ],
+      "/admin/intake-setup": [
+        "See whether online admission and the free class are open.",
+        "When something is closed, the reason is written beside it."
+      ],
+      "/admin/students": [
+        "Search by name, ID or phone.",
+        "Admit somebody with + New student.",
+        "Press the due amount to take a fee, or the name for the student’s own page."
+      ],
+      "/admin/students/[id]": [
+        "The fees, attendance, results and contacts of one student on one page.",
+        "Edit changes the details, Collect fee takes money.",
+        "The ID card and the certificate are under More."
+      ],
+      "/admin/students/attendance": [
+        "Choose the class and the day.",
+        "Everybody starts as present. Change only those who did not come, then save.",
+        "When a guardian told us beforehand the reason is beside the name, and nobody needs to call."
+      ],
+      "/admin/students/at-risk": [
+        "The list makes itself from long absence, falling marks and unpaid months.",
+        "Press the number to call, or send the ready message on WhatsApp."
+      ],
+      "/admin/students/progress": [
+        "Choose the month and the class to read or write the progress of a student.",
+        "Press a ready comment and it is written for you.",
+        "Guardians see it only after you publish."
+      ],
+      "/admin/students/groups": [
+        "Choose science, commerce or arts once for each student.",
+        "After that their exam subjects are right by themselves."
+      ],
+      "/admin/students/import": [
+        "Upload the file and look at every tab first.",
+        "Correct wrong rows, then save."
+      ],
+      "/admin/students/removed": [
+        "Removed students stay here; nothing is lost.",
+        "To bring one back, choose the month their fee starts again."
+      ],
+      "/admin/accounts": [
+        "Make the logins of a whole class in one go.",
+        "Send the login on WhatsApp to families who do not use the site yet.",
+        "When somebody forgets a password, find them and give a new one."
+      ],
+      "/admin/accounts/families": [
+        "Choose a class. Logins are made only for those without one.",
+        "Print the slips or send them on WhatsApp. The passwords cannot be seen again later."
+      ],
+      "/admin/accounts/usage": [
+        "Press each group to see its families.",
+        "The button makes the login and opens the message for WhatsApp.",
+        "The password of somebody who has already signed in is never changed from here."
+      ],
+      "/admin/classes": [
+        "Every class is here once; morning, day, afternoon and night are shifts inside it.",
+        "Press a class for its students, teachers, routine and fees on one page.",
+        "On 1 January students move to the next class by themselves."
+      ],
+      "/admin/classes/[id]": [
+        "The tabs on top hold the students, teachers, routine and more.",
+        "Edit changes the shifts, the room and the fee.",
+        "A student added from here gets this class by themselves."
+      ],
+      "/admin/routine/master": [
+        "Press the maker: it builds a routine around the teachers’ free hours.",
+        "Look at it, change what you like and save.",
+        "When a teacher is away, give the dates under change of teacher."
+      ],
+      "/admin/routine/auto": [
+        "Choose a teacher for each subject.",
+        "One press makes the routine of every class, and no teacher is in two classes at once.",
+        "Save when you like it."
+      ],
+      "/admin/routine/daily": [
+        "Change only this day here; the weekly routine stays as it is.",
+        "Save the day, then print the notice or copy it for WhatsApp."
+      ],
+      "/admin/materials": [
+        "Press Send PDF, choose the class and give the file.",
+        "Only the students and guardians of that class get it."
+      ],
+      "/admin/faculty": [
+        "Add a teacher with their name, qualification and photo.",
+        "Give their classes and login in the same place.",
+        "A teacher shown on the website also gets a page of their own to share."
+      ],
+      "/admin/teacher-cvs": [
+        "Every CV we received is kept here.",
+        "Filter by subject, class or shift.",
+        "Press Find a teacher when you need one."
+      ],
+      "/admin/center-exams": [
+        "Press New exam, give the class and the date; the subjects fill in by themselves.",
+        "Open the exam and write the marks.",
+        "Publish when all marks are in. Nobody sees a result before that."
+      ],
+      "/admin/center-exams/[id]": [
+        "Write the marks, or mark the student absent.",
+        "The publish button is ready when every mark is in.",
+        "Notifications are free when you publish; tick SMS only if you want to pay for it."
+      ],
+      "/admin/center-exams/exam-only": [
+        "People who only sit our exams and do not study here.",
+        "Their exam fee is kept apart from the coaching fee."
+      ],
+      "/admin/center-exams/marksheet": [
+        "Choose a class and a month.",
+        "See the merit order of all exams of that month, and print it."
+      ],
+      "/admin/students/exam-routine": [
+        "The month maker puts the exam days in by itself.",
+        "You can also add them one by one.",
+        "Print the routine of one class or of all."
+      ],
+      "/admin/grading-scale": [
+        "Decide which percentage earns which grade.",
+        "A change is used for new exams; published results stay as they are."
+      ],
+      "/admin/model-tests": [
+        "Give the subject and the time, and add questions.",
+        "Mark the right answers, save, then publish."
+      ],
+      "/admin/practice-tests": [
+        "These practice tests are open to everybody on the website.",
+        "When one fits a student’s weak subject it appears on their own page by itself."
+      ],
+      "/admin/students/collect": [
+        "Choose the student by name, ID or phone.",
+        "Check the months and the amount, then take the money.",
+        "The receipt is ready at once. A wrong one can be cancelled but never deleted."
+      ],
+      "/admin/students/dues": [
+        "Who owes how many months, in one list.",
+        "After a call, write it down so nobody phones the same family again.",
+        "Press the due amount to take the fee right away."
+      ],
+      "/admin/students/fees-grid": [
+        "Choose the class and the year.",
+        "Twelve months of fees on one page, like the paper book."
+      ],
+      "/admin/reports": [
+        "Press the report you need.",
+        "Every report can be printed or downloaded for Excel."
+      ],
+      "/admin/reports/daily": [
+        "Choose a day and see how much came from whom.",
+        "Count the cash at the end of the day and compare."
+      ],
+      "/admin/reports/receipt-audit": [
+        "Shows a receipt number that was used twice or is missing.",
+        "When something is listed, open that receipt and check it."
+      ],
+      "/admin/reports/profit": [
+        "Choose the month and write salaries, rent and other costs.",
+        "Profit is what was collected minus these costs."
+      ],
+      "/admin/sms": [
+        "Choose who gets it and write the text.",
+        "Check the receivers and the cost.",
+        "Send only when both are right."
+      ],
+      "/admin/portal-notices": [
+        "Press New notice, choose the class, write and send.",
+        "Students and guardians get it at once, for free.",
+        "Beside the notice you see how many have read it."
+      ],
+      "/admin/whatsapp": [
+        "Press Make the group and finish the three steps.",
+        "Save the link of the group once and families can also join from their own page.",
+        "Choose a ready message and send it to the group."
+      ],
+      "/admin/messages": [
+        "What people write in the contact form arrives here.",
+        "Read it, call back and change the status."
+      ],
+      "/admin/family-voice": [
+        "Suggestions and complaints of guardians. Only you can see them.",
+        "Your answer goes to the guardian’s own page.",
+        "A message without a name cannot be answered."
+      ],
+      "/admin/parent-videos": [
+        "Add a video with its YouTube link.",
+        "Guardians watch it from their own page."
+      ],
+      "/admin/site-settings": [
+        "Choose what to change from the tabs on top.",
+        "A phone number or address changed here changes on the whole website.",
+        "Read the drafts under Privacy & terms and publish them."
+      ],
+      "/admin/hero": [
+        "Change the picture on top of the home page here.",
+        "Choose a new image and save."
+      ],
+      "/admin/content?kind=notice": [
+        "Give the notice a title and a text.",
+        "Everybody sees it on the website once published. For one class only, use Class notices."
+      ],
+      "/admin/content?kind=blog": [
+        "Give a title and a text; a picture helps.",
+        "It shows on the website when you choose Publish."
+      ],
+      "/admin/content?kind=gallery": [
+        "Give a title and a photo.",
+        "Ask the guardian first when a student is in the photo."
+      ],
+      "/admin/content?kind=video": [
+        "Give a title and a YouTube link.",
+        "It shows on the demo class page when published."
+      ],
+      "/admin/content": [
+        "Add something new, write it and publish.",
+        "What you delete stays in the recycle bin for 30 days."
+      ],
+      "/admin/achievements": [
+        "Give the name, the result and a photo, and choose one of the ten designs.",
+        "Tick the consent of the guardian.",
+        "Save the card, then download it as a picture or publish it."
+      ],
+      "/admin/alumni": [
+        "Write the name, the year and what they do now.",
+        "It can be shown on the website only with their consent."
+      ],
+      "/admin/site-content": [
+        "The facilities and the questions and answers of the website.",
+        "Edit one or add a new one."
+      ],
+      "/admin/media": [
+        "Every picture of the website in one place, up to 4 MB each.",
+        "A picture that is still used somewhere cannot be deleted."
+      ],
+      "/admin/courses": [
+        "Add a course with its class, subjects and times.",
+        "Published courses show on the website and in the class finder."
+      ],
+      "/admin/public-sheets": [
+        "Sheets open to everybody on the website.",
+        "Make a draft from a PDF, look at it and publish."
+      ],
+      "/admin/ai": [
+        "See whether the AI is on and how much it is used.",
+        "When it does not answer, test the connection."
+      ],
+      "/admin/roles": [
+        "Make an account for a staff member and give it a role.",
+        "Close the account when somebody leaves.",
+        "Special permissions for one person are under individual permissions."
+      ],
+      "/admin/permissions": [
+        "Find the person and choose read or write for each kind of work.",
+        "Everybody else keeps what they had."
+      ],
+      "/admin/backup": [
+        "Download a backup once a week and keep it in a safe place.",
+        "Connect Google Drive and copies go there by themselves.",
+        "A backup holds everybody’s information. Give it to nobody."
+      ],
+      "/admin/recycle-bin": [
+        "Deleted things stay here for 30 days.",
+        "Press Restore and it goes back to its place."
+      ],
+      "/admin/audit": [
+        "Who changed what, and when, is written here.",
+        "The newest change is on top."
+      ],
+      "/admin/exports": [
+        "Choose a list and download it as CSV.",
+        "Before an import look at the changes first; nothing changes until then."
+      ]
+    }
   }
 }

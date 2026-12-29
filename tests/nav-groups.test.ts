@@ -61,11 +61,11 @@ assert.equal(
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
    (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
-   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55). */
+   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55), and so is what families write to the owner (56). */
 assert.equal(
   keys.length,
-  55,
-  `the menu now carries all 55 screens (found ${keys.length})`,
+  56,
+  `the menu now carries all 56 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -101,7 +101,7 @@ for (const [group, wanted] of Object.entries({
   classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherCvs"],
   exams: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
   finance: ["centerDailyCash", "centerDues", "centerSheetView", "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"],
-  communication: ["sms", "portalNotices", "whatsappGroups", "messages", "parentVideos"],
+  communication: ["sms", "portalNotices", "whatsappGroups", "messages", "familyVoice", "parentVideos"],
   settings: ["roles", "ai", "backup", "recycleBin", "audit", "siteSettings", "blog", "sheets", "courses", "notice"],
 }))
   for (const key of wanted)
@@ -144,8 +144,9 @@ const without = (...drop: string[]): string[] =>
   ALL.filter((key) => !drop.includes(key));
 const expected: Record<string, string[]> = {
   superadmin: ALL,
-  admin: without("audit", "ai", "backup"),
+  admin: without("audit", "ai", "backup", "familyVoice"), // a complaint about the office goes to the owner alone
   staff: without(
+    "familyVoice",
     "classes",
     "whatsappGroups", // the numbers of a whole class: behind the same door as the class page
     "centerStudents",

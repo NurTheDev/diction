@@ -1,4 +1,5 @@
 import type { HomeCards } from "@/lib/content/home-season";
+import type { PolicyKey, PolicyText } from "@/lib/content/policy-text";
 import { Schema, model, models, type Model, type Types } from "mongoose";
 import { addRecycleFields } from "./recycle";
 export interface Localized {
@@ -40,6 +41,8 @@ export interface ISiteSettingsContent {
   examDays?: { ssc?: string; hsc?: string };
   /** The countdowns and the admission card of the front page (src/schemas/home-cards.ts checks them). */
   homeCards?: HomeCards;
+  /** Privacy policy and terms of use, each with its draft state (src/lib/content/policy-text.ts). */
+  policies?: Partial<Record<PolicyKey, PolicyText>>;
   phone?: string;
   proof?: {
     published: boolean;
@@ -150,6 +153,7 @@ const settingsSchema = new Schema<ISiteSettingsContent>(
     phone: { type: String, default: "", trim: true, maxlength: 30 },
     examDays: { type: new Schema({ ssc: { type: String, default: "", maxlength: 10 }, hsc: { type: String, default: "", maxlength: 10 } }, { _id: false }), default: undefined },
     homeCards: { type: Schema.Types.Mixed, default: undefined },
+    policies: { type: Schema.Types.Mixed, default: undefined },
     proof: { type: proofSchema, default: undefined },
     key: { type: String, required: true, unique: true },
     name: localized,

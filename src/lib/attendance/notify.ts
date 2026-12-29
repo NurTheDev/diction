@@ -3,6 +3,8 @@ import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { connectDB } from '@/lib/db';
 import { normalizePhone } from '@/lib/center/phone';
+import { dhakaDay } from '@/lib/admin/today';
+import { leavesOn } from '@/lib/family/leave';
 import { pushConfigured, pushToUsers } from '@/lib/push/send';
 import { CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
 import { User } from '@/models/User';
@@ -31,7 +33,10 @@ export async function notifyAbsences(studentIds: string[], classId: string): Pro
         .lean<{ _id: unknown; name: { bn: string; en?: string }; guardianPhone?: string; altPhone?: string }[]>(),
       CenterClassGroup.findById(classId).select('name').lean<{ name: { bn: string; en?: string } } | null>(),
     ]);
+    // Who told us beforehand is not told back.
+    const told = await leavesOn(students.map((student) => student._id), dhakaDay());
     for (const student of students) {
+      if (told.has(String(student._id))) continue;
       const parents = await parentUserIds(student);
       if (!parents.length) continue;
       await pushToUsers(parents, (locale) => {

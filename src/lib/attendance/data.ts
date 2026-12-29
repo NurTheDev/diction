@@ -4,9 +4,11 @@ import { connectDB } from '@/lib/db';
 import { dhakaDay } from '@/lib/admin/today';
 import { CenterActivityLog, CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
 import { CenterAttendance } from '@/models/CenterAttendance';
+import { leavesOn } from '@/lib/family/leave';
+import type { LeaveNote } from '@/lib/family/leave-rules';
 import { cleanMarks, monthTotals, newlyAbsent, rollDayAllowed, type RollStatus } from './rules';
 
-export type RollRow = { id: string; name: { bn: string; en: string }; roll: string; onHold: boolean; mark: RollStatus | null };
+export type RollRow = { id: string; name: { bn: string; en: string }; roll: string; onHold: boolean; mark: RollStatus | null; /** The guardian said beforehand that the child will not come. */ leave?: LeaveNote };
 export type RollSheet = { classId: string; className: { bn: string; en: string }; day: string; revision: number; students: RollRow[] };
 /** `alertAbsent`: students newly marked absent on today's roll (a correction of an older day alerts nobody). */
 export type RollSaveResult = { ok: true; revision: number; marked: number; alertAbsent: string[] } | { ok: false; code: 'DAY' | 'CLASS' | 'CONFLICT' | 'EMPTY' };
@@ -28,12 +30,13 @@ export async function rollSheet(classId: string, day: string): Promise<RollSheet
     CenterAttendance.findOne({ classGroup: classId, day }).select('marks revision').lean(),
   ]);
   if (!group) return null;
+  const leaves = await leavesOn(students.map((s) => s._id), day);
   const marks = new Map((roll?.marks || []).map((m) => [String(m.student), m.status]));
   return {
     classId, className: group.name, day, revision: roll ? roll.revision : -1,
     students: students.map((s) => ({
       id: String(s._id), name: { bn: s.name.bn, en: s.name.en || '' }, roll: s.roll || '',
-      onHold: s.status === 'on_hold', mark: marks.get(String(s._id)) ?? null,
+      onHold: s.status === 'on_hold', mark: marks.get(String(s._id)) ?? null, leave: leaves.get(String(s._id)),
     })),
   };
 }

@@ -4,17 +4,23 @@ import { Gallery } from "@/components/editorial/gallery";
 import { VideoList } from "@/components/editorial/video-list";
 import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { ContactForm } from "@/components/forms/contact-form";
+import { ClassFinder } from "@/components/public/class-finder";
 import { ContactPanel } from "@/components/public/contact-panel";
 import { CourseExplorer } from "@/components/public/course-explorer";
 import { PublicPageHero } from "@/components/public/page-hero";
+import { PolicyArticle } from "@/components/public/policy-text";
 import { TeacherGrid } from "@/components/public/teacher-grid";
+import { pickedMessages } from "@/i18n/client-namespaces";
 import { Link } from "@/i18n/navigation";
+import { formatDate } from "@/lib/admin/format";
+import { phoneContactLinks } from "@/lib/center/phone";
 import { tidyCaption } from "@/lib/content/caption";
 import { achievementWorkflowEnabled } from "@/lib/achievement-flags";
 import { getPublicCourses } from "@/lib/content/course";
 import { COURSE_REGULAR_GRADES, COURSE_SPECIAL_GRADES } from "@/lib/content/course-catalog";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
+import { publishedPolicy } from "@/lib/content/policies";
 import { getPublicSettings } from "@/lib/content/settings";
 import { getPublicFacilities } from "@/lib/content/site-content";
 import { intakeEnabled } from "@/lib/service-status";
@@ -43,7 +49,8 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -189,6 +196,7 @@ export default async function PublicPage({
     slug === "contact" || slug === "demo-classes" || slug === "about"
       ? await getPublicSettings(locale)
       : null;
+  const policy = slug === "privacy" || slug === "terms" ? await publishedPolicy(slug, locale) : null;
   const faculty = slug === "teachers" ? await getPublicFaculty(locale) : [];
   const channel =
     slug === "demo-classes" ? await channelVideos(site!.youtube) : null;
@@ -316,6 +324,9 @@ export default async function PublicPage({
       {slug === "courses" && (
         <section className="content-section">
           <div className="wrap">
+            <NextIntlClientProvider messages={pickedMessages(await getMessages(), ['classFinder', 'pages', 'courseCms'])}>
+              <ClassFinder courses={courseData!.courses} whatsapp={phoneContactLinks((await getPublicSettings(locale)).phone)?.whatsapp || ""} />
+            </NextIntlClientProvider>
             <CourseExplorer
               status={courseData!.status}
               courses={courseData!.courses}
@@ -330,7 +341,7 @@ export default async function PublicPage({
           <div className="wrap">
             <h2 className="content-heading">{t("teachersTag")}</h2>
             <p className="content-subtitle">{t("teacherNote")}</p>
-            <TeacherGrid faculty={faculty} />
+            <TeacherGrid faculty={faculty} more={(await getTranslations("teacherPage"))("open")} />
           </div>
         </section>
       )}
@@ -509,11 +520,11 @@ export default async function PublicPage({
       {(slug === "privacy" || slug === "terms") && (
         <section className="content-section">
           <div className="wrap">
-            <Empty
+            {policy ? <PolicyArticle text={policy.text} updated={t("policyUpdated", { date: formatDate(policy.updated, locale === "en" ? "en" : "bn", locale === "en" ? "en" : "bn") })} /> : <Empty
               icon={BookOpen}
               title={t("coming")}
               description={t("policyNote")}
-            />
+            />}
             {slug === "privacy" && (
               <div
                 className="public-card"

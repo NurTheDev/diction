@@ -21,6 +21,8 @@ export type BriefingInput = {
   atRisk?: number;
   /** Parents who asked the office for a call. */
   callbacks?: number;
+  /** Suggestions and complaints of guardians the owner has not closed. Super admin only. */
+  voices?: number;
   /** Booked visitor calls for today or earlier. */
   calls?: number;
   /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
@@ -39,6 +41,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
   const all: (BriefingItem | false)[] = [
     !!leads?.overdue && { key: 'leadsOverdue', tone: 'urgent', count: leads.overdue, href: '/admin/leads?followUp=overdue' },
     !!input.callbacks && { key: 'callbacks', tone: 'urgent', count: input.callbacks, href: '/admin/leads' },
+    !!input.voices && { key: 'voices', tone: 'urgent', count: input.voices, href: '/admin/family-voice' },
     !!tasks?.overdue && { key: 'tasksOverdue', tone: 'urgent', count: tasks.overdue, href: '/admin/tasks' },
     !!input.absences?.count && { key: 'absences', tone: 'warn', ...input.absences },
     !!input.atRisk && { key: 'atRisk', tone: 'warn', count: input.atRisk, href: '/admin/students/at-risk' },
@@ -78,7 +81,7 @@ const SMS_LABELS: Record<string, string> = {
   leadsOverdue: 'overdue calls', tasksOverdue: 'overdue tasks', absences: 'absentees to call', smsProblems: 'SMS failed', smsLow: 'SMS balance low',
   tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today',
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
-  dues: 'students owe', callbacks: 'parents want a call', atRisk: 'students absent 3+ times', calls: 'booked calls', rolls: 'roll calls missed',
+  dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', calls: 'booked calls', rolls: 'roll calls missed',
   jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', moved: 'students moved up', finished: 'exam batches to close',
 };
 export const MORNING_SMS_MAX = 160;

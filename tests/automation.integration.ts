@@ -60,7 +60,7 @@ async function main() {
     await lead('AU-L1', call(new Date(now.getTime() - 3_600_000))); await lead('AU-L2', call(new Date(now.getTime() + 3 * 86_400_000))); await lead('AU-L3', call(new Date(now.getTime() - 3_600_000), 'done'));
     await Admission.collection.insertOne({ reference: 'AU', status: 'pending' }); await ContactMessage.collection.insertOne({ reference: 'AU', read: false });
     const waiting = await officeWaiting(true, false, now);
-    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, calls: 1, jobs: 0, classes: undefined }, incomplete: false });
+    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, calls: 1, jobs: 0, voices: 0, classes: undefined }, incomplete: false });
     assert.equal((await officeWaiting(false, false, now)).waiting.jobs, undefined, 'only a super admin hears about the jobs');
     const list = async (id: unknown, role: string) => Object.fromEntries((await loadMorningJobs({ id: String(id), role }, now)).items.map((item) => [item.key, item.count]));
     assert.deepEqual(await list(owner._id, 'staff'), { callbacks: 1, rolls: 1, admissions: 1, messages: 1 }, 'the front desk sees who is waiting');
@@ -70,11 +70,11 @@ async function main() {
     const good = await recordJob('daily', answer({ ok: true }));
     assert.deepEqual([good.status, await good.json()], [200, { ok: true }], 'the answer still has its body');
     await recordJob('smsFlush', answer({ ok: true, failed: 3, pushFailed: [] }));
-    assert.deepEqual((await jobRows()).map((row) => row.state), ['ok', 'ok', 'never'], 'failed SMS are the SMS page\'s business, not a failed job');
+    assert.deepEqual((await jobRows()).map((row) => row.state), ['ok', 'ok', 'never', 'never'], 'failed SMS are the SMS page\'s business, not a failed job');
     await recordJob('daily', answer({ ok: false, error: 'partial_failure', failed: ['trim', 'purge.assets'] }, 503));
     await recordJob('smsFlush', answer({ ok: true, failed: 0, pushFailed: ['weekly'] }));
     await JobRun.create({ job: 'monthEnd', startedAt: new Date(Date.now() - 3_600_000) });
-    assert.deepEqual((await jobRows()).map((row) => [row.state, row.failed]), [['failed', ['trim', 'purge.assets']], ['failed', ['weekly']], ['stopped', []]]);
+    assert.deepEqual((await jobRows()).map((row) => [row.state, row.failed]), [['failed', ['trim', 'purge.assets']], ['failed', ['weekly']], ['stopped', []], ['never', []]]);
     assert.equal(await jobsNeedingHelp(), 3);
     await recordJob('daily', answer({ error: 'unavailable' }, 503));
     assert.deepEqual((await jobRows())[0].failed, ['unavailable']);

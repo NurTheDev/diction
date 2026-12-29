@@ -5,8 +5,10 @@ import {CenterAttendance} from '@/models/CenterAttendance';
 import {CenterStudent,CenterClassGroup} from '@/models/CenterRecords';
 import {User} from '@/models/User';
 import {dhakaDay} from '@/lib/admin/today';
+import {leavesOn} from '@/lib/family/leave';
+import type {LeaveNote} from '@/lib/family/leave-rules';
 
-export type AbsentCall={id:string;name:{bn:string;en?:string};roll:string;phone:string;outcome:'called'|'no_answer'|null;by:string;at:Date|null};
+export type AbsentCall={id:string;name:{bn:string;en?:string};roll:string;phone:string;outcome:'called'|'no_answer'|null;by:string;at:Date|null;leave?:LeaveNote};
 /** Authorized caller only: today's SAVED absences, and only current active members of this class. */
 export async function absentCallList(classId:string,day:string,now=new Date()):Promise<AbsentCall[]>{
   if(!mongoose.isValidObjectId(classId)||day!==dhakaDay(now))return [];
@@ -21,11 +23,13 @@ export async function absentCallList(classId:string,day:string,now=new Date()):P
   const byStudent=new Map(absent.map(mark=>[String(mark.student),mark.call]));
   const actorIds=students.map(student=>byStudent.get(String(student._id))?.by).filter((id):id is mongoose.Types.ObjectId=>!!id);
   const actors=actorIds.length?await User.find({_id:{$in:actorIds}}).select('name').lean<{_id:mongoose.Types.ObjectId;name:string}[]>():[];
+  const leaves=await leavesOn(students.map(student=>student._id),day);
   const names=new Map(actors.map(actor=>[String(actor._id),actor.name]));
-  return students.map(student=>{
+  // Who told us beforehand stands last: there is nobody to call.
+  return students.sort((a,b)=>Number(leaves.has(String(a._id)))-Number(leaves.has(String(b._id)))).map(student=>{
     const call=byStudent.get(String(student._id));
     return {id:String(student._id),name:student.name,roll:student.roll||'',phone:student.guardianPhone||'',
-      outcome:call?.outcome||null,by:call?.by?names.get(String(call.by))||'':'',at:call?.at||null};
+      outcome:call?.outcome||null,by:call?.by?names.get(String(call.by))||'':'',at:call?.at||null,leave:leaves.get(String(student._id))};
   });
 }
 /** Atomic per-student outcome and revision bump, so a concurrently saved roll cannot erase a tick. */

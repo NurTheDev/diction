@@ -10,9 +10,9 @@ import {phoneContactLinks} from '@/lib/center/phone';
 
 type Who='guardian'|'student';
 type Row={id:string;name:string;phone:string;guardian:boolean;student:boolean};
-type Slip={id:string;who:Who;name:string;phone:string;value:string;password:string};
+export type Slip={id:string;who:Who;name:string;phone:string;value:string;password:string};
 
-function LoginSlip({slip,loginUrl}:{slip:Slip;loginUrl:string}){
+export function LoginSlip({slip,loginUrl}:{slip:Slip;loginUrl:string}){
   const t=useTranslations('accounts.families'),[opened,setOpened]=useState(false),chat=phoneContactLinks(slip.phone),title=t(`slip.${slip.who}`,{name:slip.name});
   const message=[title,`${t('id')}: ${slip.value}`,`${t('password')}: ${slip.password}`,loginUrl,t('rule')].join('\n');
   return <article data-login-slip={slip.who}>
