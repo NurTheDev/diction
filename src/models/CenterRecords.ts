@@ -83,8 +83,8 @@ const groupSchema = new Schema(
     /* How this class's week is made: times, rooms, days and who teaches what (lib/routine/centre-plan.ts). Checked by its schema on every write, read only by the routine maker. */
     routinePlan: { type: Schema.Types.Mixed, select: false },
     /* The invite link of this year's WhatsApp group, shown to the class's own families; a class with shifts has one for each. */
-    /* One entry for each group: of a shift, of a department of a shift, or ('' and '') of the class; `name` only when the office chose its own. */
-    whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, group: { type: String, enum: ["science", "commerce", "arts"] }, name: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 } }], default: undefined },
+    /* One entry for each group: of a shift, of a department of a shift, or ('' and '') of the class; `name` only when the office chose its own, `invited` the numbers its link was sent to. */
+    whatsappShifts: { type: [{ _id: false, shift: { type: String, trim: true, maxlength: 100 }, group: { type: String, enum: ["science", "commerce", "arts"] }, name: { type: String, trim: true, maxlength: 100 }, link: { type: String, trim: true, maxlength: 80 }, invited: { type: [{ type: String, match: /^01[3-9]\d{8}$/ }], default: undefined } }], default: undefined },
     /* Class 9 and up: Science, Commerce and Arts each have their own group. */
     whatsappByGroup: { type: Boolean },
     whatsappLink: { type: String, trim: true, default: "", match: /^(?:|https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40})$/ },

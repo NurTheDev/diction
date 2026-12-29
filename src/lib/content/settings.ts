@@ -5,7 +5,9 @@ import { safeImage } from "@/lib/safe-image";
 import { SiteSettingsContent } from "@/models/PublicContent";
 import { validSocial, validWebsite, validGoogleReviews } from "@/schemas/site-settings";
 import { socialProofSchema, type SocialProof } from "@/schemas/social-proof";
-import { DEFAULT_EXAM_DAYS, type ExamDays } from "@/lib/content/home-season";
+import { usualCards } from "@/lib/content/home-cards";
+import { DEFAULT_EXAM_DAYS, type HomeCards } from "@/lib/content/home-season";
+import { homeCardsSchema } from "@/schemas/home-cards";
 import { DEFAULT_THEME, safeThemeColor } from "@/schemas/theme";
 import { cache } from "react";
 export type PublicSettings = {
@@ -21,10 +23,15 @@ export type PublicSettings = {
   themePrimary: string;
   themeAction: string;
   proof: SocialProof | null;
-  examDays: ExamDays;
+  homeCards: HomeCards;
 };
 // i18n-scan-allow: the stored tagline's own default — site content, in the language it is written in,
 // not a sentence this interface chooses.
+/** The owner's own cards, else the usual ones for the dates saved before. */
+export function savedCards(data?: { homeCards?: unknown; examDays?: { ssc?: string; hsc?: string } } | null): HomeCards {
+  const own = homeCardsSchema.safeParse(data?.homeCards);
+  return own.success ? own.data : usualCards(data?.examDays ? { ssc: data.examDays.ssc || "", hsc: data.examDays.hsc || "" } : DEFAULT_EXAM_DAYS);
+}
 export const getPublicSettings = cache(
   async (locale: string): Promise<PublicSettings> => {
     const lang = locale === "bn" ? "bn" : "en";
@@ -42,7 +49,7 @@ export const getPublicSettings = cache(
       themePrimary: DEFAULT_THEME.primary,
       themeAction: DEFAULT_THEME.action,
       proof: null,
-      examDays: DEFAULT_EXAM_DAYS,
+      homeCards: usualCards(DEFAULT_EXAM_DAYS),
     };
     if (
       !process.env.MONGODB_URI ||
@@ -69,7 +76,7 @@ export const getPublicSettings = cache(
         website: data.website && validWebsite(data.website) ? data.website : "",
         googleReviews: data.googleReviews && validGoogleReviews(data.googleReviews) ? data.googleReviews : "",
         taglineBn: data.taglineBn || fallback.taglineBn,
-        examDays: data.examDays ? { ssc: data.examDays.ssc || "", hsc: data.examDays.hsc || "" } : fallback.examDays,
+        homeCards: savedCards(data),
         proof: proof.success && proof.data.published ? proof.data : null,
         phone: normalizePhone(data.phone || "") || fallback.phone,
         name: data.name?.[lang] || fallback.name,

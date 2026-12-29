@@ -1133,6 +1133,9 @@
   background: white;
   color: var(--palette-ink-navy);
   overflow: auto;
+  /* It opens inside a table cell, and must not take over that cell's alignment. */
+  text-align: start;
+  white-space: normal;
 }
 .overview-drawer::backdrop {
   background: #10132980;

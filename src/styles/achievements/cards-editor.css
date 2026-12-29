@@ -1309,3 +1309,22 @@
 .alumni-form { display: grid; gap: .8rem; max-width: 640px; }
 .alumni-form label { display: grid; gap: .25rem; }
 .alumni-form .alumni-check { display: flex; align-items: center; gap: .5rem; }
+
+/* The four designs to choose from, each drawn with the person's own photo and words */
+.ae-designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; width: 100%; }
+.ae-design { display: grid; gap: 8px; justify-items: center; min-width: 0; padding: 8px; border: 2px solid #dce4ef; border-radius: 16px; background: #fff; color: #172b4d; font: inherit; font-weight: 700; cursor: pointer; }
+.ae-design:hover { border-color: #7c94c4; }
+.ae-design:focus-visible { outline: 3px solid #334c9b55; outline-offset: 2px; }
+.ae-design[aria-pressed="true"] { border-color: #2e3192; background: #f1f2fd; }
+.ae-design > span { display: block; width: 108px; height: 108px; overflow: hidden; border-radius: 10px; }
+.ae-design > span > span { display: block; width: 540px; transform: scale(0.2); transform-origin: 0 0; }
+.ae-more { border: 1px solid #dce4ef; border-radius: 12px; }
+.ae-more > summary { padding: 11px 14px; font-weight: 700; cursor: pointer; }
+.ae-more[open] { display: grid; gap: 14px; padding: 0 14px 14px; }
+.ae-more[open] > summary { margin-inline: -14px; }
+.ae-save { display: grid; gap: 10px; margin-top: 18px; }
+.ae-save .ae-btn-primary { min-height: 50px; font-size: 1.08rem; }
+.ae-missing { margin: 0; padding: 11px 14px; border-radius: 12px; background: #fdecec; color: #8d1118; line-height: 1.6; }
+.ae [data-missing="true"] :is(input, textarea, select, .ae-drop) { border-color: #c8161f; background-color: #fff7f7; }
+.ae-stage { margin-inline: auto; }
+.amg-picture { flex: none; width: 84px; height: 84px; border-radius: 12px; object-fit: contain; background: #eef1fa; }

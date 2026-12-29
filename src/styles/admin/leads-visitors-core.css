@@ -44,6 +44,12 @@
   padding-top: 14px;
   border-top: 1px solid var(--palette-line);
 }
+/* In the visitor panel every heading already has its own line above it. */
+.overview-drawer .lead-handoff {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .lead-handoff h3 {
   margin: 0 0 4px;
 }

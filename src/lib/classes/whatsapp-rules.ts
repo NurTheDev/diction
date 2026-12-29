@@ -34,7 +34,7 @@ export function classNumbers(people:readonly ClassPerson[],known:ReadonlySet<str
 }
 
 /** What is saved of one group. `shift` '' is the whole class, no `group` is every department together. */
-export interface WhatsappEntry{shift:string;group?:StudentGroup;name?:string;link?:string}
+export interface WhatsappEntry{shift:string;group?:StudentGroup;name?:string;link?:string;/** Numbers the link was sent to; a new link starts again. */invited?:string[]}
 export type GroupLinks={whatsappLink?:string;whatsappShifts?:WhatsappEntry[];whatsappByGroup?:boolean};
 export type WhatsappLabels=ShiftLabels&Record<StudentGroup,string>;
 /** From the `classAdmin` and `exams.groups` texts. */
@@ -45,6 +45,9 @@ export const entryOf=(row:GroupLinks,shift:string,group=''):WhatsappEntry|undefi
 /** The group these students use: their own, else the one of the shift, else the one of the whole class. */
 export const groupLinkOf=(row:GroupLinks,shift:string,group=''):string|null=>
   groupInvite([[shift,group],[shift,''],['','']].map(([a,b])=>entryOf(row,a,b)?.link).find(Boolean)||row.whatsappLink);
+/** Which saved group holds the link these students use: their own, else the shift's, else the whole class's. */
+export const linkHolder=(row:GroupLinks,shift:string,group=''):[string,string]=>
+  ([[shift,group],[shift,'']] as [string,string][]).find(([a,b])=>entryOf(row,a,b)?.link)||['',''];
 /** "Class 9, Science (Morning)": says exactly whose group it is. */
 export const groupLabel=(name:string,shift:string,group:string,labels:WhatsappLabels):string=>
   `${name}${isStudentGroup(group)?`, ${labels[group]}`:''}${shift?` (${isShiftKey(shift)?labels[shift]:shownShift(shift)})`:''}`;
@@ -77,5 +80,8 @@ export function readWhatsappYear(asked:string|undefined,today:{year:number;month
   return years.find(year=>String(year)===asked)??years[0];
 }
 
+/** One person's chat with the text written. The number need not be saved. On a computer WhatsApp Web opens the chat at once; wa.me would ask first. */
+export const whatsappChat=(number:string,text:string,computer:boolean):string=>
+  `${computer?'https://web.whatsapp.com/send?phone=':'https://wa.me/'}88${number}${computer?'&':'?'}text=${encodeURIComponent(text)}`;
 /** Opens WhatsApp with the text written, and lets the person pick the chats. */
 export const whatsappShare=(text:string):string=>`https://wa.me/?text=${encodeURIComponent(text)}`;

@@ -1,4 +1,4 @@
-import { DEFAULT_EXAM_DAYS } from "@/lib/content/home-season";
+import { savedCards } from "@/lib/content/settings";
 import { SettingsScreen } from "@/components/admin/settings-screen";
 import { siteSettings } from "@/data/seed-content";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -7,7 +7,7 @@ import { SiteSettingsContent } from "@/models/PublicContent";
 import { emptySocialProof, socialProofSchema } from "@/schemas/social-proof";
 import { DEFAULT_THEME, safeThemeColor } from "@/schemas/theme";
 import { getTranslations } from "next-intl/server";
-export default async function Settings() {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdminPage();
   const t = await getTranslations("siteSettings"),
     m = await getTranslations("adminModules");
@@ -42,10 +42,10 @@ export default async function Settings() {
           youtube: s.social.youtube,
           website: current?.website || "",
           googleReviews: current?.googleReviews || "",
-          sscDay: current?.examDays ? current.examDays.ssc || "" : DEFAULT_EXAM_DAYS.ssc,
-          hscDay: current?.examDays?.hsc || "",
           taglineBn: current?.taglineBn || "পড়ালেখার প্রিয় প্রাঙ্গণ" /* i18n-scan-allow: the saved default Bangla tagline — stored content, not interface text */,
         }}
+        cards={savedCards(current)}
+        first={(await searchParams).tab === "cards" ? "cards" : "basic"}
         proof={proof.success ? proof.data : emptySocialProof}
         binned={binned}
         primary={

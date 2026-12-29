@@ -5,6 +5,7 @@ import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { useTranslations } from "next-intl";
 import type { CSSProperties, Ref } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { ProCard } from "./card-pro";
 import { Celebration, Medal, TrophyPodium } from "./ornaments";
 
 export type LegacyTemplate =
@@ -26,7 +27,12 @@ export type ExtraTemplate =
   | "certificate"
   | "notebook";
 
-export type Template = LegacyTemplate | ExtraTemplate;
+/** The designs a new card is made with; the older ones stay for cards already saved. */
+export const proTemplates = ["cover", "frame", "split", "honour", "arch", "bold", "news", "album", "night", "joy"] as const;
+export type ProTemplate = (typeof proTemplates)[number];
+export const isProTemplate = (t: string): t is ProTemplate => (proTemplates as readonly string[]).includes(t);
+
+export type Template = LegacyTemplate | ExtraTemplate | ProTemplate;
 export type Aspect = "1:1" | "4:5" | "1.91:1";
 
 export type CardData = {
@@ -101,7 +107,7 @@ function FitText({
   }, [text, max, min]);
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={className} data-fit="">
       {text}
     </div>
   );
@@ -173,6 +179,20 @@ export function AchievementCard({
   const group = names.length > 1;
   const name = names.join("\n");
 
+  const { template } = data;
+  if (isProTemplate(template)) {
+    // One name may be read across a room; a list of names shares the same place.
+    const room = group ? 34 : wide ? 36 : 50, key = `${data.aspect}-${template}-${group}`;
+    return (
+      <ProCard template={template} data={data} cardRef={cardRef} width={width} height={height} name={name} group={group}
+        date={data.showDate && data.date ? achievementDateBn(data.date, months) : ""}>
+        <FitText key={`n-${key}`} className="pro-name" text={name || "শিক্ষার্থীর নাম"} max={template === "split" ? Math.min(room, 44) : room} min={13} />
+        <FitText key={`t-${key}`} className="pro-title" text={data.title || "অর্জনের শিরোনাম"} max={wide ? 21 : 26} />
+        <FitText key={`c-${key}`} className="pro-caption" text={data.caption || "তোমার সাফল্যে আমরা গর্বিত!"} max={wide ? 15 : 18} min={12} />
+      </ProCard>
+    );
+  }
+
   const classes = [
     "achievement-art",
     `art-${data.template}`,
@@ -232,7 +252,7 @@ export function AchievementCard({
         {data.template === "trophy" && <TrophyPodium />}
       </div>
 
-      <section className={`art-info${group ? " is-group" : ""}`}>
+      <section className={`art-info${group ? " is-group" : ""}`} data-fit-box="">
         {extra && <div className="art-editorial-label" aria-hidden="true"><span>DICTION</span><i /><span>সাফল্যের গল্প</span></div>}
         <div className="art-meta">
           {data.showClass && <span>শ্রেণি · {data.className || "—"}</span>}

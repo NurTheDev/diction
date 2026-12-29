@@ -1,3 +1,4 @@
+import type { HomeCards } from "@/lib/content/home-season";
 import { Schema, model, models, type Model, type Types } from "mongoose";
 import { addRecycleFields } from "./recycle";
 export interface Localized {
@@ -35,8 +36,10 @@ export interface ISiteSettingsContent {
   website?: string;
   googleReviews?: string;
   taglineBn?: string;
-  /** The first day of the next board exams, for the front page. Not set yet: the built-in dates. */
+  /** The dates saved before the cards could be edited; read only until `homeCards` is saved. */
   examDays?: { ssc?: string; hsc?: string };
+  /** The countdowns and the admission card of the front page (src/schemas/home-cards.ts checks them). */
+  homeCards?: HomeCards;
   phone?: string;
   proof?: {
     published: boolean;
@@ -146,6 +149,7 @@ const settingsSchema = new Schema<ISiteSettingsContent>(
     },
     phone: { type: String, default: "", trim: true, maxlength: 30 },
     examDays: { type: new Schema({ ssc: { type: String, default: "", maxlength: 10 }, hsc: { type: String, default: "", maxlength: 10 } }, { _id: false }), default: undefined },
+    homeCards: { type: Schema.Types.Mixed, default: undefined },
     proof: { type: proofSchema, default: undefined },
     key: { type: String, required: true, unique: true },
     name: localized,

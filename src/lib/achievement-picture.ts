@@ -1,0 +1,3 @@
+/** Which kind of picture these bytes are: cards saved before 2026-12-30 are PNG, later ones JPEG. */
+export const pictureType=(bytes:Uint8Array):'image/jpeg'|'image/png'=>bytes[0]===0xff&&bytes[1]===0xd8?'image/jpeg':'image/png';
+export function decodedDataUrl(value:string,mime:'image/jpeg'|'image/png',maxBytes:number){const prefix=`data:${mime};base64,`;if(!value.startsWith(prefix))throw new Error('invalid');const raw=value.slice(prefix.length);if(!raw||raw.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(raw))throw new Error('invalid');const bytes=Buffer.from(raw,'base64');if(bytes.length>maxBytes||bytes.toString('base64')!==raw)throw new Error('invalid');return bytes}

@@ -104,6 +104,7 @@ export const gradeOfGroup=(group:ClassLike&{year:number}):number|null=>gradeOfKe
  */
 export type ClassPlace=`c${number}`|'ssc'|'hsc';
 export const CLASS_PLACES:readonly ClassPlace[]=[...CLASS_GRADES.map(grade=>`c${Number(grade)}` as const),'ssc','hsc'];
+export const isClassPlace=(value:unknown):value is ClassPlace=>(CLASS_PLACES as readonly unknown[]).includes(value);
 export function placeOf(group:ClassLike&{year:number}):ClassPlace|null{
   const key=classKeyOfGroup(group),exam=/^(ssc|hsc)-(\d+)$/.exec(key||'');
   if(exam&&Number(exam[2])===group.year)return exam[1] as 'ssc'|'hsc';

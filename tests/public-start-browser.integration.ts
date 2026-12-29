@@ -52,8 +52,8 @@ async function run(){
       assert.equal(await quiz.locator('[data-quiz-streak]').getAttribute('data-quiz-streak'),'1');
       // The band under the first screen counts real days and only stands there when something is near.
       for(const row of await page.locator('[data-countdown]').all()){
-        const days=Number(await row.getAttribute('data-left'));assert.ok(days>0&&days<=366);
-        assert.equal(await row.locator('.season-days b').count(),String(days).length);
+        const days=Number(await row.getAttribute('data-left'));assert.ok(days>=0&&days<=366);
+        assert.equal(await row.locator('.season-days b').count(),days?String(days).length:1);
       }
       // Results, opinions and articles are drawn only when the owner published some; nothing stands there empty.
       for(const [part,item] of [['home-success','li h3'],['home-opinions','blockquote'],['home-posts','li a[href*="/blog/"]']] as const){

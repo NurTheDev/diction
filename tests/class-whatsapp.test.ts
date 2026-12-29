@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {QR_BOX,qrModules,qrPath} from '../src/lib/qr';
-import {classNumbers,contactPrefix,contactsFile,groupInvite,groupLabel,groupLinkOf,readWhatsappYear,whatsappShare} from '../src/lib/classes/whatsapp-rules';
+import {classNumbers,contactPrefix,contactsFile,groupInvite,groupLabel,groupLinkOf,linkHolder,readWhatsappYear,whatsappChat,whatsappShare} from '../src/lib/classes/whatsapp-rules';
 
 const code='AbCdEfGhIjKlMnOpQrStUv',plain=`https://chat.whatsapp.com/${code}`;
 for(const typed of [plain,`${plain}/`,`${plain}?mode=ac_t`,`chat.whatsapp.com/${code}`,`https://chat.whatsapp.com/invite/${code}`,`  ${plain} `])assert.equal(groupInvite(typed),plain,typed);
@@ -32,6 +32,8 @@ assert.deepEqual([groupLinkOf(both,'day'),groupLinkOf(both,'morning'),groupLinkO
 
 const sci=`https://chat.whatsapp.com/${'s'.repeat(22)}`,parts={...both,whatsappShifts:[...both.whatsappShifts,{shift:'day',group:'science' as const,link:sci}]};
 assert.deepEqual([groupLinkOf(parts,'day','science'),groupLinkOf(parts,'day','arts'),groupLinkOf(parts,'night','science'),groupLinkOf(parts,'day')],[sci,day,plain,day],'the department, else the shift, else the class');
+assert.deepEqual([linkHolder(parts,'day','science'),linkHolder(parts,'day','arts'),linkHolder(parts,'night','science')],[['day','science'],['day',''],['','']],'who was invited is kept where the link is');
+assert.deepEqual([whatsappChat('01712345678','a & b',false),whatsappChat('01712345678','a & b',true)],['https://wa.me/8801712345678?text=a%20%26%20b','https://web.whatsapp.com/send?phone=8801712345678&text=a%20%26%20b']);
 assert.equal(contactPrefix('9',2027,'morning','commerce'),'DCC-9-COM-M-27');
 const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night',science:'Science',commerce:'Commerce',arts:'Arts'};
 assert.deepEqual([groupLabel('Class 9','day','arts',words),groupLabel('Class 9','','',words),groupLabel('Class 8','day','',words)],['Class 9, Arts (Day)','Class 9','Class 8 (Day)']);

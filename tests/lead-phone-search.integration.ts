@@ -17,11 +17,12 @@
  *     typed. Console output is captured for the whole block and read afterwards.
  *   • The audit row records that a search happened, with a MASK as its target. Looking a parent up by
  *     number is worth accounting for; the number is not the account.
- *   • There is no analytics in this repository at all, asserted by scanning `src/` for every tracking
+ *   • The one tracker in this repository is the ads pixel of the public pages; there is no other, asserted by scanning `src/` for every tracking
  *     global this project has ever seen. If somebody adds one, this test fails and asks the question
  *     "can it see the leads search?" instead of letting it happen quietly.
  */
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {pixelAllowed} from '../src/lib/meta-pixel';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import assert from 'node:assert/strict';
@@ -209,11 +210,14 @@ async function run(){
     assert.ok(logged.every(line=>line.includes('{name:')&&!line.includes('error.message')&&!line.includes('String(error)')),'…by error NAME only, because a driver error can quote the value it choked on');
     assert.ok(!/href|Link|router\.push|searchParams/.test(actionSource),'and the action builds no href and reads no query parameter');
 
-    // ---- 9. There is no analytics in this repository for a number to leak into.
+    // ---- 9. There is no analytics on an admin page for a number to leak into.
+    assert.ok(!pixelAllowed('/bn/admin/leads')&&!pixelAllowed('/en/admin'));
     const patterns=[/gtag\s*\(/,/googletagmanager/,/google-analytics/,/dataLayer/,/fbq\s*\(/,/fbevents/,/plausible\.io/,/mixpanel/,/amplitude/,/posthog/,/segment\.io/,/analytics\.track\s*\(/,/clarity\.ms/,/hotjar/];
     const sources=await walk('src');
     const hits=[];
     for(const file of sources){
+      // The owner's Facebook ads pixel: never on an admin page, and it is told the page address only (tests/meta-pixel.test.ts).
+      if(file.endsWith('components/layout/meta-pixel.tsx'))continue;
       const text=await readFile(file,'utf8');
       for(const pattern of patterns)if(pattern.test(text))hits.push(`${file}: ${pattern}`);
     }

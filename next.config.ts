@@ -3,17 +3,17 @@ import {withSentryConfig} from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const prod=process.env.NODE_ENV==='production'&&process.env.CENTER_DATA_MODE!=='test';
-/* Content-Security-Policy: only this site's own scripts run. 'unsafe-inline' stays because Next.js writes
+/* Content-Security-Policy: only this site's own scripts run, and the owner's Facebook ads pixel (public pages only, src/lib/meta-pixel.ts). 'unsafe-inline' stays because Next.js writes
    inline bootstrap scripts (removing it needs a per-request nonce, which would make every page dynamic);
    'wasm-unsafe-eval' is for the PDF viewer. Frames: YouTube and Google Maps. Connect: Sentry's intake. */
 const csp=[
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${prod?'':" 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://connect.facebook.net${prod?'':" 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "media-src 'self' blob: https:",
-  `connect-src 'self' https://*.sentry.io${prod?'':' ws: wss:'}`,
+  `connect-src 'self' https://*.sentry.io https://www.facebook.com https://connect.facebook.net${prod?'':' ws: wss:'}`,
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://maps.google.com https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",

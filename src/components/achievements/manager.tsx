@@ -1,7 +1,7 @@
 "use client";
 import { DeleteRow } from "@/components/admin/delete-row";
 import type { AdditionalCard, StoredCard } from "@/schemas/achievement-record";
-import { Award, ExternalLink } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
@@ -21,6 +21,7 @@ type Item = {
   name: string;
   title: string;
   date: string;
+  updatedAt: string;
 };
 
 export function AchievementManager({
@@ -130,9 +131,7 @@ export function AchievementManager({
         {items.map((item) => (
           <article className="amg-item" data-status={item.status} key={item.id}>
             <div className="amg-top">
-              <span className="amg-medal" aria-hidden="true">
-                <Award />
-              </span>
+              <img className="amg-picture" src={`/api/admin/achievement-records/${item.id}?picture&v=${encodeURIComponent(item.updatedAt)}`} alt="" loading="lazy" />
               <div className="amg-main">
                 <strong className="amg-name">{item.name}</strong>
                 <div className="amg-chips">
@@ -142,6 +141,9 @@ export function AchievementManager({
                   <span className="amg-chip">{item.date}</span>
                 </div>
               </div>
+              <a className="amg-btn amg-btn-ghost" href={`/api/admin/achievement-records/${item.id}?picture`} download={`diction-${item.date}.jpg`} data-card-download>
+                <Download size={16} aria-hidden="true" /> {t("downloadSaved")}
+              </a>
               <span className="amg-badge" data-status={item.status}>
                 {item.status === "published" ? t("published") : t("draft")}
               </span>

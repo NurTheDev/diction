@@ -7,20 +7,25 @@ import Cropper, { type Area } from "react-easy-crop";
 import {
   AchievementCard,
   cardDimensions,
-  extraTemplates,
+  isProTemplate,
+  proTemplates,
   type CardData,
-  type Template,
 } from "./card";
 import { AchievementManager, type EditableDraft } from "./manager";
 
-/* Poster IDs and palette live with the card; interface labels come from the locale catalog. */
-const templates: Template[] = [
-  "champion",
-  "bright-star",
-  "polaroid",
-  "trophy",
-  "minimal",
-];
+/** A smaller JPEG of a picture: a card with a real photo is over the server's limit as PNG. */
+async function asJpeg(src: string, most: number, quality: number) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const scale = Math.min(1, most / Math.max(image.naturalWidth, image.naturalHeight)), canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("invalid");
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
 
 async function cleanPhoto(file: File) {
   if (
@@ -92,7 +97,7 @@ export function AchievementEditor({
     caption: sample ? t("sampleCard.caption") : "",
     date: sample ? "2026-01-01" : "",
     rank: "1st",
-    template: "royal-indigo",
+    template: "cover",
     aspect: "1:1",
     photo: sample ? "/brand/students-illustration.jpg" : "",
     siteUrl: settings.website,
@@ -127,6 +132,7 @@ export function AchievementEditor({
     [area, setArea] = useState<Area | null>(null),
     [editing, setEditing] = useState(false),
     [message, setMessage] = useState(""),
+    [asked, setAsked] = useState(false),
     [busy, setBusy] = useState(false),
     [scale, setScale] = useState(1);
   const card = useRef<HTMLDivElement>(null),
@@ -154,7 +160,7 @@ export function AchievementEditor({
   useEffect(() => {
     if (!box.current) return;
     const observer = new ResizeObserver(([entry]) =>
-      setScale(Math.min(1, entry.contentRect.width / width)),
+      setScale(Math.min(1.4, entry.contentRect.width / width)),
     );
     observer.observe(box.current);
     return () => observer.disconnect();
@@ -186,7 +192,7 @@ export function AchievementEditor({
     await document.fonts.ready;
     const fits = Array.from(
       card.current.querySelectorAll<HTMLElement>(
-        ".art-name,.art-title,.art-caption",
+        "[data-fit]",
       ),
     ).every(
       (el) =>
@@ -194,13 +200,15 @@ export function AchievementEditor({
         el.scrollHeight <= parseFloat(getComputedStyle(el).maxHeight) + 1 &&
         el.scrollWidth <= el.clientWidth,
     );
-    const info = card.current.querySelector<HTMLElement>(".art-info");
-    if (!fits || !info || info.scrollHeight > info.clientHeight + 1)
+    const info = card.current.querySelector<HTMLElement>("[data-fit-box]");
+    // The newer cards measure themselves; their block is drawn smaller, which scrollHeight does not know.
+    const over = info?.dataset.overflow ? info.dataset.overflow === "true" : !info || info.scrollHeight > info.clientHeight + 1;
+    if (!fits || over)
       throw Error("text-overflow");
     return await toBlob(card.current, {
       pixelRatio: 2,
+      // No backgroundColor here: it would paint over the card's own.
       cacheBust: false,
-      backgroundColor: "#fff",
     });
   }
 
@@ -271,29 +279,38 @@ export function AchievementEditor({
     }
   }
 
+  /** What a saved card cannot do without, in the order of the page. */
+  const missing = (
+    [
+      ["photo", data.photo.startsWith("data:image/jpeg;base64,")],
+      ["name", !!shownName.trim()],
+      ["class", !!data.className.trim()],
+      ["title", !!data.title.trim()],
+      ["date", !!data.date],
+      ["consent", consent],
+      ["note", english.note.trim().length >= 5],
+    ] as const
+  ).flatMap(([key, there]) => (there ? [] : [key]));
+
   async function saveDraft() {
-    setBusy(true);
     setMessage("");
+    setAsked(true);
+    if (missing.length) {
+      document.getElementById(`ae-${missing[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(`ae-${missing[0]}`)?.querySelector<HTMLElement>("input,textarea")?.focus({ preventScroll: true });
+      return;
+    }
+    setBusy(true);
     const started = versionKey,
       startedEdit = editVersion;
     try {
-      if (
-        !consent ||
-        english.note.trim().length < 5 ||
-        !data.photo.startsWith("data:image/jpeg;base64,")
-      )
-        throw Error("required");
       const blob =
         cache.current?.key === started
           ? cache.current.blob
           : await exportImage();
       if (!blob) throw Error("invalid");
-      const png = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(Error("invalid"));
-        reader.onload = () => resolve(String(reader.result));
-        reader.readAsDataURL(blob);
-      });
+      const url = URL.createObjectURL(blob);
+      const [png, photo] = await Promise.all([asJpeg(url, 1350, 0.93), asJpeg(data.photo, 1400, 0.86)]).finally(() => URL.revokeObjectURL(url));
       if (latest.current !== startedEdit) throw Error("changed");
       const card = {
         name: shownName,
@@ -323,7 +340,7 @@ export function AchievementEditor({
           subject: english.subject,
           prize: english.prize,
         },
-        photo: data.photo,
+        photo,
         png,
         processingConfirmed: consent,
         processingReference: english.note.trim(),
@@ -342,8 +359,12 @@ export function AchievementEditor({
           ),
         },
       );
+      if (response.status === 409) throw Error("conflict");
       if (!response.ok) throw Error("failed");
-      setEditingDraft(null);
+      // Saving again changes this card; it does not make a second one.
+      const saved = (await response.json()) as { id: string; version?: number };
+      setEditingDraft({ id: saved.id, version: saved.version ?? 0 });
+      setAsked(false);
       setMessage(t("draftSaved"));
       setRevision((n) => n + 1);
     } catch (e) {
@@ -352,6 +373,8 @@ export function AchievementEditor({
           ? t("textOverflow")
           : e instanceof Error && e.message === "changed"
             ? t("changedDuringSave")
+            : e instanceof Error && e.message === "conflict"
+              ? t("saveConflict")
             : t("draftError"),
       );
     } finally {
@@ -390,16 +413,14 @@ export function AchievementEditor({
         <p>{t("description")}</p>
       </header>
 
-      <div className="ae-notice" role="status">
-        {workflow ? t("workflowStage") : t("stage")}
-      </div>
+      {!workflow && <div className="ae-notice" role="status">{t("stage")}</div>}
 
       <div className="ae-layout">
         <section className="ae-col">
           <h2 className="ae-col-title">{t("details")}</h2>
 
           {/* 1 · photo and framing */}
-          <div className="ae-group" data-kind="photo">
+          <div className="ae-group" data-kind="photo" id="ae-photo" data-missing={asked && missing.includes("photo")}>
             <div
               className="ae-drop"
               onDragOver={(e) => e.preventDefault()}
@@ -503,6 +524,7 @@ export function AchievementEditor({
               </div>
             )}
 
+            {data.photo && <details className="ae-more"><summary>{t("adjust")}</summary>
             <div className="ae-two">
               <label className="ae-field ae-range">
                 <span className="ae-lab">
@@ -532,7 +554,7 @@ export function AchievementEditor({
             <small className="ae-hint">{t("faceHelp")}</small>
 
             <div className="ae-two">
-              <label className="ae-field">
+              {!isProTemplate(data.template) && <label className="ae-field">
                 <span className="ae-lab">{t("medalSide")}</span>
                 <select
                   value={data.medalSide}
@@ -542,7 +564,7 @@ export function AchievementEditor({
                   <option value="left">{t("left")}</option>
                   <option value="right">{t("right")}</option>
                 </select>
-              </label>
+              </label>}
               <label className="ae-field ae-range">
                 <span className="ae-lab">
                   {t("brightness")} · {data.brightness}%
@@ -563,16 +585,17 @@ export function AchievementEditor({
                 onClick={() => update("brightness", 106)}>
                 {t("enhance")}
               </button>
-            </div>
+            </div></details>}
           </div>
 
-          {/* 2 · the words on the card */}
+          {/* 2 · the words on the card; what only a few cards need is folded */}
           <div className="ae-group" data-kind="text">
-            <label className="ae-field">
+            <label className="ae-field" id="ae-name" data-missing={asked && missing.includes("name")}>
               <span className="ae-lab">{t("nameBn")}</span>
               <textarea
                 value={data.name}
                 maxLength={300}
+                rows={2}
                 onChange={(e) => {
                   update("name", e.target.value);
                   setSelected(0);
@@ -581,107 +604,53 @@ export function AchievementEditor({
               <small className="ae-hint">{t("nameHelp")}</small>
             </label>
 
-            <div className="ae-two">
-              <label className="ae-field">
-                <span className="ae-lab">{t("groupMode")}</span>
-                <select
-                  value={mode}
-                  onChange={(e) =>
-                    setMode(e.target.value as "group" | "individual")
-                  }>
-                  <option value="group">{t("group")}</option>
-                  <option value="individual">{t("individual")}</option>
-                </select>
-              </label>
-              {mode === "individual" && names.length > 1 && (
+            {names.length > 1 && (
+              <div className="ae-two">
                 <label className="ae-field">
-                  <span className="ae-lab">{t("chooseStudent")}</span>
+                  <span className="ae-lab">{t("groupMode")}</span>
                   <select
-                    value={selected}
-                    onChange={(e) => setSelected(+e.target.value)}>
-                    {names.map((x, i) => (
-                      <option key={i} value={i}>
-                        {x}
-                      </option>
-                    ))}
+                    value={mode}
+                    onChange={(e) =>
+                      setMode(e.target.value as "group" | "individual")
+                    }>
+                    <option value="group">{t("group")}</option>
+                    <option value="individual">{t("individual")}</option>
                   </select>
                 </label>
-              )}
-            </div>
+                {mode === "individual" && (
+                  <label className="ae-field">
+                    <span className="ae-lab">{t("chooseStudent")}</span>
+                    <select
+                      value={selected}
+                      onChange={(e) => setSelected(+e.target.value)}>
+                      {names.map((x, i) => (
+                        <option key={i} value={i}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+
+            <label className="ae-field" id="ae-title" data-missing={asked && missing.includes("title")}>
+              <span className="ae-lab">{t("titleBn")}</span>
+              <input
+                value={data.title}
+                maxLength={120}
+                placeholder={t("titleHint")}
+                onChange={(e) => update("title", e.target.value)}
+              />
+            </label>
 
             <div className="ae-two">
-              <label className="ae-field">
-                <span className="ae-lab">{t("nameEn")}</span>
-                <input
-                  maxLength={100}
-                  value={english.name}
-                  onChange={(e) =>
-                    setEnglish({ ...english, name: e.target.value })
-                  }
-                />
-              </label>
-              <label className="ae-field">
+              <label className="ae-field" id="ae-class" data-missing={asked && missing.includes("class")}>
                 <span className="ae-lab">{t("className")}</span>
                 <input
                   maxLength={80}
                   value={data.className}
                   onChange={(e) => update("className", e.target.value)}
-                />
-              </label>
-            </div>
-
-            <div className="ae-two">
-              <label className="ae-field">
-                <span className="ae-lab">{t("titleBn")}</span>
-                <input
-                  value={data.title}
-                  maxLength={120}
-                  onChange={(e) => update("title", e.target.value)}
-                />
-              </label>
-              <label className="ae-field">
-                <span className="ae-lab">{t("titleEn")}</span>
-                <input
-                  maxLength={120}
-                  value={english.title}
-                  onChange={(e) =>
-                    setEnglish({ ...english, title: e.target.value })
-                  }
-                />
-              </label>
-            </div>
-
-            <label className="ae-field">
-              <span className="ae-lab">
-                {t("captionBn")}
-                <em>{data.caption.length}/200</em>
-              </span>
-              <textarea
-                value={data.caption}
-                maxLength={200}
-                onChange={(e) => update("caption", e.target.value)}
-              />
-            </label>
-            <label className="ae-field">
-              <span className="ae-lab">
-                {t("captionEn")}
-                <em>{english.caption.length}/200</em>
-              </span>
-              <textarea
-                maxLength={200}
-                value={english.caption}
-                onChange={(e) =>
-                  setEnglish({ ...english, caption: e.target.value })
-                }
-              />
-            </label>
-
-            <div className="ae-two">
-              <label className="ae-field">
-                <span className="ae-lab">{t("date")}</span>
-                <BanglaDate
-                  value={data.date}
-                  onChange={(v) => update("date", v)}
                 />
               </label>
               <label className="ae-field">
@@ -699,12 +668,34 @@ export function AchievementEditor({
               </label>
             </div>
 
-            <div className="ae-three">
-              {(["batch", "subject", "prize"] as const).map((k) => (
+            <label className="ae-field" id="ae-date" data-missing={asked && missing.includes("date")}>
+              <span className="ae-lab">{t("date")}</span>
+              <BanglaDate
+                value={data.date}
+                onChange={(v) => update("date", v)}
+              />
+            </label>
+
+            <label className="ae-field">
+              <span className="ae-lab">
+                {t("captionBn")}
+                <em>{data.caption.length}/200</em>
+              </span>
+              <textarea
+                value={data.caption}
+                maxLength={200}
+                rows={2}
+                onChange={(e) => update("caption", e.target.value)}
+              />
+            </label>
+
+            <details className="ae-more">
+              <summary>{t("extra")}</summary>
+              {(["name", "title", "caption"] as const).map((k) => (
                 <label className="ae-field" key={k}>
-                  <span className="ae-lab">{t(k)}</span>
+                  <span className="ae-lab">{t(`${k}En`)}</span>
                   <input
-                    maxLength={80}
+                    maxLength={k === "name" ? 100 : k === "title" ? 120 : 200}
                     value={english[k]}
                     onChange={(e) =>
                       setEnglish({ ...english, [k]: e.target.value })
@@ -712,44 +703,38 @@ export function AchievementEditor({
                   />
                 </label>
               ))}
-            </div>
-
-            <p className="ae-note">
-              {data.siteUrl
-                ? `${t("siteUrl")}: ${data.siteUrl}`
-                : t("siteMissing")}
-            </p>
+              <div className="ae-three">
+                {(["batch", "subject", "prize"] as const).map((k) => (
+                  <label className="ae-field" key={k}>
+                    <span className="ae-lab">{t(k)}</span>
+                    <input
+                      maxLength={80}
+                      value={english[k]}
+                      onChange={(e) =>
+                        setEnglish({ ...english, [k]: e.target.value })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </details>
           </div>
 
           {/* 3 · design */}
           <div className="ae-group" data-kind="design">
             <fieldset className="ae-chipset">
               <legend>{t("template")}</legend>
-
-              <span className="ae-design-label">{t("modernDesigns")}</span>
-              <div className="ae-template-grid">
-                {extraTemplates.map((tpl) => (
+              <div className="ae-designs">
+                {(isProTemplate(data.template) ? proTemplates : [...proTemplates, data.template]).map((id) => (
                   <button
                     type="button"
-                    className="ae-chip ae-template-chip"
-                    key={tpl.id}
-                    aria-pressed={data.template === tpl.id}
-                    onClick={() => update("template", tpl.id)}>
-                    <i className="tpl-dot" style={{ background: `linear-gradient(135deg, ${tpl.from} 50%, ${tpl.to} 50%)` }} />
-                    <span>{t(`modern.${tpl.id}`)}</span>
-                  </button>
-                ))}
-              </div>
-              <span className="ae-design-label">{t("classicDesigns")}</span>
-              <div className="ae-legacy-templates">
-                {templates.map((x) => (
-                  <button
-                    type="button"
-                    className="ae-chip"
-                    key={x}
-                    aria-pressed={data.template === x}
-                    onClick={() => update("template", x)}>
-                    {t(x)}
+                    className="ae-design"
+                    key={id}
+                    aria-pressed={data.template === id}
+                    onClick={() => update("template", id)}>
+                    {/* The card itself, small: the person sees their own photo and words in each design. */}
+                    <span aria-hidden="true"><span><AchievementCard data={{ ...data, name: shownName, aspect: "1:1", template: id }} /></span></span>
+                    {isProTemplate(id) ? t(`pro.${id}`) : t("oldDesign")}
                   </button>
                 ))}
               </div>
@@ -790,9 +775,9 @@ export function AchievementEditor({
           </div>
 
           {/* 4 · consent */}
-          <div className="ae-group" data-kind="consent">
+          {!sample && workflow && <div className="ae-group" data-kind="consent">
             <div className="ae-consent">
-              <label className="ae-toggle">
+              <label className="ae-toggle" id="ae-consent" data-missing={asked && missing.includes("consent")}>
                 <input
                   type="checkbox"
                   checked={consent}
@@ -800,19 +785,24 @@ export function AchievementEditor({
                 />
                 {t("consent")}
               </label>
-              <small className="ae-hint">{t("consentHelp")}</small>
-              <label className="ae-field">
+              <label className="ae-field" id="ae-note" data-missing={asked && missing.includes("note")}>
                 <span className="ae-lab">{t("consentNote")}</span>
                 <input
-                  maxLength={500}
+                  maxLength={200}
                   value={english.note}
                   onChange={(e) =>
                     setEnglish({ ...english, note: e.target.value })
                   }
                 />
               </label>
+              <div className="ae-row">
+                {(["father", "mother", "written"] as const).map((k) => (
+                  <button type="button" className="ae-btn ae-btn-ghost ae-btn-sm" key={k} onClick={() => setEnglish({ ...english, note: t(`agreed.${k}`) })}>{t(`agreed.${k}`)}</button>
+                ))}
+              </div>
+              <small className="ae-hint">{t("consentHelp")}</small>
             </div>
-          </div>
+          </div>}
         </section>
 
         <section className="ae-preview">
@@ -829,6 +819,7 @@ export function AchievementEditor({
                 position: "relative",
                 transform: `scale(${scale})`,
                 transformOrigin: "top left",
+                marginInline: `max(0px, calc(50% - ${(width * scale) / 2}px))`,
               }}>
               <AchievementCard
                 data={{ ...data, name: shownName }}
@@ -845,13 +836,38 @@ export function AchievementEditor({
             </div>
           </div>
 
+          {!sample && workflow && (
+            <div className="ae-save">
+              <button
+                type="button"
+                className="ae-btn ae-btn-primary"
+                disabled={busy}
+                onClick={() => void saveDraft()}
+                data-save-card>
+                {busy ? t("exporting") : editingDraft ? t("saveChanges") : t("saveDraft")}
+              </button>
+              {asked && missing.length > 0 && (
+                <p role="alert" className="ae-missing">
+                  {t("missing.intro")} <strong>{missing.map((key) => t(`missing.${key}`)).join(", ")}</strong>
+                </p>
+              )}
+              {editingDraft && (
+                <button
+                  type="button"
+                  className="ae-btn ae-btn-ghost ae-btn-sm"
+                  onClick={() => { setEditingDraft(null); setMessage(""); }}>
+                  {t("saveAsNew")}
+                </button>
+              )}
+            </div>
+          )}
           <div className="ae-actions">
             <button
               type="button"
-              className="ae-btn ae-btn-primary"
+              className="ae-btn ae-btn-ghost"
               disabled={busy}
               onClick={() => void download()}>
-              {busy ? t("exporting") : t("download")}
+              {t("download")}
             </button>
             <button
               type="button"
@@ -861,27 +877,6 @@ export function AchievementEditor({
               {t("copyImage")}
             </button>
           </div>
-
-          {!sample && workflow && (
-            <div className="ae-draft">
-              <p className="ae-note">{t("draftConsentNotice")}</p>
-              {editingDraft && (
-                <button
-                  type="button"
-                  className="ae-btn ae-btn-ghost ae-btn-sm"
-                  onClick={() => setEditingDraft(null)}>
-                  {t("saveAsNew")}
-                </button>
-              )}
-              <button
-                type="button"
-                className="ae-btn ae-btn-primary"
-                disabled={busy}
-                onClick={() => void saveDraft()}>
-                {t("saveDraft")}
-              </button>
-            </div>
-          )}
           {!workflow && <p className="ae-note">{t("draftUnavailable")}</p>}
           {message && (
             <p role="status" className="ae-msg">

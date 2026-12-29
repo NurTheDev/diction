@@ -357,11 +357,12 @@
       "days": "days left",
       "ssc": "SSC {year}",
       "hsc": "HSC {year}",
-      "starts": "The exam starts on {date}",
+      "starts": "The exam starts on",
       "model": "See the model test batch",
       "admission": "Admission for {year}",
       "admissionText": "Fill in the form at home. We will call you and explain everything.",
-      "apply": "Admission form"
+      "apply": "Admission form",
+      "today": "Today"
     },
     "ask": {
       "title": "Stuck on a lesson? Ask",
@@ -1327,9 +1328,6 @@
     "taglineBn": "Card tagline (Bangla)",
     "googleReviews": "Google reviews link (optional)",
     "googleReviewsHelp": "From your Google Business Profile: Share → \"Ask for reviews\" link. The website footer then shows \"Review us on Google\".",
-    "sscDay": "First day of the SSC exam",
-    "hscDay": "First day of the HSC exam",
-    "examDayHelp": "The front page counts the days to it. Change it when the board changes the date; leave it empty to hide it.",
     "dayPlaceholder": "Day/month/year",
     "dayClear": "Clear"
   },
@@ -2041,8 +2039,6 @@
       "certificate": "Certificate",
       "notebook": "Notebook"
     },
-    "modernDesigns": "Contemporary posters",
-    "classicDesigns": "Classic layouts",
     "title": "Prize & achievement cards",
     "description": "Create a branded card with a photo and a short caption.",
     "stage": "Design preview only: downloading works in your browser. Draft storage, publishing and public sharing will be enabled in the next stage. Do not upload real student photos without appropriate consent.",
@@ -2098,8 +2094,8 @@
     "batch": "Batch (optional)",
     "subject": "Subject (optional)",
     "prize": "Prize type (optional)",
-    "consentNote": "Consent record reference (required for saving)",
-    "nameHelp": "One name per line. Choose one group card or select an individual to export separately.",
+    "consentNote": "Who agreed",
+    "nameHelp": "For several students write one name on each line.",
     "groupMode": "Card mode",
     "group": "Group card",
     "individual": "Individual card",
@@ -2135,16 +2131,14 @@
     "openPublic": "Open public page",
     "unpublish": "Withdraw from site",
     "withdrawalWarning": "Withdrawal removes the site copy, but copies already saved or cached by others may remain.",
-    "draftConsentNotice": "To save a private draft, select a photo, complete the required fields, confirm guardian consent below, and enter a consent record reference of at least five characters. Do not enter private evidence itself.",
-    "saveDraft": "Save private draft",
-    "draftSaved": "Private draft saved.",
-    "draftError": "Could not save. Check the photo, required fields, consent reference, image size and configuration.",
+    "saveDraft": "Save the card",
+    "draftSaved": "Saved. It is in “Saved achievement cards” below, where you can publish it on the website.",
+    "draftError": "Not saved. Check the internet and try again.",
     "changedDuringSave": "The card changed while saving. Please try again.",
-    "workflowStage": "Private drafts and publication are enabled in this environment. Verify consent and image placement before use.",
     "editDraft": "Edit draft",
     "replaceEditorConfirm": "Load this draft and replace the current editor contents?",
     "draftLoaded": "Draft loaded. Confirm consent again before saving.",
-    "saveAsNew": "Save as a new draft instead",
+    "saveAsNew": "Save as a new card",
     "first": "First",
     "second": "Second",
     "third": "Third",
@@ -2154,6 +2148,40 @@
       "className": "Class 8",
       "title": "First place in the monthly exam",
       "caption": "We are proud of this success!"
+    },
+    "pro": {
+      "cover": "Cover",
+      "frame": "Frame",
+      "split": "Split",
+      "honour": "Honour",
+      "arch": "Arch",
+      "bold": "Bold",
+      "news": "News",
+      "album": "Album",
+      "night": "Night glow",
+      "joy": "Joy"
+    },
+    "oldDesign": "Earlier design",
+    "adjust": "Adjust the photo position and light",
+    "extra": "English and extra details (optional)",
+    "titleHint": "For example: GPA 5 in the annual exam",
+    "saveChanges": "Save the changes",
+    "downloadSaved": "Download",
+    "saveConflict": "This card was changed or published in the meantime. Press “Save as a new card”.",
+    "agreed": {
+      "father": "Father agreed by phone",
+      "mother": "Mother agreed by phone",
+      "written": "Written consent is in the office"
+    },
+    "missing": {
+      "intro": "Still needed before saving:",
+      "photo": "photo",
+      "name": "student name",
+      "class": "class",
+      "title": "achievement title",
+      "date": "date",
+      "consent": "tick for the guardian's consent",
+      "note": "who agreed"
     }
   },
   "aiTest": {
@@ -2913,7 +2941,8 @@
     "settingsDesc": "Update the logo, address, social links and colors.",
     "settingsNote": "Open a section to change and save its information.",
     "newLabel": "Add new",
-    "continue": "Get started"
+    "continue": "Get started",
+    "cards": "Countdown & admission"
   },
   "adminPages": {
     "results": "{count} results",
@@ -3785,10 +3814,9 @@
     "desc": "Everyone who asked about admission — and who to call next.",
     "callQueue": {
       "title": "Call today ({count})",
-      "help": "Due today and missed promises, oldest promised day first. Call, then record one outcome. No SMS is sent.",
+      "help": "Calls for today and the ones still open, oldest first. Write a note after the call, then pick a result.",
       "empty": "No visitors to call today.",
       "failed": "The complete call list could not be loaded. Try again.",
-      "call": "Call",
       "noPhone": "No number recorded — open the visitor to correct it.",
       "promised": "Promised: {date}",
       "coming": "Coming for admission",
@@ -3800,6 +3828,18 @@
         "interested": "Marked interested. Follow-up cleared; admission is not recorded.",
         "again": "Next call date saved.",
         "not_interested": "Marked not interested."
+      },
+      "note": "Write a note",
+      "noteLabel": "What was said on the call",
+      "noteSave": "Save note",
+      "lastNote": "Last note ({date}): {text}",
+      "copy": "Copy the number: {number}",
+      "more": "Show {count} more",
+      "quick": {
+        "noAnswer": "Did not answer",
+        "busy": "Busy, asked to call later",
+        "thinking": "Will think and tell us",
+        "visit": "Will come and see"
       }
     },
     "followUpsTitle": "Today’s follow-ups",
@@ -3824,10 +3864,10 @@
       "number": "Number {n}",
       "add": "Another number",
       "remove": "Remove this number",
-      "hasWhatsapp": "This number has WhatsApp"
+      "hasWhatsapp": "Has WhatsApp",
+      "chat": "{number}: open the WhatsApp chat"
     },
     "classLabel": "Class",
-    "classHint": "Pick a class or batch from the list, or choose Other to type a custom batch.",
     "classSelectPlaceholder": "Select class / batch",
     "classGroupRegular": "Classes 4–12",
     "classGroupBatches": "Special & exam batches",
@@ -9201,9 +9241,6 @@
     "noClass": "No running class in this year.",
     "made": "{made} of {all} groups made",
     "madeLabel": "Groups made",
-    "phoneTitle": "1. Put every number on the phone, once",
-    "phoneHelp": "Open the file on the phone you use WhatsApp on and save the contacts. Once is enough for all classes.",
-    "whoLabel": "Whose numbers",
     "choose": {
       "all": "Everybody",
       "student": "Only students",
@@ -9215,11 +9252,7 @@
       "other": "other number"
     },
     "download": "Download all contacts ({count} numbers)",
-    "groupsTitle": "2. Make the group and add its link",
-    "step1": "Copy the group name and start a new group in WhatsApp.",
-    "step2": "Copy the code that starts with DCC and search it there. Only people who have WhatsApp appear; tick them all.",
-    "step3": "Copy the link from the group's “Invite via link” and paste it here. It saves itself, and families get a free notification and a join button in their portal.",
-    "limits": "WhatsApp lets no website make a group or add people to it, so that step is done on the phone. Everybody in a group can see each other's number.",
+    "limits": "Everybody in a group can see each other's number.",
     "counts": "Students: {students}, numbers: {numbers}",
     "ready": "Ready",
     "sharedReady": "One shared group",
@@ -9230,7 +9263,7 @@
     "change": "Change link",
     "keep": "Keep it",
     "remove": "Remove link",
-    "copyName": "Copy name",
+    "copyName": "Copy the name",
     "pasteHere": "Paste the group's link",
     "paste": "Paste",
     "linkOf": "{className}: group link",
@@ -9242,15 +9275,11 @@
       "used": "This link is already used for {className}. Copy the link of this group and paste again.",
       "error": "Not saved. Open the page again and try once more."
     },
-    "numbersTitle": "See the numbers",
-    "numbersHelp": "A number marked “No” is left out of the contacts file. You can also send the link to one person.",
     "yes": "Has it",
     "no": "No",
-    "check": "Check",
-    "sendInvite": "Send link",
     "markFailed": "Not saved. Please try again.",
     "inviteText": "Assalamu alaikum. Join the {className} WhatsApp group of Diction Coaching Center: {link}",
-    "messageTitle": "3. Send a message to the groups",
+    "messageTitle": "Send a message to the groups",
     "fromNotice": "Use a class notice",
     "chooseNotice": "Choose a notice",
     "messageLabel": "Message",
@@ -9278,6 +9307,142 @@
     "posterText": "Scan with your phone camera to join the group",
     "noLinks": "No group link has been added yet.",
     "joinTitle": "Join the {className} WhatsApp group",
-    "joinHelp": "Be the first to get class news and notices"
+    "joinHelp": "Be the first to get class news and notices",
+    "how": "Three steps: make the group, add its link, send the link to each person with one tap. Nobody has to be saved in your phone.",
+    "whoLabel": "Who gets the link",
+    "noGroupYet": "No group yet",
+    "nobody": "No students yet",
+    "sentOf": "Link sent to {sent} of {all}",
+    "sentAll": "Link sent to everybody",
+    "start": "Make the group",
+    "sendLinks": "Send the link ({count} left)",
+    "manage": "Details",
+    "hide": "Close",
+    "make": {
+      "title": "Make the group in WhatsApp",
+      "text": "In WhatsApp press + and choose New group, then paste this name. You do not have to add anybody now.",
+      "web": "Open WhatsApp Web"
+    },
+    "link": {
+      "title": "Put the group's link here",
+      "text": "In the group press “Invite to group via link”, then “Copy link”. Paste it here and it saves itself."
+    },
+    "invite": {
+      "title": "Send the link to everybody",
+      "waiting": "Once the link is here, every name appears and you send with one tap each.",
+      "text": "The button opens that person's chat with the message written. Press Send, then come back here for the next one.",
+      "button": "Send to {name}",
+      "later": "Send later",
+      "none": "No WhatsApp",
+      "done": "Sent to everybody. A new student will appear here by name.",
+      "auto": "Families who sign in to the website get a join button in their portal by themselves.",
+      "slow": "WhatsApp can block a number that writes to many people in a row, so 20 to 30 at a time is safer."
+    },
+    "list": "Everybody",
+    "again": "Send again",
+    "sent": "Sent",
+    "sendOne": "Send",
+    "closed": "{count} students move up to {className} in {year}, but {className} is not open yet.",
+    "openNext": "Open {className} {year}",
+    "contacts": {
+      "title": "Another way: save the contacts in the phone and add them together",
+      "why": "“Add members” only finds contacts that are saved in the phone. Until this file is saved there, searching the DCC code finds nobody.",
+      "one": "Download the file with the button below.",
+      "two": "Send it to the phone you use WhatsApp on, open it and save (import) every contact.",
+      "three": "Close WhatsApp and open it again. Now press Add members in the group, search the code below and tick everybody."
+    }
+  },
+  "homeCards": {
+    "title": "Countdowns",
+    "help": "The front page shows the two nearest events near the top. An event leaves by itself when its day has passed, and the next one comes up.",
+    "english": "In English (optional)",
+    "name": "Title",
+    "day": "Which day",
+    "clear": "Clear",
+    "before": "Words before the date",
+    "beforeHint": "For example: The exam starts on",
+    "button": "Words on the button",
+    "link": "Where the button goes",
+    "noLink": "No button",
+    "usualLink": "Admission form",
+    "otherLink": "Another link",
+    "address": "Link",
+    "pages": {
+      "ssc": "SSC model test batch",
+      "hsc": "HSC model test batch",
+      "courses": "All courses",
+      "admission": "Admission form",
+      "trial": "Free trial class",
+      "notices": "Notices",
+      "results": "Results",
+      "gallery": "Gallery",
+      "contact": "Contact"
+    },
+    "untitled": "No title",
+    "edit": "Change",
+    "close": "Close",
+    "hide": "Hide",
+    "show": "Show",
+    "remove": "{name}: remove",
+    "removed": "“{name}” is taken off. It leaves the site when you save.",
+    "undo": "Bring back",
+    "nextYear": "Start it for next year",
+    "state": {
+      "shown": "On the site, {count} days left",
+      "waits": "Waiting, {count} days left",
+      "today": "Today",
+      "over": "Over, not on the site",
+      "hidden": "Hidden",
+      "noDay": "Add the date"
+    },
+    "add": "Add a countdown",
+    "preset": {
+      "ssc": {
+        "name": "SSC",
+        "title": "SSC exam",
+        "text": "The exam starts on",
+        "button": "See the model test batch"
+      },
+      "hsc": {
+        "name": "HSC",
+        "title": "HSC exam",
+        "text": "The exam starts on",
+        "button": "See the model test batch"
+      },
+      "admissionTest": {
+        "name": "Admission test",
+        "title": "Admission test",
+        "text": "The test is on",
+        "button": "Contact us"
+      },
+      "modelTest": {
+        "name": "Model test",
+        "title": "Model test",
+        "text": "Starts on",
+        "button": "See the courses"
+      },
+      "program": {
+        "name": "Program",
+        "title": "Prize-giving program",
+        "text": "The program is on",
+        "button": "Read the notice"
+      },
+      "own": {
+        "name": "My own",
+        "title": "New event"
+      }
+    },
+    "admission": {
+      "title": "Admission card",
+      "when": "When it shows",
+      "auto": "By itself (November to February)",
+      "on": "Always",
+      "off": "Never",
+      "words": "Change the words and the button",
+      "empty": "Leave a box empty to keep the usual words; the year then changes by itself.",
+      "text": "Short text"
+    },
+    "saved": "Saved. The front page shows it now.",
+    "failed": "Not saved. Check the title, the date and the link."
   }
 }

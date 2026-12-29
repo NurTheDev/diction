@@ -1,6 +1,7 @@
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { PublicEnhancements } from "@/components/layout/public-enhancements";
+import { MetaPixel } from "@/components/layout/meta-pixel";
 import { PwaRegister } from "@/components/layout/pwa-register";
 import { NumericDigitInputs } from "@/components/forms/numeric-digit-inputs";
 import { PUBLIC_NAMESPACES, pickedMessages } from "@/i18n/client-namespaces";
@@ -122,6 +123,7 @@ export default async function LocaleLayout({
             </div>
           </noscript>
           <PwaRegister />
+          <MetaPixel />
           <NumericDigitInputs />
           <Header site={site} />
           <main id="main-content" tabIndex={-1}>

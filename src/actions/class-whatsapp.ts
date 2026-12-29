@@ -5,8 +5,10 @@ import {revalidatePath} from 'next/cache';
 import {after} from 'next/server';
 import {requireFeaturePermission} from '@/lib/admin/guard';
 import {isShiftKey} from '@/lib/classes/class-shared';
-import {entryOf,groupInvite,isEntry,type GroupLinks,type WhatsappEntry} from '@/lib/classes/whatsapp-rules';
-import {splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {entryOf,groupInvite,groupLinkOf,isEntry,linkHolder,type GroupLinks,type WhatsappEntry} from '@/lib/classes/whatsapp-rules';
+import {isClassPlace,splitsIntoGroups} from '@/lib/classes/class-catalog';
+import {openClassAt} from '@/lib/classes/class-setup-db';
+import {dhakaCalendar} from '@/lib/center/month-status';
 import {isStudentGroup,type StudentGroup} from '@/lib/exams/subject-groups';
 import {runWhatsappInvites} from '@/lib/push/whatsapp';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
@@ -31,7 +33,8 @@ async function writeGroups(row:Klass,set:GroupLinks,actor:string,before:object,a
 /** The saved list with one entry changed; an entry that says nothing any more is dropped. */
 function withEntry(row:Klass,shift:string,group:string,change:{link?:string;name?:string}):WhatsappEntry[]{
   const own={...entryOf(row,shift,group),...change},rest=(row.whatsappShifts||[]).filter(entry=>!isEntry(entry,shift,group));
-  return own.link||own.name?[...rest,{shift,...(group?{group:group as StudentGroup}:{}),...(own.name?{name:own.name}:{}),link:own.link||''}]:rest;
+  return own.link||own.name?[...rest,{shift,...(group?{group:group as StudentGroup}:{}),...(own.name?{name:own.name}:{}),link:own.link||'',
+    ...(own.invited?.length&&own.link===entryOf(row,shift,group)?.link?{invited:own.invited}:{})}]:rest;
 }
 
 /** Save, change or (with an empty text) take away the link of one group: of a class, a shift, or a department of a shift. */
@@ -51,7 +54,7 @@ export async function saveWhatsappLink(classId:string,shift:string,group:string,
       if(other){const entry=other.whatsappShifts?.find(own=>own.link===link);return {status:'used',other:{name:other.name,shift:entry?.shift||'',group:entry?.group||''}}}
     }
     // Taking the link away where only a wider group's link is shown takes that one away.
-    const from=link||entryOf(row,shift,group)?.link?[shift,group]:entryOf(row,shift)?.link?[shift,'']:['',''];
+    const from=link?[shift,group]:linkHolder(row,shift,group);
     const before=entryOf(row,from[0],from[1])?.link||'',whole=!from[0]&&!from[1];
     if(!await writeGroups(row,{whatsappShifts:withEntry(row,from[0],from[1],{link}),...(whole?{whatsappLink:''}:{})},user.id,{shift,group,link:before||(whole?row.whatsappLink:'')||''},{shift,group,link}))return {status:'error'};
     if(link)after(()=>runWhatsappInvites({classId}).catch(error=>console.error('WHATSAPP_INVITES_FAILED',error instanceof Error?error.name:'')));
@@ -75,6 +78,31 @@ export async function saveWhatsappSplit(classId:string,on:boolean):Promise<boole
     if(!row||splitsIntoGroups({id:classId,name:row.name,level:row.level,year:row.academicYear})!==true)return false;
     return await writeGroups(row,{whatsappByGroup:on===true},user.id,{byGroup:!!row.whatsappByGroup},{byGroup:on===true});
   }catch(error){console.error('CLASS_WHATSAPP_SPLIT_FAILED',error instanceof Error?error.name:'');return false}
+}
+
+/** The link was sent to this number, so the next open of the page goes on with the others. */
+export async function markWhatsappInvited(classId:string,shift:string,group:string,number:string):Promise<boolean>{
+  try{
+    await requireFeaturePermission('classes');
+    const row=/^01[3-9]\d{8}$/.test(String(number))?await classOfRow(classId,shift,group):null,link=row&&groupLinkOf(row,shift,group);
+    if(!row||!link)return false;
+    const [a,b]=linkHolder(row,shift,group);
+    // A link from before each group had its own entry gets one now.
+    if(!entryOf(row,a,b))await CenterClassGroup.updateOne({_id:row._id,whatsappShifts:{$not:{$elemMatch:{shift:'',group:null}}}},{$push:{whatsappShifts:{shift:'',link}}},{timestamps:false});
+    const result=await CenterClassGroup.updateOne({_id:row._id,whatsappShifts:{$elemMatch:{shift:a,group:b||null}}},{$addToSet:{'whatsappShifts.$.invited':number}},{timestamps:false});
+    return result.matchedCount>0;
+  }catch(error){console.error('WHATSAPP_INVITED_FAILED',error instanceof Error?error.name:'');return false}
+}
+
+/** Opens the class the students of last year move up to: a closed one again, else a new one. */
+export async function openWhatsappClass(at:string,year:number):Promise<boolean>{
+  try{
+    const user=await requireFeaturePermission('classes'),today=dhakaCalendar(new Date());
+    if(!isClassPlace(at)||year!==today.year&&!(today.month===12&&year===today.year+1))return false;
+    await openClassAt(at,year,user.id);
+    for(const lang of ['bn','en'])for(const page of ['admin/whatsapp','admin/classes'])revalidatePath(`/${lang}/${page}`);
+    return true;
+  }catch(error){console.error('WHATSAPP_CLASS_FAILED',error instanceof Error?error.name:'');return false}
 }
 
 /** "This number has WhatsApp" is about the number: it is written on every student who carries it. */

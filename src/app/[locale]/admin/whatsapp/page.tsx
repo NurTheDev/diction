@@ -1,7 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {QrCode} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
-import {WhatsappGroups} from '@/components/admin/whatsapp-groups';
+import {OpenClass,WhatsappGroups} from '@/components/admin/whatsapp-groups';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';
@@ -29,6 +29,7 @@ export default async function WhatsappPage({params,searchParams}:{params:Promise
     {today.month===12&&<nav className="wa-chips" aria-label={t('yearLabel')}>{[today.year,today.year+1].map(value=><Link key={value} href={`/admin/whatsapp?year=${value}`} className="admin-mini-button"
       aria-current={value===year?'page':undefined} data-wa-year={value}>{formatNumber(value,digits)}</Link>)}</nav>}
     {year>today.year&&<p className="notice-box" data-wa-ahead>{t('ahead',{year:shown})}</p>}
+    {board.closed.map(row=><p key={row.place} className="notice-box" data-wa-closed={row.place}>{t('closed',{className:row.name,year:shown,count:formatNumber(row.count,digits)})} {canLink&&<OpenClass place={row.place} name={row.name} year={year}/>}</p>)}
     {board.unplaced.map(row=><p key={row.classId+row.missing} className="notice-box" data-wa-unplaced={row.missing}>{t(row.missing==='shift'?'unplaced':'noGroup',{className:row.name,count:formatNumber(row.count,digits)})} <Link href={row.missing==='shift'?`/admin/classes/${row.classId}`:'/admin/students/groups'}>{t(row.missing==='shift'?'openClass':'setGroup')}</Link></p>)}
     {board.groups.length?<WhatsappGroups key={year} groups={board.groups} year={shown} labels={labels} digits={digits} canLink={!!canLink} canMark={!!canMark}
       notices={notices.map(row=>({id:String(row._id),title:row.title.bn,text:`*${row.title.bn}*\n\n${row.body.bn}`}))}/>:<p className="admin-empty">{t('noClass')}</p>}

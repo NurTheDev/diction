@@ -16,5 +16,4 @@ export async function boundedJson(request:Request,max=4_000_000){
  while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw new Error('too_large')}chunks.push(value)}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown}catch{throw new Error('invalid')}
 }
-export function decodedDataUrl(value:string,mime:'image/jpeg'|'image/png',maxBytes:number){const prefix=`data:${mime};base64,`;if(!value.startsWith(prefix))throw new Error('invalid');const raw=value.slice(prefix.length);if(!raw||raw.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(raw))throw new Error('invalid');const bytes=Buffer.from(raw,'base64');if(bytes.length>maxBytes||bytes.toString('base64')!==raw)throw new Error('invalid');return bytes}
 export const privateHeaders={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff'};

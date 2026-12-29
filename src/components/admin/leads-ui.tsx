@@ -229,9 +229,6 @@ export function LeadQuickAdd({
         <label>
           {t("classLabel")}
           <ClassSelect key={saved} value={classLabel} onChange={setClassLabel} digits={digits} language={language} />
-          <small id="lead-quick-class" className="admin-help">
-            {t("classHint")}
-          </small>
         </label>
         <label>
           {t("school")}

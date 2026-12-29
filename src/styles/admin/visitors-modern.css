@@ -762,8 +762,19 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
   font-size: 1rem;
 }
 
-/* Note form in the drawer sits in its own soft box */
+/* Note form in the drawer sits in its own soft box, one field under the other: the drawer is narrow */
+.overview-drawer form.list-filter > label {
+  min-width: 0;
+  max-width: none;
+}
+.overview-drawer form.list-filter :is(input, select, textarea) {
+  width: 100%;
+  max-width: none;
+}
 .overview-drawer form.list-filter {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
   margin-top: 6px;
   padding: 14px;
   border: 1px solid var(--lp-border);
@@ -855,8 +866,21 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .vc-queue { margin: 18px 0; padding: 18px; border: 1px solid #cbd5e1; border-radius: 14px; background: var(--surface, #fff); color: var(--foreground, #172033); }
 .vc-queue h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }
 .vc-queue p { margin: 0 0 12px; }
-.vc-queue ol { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow: auto; }
-.vc-card { padding: 12px 0; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vc-queue ol { list-style: none; padding: 0; margin: 0; }
+.vc-card { padding: 14px 0; border-top: 1px solid #cbd5e1; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+.vc-card>div:first-child { flex: 1 1 230px; min-width: 0; }
+.vc-last { overflow-wrap: anywhere; }
+.vc-dials { display: grid; justify-items: start; gap: 6px; }
+.vc-dial { display: inline-flex; overflow: hidden; border: 1px solid color-mix(in srgb, var(--rf-brand, #2e3192) 30%, #fff); border-radius: 10px; background: var(--rf-brand-tint, #f1f1fb); }
+.vc-dial :is(a, button) { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px; border: 0; background: none; color: var(--rf-brand, #2e3192); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.vc-dial > * + * { border-left: 1px solid color-mix(in srgb, var(--rf-brand, #2e3192) 18%, #fff); }
+.vc-dial :is(a, button):hover { background: #fff; }
+.vc-dial :is(a, button):focus-visible { outline: 2px solid var(--rf-brand, #2e3192); outline-offset: -2px; }
+.vc-note { flex: 1 0 100%; display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lp-soft, #f6f7fc); }
+.vc-note label { display: grid; gap: 6px; font-weight: 600; }
+.vc-note textarea { width: 100%; padding: 10px 12px; border: 1px solid #aab6cc; border-radius: 10px; background: #fff; font: inherit; font-weight: 400; }
+.vc-note > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.vc-note .button { margin-left: auto; }
 .vc-card>div:first-child { display: grid; gap: 3px; }
 .vc-card small { color: #526076; }
 .vc-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -864,7 +888,7 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .vc-actions details { position: relative; }
 .vc-actions details form { position: absolute; z-index: 10; right: 0; top: 100%; width: min(280px, 85vw); padding: 12px; border: 1px solid #aab6cc; border-radius: 8px; background: var(--surface, #fff); box-shadow: 0 10px 24px #1113; }
 .vc-actions details form input { width: 100%; padding: 8px; border: 1px solid #aab6cc; border-radius: 6px; margin: 6px 0; }
-@media (max-width:600px) { .vc-queue { padding: 12px; } .vc-queue ol { max-height: 540px; } .vc-actions { width: 100%; } .vc-actions .admin-mini-button, .vc-actions .pop-anchor { min-height: 44px; } }
+@media (max-width:600px) { .vc-queue { padding: 12px; } .vc-actions { width: 100%; } .vc-actions .admin-mini-button, .vc-actions .pop-anchor { min-height: 44px; } }
 
 /* Manual visitor call appointments, distinct from the SMS send schedule. */
 .call-appointment-panel .admin-panel-body {padding:20px 24px;}
@@ -915,7 +939,6 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .vc-number { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
 .vc-number a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-weight: 700; color: var(--rf-brand, #2f2b8f); }
 .vc-number a:hover { text-decoration: underline; }
-.vc-queue--open ol { max-height: none; }
 .vc-queue--open li:first-child { padding-top: 0; border-top: 0; }
 @media (max-width: 600px) { .vc-actions details[open] { width: 100%; } .vc-actions details form { position: static; width: 100%; margin-top: 8px; } }
 .tv-tabs { display: flex; gap: 8px; margin: 18px 0 0; }

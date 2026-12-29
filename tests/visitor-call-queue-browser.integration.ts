@@ -39,6 +39,11 @@ async function main(){
     await mkdir('screenshots/speed-ideas',{recursive:true});
     await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'screenshots/speed-ideas/idea-06-desktop.png',fullPage:true});
     await page.setViewportSize({width:360,height:800});await page.screenshot({path:'screenshots/speed-ideas/idea-06-phone.png',fullPage:true});
+    // A note is written on the row itself; the call stays until a result is chosen.
+    const row=queue.locator(`[data-visitor-call="${oldLead._id}"]`);
+    await row.locator('[data-visitor-note]').click();await row.locator('textarea').fill('Father will call back');await row.locator('[data-visitor-note-form] button[type="submit"]').click();
+    await row.locator('[data-visitor-last-note]',{hasText:'Father will call back'}).waitFor();
+    assert.equal((await Lead.findById(oldLead._id))?.notes.at(-1)?.text,'Father will call back');assert.equal(await queue.locator('[data-visitor-call]').count(),2);
     await queue.locator(`[data-visitor-call="${oldLead._id}"] [data-visitor-coming]`).click();
     await queue.locator(`[data-visitor-call="${oldLead._id}"]`).waitFor({state:'detached'});
     const changed=await Lead.findById(oldLead._id);

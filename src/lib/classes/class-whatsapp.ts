@@ -5,20 +5,22 @@ import type {ClassStepRow} from '@/lib/center/student-changes';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {Lead} from '@/models/Lead';
 import {isStudentGroup,STUDENT_GROUPS} from '@/lib/exams/subject-groups';
-import {classBadge,inClassOrder,nextPlace,splitsIntoGroups} from './class-catalog';
+import {classBadge,inClassOrder,nextPlace,splitsIntoGroups,type ClassPlace} from './class-catalog';
 import {CLASS_SHIFT_KEYS,isShiftKey,oneShift} from './class-shared';
+import {setupName} from './class-setup-db';
 import {FIELDS,place,shiftsOf,targetAt,type Group} from './new-year';
 import {joinsThisYear,keptShift} from './new-year-rules';
-import {classNumbers,contactPrefix,entryOf,groupLabel,groupLinkOf,type ClassNumber,type ClassPerson,type GroupLinks,type WhatsappLabels} from './whatsapp-rules';
+import {classNumbers,contactPrefix,entryOf,groupLabel,groupLinkOf,linkHolder,type ClassNumber,type ClassPerson,type GroupLinks,type WhatsappLabels} from './whatsapp-rules';
 
 const RUNNING={$in:['active','on_hold']};
 const LINKS='whatsappLink whatsappShifts whatsappByGroup';
 type Row=Group&GroupLinks;
 type Pupil=Omit<ClassPerson,'name'>&{name:{bn:string;en?:string};classGroup:unknown;examShift?:string;group?:string;startMonth:YearMonth;classHistory:ClassStepRow[]};
 export interface WhatsappGroup{classId:string;shift:string;group:string;/** The class, department and shift in words. */label:string;/** The office's own name for the group, or ''. */ownName:string;/** What people read: the own name, else the label. */name:string;
-  /** Only a class 9 or up can have a group for each department. */canSplit:boolean;split:boolean;className:string;prefix:string;link:string;students:number;numbers:ClassNumber[];
+  /** Only a class 9 or up can have a group for each department. */canSplit:boolean;split:boolean;className:string;prefix:string;link:string;students:number;numbers:ClassNumber[];/** Numbers the link was already sent to. */invited:string[];
   /** The link belongs to a wider group, not to this one alone. */shared:boolean}
-export interface WhatsappBoard{groups:WhatsappGroup[];/** Students who have no shift, or no department, although their class has groups for each. */unplaced:{classId:string;name:string;count:number;missing:'shift'|'group'}[]}
+export interface WhatsappBoard{groups:WhatsappGroup[];/** Students who have no shift, or no department, although their class has groups for each. */unplaced:{classId:string;name:string;count:number;missing:'shift'|'group'}[];
+  /** Classes the students move up to that are not open in this year: without them nobody can move. */closed:{place:ClassPlace;name:string;count:number}[]}
 
 const shiftList=(row:Group)=>shiftsOf(row).filter(oneShift);
 
@@ -32,12 +34,15 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
   const byId=new Map(rows.map(row=>[String(row._id),row])),current=rows.filter(row=>row.academicYear===year);
   const pupils=await CenterStudent.find({classGroup:{$in:rows.map(row=>row._id)},status:RUNNING})
     .select('name studentPhone guardianPhone altPhone hasWhatsapp noWhatsapp classGroup examShift group startMonth classHistory').sort({'name.bn':1,_id:1}).limit(5000).lean<Pupil[]>();
-  const rosters=new Map<string,Map<string,(ClassPerson&{group?:string})[]>>();
+  const rosters=new Map<string,Map<string,(ClassPerson&{group?:string})[]>>(),closed=new Map<ClassPlace,number>();
   for(const pupil of pupils){
     const own=byId.get(String(pupil.classGroup))!,level=place(own);
     // A batch whose exam year is over; a class the center made itself has no level and simply goes on.
     if(own.academicYear<year&&level&&!nextPlace(level))continue;
-    const target=ahead&&own.academicYear===year-1?targetAt(joinsThisYear(pupil,year)?level:nextPlace(level),own,current):null;
+    const goal=own.academicYear===year-1&&level?joinsThisYear(pupil,year)?level:nextPlace(level):null;
+    // Shown under the old class they would look like a second "Class 4".
+    if(goal&&!current.some(row=>place(row)===goal)){closed.set(goal,(closed.get(goal)||0)+1);continue}
+    const target=ahead?targetAt(goal,own,current):null;
     const to=target||own,shift=target?keptShift(pupil.examShift,shiftsOf(own)):oneShift(pupil.examShift),id=String(to._id);
     const roster=rosters.get(id)||new Map<string,(ClassPerson&{group?:string})[]>();
     roster.set(shift,[...roster.get(shift)||[],{...pupil,name:(locale==='en'&&pupil.name.en)||pupil.name.bn}]);
@@ -48,7 +53,7 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
   const visitors=numbers.length?await Lead.find({phones:{$elemMatch:{normalized:{$in:numbers},whatsapp:true}}}).select('phones').lean<{phones:{normalized:string;whatsapp?:boolean}[]}[]>():[];
   const known=new Set(visitors.flatMap(row=>row.phones.filter(phone=>phone.whatsapp).map(phone=>phone.normalized)));
 
-  const board:WhatsappBoard={groups:[],unplaced:[]};
+  const board:WhatsappBoard={groups:[],unplaced:[],closed:[...closed].map(([at,count])=>({place:at,name:setupName(at)[locale==='en'?'en':'bn'],count}))};
   for(const row of inClassOrder(rows.filter(row=>row.academicYear===year||rosters.has(String(row._id))),row=>({id:String(row._id),name:row.name,level:row.level,year}))){
     const classId=String(row._id),roster=rosters.get(classId)||new Map<string,(ClassPerson&{group?:string})[]>(),runs=shiftList(row);
     const shifts=[...CLASS_SHIFT_KEYS.filter(key=>runs.includes(key)||roster.has(key)),...runs.filter(word=>!isShiftKey(word))];
@@ -61,7 +66,7 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
       for(const group of split?STUDENT_GROUPS:['']){
         const people=group?everyone.filter(person=>person.group===group):everyone,own=entryOf(row,shift,group),label=groupLabel(name,shift,group,labels),link=groupLinkOf(row,shift,group)||'';
         board.groups.push({classId,shift,group,label,ownName:own?.name||'',name:own?.name||label,canSplit,split,className:name,prefix:contactPrefix(badge,year,shift,group),link,students:people.length,
-          numbers:classNumbers(people,known),shared:!!link&&!own?.link&&(split||shifts.length>1)});
+          numbers:classNumbers(people,known),invited:entryOf(row,...linkHolder(row,shift,group))?.invited||[],shared:!!link&&!own?.link&&(split||shifts.length>1)});
       }
     }
     if(noGroup)board.unplaced.push({classId,name,count:noGroup,missing:'group'});

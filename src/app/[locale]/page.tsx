@@ -370,7 +370,7 @@ export default async function Home({
           <path d="M0 35 C260 76 430 2 720 32 S1160 72 1440 21 L1440 70 L0 70Z" />
         </svg>
       </section>
-      <HomeSeason examDays={site.examDays} locale={locale} />
+      <HomeSeason cards={site.homeCards} locale={locale} />
       <HomeDoors />
       <HomeNotices notices={notices} locale={locale} />
       <section className="home-subjects" aria-labelledby="home-subjects-title">

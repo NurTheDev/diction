@@ -5,7 +5,7 @@ import {acquireCenterLocks} from '@/lib/center/import-locks';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {CenterActivityLog,CenterClassGroup,CenterSettings} from '@/models/CenterRecords';
 import {User} from '@/models/User';
-import {CLASS_PLACES,classKeyOf,cohortOf,namesClash,type ClassPlace} from './class-catalog';
+import {CLASS_PLACES,classKeyOf,cohortOf,namesClash,placeOf,type ClassPlace} from './class-catalog';
 import {lastYearShifts,standardKeys,yearCohorts} from './class-setup';
 import {CLASS_SHIFT_KEYS,shiftKeyOfWord} from './class-shared';
 import {classShiftWords} from './shift-words';
@@ -59,6 +59,21 @@ export async function setupClassYear(input:{year:number;shifts:string[];shift:st
     });
     return {added,already:input.rows.length-added};
   }finally{await session.endSession()}
+}
+
+/** One class of a year that its students need: the closed one opens again, else a new one with the shifts of last year. */
+export async function openClassAt(at:ClassPlace,year:number,actorId:string):Promise<void>{
+  const there=(rows:StoredClass[])=>rows.filter(row=>placeOf({...asYearClass(row),year:row.academicYear})===at);
+  const rows=await CenterClassGroup.find({academicYear:{$in:[year-1,year]}}).select('name level academicYear shift shifts active').sort({order:1,_id:1}).lean<StoredClass[]>();
+  const own=there(rows.filter(row=>row.academicYear===year));
+  if(own.some(row=>row.active))return;
+  if(own[0]){
+    await CenterClassGroup.updateOne({_id:own[0]._id,active:false},{$set:{active:true}});
+    await CenterActivityLog.create({actor:actorId,action:'class.update',target:own[0]._id,after:{active:true}});
+    return;
+  }
+  const last=there(rows.filter(row=>row.academicYear===year-1))[0],shifts=last?.shifts||[];
+  await setupClassYear({year,shifts:[],shift:'',rows:[{key:at.startsWith('c')?at:`${at}-${year}`,fee:null,shifts,shift:last?.shift||''}]},actorId);
 }
 
 /** Who a change of the site itself is written under: the person looking, or the owner's own account. */

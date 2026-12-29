@@ -23,6 +23,8 @@
   position: relative;
   z-index: 1;
   padding: 6px 0 40px;
+  /* The wave above ends in white; the formulas come in under it instead of being cut by it. */
+  background: linear-gradient(#fff, transparent 70px);
 }
 .home-season .wrap {
   display: grid;
@@ -114,6 +116,11 @@
     0 2px 0 color-mix(in srgb, var(--hue) 16%, var(--rf-surface)),
     0 10px 20px rgb(38 40 105 / 14%);
   transform-origin: top;
+}
+.season-days .season-today {
+  width: auto;
+  padding-inline: 22px;
+  font-size: 2rem;
 }
 .season-days small {
   margin-top: 13px;
