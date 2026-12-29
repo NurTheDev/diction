@@ -218,7 +218,10 @@ The new text and its date will be on this page. If something important changes, 
 - ফোন নম্বর বা ঠিকানা বদলালে অফিসে জানান, নইলে দরকারি খবর না-ও পেতে পারেন
 
 ## ২. বেতন
-- বেতনের পরিমাণ, শেষ তারিখ, ছাড় ও টাকা ফেরতের নিয়ম ভর্তির সময় অফিস থেকে জেনে নিন
+- বেতনের পরিমাণ, শেষ তারিখ ও ছাড়ের নিয়ম ভর্তির সময় অফিস থেকে জেনে নিন
+- বেতন ফেরত পেতে হলে টাকা দেওয়ার ৭ দিনের মধ্যে এবং শিক্ষার্থীর ক্লাস শুরু হওয়ার আগে রসিদ নিয়ে অফিসে জানাতে হবে
+- ক্লাস শুরু হয়ে গেলে বা ৭ দিন পার হলে বেতন ফেরত দেওয়া হয় না
+- ভর্তি ফি ফেরতের নিয়ম ভর্তির সময় অফিস থেকে জেনে নিন
 - টাকা দিলে সব সময় রসিদ নিন এবং রেখে দিন
 - রসিদ আসল কি না, ওয়েবসাইটের রসিদ যাচাই পাতায় দেখা যায়
 - হিসাবে ভুল দেখলে রসিদ নিয়ে অফিসে জানান, আমরা মিলিয়ে ঠিক করে দেব
@@ -282,7 +285,10 @@ The new text and its date will be on this page. If something important changes, 
 - Tell the office when your phone number or address changes, or you may miss important news
 
 ## 2. Fees
-- Please ask the office about the fee, the last date, discounts and refunds when you join
+- Please ask the office about the fee, the last date and discounts when you join
+- To get a fee back, tell the office within 7 days of paying and before the student's classes start, and bring the receipt
+- Once classes have started, or after 7 days, the fee is not returned
+- Please ask the office about refunds of the admission fee when you join
 - Always take a receipt when you pay, and keep it
 - You can check that a receipt is genuine on the receipt check page of the website
 - If the account looks wrong, bring the receipt to the office and we will check and correct it

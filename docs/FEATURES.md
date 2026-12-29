@@ -1165,6 +1165,8 @@ The page shows recorded attendance, homework **due in that week** with the lates
 - **Privacy policy and terms** (full text in both languages, 12 and 14 parts) are edited under Website settings → Privacy & terms. The form opens with a draft
   (`src/data/policy-drafts.ts`) that visitors never see; the owner reads, changes and publishes it. The text is plain
   (`## ` heading, `- ` list) and never rendered as HTML. **Keep the drafts true** when the site starts or stops collecting something.
+  Owner decisions of 2026-12-30: a fee is returned only before classes start and within 7 days of paying (written in the
+  Terms draft; the office handles it, the site does not enforce it); visitors are not asked before the Facebook pixel starts.
 - **Help on every admin page** (`adminHelp.pages` in the messages, keyed by address). A new menu page needs its own steps:
   `tests/admin-help.test.ts`.
 
