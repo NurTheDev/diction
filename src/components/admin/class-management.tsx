@@ -12,6 +12,7 @@ import {
   type BatchOption,
   type ClassCardView,shownShift,CLASS_SHIFT_KEYS} from "@/lib/classes/class-shared";
 import {
+  ArrowUp,
   DoorOpen,
   GraduationCap,
   Layers,
@@ -392,6 +393,7 @@ function ClassCard({
               ? t("feeFreeWord")
               : t("feeNone")}
         </li>
+        {card.coming > 0 && <li className="cm-fact-wide" data-class-coming><ArrowUp size={15} aria-hidden="true" />{t("comingCount", { count: formatNumber(card.coming, digits) })}</li>}
         <li className={card.teachers.length ? "cm-fact-wide" : "cm-fact-wide cm-dim"} data-class-teachers>
           <GraduationCap size={15} aria-hidden="true" />
           <span>{card.teachers.length ? card.teachers.join(", ") : t("teacherNone")}</span>

@@ -84,7 +84,7 @@ function SplitChoice({classId,split,name,help}:{classId:string;split:boolean;nam
 }
 
 /** The name people read, and a pencil to change it. */
-function GroupName({group,usual,counts,canEdit}:{group:WhatsappGroup;usual:string;counts:string;canEdit:boolean}){
+function GroupName({group,usual,counts,digits,canEdit}:{group:WhatsappGroup;usual:string;counts:string;digits:Digits;canEdit:boolean}){
   const t=useTranslations('classWhatsapp'),router=useRouter(),[text,setText]=useState<string|null>(null),[failed,setFailed]=useState(false),[busy,start]=useTransition();
   const save=(name:string)=>start(async()=>{
     const ok=await saveWhatsappName(group.classId,group.shift,group.group,name).catch(()=>false);
@@ -97,7 +97,8 @@ function GroupName({group,usual,counts,canEdit}:{group:WhatsappGroup;usual:strin
       {group.ownName&&<button type="button" className="admin-mini-button" disabled={busy} onClick={()=>save('')} data-wa-name-usual>{t('usualName')}</button>}</span>
     {failed&&<p className="admin-feedback error" role="alert">{t('markFailed')}</p>}</form>;
   return <div className="wa-name"><strong data-wa-name>{group.name}{canEdit&&<button type="button" className="wa-pencil" onClick={()=>setText(group.ownName||usual)} aria-label={t('editName',{className:group.label})} title={t('editName',{className:group.label})} data-wa-name-edit><Pencil size={15} aria-hidden="true"/></button>}</strong>
-    <span>{group.ownName&&`${group.label}: `}{counts}</span></div>;
+    <span>{group.ownName&&`${group.label}: `}{counts}</span>
+    {group.moving.map(row=><span key={row.from} data-wa-moving>{t('moving',{count:formatNumber(row.count,digits),from:row.from})}</span>)}</div>;
 }
 
 function GroupRow({group,link,rows,year,labels,digits,canLink,canMark,open,onOpen,onLink,onMark}:{group:WhatsappGroup;link:string;rows:WhatsappGroup['numbers'];year:string;labels:WhatsappLabels;digits:Digits;
@@ -117,7 +118,7 @@ function GroupRow({group,link,rows,year,labels,digits,canLink,canMark,open,onOpe
   const take=(text:string)=>{setTyped(text);setReply(null);if(groupInvite(text))save(text)};
   const ok=reply?.status==='ok'||reply?.status==='removed',making=!link||changing;
   return <li id={`wa-${keyOf(group)}`} data-wa-group={keyOf(group)} data-made={!!link} data-open={open}>
-    <GroupName group={group} usual={usual} canEdit={canLink} counts={t('counts',{students:formatNumber(group.students,digits),numbers:formatNumber(rows.length,digits)})}/>
+    <GroupName group={group} usual={usual} digits={digits} canEdit={canLink} counts={t('counts',{students:formatNumber(group.students,digits),numbers:formatNumber(rows.length,digits)})}/>
     <p className="wa-state" data-wa-state>{link?<span className="wa-ready"><Check size={16} aria-hidden="true"/>{!people.length?t(group.shared&&link===group.link?'sharedReady':'ready'):left?t('sentOf',{all:formatNumber(people.length,digits),sent:formatNumber(people.length-left,digits)}):t('sentAll')}</span>
       :t(group.students?'noGroupYet':'nobody')}</p>
     <div className="wa-make">

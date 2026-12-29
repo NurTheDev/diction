@@ -20,6 +20,7 @@ import {Batch} from '../../models/Academic';
 import {User} from '../../models/User';
 import {dhakaCalendar} from '../center/month-status';
 import {CLASS_PLACES,gradeOfGroup,placeOf} from './class-catalog';
+import {newYearArrivals} from './new-year';
 import {CLASS_SHIFT_KEYS,feeStateOf,feeUnset,isShiftKey,shiftKeyOfWord,shiftWordsOf,
   type BatchOption,type ClassBoardView,type ClassCardView,type ClassFeeState,type ClassShiftKey,
   type TeacherOption} from './class-shared';
@@ -57,7 +58,7 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
     .select('name level shift shifts room academicYear active monthlyFee feeFree teachers updatedAt')
     .sort({active:-1,academicYear:-1,'name.bn':1,_id:1}).limit(400).lean<GroupDoc[]>();
   const ids=groups.map(group=>group._id);
-  const [studentRows,batchRows,batches,teacherRows]=await Promise.all([
+  const [studentRows,batchRows,batches,teacherRows,coming]=await Promise.all([
     CenterStudent.aggregate([
       {$match:{classGroup:{$in:ids},status:'active',deletedAt:null}},
       {$group:{_id:'$classGroup',n:{$sum:1}}},
@@ -71,6 +72,7 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
     Batch.find({active:true}).select('titleBn titleEn grade classGroup')
       .sort({titleBn:1,_id:1}).limit(300).lean<BatchDoc[]>(),
     User.find({role:'teacher',active:true}).select('name').sort({name:1,_id:1}).limit(300).lean<TeacherDoc[]>(),
+    newYearArrivals(),
   ]);
   const studentCount=new Map(studentRows.map(row=>[String(row._id),row.n]));
   const batchCount=new Map(batchRows.map(row=>[String(row._id),row.n]));
@@ -90,7 +92,7 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
       shifts:(group.shifts||[]).map(value=>String(value)).filter(Boolean),
       room:String(group.room||''),academicYear:Number(group.academicYear)||0,
       active:group.active!==false,monthlyFee:Number(group.monthlyFee)||0,feeFree:group.feeFree===true,
-      students:studentCount.get(id)??0,batches:batchCount.get(id)??0,
+      students:studentCount.get(id)??0,coming:coming.get(id)??0,batches:batchCount.get(id)??0,
       teachers:(group.teachers||[]).map(value=>teacherName.get(String(value))||'').filter(Boolean),
       /* F-04 · the teachers the boxes have to open with, already ticked: names are what a card reads
          and ids are what a write posts back, and a form that guesses one from the other assigns the

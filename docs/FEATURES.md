@@ -384,6 +384,7 @@ portal-account form was needed before a student could sign in, and the two recor
   starting with the search word of its group (`DCC-8-M-27`: Class 8, morning, 2027), and works only after the file is saved in the phone. A pasted invite link saves itself (`CenterClassGroup.whatsappShifts`; an older `whatsappLink` still counts for the whole
   class); a link that another group already has is refused. **Class 9 and up** have a tick *a separate group for each department*
   (`whatsappByGroup`): Science, Commerce and Arts then get one group in every shift, from the student's own department (`DCC-9-SCI-M-27`).
+  In December the page opens on next year: each row says which class its students are in now, and a class card of next year says how many come on 1 January (`newYearArrivals`).
   A pencil changes a group's name (`whatsappShifts.name`), which is then used on the list, the poster, the notification and the join button.
   From then on it is automatic: families get one free phone notification
   (`runWhatsappInvites`, when a link is saved and every morning) and a join button on their portal home (`ClassGroupJoin`), also after a change

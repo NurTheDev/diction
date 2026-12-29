@@ -166,6 +166,8 @@ export interface ClassCardView{
   feeFree:boolean;
   /** Children enrolled on this class right now — `active`, not held, not removed. */
   students:number;
+  /** In December, on a class of next year: the students who move up into it on 1 January. */
+  coming:number;
   /** Batches assigned to this class that are still running. */
   batches:number;
   teachers:string[];

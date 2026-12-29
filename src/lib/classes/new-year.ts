@@ -57,6 +57,21 @@ export function targetAt(at:ClassPlace|null,from:Group,current:readonly Group[])
   return same.length===1?same[0]:null;
 }
 
+/** In December: how many students 1 January brings to each class of next year, by the rules of `runNewYear`. Nothing is written. */
+export async function newYearArrivals(now:Date=new Date()):Promise<Map<string,number>>{
+  const {year,month}=dhakaCalendar(now),coming=new Map<string,number>();
+  if(month!==12)return coming;
+  const groups=await CenterClassGroup.find({academicYear:{$in:[year,year+1]},active:true}).select(FIELDS).lean<Group[]>();
+  const old=new Map(groups.filter(row=>row.academicYear===year).map(row=>[String(row._id),row])),next=groups.filter(row=>row.academicYear===year+1);
+  // Paused students move too, but a class card counts only the active ones.
+  const pupils=await CenterStudent.find({classGroup:{$in:[...old.keys()]},status:'active'}).select('classGroup startMonth classHistory').lean<Pupil[]>();
+  for(const pupil of pupils){
+    const from=old.get(String(pupil.classGroup))!,level=place(from),to=targetAt(level&&(joinsThisYear(pupil,year+1)?level:nextPlace(level)),from,next);
+    if(to)coming.set(String(to._id),(coming.get(String(to._id))||0)+1);
+  }
+  return coming;
+}
+
 async function transaction(work:(session:mongoose.ClientSession)=>Promise<void>):Promise<void>{
   const session=await mongoose.startSession();
   try{await session.withTransaction(()=>work(session))}finally{await session.endSession()}

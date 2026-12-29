@@ -10,7 +10,7 @@ import {User} from '../src/models/User';
 import {CenterActivityLog,CenterClassGroup,CenterExam,CenterPayment,CenterSettings,CenterStudent} from '../src/models/CenterRecords';
 import {CenterSessionMove} from '../src/models/CenterSessionMove';
 import {MasterRoutine,TeachingAssignment} from '../src/models/Routine';
-import {classTwins,runNewYear,settleNewYearFees} from '../src/lib/classes/new-year';
+import {classTwins,newYearArrivals,runNewYear,settleNewYearFees} from '../src/lib/classes/new-year';
 import {classNeeds,saveMissingFees} from '../src/lib/classes/class-needs';
 import {classChoices} from '../src/lib/classes/class-choices';
 import {rosterFilter} from '../src/lib/exams/exam-roster';
@@ -130,6 +130,10 @@ async function run(){
 
     // The WhatsApp groups of next year can be made in December: they must be the groups the move will really give.
     const words={morning:'Morning',day:'Day',evening:'Evening',night:'Night',science:'Science',commerce:'Commerce',arts:'Arts'},board=async(now:Date)=>(await whatsappBoard(Y,'en',words,now)).groups.filter(row=>row.students).map(row=>[row.name,row.classId,row.shift,row.students,row.prefix]);
+    const eightNow=(await whatsappBoard(Y,'en',words,december)).groups.find(row=>row.label==='Class 8 (Morning)')!;
+    assert.deepEqual(eightNow.moving,[{from:'Class 7',count:4}],'the list says where next year\'s students are now');
+    const arrivals=await newYearArrivals(december);
+    assert.deepEqual([arrivals.get(String((await at('Class 8'))._id)),arrivals.get(String((await at(`SSC ${Y}`))._id)),(await newYearArrivals(january)).size],[3,1,0],'the class cards say who is coming: active students only, and only in December');
     const planned=await board(december),groupLink='https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
     assert.deepEqual(planned.map(row=>[row[0],row[3]]),[['Class 7 (Morning)',1],['Class 8 (Morning)',4],['SSC Model Test (Morning)',1],['Spoken (Morning)',1]],'the finished batch needs no new group; a class the center made itself goes on');
     await CenterClassGroup.updateOne({_id:(await at('Class 8'))._id},{$set:{whatsappShifts:[{shift:'morning',link:groupLink}]}});

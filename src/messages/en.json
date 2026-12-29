@@ -8024,7 +8024,8 @@
       "done": "Added {added}, already there {already}.",
       "missing": "No class for {year} yet.",
       "missingLink": "Set up classes"
-    }
+    },
+    "comingCount": "{count} more on 1 January"
   },
   "portalShortcuts": {
     "menu": "Portal menu",
@@ -9366,7 +9367,8 @@
       "one": "Download the file with the button below.",
       "two": "Send it to the phone you use WhatsApp on, open it and save (import) every contact.",
       "three": "Close WhatsApp and open it again. Now press Add members in the group, search the code below and tick everybody."
-    }
+    },
+    "moving": "{count} now in {from}, moving here on 1 January."
   },
   "homeCards": {
     "title": "Countdowns",

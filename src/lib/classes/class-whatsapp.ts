@@ -16,8 +16,9 @@ const RUNNING={$in:['active','on_hold']};
 const LINKS='whatsappLink whatsappShifts whatsappByGroup';
 type Row=Group&GroupLinks;
 type Pupil=Omit<ClassPerson,'name'>&{name:{bn:string;en?:string};classGroup:unknown;examShift?:string;group?:string;startMonth:YearMonth;classHistory:ClassStepRow[]};
+type Person=ClassPerson&{group?:string;from:string};
 export interface WhatsappGroup{classId:string;shift:string;group:string;/** The class, department and shift in words. */label:string;/** The office's own name for the group, or ''. */ownName:string;/** What people read: the own name, else the label. */name:string;
-  /** Only a class 9 or up can have a group for each department. */canSplit:boolean;split:boolean;className:string;prefix:string;link:string;students:number;numbers:ClassNumber[];/** Numbers the link was already sent to. */invited:string[];
+  /** Only a class 9 or up can have a group for each department. */canSplit:boolean;split:boolean;className:string;prefix:string;link:string;students:number;/** Next year's list: who moves up into it, and from which class. */moving:{from:string;count:number}[];numbers:ClassNumber[];/** Numbers the link was already sent to. */invited:string[];
   /** The link belongs to a wider group, not to this one alone. */shared:boolean}
 export interface WhatsappBoard{groups:WhatsappGroup[];/** Students who have no shift, or no department, although their class has groups for each. */unplaced:{classId:string;name:string;count:number;missing:'shift'|'group'}[];
   /** Classes the students move up to that are not open in this year: without them nobody can move. */closed:{place:ClassPlace;name:string;count:number}[]}
@@ -34,7 +35,7 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
   const byId=new Map(rows.map(row=>[String(row._id),row])),current=rows.filter(row=>row.academicYear===year);
   const pupils=await CenterStudent.find({classGroup:{$in:rows.map(row=>row._id)},status:RUNNING})
     .select('name studentPhone guardianPhone altPhone hasWhatsapp noWhatsapp classGroup examShift group startMonth classHistory').sort({'name.bn':1,_id:1}).limit(5000).lean<Pupil[]>();
-  const rosters=new Map<string,Map<string,(ClassPerson&{group?:string})[]>>(),closed=new Map<ClassPlace,number>();
+  const rosters=new Map<string,Map<string,Person[]>>(),closed=new Map<ClassPlace,number>();
   for(const pupil of pupils){
     const own=byId.get(String(pupil.classGroup))!,level=place(own);
     // A batch whose exam year is over; a class the center made itself has no level and simply goes on.
@@ -44,8 +45,8 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
     if(goal&&!current.some(row=>place(row)===goal)){closed.set(goal,(closed.get(goal)||0)+1);continue}
     const target=ahead?targetAt(goal,own,current):null;
     const to=target||own,shift=target?keptShift(pupil.examShift,shiftsOf(own)):oneShift(pupil.examShift),id=String(to._id);
-    const roster=rosters.get(id)||new Map<string,(ClassPerson&{group?:string})[]>();
-    roster.set(shift,[...roster.get(shift)||[],{...pupil,name:(locale==='en'&&pupil.name.en)||pupil.name.bn}]);
+    const roster=rosters.get(id)||new Map<string,Person[]>();
+    roster.set(shift,[...roster.get(shift)||[],{...pupil,name:(locale==='en'&&pupil.name.en)||pupil.name.bn,from:target?(locale==='en'&&own.name.en)||own.name.bn:''}]);
     rosters.set(id,roster);
   }
   // A number ticked "WhatsApp" when the family first came as a visitor is already known.
@@ -55,7 +56,7 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
 
   const board:WhatsappBoard={groups:[],unplaced:[],closed:[...closed].map(([at,count])=>({place:at,name:setupName(at)[locale==='en'?'en':'bn'],count}))};
   for(const row of inClassOrder(rows.filter(row=>row.academicYear===year||rosters.has(String(row._id))),row=>({id:String(row._id),name:row.name,level:row.level,year}))){
-    const classId=String(row._id),roster=rosters.get(classId)||new Map<string,(ClassPerson&{group?:string})[]>(),runs=shiftList(row);
+    const classId=String(row._id),roster=rosters.get(classId)||new Map<string,Person[]>(),runs=shiftList(row);
     const shifts=[...CLASS_SHIFT_KEYS.filter(key=>runs.includes(key)||roster.has(key)),...runs.filter(word=>!isShiftKey(word))];
     const name=(locale==='en'&&row.name.en)||row.name.bn,badge=classBadge({id:classId,name:row.name,level:row.level,year});
     const canSplit=splitsIntoGroups({id:classId,name:row.name,level:row.level,year})===true,split=canSplit&&!!row.whatsappByGroup;
@@ -66,6 +67,7 @@ export async function whatsappBoard(year:number,locale:string,labels:WhatsappLab
       for(const group of split?STUDENT_GROUPS:['']){
         const people=group?everyone.filter(person=>person.group===group):everyone,own=entryOf(row,shift,group),label=groupLabel(name,shift,group,labels),link=groupLinkOf(row,shift,group)||'';
         board.groups.push({classId,shift,group,label,ownName:own?.name||'',name:own?.name||label,canSplit,split,className:name,prefix:contactPrefix(badge,year,shift,group),link,students:people.length,
+          moving:[...new Set(people.map(person=>person.from).filter(Boolean))].map(from=>({from,count:people.filter(person=>person.from===from).length})),
           numbers:classNumbers(people,known),invited:entryOf(row,...linkHolder(row,shift,group))?.invited||[],shared:!!link&&!own?.link&&(split||shifts.length>1)});
       }
     }
