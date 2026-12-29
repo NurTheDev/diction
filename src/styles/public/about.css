@@ -1,0 +1,235 @@
+/* The About page: facts, the winding road, the four steps of a lesson, the people. */
+.about-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 18px 0;
+  margin: 24px 0;
+}
+.about-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 0 18px;
+  border-left: 2px solid var(--rf-line);
+}
+.about-facts dt { color: var(--rf-muted); }
+.about-facts dd { margin: 0; color: var(--rf-brand); font-size: 2rem; font-weight: 800; line-height: 1.3; }
+
+#about-road-title, #about-teach-title { color: var(--rf-ink); font-size: clamp(28px, 3.4vw, 42px); line-height: 1.35; }
+
+/* ── The road ─────────────────────────────────────────────────────────────
+   Every stop is one bend in a 240 x 200 box: half a wave whose widest point is 50 from the middle.
+   Rows are equally high, so the ends always meet and the bus can follow the same curve. */
+.road {
+  --road: 240px;
+  --bend: 50px;
+  --tilt: 42deg;
+  position: relative;
+  max-width: 1040px;
+  margin: 0 auto;
+  view-timeline: --road block 50% 50%;
+}
+.road ol { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+.road li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--road) minmax(0, 1fr);
+  align-items: center;
+  min-height: 210px;
+}
+.road li > svg { grid-area: 1 / 2; width: var(--road); height: 100%; min-height: 100%; overflow: visible; }
+.road li:nth-child(even) > svg { transform: scaleX(-1); }
+.road path { fill: none; }
+.road li > svg path:nth-child(1) { stroke: color-mix(in srgb, var(--rf-brand) 14%, var(--rf-surface)); stroke-width: 62; }
+.road li > svg path:nth-child(2) { stroke: color-mix(in srgb, var(--rf-brand) 45%, #8d93ad); stroke-width: 46; }
+.road li > svg path:nth-child(3) { stroke: #fff; stroke-width: 3; stroke-dasharray: 6 4; }
+.road-pin {
+  grid-area: 1 / 2;
+  justify-self: end;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -20px;
+  border: 4px solid var(--rf-surface);
+  border-radius: 50% 50% 50% 0;
+  background: var(--rf-due-tint);
+  color: var(--rf-due);
+  box-shadow: 0 8px 20px rgba(31, 44, 105, 0.16);
+  rotate: 45deg;
+}
+.road-pin svg { rotate: -45deg; }
+.road li:nth-child(4n + 2) .road-pin { background: var(--rf-part-tint); color: var(--rf-part); }
+.road li:nth-child(4n + 3) .road-pin { background: var(--rf-paid-tint); color: var(--rf-paid); }
+.road li:nth-child(4n) .road-pin { background: var(--rf-brand-tint); color: var(--rf-brand); }
+.road li:nth-child(even) .road-pin { justify-self: start; margin: 0 0 0 -20px; rotate: -135deg; }
+.road li:nth-child(even) .road-pin svg { rotate: 135deg; }
+.road li h3 {
+  grid-area: 1 / 3;
+  margin: 0 0 0 34px;
+  padding: 22px 24px;
+  border: 1px solid var(--rf-line);
+  border-radius: 20px;
+  background: var(--rf-surface);
+  box-shadow: 0 14px 35px rgba(31, 44, 105, 0.07);
+  color: var(--rf-ink);
+  font-size: 1.2rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.road li:nth-child(even) h3 { grid-column: 1; margin: 0 34px 0 0; }
+.road li .road-year {
+  grid-area: 1 / 1;
+  justify-self: end;
+  margin: 0;
+  color: var(--rf-brand);
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: right;
+}
+.road li:nth-child(even) .road-year { grid-column: 3; justify-self: start; text-align: left; }
+.road li .road-year small { display: block; margin-top: 6px; color: var(--rf-muted); font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.road-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 34px auto 0;
+  padding: 10px 22px;
+  position: relative;
+  z-index: 3;
+  border: 1px solid var(--rf-line);
+  border-radius: 999px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+}
+.road-start svg { color: var(--rf-due); }
+.road-end {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 24px 30px;
+  border: 2px dashed color-mix(in srgb, var(--rf-brand) 35%, var(--rf-surface));
+  border-radius: 24px;
+  background: var(--rf-surface);
+  text-align: center;
+}
+.road-end h3, .road-end p { margin: 0; }
+.road-end h3 { color: var(--rf-ink); font-size: 1.6rem; line-height: 1.4; }
+.road-end .button { margin-top: 10px; }
+
+/* The bus is only drawn where the browser can tie it to the scroll. It stays in the middle of the screen while the road passes. */
+.road-lane { display: none; }
+.road-bus svg { display: block; width: 30px; height: 56px; filter: drop-shadow(0 5px 6px rgba(20, 25, 60, 0.35)); }
+.road-bus rect { fill: #ffc42e; }
+.road-bus rect:nth-of-type(2) { fill: #34406b; }
+.road-bus rect:nth-of-type(3) { fill: #ffdb7a; }
+.road-bus path { stroke: #e5a50a; stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .road-lane { position: absolute; inset: -28px 0; left: calc(50% - 15px); right: auto; display: block; width: 30px; pointer-events: none; }
+    .road-bus { position: sticky; top: calc(50vh - 28px); z-index: 2; display: block; }
+    .road-bus, .road-bus > span {
+      animation: road-sway linear both;
+      animation-timeline: --road;
+      animation-iteration-count: var(--bends);
+    }
+    .road-bus > span { display: block; animation-name: road-steer; }
+  }
+}
+@keyframes road-sway {
+  0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  25% { transform: translateX(var(--bend)); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  50% { transform: none; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  75% { transform: translateX(calc(var(--bend) * -1)); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+}
+@keyframes road-steer {
+  0%, 100% { transform: rotate(calc(var(--tilt) * -1)); }
+  50% { transform: rotate(var(--tilt)); }
+}
+
+/* ── One lesson in four steps ── */
+.teach-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 30px 0 0;
+  padding: 34px 0;
+  list-style: none;
+  border: 1px solid var(--rf-line);
+  border-radius: 28px;
+  background: var(--rf-surface);
+  box-shadow: 0 14px 35px rgba(31, 44, 105, 0.07);
+}
+.teach-steps li { padding: 0 26px; }
+.teach-steps li + li { border-left: 1px solid var(--rf-line); }
+.teach-mark { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: var(--rf-brand-tint); color: var(--rf-brand); }
+.teach-mark b { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--rf-line); border-radius: 50%; background: var(--rf-surface); font-size: 0.875rem; line-height: 1; }
+.teach-steps li:nth-child(2) .teach-mark { background: var(--rf-part-tint); color: var(--rf-part); }
+.teach-steps li:nth-child(3) .teach-mark { background: var(--rf-due-tint); color: var(--rf-due); }
+.teach-steps li:nth-child(4) .teach-mark { background: var(--rf-paid-tint); color: var(--rf-paid); }
+.teach-steps h3 { margin: 18px 0 6px; color: var(--rf-ink); font-size: 1.2rem; }
+.teach-steps p { margin: 0; color: var(--rf-text); line-height: 1.75; }
+
+/* ── The people ── */
+.people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.people-grid[data-director="true"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.people-grid > * { border: 1px solid var(--rf-line); border-radius: 24px; background: var(--rf-surface); box-shadow: 0 14px 35px rgba(31, 44, 105, 0.07); }
+.people-grid article { padding: 26px 28px; }
+.people-grid article > svg { color: var(--rf-brand); }
+.people-grid article + article > svg { color: var(--rf-paid); }
+.people-grid article h2 { margin: 8px 0 4px; color: var(--rf-ink); font-size: 1.35rem; }
+.people-grid article p { margin: 0; line-height: 1.75; }
+.people-director { grid-row: span 2; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); overflow: hidden; }
+.people-photo { position: relative; display: grid; place-items: center; min-height: 260px; background: var(--rf-brand-tint); color: var(--rf-brand); font-size: 5rem; font-weight: 800; }
+.people-photo img { object-fit: cover; object-position: top; }
+.people-words { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 26px; color: var(--rf-text); }
+.people-words small { color: var(--rf-muted); font-size: 1rem; }
+.people-words strong { color: var(--rf-ink); font-size: 1.6rem; line-height: 1.35; overflow-wrap: anywhere; }
+.people-words em, .people-faces em { display: inline-flex; align-items: center; gap: 6px; color: var(--rf-brand); font-style: normal; font-weight: 700; }
+.people-words em { margin-top: 10px; }
+.people-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; padding: 16px 24px; border: 1px solid var(--rf-line); border-radius: 24px; background: var(--rf-surface); color: var(--rf-ink); }
+.people-faces > span { display: flex; padding-left: 12px; }
+.people-faces i { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin-left: -12px; overflow: hidden; border: 3px solid var(--rf-surface); border-radius: 50%; background: var(--rf-brand-tint); color: var(--rf-brand); font-style: normal; font-weight: 700; }
+.people-faces i img { object-fit: cover; }
+.people-faces em { margin-left: auto; }
+.people-director:focus-visible, .people-faces:focus-visible { outline: 3px solid var(--rf-brand); outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+  .teach-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }
+  .teach-steps li:nth-child(3) { border-left: 0; }
+  .people-grid[data-director="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people-director { grid-row: auto; grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  /* The road runs down the left edge, everything it passes stands on the right. */
+  .road { --road: 150px; --bend: 31px; --tilt: 32deg; }
+  .road li, .road li:nth-child(n) { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 8px 0; min-height: 190px; padding: 14px 0; }
+  .road li > svg { grid-area: auto; position: absolute; inset: 0 auto 0 -23px; }
+  .road li .road-pin { display: none; }
+  .road li .road-year, .road li:nth-child(even) .road-year { grid-area: 1 / 2; justify-self: start; font-size: 2.4rem; text-align: left; }
+  .road li h3, .road li:nth-child(even) h3 { grid-area: 2 / 2; margin: 0; padding: 14px 16px; font-size: 1.05rem; }
+  .road li .road-year small { display: inline; margin: 0 0 0 10px; }
+  .road-lane { left: 37px; }
+  .road-bus svg { width: 22px; height: 41px; margin: 0 4px; }
+  .road-start { margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teach-steps { grid-template-columns: minmax(0, 1fr); padding: 10px 22px; row-gap: 0; }
+  .teach-steps li { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 16px; padding: 18px 0; }
+  .teach-steps li + li { border: 0; border-top: 1px solid var(--rf-line); }
+  .teach-mark { grid-row: span 2; }
+  .teach-steps h3 { margin: 0 0 4px; }
+  .people-grid[data-director="true"], .people-grid { grid-template-columns: minmax(0, 1fr); }
+  .people-director { grid-template-columns: minmax(0, 1fr); }
+  .people-faces em { margin-left: 0; }
+}

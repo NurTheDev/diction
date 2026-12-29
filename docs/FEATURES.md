@@ -1151,3 +1151,7 @@ The page shows recorded attendance, homework **due in that week** with the lates
   (`## ` heading, `- ` list) and never rendered as HTML. **Keep the drafts true** when the site starts or stops collecting something.
 - **Help on every admin page** (`adminHelp.pages` in the messages, keyed by address). A new menu page needs its own steps:
   `tests/admin-help.test.ts`.
+
+## About page
+
+- **`/about` (`src/components/public/about-page.tsx`, `src/styles/public/about.css`).** The story with four facts counted by the site (years since 2011, classes, subjects of the owner's list, published teachers); the owner's milestones as stops on a winding road (`AboutRoad`, Website settings, up to eight, sorted by year); how a lesson goes in four steps; the director and the teachers from the teachers' list; gallery photos when there are at least three. A small bus follows the scroll in CSS alone; it is not drawn where the browser cannot do that or the visitor asked for less motion.

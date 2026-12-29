@@ -541,7 +541,6 @@
     "vision": "Our vision",
     "visionDesc": "To build a strong foundation for the next generation through care, discipline and quality education.",
     "director": "Meet the director",
-    "directorText": "Sarek Chowdhury is the director of Diction Coaching Center. He holds an M.Sc. in Mathematics and a B.Ed., and is a former lecturer at New Castle College.",
     "coursesTitle": "Your goals, your learning path",
     "coursesDesc": "Subject-focused learning for classes 4 to 12. Choose a single subject or enquire about a group package that fits your needs.",
     "coursesTag": "COURSES & CLASSES",
@@ -2023,7 +2022,7 @@
     "ratingLabel": "Rating: {rating} out of 5, based on {count} reviews",
     "historyTitle": "Our journey",
     "historyTag": "Milestones",
-    "historyDesc": "Milestones shared by the institution.",
+    "historyDesc": "From 2011 to today: the moments that moved us forward.",
     "binTitle": "Recycle Bin (milestones)",
     "binHelp": "Deleted milestones stay here for 30 days; the daily job then removes them for good.",
     "daysLeft": "days left",
@@ -10003,6 +10002,46 @@
         "Choose a list and download it as CSV.",
         "Before an import look at the changes first; nothing changes until then."
       ]
+    }
+  },
+  "aboutPage": {
+    "facts": {
+      "years": "years of teaching",
+      "classes": "classes",
+      "subjects": "subjects",
+      "teachers": "teachers"
+    },
+    "road": {
+      "start": "the journey begins",
+      "after": "{n, plural, one {# year} other {# years}} after the start",
+      "today": "Today",
+      "nextTitle": "The next story is yours",
+      "nextText": "Sit in one free class, then decide.",
+      "nextButton": "I want a free class"
+    },
+    "teach": {
+      "title": "How we teach",
+      "text": "Understanding, not memorising. So every chapter moves through these four steps.",
+      "learn": {
+        "title": "Understand first",
+        "text": "The teacher explains the main idea of the chapter in simple words."
+      },
+      "quiz": {
+        "title": "A quiz after class",
+        "text": "A short quiz shows how much of today’s lesson has settled."
+      },
+      "exam": {
+        "title": "A weekly exam",
+        "text": "Practice with both kinds of questions, MCQ and creative."
+      },
+      "fix": {
+        "title": "Correct the mistakes",
+        "text": "Mistakes are worked out in a solution class, with extra classes for those who fall behind."
+      }
+    },
+    "people": {
+      "teachers": "{count} teachers by your side",
+      "meet": "Meet them all"
     }
   }
 }

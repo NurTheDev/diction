@@ -2,6 +2,8 @@ import { BlogList } from "@/components/editorial/blog-list";
 import { ChannelVideos } from "@/components/editorial/channel-videos";
 import { Gallery } from "@/components/editorial/gallery";
 import { VideoList } from "@/components/editorial/video-list";
+import { AboutFacts, AboutPeople, AboutRoad, AboutTeaching } from "@/components/public/about-page";
+import { HomeGallery } from "@/components/public/home-start";
 import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { ContactForm } from "@/components/forms/contact-form";
 import { ClassFinder } from "@/components/public/class-finder";
@@ -158,7 +160,6 @@ export default async function PublicPage({
   setRequestLocale(locale);
   const t = await getTranslations("pages");
   const n = await getTranslations("nav");
-  const proofText = await getTranslations("proof");
   const pub = await getTranslations("publicPages.site");
   if (pending.includes(slug)) {
     const common = await getTranslations("common");
@@ -197,7 +198,7 @@ export default async function PublicPage({
       ? await getPublicSettings(locale)
       : null;
   const policy = slug === "privacy" || slug === "terms" ? await publishedPolicy(slug, locale) : null;
-  const faculty = slug === "teachers" ? await getPublicFaculty(locale) : [];
+  const faculty = slug === "teachers" || slug === "about" ? await getPublicFaculty(locale) : [];
   const channel =
     slug === "demo-classes" ? await channelVideos(site!.youtube) : null;
   const kindBySlug: Record<string, EditorialKind> = {
@@ -210,6 +211,7 @@ export default async function PublicPage({
   const content = kindBySlug[slug]
     ? await publicEditorial(kindBySlug[slug], locale)
     : [];
+  const photos = slug === "about" ? await publicEditorial("gallery", locale) : [];
   return (
     <>
       <PublicPageHero
@@ -250,75 +252,17 @@ export default async function PublicPage({
                 <h2>{t("aboutStoryTitle")}</h2>
                 <p>{t("aboutStory1")}</p>
                 <p>{t("aboutStory2")}</p>
+                <AboutFacts locale={locale} teachers={faculty.length} />
                 <Link className="text-link" href="/facilities">
                   {t("learnMore")} <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
           </section>
-          {site?.proof?.milestones.length ? (
-            <section className="content-section about-timeline">
-              <div className="wrap">
-                <div className="section-head">
-                  <div className="section-tag">
-                    ✦ &nbsp; {proofText("historyTag")}
-                  </div>
-                  <h2>{proofText("historyTitle")}</h2>
-                  <p>{proofText("historyDesc")}</p>
-                </div>
-                <ol className="timeline-list">
-                  {site.proof.milestones.map((milestone, i) => (
-                    <li
-                      className="timeline-item"
-                      key={`${milestone.year}-${i}`}>
-                      <span className="timeline-year">
-                        {new Intl.NumberFormat(
-                          locale === "bn" ? "bn-BD" : "en",
-                          { useGrouping: false },
-                        ).format(milestone.year)}
-                      </span>
-                      <span className="timeline-dot" aria-hidden="true" />
-                      <strong>
-                        {milestone.title[locale === "bn" ? "bn" : "en"]}
-                      </strong>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </section>
-          ) : null}
-          <section className="content-section alt about-values">
-            <div className="wrap">
-              <div className="two-cards" style={{ marginTop: 0 }}>
-                <article className="public-card">
-                  <div className="card-icon">
-                    <Target size={24} />
-                  </div>
-                  <h3>{t("mission")}</h3>
-                  <p>{t("missionDesc")}</p>
-                </article>
-                <article className="public-card">
-                  <div className="card-icon">
-                    <Trophy size={24} />
-                  </div>
-                  <h3>{t("vision")}</h3>
-                  <p>{t("visionDesc")}</p>
-                </article>
-              </div>
-              <div className="package-card">
-                <div className="card-icon">
-                  <GraduationCap size={24} />
-                </div>
-                <div>
-                  <h3>{t("director")}</h3>
-                  <p>{t("directorText")}</p>
-                </div>
-                <Link className="text-link" href="/teachers">
-                  {t("learnMore")} <ArrowRight size={16} />
-                </Link>
-              </div>
-            </div>
-          </section>
+          {site?.proof?.milestones.length ? <AboutRoad milestones={site.proof.milestones} locale={locale} /> : null}
+          <AboutTeaching locale={locale} />
+          <AboutPeople faculty={faculty} locale={locale} />
+          <HomeGallery photos={photos} />
         </>
       )}
       {slug === "courses" && (
