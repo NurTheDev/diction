@@ -10,11 +10,13 @@ export type ClassNeeds={
   finished:{id:string;name:{bn:string;en?:string};students:number}[];
   /** Students still in a class of last year that has a next class. */
   behind:{count:number;id:string};
+  /** New students nobody has said the coming year's class of. */
+  deciding:number;
   /** Students the site moved in the last week. */
   moved:number;
 };
 
-export function classNeedsOf(groups:readonly NeedClass[],today:{year:number;month:number}):Omit<ClassNeeds,'moved'>{
+export function classNeedsOf(groups:readonly NeedClass[],today:{year:number;month:number}):Omit<ClassNeeds,'moved'|'deciding'>{
   const placed=groups.map(group=>({...group,place:placeOf(group)}));
   const year=today.month===12?today.year+1:today.year,next=year>today.year;
   const at=(of:number,place:string|null)=>placed.filter(group=>group.year===of&&group.place===place);

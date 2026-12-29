@@ -43,7 +43,8 @@ import {requireFeaturePermission} from '@/lib/admin/guard';
 import {classGroupSchema,classFeesSchema,classYearSchema,shiftsOf} from '@/schemas/center';
 import {classKeyOfGroup,isPlainClass,namesClash,placeOf} from '@/lib/classes/class-catalog';
 import {setupClassYear,setupLevel} from '@/lib/classes/class-setup-db';
-import {settleNewYearFees} from '@/lib/classes/new-year';
+import {runNewYear,settleNewYearFees} from '@/lib/classes/new-year';
+import {saveNewYearAnswers} from '@/lib/classes/new-year-choices';
 import {saveMissingFees} from '@/lib/classes/class-needs';
 import {CenterActivityLog,CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks,studentLock} from '@/lib/center/import-locks';
@@ -368,6 +369,20 @@ export async function saveClassFeesAction(_:ClassActionState,form:FormData):Prom
     refresh();
     return {status:'ok',message:t('saved',{count:formatNumber(saved,await languageOf())})};
   }catch(error){actionLog(`fees threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
+}
+
+/** Which class each new student is in next year. In January the answer also moves them, at once. */
+export async function saveNewYearAction(_:ClassActionState,form:FormData):Promise<ClassActionState>{
+  try{
+    const admin=await requireFeaturePermission('classes');
+    await requireFeaturePermission('students');
+    const rows=[...form.entries()].filter(([name])=>name.startsWith('stays:')).map(([name,value])=>({id:name.slice(6),stays:value==='1'}));
+    if(!rows.length||rows.length>5000||rows.some(row=>!mongoose.isValidObjectId(row.id)))return {status:'invalid'};
+    const saved=await saveNewYearAnswers(rows,admin.id),t=await getTranslations('classAdmin.newYear');
+    await runNewYear(new Date(),admin.id).catch(error=>console.error('[classes] new year',error));
+    refresh();
+    return {status:'ok',message:t('saved',{count:formatNumber(saved,await languageOf())})};
+  }catch(error){actionLog(`new year threw: ${String((error as Error)?.message||error)}`);return {status:'error'}}
 }
 
 /** Create every ticked class of one year. Classes the year already has are left exactly as they are. */

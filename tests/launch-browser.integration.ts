@@ -39,6 +39,8 @@ async function main(){
     await page.goto(`${origin}/en/admin/students?new=1`,{waitUntil:'networkidle'});await box.waitFor();
     await box.locator('[name="nameBn"]').fill(`শিক্ষার্থী ${tag}`);
     await box.locator('[data-enroll-class-select]').selectOption(String(group._id));
+    // In November and December the form asks which class the student is in next year.
+    if(await box.locator('[name=newYearStays]').count())await box.locator('[name=newYearStays]').first().check();
     await box.locator('[name="guardianPhone"]').fill(phone(0));
     // Many families write the same number twice; it must stay free for the guardian's own login.
     if(!await box.locator('[name="studentPhone"]').isVisible())await box.locator('[data-more-details] > summary').first().click();

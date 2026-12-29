@@ -2404,7 +2404,8 @@
       "behind": "{n, plural, one {# student is} other {# students are}} still in last year’s class",
       "moved": "{n, plural, one {# student} other {# students}} moved to the next class; please check",
       "finished": "{n, plural, one {# exam batch is} other {# exam batches are}} over; close it?",
-      "voices": "{count} guardians wrote to you"
+      "voices": "{count} guardians wrote to you",
+      "deciding": "{n, plural, one {# new student: say the class} other {# new students: say the class}} for the new year"
     },
     "start": {
       "new": "New",
@@ -3633,7 +3634,8 @@
         "yearTitle": "Attendance and homework of earlier years",
         "yearDesc": "These are in the cloud. Choose a year to read it."
       }
-    }
+    },
+    "newYearClass": "Which class in {next}?"
   },
   "recycleBin": {
     "title": "Recycle Bin",
@@ -8025,7 +8027,22 @@
       "missing": "No class for {year} yet.",
       "missingLink": "Set up classes"
     },
-    "comingCount": "{count} more on 1 January"
+    "comingCount": "{count} more on 1 January",
+    "newYear": {
+      "title": "Who is in which class in {year}?",
+      "help": "A student admitted in November or December is often put in the new class already. Say it here. Until you do, that student is not moved anywhere.",
+      "open": "{count} still to answer",
+      "done": "All answered",
+      "now": "Now in {className}",
+      "over": "Exam is over",
+      "all": "Everyone: {className}",
+      "choose": "{name}: class in {year}",
+      "others": "Here longer: {count}, they go up one class by themselves",
+      "othersOver": "Here longer: {count}, their exam year is over",
+      "save": "Save",
+      "saved": "Saved the answer for {count} students.",
+      "nothing": "Choose the class of at least one student first."
+    }
   },
   "portalShortcuts": {
     "menu": "Portal menu",
@@ -9368,7 +9385,9 @@
       "two": "Send it to the phone you use WhatsApp on, open it and save (import) every contact.",
       "three": "Close WhatsApp and open it again. Now press Add members in the group, search the code below and tick everybody."
     },
-    "moving": "{count} now in {from}, moving here on 1 January."
+    "moving": "{count} now in {from}, moving here on 1 January.",
+    "noYear": "{count} new students of {className} have no class for {year} yet, so they are in no group.",
+    "setYear": "Say the class"
   },
   "homeCards": {
     "title": "Countdowns",

@@ -13,12 +13,30 @@ import type {YearMonth} from '@/lib/center/month-status';
 export const normalFee=(group:{monthlyFee?:number;feeFree?:boolean}):number|null=>
   Number(group.monthlyFee)>0?Number(group.monthlyFee):group.feeFree?0:null;
 
-export type NewYearStudent={startMonth:YearMonth;feeHistory:FeeStepRow[];classHistory:ClassStepRow[]};
+/** What the office said about one 1 January. */
+export type NewYearAnswer={year:number;stays:boolean};
+export type NewYearStudent={startMonth:YearMonth;feeHistory:FeeStepRow[];classHistory:ClassStepRow[];newYear?:NewYearAnswer|null};
 
 /** A student who joins (or was moved into) the class only from this year on already sits in the right class: Class 8 stays Class 8. */
 export function joinsThisYear(student:Pick<NewYearStudent,'startMonth'|'classHistory'>,year:number):boolean{
   const january=monthIndexOf({year,month:1}),last=student.classHistory.at(-1);
   return monthIndexOf(student.startMonth)>=january||(!!last&&monthIndexOf(last.effectiveFrom)>=january);
+}
+
+/** The first month this student sat in the class they are in. */
+const joinedAt=(student:Pick<NewYearStudent,'startMonth'|'classHistory'>):number=>{
+  const last=student.classHistory.at(-1);
+  return Math.max(monthIndexOf(student.startMonth),last?monthIndexOf(last.effectiveFrom):0);
+};
+/** From November the school exams are over, and a family calls a child who finished Class 8 "Class 9". */
+export const newIntake=(student:Pick<NewYearStudent,'startMonth'|'classHistory'>,year:number):boolean=>joinedAt(student)>=monthIndexOf({year:year-1,month:11});
+/**
+ * 1 January of `year` for one student: one class up, or already in the right class. Who came from November on may be
+ * either, and only the office knows (owner, 2026-12-29): 'ask' moves nobody until somebody has answered.
+ */
+export function newYearStep(student:Pick<NewYearStudent,'startMonth'|'classHistory'|'newYear'>,year:number):'up'|'stays'|'ask'{
+  if(student.newYear?.year===year)return student.newYear.stays?'stays':'up';
+  return joinsThisYear(student,year)?'stays':newIntake(student,year)?'ask':'up';
 }
 
 type Stamp={reason:string;actor:string;now:Date};
@@ -35,9 +53,8 @@ export type NewYearClass={id:string;name:ClassName;fee:number|null};
 /** The histories of one student after the move, and whether they still wait for the new class's fee. */
 export function newYearStudent(student:NewYearStudent,from:NewYearClass,to:NewYearClass,
   input:{same:boolean;month:YearMonth;year:number;paid:YearMonth|null}&Stamp):{feeHistory:FeeStepRow[];classHistory:ClassStepRow[];feeWaiting:boolean}{
-  const last=student.classHistory.at(-1);
-  const joined=Math.max(monthIndexOf(student.startMonth),last?monthIndexOf(last.effectiveFrom):0);
-  const at=input.same?joined:monthIndexOf(input.month);
+  // Who came for the new year never sat in last year's class; who repeats a class did.
+  const at=input.same&&newIntake(student,input.year)?joinedAt(student):monthIndexOf(input.month);
   const history=student.classHistory.length?student.classHistory:[{classGroup:from.id,name:from.name,effectiveFrom:student.startMonth}];
   const classHistory=[...history.filter(step=>monthIndexOf(step.effectiveFrom)<at),
     {classGroup:to.id,name:to.name,effectiveFrom:monthAt(at),reason:input.reason,changedBy:input.actor,changedAt:input.now}];

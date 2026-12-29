@@ -11,6 +11,7 @@ import {CenterActivityLog,CenterClassGroup,CenterExam,CenterPayment,CenterSettin
 import {CenterSessionMove} from '../src/models/CenterSessionMove';
 import {MasterRoutine,TeachingAssignment} from '../src/models/Routine';
 import {classTwins,newYearArrivals,runNewYear,settleNewYearFees} from '../src/lib/classes/new-year';
+import {newYearAsk,saveNewYearAnswers} from '../src/lib/classes/new-year-choices';
 import {classNeeds,saveMissingFees} from '../src/lib/classes/class-needs';
 import {classChoices} from '../src/lib/classes/class-choices';
 import {rosterFilter} from '../src/lib/exams/exam-roster';
@@ -214,6 +215,27 @@ async function run(){
     assert.equal(await state(ten._id),true);assert.equal((await classNeeds(january)).behind.count,1,'and the office is told that students are left behind');
     assert.equal(await CenterStudent.countDocuments({}),n,'nobody disappeared');
     assert.ok((await CenterSettings.findOne({key:'main'}).lean<{classYearsCarried:number[]}>())!.classYearsCarried.includes(Y));
+
+    // ---- the next December: "Class 8" may be this year's or next year's. Nobody moves before the office says which.
+    const dec=new Date(`${Y}-12-20T06:00:00Z`),jan=new Date(`${Y}-12-31T19:00:00Z`),who=String(actor._id),late={startMonth:{year:Y,month:12},feeHistory:[{effectiveFrom:{year:Y,month:12},amount:1200}]};
+    await runNewYear(dec,who);
+    const stay=await pupil(newEight._id,1200,late),up=await pupil(newEight._id,1200,late),silent=await pupil(newEight._id,1200,late),exam27=await pupil(ssc._id,1700,late);
+    const ask=(await newYearAsk('en',dec))!,eightAsk=ask.classes.find(row=>row.id===String(newEight._id))!;
+    assert.deepEqual([ask.year,ask.open,ask.openBelow,eightAsk.name,eightAsk.up,eightAsk.asked.length,eightAsk.others.every(row=>row.stays===false)],[Y+1,4,3,'Class 8','Class 9',3,true]);
+    assert.equal((await classNeeds(dec)).deciding,4,'the dashboard asks');
+    assert.ok((await whatsappBoard(Y+1,'en',words,dec)).unplaced.some(row=>row.missing==='year'&&row.count===3),'no WhatsApp group is guessed');
+    assert.equal(await saveNewYearAnswers([{id:String(stay._id),stays:true},{id:String(up._id),stays:false},{id:String(exam27._id),stays:true},{id:String(normal._id),stays:true}],who,dec),4);
+    assert.equal(await saveNewYearAnswers([{id:String(stay._id),stays:true}],who,dec),0,'the same answer is not written twice');
+    const upTo=async(level:string)=>String((await CenterClassGroup.findOne({academicYear:Y+1,level}).lean<Klass|null>())!._id),coming=(await newYearArrivals(dec)).get(await upTo('Class 8'));
+    await CenterClassGroup.updateOne({academicYear:Y+1,level:'Class 9'},{$set:{monthlyFee:1300}});
+    await runNewYear(jan,who);
+    assert.deepEqual([await where(stay),await where(up),await where(silent),await where(exam27),await where(normal)],[await upTo('Class 8'),await upTo('Class 9'),String(newEight._id),await upTo(`SSC ${Y+1}`),await upTo('Class 8')]);
+    assert.equal(coming,3,'the card counted them: the two who stay and the one coming up from Class 7');
+    assert.deepEqual([(await read(stay)).feeHistory.map(row=>row.amount),(await read(up)).feeHistory.map(row=>row.amount),(await read(silent)).feeHistory.map(row=>row.amount)],[[1200],[1200,1300],[1200]],'only who goes up gets the new fee');
+    const needs=await classNeeds(jan);assert.deepEqual([needs.deciding,(await newYearAsk('en',jan))!.classes.find(row=>row.id===String(newEight._id))!.asked.map(row=>row.stays)],[1,[null]]);
+    await saveNewYearAnswers([{id:String(silent._id),stays:true}],who,jan);await runNewYear(jan,who);
+    assert.deepEqual([await where(silent),await state(newEight._id)],[await upTo('Class 8'),false],'a late answer moves at once, and last year\'s class closes');
+    assert.equal(await newYearAsk('en',new Date(`${Y}-06-10T06:00:00Z`)),null,'not in the middle of the year');
     console.log('new-year-db: ok');
   }finally{await mongoose.disconnect();await mongo.stop()}
 }

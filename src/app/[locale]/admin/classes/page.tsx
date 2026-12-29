@@ -11,6 +11,8 @@ import {formatNumber} from '@/lib/admin/format';
 import {runNewYear} from '@/lib/classes/new-year';
 import {sessionUndoMs} from '@/lib/classes/new-year-rules';
 import {classNeeds} from '@/lib/classes/class-needs';
+import {newYearAsk} from '@/lib/classes/new-year-choices';
+import {NewYearAsk} from '@/components/admin/new-year-ask';
 import {ClassYearFees} from '@/components/admin/class-year-fees';
 import {classBoard} from '@/lib/classes/class-view';
 import {ClassManagement} from '@/components/admin/class-management';
@@ -49,6 +51,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       ({board:null,failure:String((error as Error)?.message||error)}))]);
   const board=read.board;
   const fees=canEdit?(await classNeeds().catch(()=>null))?.fees:null;
+  const ask=canEdit&&await getFeaturePermission('students','write')?await newYearAsk(locale).catch(()=>null):null;
   const canMove=canEdit&&!!await getFeaturePermission('students','write')&&!!await getFeaturePermission('payments','write');
   const recent=canMove?await CenterSessionMove.find({reason:{$ne:bnText.classAdmin.twins.reason},$or:[{createdAt:{$gt:new Date(Date.now()-sessionUndoMs())}},{auto:true,createdAt:{$gt:new Date(Date.now()-sessionUndoMs(true))}}]})
     .select('_id createdAt status source target').sort({createdAt:-1}).limit(40)
@@ -69,6 +72,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       title={read.failure}>
       {t('readFailed')} <span className="admin-help" data-class-error-why>{read.failure}</span>
     </p>}
+    {!!ask?.classes.length&&(ask.open>0||today.month>10)&&<NewYearAsk ask={ask} digits={digits}/>}
     {!!fees?.rows.length&&<ClassYearFees year={fees.year} digits={digits} rows={fees.rows.map(row=>({id:row.id,students:row.students,last:row.last,
       name:(locale==='en'?row.name.en:row.name.bn)||row.name.bn}))}/>}
     {board&&!board.cards.some(c=>c.active&&c.academicYear===today.year)&&<p className="notice-box" data-class-year-missing>

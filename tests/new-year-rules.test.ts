@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {nextPlace,placeOf} from '../src/lib/classes/class-catalog';
 import {classNeedsOf,type NeedClass} from '../src/lib/classes/class-needs-rules';
-import {joinsThisYear,keptShift,newFeeStep,newYearStudent,normalFee,sessionUndoMs} from '../src/lib/classes/new-year-rules';
+import {joinsThisYear,keptShift,newFeeStep,newYearStep,newYearStudent,normalFee,sessionUndoMs} from '../src/lib/classes/new-year-rules';
 import {classListOf,tidyClassList,type ListedClass} from '../src/lib/classes/class-list';
 import {oneShift,shiftInClass} from '../src/lib/classes/class-shared';
 import {rosterFilter,asExamStudent} from '../src/lib/exams/exam-roster';
@@ -43,6 +43,13 @@ const joiner={startMonth:jan,feeHistory:[fee(2027,1,1000)],classHistory:[]};
 assert.deepEqual([joinsThisYear(student,2027),joinsThisYear(joiner,2027)],[false,true]);
 const stays=newYearStudent(joiner,from,to,{...input,same:true});
 assert.deepEqual([stays.classHistory.map(row=>row.classGroup),stays.feeHistory.length],[['b'],1],'who starts in January is already in the right class, at the agreed price');
+// "Class 9" said in December: the class he is in, or the class he is going to? Only the office knows (owner, 2026-12-29).
+const came=(month:number,newYear?:{year:number;stays:boolean})=>({startMonth:{year:2026,month},feeHistory:old,classHistory:[],newYear});
+assert.deepEqual([came(10),came(11),came(12),came(12,{year:2027,stays:true}),came(12,{year:2027,stays:false}),came(3,{year:2027,stays:true}),came(12,{year:2026,stays:true})].map(row=>newYearStep(row,2027)),['up','ask','ask','stays','up','stays','ask']);
+assert.equal(newYearStep({startMonth:{year:2026,month:2},classHistory:[{classGroup:'a',effectiveFrom:{year:2026,month:12}}]},2027),'ask','put into the class by hand in December');
+const early=newYearStudent(came(12),from,to,{...input,same:true}),repeats=newYearStudent(came(3),from,to,{...input,same:true});
+assert.deepEqual([early.classHistory.map(row=>[row.classGroup,row.effectiveFrom.month]),early.feeHistory],[[['b',12]],old],'he never sat in last year\'s class, and pays what was agreed');
+assert.deepEqual(repeats.classHistory.map(row=>[row.classGroup,row.effectiveFrom.month]),[['a',3],['b',1]],'who repeats a class did sit in it');
 assert.deepEqual([keptShift('evening',['morning']),keptShift('',['morning']),keptShift('general',['morning','day']),keptShift(undefined,[])],['evening','morning','','']);
 assert.deepEqual([sessionUndoMs(),sessionUndoMs(true)],[86400000,7*86400000]);
 assert.equal(shiftInClass('day',{shifts:['morning']}),'');assert.equal(shiftInClass('day',{shifts:['morning','day']}),'day');

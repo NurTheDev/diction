@@ -235,6 +235,8 @@ const studentSchema = new Schema(
       validate: (v: unknown[]) => v.length > 0,
     },
     classHistory: { type: [classStep], default: [] },
+    /* The office's answer for one 1 January: is this student already in that year's class (stays), or one class up? */
+    newYear: { type: new Schema({ year: { type: Number, required: true }, stays: { type: Boolean, required: true } }, { _id: false }), default: undefined },
     holds: { type: [hold], default: [] },
     status: {
       type: String,

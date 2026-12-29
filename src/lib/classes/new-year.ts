@@ -28,17 +28,17 @@ import {CLASS_SHIFT_KEYS,SAVED_SHIFT_WORDS,shiftKeyOfWord} from './class-shared'
 import {purgeAtFor} from '@/models/recycle';
 import {overlaps} from '@/lib/routine/time';
 import {runShifts} from './class-shifts';
-import {joinsThisYear,keptShift,newFeeStep,newYearStudent,normalFee} from './new-year-rules';
+import {newYearStep,keptShift,newFeeStep,newYearStudent,normalFee,type NewYearAnswer} from './new-year-rules';
 
 type Id=mongoose.Types.ObjectId;
 export type Group={_id:Id;name:{bn:string;en?:string};level?:string;academicYear:number;active?:boolean;shift?:string;shifts?:string[];
   room?:string;teachers?:Id[];monthlyFee?:number;feeFree?:boolean;updatedAt:Date};
-type Pupil={_id:Id;classGroup:Id;examShift?:string;startMonth:YearMonth;revision?:number;feeHistory:FeeStepRow[];classHistory:ClassStepRow[]};
+type Pupil={_id:Id;classGroup:Id;examShift?:string;startMonth:YearMonth;revision?:number;feeHistory:FeeStepRow[];classHistory:ClassStepRow[];newYear?:NewYearAnswer};
 type Batch=mongoose.Document&{source:Id;target:Id;sourceFee:number|null;targetUpdatedAt:Date;createdAt:Date;
   rows:{student:Id;feeWaiting?:boolean;savedRevision:number;savedUpdatedAt:Date}[]};
 
 export const FIELDS='name level academicYear active shift shifts room teachers monthlyFee feeFree updatedAt';
-const STUDENT='classGroup examShift startMonth revision feeHistory classHistory';
+const STUDENT='classGroup examShift startMonth revision feeHistory classHistory newYear';
 const RUNNING={$in:['active','on_hold']};
 export const place=(group:Group)=>placeOf({id:String(group._id),name:group.name,level:group.level,year:group.academicYear});
 /** The shift keys a class runs, also when it only has the old single word or says it in its name. */
@@ -64,9 +64,9 @@ export async function newYearArrivals(now:Date=new Date()):Promise<Map<string,nu
   const groups=await CenterClassGroup.find({academicYear:{$in:[year,year+1]},active:true}).select(FIELDS).lean<Group[]>();
   const old=new Map(groups.filter(row=>row.academicYear===year).map(row=>[String(row._id),row])),next=groups.filter(row=>row.academicYear===year+1);
   // Paused students move too, but a class card counts only the active ones.
-  const pupils=await CenterStudent.find({classGroup:{$in:[...old.keys()]},status:'active'}).select('classGroup startMonth classHistory').lean<Pupil[]>();
+  const pupils=await CenterStudent.find({classGroup:{$in:[...old.keys()]},status:'active'}).select('classGroup startMonth classHistory newYear').lean<Pupil[]>();
   for(const pupil of pupils){
-    const from=old.get(String(pupil.classGroup))!,level=place(from),to=targetAt(level&&(joinsThisYear(pupil,year+1)?level:nextPlace(level)),from,next);
+    const from=old.get(String(pupil.classGroup))!,level=place(from),step=newYearStep(pupil,year+1),to=step==='ask'?null:targetAt(step==='stays'?level:nextPlace(level),from,next);
     if(to)coming.set(String(to._id),(coming.get(String(to._id))||0)+1);
   }
   return coming;
@@ -393,7 +393,7 @@ export async function runNewYear(now:Date=new Date(),actorId?:string):Promise<Ne
     await carryOver(year,actor);
     const groups=await CenterClassGroup.find({academicYear:{$in:[year-1,year]}}).select(FIELDS).sort({order:1,_id:1}).lean<Group[]>();
     const sources=groups.filter(group=>group.academicYear===year-1&&place(group)),current=groups.filter(group=>group.academicYear===year&&group.active!==false);
-    const everyone=await CenterStudent.find({classGroup:{$in:sources.map(group=>group._id)},status:RUNNING}).select('classGroup startMonth classHistory').sort({_id:1}).lean<Pupil[]>();
+    const everyone=await CenterStudent.find({classGroup:{$in:sources.map(group=>group._id)},status:RUNNING}).select('classGroup startMonth classHistory newYear').sort({_id:1}).lean<Pupil[]>();
     const undone=new Set((await CenterSessionMove.distinct('source',{auto:true,status:'undone',month:new RegExp(`^${year}-`),source:{$in:sources.map(group=>group._id)}})).map(String));
     const failed:unknown[]=[];
     for(const source of sources){
@@ -401,7 +401,7 @@ export async function runNewYear(now:Date=new Date(),actorId?:string):Promise<Ne
       const roll=everyone.filter(student=>String(student.classGroup)===String(source._id));
       for(const same of [true,false]){
         const target=targetAt(same?place(source):nextPlace(place(source)),source,current);
-        const ids=roll.filter(student=>joinsThisYear(student,year)===same).map(student=>student._id);
+        const ids=roll.filter(student=>newYearStep(student,year)===(same?'stays':'up')).map(student=>student._id);
         if(!target)continue;
         for(let at=0;at<ids.length;at+=250){
           try{report.moved+=await moveClass(source._id,target._id,same,ids.slice(at,at+250),month,actor,now)}

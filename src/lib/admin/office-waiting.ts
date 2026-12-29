@@ -24,5 +24,5 @@ export async function officeWaiting(superadmin: boolean, classes: boolean, now =
   ]);
   return { waiting: { rolls, atRisk, callbacks, calls, jobs, voices, classes: needs && {
     fees: needs.fees.rows.length, finished: needs.finished.length, finishedId: needs.finished[0]?.id || '',
-    behind: needs.behind.count, behindId: needs.behind.id, moved: needs.moved } }, incomplete };
+    behind: needs.behind.count, behindId: needs.behind.id, deciding: needs.deciding, moved: needs.moved } }, incomplete };
 }

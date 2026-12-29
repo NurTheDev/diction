@@ -1054,6 +1054,28 @@ body:has(dialog.cm-modal[open]) {
 #class-fees + *{margin-top:16px}
 .cm-year .cm-count{margin-left:8px}
 
+/* Which class a student is in after 1 January: two choices side by side, also in the admission form. */
+.ny-class + .ny-class{margin-top:18px;padding-top:18px;border-top:1px solid var(--rf-line)}
+.ny-class,.ny-class details{min-width:0}
+.ny-class summary{padding:10px 0;cursor:pointer;color:var(--rf-muted)}
+.ny-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ny-head h3{margin:0 auto 0 0;font-size:1rem}
+.ny-open{color:var(--rf-due);font-weight:700}
+.ny-rows{list-style:none;margin:8px 0 0;padding:0}
+.ny-rows li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 0}
+.ny-rows li + li{border-top:1px solid var(--rf-line)}
+.ny-pick{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;min-width:0}
+.ny-pick legend{padding:0;margin-bottom:8px;font-weight:700}
+.ny-pick label{position:relative;display:block}
+.ny-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ny-pick label > span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rf-line);border-radius:999px;background:var(--rf-surface);color:var(--rf-text)}
+.ny-pick input:checked + span{border-color:var(--rf-brand);background:var(--rf-brand-tint);color:var(--rf-brand);font-weight:700}
+.ny-pick input:focus-visible + span{box-shadow:var(--rf-ring)}
+#new-year .cm-actions{margin-top:14px}
+#new-year + *{margin-top:16px}
+@media (max-width:600px){.ny-head h3{flex:1 0 100%}}
+[data-new-year-start] .ny-pick + .admin-mini-button{margin-top:12px}
+
 /* The WhatsApp groups page: numbers once, then one row for each class and shift, then the message. */
 .wa { display: grid; gap: 18px; }
 .wa-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }

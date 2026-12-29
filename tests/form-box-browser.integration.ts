@@ -89,6 +89,8 @@ async function main(){
     assert.equal(await box.locator('[data-more-details][open]').count(),0,'the rarely used boxes start folded');
     await box.locator('[name="nameBn"]').fill(`শিক্ষার্থী ${tag}`);
     await box.locator('[data-enroll-class-select]').selectOption(String(group._id));
+    // In November and December the form asks which class the student is in next year.
+    if(await box.locator('[name=newYearStays]').count())await box.locator('[name=newYearStays]').first().check();
     assert.equal(await box.locator('[data-enroll-fee]').inputValue(),'900');
     await box.locator('[name="guardianPhone"]').fill('01711000999');
     await box.locator('.csf-submit-row button').click();

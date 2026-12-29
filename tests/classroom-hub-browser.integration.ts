@@ -429,6 +429,8 @@ async function run(){
     await enrollForm.locator('[name=startYear]').selectOption(String(today.year));
     await enrollForm.locator('[name=startMonth]').selectOption(String(today.month));
     await enrollForm.locator('[name=monthlyFee]').fill(bnDigits(FEE_A));
+    // In November and December the form asks which class the student is in next year.
+    if(await enrollForm.locator('[name=newYearStays]').count())await enrollForm.locator('[name=newYearStays]').first().check();
     await enrollForm.locator('button.button-navy').click();
     await enrollForm.locator('.admin-feedback').waitFor({state:'visible',timeout:90000});
     assert.equal(await enrollForm.locator('.admin-feedback.error').count(),0,

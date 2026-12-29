@@ -16,6 +16,7 @@ import { StudentGroupFields } from './student-group-fields';
 import type { GroupChoice, SubjectPlan } from '@/lib/exams/subject-groups';
 import { StudentCredentialsCard } from './student-credentials';
 import { formatNumber, type Digits } from '@/lib/admin/format';
+import { isClassPlace, nextPlace } from '@/lib/classes/class-catalog';
 
 const initial: CenterActionState = { status: 'idle' };
 
@@ -378,6 +379,11 @@ function CenterStudentFormBody({
     </>
   );
   const moreBad = ['email', 'roll', 'studentPhone', 'altPhone', 'admissionDate', 'dob', 'address', 'notes'].some(bad);
+  /* From November a family may already say next year's class: this class again, or the one above it? */
+  const chosen = classes.find((entry) => entry.id === values.classGroup)?.place;
+  const nameAhead = (place: string) => [year, year + 1].map((of) => classes.find((entry) => entry.year === of && entry.place === place)?.name).find(Boolean);
+  const above = isClassPlace(chosen) ? nextPlace(chosen) : null;
+  const classesAhead = isClassPlace(chosen) && nameAhead(chosen) && above && nameAhead(above) ? [['1', nameAhead(chosen)], ['0', nameAhead(above)]] as const : null;
   const joining = sourceLead && [...offered(values.startYear), ...classes].find((entry) => entry.id === values.classGroup);
 
   return (
@@ -523,12 +529,21 @@ function CenterStudentFormBody({
             </small>
           </label>
           {month > 9 && values.startYear === String(year) && lists?.some((list) => list.year === year + 1) && (
-            <p className="notice-box csf-full" data-new-year-start>
-              {t('newYearStart', { next: formatNumber(year + 1, digits) })}{' '}
+            <div className="notice-box csf-full" data-new-year-start>
+              {month < 11 ? <>{t('newYearStart', { next: formatNumber(year + 1, digits) })}{' '}</> : classesAhead && (
+                <fieldset className="ny-pick" data-new-year-class-ask>
+                  <legend>{t('newYearClass', { next: formatNumber(year + 1, digits) })} *</legend>
+                  {classesAhead.map(([value, name]) => (
+                    <label key={value + values.classGroup}>
+                      <input type="radio" name="newYearStays" value={value} required /><span>{name}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <button type="button" className="admin-mini-button" onClick={() => pickStart(String(year + 1), '1')}>
                 {t('newYearStartButton', { month: names[0], next: formatNumber(year + 1, digits) })}
               </button>
-            </p>
+            </div>
           )}
         </>
       )}

@@ -75,6 +75,11 @@ const startsShift=(group:ShiftClass,shift:string):boolean=>!!group.shifts?.lengt
  * CSPRNG temporary password hashed with bcrypt(12) and `mustChangePassword:true`. The plaintext password
  * is returned once in this action's reply and is never stored or logged.
  */
+/** "Class 9 or Class 10 in 2027?", asked in the admission form from November. */
+const newYearOf=(form:FormData)=>{
+  const answer=String(form.get('newYearStays')||''),{year,month}=dhakaCalendar(new Date());
+  return month>10&&/^[01]$/.test(answer)?{newYear:{year:year+1,stays:answer==='1'}}:{};
+};
 export async function createCenterStudent(_:CenterActionState,form:FormData):Promise<CenterActionState>{
   const sourceLead=String(form.get('sourceLead')||'');
   // An admission form becoming a student: admin-only (the generic path below), and claimed in the same transaction.
@@ -141,7 +146,7 @@ export async function createCenterStudent(_:CenterActionState,form:FormData):Pro
         const resolved=preferredIdentifier({email:p.email,studentPhone:p.studentPhone,phoneUsable:!phoneShared,studentId:code});
         pref.kind=resolved.kind;pref.value=resolved.value;
         const start={year:p.startYear,month:p.startMonth};
-        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:shift,roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes,...groupFields}],{session});
+        const [created]=await CenterStudent.create([{studentId:code,name:{bn:p.nameBn,en:p.nameEn},email:p.email,classGroup:p.classGroup,examShift:shift,roll:p.roll,school:p.school,dob:p.dob||'',guardianName:p.guardianName,guardianPhone:p.guardianPhone,studentPhone:p.studentPhone,altPhone:p.altPhone,address:p.address,admissionDate:p.admissionDate,startMonth:start,...newYearOf(form),feeHistory:[{effectiveFrom:start,amount:p.monthlyFee}],classHistory:[{classGroup:p.classGroup,name:{bn:current.name.bn,en:current.name.en||''},effectiveFrom:start,changedBy:admin.id,changedAt:new Date()}],status:'active',notes:p.notes,...groupFields}],{session});
         if(startsShift(shiftClass,shift))await runShifts(p.classGroup,[shift],session);
         const [account]=await User.create([{
           name:(p.nameEn||p.nameBn).slice(0,120),
