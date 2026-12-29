@@ -1,0 +1,54 @@
+[
+ {
+  "slug": "maths-formulas",
+  "title": {
+   "bn": "গণিতের দরকারি সূত্র",
+   "en": "Useful maths formulas"
+  },
+  "description": {
+   "bn": "বীজগণিত, সূচক ও লগারিদম, ধারা, ত্রিকোণমিতি ও পরিমিতির সূত্র দুই পাতায়।",
+   "en": "Algebra, indices and logarithms, series, trigonometry and mensuration on two pages."
+  },
+  "className": "9",
+  "subject": "math"
+ },
+ {
+  "slug": "english-tense-chart",
+  "title": {
+   "bn": "ইংরেজি Tense চার্ট",
+   "en": "English tense chart"
+  },
+  "description": {
+   "bn": "১২টি Tense: গঠন, উদাহরণ ও কখন বসে।",
+   "en": "All 12 tenses: how to build them, an example and when to use them."
+  },
+  "className": "7",
+  "subject": "english"
+ },
+ {
+  "slug": "physics-formulas",
+  "title": {
+   "bn": "পদার্থবিজ্ঞানের দরকারি সূত্র",
+   "en": "Useful physics formulas"
+  },
+  "description": {
+   "bn": "গতি, বল, কাজ, চাপ, তরঙ্গ ও তড়িতের সূত্র, সঙ্গে প্রতিটি রাশির একক।",
+   "en": "Motion, force, work, pressure, waves and electricity, with the unit of every quantity."
+  },
+  "className": "9",
+  "subject": "পদার্থবিজ্ঞান"
+ },
+ {
+  "slug": "first-30-elements",
+  "title": {
+   "bn": "প্রথম ৩০টি মৌল",
+   "en": "The first 30 elements"
+  },
+  "description": {
+   "bn": "পারমাণবিক সংখ্যা, প্রতীক, ভর, ইলেকট্রন বিন্যাস ও সাধারণ যোজনী।",
+   "en": "Atomic number, symbol, mass, electron arrangement and common valency."
+  },
+  "className": "9",
+  "subject": "রসায়ন"
+ }
+]

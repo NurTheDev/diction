@@ -8,6 +8,9 @@ import { EditorialForm } from "@/components/admin/editorial-form";
 import {FormBox} from '@/components/admin/form-box';
 import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
+import { KeepNotice } from "@/components/admin/keep-notice";
+import { StarterBox } from "@/components/admin/starter-box";
+import { oldNoticeAge, oldNoticeFilter } from "@/lib/content/old-notices";
 import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
@@ -21,6 +24,7 @@ import { idSchema } from "@/schemas/admin";
 import { editorialKinds, type EditorialKind } from "@/types/editorial";
 import {
   ArrowLeft,
+  CalendarX2,
   FileText,
   Inbox,
   Pencil,
@@ -61,7 +65,7 @@ export default async function ContentManager({
       ? { kind: { $in: ["testimonial", "topper"] } }
       : {};
   const q = (query.q || "").trim().slice(0, 80);
-  const status = ["published", "draft"].includes(query.status || "")
+  const status = ["published", "draft", ...(kind === "notice" ? ["old"] : [])].includes(query.status || "")
     ? query.status || ""
     : "";
   if (q) {
@@ -78,7 +82,8 @@ export default async function ContentManager({
       { "category.en": re },
     ];
   }
-  if (status) filter.published = status === "published";
+  if (status === "old") Object.assign(filter, oldNoticeFilter());
+  else if (status) filter.published = status === "published";
   const t = await getTranslations("cms"),
     a = await getTranslations("admin"),
     r = await getTranslations("adminRedesign"),
@@ -93,7 +98,7 @@ export default async function ContentManager({
   const formOpen = canEdit && (query.new === "1" || !!editing);
   // An article is long writing, so it keeps the whole page. Everything else is a few boxes over the list.
   const inBox = formOpen && (editing?.kind || kind) !== "blog" && !!returnKind;
-  const [total, items, sheets] = await Promise.all([
+  const [total, items, sheets, oldNotices] = await Promise.all([
     Editorial.countDocuments(filter),
     Editorial.find(filter)
       .sort({ updatedAt: -1 })
@@ -101,6 +106,7 @@ export default async function ContentManager({
       .limit(20)
       .lean(),
     formOpen ? getPublicSheets() : Promise.resolve([]),
+    kind === "notice" ? Editorial.countDocuments(oldNoticeFilter()) : 0,
   ]);
   const sheetOptions = sheets.map((s) => ({
     slug: s.slug,
@@ -204,6 +210,13 @@ export default async function ContentManager({
         <section className="cnt-form-card">{form}</section>
       ) : (
         <>
+          {(kind === "blog" || kind === "notice") && <StarterBox />}
+          {oldNotices > 0 && status !== "old" && (
+            <Link className="cnt-old" href="/admin/content?kind=notice&status=old" data-old-notices>
+              <CalendarX2 size={18} aria-hidden="true" />
+              {v("oldNotice.ask", { n: oldNotices, count: formatNumber(oldNotices, digits) })}
+            </Link>
+          )}
           <form className="cnt-filter" aria-label={v("filters")}>
             <input type="hidden" name="kind" value={returnKind} />
             <label className="cnt-field">
@@ -227,6 +240,7 @@ export default async function ContentManager({
                 <option value="">{w("all")}</option>
                 <option value="published">{w("published")}</option>
                 <option value="draft">{w("draft")}</option>
+                {kind === "notice" && <option value="old">{v("oldNotice.filter")}</option>}
               </select>
             </label>
             <button className="cnt-btn cnt-btn-primary">
@@ -282,6 +296,7 @@ export default async function ContentManager({
                           ? item.title.bn
                           : item.title.en || item.title.bn;
                       const image = safeImage(item.imageUrl || "");
+                      const age = oldNoticeAge(item);
                       return (
                         <tr key={id}>
                           {canDelete && (
@@ -328,11 +343,13 @@ export default async function ContentManager({
                               }>
                               {item.published ? a("published") : w("draft")}
                             </span>
+                            {age > 0 && <span className="cnt-badge" data-status="old">{v("oldNotice.age", { n: age, days: formatNumber(age, digits) })}</span>}
                           </td>
                           <td
                             className="cnt-td-actions"
                             data-label={r("action")}>
                             <div className="cnt-actions">
+                              {canEdit && age > 0 && <KeepNotice id={id} />}
                               {canEdit && (
                                 <Link
                                   className="cnt-btn cnt-btn-ghost cnt-btn-sm"

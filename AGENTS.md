@@ -44,6 +44,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
   - front page: `npm run test:home`, `test:public:start`
   - teacher CVs: `npm run test:teacher`, `test:teacher:db`
   - reports: `npm run test:report:math`
+  - ready-made website content (`src/data/starter`), old notices: `npm run test:starter:db`
   - student money: `npm run test:s1:money`, `test:s1:db`
   - classes: `npm run test:s2:core`, `test:s2:db`, and for the automatic new year `test:new-year:db`
   - routine: `npm run test:r9:fields`, `test:r9:daytype`, `test:r9:maker`

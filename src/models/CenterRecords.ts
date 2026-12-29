@@ -792,6 +792,8 @@ const settingsSchema = new Schema(
     classYearsCarried: { type: [Number], default: [] },
     /* Class 1-3, once added by themselves and not taught here, were closed where nobody sat in them (new-year.ts). */
     untaughtClosed: { type: Boolean, default: false },
+    /* Ready-made website content already added or turned down, as "blogs/<slug>" (src/lib/content/starter.ts). */
+    starterSeen: { type: [String], default: [] },
     /* Which subjects each group sits. Empty until the owner changes the built-in list. */
     subjectGroups: { common: [String], science: [String], commerce: [String], arts: [String] },
   },

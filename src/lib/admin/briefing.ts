@@ -25,6 +25,10 @@ export type BriefingInput = {
   voices?: number;
   /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
   jobs?: number;
+  /** Public notices nobody touched for two months; the owner removes them or says they are still needed. */
+  oldNotices?: number;
+  /** Ready-made website content waiting for one press. Dashboard only, never in the SMS. */
+  starter?: number;
   /** What the classes need: a fee, a finished batch, students left in last year's class, and what the site just moved. */
   classes?: { fees: number; finished: number; finishedId: string; behind: number; behindId: string; moved: number; deciding?: number };
 };
@@ -52,6 +56,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!sms?.lowBalance && { key: 'smsLow', tone: 'warn', count: 0, href: '/admin/sms' },
     !!tasks?.blocked && { key: 'tasksBlocked', tone: 'warn', count: tasks.blocked, href: '/admin/tasks?view=blocked' },
     !!input.backupStale && { key: 'backup', tone: 'warn', count: 0, href: '/admin/backup' },
+    !!input.oldNotices && { key: 'oldNotices', tone: 'warn', count: input.oldNotices, href: '/admin/content?kind=notice&status=old' },
     !!leads?.dueToday && { key: 'leadsToday', tone: 'info', count: leads.dueToday, href: '/admin/leads?followUp=today' },
     !!intake.pendingAdmissions && { key: 'admissions', tone: 'info', count: intake.pendingAdmissions, href: '/admin/admissions?status=pending' },
     !!tasks?.reported && { key: 'tasksReported', tone: 'info', count: tasks.reported, href: '/admin/tasks?view=reported' },
@@ -60,6 +65,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.examsAwaitingMarks && { key: 'marks', tone: 'info', count: input.examsAwaitingMarks, href: '/admin/center-exams' },
     !!intake.unreadMessages && { key: 'messages', tone: 'info', count: intake.unreadMessages, href: '/admin/messages' },
     !!input.owingStudents && { key: 'dues', tone: 'info', count: input.owingStudents, href: '/admin/students/dues' },
+    !!input.starter && { key: 'starter', tone: 'info', count: input.starter, href: '/admin/content?kind=blog' },
   ];
   return all.filter((item): item is BriefingItem => !!item);
 }
@@ -80,7 +86,7 @@ const SMS_LABELS: Record<string, string> = {
   tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today',
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
   dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', rolls: 'roll calls missed',
-  jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close',
+  jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close', oldNotices: 'old notices to remove',
 };
 export const MORNING_SMS_MAX = 160;
 

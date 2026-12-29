@@ -2,13 +2,13 @@ import {Link} from '@/i18n/navigation';
 import {formatNumber,type Digits} from '@/lib/admin/format';
 import {BRIEFING_LIMIT,type BriefingItem} from '@/lib/admin/briefing';
 import {getTranslations} from 'next-intl/server';
-import {AlarmClock,Ban,Banknote,CalendarDays,ChevronRight,CircleCheck,ClipboardCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,MessageSquareHeart,MessageSquareWarning,NotebookPen,PenLine,PhoneCall,PhoneIncoming,PhoneMissed,TimerOff,TriangleAlert,UserX,Wallet,type LucideIcon} from 'lucide-react';
+import {AlarmClock,Ban,Banknote,CalendarDays,ChevronRight,CircleCheck,ClipboardCheck,ClipboardList,DatabaseBackup,ListChecks,Mail,Megaphone,MessageSquareHeart,MessageSquareWarning,NotebookPen,PenLine,PhoneCall,PhoneIncoming,PhoneMissed,Sparkles,TimerOff,TriangleAlert,UserX,Wallet,type LucideIcon} from 'lucide-react';
 
 const ICONS:Record<string,LucideIcon>={
   leadsOverdue:PhoneMissed,tasksOverdue:AlarmClock,smsProblems:MessageSquareWarning,smsLow:Wallet,tasksBlocked:Ban,
   backup:DatabaseBackup,leadsToday:PhoneCall,absences:UserX,admissions:ClipboardList,tasksReported:ListChecks,
   marks:PenLine,messages:Mail,dues:Banknote,homework:NotebookPen,examsSoon:CalendarDays,fees:Wallet,
-  callbacks:PhoneIncoming,rolls:ClipboardCheck,atRisk:TriangleAlert,jobs:TimerOff,voices:MessageSquareHeart,
+  callbacks:PhoneIncoming,rolls:ClipboardCheck,atRisk:TriangleAlert,jobs:TimerOff,voices:MessageSquareHeart,oldNotices:Megaphone,starter:Sparkles,
 };
 
 /**

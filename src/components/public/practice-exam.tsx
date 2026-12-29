@@ -193,7 +193,7 @@ export function PracticeExam({
             </div>
             <div className="pex-score-text">
               <h2>
-                {t("exam.resultHeading")}: {result.score} / {result.total}
+                {t("exam.resultHeading")}: {nf.format(result.score)} / {nf.format(result.total)}
               </h2>
               <p
                 className="pex-saved"
@@ -239,7 +239,7 @@ export function PracticeExam({
                     )}
                   </span>
                   <h3>
-                    {i + 1}. {q.prompt}
+                    {nf.format(i + 1)}. {q.prompt}
                   </h3>
                 </div>
                 <p className="pex-answer" data-kind="yours">

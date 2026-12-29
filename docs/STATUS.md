@@ -1,6 +1,6 @@
 # STATUS — Diction Coaching Center
 
-Last updated: **2026-12-29** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
+Last updated: **2026-12-30** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
 
 **Status vocabulary (agreed with the owner):** *code complete, awaiting owner verification* until the
 owner runs `npm run verify` and sends back an all-PASS report; *verified* only after that. Never
@@ -10,6 +10,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
+
+> **Update 2026-12-30 (website content, old notices):** Articles with pictures, notices, practice tests and PDF sheets are ready in the code; an admin puts them on the website with one press. Website notices older than 60 days ask to be removed (FEATURES, "Ready-made website content" and "Old notices ask to be removed"). Code complete, awaiting owner verification.
 
 > **Update 2026-12-29 (every day between home and class):** Guardians say "can't come today" and the roll call knows it; teachers have one page for roll, lesson and homework; students see days left, own targets and what to practise; the owner sees families who never signed in, families at risk and private messages. Visitors get a class finder and a page for each teacher. Privacy policy and terms are **drafts waiting for the owner** (Website settings → Privacy & terms). FEATURES, last two sections. Code complete, awaiting owner verification.
 

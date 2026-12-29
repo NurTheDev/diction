@@ -39,6 +39,11 @@ assert.equal(more.find(i=>i.key==='rolls')!.href,'/admin/students/attendance?cla
 assert.deepEqual(buildBriefing({...quiet,callbacks:0,atRisk:0,rolls:{count:0,href:'/x'},jobs:0}),[]);
 for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of more)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 const moreSms=morningSummaryText(more,'2026-12-17');assert.ok(moreSms.length<=MORNING_SMS_MAX&&moreSms.includes('2 parents want a call'),moreSms);
+// Old public notices ask to be removed, and link to the list that shows only them. Ready-made content is said last, and only while some is left.
+const site=buildBriefing({...quiet,oldNotices:3,starter:31,owingStudents:2});
+assert.deepEqual(site.map(i=>[i.key,i.count,i.href]),[['oldNotices',3,'/admin/content?kind=notice&status=old'],['dues',2,'/admin/students/dues'],['starter',31,'/admin/content?kind=blog']]);
+assert.deepEqual(buildBriefing({...quiet,oldNotices:0,starter:0}),[]);
+for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of site)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 console.log('briefing: ok');
 
 // Student and parent homes: each points at its own portal's pages.

@@ -186,6 +186,20 @@ The row is a synthetic instructional example, not a published test. `correct` is
 
 Anonymous users receive an immediate result, but it is not saved to an account or tracked across visits. A signed-in student may explicitly check **Save my result**; this requires `DATA_COLLECTION_ENABLED=true` and a linked student profile. Only title, subject, score, total, date and linked profile are stored; the detailed answer selections are not stored. The student can review up to 100 recent saved results at `/bn/dashboard/practice-history` and delete individual results. If the account has no linked student profile, a score is still shown but will not be saved. There is no independent guardian verification, automatic retention expiry, automatic cascade deletion of results with student/test deletion, export, or aggregated progress analytics. Operators must establish and test consent, retention, backup and deletion policies before using real minor data. Logged-in results are private to the owning student route, but security still requires independent review.
 
+### Ready-made website content (`src/data/starter`)
+
+Nine articles with pictures, four notices, fourteen practice tests (ten questions each, classes 4 to 12) and four PDF sheets are kept in the code, in both languages where the record has two. They are **not** on the website by themselves: an admin sees one box (`StarterBox`) on Blog, Website notices, Practice tests and Lecture sheets, and a line in *Do next* on the Overview. **Add all** publishes everything; **Not needed** closes the offer.
+
+- Each item is offered once (`CenterSettings.starterSeen`): a deleted one never comes back, and a record that already has the same address is left as it is (`addStarter` in `src/lib/content/starter.ts`).
+- Afterwards they are ordinary records: edit, archive or delete them like any other. A new item added to the files later is offered again on its own.
+- Nothing about the center itself is made up: no results, opinions, photos, students, teachers or fees are in these files.
+- Dates to check when the boards announce: SSC 2027 (article, notice and the home countdown), HSC 2027 (article and notice say it is not final) and the 2027 holidays.
+- Tests: `tests/starter.test.ts` (part of `npm test`) and `npm run test:starter:db`.
+
+### Old notices ask to be removed
+
+A published website notice nobody has touched for 60 days (`OLD_NOTICE_DAYS`, `src/lib/content/old-notices.ts`) is called old. *Do next* on the Overview and the morning message to the owner count them, the notices page shows a yellow bar and an *Old notices* filter, and each one shows its age. Delete it, or press **Still needed** to rest the reminder for another 60 days. Nothing is deleted by itself. Class notices inside the portals are not covered.
+
 ### Public lecture-sheet PDF preview
 
 In Admin → Public lecture sheets, upload a PDF draft and open **PDF preview** to see pages before publishing; the draft preview endpoint requires a live admin session. A published lecture-sheet page includes a public page-by-page preview and an open/download button. The preview uses locally hosted Mozilla PDF.js assets; image-only pages may not allow text copy/search and unusual or damaged PDFs may not render. No automatic PDF malware scanner or sanitization is provided. Publish only trusted, rights-cleared files with no private/student data. Keep PDF.js and its bundled worker/assets matched and update them together after security review. Withdrawal cannot recall downloaded or cached copies.

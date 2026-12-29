@@ -505,6 +505,80 @@
   border: 1px solid #f3dca0;
 }
 
+.cnt-badge[data-status="old"] {
+  margin-left: 6px;
+  color: #a3261c;
+  background: #fdeeec;
+  border: 1px solid #f3cdc8;
+}
+
+.cnt-old {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #f3dca0;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #7a4f06;
+  font-weight: 600;
+}
+
+.cnt-old svg {
+  flex: none;
+}
+
+/* The offer of ready-made website content (starter-box.tsx). */
+.starter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-block: 0 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--palette-line-soft);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #f4f6ff, #fff 60%);
+}
+
+.cnt > .starter {
+  margin-block: 0;
+}
+
+.starter-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--palette-indigo);
+  background: #e6eafc;
+}
+
+.starter-text {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.starter-text h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.starter-text p {
+  margin: 3px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.starter-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ---------- Row actions ---------- */
 
 .cnt-actions {

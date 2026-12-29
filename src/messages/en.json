@@ -2403,7 +2403,9 @@
       "moved": "{n, plural, one {# student} other {# students}} moved to the next class; please check",
       "finished": "{n, plural, one {# exam batch is} other {# exam batches are}} over; close it?",
       "voices": "{count} guardians wrote to you",
-      "deciding": "{n, plural, one {# new student: say the class} other {# new students: say the class}} for the new year"
+      "deciding": "{n, plural, one {# new student: say the class} other {# new students: say the class}} for the new year",
+      "oldNotices": "{n, plural, one {# notice is} other {# notices are}} over two months old; remove what is finished",
+      "starter": "{n, plural, one {# ready-made item} other {# ready-made articles, tests and sheets}} for the website; add with one press"
     },
     "start": {
       "new": "New",
@@ -2907,7 +2909,27 @@
     "copyReference": "Copy ID",
     "filters": "Search and filters",
     "updateStatus": "Review application",
-    "changeSaved": "Changes saved."
+    "changeSaved": "Changes saved.",
+    "starter": {
+      "title": "Ready-made content for your website",
+      "text": "{list}. One press puts all of it on the website. You can change or delete any of it later.",
+      "blogs": "{n, plural, one {# article} other {# articles}} with pictures",
+      "notices": "{n, plural, one {# notice} other {# notices}}",
+      "tests": "{n, plural, one {# practice test} other {# practice tests}}",
+      "sheets": "{n, plural, one {# PDF sheet} other {# PDF sheets}}",
+      "add": "Add all",
+      "adding": "Adding…",
+      "skip": "Not needed",
+      "skipConfirm": "Skip the ready-made content? This box will not come back.",
+      "error": "Could not add it. Please try again."
+    },
+    "oldNotice": {
+      "ask": "{n, plural, one {# notice is} other {# notices are}} more than two months old. Look and remove what is over.",
+      "filter": "Old notices",
+      "age": "{n, plural, one {# day} other {# days}} old",
+      "keep": "Still needed",
+      "error": "That did not work. Please try again."
+    }
   },
   "center": {
     "serialShort": "No.",

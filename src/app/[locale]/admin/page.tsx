@@ -17,6 +17,7 @@ import { MorningJobs } from "@/components/admin/morning-jobs";
 import { absenceWork, loadMorningJobs } from "@/lib/admin/morning-jobs-data";
 import { buildBriefing, LOW_SMS_BALANCE_TAKA } from "@/lib/admin/briefing";
 import { officeWaiting } from "@/lib/admin/office-waiting";
+import { starterCounts, starterTotal } from "@/lib/content/starter";
 import { CenterDatabaseUsage } from "@/components/admin/center-database-usage";
 import { DailyOperations } from "@/components/admin/daily-operations";
 import { LeadFollowUps } from "@/components/admin/lead-follow-ups";
@@ -316,10 +317,10 @@ async function TaskRead({read,digits}:{read:Promise<Awaited<ReturnType<typeof ad
 }
 /** Today's briefing waits for the reads the cards below already make; a failed read is said in words, never shown as done. */
 async function BriefingRead({operations,exams,tasks,absences,intake,superadmin,classes,digits}:{operations:Promise<OperationsData>;exams:Promise<WorkspacePulse>;tasks:Promise<Awaited<ReturnType<typeof adminTaskPulse>>|undefined>;absences:Promise<Awaited<ReturnType<typeof absenceWork>>|undefined>;intake:{pendingAdmissions:number;unreadMessages:number};superadmin:boolean;classes:boolean;digits:Digits}){
-  const [ops,pulse,taskPulse,absenceCalls,backupStale,more]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false,officeWaiting(superadmin,classes)]);
+  const [ops,pulse,taskPulse,absenceCalls,backupStale,more,starter]=await Promise.all([operations,exams.catch(()=>undefined),tasks,absences,superadmin?readBackupStale().catch(()=>false):false,officeWaiting(superadmin,classes),starterCounts().then(starterTotal).catch(()=>undefined)]);
   const balance=ops.sms.balance;
   const items=buildBriefing({
-    intake,backupStale,absences:absenceCalls,...more.waiting,
+    intake,backupStale,absences:absenceCalls,...more.waiting,starter,
     leads:ops.leads.error?undefined:ops.leads,
     tasks:taskPulse,
     sms:ops.sms.error?undefined:{problems:ops.sms.problems,lowBalance:balance.ok&&balance.balance<LOW_SMS_BALANCE_TAKA},
