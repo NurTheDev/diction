@@ -9,6 +9,7 @@ import { CourseExplorer } from "@/components/public/course-explorer";
 import { PublicPageHero } from "@/components/public/page-hero";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { Link } from "@/i18n/navigation";
+import { tidyCaption } from "@/lib/content/caption";
 import { achievementWorkflowEnabled } from "@/lib/achievement-flags";
 import { getPublicCourses } from "@/lib/content/course";
 import { COURSE_REGULAR_GRADES, COURSE_SPECIAL_GRADES } from "@/lib/content/course-catalog";
@@ -452,7 +453,7 @@ export default async function PublicPage({
         <section className="content-section">
           <div className="wrap">
             {content.length ? (
-              <div className="editorial-grid">
+              <div className="editorial-grid results-full">
                 {content.map((n) => (
                   <article className="editorial-card" key={n.id}>
                     {n.imageUrl && (
@@ -468,7 +469,7 @@ export default async function PublicPage({
                     <div className="editorial-card-body">
                       <span className="card-kicker">{n.category}</span>
                       <h2>{n.title}</h2>
-                      <p>{n.summary}</p>
+                      <p>{tidyCaption(n.title, n.summary)}</p>
                     </div>
                   </article>
                 ))}

@@ -2,9 +2,10 @@ import Image from "next/image";
 import { ArrowRight, BookOpen, Quote, Trophy } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { tidyCaption } from "@/lib/content/caption";
 import type { PublicEditorial } from "@/lib/content/editorial";
 
-/** The students the owner published under Results: a face, a name and what they got. */
+/** What the owner published under Results. The picture is shown whole, because it is as often a wide poster as a face. */
 export async function HomeSuccess({ toppers }: { toppers: PublicEditorial[] }) {
   if (!toppers.length) return null;
   const t = await getTranslations("homeStart.success");
@@ -16,20 +17,26 @@ export async function HomeSuccess({ toppers }: { toppers: PublicEditorial[] }) {
           <h2 id="home-success-title">{t("title")}</h2>
         </div>
         <ul>
-          {toppers.slice(0, 4).map((one) => (
-            <li key={one.id}>
-              <div className="success-photo">
-                {one.imageUrl
-                  ? <Image src={one.imageUrl} alt="" fill sizes="(max-width: 600px) 50vw, 290px" />
-                  : <Trophy size={54} strokeWidth={1.4} aria-hidden="true" />}
-              </div>
-              <div className="success-copy">
-                {one.category && <span>{one.category}</span>}
-                <h3>{one.title}</h3>
-                {one.summary && <p>{one.summary}</p>}
-              </div>
-            </li>
-          ))}
+          {toppers.slice(0, 4).map((one) => {
+            const about = tidyCaption(one.title, one.summary);
+            return (
+              <li key={one.id}>
+                <div className="success-photo">
+                  {one.imageUrl ? (
+                    <>
+                      <span aria-hidden="true"><Image src={one.imageUrl} alt="" fill sizes="64px" /></span>
+                      <Image src={one.imageUrl} alt="" fill sizes="(max-width: 600px) 90vw, 520px" />
+                    </>
+                  ) : <Trophy size={54} strokeWidth={1.4} aria-hidden="true" />}
+                </div>
+                <div className="success-copy">
+                  {one.category && <span>{one.category}</span>}
+                  <h3>{one.title}</h3>
+                  {about && <p>{about}</p>}
+                </div>
+              </li>
+            );
+          })}
         </ul>
         <div className="center-link">
           <Link className="text-link" href="/results">{t("all")} <ArrowRight size={16} aria-hidden="true" /></Link>

@@ -10,6 +10,7 @@
   --scholar-ink: var(--palette-ink-navy);
   --scholar-copy: #3a3f66;
   --scholar-mist: var(--palette-mist);
+  --scholar-veil: rgb(0 32 159 / 3.14%); /* looks the same as mist on white, but lets the formulas through */
   --scholar-shadow-soft: 0 10px 32px rgba(46, 49, 146, 0.08);
   --scholar-shadow-lifted: 0 22px 52px rgba(46, 49, 146, 0.14);
   --scholar-shadow-glow: 0 14px 38px rgba(217, 26, 33, 0.2);
@@ -54,13 +55,13 @@ body {
 }
 .classes-section,
 .content-section.alt {
-  background-color: var(--scholar-mist);
+  background-color: var(--scholar-veil);
   background-image:
     radial-gradient(circle at 91% 9%, rgba(0, 166, 81, 0.075), transparent 28%),
     radial-gradient(circle at 5% 90%, rgba(46, 49, 146, 0.05), transparent 28%);
 }
 .home-demo {
-  background-color: #f0fbfb;
+  background-color: rgb(0 187 187 / 5.9%);
   background-image: radial-gradient(
     circle at 9% 10%,
     rgba(0, 174, 239, 0.09),
@@ -75,7 +76,7 @@ body {
       rgba(237, 28, 36, 0.07),
       transparent 36%
     ),
-    var(--scholar-mist);
+    var(--scholar-veil);
 }
 .public-motion-root:not(.private-motion-disabled)
   :is(.feature, .class-card, .public-card, .package-card, .teacher-card, .editorial-card, .channel-card, .form-card, .contact-panel) {

@@ -176,7 +176,7 @@
 
 /* The study corner: today's question on exercise paper, and beside it a chat to ask in */
 .home-play {
-  background: linear-gradient(180deg, transparent, var(--scholar-mist) 22%, var(--scholar-mist) 78%, transparent);
+  background: linear-gradient(180deg, transparent, var(--scholar-veil) 22%, var(--scholar-veil) 78%, transparent);
 }
 .home-play .wrap {
   display: grid;
@@ -324,7 +324,7 @@
   box-shadow: var(--rf-ring);
 }
 
-/* Faces and results: a printed photo on a white mount */
+/* Faces and results: the whole picture on a white mount, its own colours filling the rest */
 .home-success ul {
   display: flex;
   flex-wrap: wrap;
@@ -336,7 +336,8 @@
 }
 .home-success li {
   --hue: var(--palette-indigo);
-  width: min(100%, 282px);
+  flex: 1 1 250px;
+  max-width: 390px;
   padding: 10px 10px 22px;
   border: 1px solid var(--rf-line);
   border-radius: 22px;
@@ -357,15 +358,23 @@
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 15px;
   background: color-mix(in srgb, var(--hue) 10%, var(--rf-surface));
   color: var(--hue);
 }
-.success-photo img {
+.success-photo > img {
+  object-fit: contain;
+}
+.success-photo > span {
+  position: absolute;
+  inset: -24px;
+  filter: blur(18px);
+  opacity: 0.45;
+}
+.success-photo > span img {
   object-fit: cover;
-  object-position: 50% 20%;
 }
 .success-copy {
   position: relative;
@@ -384,6 +393,12 @@
   font-weight: 700;
   line-height: 1.5;
 }
+.home-success :is(h3, p) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
 .home-success h3 {
   margin: 8px 0 0;
   color: var(--rf-ink);
@@ -394,6 +409,40 @@
   margin: 3px 0 0;
   color: var(--rf-text);
   line-height: 1.55;
+}
+.home-success h3:first-child {
+  margin-top: 16px;
+}
+/* One result alone: picture and words side by side, so it fills the row */
+@media (min-width: 761px) {
+  .home-success li:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 34px;
+    max-width: 980px;
+    padding: 14px 34px 14px 14px;
+    text-align: left;
+  }
+  .home-success li:only-child .success-photo {
+    aspect-ratio: 16 / 10;
+  }
+  .home-success li:only-child .success-copy {
+    padding: 0;
+  }
+  .home-success li:only-child .success-copy > span {
+    margin: 0 0 6px;
+  }
+  .home-success li:only-child h3 {
+    margin: 0;
+    font-size: 1.6rem;
+  }
+  .home-success li:only-child p {
+    -webkit-line-clamp: 5;
+    margin-top: 12px;
+    font-size: 1.05rem;
+    line-height: 1.75;
+  }
 }
 
 /* What people said: the words are the picture */
@@ -625,10 +674,9 @@
     gap: 12px;
   }
   .home-success li {
-    width: auto;
     padding: 7px 7px 16px;
   }
-  .home-success li:only-child {
+  .home-success li:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
   .success-copy {
@@ -644,6 +692,9 @@
 }
 
 /* Every subject, on two rows that glide past each other and fade out at the edges */
+.home-subjects {
+  background: linear-gradient(transparent, #fff 22% 88%, transparent);
+}
 .home-subjects header {
   display: flex;
   align-items: center;
