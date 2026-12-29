@@ -45,32 +45,6 @@
   box-sizing: border-box;
 }
 
-/* soft decorative rings behind the card */
-.lgn::before,
-.lgn::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.lgn::before {
-  top: -90px;
-  right: -70px;
-  width: 280px;
-  height: 280px;
-  border: 38px solid color-mix(in srgb, var(--lgn-primary) 6%, transparent);
-}
-
-.lgn::after {
-  bottom: -110px;
-  left: -80px;
-  width: 320px;
-  height: 320px;
-  border: 46px solid color-mix(in srgb, var(--lgn-info) 7%, transparent);
-}
-
 /* ---------- Card ---------- */
 
 .lgn-card {

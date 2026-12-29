@@ -1,3 +1,4 @@
+import { PageScene } from '@/components/public/page-scene';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { formatNumber } from '@/lib/admin/format';
@@ -18,7 +19,7 @@ export default async function VerifyReceipt({ params, searchParams }: {
   let result: ReceiptCheck | 'busy' | null = null;
   if (receipt && code) result = (await checkRateLimit('receipt-verify', 20)) ? await verifyReceipt(receipt, code, lang) : 'busy';
   return (
-    <section className="plain wrap">
+    <section className="plain page-ground">
       <div className="login-box" data-verify-receipt>
         <h1>{t('title')}</h1>
         <p>{t('desc')}</p>
@@ -36,6 +37,7 @@ export default async function VerifyReceipt({ params, searchParams }: {
           </div>
         )}
       </div>
+      <PageScene name="receipt" />
     </section>
   );
 }

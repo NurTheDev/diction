@@ -1,3 +1,4 @@
+import { PageScene } from "@/components/public/page-scene";
 import { BlogVideo } from "@/components/editorial/blog-video";
 import { Share } from "@/components/editorial/share";
 import { Link } from "@/i18n/navigation";
@@ -69,6 +70,7 @@ export default async function BlogArticle({
       />
       <section className="page-hero">
         <div className="wrap">
+          <div className="page-hero-copy">
           <Link className="text-link" href="/blog">
             <ArrowLeft size={15} />
             {p("blogTag")}
@@ -82,7 +84,9 @@ export default async function BlogArticle({
               timeZone: "Asia/Dhaka",
             }).format(new Date(post.createdAt))}
           </div>
+          </div>
         </div>
+        <PageScene name="blog" />
       </section>
       <section className="content-section">
         <div className="wrap" style={{ maxWidth: 850 }}>

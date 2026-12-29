@@ -2,12 +2,10 @@ import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import {
   ArrowRight,
-  Bot,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
   FileText,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { AssistantStarters } from "@/components/public/assistant-starters";
@@ -56,9 +54,7 @@ export default async function Page({
         title={pub("title")}
         desc={pub("hero")}
         home={pages("home")}
-        mainIcon={Bot}
-        topIcon={Sparkles}
-        bottomIcon={ShieldCheck}
+        scene="study-buddy"
       />
       <section className="content-section ai-hub-section">
         <div className="wrap ai-hub">

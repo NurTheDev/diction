@@ -1,4 +1,4 @@
-/* The drawn parts of the front page: books on a shelf, four reasons, the hill with four stops, the bus stop at the end.
+/* The drawn parts of the front page: the subjects, four reasons, the hill with four stops, the bus stop at the end.
    Drawings are finished and still by default; the scroll moves them only where the browser can tie the two together. */
 .subject-rows [data-hue="0"], .reasons > :nth-child(1), .climb li:nth-child(1) { --hue: var(--palette-indigo); }
 .subject-rows [data-hue="1"], .reasons > :nth-child(2), .climb li:nth-child(2) { --hue: var(--palette-red); }
@@ -25,41 +25,26 @@
 .hero-road > path:first-child { fill: #fff; }
 .hero-road > g { offset-path: path("M-60 96C200 114 430 88 720 98S1180 128 1500 82"); offset-distance: 40%; }
 
-/* ── Subjects: books standing on a shelf ── */
-.subject-rows ul { align-items: flex-end; padding: 18px 0 0; }
-/* The shelf is as long as the row, so it looks still while the books pass. */
-.subject-rows ul::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 12px;
-  border-radius: 2px;
-  background: linear-gradient(#f0dfc3 58%, #d9bd90 58%);
-}
-.subject-rows ul { position: relative; padding-bottom: 12px; margin-bottom: 20px; }
+/* ── Subjects: one row of equal notebooks above the other ── */
 .subject-rows li {
   position: relative;
   display: flex;
   flex: none;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 148px;
-  height: 178px;
-  margin-right: 14px;
-  padding: 24px 14px 14px 28px;
+  align-items: center;
+  gap: 14px;
+  width: 246px;
+  height: 92px;
+  margin-right: 16px;
+  padding: 0 16px 0 26px;
   overflow: hidden;
-  border-radius: 5px 12px 4px 5px;
-  background: color-mix(in srgb, var(--hue) 13%, var(--rf-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent), 5px 0 0 -1px var(--rf-surface), 5px 0 0 0 color-mix(in srgb, var(--hue) 24%, var(--rf-surface));
-  color: var(--hue);
+  border: 1px solid var(--rf-line);
+  border-radius: 16px;
+  background: var(--rf-surface);
 }
-/* The back of the book, and the ring on its cover */
-.subject-rows li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 14px; background: color-mix(in srgb, var(--hue) 42%, var(--rf-surface)); }
-.subject-rows li::after { content: ""; position: absolute; top: -34px; right: -34px; width: 118px; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--hue) 11%, transparent); }
-.subject-rows li:nth-child(3n + 2) { height: 160px; }
-.subject-rows li:nth-child(4n + 3) { height: 168px; width: 138px; }
-.subject-rows li svg { position: relative; z-index: 1; flex: none; }
-.subject-rows li strong { color: var(--rf-ink); font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+/* The spine of the notebook */
+.subject-rows li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; background: color-mix(in srgb, var(--hue) 34%, var(--rf-surface)); }
+.subject-rows li svg { flex: none; color: var(--hue); }
+.subject-rows li strong { color: var(--rf-ink); font-size: 1.08rem; line-height: 1.35; text-wrap: balance; }
 
 /* ── Four reasons, each one drawn ── */
 .reasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
@@ -161,8 +146,6 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .climb-sign { transition: transform 220ms var(--motion-ease-out); }
   .climb li a:hover .climb-sign { transform: translateY(-5px) rotate(-4deg); }
-  .subject-rows li { transition: translate 220ms var(--motion-ease-out); }
-  .subject-rows li:hover { translate: 0 -10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -219,15 +202,11 @@
   .stop-card > svg { position: static; height: 210px; margin-top: 6px; }
 }
 @media (max-width: 600px) {
-  .subject-rows li, .subject-rows li:nth-child(n) { width: 118px; height: 144px; margin-right: 11px; padding: 18px 10px 11px 23px; }
-  .subject-rows li:nth-child(3n + 2) { height: 132px; }
-  .subject-rows li svg { width: 28px; height: 28px; }
-  .subject-rows li strong { font-size: 0.95rem; }
+  .subject-rows li { gap: 11px; width: 196px; height: 74px; margin-right: 11px; padding: 0 12px 0 20px; }
+  .subject-rows li svg { width: 27px; height: 27px; }
+  .subject-rows li strong { font-size: 0.98rem; }
   .reasons { gap: 10px; }
   .home-features .feature { padding: 8px 8px 16px; border-radius: 20px; }
   .reasons h3 { margin: 12px 6px 4px; font-size: 1.05rem; }
   .reasons p { margin: 0 6px; font-size: 0.95rem; line-height: 1.55; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .subject-rows ul::after { display: none; }
 }

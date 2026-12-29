@@ -1,3 +1,4 @@
+import { PageScene } from "@/components/public/page-scene";
 import type { Metadata } from "next";
 import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { Link } from "@/i18n/navigation";
@@ -70,7 +71,7 @@ export default async function Login({
   }
 
   return (
-    <section className="lgn">
+    <section className="lgn page-ground">
       <div className="lgn-card">
         <div className="lgn-head">
           <span className="lgn-badge" aria-hidden="true">
@@ -163,6 +164,7 @@ export default async function Login({
           </div>
         )}
       </div>
+      <PageScene name="login" />
     </section>
   );
 }

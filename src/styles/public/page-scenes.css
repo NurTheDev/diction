@@ -1,0 +1,122 @@
+/* Every public page is a place on the road: the hill, the place, the road and the bus that stops there (page-scene.tsx).
+   Everything is finished and still by default; it moves once, when the page opens. */
+.page-hero, .page-ground { --road: 24px; --place: 440px; position: relative; overflow: clip; }
+.page-hero { padding: 44px 0 calc(var(--road) + 78px); background: linear-gradient(color-mix(in srgb, var(--palette-sky) 15%, var(--rf-surface)), color-mix(in srgb, var(--palette-sky) 4%, var(--rf-surface))); }
+.page-hero .wrap { position: relative; z-index: 2; min-height: 190px; }
+.page-hero-copy { max-width: min(720px, calc(100% - var(--place) - 24px)); }
+.page-ground { padding-bottom: calc(var(--road) + var(--place) * 0.52 + 40px); }
+.page-ground > :not(.page-scene) { position: relative; z-index: 2; }
+
+.page-scene { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.page-scene::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--road);
+  background: repeating-linear-gradient(90deg, #fff 0 18px, transparent 18px 34px) 0 50% / 100% 2.5px no-repeat, color-mix(in srgb, var(--rf-brand) 45%, #8d93ad);
+}
+.page-scene svg { position: absolute; display: block; }
+.page-hill { inset: auto 0 var(--road); width: 100%; height: 104px; }
+.page-hill path { fill: color-mix(in srgb, var(--palette-green) 13%, var(--rf-surface)); }
+.page-place { right: max(18px, calc(50% - 600px)); bottom: var(--road); width: var(--place); overflow: visible; }
+.page-bus { right: calc(max(18px, 50% - 600px) + var(--place) + 10px); bottom: calc(var(--road) - 11px); z-index: 1; width: 116px; }
+
+/* ── What the places are drawn with ── */
+.page-place > :is(path, rect, circle), .page-place g > :is(path, rect, circle) { stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.page-place :is(.a, .b, .c, .d, .e) { fill: color-mix(in srgb, var(--tone) 20%, var(--rf-surface)); stroke: color-mix(in srgb, var(--tone) 48%, var(--rf-surface)); }
+.page-place .a { --tone: var(--palette-indigo); }
+.page-place .b { --tone: var(--palette-red); }
+.page-place .c { --tone: var(--palette-green); }
+.page-place .d { --tone: var(--palette-sky); }
+.page-place .e { --tone: var(--palette-amber); }
+.page-place .deep { fill: color-mix(in srgb, var(--tone) 62%, var(--rf-surface)); stroke: color-mix(in srgb, var(--tone) 80%, var(--rf-surface)); }
+.page-place .paper { fill: var(--rf-surface); stroke: color-mix(in srgb, var(--rf-brand) 30%, var(--rf-surface)); }
+.page-place .wood { fill: #e8cfa6; stroke: #cda972; }
+.page-place .head { fill: #f0cda8; stroke: #cfa377; }
+.page-place .frame { fill: none; stroke: var(--rf-surface); stroke-width: 6; }
+.page-place .lens { fill: color-mix(in srgb, var(--palette-sky) 16%, transparent); stroke: var(--rf-ink); stroke-width: 6; }
+.page-place .glow { fill: color-mix(in srgb, var(--palette-amber) 16%, transparent); stroke: none; }
+.page-place .fill { fill: var(--rf-ink); }
+.page-place .fillsoft { fill: color-mix(in srgb, var(--rf-brand) 10%, transparent); }
+.page-place :is(.line, .ink, .draw, .ok) { fill: none; }
+.page-place .line { stroke: color-mix(in srgb, var(--rf-brand) 24%, var(--rf-surface)); }
+.page-place .ink { stroke: color-mix(in srgb, var(--rf-ink) 74%, var(--rf-surface)); stroke-width: 6; }
+.page-place .draw { stroke: var(--rf-brand); stroke-width: 4; }
+.page-place .draw[pathLength] { stroke-dasharray: 1; }
+.page-place .dash { stroke: var(--palette-red); stroke-dasharray: 3 11; stroke-width: 5; }
+.page-place .ok { stroke: var(--palette-green); stroke-width: 5; }
+.page-place .thin { stroke-width: 4; }
+.page-place .heavy { stroke-width: 7; }
+.page-place .paper.heavy { stroke-width: 5; }
+.page-place text { fill: var(--rf-ink); font-size: 18px; font-weight: 700; text-anchor: middle; }
+.page-place .big { font-size: 25px; }
+.page-place .write { font: italic 600 25px Georgia, serif; }
+.page-place .tiny { font-size: 15px; }
+
+/* ── Cards with the login, the receipt check, "not found": the same road at their feet ── */
+.page-ground > .login-box { max-width: calc(100% - 36px); }
+.public-motion-root:not(.private-motion-disabled) .page-ground > .not-found-page { width: min(760px, calc(100% - 36px)); margin-bottom: 24px; }
+.trial-public.page-ground > :not(.page-scene) { width: min(684px, calc(100% - 36px)); margin-inline: auto; }
+.achievement-one { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.achievement-one h1 { margin: 6px 0 0; color: var(--rf-ink); font-size: clamp(1.8rem, 3.6vw, 2.7rem); line-height: 1.3; }
+.achievement-one p { margin: 0; color: var(--rf-text); }
+.achievement-one img { width: min(100%, 1000px); height: auto; margin: 10px 0; border: 10px solid var(--rf-surface); border-radius: 14px; box-shadow: 0 18px 44px rgb(31 44 105 / 16%); }
+.achievement-share { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.page-ground.lgn { background: linear-gradient(color-mix(in srgb, var(--palette-sky) 15%, var(--rf-surface)), color-mix(in srgb, var(--palette-sky) 3%, var(--rf-surface))); }
+.page-ground.plain { max-width: none; width: auto; margin: 0; padding-top: 64px; }
+
+/* ── The lists under the masthead look like what they are: pinned notices, printed photos, sheets with a folded corner ── */
+.content-section .notice-list { gap: 26px; }
+.content-section .notice-item { --tone: var(--palette-red); position: relative; padding-top: 30px; }
+.content-section .notice-item:nth-child(3n + 2) { --tone: var(--palette-green); }
+.content-section .notice-item:nth-child(3n) { --tone: var(--palette-indigo); }
+.content-section .notice-item::before { content: ""; position: absolute; top: -9px; left: 50%; width: 20px; height: 20px; border: 3px solid var(--rf-surface); border-radius: 50%; background: color-mix(in srgb, var(--tone) 70%, var(--rf-surface)); box-shadow: 0 5px 7px rgb(38 40 105 / 22%); }
+.public-motion-root .content-section .gallery-tile { border: 10px solid var(--rf-surface); border-bottom-width: 14px; border-radius: 8px; box-shadow: 0 14px 30px rgb(31 44 105 / 15%); }
+.content-section .gallery-tile:nth-child(3n + 1) { rotate: -1.2deg; }
+.content-section .gallery-tile:nth-child(3n) { rotate: 1.2deg; }
+.content-section .sheet-card { position: relative; border-top-right-radius: 0; clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%); }
+.content-section .sheet-card::after { content: ""; position: absolute; top: -1px; right: -1px; width: 31px; height: 31px; border-radius: 0 0 0 8px; background: color-mix(in srgb, var(--palette-red) 24%, var(--rf-surface)); }
+.content-section .sheet-card-top { padding-right: 22px; }
+
+/* A post without a picture still gets a cover of its own */
+.public-motion-root:not(.private-motion-disabled) .content-section .editorial-placeholder { color: var(--tone); background: radial-gradient(circle, color-mix(in srgb, var(--tone) 24%, transparent) 1.2px, transparent 1.4px) 0 0 / 16px 16px, color-mix(in srgb, var(--tone) 9%, var(--rf-surface)); }
+.editorial-card { --tone: var(--palette-indigo); }
+.editorial-card:nth-child(4n + 2) { --tone: var(--palette-green); }
+.editorial-card:nth-child(4n + 3) { --tone: var(--palette-red); }
+.editorial-card:nth-child(4n) { --tone: #00749a; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-bus { animation: page-arrive 1.7s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+  .page-place .draw[pathLength] { animation: page-draw 0.9s 0.7s ease-out both; }
+  .page-place .late[pathLength] { animation-delay: 1.3s; }
+  .page-place :is(.pop, .rise, .drop, .sway, .hop) { transform-box: fill-box; transform-origin: 50% 100%; animation: page-rise 0.5s calc(0.35s + var(--turn, 0) * 70ms) cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  .page-place .pop { transform-origin: center; animation-name: page-pop; }
+  .page-place .drop { animation-name: page-drop; }
+  .page-place .sway { transform-origin: 50% 0; animation: page-sway 2.6s calc(0.3s + var(--turn, 0) * 120ms) ease-out both; }
+  .page-place .hop { animation: page-hop 0.7s 1.2s ease-in-out 3 both; }
+  .page-place .write { animation: reason-write 0.8s 0.9s ease-out both; }
+}
+@keyframes page-arrive { from { transform: translateX(-72vw); } }
+@keyframes page-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes page-rise { from { transform: scaleY(0); } }
+@keyframes page-pop { from { transform: scale(0); } }
+@keyframes page-drop { from { opacity: 0; transform: translateY(-26px); } }
+@keyframes page-sway { 0% { transform: rotate(9deg); } 25% { transform: rotate(-6deg); } 50% { transform: rotate(3.5deg); } 75% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+@keyframes page-hop { 50% { transform: translateY(-9px); } }
+
+@media (max-width: 1100px) {
+  .page-hero, .page-ground { --place: 350px; }
+  .page-bus { width: 96px; bottom: calc(var(--road) - 9px); }
+}
+@media (min-width: 1001px) {
+  /* A small card leaves room beside it, so the place stands there and not under it. */
+  .page-ground:has(> :is(.login-box, .lgn-card)) { padding-bottom: calc(var(--road) + 96px); }
+}
+@media (max-width: 800px) {
+  .page-hero, .page-ground { --road: 18px; --place: min(250px, 62vw); }
+  .page-hero { padding: 26px 0 calc(var(--road) + var(--place) * 0.54 + 16px); }
+  .page-hero .wrap { min-height: 0; }
+  .page-hero-copy { max-width: 100%; }
+  .page-hill { height: 74px; }
+  .page-bus { width: 84px; right: calc(18px + var(--place) + 6px); bottom: calc(var(--road) - 8px); }
+}

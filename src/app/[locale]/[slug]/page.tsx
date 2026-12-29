@@ -32,22 +32,12 @@ import type { EditorialKind } from "@/types/editorial";
 import {
   ArrowRight,
   Award,
-  Bell,
   BookOpen,
   CheckCircle2,
-  Clapperboard,
   ClipboardCheck,
-  FileText,
   GraduationCap,
-  Images,
-  Newspaper,
-  Phone,
-  School,
-  ShieldCheck,
-  Sparkles,
   Target,
   Trophy,
-  type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
@@ -84,28 +74,28 @@ const pending = [
   "dashboard",
 ];
 type PublicSlug = (typeof publicPages)[number];
-const keys: Record<PublicSlug, { icon: LucideIcon; tag: string; title: string; desc?: string }> =
+const keys: Record<PublicSlug, { tag: string; title: string; desc?: string }> =
   {
-    about: { icon: School, tag: "aboutTag", title: "aboutTitle", desc: "aboutDesc" },
-    courses: { icon: BookOpen, tag: "coursesTag", title: "coursesTitle", desc: "coursesDesc" },
+    about: { tag: "aboutTag", title: "aboutTitle", desc: "aboutDesc" },
+    courses: { tag: "coursesTag", title: "coursesTitle", desc: "coursesDesc" },
     teachers: {
-      icon: GraduationCap, tag: "teachersTag",
+      tag: "teachersTag",
       title: "teachersTitle",
       desc: "teachersDesc",
     },
     facilities: {
-      icon: Sparkles, tag: "facilitiesTag",
+      tag: "facilitiesTag",
       title: "facilitiesTitle",
       desc: "facilitiesDesc",
     },
-    contact: { icon: Phone, tag: "contactTag", title: "contactTitle", desc: "contactDesc" },
-    "demo-classes": { icon: Clapperboard, tag: "demoTag", title: "demoTitle", desc: "demoDesc" },
-    blog: { icon: Newspaper, tag: "blogTag", title: "blogTitle", desc: "blogDesc" },
-    gallery: { icon: Images, tag: "galleryTag", title: "galleryTitle", desc: "galleryDesc" },
-    notices: { icon: Bell, tag: "noticesTag", title: "noticesTitle", desc: "noticesDesc" },
-    results: { icon: Trophy, tag: "resultsTag", title: "resultsTitle", desc: "resultsDesc" },
-    privacy: { icon: ShieldCheck, tag: "eyebrow", title: "privacyTitle" },
-    terms: { icon: FileText, tag: "eyebrow", title: "termsTitle" },
+    contact: { tag: "contactTag", title: "contactTitle", desc: "contactDesc" },
+    "demo-classes": { tag: "demoTag", title: "demoTitle", desc: "demoDesc" },
+    blog: { tag: "blogTag", title: "blogTitle", desc: "blogDesc" },
+    gallery: { tag: "galleryTag", title: "galleryTitle", desc: "galleryDesc" },
+    notices: { tag: "noticesTag", title: "noticesTitle", desc: "noticesDesc" },
+    results: { tag: "resultsTag", title: "resultsTitle", desc: "resultsDesc" },
+    privacy: { tag: "eyebrow", title: "privacyTitle" },
+    terms: { tag: "eyebrow", title: "termsTitle" },
   };
 export async function generateMetadata({
   params,
@@ -215,7 +205,7 @@ export default async function PublicPage({
   return (
     <>
       <PublicPageHero
-        mainIcon={page.icon}
+        scene={slug as PublicSlug}
         tag={t(page.tag)}
         title={t(page.title)}
         desc={page.desc ? t(page.desc) : undefined}

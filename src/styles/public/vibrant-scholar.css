@@ -1429,52 +1429,6 @@ html:lang(bn) .hero-ribbon {
 }
 
 /* Step 04: a consistent public-page masthead and a truthful About story. */
-.page-hero {
-  padding: 58px 0 68px;
-  background:
-    radial-gradient(
-      ellipse at 8% 25%,
-      rgba(0, 174, 239, 0.12),
-      transparent 38%
-    ),
-    radial-gradient(
-      ellipse at 90% 5%,
-      rgba(237, 28, 36, 0.08),
-      transparent 37%
-    ),
-    linear-gradient(115deg, #fff 3%, #f1f4ff 65%, #eaf8f8);
-}
-.page-hero:before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    #e14933,
-    #edc4b0 35%,
-    #8fdfe4 68%,
-    #32a795
-  );
-}
-.page-hero:after {
-  right: -80px;
-  top: -230px;
-  border-color: rgba(46, 49, 146, 0.07);
-  box-shadow:
-    0 0 0 55px rgba(46, 49, 146, 0.025),
-    0 0 0 110px rgba(46, 49, 146, 0.02);
-}
-.page-hero-illustrated .wrap {
-  min-height: 180px;
-}
-.page-hero-copy {
-  max-width: min(760px, calc(100% - 270px));
-  position: relative;
-  z-index: 2;
-}
 .page-hero h1 {
   font-size: clamp(34px, 4vw, 52px);
   color: #1b2057;
@@ -1499,66 +1453,6 @@ html:lang(bn) .hero-ribbon {
 }
 .page-hero .breadcrumbs a:hover {
   text-decoration: underline;
-}
-.page-hero-art {
-  position: absolute;
-  width: 206px;
-  height: 160px;
-  right: 55px;
-  bottom: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-}
-.page-hero-art:before,
-.page-hero-art:after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(46, 49, 146, 0.12);
-}
-.page-hero-art:before {
-  width: 146px;
-  height: 146px;
-}
-.page-hero-art:after {
-  width: 180px;
-  height: 180px;
-}
-.page-hero-art span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 12px 28px rgba(36, 49, 102, 0.12);
-}
-.page-hero-art-main {
-  width: 90px;
-  height: 90px;
-  border-radius: 27px;
-  background: linear-gradient(145deg, #303f9b, #242763);
-  color: white;
-  transform: rotate(-6deg);
-}
-.page-hero-art-top {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: #e8faf4;
-  color: #007750;
-  right: 3px;
-  top: 2px;
-  transform: rotate(8deg);
-}
-.page-hero-art-bottom {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: #fff0eb;
-  color: #b63325;
-  left: 5px;
-  bottom: 0;
-  transform: rotate(-8deg);
 }
 .about-story .story-grid {
   gap: 72px;
@@ -1638,27 +1532,7 @@ html:lang(bn) .hero-ribbon {
   border: 1px solid #dce4f6;
   background: #fff;
 }
-@media (max-width: 1000px) {
-  .page-hero-copy {
-    max-width: calc(100% - 240px);
-  }
-  .page-hero-art {
-    right: 16px;
-  }
-}
 @media (max-width: 800px) {
-  .page-hero {
-    padding: 42px 0 48px;
-  }
-  .page-hero-illustrated .wrap {
-    min-height: 0;
-  }
-  .page-hero-copy {
-    max-width: 100%;
-  }
-  .page-hero-art {
-    display: none;
-  }
   .about-story .story-grid {
     gap: 32px;
   }
@@ -1670,9 +1544,6 @@ html:lang(bn) .hero-ribbon {
   }
 }
 @media (max-width: 500px) {
-  .page-hero {
-    padding: 34px 0 40px;
-  }
   .page-hero h1 {
     font-size: 32px;
   }
@@ -2248,10 +2119,6 @@ html:lang(bn) .hero-ribbon {
   border-radius: 22px;
   border-color: #e0e7f5;
   box-shadow: 0 14px 35px rgba(31, 44, 105, 0.07);
-}
-.public-motion-root:not(.private-motion-disabled) .editorial-placeholder {
-  background: linear-gradient(135deg, #eaf0ff, #e8f8f4);
-  color: #354795;
 }
 .public-motion-root:not(.private-motion-disabled) .editorial-card-body,
 .public-motion-root:not(.private-motion-disabled) .channel-card-content {

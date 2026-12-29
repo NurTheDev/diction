@@ -97,10 +97,25 @@ async function run(){
       await page.goto(`${origin}/${language}/contact`,{waitUntil:'domcontentloaded'});
       assert.match(await page.locator('.contact-actions a').first().getAttribute('href')||'',/^tel:/,'calling comes first');
       assert.ok(await wide()<=0,`contact fits ${width}px`);
+      // Every other page is a place on the same road: its own drawing, the bus parked beside it, and the words clear of both.
+      const places:Record<string,string>={about:'about',courses:'courses',teachers:'teachers',facilities:'facilities',contact:'contact','demo-classes':'demo-classes',blog:'blog',gallery:'gallery',notices:'notices',
+        results:'results',alumni:'alumni',admission:'admission','admission/track':'track','trial-class':'trial','lecture-sheets':'lecture-sheets','practice-tests':'practice-tests','study-buddy':'study-buddy',privacy:'privacy',terms:'terms',
+        verify:'receipt',login:'login','forgot-password':'password','no-such-page':'lost'};
+      for(const [path,place] of Object.entries(places)){
+        await page.goto(`${origin}/${language}/${path}`,{waitUntil:'domcontentloaded'});
+        await page.locator('[data-scene]').first().waitFor({state:'attached'});
+        assert.deepEqual(await page.locator('[data-scene]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-scene'))),[place],path);
+        assert.equal(await page.locator('h1').count(),1,`${path} has one title`);
+        assert.ok(await wide()<=0,`${path} fits ${width}px`);
+        const touching=await page.evaluate(()=>{const art=document.querySelector('.page-place')!.getBoundingClientRect();
+          return [...document.querySelectorAll('.page-hero-copy > *')].filter(node=>{const box=document.createRange();box.selectNodeContents(node);
+            return [...box.getClientRects()].some(line=>line.right>art.left+6&&line.bottom>art.top+24&&line.top<art.bottom)}).length});
+        assert.equal(touching,0,`${path}: the drawing never covers the words at ${width}px`);
+      }
       assert.deepEqual(errors,[]);
       await page.context().close();
     }
-    console.log('Public start: no welcome screen, one tap per class, the class carried to the free-class form, WhatsApp once, three widths.');
+    console.log('Public start: no welcome screen, one tap per class, the class carried to the free-class form, WhatsApp once, a place on the road for every page, three widths.');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exit(1)});

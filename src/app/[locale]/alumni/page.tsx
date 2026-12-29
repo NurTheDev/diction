@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { PublicPageHero } from '@/components/public/page-hero';
 import { connectDB } from '@/lib/db';
 import { safeImage } from '@/lib/safe-image';
 import { formatDigits } from '@/lib/admin/format';
@@ -28,11 +29,9 @@ async function wall(): Promise<Row[]> {
 /** #34 · The public alumni wall: published entries with recorded consent only, newest batch first. */
 export default async function AlumniWall({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const [t, rows] = await Promise.all([getTranslations({ locale, namespace: 'alumni' }), wall()]);
+  const [t, pages, rows] = await Promise.all([getTranslations({ locale, namespace: 'alumni' }), getTranslations({ locale, namespace: 'pages' }), wall()]);
   return <>
-    <section className="page-hero"><div className="wrap"><div className="page-hero-copy">
-      <span className="section-tag">✦ &nbsp; {t('tag')}</span><h1>{t('publicTitle')}</h1><p>{t('publicDesc')}</p>
-    </div></div></section>
+    <PublicPageHero scene="alumni" home={pages('home')} tag={t('tag')} title={t('publicTitle')} desc={t('publicDesc')} />
     <section className="content-section"><div className="wrap">
       {rows.length ? <ul className="alumni-wall" data-alumni-wall>{rows.map((r) => {
         const photo = safeImage(r.photoUrl || '');

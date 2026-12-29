@@ -1,3 +1,4 @@
+import { PublicPageHero } from "@/components/public/page-hero";
 import { Link } from "@/i18n/navigation";
 import { practiceList } from "@/lib/content/practice-tests";
 import { sheetClassLabel } from "@/lib/content/sheet-meta";
@@ -30,12 +31,7 @@ export default async function Page({
   const classWord = (await getTranslations("leads"))("colClass");
   return (
     <>
-      <section className="page-hero">
-        <div className="wrap">
-          <h1>{pub("title")}</h1>
-          <p>{pub("hero")}</p>
-        </div>
-      </section>
+      <PublicPageHero scene="practice-tests" home={(await getTranslations("pages"))("home")} tag={pub("title")} title={pub("title")} desc={pub("hero")} />
       <section className="content-section">
         <div className="wrap prl">
           <div className="prl-intro">

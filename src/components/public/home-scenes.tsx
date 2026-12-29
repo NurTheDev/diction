@@ -1,25 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, ChartNoAxesCombined, NotebookPen, Presentation, UserPlus } from "lucide-react";
+import { Bus, School, Tree } from "@/components/public/page-scene";
 import { Link } from "@/i18n/navigation";
 
 /* The drawn parts of the front page. The drawings follow the scroll in home-scenes.css; a browser that cannot do that, or a
    visitor who asked for less motion, sees them finished and still. */
 const digits = (locale: string) => new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en", { useGrouping: false });
-
-/** The school bus of the About page from the side. Its wheels stand on (0, 0). */
-function Bus() {
-  return (
-    <g className="bus theme-keep" transform="translate(-61 -59)">
-      <rect x="3" y="4" width="100" height="45" rx="10" /><path d="M96 24h11q12 0 12 12v13H96z" />
-      <path className="bus-line" d="M3 36h116" />
-      {[11, 32, 53].map((x) => <rect key={x} className="bus-glass" x={x} y="12" width="16" height="15" rx="3.5" />)}
-      <path className="bus-glass" d="M75 12h17q6 0 7 6l2 9H75z" />
-      <rect className="bus-light" x="113" y="38" width="6" height="7" rx="2" />
-      {[27, 95].map((x) => <g key={x} className="bus-wheel"><circle cx={x} cy="49" r="10" /><circle cx={x} cy="49" r="4" /></g>)}
-    </g>
-  );
-}
 
 /** The wave under the first screen, as the road the trip starts on. */
 const WAVE = "M-60 106C200 124 430 98 720 108S1180 138 1500 92";
@@ -62,9 +49,7 @@ export async function HomePath({ locale }: { locale: string }) {
               <path className="climb-cloud" d="M600 62a22 22 0 0 1 41-10a19 19 0 0 1 34 7a13 13 0 0 1 3 27h-75a13 13 0 0 1-3-24z" />
               <path fill="url(#climb-far)" d="M-20 330C90 250 170 210 270 225C350 236 400 190 490 168C590 144 650 190 740 176C840 160 880 80 1000 84C1090 88 1150 140 1220 130V500H-20z" />
               <path fill="url(#climb-near)" d={`${RIDGE}V500H-20z`} />
-              {[[62, 344], [322, 306], [600, 262], [902, 188], [1168, 158]].map(([x, y], i) => (
-                <g key={x} className="climb-tree" transform={`translate(${x} ${y}) scale(${i % 2 ? 0.8 : 1})`}><path d="M0 0v-30" /><circle cy="-44" r="21" /><circle cx="13" cy="-31" r="13" /></g>
-              ))}
+              {[[62, 344], [322, 306], [600, 262], [902, 188], [1168, 158]].map(([x, y], i) => <Tree key={x} x={x} y={y} k={i % 2 ? 0.8 : 1} />)}
               {PATH.map(({ key, x, y }, i) => (
                 <g key={key} className="climb-post" transform={`translate(${x} ${y})`}>
                   <path d="M0 0v-90" /><g><circle cy="-104" r="30" /><text y="-93">{number.format(i + 1)}</text></g>
@@ -158,13 +143,8 @@ export async function HomeStop() {
             <circle className="stop-sun" cx="1010" cy="96" r="42" />
             <path className="climb-cloud" d="M720 92a26 26 0 0 1 48-12a22 22 0 0 1 40 8a16 16 0 0 1 4 32h-88a16 16 0 0 1-4-28z" />
             <path className="stop-hill" d="M-20 330C200 262 420 300 640 282C840 266 980 224 1220 262V420H-20z" />
-            <g className="stop-school">
-              <path d="M880 172L985 116L1090 172z" /><rect x="892" y="172" width="186" height="160" rx="4" /><path className="pole" d="M985 116V82" /><path className="flag" d="M985 82h32l-9 9l9 9h-32z" />
-              {[910, 954, 998, 1042].map((x) => <rect key={x} className="glass" x={x} y="190" width="20" height="28" rx="4" />)}
-              {[910, 1042].map((x) => <rect key={x} className="glass" x={x} y="244" width="20" height="28" rx="4" />)}
-              <path className="door" d="M962 332v-62a23 23 0 0 1 46 0v62z" /><path className="pole" d="M985 247v85" />
-            </g>
-            {[[842, 332, 1.25], [1134, 332, 1.5], [30, 330, 1.1]].map(([x, y, k]) => <g key={x} className="climb-tree" transform={`translate(${x} ${y}) scale(${k})`}><path d="M0 0v-30" /><circle cy="-44" r="21" /><circle cx="13" cy="-31" r="13" /></g>)}
+            <g transform="translate(985 332)"><School /></g>
+            {[[842, 332, 1.25], [1134, 332, 1.5], [30, 330, 1.1]].map(([x, y, k]) => <Tree key={x} x={x} y={y} k={k} />)}
             <path className="stop-road" d="M-20 362H1220" /><path className="climb-dash" d="M-20 362H1220" />
             <g className="stop-sign"><path d="M770 332V212" /><rect x="744" y="172" width="52" height="52" rx="14" /><path className="mini" d="M758 188h24q4 0 4 4v14h-32v-14q0-4 4-4zM754 198h32M760 210v2M780 210v2" /></g>
             <g className="stop-bus"><g transform="translate(640 366) scale(1.5)"><Bus /></g></g>

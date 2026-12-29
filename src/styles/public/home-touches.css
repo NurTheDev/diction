@@ -680,7 +680,7 @@
   }
 }
 
-/* Every subject, on two shelves that glide past each other and fade out at the edges; the books are in home-scenes.css */
+/* Every subject, in two rows that glide past each other and fade out at the edges; the cards are in home-scenes.css */
 .home-subjects {
   background: linear-gradient(transparent, #fff 22% 88%, transparent);
 }
@@ -712,7 +712,7 @@
   display: flex;
   width: max-content;
   margin: 0;
-  padding: 8px 0 16px;
+  padding: 7px 0;
   list-style: none;
   animation: subject-glide var(--time) linear infinite;
 }

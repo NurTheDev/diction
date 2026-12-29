@@ -2,9 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import {
   ArrowRight,
-  BookOpen,
   FileText,
-  GraduationCap,
 } from "lucide-react";
 import { PublicPageHero } from "@/components/public/page-hero";
 import { Link } from "@/i18n/navigation";
@@ -54,9 +52,7 @@ export default async function Sheets({
         title={pub("title")}
         desc={pub("hero")}
         home={pages("home")}
-        mainIcon={FileText}
-        topIcon={BookOpen}
-        bottomIcon={GraduationCap}
+        scene="lecture-sheets"
       />
       <section className="content-section">
         <div className="wrap">

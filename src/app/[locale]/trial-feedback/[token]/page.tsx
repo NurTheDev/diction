@@ -1,3 +1,4 @@
+import { PageScene } from "@/components/public/page-scene";
 import {createHash} from 'node:crypto';
 import {getTranslations,getMessages} from 'next-intl/server';
 import {NextIntlClientProvider} from 'next-intl';
@@ -18,11 +19,11 @@ export default async function FeedbackPage({params}:{params:Promise<{token:strin
     .select('lead days.date days.present days.selfFeedback').lean<{_id:unknown;lead:unknown;days:{date:string;present:boolean|null;selfFeedback:unknown}[]}|null>();
   const available=trial&&await Lead.exists({_id:trial.lead,trialProgram:trial._id});
   const today=dhakaDay();
-  return <NextIntlClientProvider messages={pickedMessages(await getMessages(),['trialProgram'])}><main className="plain wrap trial-public"><h1>{t('feedbackTitle')}</h1>
+  return <NextIntlClientProvider messages={pickedMessages(await getMessages(),['trialProgram'])}><main className="plain page-ground trial-public"><h1>{t('feedbackTitle')}</h1>
     <p>{t('feedbackIntro')}</p>
     {!available?<p>{t('linkUnavailable')}</p>:trial!.days.map(day=><section className="admin-panel" key={day.date}><div className="admin-panel-body"><h2>{day.date}</h2>
       {day.selfFeedback?<p>{t('feedbackReceived')}</p>:day.date>today?<p>{t('futureDay')}</p>:day.present!==true?<p>{t('waitingAttendance')}</p>:
         <TrialFeedbackForm token={token} date={day.date}/>}
     </div></section>)}
-  </main></NextIntlClientProvider>;
+  <PageScene name="trial" /></main></NextIntlClientProvider>;
 }

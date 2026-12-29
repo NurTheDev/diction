@@ -1,3 +1,4 @@
+import { PageScene } from "@/components/public/page-scene";
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -28,7 +29,7 @@ export default async function TeacherPage({ params }: { params: Params }) {
   const [person, t, tp] = await Promise.all([find(locale, teacher), getTranslations('pages'), getTranslations('teacherPage')]);
   if (!person) notFound();
   const others = (await getPublicFaculty(locale)).filter((one) => one.id !== person.id).slice(0, 4);
-  return <section className="content-section teacher-page"><div className="wrap">
+  return <section className="content-section teacher-page page-ground"><div className="wrap">
     <Link className="text-link" href="/teachers">← {tp('all')}</Link>
     <article data-teacher-page={person.id}>
       <div className="teacher-page-photo">{person.photoUrl ? <Image src={person.photoUrl} alt={person.name} fill priority sizes="(max-width: 760px) 92vw, 380px" /> : <b aria-hidden="true">{nameInitial(person.name)}</b>}</div>
@@ -39,5 +40,5 @@ export default async function TeacherPage({ params }: { params: Params }) {
           <ShareLink url={`${siteOrigin()}/${locale}/teachers/${person.id}`} title={person.name} labels={{ share: tp('share'), copied: tp('copied'), copy: tp('copy') }} /></div></div>
     </article>
     {others.length > 0 && <nav aria-label={tp('others')}><h2>{tp('others')}</h2><ul>{others.map((one) => <li key={one.id}><Link href={`/teachers/${one.id}`}><strong>{one.name}</strong><span>{one.qualification}</span></Link></li>)}</ul></nav>}
-  </div></section>;
+  </div><PageScene name="teachers" /></section>;
 }

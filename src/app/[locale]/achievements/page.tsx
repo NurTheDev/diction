@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { ArrowRight, Award, GraduationCap, Trophy } from "lucide-react";
+import { ArrowRight, Trophy } from "lucide-react";
 import { PublicPageHero } from "@/components/public/page-hero";
 import { Link } from "@/i18n/navigation";
 import { achievementDateBn } from "@/lib/achievement-date";
@@ -49,9 +49,7 @@ export default async function Achievements({
         title={pub("title")}
         desc={pub("hero")}
         home={pages("home")}
-        mainIcon={Trophy}
-        topIcon={Award}
-        bottomIcon={GraduationCap}
+        scene="results"
       />
       <section className="content-section">
         <div className="wrap">

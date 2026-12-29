@@ -1,3 +1,4 @@
+import { PageScene } from "@/components/public/page-scene";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function Sheet({
     : i.description.en || i.description.bn;
 
   return (
-    <section className="content-section">
+    <section className="content-section page-ground">
       <div className="wrap sheet-detail">
         <Link href="/lecture-sheets" className="text-link sheet-back">
           <ArrowLeft size={15} aria-hidden="true" />
@@ -97,6 +98,7 @@ export default async function Sheet({
         <PdfPreview locale={locale} url={`/api/public-sheets/${slug}`} />
         <p className="sheet-detail-note">{pub("note")}</p>
       </div>
+      <PageScene name="lecture-sheets" />
     </section>
   );
 }
