@@ -1,7 +1,5 @@
 /** Visitor calls for a teacher: a permission the owner gives, or visitor work the owner has assigned. */
 import {featureAccess,type PermissionOverrides} from '@/lib/admin/individual-permissions';
-import {CenterSettings} from '@/models/CenterRecords';
-import {User} from '@/models/User';
 import {WorkTask} from '@/models/WorkTask';
 
 export type VisitorMode='none'|'read'|'write';
@@ -15,14 +13,4 @@ export async function teacherVisitorMode(teacher:{id:string;featurePermissions?:
   if(may('read'))return 'read';
   if(teacher.featurePermissions?.visitors==='none')return 'none';
   return await WorkTask.exists({...openVisitorWork,assignee:teacher.id})?'write':'none';
-}
-/** Teachers a phone call can be given to: the ones who may write its result. */
-export async function visitorTeachers():Promise<{id:string;name:string}[]>{
-  const settings=await CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}|null>();
-  if(settings?.disabledRoles?.includes('teacher'))return [];
-  const working=await WorkTask.distinct('assignee',openVisitorWork);
-  const rows=await User.find({role:'teacher',active:true,mustChangePassword:{$ne:true},
-    $or:[{'featurePermissions.visitors':'write'},{_id:{$in:working},'featurePermissions.visitors':{$nin:['none','read']}}]})
-    .select('name').sort({name:1}).lean<{_id:unknown;name:string}[]>();
-  return rows.map(row=>({id:String(row._id),name:row.name}));
 }

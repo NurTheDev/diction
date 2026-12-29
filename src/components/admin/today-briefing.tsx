@@ -8,7 +8,7 @@ const ICONS:Record<string,LucideIcon>={
   leadsOverdue:PhoneMissed,tasksOverdue:AlarmClock,smsProblems:MessageSquareWarning,smsLow:Wallet,tasksBlocked:Ban,
   backup:DatabaseBackup,leadsToday:PhoneCall,absences:UserX,admissions:ClipboardList,tasksReported:ListChecks,
   marks:PenLine,messages:Mail,dues:Banknote,homework:NotebookPen,examsSoon:CalendarDays,fees:Wallet,
-  callbacks:PhoneIncoming,calls:PhoneCall,rolls:ClipboardCheck,atRisk:TriangleAlert,jobs:TimerOff,voices:MessageSquareHeart,
+  callbacks:PhoneIncoming,rolls:ClipboardCheck,atRisk:TriangleAlert,jobs:TimerOff,voices:MessageSquareHeart,
 };
 
 /**

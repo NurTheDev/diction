@@ -10,6 +10,7 @@ import {flushQueuedSms} from '@/lib/center/sms-send';
 import {routineRetention} from '@/lib/routine/retention';
 import {runAutoDue} from '@/lib/center/sms-dialog';
 import {runDailySteps} from '@/lib/admin/daily-job-steps';
+import {bookedCallsToFollowUps} from '@/lib/leads/booked-calls';
 import {runNewYear} from '@/lib/classes/new-year';
 import {runMorningSummary} from '@/lib/admin/morning-summary';
 
@@ -52,6 +53,7 @@ async function runDaily(){
     routine:()=>routineRetention(),
     students:()=>purgeRemovedStudents(new Date(),keepStudent),
     indexes:()=>syncClassIndexes(),
+    bookedCalls:()=>bookedCallsToFollowUps(),
     morningSummary:()=>runMorningSummary(),
   });
   const flushed=await runDailySteps({flush:()=>flushQueuedSms()});

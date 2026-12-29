@@ -61,11 +61,12 @@ assert.equal(
    and Call schedules joined the Visitors fold, so the menu carried 54 distinct doors. Roadmap #2 added
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
    (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
-   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55), and so is what families write to the owner (56). */
+   (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55), and so is what families write to the owner (56).
+   The call schedule is gone (55): the follow-up day does that job. */
 assert.equal(
   keys.length,
-  56,
-  `the menu now carries all 56 screens (found ${keys.length})`,
+  55,
+  `the menu now carries all 55 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -96,7 +97,7 @@ for (const { href, key } of items) {
 const groupOf = (key: string): string | undefined =>
   items.find((item) => item.key === key)?.group;
 for (const [group, wanted] of Object.entries({
-  visitors: ["leads", "followUps", "leadCalls", "leadSchedules", "leadsFunnel", "importLeads", "admissions", "intake"],
+  visitors: ["leads", "followUps", "leadSchedules", "leadsFunnel", "importLeads", "admissions", "intake"],
   students: ["centerStudents", "attendance", "accounts"],
   classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherCvs"],
   exams: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],

@@ -890,39 +890,7 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
 .vc-actions details form input { width: 100%; padding: 8px; border: 1px solid #aab6cc; border-radius: 6px; margin: 6px 0; }
 @media (max-width:600px) { .vc-queue { padding: 12px; } .vc-actions { width: 100%; } .vc-actions .admin-mini-button, .vc-actions .pop-anchor { min-height: 44px; } }
 
-/* Manual visitor call appointments, distinct from the SMS send schedule. */
-.call-appointment-panel .admin-panel-body {padding:20px 24px;}
-.call-appointment-person {margin:0 0 16px;}
-.call-appointment-form {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:16px;
-  max-width:920px;
-}
-.call-appointment-form label {display:grid;align-content:start;gap:7px;min-width:0;font-weight:700;}
-.call-appointment-form .call-appointment-wide {grid-column:1/-1;}
-.call-appointment-form :is(input,select,textarea).admin-input,
-.call-appointment-form select.admin-select {
-  width:100%;min-width:0;min-height:46px;padding:9px 12px;
-  border:1px solid var(--rf-line-strong,#dcdfea);border-radius:10px;
-  background:var(--rf-surface,#fff);color:var(--rf-ink,#171a33);font:inherit;
-}
-.call-appointment-form :is(input,select,textarea):focus-visible {
-  outline:2px solid var(--rf-brand,#2e3192);outline-offset:2px;
-}
-.call-appointment-form textarea {resize:vertical;}
-.call-appointment-form .admin-help {margin:0;line-height:1.5;}
-.call-appointment-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.call-appointment-actions > :is(button,a) {min-height:40px;white-space:normal;}
-.call-appointment-panel .admin-table td {vertical-align:top;overflow-wrap:anywhere;}
-.call-appointment-panel .admin-table td > .admin-help {display:block;margin-top:5px;}
-.call-appointment-pagination {display:flex;align-items:center;gap:12px;justify-content:flex-end;margin:16px 0 28px;}
-@media (max-width:760px) {
-  .call-appointment-panel .admin-panel-body {padding:16px;}
-  .call-appointment-form {grid-template-columns:minmax(0,1fr);}
-  .call-appointment-form .call-appointment-wide {grid-column:auto;}
-  .call-appointment-panel .admin-table {min-width:0;}
-}
+.visitor-pages {display:flex;align-items:center;gap:12px;justify-content:flex-end;margin:16px 0 28px;}
 
 /* Trial in an existing teaching batch: pick exact regular meetings, not a one-off slot. */
 .batch-trial-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;

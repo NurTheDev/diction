@@ -16,12 +16,8 @@ assert.ok(video.includes('parent-video-actions')&&css.includes('.parent-video-ac
   'parent video save controls are grouped and aligned');
 assert.ok(read('src/app/[locale]/admin/leads/check-in/page.tsx').includes('requireArchiverPage()'),
   'front-desk entry stays staff-only');
-assert.ok(read('src/actions/lead-calls.ts').includes('requireArchiver()'),
-  'manual call appointment actions are protected');
 for(const m of [bn,en]){
-  assert.ok(m.adminRedesign.items.leadCalls&&m.adminRedesign.items.leadSchedules,
-    'call appointments and scheduled SMS have distinct navigation labels');
   assert.ok(!/self.check.in|সেলফ চেক-ইন/i.test(m.leads.checkIn.open),
     'the staff entry shortcut does not present itself as visitor self-service');
 }
-console.log('Admin entry clarity: class and fee forms, parent video editor, front-desk wording and separate calls/SMS.');
+console.log('Admin entry clarity: class and fee forms, parent video editor, front-desk wording.');

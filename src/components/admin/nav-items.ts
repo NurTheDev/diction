@@ -27,7 +27,6 @@ import {
   MessageSquareHeart,
   Newspaper,
   PanelsTopLeft,
-  Phone,
   Scale,
   School,
   Settings,
@@ -68,8 +67,6 @@ export const navGroups = [
     items: [
       ["/admin/leads", "leads", Contact],
       ["/admin/leads?followUp=today", "followUps", CalendarClock],
-      /* Manual calls and SMS sends have separate schedules; neither label promises the other. */
-      ["/admin/leads/calls", "leadCalls", Phone],
       ["/admin/admissions", "admissions", ClipboardList],
       ["/admin/leads/schedules", "leadSchedules", CalendarClock],
       ["/admin/leads/funnel", "leadsFunnel", TrendingUp],

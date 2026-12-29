@@ -24,7 +24,6 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
   visitors: [
     { href: "/admin/leads", key: "leads" },
     { href: "/admin/leads?followUp=today", key: "followUps" },
-    { href: "/admin/leads/calls", key: "leadCalls", roles: ARCHIVERS },
     { href: "/admin/admissions", key: "admissions" },
     { href: "/admin/leads/schedules", key: "leadSchedules", roles: ADMINS },
     { href: "/admin/leads/funnel", key: "leadsFunnel" },

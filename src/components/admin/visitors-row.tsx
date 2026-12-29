@@ -328,11 +328,6 @@ export function RowMoreMenu({
               />
             </div>
           )}
-          {row.contactable&&row.phones.length>0&&<div className="pop-item" data-more-call-appointment="">
-            <Link className="admin-mini-button" role="menuitem" href={`/admin/leads/calls?lead=${row.id}`}>
-              {t('callAppointments.open')}
-            </Link>
-          </div>}
           <div className="pop-item" data-more-trial="">
             <Link className="admin-mini-button" role="menuitem" href={`/admin/leads/${row.id}/trial`}>
               {trialWord(t, row.trial, digits)}

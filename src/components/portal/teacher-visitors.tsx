@@ -1,8 +1,7 @@
 'use client';
 import {startTransition,useActionState} from 'react';
 import {useTranslations} from 'next-intl';
-import {CheckCircle2} from 'lucide-react';
-import {finishTeacherCall,saveTeacherVisitorCall,saveTeacherVisitorNote,type TeacherVisitorState} from '@/actions/teacher-visitors';
+import {saveTeacherVisitorCall,saveTeacherVisitorNote,type TeacherVisitorState} from '@/actions/teacher-visitors';
 import {CallNumbers} from '@/components/admin/call-numbers';
 import {DatePopover} from '@/components/admin/popover';
 import type {Digits} from '@/lib/admin/format';
@@ -44,11 +43,4 @@ export function TeacherVisitorCard({row,write,digits,language}:{row:TeacherVisit
       <Answer state={called}/><Answer state={noted}/>
     </div>}
   </li>;
-}
-
-export function FinishCall({id,lead}:{id:string;lead:string}){
-  const t=useTranslations('teacherVisitors');
-  const [state,action,pending]=useActionState(finishTeacherCall,idle);
-  return <form action={action}><input type="hidden" name="id" value={id}/><input type="hidden" name="lead" value={lead}/>
-    <button className="admin-mini-button" disabled={pending} data-teacher-call-done><CheckCircle2 size={15} aria-hidden="true"/>{t('done')}</button><Answer state={state}/></form>;
 }

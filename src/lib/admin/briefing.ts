@@ -23,8 +23,6 @@ export type BriefingInput = {
   callbacks?: number;
   /** Suggestions and complaints of guardians the owner has not closed. Super admin only. */
   voices?: number;
-  /** Booked visitor calls for today or earlier. */
-  calls?: number;
   /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
   jobs?: number;
   /** What the classes need: a fee, a finished batch, students left in last year's class, and what the site just moved. */
@@ -45,7 +43,6 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!tasks?.overdue && { key: 'tasksOverdue', tone: 'urgent', count: tasks.overdue, href: '/admin/tasks' },
     !!input.absences?.count && { key: 'absences', tone: 'warn', ...input.absences },
     !!input.atRisk && { key: 'atRisk', tone: 'warn', count: input.atRisk, href: '/admin/students/at-risk' },
-    !!input.calls && { key: 'calls', tone: 'warn', count: input.calls, href: '/admin/leads/calls' },
     !!input.rolls?.count && { key: 'rolls', tone: 'warn', ...input.rolls },
     !!input.jobs && { key: 'jobs', tone: 'warn', count: input.jobs, href: '/admin/backup' },
     !!classes?.fees && { key: 'classFees', tone: 'warn', count: classes.fees, href: '/admin/classes#class-fees' },
@@ -82,7 +79,7 @@ const SMS_LABELS: Record<string, string> = {
   leadsOverdue: 'overdue calls', tasksOverdue: 'overdue tasks', absences: 'absentees to call', smsProblems: 'SMS failed', smsLow: 'SMS balance low',
   tasksBlocked: 'blocked tasks', backup: 'backup >30 days', leadsToday: 'calls today',
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
-  dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', calls: 'booked calls', rolls: 'roll calls missed',
+  dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', rolls: 'roll calls missed',
   jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close',
 };
 export const MORNING_SMS_MAX = 160;

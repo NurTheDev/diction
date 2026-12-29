@@ -1,6 +1,6 @@
 /**
- * Automatic work against a real MongoDB: the "Do next" reads (missed rolls, students at risk, parents and
- * booked calls waiting), the record each scheduled job leaves, and last month's regular expenses written once.
+ * Automatic work against a real MongoDB: the "Do next" reads (missed rolls, students at risk, parents
+ * waiting), the record each scheduled job leaves, and last month's regular expenses written once.
  */
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -18,7 +18,6 @@ import { CenterExpense } from '../src/models/CenterExpense';
 import { CenterActivityLog, CenterClassGroup, CenterImportLock, CenterStudent } from '../src/models/CenterRecords';
 import { Admission, ContactMessage } from '../src/models/Intake';
 import { JobRun } from '../src/models/JobRun';
-import { Lead } from '../src/models/Lead';
 import { ParentCallback } from '../src/models/ParentCallback';
 import { MasterRoutine } from '../src/models/Routine';
 import { User } from '../src/models/User';
@@ -55,12 +54,9 @@ async function main() {
 
     // 2. Families waiting, and the same counts in the morning list.
     await ParentCallback.create({ parent: teacher._id, name: 'Parent', phone: '01711000998', nextFollowUp: back(0), open: true });
-    const call = (scheduledAt: Date, status = 'scheduled') => ({ day: dhakaDay(scheduledAt), time: '10:00', scheduledAt, assignedTo: owner._id, createdBy: owner._id, status });
-    const lead = (id: string, appointment: object) => Lead.create({ leadId: id, date: back(0), studentName: id, phones: [{ original: '01712345678', normalized: '01712345678' }], callAppointments: [appointment] });
-    await lead('AU-L1', call(new Date(now.getTime() - 3_600_000))); await lead('AU-L2', call(new Date(now.getTime() + 3 * 86_400_000))); await lead('AU-L3', call(new Date(now.getTime() - 3_600_000), 'done'));
     await Admission.collection.insertOne({ reference: 'AU', status: 'pending' }); await ContactMessage.collection.insertOne({ reference: 'AU', read: false });
     const waiting = await officeWaiting(true, false, now);
-    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, calls: 1, jobs: 0, voices: 0, classes: undefined }, incomplete: false });
+    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, jobs: 0, voices: 0, classes: undefined }, incomplete: false });
     assert.equal((await officeWaiting(false, false, now)).waiting.jobs, undefined, 'only a super admin hears about the jobs');
     const list = async (id: unknown, role: string) => Object.fromEntries((await loadMorningJobs({ id: String(id), role }, now)).items.map((item) => [item.key, item.count]));
     assert.deepEqual(await list(owner._id, 'staff'), { callbacks: 1, rolls: 1, admissions: 1, messages: 1 }, 'the front desk sees who is waiting');
@@ -102,7 +98,7 @@ async function main() {
       const source = await CenterExpense.create(expense(before, 'rent', 'Future', 5));
       assert.equal(await repeatRegularExpenses(tomorrow, [{ id: String(source._id), amount: '5' }], actor), null, 'never dated in the future');
     }
-    console.log('Automation (DB): missed rolls and at-risk students are found once and only for active classes and students; waiting families and booked calls are counted; every job leaves a record that names what failed and never changes the job; regular expenses are written once, with this month\'s amounts, audited, all or none.');
+    console.log('Automation (DB): missed rolls and at-risk students are found once and only for active classes and students; waiting families are counted; every job leaves a record that names what failed and never changes the job; regular expenses are written once, with this month\'s amounts, audited, all or none.');
   } finally { await mongoose.disconnect(); await mongo.stop(); }
 }
 main().then(() => process.exit(0), (error) => { console.error(error); process.exit(1); });

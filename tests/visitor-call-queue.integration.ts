@@ -7,7 +7,7 @@ import {User} from '../src/models/User';
 import {Lead} from '../src/models/Lead';
 import {WorkTask} from '../src/models/WorkTask';
 import {visitorCallQueue,visitorCallsDue,recordVisitorCall} from '../src/lib/leads/leads';
-import {callStaffOptions,listCallAppointments,resolveCallAppointment,scheduleCallAppointment} from '../src/lib/leads/call-appointments-db';
+import {bookedCallsToFollowUps} from '../src/lib/leads/booked-calls';
 import {teacherVisitorMode} from '../src/lib/leads/visitor-teachers';
 const now=new Date('2026-12-06T12:00:00Z'),today='2026-12-06';
 async function main(){
@@ -54,8 +54,6 @@ async function main(){
     await work(tasked._id,'other');assert.equal(await mode(tasked._id),'none','another kind of work does not open visitors');
     const task=await work(tasked._id);assert.equal(await mode(tasked._id),'write','assigned visitor work opens the calls');
     await work(reader._id);assert.equal(await mode(reader._id),'read','a level chosen by hand is not widened by work');
-    const options=(await callStaffOptions()).map(row=>row.name);
-    assert(options.includes('granted')&&options.includes('tasked')&&!options.includes('plain')&&!options.includes('reader'),'a call goes only to a person who may write its result');
     // A visitor with no call day, or called early: recorded against the day the caller saw.
     assert.equal((await recordVisitorCall(String(undated._id),'again',String(granted._id),now,'2026-12-10',undefined,{due:null})).ok,true);
     assert.equal((await Lead.findById(undated._id))?.nextFollowUp,'2026-12-10');
@@ -63,13 +61,16 @@ async function main(){
     assert.equal((await recordVisitorCall(String(blocked._id),'interested',String(granted._id),now,undefined,undefined,{due:today})).ok,false,'do-not-contact stays closed');
     assert.equal((await recordVisitorCall(String(admitted._id),'interested',String(granted._id),now,undefined,undefined,{due:'2026-12-02'})).ok,false,'admitted stays admitted');
     assert.equal(await visitorCallsDue(now),(await visitorCallQueue(now)).length);
-    // Appointments: each teacher sees and finishes only their own.
-    const given=await scheduleCallAppointment({leadId:String(future._id),staffId:String(granted._id),day:'2026-12-07',time:'17:30',note:''},String(actor),now);
-    assert(given.ok);if(!given.ok)return;
-    assert.equal((await listCallAppointments(50,1,String(granted._id))).rows.length,1);
-    assert.equal((await listCallAppointments(50,1,String(tasked._id))).rows.length,0);
-    assert.equal((await resolveCallAppointment(String(future._id),given.id,'done',String(tasked._id),now,String(tasked._id))).ok,false,'not their call');
-    assert.equal((await resolveCallAppointment(String(future._id),given.id,'done',String(granted._id),now,String(granted._id))).ok,true);
+    // A call booked on the old Call schedule page becomes a follow-up once: the earlier day wins, its time and note are kept.
+    const booking=(day:string,note='',status='scheduled')=>({day,time:'17:30',scheduledAt:new Date(`${day}T17:30:00+06:00`),assignedTo:actor,note,status,createdBy:actor});
+    const booked=async(name:string,follow:string|null,call:object)=>{const row=await lead(name,follow);await Lead.updateOne({_id:row._id},{$push:{callAppointments:call}});return row._id};
+    const [noDay,laterDay,earlierDay,called]=[await booked('B1',null,booking('2026-12-08','Ask about fees')),await booked('B2','2026-12-20',booking('2026-12-08')),
+      await booked('B3','2026-12-07',booking('2026-12-08')),await booked('B4',null,booking('2026-12-08','','done'))];
+    assert.equal(await bookedCallsToFollowUps(now),3);
+    assert.deepEqual(await Promise.all([noDay,laterDay,earlierDay,called].map(async id=>(await Lead.findById(id))?.nextFollowUp)),['2026-12-08','2026-12-08','2026-12-07',null]);
+    const kept=await Lead.findById(noDay);
+    assert.equal(kept?.notes.at(-1)?.text,'2026-12-08 17:30 · Ask about fees');assert.equal(kept?.callAppointments.length,1,'the booking stays on the record');
+    assert.equal(await bookedCallsToFollowUps(now),0,'only once');
     await WorkTask.updateOne({_id:task._id},{$set:{status:'verified'}});assert.equal(await mode(tasked._id),'none','finished work closes the access');
     console.log('Visitor call DB passed: sorted due/overdue, safety exclusions, future reschedule, interested clears, reason and stale-write protection.');
   }finally{
