@@ -1144,7 +1144,7 @@ The page shows recorded attendance, homework **due in that week** with the lates
 - **Which class fits my child?** Three questions on `/courses#find` (`src/lib/content/class-finder.ts`). It offers a free class
   and a ready WhatsApp message; it does not promise a seat or a time.
 - **`/teachers/[id]`** is a page for every published teacher, to share on Facebook or WhatsApp.
-- **Privacy policy and terms** are edited under Website settings → Privacy & terms. The form opens with a draft
+- **Privacy policy and terms** (full text in both languages, 12 and 14 parts) are edited under Website settings → Privacy & terms. The form opens with a draft
   (`src/data/policy-drafts.ts`) that visitors never see; the owner reads, changes and publishes it. The text is plain
   (`## ` heading, `- ` list) and never rendered as HTML. **Keep the drafts true** when the site starts or stops collecting something.
 - **Help on every admin page** (`adminHelp.pages` in the messages, keyed by address). A new menu page needs its own steps:

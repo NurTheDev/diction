@@ -258,6 +258,10 @@
   padding-left: 1.3em;
   list-style: disc;
 }
+.policy ul + p,
+.policy p + p {
+  margin-top: 14px;
+}
 .policy small {
   color: var(--rf-muted);
 }

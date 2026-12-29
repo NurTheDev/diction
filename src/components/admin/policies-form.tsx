@@ -7,9 +7,9 @@ import { Link, useRouter } from '@/i18n/navigation';
 
 export type PolicyDraft = PolicyText & { /** Nothing saved yet: this is the text we prepared. */ fresh: boolean };
 function One({ name, value }: { name: PolicyKey; value: PolicyDraft }) {
-  const t = useTranslations('policyForm'), router = useRouter(), [bn, setBn] = useState(value.bn), [en, setEn] = useState(value.en), [answer, setAnswer] = useState<'draft' | 'live' | 'failed' | ''>(''), [busy, start] = useTransition();
+  const t = useTranslations('policyForm'), router = useRouter(), [bn, setBn] = useState(value.bn), [en, setEn] = useState(value.en), [answer, setAnswer] = useState<'draft' | 'live' | 'failed' | ''>(''), [busy, start] = useTransition(), [open] = useState(!value.published); // stays open after Publish, so the answer is seen
   const save = (published: boolean) => start(async () => { const ok = await savePolicy(name, { bn, en, published }).catch(() => false); setAnswer(ok ? published ? 'live' : 'draft' : 'failed'); if (ok) router.refresh(); });
-  return <details className="hc-more" open={!value.published} data-policy={name}><summary>{t(name)} <span className="admin-badge" data-live={value.published}>{t(value.published ? 'isLive' : value.fresh ? 'isFresh' : 'isDraft')}</span></summary>
+  return <details className="hc-more" open={open} data-policy={name}><summary>{t(name)} <span className="admin-badge" data-live={value.published}>{t(value.published ? 'isLive' : value.fresh ? 'isFresh' : 'isDraft')}</span></summary>
     <div className="hc-fields">
       <label>{t('bangla')}<textarea className="admin-textarea" rows={14} maxLength={POLICY_MAX} value={bn} onChange={(event) => setBn(event.target.value)} /></label>
       <label>{t('english')}<textarea className="admin-textarea" rows={10} maxLength={POLICY_MAX} value={en} onChange={(event) => setEn(event.target.value)} /></label>
