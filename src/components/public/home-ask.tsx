@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 /** The empty box writes sample questions by itself; a visitor who wants less motion sees one that stands still. */
 export function HomeAskBox({ action, samples, words }: { action: string; samples: string[]; words: { label: string; send: string } }) {
@@ -22,12 +22,11 @@ export function HomeAskBox({ action, samples, words }: { action: string; samples
   }, [samples, text]);
   return (
     <>
-      <form className="ask-box" action={action} method="get">
-        <Sparkles size={24} aria-hidden="true" />
-        <input name="q" required maxLength={300} autoComplete="off" aria-label={words.label} placeholder={shown} value={text} onChange={(event) => setText(event.target.value)} />
-        <button className="button button-red">{words.send}</button>
-      </form>
       <ul className="ask-samples">{samples.map((sample) => <li key={sample}><button type="button" onClick={() => setText(sample)}>{sample}</button></li>)}</ul>
+      <form className="ask-box" action={action} method="get">
+        <input name="q" required maxLength={300} autoComplete="off" aria-label={words.label} placeholder={shown} value={text} onChange={(event) => setText(event.target.value)} />
+        <button aria-label={words.send} title={words.send}><ArrowUp size={24} aria-hidden="true" /></button>
+      </form>
     </>
   );
 }

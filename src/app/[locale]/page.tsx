@@ -1,5 +1,6 @@
 import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomeParents, HomePath, HomeQuiz, HomeSubjects, HomeTimes } from "@/components/public/home-start";
 import { HomeAsk, HomeSeason } from "@/components/public/home-season";
+import { HomeOpinions, HomePosts, HomeSuccess } from "@/components/public/home-voices";
 import { ContactPanel } from "@/components/public/contact-panel";
 import { HeroArtwork, HeroVideo } from "@/components/public/hero-tools";
 import { TeacherGrid } from "@/components/public/teacher-grid";
@@ -25,7 +26,6 @@ import {
   Play,
   Ruler,
   Star,
-  Trophy,
   UsersRound,
   Zap,
 } from "lucide-react";
@@ -376,8 +376,6 @@ export default async function Home({
       <section className="home-subjects" aria-labelledby="home-subjects-title">
         <HomeSubjects locale={locale} />
       </section>
-      {publicAiReady() && <HomeAsk locale={locale} />}
-      <HomeTimes locale={locale} />
       <section className="section home-features">
         <div className="wrap">
           <div className="section-head">
@@ -408,8 +406,6 @@ export default async function Home({
           </div>
         </div>
       </section>
-      <HomePath locale={locale} />
-      <HomeParents />
       {faculty.length > 0 && (
         <section className="section">
           <div className="wrap">
@@ -427,6 +423,17 @@ export default async function Home({
           </div>
         </section>
       )}
+      <section className="section home-play" id="quiz">
+        <div className="wrap">
+          <HomeQuiz locale={locale} />
+          {publicAiReady() && <HomeAsk locale={locale} />}
+        </div>
+      </section>
+      <HomeSuccess toppers={toppers} />
+      <HomeTimes locale={locale} />
+      <HomePath locale={locale} />
+      <HomeParents />
+      <HomeOpinions opinions={testimonials} />
       <section className="section home-demo">
         <div className="wrap demo-split">
           <div className="demo-image">
@@ -455,56 +462,8 @@ export default async function Home({
           </div>
         </div>
       </section>
-      <HomeQuiz locale={locale} />
       <HomeGallery photos={photos} />
-      {(posts.length > 0 || toppers.length > 0 || testimonials.length > 0) && (
-        <section className="section">
-          <div className="wrap">
-            <div className="section-head">
-              <div className="section-tag">✦ &nbsp; {p("communityTag")}</div>
-              <h2>{p("communityTitle")}</h2>
-              <p>{p("communityDesc")}</p>
-            </div>
-            <div className="public-card-grid home-stories">
-              {/* As many posts as it takes to fill the row. */}
-              {posts.slice(0, 3 - Number(toppers.length > 0) - Number(testimonials.length > 0)).map((post) => (
-                <article className="public-card" key={post.id}>
-                  <div className="card-icon">
-                    <BookOpen size={22} />
-                  </div>
-                  <h3>{p("latestBlog")}</h3>
-                  <p>{post.title}</p>
-                  <Link href={`/blog/${post.slug}`} className="text-link">
-                    {p("viewAll")} <ArrowRight size={16} />
-                  </Link>
-                </article>
-              ))}
-              {toppers.length > 0 && (
-                <article className="public-card">
-                  <div className="card-icon">
-                    <Trophy size={22} />
-                  </div>
-                  <h3>{p("topperWall")}</h3>
-                  <p>{toppers[0]?.title || p("resultsEmpty")}</p>
-                  <Link href="/results" className="text-link">
-                    {p("viewAll")} <ArrowRight size={16} />
-                  </Link>
-                </article>
-              )}
-              {testimonials.length > 0 && (
-                <article className="public-card">
-                  <div className="card-icon">
-                    <UsersRound size={22} />
-                  </div>
-                  <h3>{p("testimonials")}</h3>
-                  <p>{testimonials[0]?.summary || p("testimonialsEmpty")}</p>
-                  {testimonials[0] && <strong>{testimonials[0].title}</strong>}
-                </article>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+      <HomePosts posts={posts} />
       {faqs.length > 0 && (
         <section className="section classes-section home-faq">
           <div className="wrap">

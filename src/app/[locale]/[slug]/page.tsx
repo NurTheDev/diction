@@ -6,6 +6,7 @@ import { AvailabilityNotice } from "@/components/forms/availability-notice";
 import { ContactForm } from "@/components/forms/contact-form";
 import { ContactPanel } from "@/components/public/contact-panel";
 import { CourseExplorer } from "@/components/public/course-explorer";
+import { PublicPageHero } from "@/components/public/page-hero";
 import { TeacherGrid } from "@/components/public/teacher-grid";
 import { Link } from "@/i18n/navigation";
 import { achievementWorkflowEnabled } from "@/lib/achievement-flags";
@@ -22,13 +23,22 @@ import type { EditorialKind } from "@/types/editorial";
 import {
   ArrowRight,
   Award,
+  Bell,
   BookOpen,
   CheckCircle2,
-  ChevronRight,
+  Clapperboard,
   ClipboardCheck,
+  FileText,
   GraduationCap,
+  Images,
+  Newspaper,
+  Phone,
+  School,
+  ShieldCheck,
+  Sparkles,
   Target,
   Trophy,
+  type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
@@ -64,28 +74,28 @@ const pending = [
   "dashboard",
 ];
 type PublicSlug = (typeof publicPages)[number];
-const keys: Record<PublicSlug, { tag: string; title: string; desc?: string }> =
+const keys: Record<PublicSlug, { icon: LucideIcon; tag: string; title: string; desc?: string }> =
   {
-    about: { tag: "aboutTag", title: "aboutTitle", desc: "aboutDesc" },
-    courses: { tag: "coursesTag", title: "coursesTitle", desc: "coursesDesc" },
+    about: { icon: School, tag: "aboutTag", title: "aboutTitle", desc: "aboutDesc" },
+    courses: { icon: BookOpen, tag: "coursesTag", title: "coursesTitle", desc: "coursesDesc" },
     teachers: {
-      tag: "teachersTag",
+      icon: GraduationCap, tag: "teachersTag",
       title: "teachersTitle",
       desc: "teachersDesc",
     },
     facilities: {
-      tag: "facilitiesTag",
+      icon: Sparkles, tag: "facilitiesTag",
       title: "facilitiesTitle",
       desc: "facilitiesDesc",
     },
-    contact: { tag: "contactTag", title: "contactTitle", desc: "contactDesc" },
-    "demo-classes": { tag: "demoTag", title: "demoTitle", desc: "demoDesc" },
-    blog: { tag: "blogTag", title: "blogTitle", desc: "blogDesc" },
-    gallery: { tag: "galleryTag", title: "galleryTitle", desc: "galleryDesc" },
-    notices: { tag: "noticesTag", title: "noticesTitle", desc: "noticesDesc" },
-    results: { tag: "resultsTag", title: "resultsTitle", desc: "resultsDesc" },
-    privacy: { tag: "eyebrow", title: "privacyTitle" },
-    terms: { tag: "eyebrow", title: "termsTitle" },
+    contact: { icon: Phone, tag: "contactTag", title: "contactTitle", desc: "contactDesc" },
+    "demo-classes": { icon: Clapperboard, tag: "demoTag", title: "demoTitle", desc: "demoDesc" },
+    blog: { icon: Newspaper, tag: "blogTag", title: "blogTitle", desc: "blogDesc" },
+    gallery: { icon: Images, tag: "galleryTag", title: "galleryTitle", desc: "galleryDesc" },
+    notices: { icon: Bell, tag: "noticesTag", title: "noticesTitle", desc: "noticesDesc" },
+    results: { icon: Trophy, tag: "resultsTag", title: "resultsTitle", desc: "resultsDesc" },
+    privacy: { icon: ShieldCheck, tag: "eyebrow", title: "privacyTitle" },
+    terms: { icon: FileText, tag: "eyebrow", title: "termsTitle" },
   };
 export async function generateMetadata({
   params,
@@ -105,45 +115,6 @@ export async function generateMetadata({
     twitter: {card:'summary_large_image',title:t(page.title),
       description:page.desc?t(page.desc):undefined,images:['/brand/og.png']},
   };
-}
-function PageHero({
-  tag,
-  title,
-  desc,
-  home,
-}: {
-  tag: string;
-  title: string;
-  desc?: string;
-  home: string;
-}) {
-  return (
-    <section className="page-hero page-hero-illustrated">
-      <div className="wrap">
-        <nav className="breadcrumbs" aria-label={`${home} / ${tag}`}>
-          <Link href="/">{home}</Link>
-          <ChevronRight size={13} aria-hidden="true" />
-          <span aria-current="page">{tag}</span>
-        </nav>
-        <div className="page-hero-copy">
-          <span className="section-tag">✦ &nbsp; {tag}</span>
-          <h1>{title}</h1>
-          {desc && <p>{desc}</p>}
-        </div>
-        <div className="page-hero-art" aria-hidden="true">
-          <span className="page-hero-art-main">
-            <BookOpen size={40} />
-          </span>
-          <span className="page-hero-art-top">
-            <GraduationCap size={20} />
-          </span>
-          <span className="page-hero-art-bottom">
-            <Target size={20} />
-          </span>
-        </div>
-      </div>
-    </section>
-  );
 }
 function Empty({
   icon: Icon,
@@ -232,7 +203,8 @@ export default async function PublicPage({
     : [];
   return (
     <>
-      <PageHero
+      <PublicPageHero
+        mainIcon={page.icon}
         tag={t(page.tag)}
         title={t(page.title)}
         desc={page.desc ? t(page.desc) : undefined}
@@ -517,6 +489,13 @@ export default async function PublicPage({
             <Gallery items={content} />
           </div>
         </section>
+      )}
+      {["results", "gallery", "notices", "blog"].includes(slug) && !content.length && (
+        <div className="wrap empty-next">
+          <Link className="button button-red" href="/trial-class">
+            {n("trial")} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       )}
       {slug === "contact" && (
         <section className="content-section">

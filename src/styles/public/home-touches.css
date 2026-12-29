@@ -18,7 +18,7 @@
   --hue: #00749a;
 }
 
-/* What is near now, right under the first screen: days on tear-off pages, and next year's admission */
+/* What is near now, right under the first screen: a desk calendar of days left, and next year's admission form */
 .home-season {
   position: relative;
   z-index: 1;
@@ -30,167 +30,521 @@
   gap: 20px;
 }
 .home-season article {
-  display: flex;
+  --hue: var(--palette-indigo);
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
-  padding: 22px 28px;
-  border-radius: 24px;
-  background: var(--palette-indigo);
-  color: #fff;
-  box-shadow: 0 16px 34px rgb(38 40 105 / 20%);
+  gap: 28px;
+  padding: 12px 28px 12px 12px;
+  border: 1px solid var(--rf-line);
+  border-radius: 28px;
+  background: var(--rf-surface);
+  box-shadow: 0 14px 34px rgb(38 40 105 / 8%);
+}
+.home-season .season-admission {
+  --hue: var(--palette-red);
 }
 /* Two exams and the admission: the third takes the whole second row. */
 .home-season article:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+/* The desk the calendar or the form lies on */
+:is(.season-days, .season-form) {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 176px;
+  margin: 0;
+  border-radius: 18px;
+  background:
+    radial-gradient(color-mix(in srgb, var(--hue) 20%, transparent) 1.2px, transparent 1.6px) 0 0 / 15px 15px,
+    color-mix(in srgb, var(--hue) 7%, var(--rf-surface));
+}
 .home-season h2 {
   margin: 0;
-  color: inherit;
-  font-size: 1.75rem;
+  color: var(--rf-ink);
+  font-size: 1.7rem;
   line-height: 1.35;
 }
 .home-season article div p {
-  margin: 2px 0 6px;
-  color: inherit;
+  margin: 4px 0 14px;
+  color: var(--rf-text);
   line-height: 1.6;
 }
 .home-season a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 44px;
-  color: inherit;
-  font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  padding: 6px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hue) 9%, var(--rf-surface));
+  color: var(--hue);
+  font-weight: 700;
+}
+.home-season a:hover {
+  background: color-mix(in srgb, var(--hue) 16%, var(--rf-surface));
 }
 .home-season a:focus-visible {
-  border-radius: 6px;
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-.season-days {
-  flex: none;
-  margin: 0;
-  text-align: center;
+  outline: none;
+  box-shadow: var(--rf-ring);
 }
 .season-days span {
   display: flex;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   perspective: 500px;
 }
+/* One leaf of the calendar: two rings at the top, and the fold across the middle */
 .season-days b {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 90px;
-  border-top: 15px solid var(--palette-red);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--palette-indigo);
-  font-size: 3.2rem;
+  width: 60px;
+  height: 80px;
+  padding-top: 8px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--hue) 38%, var(--rf-surface)) 3px, transparent 3.6px) 25% 4px / 30px 12px no-repeat,
+    radial-gradient(circle, color-mix(in srgb, var(--hue) 38%, var(--rf-surface)) 3px, transparent 3.6px) 75% 4px / 30px 12px no-repeat,
+    var(--rf-surface);
+  color: var(--hue);
+  font-size: 2.9rem;
   line-height: 1;
-  box-shadow: 0 6px 0 rgb(255 255 255 / 28%);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--hue) 16%, var(--rf-surface)),
+    0 10px 20px rgb(38 40 105 / 14%);
   transform-origin: top;
 }
 .season-days small {
-  display: block;
   margin-top: 13px;
+  color: var(--rf-ink);
   font-size: 1rem;
   font-weight: 700;
 }
-.home-season .season-admission {
+/* The form: a sheet with lines to fill in, and the year stamped on it */
+.season-form {
   position: relative;
-  overflow: hidden;
-  background: var(--palette-red);
 }
-.season-admission > b {
-  flex: none;
-  padding: 12px 14px;
-  border: 3px dashed currentcolor;
-  border-radius: 16px;
-  font-size: 2rem;
-  line-height: 1.1;
-  transform: rotate(-6deg);
+.season-form::before {
+  content: "";
+  width: 104px;
+  height: 132px;
+  border-radius: 10px;
+  background: var(--rf-surface);
+  box-shadow: 0 10px 20px rgb(38 40 105 / 14%);
+  transform: rotate(-4deg);
+}
+.season-form i {
+  position: absolute;
+  top: calc(50% - 44px);
+  left: calc(50% - 38px);
+  width: 34px;
+  height: 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hue) 42%, var(--rf-surface));
+  transform: rotate(-4deg);
+}
+.season-form i + i {
+  top: calc(50% - 26px);
+  width: 74px;
+  background: color-mix(in srgb, var(--palette-indigo) 15%, var(--rf-surface));
+}
+.season-form i + i + i {
+  top: calc(50% - 11px);
+  width: 58px;
+}
+.season-form b {
+  position: absolute;
+  top: calc(50% + 10px);
+  left: calc(50% - 22px);
+  padding: 7px 13px;
+  border: 2px solid currentcolor;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hue) 6%, var(--rf-surface));
+  color: var(--hue);
+  font-size: 1.45rem;
+  line-height: 1.15;
+  transform: rotate(-9deg);
 }
 
-/* A question typed here goes on to the study helper */
-.home-ask .wrap {
-  max-width: 860px;
-  text-align: center;
+/* The sections of the front page stand a little closer. The phone has its own value in refresh/public.css. */
+@media (min-width: 601px) {
+  .public-motion-root:not(.private-motion-disabled) .section {
+    padding: 62px 0;
+  }
+}
+
+/* The study corner: today's question on exercise paper, and beside it a chat to ask in */
+.home-play {
+  background: linear-gradient(180deg, transparent, var(--scholar-mist) 22%, var(--scholar-mist) 78%, transparent);
+}
+.home-play .wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 26px;
+}
+.home-play .wrap > :only-child {
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+.home-quiz,
+.home-ask {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 30px;
+  border: 1px solid var(--rf-line);
+  border-radius: 28px;
+  background: var(--rf-surface);
+  box-shadow: 0 16px 38px rgb(38 40 105 / 8%);
+}
+.home-quiz {
+  /* The punched holes and the red margin of an exercise book */
+  padding-left: 76px;
+  background:
+    linear-gradient(90deg, transparent 50px, color-mix(in srgb, var(--palette-red) 32%, var(--rf-surface)) 50px 52px, transparent 52px),
+    radial-gradient(circle, var(--scholar-mist) 7px, var(--rf-line) 7.5px 8.5px, transparent 9px) 16px 0 / 18px 72px repeat-y,
+    var(--rf-surface);
+}
+.home-quiz h2 {
+  margin: 6px 0 18px;
+}
+.home-quiz > .text-link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.home-ask header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.home-ask header > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px 20px 20px 6px;
+  background: linear-gradient(140deg, #00a3d1, #00749a);
+  color: #fff;
 }
 .home-ask h2 {
-  margin: 0 0 6px;
-  color: var(--rf-ink);
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
-  line-height: 1.35;
+  margin: 0;
+  font-size: 1.6rem;
 }
-.home-ask p {
-  margin: 0 0 22px;
+.home-ask header p {
+  margin: 2px 0 0;
   color: var(--rf-text);
-  line-height: 1.7;
+  line-height: 1.6;
 }
-.home-ask small {
+.home-ask > small {
+  margin-top: 12px;
   color: var(--rf-muted);
   font-size: 0.9rem;
 }
-.ask-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 9px 9px 22px;
-  border: 3px solid #00749a;
-  border-radius: 999px;
-  background: var(--rf-surface);
-  box-shadow: 0 0 0 9px color-mix(in srgb, #00749a 12%, var(--rf-surface));
-}
-.ask-box:focus-within {
-  box-shadow: 0 0 0 9px color-mix(in srgb, #00749a 30%, var(--rf-surface));
-}
-.ask-box svg {
-  flex: none;
-  color: #00749a;
-}
-.ask-box input {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--rf-ink);
-  font: inherit;
-  font-size: 1.12rem;
-}
-.ask-box .button {
-  border-radius: 999px;
-}
+/* Ready questions stand on the visitor's side of the chat */
 .ask-samples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin: 28px 0 14px;
-  padding: 0;
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: end;
+  gap: 12px;
+  min-height: 200px;
+  margin: 0 0 16px;
+  padding: 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, #00749a 6%, var(--rf-surface));
   list-style: none;
 }
 .ask-samples button {
-  min-height: 44px;
-  padding: 7px 18px;
+  min-height: 46px;
+  padding: 9px 18px;
   border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, #00749a 11%, var(--rf-surface));
+  border-radius: 20px 20px 6px;
+  background: var(--rf-surface);
   color: #005a78;
   font: inherit;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 5px 14px rgb(0 90 120 / 11%);
   cursor: pointer;
+}
+.ask-samples button:hover {
+  background: #00749a;
+  color: #fff;
 }
 .ask-samples button:focus-visible {
   outline: none;
   box-shadow: var(--rf-ring);
 }
+.ask-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 20px;
+  border: 1.5px solid color-mix(in srgb, #00749a 45%, var(--rf-surface));
+  border-radius: 999px;
+  background: var(--rf-surface);
+}
+.ask-box:focus-within {
+  border-color: #00749a;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #00749a 20%, var(--rf-surface));
+}
+.ask-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--rf-ink);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.ask-box button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #00749a;
+  color: #fff;
+  cursor: pointer;
+}
+.ask-box button:hover {
+  background: #005a78;
+}
+.ask-box button:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+
+/* Faces and results: a printed photo on a white mount */
+.home-success ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-success li {
+  --hue: var(--palette-indigo);
+  width: min(100%, 282px);
+  padding: 10px 10px 22px;
+  border: 1px solid var(--rf-line);
+  border-radius: 22px;
+  background: var(--rf-surface);
+  text-align: center;
+  box-shadow: 0 14px 32px rgb(38 40 105 / 9%);
+}
+.home-success li:nth-child(2) {
+  --hue: var(--palette-green);
+}
+.home-success li:nth-child(3) {
+  --hue: var(--palette-red);
+}
+.home-success li:nth-child(4) {
+  --hue: #00749a;
+}
+.success-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--hue) 10%, var(--rf-surface));
+  color: var(--hue);
+}
+.success-photo img {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.success-copy {
+  position: relative;
+  padding: 0 8px;
+}
+.success-copy > span {
+  position: relative;
+  display: inline-block;
+  margin-top: -16px;
+  padding: 4px 16px;
+  border: 3px solid var(--rf-surface);
+  border-radius: 999px;
+  background: var(--hue);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.home-success h3 {
+  margin: 8px 0 0;
+  color: var(--rf-ink);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+.home-success p {
+  margin: 3px 0 0;
+  color: var(--rf-text);
+  line-height: 1.55;
+}
+
+/* What people said: the words are the picture */
+.opinion-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 22px;
+}
+.opinion-row figure {
+  --hue: var(--palette-green);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 26px 26px 22px;
+  border-radius: 26px 26px 26px 6px;
+  background: color-mix(in srgb, var(--hue) 7%, var(--rf-surface));
+}
+.opinion-row figure:nth-child(2) {
+  --hue: var(--palette-indigo);
+}
+.opinion-row figure:nth-child(3) {
+  --hue: #00749a;
+}
+.opinion-row figure > svg {
+  color: var(--hue);
+  opacity: 0.55;
+}
+.opinion-row blockquote {
+  flex: 1;
+  margin: 10px 0 20px;
+  color: var(--rf-ink);
+  font-size: 1.1rem;
+  line-height: 1.75;
+}
+.opinion-row figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.opinion-row figcaption > span {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.opinion-row figcaption img {
+  object-fit: cover;
+}
+.opinion-row figcaption :is(strong, small) {
+  display: block;
+  line-height: 1.4;
+}
+.opinion-row figcaption strong {
+  color: var(--rf-ink);
+}
+.opinion-row figcaption small {
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+}
+
+.public-motion-root .home-faq .faq-item:only-child {
+  grid-column: 1 / -1;
+}
+
+/* New articles in one low row */
+.home-posts header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-bottom: 14px;
+}
+.section.home-posts h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.home-posts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-posts li a {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--rf-line);
+  border-radius: 20px;
+  background: var(--rf-surface);
+}
+.home-posts li a:hover strong {
+  color: var(--palette-indigo);
+}
+.home-posts li a:focus-visible {
+  outline: none;
+  box-shadow: var(--rf-ring);
+}
+.post-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--palette-indigo) 8%, var(--rf-surface));
+  color: var(--palette-indigo);
+}
+.post-photo img {
+  object-fit: cover;
+}
+.home-posts strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rf-ink);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.home-posts small {
+  color: var(--rf-muted);
+  font-size: 0.9rem;
+}
+
+/* A teacher without a photo yet: the first letter of the name, large and light */
+.avatar > b,
+.teacher-profile-avatar > b {
+  position: relative;
+  z-index: 1;
+  font-size: 3.4rem;
+  line-height: 1;
+}
+.teacher-profile-avatar > b {
+  font-size: 2.2rem;
+}
+
+.empty-next {
+  display: flex;
+  justify-content: center;
+  margin: -38px auto 64px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .season-days b {
     animation: page-turn 520ms var(--motion-ease-out) both;
@@ -210,33 +564,82 @@
     gap: 14px;
   }
   .home-season article {
+    grid-template-columns: 122px minmax(0, 1fr);
     gap: 16px;
-    padding: 18px 16px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 22px;
+  }
+  :is(.season-days, .season-form) {
+    height: 100%;
+    min-height: 148px;
   }
   .home-season h2 {
     font-size: 1.25rem;
   }
+  .home-season article div p {
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+  }
+  .home-season a {
+    padding: 6px 13px;
+    font-size: 0.95rem;
+  }
+  .season-form b {
+    left: calc(50% - 29px);
+    padding: 6px 10px;
+    font-size: 1.15rem;
+  }
   .season-days b {
-    width: 40px;
-    height: 58px;
-    border-top-width: 10px;
-    font-size: 1.9rem;
+    width: 34px;
+    height: 54px;
+    border-radius: 10px;
+    background: var(--rf-surface);
+    padding-top: 0;
+    font-size: 1.75rem;
   }
   .season-days span {
     gap: 5px;
   }
-  .season-admission > b {
-    padding: 10px;
-    font-size: 1.45rem;
+  .home-quiz,
+  .home-ask {
+    padding: 22px 16px;
+    border-radius: 22px;
   }
-  .ask-box {
-    flex-wrap: wrap;
-    padding: 8px 14px 14px;
-    border-radius: 26px;
+  .home-quiz {
+    padding-left: 38px;
+    background:
+      linear-gradient(90deg, transparent 23px, color-mix(in srgb, var(--palette-red) 32%, var(--rf-surface)) 23px 25px, transparent 25px),
+      radial-gradient(circle, var(--scholar-mist) 4.5px, var(--rf-line) 5px 6px, transparent 6.5px) 5px 0 / 13px 60px repeat-y,
+      var(--rf-surface);
   }
-  .ask-box .button {
-    justify-content: center;
-    width: 100%;
+  .home-ask h2 {
+    font-size: 1.35rem;
+  }
+  .ask-samples {
+    min-height: 0;
+    padding: 14px;
+  }
+  .home-success ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .home-success li {
+    width: auto;
+    padding: 7px 7px 16px;
+  }
+  .home-success li:only-child {
+    grid-column: 1 / -1;
+  }
+  .success-copy {
+    padding: 0 2px;
+  }
+  .success-copy > span {
+    padding: 3px 11px;
+    font-size: 0.82rem;
+  }
+  .home-success h3 {
+    font-size: 1.05rem;
   }
 }
 
@@ -350,8 +753,8 @@
   padding: 12px 10px;
 }
 .times-board thead th {
-  background: var(--palette-indigo);
-  color: #fff;
+  background: color-mix(in srgb, var(--palette-indigo) 8%, var(--rf-surface));
+  color: var(--palette-indigo);
   font-weight: 700;
 }
 .times-board :is(thead th:first-child, tbody th) {
@@ -396,10 +799,10 @@
 .peek {
   margin: 0;
   padding: 18px;
-  border: 8px solid var(--palette-indigo);
-  border-radius: 34px;
+  border: 7px solid color-mix(in srgb, var(--palette-indigo) 13%, var(--rf-surface));
+  border-radius: 36px;
   background: var(--rf-surface);
-  box-shadow: 14px 16px 0 color-mix(in srgb, var(--palette-red) 13%, var(--rf-surface));
+  box-shadow: 0 24px 50px rgb(38 40 105 / 16%);
   transform: rotate(-1.5deg);
 }
 .peek figcaption {
@@ -495,18 +898,7 @@
   color: var(--palette-green);
 }
 
-/* The question of the day, on a page of an exercise book */
-.quiz-card {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 26px 30px 24px 58px;
-  border: 1px solid var(--rf-line);
-  border-radius: 20px;
-  background:
-    linear-gradient(90deg, transparent 38px, color-mix(in srgb, var(--palette-red) 45%, var(--rf-surface)) 38px 40px, transparent 40px),
-    var(--rf-surface);
-  box-shadow: 0 12px 30px rgb(38 40 105 / 8%);
-}
+/* The question of the day */
 .quiz-card h3 {
   margin: 0 0 18px;
   color: var(--rf-ink);
@@ -664,12 +1056,6 @@
   }
   .times-board td strong i {
     display: none;
-  }
-  .quiz-card {
-    padding: 22px 16px 20px 40px;
-    background:
-      linear-gradient(90deg, transparent 24px, color-mix(in srgb, var(--palette-red) 45%, var(--rf-surface)) 24px 26px, transparent 26px),
-      var(--rf-surface);
   }
   .quiz-levels {
     gap: 6px;
@@ -861,6 +1247,10 @@
     12px -12px 0 color-mix(in srgb, var(--palette-red) 13%, var(--rf-surface));
 }
 
+/* The owner's own words around the photo are never cut in the middle. */
+.hero-float-card strong {
+  -webkit-line-clamp: 5;
+}
 /* The cards around the photo stay inside the screen and off the class picker. */
 @media (min-width: 601px) and (max-width: 1360px) {
   .hero-art :is(.float-mcq, .float-class) {

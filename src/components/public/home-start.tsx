@@ -323,18 +323,12 @@ export async function HomeQuiz({ locale }: { locale: string }) {
     })),
   }));
   return (
-    <section className="section home-quiz" id="quiz" aria-labelledby="home-quiz-title">
-      <div className="wrap">
-        <div className="section-head">
-          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
-          <h2 id="home-quiz-title">{t("title")}</h2>
-        </div>
-        <HomeQuizCard levels={levels} today={quizDay()} locale={locale} link={`${siteOrigin()}/${locale}#quiz`}
-          words={{ right: t("right"), wrong: t("wrong"), next: t("next"), level: t("levelLabel"), streak: t.raw("streak") as string, share: t("share"), shareText: t("shareText") }} />
-        <div className="center-link">
-          <Link className="text-link" href="/practice-tests">{t("more")} <ArrowRight size={16} aria-hidden="true" /></Link>
-        </div>
-      </div>
-    </section>
+    <article className="home-quiz" aria-labelledby="home-quiz-title">
+      <div className="section-tag">✦ &nbsp; {t("tag")}</div>
+      <h2 id="home-quiz-title">{t("title")}</h2>
+      <HomeQuizCard levels={levels} today={quizDay()} locale={locale} link={`${siteOrigin()}/${locale}#quiz`}
+        words={{ right: t("right"), wrong: t("wrong"), next: t("next"), level: t("levelLabel"), streak: t.raw("streak") as string, share: t("share"), shareText: t("shareText") }} />
+      <Link className="text-link" href="/practice-tests">{t("more")} <ArrowRight size={16} aria-hidden="true" /></Link>
+    </article>
   );
 }

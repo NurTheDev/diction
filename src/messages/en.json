@@ -374,6 +374,19 @@
         "two": "What is an easy way to know the tenses?",
         "three": "How do I add fractions?"
       }
+    },
+    "success": {
+      "tag": "OUR RESULTS",
+      "title": "Hard work, real results",
+      "all": "See all results"
+    },
+    "opinions": {
+      "tag": "IN THEIR WORDS",
+      "title": "What students and parents say"
+    },
+    "posts": {
+      "title": "New to read",
+      "all": "All articles"
     }
   },
   "stats": {
@@ -668,13 +681,6 @@
         "a": "In Mirpur Section 10, opposite gate 3 of Girls Ideal School."
       }
     ],
-    "communityTag": "OUR COMMUNITY",
-    "communityTitle": "Stories worth sharing",
-    "communityDesc": "News, achievements and shared experiences will appear here as they are published.",
-    "latestBlog": "Latest articles",
-    "topperWall": "Achievement wall",
-    "testimonials": "Student stories",
-    "testimonialsEmpty": "No testimonials have been published yet.",
     "noFaculty": "No teacher profiles are currently published.",
     "courseGuideNote": "This is a general subject guide. Please contact us to confirm availability, schedules and fees for the selected class.",
     "faqEmpty": "There are no published FAQs right now.",

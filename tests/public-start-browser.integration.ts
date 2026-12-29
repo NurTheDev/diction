@@ -55,6 +55,11 @@ async function run(){
         const days=Number(await row.getAttribute('data-left'));assert.ok(days>0&&days<=366);
         assert.equal(await row.locator('.season-days b').count(),String(days).length);
       }
+      // Results, opinions and articles are drawn only when the owner published some; nothing stands there empty.
+      for(const [part,item] of [['home-success','li h3'],['home-opinions','blockquote'],['home-posts','li a[href*="/blog/"]']] as const){
+        const block=page.locator(`[data-${part}]`);
+        if(await block.count())assert.ok(await block.locator(item).count()>0,`${part} is never an empty frame`);
+      }
       // The question box carries what was written to the study helper; nothing is sent before the visitor agrees there.
       const ask2=page.locator('[data-home-ask]');
       if(await ask2.count()){

@@ -52,19 +52,6 @@ body {
 .channel-heading p {
   color: var(--scholar-copy);
 }
-.section:not(.classes-section):not(.home-demo) {
-  background-image:
-    radial-gradient(
-      circle at 12% 20%,
-      rgba(0, 174, 239, 0.055),
-      transparent 26%
-    ),
-    radial-gradient(
-      circle at 90% 82%,
-      rgba(237, 28, 36, 0.045),
-      transparent 28%
-    );
-}
 .classes-section,
 .content-section.alt {
   background-color: var(--scholar-mist);
