@@ -1,23 +1,5 @@
 /* Home page: small touches in the site's own hand. The layout is vibrant-scholar.css and refresh/public.css. */
 
-/* Four crest colours that a row of things takes in turn */
-.subject-rows [data-hue="0"],
-.path-line li:nth-child(1) {
-  --hue: var(--palette-indigo);
-}
-.subject-rows [data-hue="1"],
-.path-line li:nth-child(2) {
-  --hue: var(--palette-red);
-}
-.subject-rows [data-hue="2"],
-.path-line li:nth-child(3) {
-  --hue: var(--palette-green);
-}
-.subject-rows [data-hue="3"],
-.path-line li:nth-child(4) {
-  --hue: #00749a;
-}
-
 /* What is near now, right under the first screen: a desk calendar of days left, and next year's admission form */
 .home-season {
   position: relative;
@@ -698,7 +680,7 @@
   }
 }
 
-/* Every subject, on two rows that glide past each other and fade out at the edges */
+/* Every subject, on two shelves that glide past each other and fade out at the edges; the books are in home-scenes.css */
 .home-subjects {
   background: linear-gradient(transparent, #fff 22% 88%, transparent);
 }
@@ -739,35 +721,6 @@
 }
 .subject-rows:is(:hover, :active) ul {
   animation-play-state: paused;
-}
-.subject-rows li {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 13px;
-  min-width: 200px;
-  margin-right: 16px;
-  padding: 11px 24px 11px 12px;
-  border: 1px solid var(--rf-line);
-  border-radius: 18px;
-  background: var(--rf-surface);
-  box-shadow: 0 5px 14px rgb(38 40 105 / 7%);
-}
-.subject-rows li > span {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 58% 42% 52% 48% / 48% 56% 44% 52%;
-  background: color-mix(in srgb, var(--hue) 13%, var(--rf-surface));
-  color: var(--hue);
-}
-.subject-rows li strong {
-  color: var(--rf-ink);
-  font-size: 1.02rem;
-  line-height: 1.4;
-  white-space: nowrap;
 }
 @keyframes subject-glide {
   to {
@@ -1190,112 +1143,14 @@
 .class-picker .is-wide {
   grid-column: span 9;
 }
-.class-picker a {
+.class-picker li a {
   min-height: 50px;
   background: color-mix(in srgb, var(--hue) 9%, var(--rf-surface));
   color: var(--hue);
   font-size: 1.25rem;
 }
-.class-picker a:hover {
+.class-picker li a:hover {
   background: var(--hue);
-}
-
-/* A faint sign in the corner of each reason */
-.feature-mark {
-  position: absolute;
-  right: -22px;
-  bottom: -26px;
-  color: var(--benefit-accent);
-  opacity: 0.09;
-  transform: rotate(-10deg);
-}
-
-/* From the first class to the result: one pencil line */
-.path-line {
-  position: relative;
-}
-.path-line > svg:first-child {
-  position: absolute;
-  inset: 0 0 auto;
-  width: 100%;
-  height: 160px;
-  fill: none;
-  stroke: color-mix(in srgb, var(--palette-indigo) 45%, var(--rf-surface));
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 2 11;
-}
-.path-line path {
-  vector-effect: non-scaling-stroke;
-}
-.path-pencil {
-  position: absolute;
-  top: 6px;
-  right: 0;
-  color: var(--palette-red);
-  transform: rotate(6deg);
-}
-.path-line ol {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.path-line li:nth-child(even) {
-  padding-top: 64px;
-}
-.path-line a {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 0 14px;
-  color: var(--rf-text);
-  text-align: center;
-}
-.path-stop {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  margin-bottom: 12px;
-  border: 5px solid var(--rf-surface);
-  border-radius: 58% 42% 52% 48% / 48% 56% 44% 52%;
-  background: color-mix(in srgb, var(--hue) 13%, var(--rf-surface));
-  color: var(--hue);
-  box-shadow: var(--rf-shadow-3);
-}
-.path-line li:nth-child(even) .path-stop {
-  border-radius: 44% 56% 46% 54% / 56% 44% 58% 42%;
-}
-.path-stop b {
-  position: absolute;
-  top: -6px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--hue);
-  color: var(--rf-surface);
-  font-size: 0.95rem;
-  line-height: 1;
-}
-.path-line strong {
-  color: var(--rf-ink);
-  font-size: 1.15rem;
-  line-height: 1.4;
-}
-.path-line a:hover strong {
-  color: var(--hue);
-}
-.path-line a:focus-visible {
-  outline: none;
-  border-radius: 18px;
-  box-shadow: var(--rf-ring);
 }
 
 /* The classroom picture sits on two sheets of coloured paper */
@@ -1322,15 +1177,13 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .class-picker a,
-  .path-stop,
-  .feature-mark {
+  .class-picker li a {
     transition:
       transform 220ms var(--motion-ease-out),
       background-color 140ms ease,
       color 140ms ease;
   }
-  .class-picker a:hover {
+  .class-picker li a:hover {
     transform: translateY(-3px) rotate(-3deg);
   }
   .home-gallery img {
@@ -1339,71 +1192,8 @@
   .home-gallery li a:hover img {
     transform: scale(1.04);
   }
-  .path-line a:hover .path-stop {
-    transform: translateY(-5px) rotate(4deg);
-  }
-  .home-features .feature:hover .feature-mark {
-    transform: rotate(4deg) scale(1.1);
-  }
-}
-/* The line is drawn as the section comes into view; a browser that cannot do this shows it whole. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 801px) {
-    .path-line > svg:first-child {
-      animation: path-draw linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 45%;
-    }
-  }
-}
-@keyframes path-draw {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
 }
 
-@media (max-width: 800px) {
-  .path-line > svg:first-child,
-  .path-pencil {
-    display: none;
-  }
-  .path-line ol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
-  }
-  .path-line li,
-  .path-line li:nth-child(even) {
-    position: relative;
-    padding: 0;
-  }
-  .path-line li:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    top: 76px;
-    bottom: -26px;
-    left: 38px;
-    border-left: 3px dotted color-mix(in srgb, var(--palette-indigo) 40%, var(--rf-surface));
-  }
-  .path-line a {
-    grid-template-columns: 78px minmax(0, 1fr);
-    justify-items: start;
-    gap: 0 16px;
-    padding: 0;
-    text-align: left;
-  }
-  .path-stop {
-    grid-row: span 2;
-    width: 78px;
-    height: 78px;
-    margin: 0;
-  }
-  .path-line strong {
-    align-self: end;
-  }
-}
 @media (max-width: 700px) {
   .home-gallery ul,
   .home-gallery ul[data-photos] {
@@ -1422,15 +1212,6 @@
   }
 }
 @media (max-width: 600px) {
-  .subject-rows li {
-    min-width: 168px;
-    margin-right: 10px;
-    padding: 8px 18px 8px 9px;
-  }
-  .subject-rows li > span {
-    width: 42px;
-    height: 42px;
-  }
   .class-picker ul {
     grid-template-columns: repeat(20, minmax(0, 1fr));
     gap: 7px 0;

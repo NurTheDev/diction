@@ -249,57 +249,6 @@
   margin: 0;
   line-height: 1.8;
 }
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
-}
-.feature {
-  padding: 28px 23px;
-  border: 1px solid #e9ebf4;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 9px 35px #252b5508;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-.feature:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 16px 40px #252b5513;
-}
-.feature-icon {
-  height: 48px;
-  width: 48px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: #eef0fc;
-  color: var(--palette-indigo);
-}
-.feature:nth-child(2) .feature-icon {
-  background: #fff0ec;
-  color: #c74f37;
-}
-.feature:nth-child(3) .feature-icon {
-  background: #eaf7ef;
-  color: #008448;
-}
-.feature:nth-child(4) .feature-icon {
-  background: #eaf7fd;
-  color: #007aa5;
-}
-.feature h3 {
-  margin: 19px 0 7px;
-  font-size: 16px;
-  color: #23265d;
-}
-.feature p {
-  font-size: 13px;
-  color: #777d94;
-  line-height: 1.8;
-  margin: 0;
-}
 .center-link {
   text-align: center;
   margin-top: 30px;
@@ -341,53 +290,6 @@
   color: #7a8097;
   font-size: 13px;
   margin: 0 0 18px;
-}
-.cta-section {
-  padding: 75px 0;
-}
-.cta-box {
-  background: #272b79;
-  color: #fff;
-  border-radius: 20px;
-  padding: 50px 60px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  overflow: hidden;
-  position: relative;
-}
-.cta-box:after {
-  content: "";
-  position: absolute;
-  right: 12%;
-  top: -120px;
-  border: 1px solid #ffffff20;
-  width: 330px;
-  height: 330px;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 40px #ffffff09,
-    0 0 0 80px #ffffff07;
-}
-.cta-box > div,
-.cta-box > a {
-  position: relative;
-  z-index: 1;
-}
-.cta-box .section-tag {
-  color: #a9e6c4;
-}
-.cta-box h2 {
-  font-size: 32px;
-  line-height: 1.35;
-  margin: 10px 0;
-  color: #fff;
-}
-.cta-box p {
-  margin: 0;
-  color: #d8dcf8;
-  font-size: 14px;
 }
 .footer {
   color: #d1d4eb;
@@ -536,9 +438,6 @@
   .stats-intro {
     grid-column: 1/-1;
   }
-  .feature-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 35px;
@@ -576,24 +475,8 @@
     left: 0;
     bottom: 12px;
   }
-  .feature-grid {
-    grid-template-columns: 1fr;
-  }
-  .feature {
-    padding: 22px;
-  }
   .section {
     padding: 60px 0;
-  }
-  .cta-box {
-    padding: 35px 26px;
-    display: block;
-  }
-  .cta-box h2 {
-    font-size: 27px;
-  }
-  .cta-box .button {
-    margin-top: 22px;
   }
   .footer-grid {
     grid-template-columns: 1fr;

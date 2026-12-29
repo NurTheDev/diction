@@ -1,4 +1,5 @@
-import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomeParents, HomePath, HomeQuiz, HomeSubjects, HomeTimes } from "@/components/public/home-start";
+import { ClassPicker, HomeDoors, HomeGallery, HomeNotices, HomeParents, HomeQuiz, HomeSubjects, HomeTimes } from "@/components/public/home-start";
+import { HeroRoad, HomePath, HomeReasons, HomeStop } from "@/components/public/home-scenes";
 import { HomeAsk, HomeSeason } from "@/components/public/home-season";
 import { HomeOpinions, HomePosts, HomeSuccess } from "@/components/public/home-voices";
 import { ContactPanel } from "@/components/public/contact-panel";
@@ -17,7 +18,6 @@ import {
   Atom,
   BookOpen,
   Calculator,
-  ChartNoAxesCombined,
   Check,
   ClipboardCheck,
   GraduationCap,
@@ -74,19 +74,11 @@ export default async function Home({
   ]);
   const h = await getTranslations("hero");
   const s = await getTranslations("stats");
-  const f = await getTranslations("features");
-  const a = await getTranslations("cta");
   const p = await getTranslations("pages");
   const start = await getTranslations("homeStart");
   const proofText = await getTranslations("proof");
   const num = (n: number) =>
     new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(n);
-  const features = [
-    { icon: GraduationCap, title: f("one"), desc: f("oneDesc") },
-    { icon: BookOpen, title: f("two"), desc: f("twoDesc") },
-    { icon: ChartNoAxesCombined, title: f("three"), desc: f("threeDesc") },
-    { icon: Lightbulb, title: f("four"), desc: f("fourDesc") },
-  ];
   const facility = (key: string) =>
     facilities.find((item) => item.key === key)?.title;
   const daily = facility("activity-8"),
@@ -362,13 +354,7 @@ export default async function Home({
             </div>
           </HeroArtwork>
         </div>
-        <svg
-          className="hero-wave"
-          viewBox="0 0 1440 70"
-          preserveAspectRatio="none"
-          aria-hidden="true">
-          <path d="M0 35 C260 76 430 2 720 32 S1160 72 1440 21 L1440 70 L0 70Z" />
-        </svg>
+        <HeroRoad />
       </section>
       <HomeSeason cards={site.homeCards} locale={locale} />
       <HomeDoors />
@@ -376,36 +362,7 @@ export default async function Home({
       <section className="home-subjects" aria-labelledby="home-subjects-title">
         <HomeSubjects locale={locale} />
       </section>
-      <section className="section home-features">
-        <div className="wrap">
-          <div className="section-head">
-            <div className="section-tag">✦ &nbsp; {f("tag")}</div>
-            <h2>
-              {f("title")} <span>{f("titleAccent")}</span>
-            </h2>
-            <p>{f("description")}</p>
-          </div>
-          <div className="feature-grid">
-            {features.map(({ icon: Icon, title, desc }) => (
-              <article className="feature" key={title}>
-                <div className="feature-icon">
-                  <Icon size={23} aria-hidden="true" />
-                </div>
-                <div className="feature-copy">
-                  <h3>{title}</h3>
-                  <p>{desc}</p>
-                </div>
-                <Icon className="feature-mark" size={116} strokeWidth={1.25} aria-hidden="true" />
-              </article>
-            ))}
-          </div>
-          <div className="center-link">
-            <Link className="text-link" href="/facilities">
-              {f("all")} <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeReasons locale={locale} />
       {faculty.length > 0 && (
         <section className="section">
           <div className="wrap">
@@ -493,20 +450,7 @@ export default async function Home({
         </div>
         <ContactPanel site={site} />
       </section>
-      <section className="cta-section">
-        <div className="wrap">
-          <div className="cta-box">
-            <div>
-              <div className="section-tag">✦ &nbsp; {a("tag")}</div>
-              <h2>{a("title")}</h2>
-              <p>{a("description")}</p>
-            </div>
-            <Link href="/trial-class" className="button button-red">
-              {a("button")} <ArrowRight size={17} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeStop />
     </>
   );
 }

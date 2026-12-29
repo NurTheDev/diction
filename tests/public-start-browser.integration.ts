@@ -32,6 +32,13 @@ async function run(){
       for(const row of await rows.locator('ul').all())assert.ok(await row.evaluate(node=>node.scrollWidth/2>=node.parentElement!.clientWidth),'no empty end comes into view');
       assert.equal(await rows.locator('li:not([aria-hidden]) svg').count(),18);
       await rows.hover();const held=await left();await page.waitForTimeout(500);assert.ok(Math.abs(await left()-held)<1,'it waits under the pointer');
+      // The drawn trip: four reasons, four stops that open their pages, and a bus that goes forward as the page goes down.
+      assert.equal(await page.locator('[data-home-reasons] article svg').count(),4);
+      assert.deepEqual(await page.locator('[data-climb] ol a').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')!.replace(/^\/(bn|en)/,''))),['/trial-class','/admission','/practice-tests','/portal']);
+      const travelled=async(at:number)=>{await page.evaluate(part=>{const box=document.querySelector('[data-climb]')!.getBoundingClientRect();scrollTo({top:box.top+scrollY-innerHeight*part,behavior:'instant'})},at);await page.waitForTimeout(200);
+        return page.locator('.climb-bus').evaluate(node=>parseFloat(getComputedStyle(node).offsetDistance))};
+      const low=await travelled(.6);assert.ok(await travelled(.1)>low+10,'the bus climbs with the page');
+      assert.equal(await page.locator('[data-home-stop] a[href$="/trial-class"]').count(),1);
       // The parent card is a sample and says so; the question answers itself on one tap, and another one follows.
       assert.match(await page.locator('[data-home-parents] figcaption').innerText(),language==='bn'?/নমুনা/:/Sample/i);// i18n-scan-allow
       const quiz=page.locator('[data-home-quiz]'),ask=await quiz.locator('h3').innerText();

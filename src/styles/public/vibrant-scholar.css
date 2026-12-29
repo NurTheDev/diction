@@ -45,7 +45,6 @@ body {
 .content-subtitle,
 .section-head p,
 .section-copy p,
-.feature p,
 .class-card p,
 .public-card p,
 .package-card p,
@@ -726,18 +725,6 @@ body:has(.private-motion-disabled) .scroll-progress {
   right: 0;
   color: var(--palette-indigo);
 }
-.hero-wave {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 70px;
-  display: block;
-  pointer-events: none;
-}
-.hero-wave path {
-  fill: #fff;
-}
 .hero-video-dialog {
   width: min(860px, calc(100% - 32px));
   max-width: 860px;
@@ -1100,9 +1087,6 @@ body:has(.private-motion-disabled) .scroll-progress {
   .doodle-bulb {
     display: none;
   }
-  .hero-wave {
-    height: 43px;
-  }
   .mobile-quick-bar {
     display: grid;
     grid-template-columns: 1.3fr 1fr 1fr;
@@ -1434,75 +1418,6 @@ html:lang(bn) .hero-ribbon {
   -webkit-background-clip: text;
   color: transparent;
 }
-.home-features .feature-grid {
-  gap: 18px;
-}
-.home-features .feature {
-  position: relative;
-  overflow: hidden;
-  min-height: 225px;
-  padding: 26px;
-  border-radius: 24px;
-  border: 1px solid #e3e8f7;
-  box-shadow: 0 14px 36px rgba(31, 44, 105, 0.07);
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
-}
-.home-features .feature:before {
-  content: "";
-  position: absolute;
-  left: 25px;
-  right: 25px;
-  top: 0;
-  height: 3px;
-  border-radius: 0 0 5px 5px;
-  background: var(--benefit-accent);
-}
-.home-features .feature:nth-child(4n + 1) {
-  --benefit-accent: #3648bb;
-  --benefit-tint: #edf0ff;
-  --benefit-icon: #263b9b;
-}
-.home-features .feature:nth-child(4n + 2) {
-  --benefit-accent: #d6452e;
-  --benefit-tint: #fff0eb;
-  --benefit-icon: #b73522;
-}
-.home-features .feature:nth-child(4n + 3) {
-  --benefit-accent: #008c61;
-  --benefit-tint: #e6f8ef;
-  --benefit-icon: #007c50;
-}
-.home-features .feature:nth-child(4n + 4) {
-  --benefit-accent: #008bb5;
-  --benefit-tint: #e6f7fc;
-  --benefit-icon: #00749a;
-}
-.home-features .feature-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  color: var(--benefit-icon);
-  background: var(--benefit-tint);
-  margin-bottom: 20px;
-}
-.home-features .feature h3 {
-  font-size: 19px;
-  line-height: 1.4;
-  margin: 0 0 7px;
-  text-wrap: balance;
-}
-.home-features .feature p {
-  font-size: 14px;
-  line-height: 1.75;
-  color: #48516d;
-  margin: 0;
-}
-.home-features .feature:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 44px rgba(31, 44, 105, 0.12);
-}
 .home-features .center-link {
   margin-top: 27px;
 }
@@ -1511,43 +1426,6 @@ html:lang(bn) .hero-ribbon {
   border: 1px solid #dce2f4;
   border-radius: 999px;
   background: #fff;
-}
-@media (max-width: 600px) {
-  .home-features .feature-grid {
-    gap: 12px;
-  }
-  .home-features .feature {
-    min-height: 0;
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 16px;
-    padding: 20px;
-    border-radius: 20px;
-  }
-  .home-features .feature:before {
-    left: 20px;
-    right: 20px;
-  }
-  .home-features .feature-icon {
-    width: 48px;
-    height: 48px;
-    margin: 0;
-  }
-  .home-features .feature h3 {
-    font-size: 17px;
-    margin: 0 0 4px;
-  }
-  .home-features .feature p {
-    font-size: 14px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .home-features .feature {
-    transition: none;
-  }
-  .home-features .feature:hover {
-    transform: none;
-  }
 }
 
 /* Step 04: a consistent public-page masthead and a truthful About story. */
@@ -2484,19 +2362,6 @@ html:lang(bn) .hero-ribbon {
 .public-motion-root:not(.private-motion-disabled) .demo-copy h2 {
   text-wrap: balance;
   color: var(--palette-navy);
-}
-.public-motion-root:not(.private-motion-disabled) .cta-box {
-  border-radius: 28px;
-  background: linear-gradient(
-    120deg,
-    #20245f,
-    var(--palette-indigo) 62%,
-    #22546a
-  );
-  box-shadow: 0 22px 46px rgba(31, 44, 105, 0.2);
-}
-.public-motion-root:not(.private-motion-disabled) .cta-box h2 {
-  text-wrap: balance;
 }
 .public-motion-root:not(.private-motion-disabled) .not-found-page {
   margin: 64px auto 84px;

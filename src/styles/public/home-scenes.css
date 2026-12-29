@@ -1,0 +1,233 @@
+/* The drawn parts of the front page: books on a shelf, four reasons, the hill with four stops, the bus stop at the end.
+   Drawings are finished and still by default; the scroll moves them only where the browser can tie the two together. */
+.subject-rows [data-hue="0"], .reasons > :nth-child(1), .climb li:nth-child(1) { --hue: var(--palette-indigo); }
+.subject-rows [data-hue="1"], .reasons > :nth-child(2), .climb li:nth-child(2) { --hue: var(--palette-red); }
+.subject-rows [data-hue="2"], .reasons > :nth-child(3), .climb li:nth-child(3) { --hue: var(--palette-green); }
+.subject-rows [data-hue="3"], .reasons > :nth-child(4), .climb li:nth-child(4) { --hue: #00749a; }
+
+/* ── The bus: the same yellow as on the About page ── */
+.bus > :is(rect, path) { fill: #ffc42e; }
+.bus > .bus-line { fill: none; stroke: #34406b; stroke-width: 3; }
+.bus > .bus-glass { fill: #e4f3fb; }
+.bus > .bus-light { fill: #fff6d2; }
+.bus-wheel circle { fill: #34406b; }
+.bus-wheel circle + circle { fill: #dfe3f5; }
+.climb-tree path { stroke: color-mix(in srgb, var(--palette-amber) 45%, #6d6256); stroke-width: 6; stroke-linecap: round; }
+.climb-tree circle { fill: color-mix(in srgb, var(--palette-green) 34%, var(--rf-surface)); }
+.climb-cloud { fill: color-mix(in srgb, var(--palette-sky) 11%, var(--rf-surface)); }
+.climb-dash { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 16 13; }
+.climb-road, .stop-road { fill: none; stroke: color-mix(in srgb, var(--rf-brand) 45%, #8d93ad); stroke-width: 20; }
+
+/* ── The first screen ends in a road, and the bus sets off along it ── */
+/* `clip`, not `hidden`: a hidden box would be its own scroller and the bus would never move. */
+.hero { overflow: clip; }
+.hero-road { position: absolute; inset: auto 0 -1px; width: 100%; height: 140px; pointer-events: none; view-timeline: --hero-road block; }
+.hero-road > path:first-child { fill: #fff; }
+.hero-road > g { offset-path: path("M-60 96C200 114 430 88 720 98S1180 128 1500 82"); offset-distance: 40%; }
+
+/* ── Subjects: books standing on a shelf ── */
+.subject-rows ul { align-items: flex-end; padding: 18px 0 0; }
+/* The shelf is as long as the row, so it looks still while the books pass. */
+.subject-rows ul::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(#f0dfc3 58%, #d9bd90 58%);
+}
+.subject-rows ul { position: relative; padding-bottom: 12px; margin-bottom: 20px; }
+.subject-rows li {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 148px;
+  height: 178px;
+  margin-right: 14px;
+  padding: 24px 14px 14px 28px;
+  overflow: hidden;
+  border-radius: 5px 12px 4px 5px;
+  background: color-mix(in srgb, var(--hue) 13%, var(--rf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent), 5px 0 0 -1px var(--rf-surface), 5px 0 0 0 color-mix(in srgb, var(--hue) 24%, var(--rf-surface));
+  color: var(--hue);
+}
+/* The back of the book, and the ring on its cover */
+.subject-rows li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 14px; background: color-mix(in srgb, var(--hue) 42%, var(--rf-surface)); }
+.subject-rows li::after { content: ""; position: absolute; top: -34px; right: -34px; width: 118px; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--hue) 11%, transparent); }
+.subject-rows li:nth-child(3n + 2) { height: 160px; }
+.subject-rows li:nth-child(4n + 3) { height: 168px; width: 138px; }
+.subject-rows li svg { position: relative; z-index: 1; flex: none; }
+.subject-rows li strong { color: var(--rf-ink); font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* ── Four reasons, each one drawn ── */
+.reasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.home-features .feature { view-timeline: --reason block; padding: 12px 12px 24px; overflow: hidden; border: 1px solid var(--rf-line); border-radius: 26px; background: var(--rf-surface); }
+.reasons svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--hue) 24%, transparent) 1.2px, transparent 1.4px) 0 0 / 16px 16px, color-mix(in srgb, var(--hue) 8%, var(--rf-surface));
+}
+.reasons h3 { margin: 18px 12px 6px; color: var(--rf-ink); font-size: 1.2rem; line-height: 1.4; text-wrap: balance; }
+.reasons p { margin: 0 12px; color: var(--rf-text); font-size: 1rem; line-height: 1.7; }
+.reasons :is(path, circle) { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.reasons .paper { fill: var(--rf-surface); stroke: color-mix(in srgb, var(--hue) 30%, var(--rf-surface)); stroke-width: 2.5; }
+.reasons .ink { stroke: var(--rf-ink); }
+.reasons .ink-soft { stroke: color-mix(in srgb, var(--hue) 22%, var(--rf-surface)); stroke-width: 2; }
+.reasons .draw { stroke: var(--hue); stroke-width: 4; stroke-dasharray: 1; }
+.reasons .wrong { stroke: var(--palette-red); }
+.reasons .right { stroke: var(--palette-green); stroke-width: 5; }
+.reasons .ring { stroke: color-mix(in srgb, var(--hue) 45%, var(--rf-surface)); stroke-width: 1.6; }
+.reasons .fill { fill: var(--hue); }
+.reasons .dot { fill: var(--rf-surface); stroke: var(--hue); }
+.reasons .area { fill: color-mix(in srgb, var(--hue) 13%, transparent); }
+.reasons text { fill: var(--rf-ink); font: italic 600 15px Georgia, serif; }
+.reasons :is(.tiny, .sum) { font-family: inherit; font-style: normal; font-size: 11px; }
+.reasons .sum { font-size: 20px; }
+
+/* ── The hill ── */
+.climb { container-type: inline-size; position: relative; view-timeline: --climb block; }
+.climb-view { overflow: hidden; border: 1px solid var(--rf-line); border-radius: 32px; background: linear-gradient(color-mix(in srgb, var(--palette-sky) 13%, var(--rf-surface)), var(--rf-surface) 70%); box-shadow: 0 22px 50px rgb(38 40 105 / 10%); }
+.climb-view svg { display: block; width: 100%; height: auto; overflow: visible; }
+#climb-far stop { stop-color: color-mix(in srgb, var(--rf-brand) 15%, var(--rf-surface)); }
+#climb-near stop { stop-color: color-mix(in srgb, var(--palette-green) 17%, var(--rf-surface)); }
+#climb-far stop + stop { stop-opacity: 0; }
+#climb-near stop + stop { stop-color: color-mix(in srgb, var(--palette-green) 5%, var(--rf-surface)); }
+.climb-sun circle { fill: color-mix(in srgb, var(--palette-amber) 16%, transparent); }
+.climb-sun circle + circle { fill: color-mix(in srgb, var(--palette-amber) 42%, var(--rf-surface)); }
+.climb-post path { stroke: color-mix(in srgb, var(--rf-ink) 45%, var(--rf-surface)); stroke-width: 5; }
+.climb-post g { display: none; }
+.climb-bus {
+  offset-path: path("M-20 349C50 349 90 323 170 323C300 323 340 278 470 278C600 278 640 218 765 218C890 218 930 138 1050 138C1120 138 1170 151 1220 165");
+  offset-distance: 22%;
+}
+.climb ol { --u: calc(100cqw / 1200); position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.climb li { position: absolute; width: calc(270 * var(--u)); translate: -50%; }
+.climb li:nth-child(1) { left: calc(170 * var(--u)); top: calc(202 * var(--u)); }
+.climb li:nth-child(2) { left: calc(470 * var(--u)); top: calc(157 * var(--u)); }
+.climb li:nth-child(3) { left: calc(765 * var(--u)); top: calc(97 * var(--u)); }
+.climb li:nth-child(4) { left: calc(1050 * var(--u)); top: calc(17 * var(--u)); }
+.climb li a { display: grid; justify-items: center; gap: 4px; color: var(--rf-text); line-height: 1.6; text-align: center; }
+.climb-sign {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(66 * var(--u));
+  aspect-ratio: 1;
+  margin-bottom: calc(91 * var(--u));
+  border: 4px solid var(--rf-surface);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--hue) 15%, var(--rf-surface));
+  color: var(--hue);
+  box-shadow: var(--rf-shadow-3);
+}
+.climb-sign b { position: absolute; top: -12px; right: -12px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--hue); color: var(--rf-surface); font-size: 1rem; line-height: 1; }
+.climb li strong { color: var(--rf-ink); font-size: 1.2rem; line-height: 1.4; }
+.climb li a:hover strong { color: var(--hue); }
+.climb li a:focus-visible { outline: none; border-radius: 18px; box-shadow: var(--rf-ring); }
+
+/* ── The bus stop ── */
+.stop-card {
+  position: relative;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--rf-line);
+  border-radius: 32px;
+  background: linear-gradient(color-mix(in srgb, var(--palette-sky) 15%, var(--rf-surface)), var(--rf-surface) 78%);
+  box-shadow: 0 22px 50px rgb(38 40 105 / 10%);
+  view-timeline: --stop block;
+}
+.stop-card > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stop-words { position: relative; z-index: 1; display: grid; justify-items: start; gap: 8px; max-width: 620px; padding: 44px 52px 0; }
+.stop-words :is(h2, p) { margin: 0; }
+.stop-words h2 { color: var(--rf-ink); font-size: clamp(1.7rem, 2.8vw, 2.3rem); line-height: 1.35; text-wrap: balance; }
+.stop-words p { color: var(--rf-text); }
+.stop-words .button { margin-top: 10px; }
+.stop-sun { fill: color-mix(in srgb, var(--palette-amber) 42%, var(--rf-surface)); }
+.stop-hill { fill: color-mix(in srgb, var(--palette-green) 14%, var(--rf-surface)); }
+.stop-road { stroke-width: 34; }
+.stop-school > :is(path, rect) { fill: var(--rf-surface); stroke: color-mix(in srgb, var(--rf-brand) 26%, var(--rf-surface)); stroke-width: 3; stroke-linejoin: round; }
+.stop-school > path:first-child { fill: color-mix(in srgb, var(--palette-red) 20%, var(--rf-surface)); }
+.stop-school > .glass { fill: color-mix(in srgb, var(--palette-sky) 20%, var(--rf-surface)); }
+.stop-school > .door { fill: color-mix(in srgb, var(--rf-brand) 22%, var(--rf-surface)); }
+.stop-school > .flag { fill: var(--palette-red); stroke: none; }
+.stop-sign path { stroke: color-mix(in srgb, var(--rf-ink) 50%, var(--rf-surface)); stroke-width: 6; }
+.stop-sign rect { fill: var(--rf-surface); stroke: var(--rf-brand); stroke-width: 4; }
+.stop-sign .mini { fill: none; stroke: var(--rf-brand); stroke-width: 3.5; stroke-linecap: round; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .climb-sign { transition: transform 220ms var(--motion-ease-out); }
+  .climb li a:hover .climb-sign { transform: translateY(-5px) rotate(-4deg); }
+  .subject-rows li { transition: translate 220ms var(--motion-ease-out); }
+  .subject-rows li:hover { translate: 0 -10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero-road > g { animation: hero-drive linear both; animation-timeline: --hero-road; animation-range: cover 0% cover 85%; }
+    .climb-bus { animation: climb-drive linear both; animation-timeline: --climb; animation-range: cover 28% cover 68%; }
+    .climb-sun { animation: climb-sunrise linear both; animation-timeline: --climb; animation-range: cover 28% cover 68%; }
+    .reasons :is(.draw, .write, .fill, .dot, .area) { animation: reason-draw linear both; animation-timeline: --reason; animation-range: cover 18% cover 38%; }
+    .reasons :is(.write, .area) { animation-name: reason-write; }
+    .reasons .late { animation-range: cover 34% cover 42%; }
+    .reasons :is(.fill, .dot) { animation-name: reason-pop; transform-box: fill-box; transform-origin: center; animation-range: cover calc(18% + var(--turn) * 5%) cover calc(24% + var(--turn) * 5%); }
+    .stop-bus { animation: stop-arrive cubic-bezier(0.2, 0.7, 0.3, 1) both; animation-timeline: --stop; animation-range: cover 12% cover 50%; }
+  }
+}
+@keyframes hero-drive-phone { from { offset-distance: 31%; } to { offset-distance: 71%; } }
+@keyframes hero-drive { from { offset-distance: 6%; } to { offset-distance: 97%; } }
+@keyframes climb-drive { from { offset-distance: 4%; } to { offset-distance: 79%; } }
+@keyframes climb-sunrise { from { transform: translateY(150px); } }
+@keyframes reason-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes reason-write { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes reason-pop { from { transform: scale(0); } }
+@keyframes stop-arrive { from { transform: translateX(-880px); } }
+
+@media (max-width: 1000px) {
+  .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  /* The hill is a picture that passes by with the bus in the middle; its four signs are the four rows under it. */
+  .climb-view { height: 236px; border-radius: 26px; }
+  .climb-view svg { width: 780px; }
+  .climb-post g { display: block; }
+  .climb-post circle { fill: var(--rf-surface); stroke: var(--rf-brand); stroke-width: 5; }
+  .climb-post text { fill: var(--rf-brand); font-size: 32px; font-weight: 700; text-anchor: middle; }
+  .climb ol { position: static; display: grid; gap: 10px; margin-top: 14px; }
+  .climb li { position: static; width: auto; translate: none; }
+  .climb li a { grid-template-columns: 60px minmax(0, 1fr); justify-items: start; gap: 0 16px; padding: 12px 16px 12px 12px; border: 1px solid var(--rf-line); border-radius: 20px; background: var(--rf-surface); text-align: left; }
+  .climb-sign { grid-row: span 2; width: 60px; height: 60px; margin: 0; border: 0; box-shadow: none; }
+  .climb-sign b { top: -7px; right: -9px; width: 26px; height: 26px; border: 2px solid var(--rf-surface); }
+  .climb li strong { align-self: end; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .climb-view { view-timeline: --climb block; }
+    .climb-view svg { animation: climb-pass linear both; animation-timeline: --climb; animation-range: cover 28% cover 68%; }
+  }
+}
+@keyframes climb-pass { from { transform: none; } to { transform: translateX(min(0px, calc(100cqw - 780px))); } }
+@media (max-width: 760px) {
+  /* A phone sees the middle of the road only, so the bus keeps to it. */
+  .hero-road { height: 96px; }
+  .hero-road > g { animation-name: hero-drive-phone; }
+  .stop-card { display: grid; min-height: 0; border-radius: 26px; }
+  .stop-words { padding: 28px 22px 0; }
+  .stop-words .button { width: 100%; }
+  .stop-card > svg { position: static; height: 210px; margin-top: 6px; }
+}
+@media (max-width: 600px) {
+  .subject-rows li, .subject-rows li:nth-child(n) { width: 118px; height: 144px; margin-right: 11px; padding: 18px 10px 11px 23px; }
+  .subject-rows li:nth-child(3n + 2) { height: 132px; }
+  .subject-rows li svg { width: 28px; height: 28px; }
+  .subject-rows li strong { font-size: 0.95rem; }
+  .reasons { gap: 10px; }
+  .home-features .feature { padding: 8px 8px 16px; border-radius: 20px; }
+  .reasons h3 { margin: 12px 6px 4px; font-size: 1.05rem; }
+  .reasons p { margin: 0 6px; font-size: 0.95rem; line-height: 1.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject-rows ul::after { display: none; }
+}

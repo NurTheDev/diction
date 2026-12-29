@@ -125,7 +125,7 @@ main :is(h3, h4) {
 .class-picker .is-wide {
   grid-column: span 3;
 }
-.class-picker a {
+.class-picker li a {
   display: grid;
   place-items: center;
   min-height: 46px;
@@ -144,7 +144,7 @@ main :is(h3, h4) {
 .class-picker .is-wide a {
   font-size: 0.9rem;
 }
-.class-picker a:hover {
+.class-picker li a:hover {
   background: #2e3192;
   color: #fff;
 }
@@ -314,21 +314,6 @@ main :is(h3, h4) {
   }
   .home-doors .portal-shortcut strong {
     font-size: 0.8rem;
-  }
-  .public-motion-root .home-features .feature-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .public-motion-root .home-features .feature {
-    display: block;
-    padding: 16px 14px;
-  }
-  .public-motion-root .home-features .feature-icon {
-    margin-bottom: 10px;
-  }
-  .public-motion-root .home-features .feature p {
-    font-size: 0.82rem;
-    line-height: 1.55;
   }
   .course-next,
   .course-next .button {

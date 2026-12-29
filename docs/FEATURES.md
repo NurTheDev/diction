@@ -25,7 +25,8 @@ The home page follows the order a family asks its questions.
 - **Which class?** `ClassPicker` (`src/components/public/home-start.tsx`) shows Class 4–12 and the two model tests as buttons in the first screen. One tap opens `/courses?grade=…` with that class chosen; "Free trial class" there opens `/trial-class?grade=…` with the class already filled in. An unknown value is ignored and the form asks.
 - **Quick links.** `HomeDoors`: results, fees and homework (opens the family's own portal, or the login page), notices, practice tests, lecture sheets, the AI helper and admission.
 - **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
-- **Subjects.** Two rows glide past each other by themselves (`HomeSubjects`, CSS only, no buttons): every subject of the center's own list (Students → groups, `subjectPlan()`), each with its own icon, and how many there are. They wait under a pointer or finger; with *reduce motion* all subjects stand still in full view.
+- **One trip through the page (`src/components/public/home-scenes.tsx`, `src/styles/public/home-scenes.css`).** The yellow bus of the About page starts on the road under the first screen (`HeroRoad`), climbs a hill with the four stops from the free class to the good result (`HomePath`), and waits at the bus stop in front of the center at the end (`HomeStop`). The four reasons are drawn: a board, an answer sheet, a rising line, a corrected sum (`HomeReasons`). Everything is SVG and CSS and follows the scroll (`view-timeline`); a browser without that, or *reduce motion*, shows the finished drawings standing still. On a phone the hill passes by like a film and the four stops are a list under it.
+- **Subjects.** Books on two shelves glide past each other by themselves (`HomeSubjects`, CSS only, no buttons): every subject of the center's own list (Students → groups, `subjectPlan()`), each with its own icon, and how many there are. They wait under a pointer or finger; with *reduce motion* all subjects stand still in full view.
 - **Photos and "visit us".** Three or more published gallery photos show as a strip on the home page (`HomeGallery`); fewer show nothing. Before the last banner stand call, WhatsApp, directions and the map (`ContactPanel`, the same part as on the contact page).
 - **Class times.** `HomeTimes`, before the path: every class and shift with its usual start and end, read from the weekly routine (`src/lib/routine/public-times.ts`, rule in `usual-time.ts`: the hours most class days share; exam days and days off do not count). No teacher or room is shown. With fewer than three classes written it stays hidden.
 - **For parents.** `HomeParents`, after the path: a sample of the guardian's page, marked "Sample" and without any name, and the four things a family sees there.
@@ -396,7 +397,7 @@ portal-account form was needed before a student could sign in, and the two recor
   `test:teacher-visitors:browser`.
 - **Visitor calls for a teacher (`/teacher/visitors`).** Opens with the personal permission *Visitors and calls* (Website and settings →
   People and access → Permissions; read = see numbers, write = also save results and notes), or by itself while the teacher has an open
-  assigned task of the type *Visitor*. A level chosen by hand is never widened by a task. The page lists calls given to that teacher,
+  assigned task of the type *Visitor*. A level chosen by hand is never widened by a task. The page lists
   today's calls and every open visitor, with each number printed. Staff always have the visitors screens. Every read and write checks
   again (`src/lib/leads/visitor-teachers.ts`, `src/lib/portal/teacher-visitor-access.ts`). The desk's "Call today" list prints the numbers too.
 

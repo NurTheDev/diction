@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
   ArrowRight, Atom, Banknote, Bell, BookA, BookOpen, CalendarCheck, Briefcase, Calculator, ChartNoAxesCombined, ChartPie, Check, ClipboardCheck, Dna, FileText, FlaskConical, Globe,
-  HeartHandshake, Landmark, Languages, Map as MapIcon, Microscope, Monitor, NotebookPen, Pencil, Presentation, ReceiptText, Scale, Sigma, Sparkles, UserPlus,
+  HeartHandshake, Landmark, Languages, Map as MapIcon, Microscope, Monitor, NotebookPen, ReceiptText, Scale, Sigma, Sparkles, UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -87,7 +87,7 @@ const SUBJECT_ICONS: Record<string, LucideIcon> = {
   geography: MapIcon, economics: ChartPie,
 };
 
-/** Every subject of the owner's own list (Students → groups), so the front page never falls behind it. */
+/** Every subject of the owner's own list (Students → groups) as a book on two shelves, so the front page never falls behind it. */
 export async function HomeSubjects({ locale }: { locale: string }) {
   const [t, plan] = await Promise.all([
     getTranslations("homeStart"),
@@ -104,14 +104,14 @@ export async function HomeSubjects({ locale }: { locale: string }) {
       <div className="subject-rows" data-subject-rows>
         {[names.slice(0, half), names.slice(half)].filter((row) => row.length).map((row, at) => {
           // The row is drawn an even number of times and moves by half its length, so its end is never seen.
-          const copies = 2 * Math.ceil(9 / row.length);
+          const copies = 2 * Math.ceil(12 / row.length);
           return (
             <ul key={at} style={{ "--time": `${(row.length * copies) / 2 * 5}s` } as CSSProperties}>
               {Array.from({ length: copies }, (_, copy) => row.map((name, i) => {
                 const key = subjectKey(name), Icon = SUBJECT_ICONS[key] ?? BookOpen;
                 return (
                   <li key={`${copy}-${key}`} data-hue={(i + at * 2) % 4} aria-hidden={copy > 0 || undefined}>
-                    <span><Icon size={24} aria-hidden="true" /></span>
+                    <Icon size={34} strokeWidth={1.6} aria-hidden="true" />
                     <strong>{SUBJECT_ICONS[key] ? t(`subject.${key}`) : name}</strong>
                   </li>
                 );
@@ -148,46 +148,6 @@ export async function HomeGallery({ photos }: { photos: PublicEditorial[] }) {
         </ul>
         <div className="center-link">
           <Link className="text-link" href="/gallery">{t("all")} <ArrowRight size={16} aria-hidden="true" /></Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const PATH = [
-  { key: "trial", href: "/trial-class", icon: Presentation },
-  { key: "admit", href: "/admission", icon: UserPlus },
-  { key: "learn", href: "/practice-tests", icon: NotebookPen },
-  { key: "follow", href: "/portal", icon: ChartNoAxesCombined },
-] as const;
-
-/** What happens after the first visit, as one pencil line from a free class to the family's own page. */
-export async function HomePath({ locale }: { locale: string }) {
-  const t = await getTranslations("homeStart.path");
-  const number = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en");
-  return (
-    <section className="section home-path" aria-labelledby="home-path-title">
-      <div className="wrap">
-        <div className="section-head">
-          <div className="section-tag">✦ &nbsp; {t("tag")}</div>
-          <h2 id="home-path-title">{t("title")}</h2>
-        </div>
-        <div className="path-line">
-          <svg viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M150 48 C260 48 340 112 450 112 S640 48 750 48 S940 112 1050 112 S1150 100 1186 40" />
-          </svg>
-          <Pencil className="path-pencil" size={30} aria-hidden="true" />
-          <ol>
-            {PATH.map(({ key, href, icon: Icon }, i) => (
-              <li key={key}>
-                <Link href={href}>
-                  <span className="path-stop"><Icon size={32} aria-hidden="true" /><b>{number.format(i + 1)}</b></span>
-                  <strong>{t(`${key}.title`)}</strong>
-                  <span>{t(`${key}.text`)}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
     </section>
