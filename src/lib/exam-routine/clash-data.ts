@@ -2,6 +2,7 @@ import 'server-only';
 import mongoose from 'mongoose';
 import { DailyRoutine, MasterRoutine } from '@/models/Routine';
 import { CenterClassGroup } from '@/models/CenterRecords';
+import { CLASS_SHIFT_KEYS, SAVED_SHIFT_WORDS } from '@/lib/classes/class-shared';
 import { splitsIntoGroups } from '@/lib/classes/class-catalog';
 import { STUDENT_GROUPS, takesSubject } from '@/lib/exams/subject-groups';
 import { subjectPlan } from '@/lib/exams/subject-plan';
@@ -30,11 +31,13 @@ export async function classDaysOff(classIds: string[], from: string): Promise<Ma
 /** Roadmap #50 · read the class's holidays and weekly day off for the month, then apply the pure rule. */
 export async function examClashesFor(classId: string, shift: string, month: string, entries: ClashEntry[]): Promise<ExamClash[]> {
   if (!entries.length || !mongoose.isValidObjectId(classId)) return [];
+  // An exam keeps its shift as "morning", the class routine as the Bangla word.
+  const shifts = [shift, SAVED_SHIFT_WORDS[(CLASS_SHIFT_KEYS as readonly string[]).indexOf(shift)]].filter(Boolean);
   const [group, plan, holidays, offDays] = await Promise.all([
     CenterClassGroup.findById(classId).select('name level academicYear').lean<{ _id: unknown; name: { bn: string; en?: string }; level?: string; academicYear: number } | null>(),
     subjectPlan(),
-    DailyRoutine.find({ classGroup: classId, shift, date: { $regex: `^${month}-` }, status: 'holiday' }).select('date holidayReason').limit(62).lean<{ date: string; holidayReason?: string }[]>(),
-    MasterRoutine.find({ classGroup: classId, shift, active: true, dayType: 'off' }).select('weekday').limit(7).lean<{ weekday: number }[]>(),
+    DailyRoutine.find({ classGroup: classId, shift: { $in: shifts }, date: { $regex: `^${month}-` }, status: 'holiday' }).select('date holidayReason').limit(62).lean<{ date: string; holidayReason?: string }[]>(),
+    MasterRoutine.find({ classGroup: classId, shift: { $in: shifts }, active: true, dayType: 'off' }).select('weekday').limit(7).lean<{ weekday: number }[]>(),
   ]);
   const split = !!group && splitsIntoGroups({ id: classId, name: group.name, level: group.level, year: group.academicYear }) === true;
   const takes = STUDENT_GROUPS.map((part) => takesSubject(plan, { group: part }));

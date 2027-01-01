@@ -861,7 +861,7 @@ The **class routine** already warned when a teacher or a room is booked twice at
 - an exam on a date the daily routine marks as a holiday (the reason is shown);
 - an exam on the class's weekly day off.
 
-It is only a warning, so nothing is blocked and the printed sheet is unchanged. Code: `src/lib/exam-routine/clashes.ts`, `src/lib/exam-routine/clash-data.ts`. Test: `tests/exam-clashes.test.ts`.
+It is only a warning, so nothing is blocked and the printed sheet is unchanged. Code: `src/lib/exam-routine/clashes.ts`, `src/lib/exam-routine/clash-data.ts`. Tests: `tests/exam-clashes.test.ts`, `tests/exam-clash-days.integration.ts` (each shift against its own days off and holidays).
 
 ## Google reviews link (roadmap #32)
 
