@@ -31,6 +31,7 @@ import {keyOf} from '../src/lib/exam-routine/rules';
 import {examShiftForRoutine,linkedExamsForMonth} from '../src/lib/routine/linked-exams';
 import {saveDailySheet,saveMasterPeriod,setMasterDayType} from '../src/lib/routine/engine';
 import {duplicateMasterDay} from '../src/lib/routine/bulk';
+import {dhakaCalendar} from '../src/lib/center/month-status';
 import {centreSlots,centreWeek,dailySheet,masterWeek,printNotice,routineClass,shiftsForClass,teacherSchedule} from '../src/lib/routine/read';
 import {classShiftWords} from '../src/lib/classes/shift-words';
 import {masterDayTypeSchema} from '../src/schemas/routine';
@@ -42,6 +43,8 @@ import {TeachingAssignment} from '../src/models/Routine';
 import {classDispatchText} from '../src/lib/routine/dispatch';
 
 const FRIDAY=5,SATURDAY=6;
+/** The classes belong to the year this runs in: lists leave out last year's. */
+const YEAR=dhakaCalendar(new Date()).year;
 const FRIDAY_DATE='2026-11-20',SATURDAY_DATE='2027-01-02';
 const SHIFT='সকাল';
 
@@ -55,7 +58,7 @@ async function run(){
   try{
     const actor=String((await User.create({name:'DT actor',passwordHash:'x',role:'admin',email:`dt-${Date.now()}@example.test`}))._id);
     await MasterRoutine.init();
-    const group=await CenterClassGroup.create({name:{bn:'অষ্টম শ্রেণি',en:'Class Eight'},academicYear:2026,
+    const group=await CenterClassGroup.create({name:{bn:'অষ্টম শ্রেণি',en:'Class Eight'},academicYear:YEAR,
       shift:SHIFT,shifts:['morning'],active:true,monthlyFee:1000});
     const classId=String(group._id);
     const type=(weekday:number,dayType:'class'|'off'|'exam')=>setMasterDayType({classId,shift:SHIFT,weekday,dayType,actor});
@@ -136,7 +139,7 @@ async function run(){
     await publish('2027-01-09','morning','Next Saturday');
     await publish(SATURDAY_DATE,'evening','Other shift');
     await publish('2027-01-03','morning','Sunday exam');
-    const otherGroup=await CenterClassGroup.create({name:{bn:'নবম',en:'Nine'},academicYear:2026,
+    const otherGroup=await CenterClassGroup.create({name:{bn:'নবম',en:'Nine'},academicYear:YEAR,
       shift:SHIFT,shifts:['morning'],active:true,monthlyFee:1000});
     await CenterExamRoutine.create({requestId:crypto.randomUUID(),classGroup:otherGroup._id,shift:'morning',
       month:'2027-01',date:SATURDAY_DATE,subject:'Other class',subjectKey:'other class',
@@ -217,7 +220,7 @@ async function run(){
     assert.equal((await day(FRIDAY)).dayType,'class','a refused write changes nothing');
 
     /* ── a class nobody gave a shift still has a week (owner, 2026-12-28: "weekly off does nothing") ── */
-    const plain=await CenterClassGroup.create({name:{bn:'চতুর্থ শ্রেণি',en:'Class Four'},academicYear:2026,shifts:[],active:true,monthlyFee:900});
+    const plain=await CenterClassGroup.create({name:{bn:'চতুর্থ শ্রেণি',en:'Class Four'},academicYear:YEAR,shifts:[],active:true,monthlyFee:900});
     const plainId=String(plain._id),plainShift=(await shiftsForClass((await routineClass(plainId,'bn'))!,await classShiftWords()))[0]||'';
     const posted=masterDayTypeSchema.safeParse({classId:plainId,shift:plainShift,weekday:'5',dayType:'off'});
     assert.ok(posted.success,'the board of a class without a shift posts something the server accepts');
@@ -248,6 +251,14 @@ async function run(){
     assert.equal(remade[FRIDAY].dayType,'off');
     assert.equal(await TeachingAssignment.countDocuments({classGroup:plainId}),1,'saving again does not repeat who teaches what');
     assert.equal((await centreBoard('bn')).classes.find(item=>item.id===plainId)!.plan.tracks[0].room,'1201','and the plan is remembered');
+
+    /* ── a class that closed for good holds nobody: not its teacher, not the notice ─────────────────── */
+    assert.ok((await centreSlots(1)).some(slot=>slot.classId===plainId)&&(await teacherSchedule(busyTeacher,'en'))!.week.some(entry=>entry.rows.some(row=>row.classId===plainId)));
+    await CenterClassGroup.updateOne({_id:plainId},{$set:{active:false}});
+    assert.ok(!(await centreSlots(1)).some(slot=>slot.classId===plainId)&&!(await centreWeek()).some(slot=>slot.classId===plainId));
+    assert.ok(!(await teacherSchedule(busyTeacher,'en'))!.week.some(entry=>entry.rows.some(row=>row.classId===plainId)));
+    assert.ok(!(await printNotice('2027-01-04','en'))!.classes.some(row=>row.classId===plainId));
+    await CenterClassGroup.updateOne({_id:plainId},{$set:{active:true}});
 
     /* ── one day off for every class ───────────────────────────────────────────────────────────── */
     await reopenDays({ids:[String((await MasterRoutine.findOne({classGroup:plainId,weekday:FRIDAY}).select('_id'))!._id)],actor});

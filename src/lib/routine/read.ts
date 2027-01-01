@@ -285,6 +285,13 @@ export async function masterWeek(classId:string,shift:string,language:Language):
   });
 }
 
+/** The week of every class that still runs. A closed class keeps its week in the database, but it holds no teacher or room. */
+async function runningWeeks(filter:Record<string,unknown>):Promise<MasterDoc[]>{
+  const docs=await MasterRoutine.find(filter).limit(2000).lean<MasterDoc[]>();
+  const closed=new Set((await CenterClassGroup.distinct('_id',{_id:{$in:docs.map(doc=>doc.classGroup)},active:false})).map(String));
+  return docs.filter(doc=>!closed.has(String(doc.classGroup)));
+}
+
 /**
  * Every period the centre has written for one weekday, as the clash check reads it — across classes,
  * because a teacher double-booked is only visible from the class they were double-booked *out of*.
@@ -295,7 +302,7 @@ export async function centreSlots(weekday:number,opts:{excludeClass?:string;excl
   /* A weekly day off holds nobody: its kept periods are not a teacher or a room on that weekday. */
   const filter:Record<string,unknown>={weekday,dayType:{$ne:'off'}};
   if(opts.excludeClass&&mongoose.isValidObjectId(opts.excludeClass))filter.classGroup={$ne:opts.excludeClass};
-  const docs=await MasterRoutine.find(filter).lean<MasterDoc[]>();
+  const docs=await runningWeeks(filter);
   const classes=await CenterClassGroup.find({_id:{$in:docs.map(doc=>doc.classGroup)}}).lean<ClassDoc[]>();
   const className=new Map(classes.map(doc=>[String(doc._id),(doc.name.bn||'').trim()]));
   const teacherNames=await namesFor(docs.flatMap(doc=>doc.periods.filter(live).map(period=>String(period.teacher||''))));
@@ -336,7 +343,7 @@ export async function centreSlots(weekday:number,opts:{excludeClass?:string;excl
  * once for the whole week, so a clash line can name the person and the class it landed on.
  */
 export async function centreWeek():Promise<RoutineSlot[]>{
-  const docs=await MasterRoutine.find({dayType:{$ne:'off'}}).limit(2000).lean<MasterDoc[]>();
+  const docs=await runningWeeks({dayType:{$ne:'off'}});
   const classes=await CenterClassGroup.find({_id:{$in:docs.map(doc=>doc.classGroup)}}).lean<ClassDoc[]>();
   const className=new Map(classes.map(doc=>[String(doc._id),(doc.name.bn||'').trim()]));
   const teacherNames=await namesFor(docs.flatMap(doc=>doc.periods.filter(live).map(period=>String(period.teacher||''))));
@@ -494,7 +501,7 @@ export async function teacherSchedule(teacherId:string,language:Language,now:Dat
   const dates=scheduleDates(now);
   const weekdays=[...new Set(dates.map(date=>weekdayOf(date)))];
   const [masters,sheets]=await Promise.all([
-    MasterRoutine.find({weekday:{$in:weekdays}}).lean<MasterDoc[]>(),
+    runningWeeks({weekday:{$in:weekdays}}),
     DailyRoutine.find({date:{$in:dates}}).lean<DailyDoc[]>(),
   ]);
   const names=await classNames([...masters,...sheets],language);
@@ -544,13 +551,15 @@ export async function printNotice(date:string,language:Language):Promise<DayNoti
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
   const weekday=weekdayOf(date);
   const [masters,sheets,groups]=await Promise.all([
-    MasterRoutine.find({weekday}).lean<MasterDoc[]>(),
+    runningWeeks({weekday}),
     DailyRoutine.find({date}).lean<DailyDoc[]>(),
     routineClasses(language),
   ]);
   const teacherNames=await namesFor([...masters,...sheets]
     .flatMap(doc=>doc.periods.filter(live).map(period=>String(period.teacher||''))));
-  const nameOf=new Map(groups.map(group=>[group.id,group.name]));
+  /* By id, not from the class list: a past date's own sheet can belong to a class that has closed since. */
+  const stored=await CenterClassGroup.find({_id:{$in:[...masters,...sheets].map(doc=>doc.classGroup)}}).select('name shift shifts').lean<ClassDoc[]>();
+  const nameOf=new Map(stored.map(doc=>[String(doc._id),(language==='bn'?doc.name.bn:doc.name.en)||doc.name.bn]));
   const held=new Set(sheets.map(sheet=>[String(sheet.classGroup),sheet.shift].join('~')));
   /* What the week says this weekday is for each class and shift, so a date's own sheet still carries it. */
   const typeOf=new Map(masters.map(doc=>[[String(doc.classGroup),doc.shift].join('~'),plannedDayType(dayTypeOf(doc.dayType),date)]));
@@ -578,7 +587,7 @@ export async function printNotice(date:string,language:Language):Promise<DayNoti
   }
   if([...notices.values()].some(entry=>entry.dayType==='exam'&&entry.status!=='holiday')){
     const [published,labels]=await Promise.all([linkedExamsForNotice(date),classShiftWords()]);
-    const groupOf=new Map(groups.map(group=>[group.id,group]));
+    const groupOf=new Map(stored.map(doc=>[String(doc._id),{shift:doc.shift||'',shifts:(doc.shifts||[]).map(String)}]));
     for(const entry of notices.values()){
       if(entry.dayType!=='exam'||entry.status==='holiday')continue;
       const group=groupOf.get(entry.classId);

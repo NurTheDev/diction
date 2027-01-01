@@ -107,9 +107,9 @@ async function run(){
     assert.equal(source('other').visitors,1);
 
     const byClass=await leadFunnel({breakdown:'class'},NOW);
-    assert.equal(byClass.rows.length,13,'twelve classes and the leads whose class was never read');
-    assert.deepEqual(byClass.rows.slice(0,12).map(r=>r.key),['1','2','3','4','5','6','7','8','9','10','11','12'],'in order, so the CSV keeps one shape');
-    assert.equal(byClass.rows[12].key,'none');
+    assert.equal(byClass.rows.length,10,'the nine classes taught here (4 to 12) and the leads whose class was never read');
+    assert.deepEqual(byClass.rows.slice(0,9).map(r=>r.key),['4','5','6','7','8','9','10','11','12'],'in order, so the CSV keeps one shape');
+    assert.equal(byClass.rows[9].key,'none');
     const klass=key=>byClass.rows.find(r=>r.key===key);
     assert.deepEqual({v:klass('9').visitors,t:klass('9').trial,a:klass('9').admitted,b:klass('9').admittedFromTrial},{v:4,t:2,a:0,b:0});
     assert.equal(klass('9').visitorToTrial,50,'class 9 is where the front desk is spending its calls');

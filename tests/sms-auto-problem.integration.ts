@@ -128,6 +128,8 @@ async function run(){
 
     // ---- 2. The money first, then the message: exactly the sequence the payment action performs.
     await CenterSettings.updateOne({key:'main'},{$set:{autoReceipt:true}});
+    assert.equal((await autoSendReceipt(receiptInput,{now,provider:working.provider})).attempted,false,'automatic SMS is paused for everyone: an old saved switch sends nothing');
+    /* `ignoreToggle` from here on: what happens to a failure must still be right, for Retry and for the day the pause ends. */
     const cash=await recordCenterCash({
       requestId:randomUUID(),student:String(payer._id),academicYear:dueMonth.year,receiptNo:'9101',paidOn,note:'',
       allowSharedReceipt:false,lines:[{type:'monthly',month:dueMonth.month,amount:1200,otherLabel:''}],
@@ -140,7 +142,7 @@ async function run(){
     const broke=fakeProvider({status:'rejected',code:'1007'});
     let thrown=null,outcome=null;
     try{
-      outcome=await autoSendReceipt(receiptInput,{now,provider:broke.provider});
+      outcome=await autoSendReceipt(receiptInput,{now,ignoreToggle:true,provider:broke.provider});
     }catch(error){thrown=error}
     assert.equal(thrown,null,'a failed automatic receipt never throws at its caller — that is what keeps a saved payment from becoming an error');
     assert.equal(outcome.attempted,true,'it was attempted: the toggle is on');
@@ -175,7 +177,7 @@ async function run(){
     assert.ok(!item.messageBn.includes('\n')&&!item.messageEn.includes('Error'),'a sentence, never an exception or a stack trace');
 
     // ---- 4. The same failure again is one row with a count, not a pile of rows.
-    const again=await autoSendReceipt(receiptInput,{now,provider:fakeProvider({status:'rejected',code:'1007'}).provider});
+    const again=await autoSendReceipt(receiptInput,{now,ignoreToggle:true,provider:fakeProvider({status:'rejected',code:'1007'}).provider});
     assert.equal(again.failed,true);
     assert.equal(await CenterSmsAutoProblem.countDocuments(),1,'a repeating failure folds into the open row');
     const folded=(await autoSmsProblems()).items[0];
@@ -217,7 +219,7 @@ async function run(){
       total:120,fullTotal:150,percentage:80,grade:'A+',point:5,position:1,recordedBy:actor._id,
     });
     const batchesBefore=await CenterSmsBatch.countDocuments();
-    const noBatch=await autoSendClassResults({exam:String(resultExam._id),classGroup:String(group._id)},{now,provider:noBalanceProvider().provider});
+    const noBatch=await autoSendClassResults({exam:String(resultExam._id),classGroup:String(group._id)},{now,ignoreToggle:true,provider:noBalanceProvider().provider});
     assert.equal(noBatch.attempted,true);
     assert.equal(noBatch.failed,true);
     assert.ok(noBatch.problem);
@@ -238,7 +240,7 @@ async function run(){
        point of the whole exercise, since a result message cannot be un-sent once it is wrong. */
     const resultMessage=(await CenterSmsLog.findOne({status:'sent',templateKey:'exam_result'}).lean()).message;
     assert.match(resultMessage,/রসিদ শিক্ষার্থী/,'naming the child it is about');
-    assert.match(resultMessage,/বাংলা ৮০, গণিত ৪০/,'with their own subject marks');
+    assert.match(resultMessage,/বাংলা ৮০\/১০০, গণিত ৪০\/৫০/,'with their own subject marks');
     assert.match(resultMessage,/মোট ১২০\/১৫০/,'their own total against the exam’s full mark');
     assert.match(resultMessage,/অবস্থান ১/,'and their own position — all in Bangla digits');
     assert.equal(/\{\w+\}/.test(resultMessage),false,'with no chip left standing in it');
@@ -247,11 +249,11 @@ async function run(){
 
     // ---- 7. No false alarms: a class nobody is in, and a reminder queued for quiet hours.
     await CenterSettings.updateOne({key:'main'},{$set:{autoDue:true}});
-    const nobody=await autoSendClassDues(String(emptyGroup._id),{now,provider:fakeProvider().provider});
+    const nobody=await autoSendClassDues(String(emptyGroup._id),{now,ignoreToggle:true,provider:fakeProvider().provider});
     assert.equal(nobody.reason,'no overdue students');
     assert.equal(nobody.failed,undefined,'a class with nobody overdue is not a failure');
     await CenterSettings.updateOne({key:'main'},{$set:{quietStart:dhakaClock(now,-60),quietEnd:dhakaClock(now,60)}});
-    const queued=await autoSendClassDues(String(group._id),{now,provider:fakeProvider().provider});
+    const queued=await autoSendClassDues(String(group._id),{now,ignoreToggle:true,provider:fakeProvider().provider});
     assert.equal(queued.status,'queued','inside quiet hours the reminder waits instead of going out');
     assert.equal(queued.failed,undefined,'and waiting is the system working');
     assert.equal((await autoSmsProblems()).count,0,'so neither shows up as a problem');
@@ -266,7 +268,7 @@ async function run(){
     });
     const drafter=fakeProvider();
     const batchesBeforeDraft=await CenterSmsBatch.countDocuments();
-    const noResults=await autoSendClassResults({exam:String(draftExam._id),classGroup:String(group._id)},{now,provider:drafter.provider});
+    const noResults=await autoSendClassResults({exam:String(draftExam._id),classGroup:String(group._id)},{now,ignoreToggle:true,provider:drafter.provider});
     assert.equal(noResults.attempted,true);
     assert.equal(noResults.reason,'no results','an unpublished exam has no positions to quote');
     assert.equal(noResults.failed,undefined,'which is not a failure');

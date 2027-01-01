@@ -23,7 +23,7 @@
  *     report rather than as a fact. So that one column is `admittedFromTrial / trial`.
  *   • **A rate with nobody to divide by is null, never 0%.** Zero percent says "we tried and nobody
  *     converted"; an empty bucket says nothing at all, and the screen prints a dash for it.
- *   • **Empty buckets are printed.** All five sources and all twelve classes appear even at zero,
+ *   • **Empty buckets are printed.** All five sources and every class taught here appear even at zero,
  *     because a source that stopped bringing visitors is the interesting row, and because the CSV
  *     keeps the same shape from one month to the next. Months are the exception: only months that
  *     hold a lead appear, plus every month inside an explicit from/to range the operator chose.
