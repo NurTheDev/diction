@@ -17,7 +17,7 @@ import {
 } from "next-intl/server";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
-import "../globals.css";
+import "../public.css";
 /* Hind Siliguri carries Bangla letters; `--font-bengali` (src/styles/refresh/base.css) puts the clearer
    Noto Sans Bengali digits in front of it, so the one, six and seven read at any size. */
 const bengali = localFont({

@@ -1,3 +1,4 @@
+import '@/app/globals.css';
 import type { Metadata } from "next";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { featureAccess } from "@/lib/admin/individual-permissions";

@@ -95,7 +95,8 @@ assert.ok(
 );
 
 /* Components must not side-import their own .css files: Turbopack orders component CSS by import
-   discovery, which silently re-introduces cascade races against the manifest. Only layout.tsx loads globals.css. */
+   discovery, which silently re-introduces cascade races against the manifest. The site layout loads public.css;
+   admin and the portals load globals.css after it, which repeats every rule in the one true order. */
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -103,11 +104,12 @@ function walk(dir: string): string[] {
   });
 }
 const sideImports = walk('src')
-  .filter((f) => /\.(tsx?|jsx?)$/.test(f) && f !== 'src/app/[locale]/layout.tsx')
-  .filter((f) => /import\s+['"][^'"]+\.css['"]/.test(readFileSync(f, 'utf8')));
-assert.deepEqual(sideImports, [], 'only src/app/[locale]/layout.tsx imports CSS; all partials go through globals.css');
+  .filter((f) => /\.(tsx?|jsx?)$/.test(f))
+  .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g)].map((m) => `${f} ${m[1]}`))
+  .filter((entry) => entry !== 'src/app/[locale]/layout.tsx ../public.css' && !/^src\/app\/\[locale\]\/[\w/-]+\/(layout|page)\.tsx @\/app\/globals\.css$/.test(entry));
+assert.deepEqual(sideImports, [], 'the site layout imports public.css, a whole section imports globals.css, and nothing else imports CSS');
 
 console.log(
   `CSS architecture: globals.css is a ${lines.length}-line manifest over ${ordered.length - 1} balanced domain partials, ` +
-    'each imported once, single CSS entry (layout.tsx), root-absolute asset URLs intact, cascade anchors in order.',
+    'each imported once, no component CSS imports, root-absolute asset URLs intact, cascade anchors in order.',
 );

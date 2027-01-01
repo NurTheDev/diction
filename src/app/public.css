@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/*
+  What a visitor of the public site loads: globals.css without the partials no public page can use.
+  Keep the lines and their order the same as in globals.css. `tests/public-css.test.ts` fails when a public
+  page needs a partial that is missing here.
+*/
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+@import "../styles/public/layout-header.css";
+@import "../styles/public/interior-intake.css";
+@import "../styles/admin/shell-foundation.css";
+@import "../styles/portals/study-and-editorial.css";
+@import "../styles/public/navigation-dialogs-motion.css";
+@import "../styles/public/vibrant-scholar.css";
+@import "../styles/admin/clarity-typography.css";
+@import "../styles/admin/cash-reports-recycle-sms.css";
+@import "../styles/admin/leads-visitors-core.css";
+@import "../styles/admin/exams-results-core.css";
+@import "../styles/admin/routine-operations.css";
+@import "../styles/admin/visitors-modern.css";
+@import "../styles/admin/class-management.css";
+@import "../styles/achievements/cards-editor.css";
+@import "../styles/public/blog-extras.css";
+@import "../styles/admin/content-courses-faculty.css";
+@import "../styles/admin/row-delete-bulk-controls.css";
+@import "../styles/public/login-practice-runner.css";
+@import "../styles/public/ai-assistant.css";
+@import "../styles/public/practice-list.css";
+@import "../styles/admin/daily-collection.css";
+@import "../styles/admin/workspace-ux.css";
+@import "../styles/portals/home-pulse.css";
+@import "../styles/public/content-polish.css";
+@import "../styles/admin/exam-workspace.css";
+@import "../styles/admin/ux-focused-pages.css";
+@import "../styles/refresh/base.css";
+@import "../styles/refresh/portals.css";
+@import "../styles/refresh/public.css";
+@import "../styles/public/home-touches.css";
+@import "../styles/public/finder-teacher.css";
+@import "../styles/public/about.css";
+@import "../styles/public/home-scenes.css";
+@import "../styles/public/page-scenes.css";
+@import "../styles/portals/family-daily.css";
+@import "../styles/theme-dark.css";
+@import "../styles/motion.css";

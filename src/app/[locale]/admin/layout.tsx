@@ -1,3 +1,4 @@
+import '@/app/globals.css';
 import { RecycleToastHost } from "@/components/admin/recycle-toast-host";
 import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";
