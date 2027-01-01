@@ -1488,7 +1488,8 @@
       "payments": "Collect & edit payments",
       "visitors": "Visitors and calls",
       "sms": "Send SMS",
-      "reports": "Money reports"
+      "reports": "Money reports",
+      "teacherPay": "Teacher classes and pay"
     },
     "descriptions": {
       "blog": "Write, publish and withdraw blog posts.",
@@ -1509,7 +1510,8 @@
       "payments": "View payments; write allows collection and changes (teachers: monthly collection only).",
       "visitors": "See visitors and their numbers; write allows saving call results and notes. Opens in the teacher portal. Assigned visitor work turns it on by itself until that work is finished.",
       "sms": "View message history; write allows sending (teachers: one assigned student at a time).",
-      "reports": "See the day, month and year totals, profit, the receipt check and the month-end page; write also allows entering expenses. Without it only admins see them."
+      "reports": "See the day, month and year totals, profit, the receipt check and the month-end page; write also allows entering expenses. Without it only admins see them.",
+      "teacherPay": "See when teachers took their classes and what they are owed; write allows marking, rates, payments and settings."
     },
     "roles": {
       "teacher": "Teacher",
@@ -2461,7 +2463,8 @@
       "starter": "{n, plural, one {# ready-made item} other {# ready-made articles, tests and sheets}} for the website; add with one press",
       "drawers": "{n, plural, one {# person} other {# people}} took cash yesterday and did not count the drawer",
       "expenses": "{n, plural, one {# regular expense} other {# regular expenses}} from last month not entered yet this month",
-      "parentLinks": "Confirm the parent login of {count} students"
+      "parentLinks": "Confirm the parent login of {count} students",
+      "teacherPay": "Check {count} teacher classes or payments"
     },
     "start": {
       "new": "New",
@@ -2572,7 +2575,8 @@
       "reportsProfit": "Profit",
       "alumni": "Alumni wall",
       "parentVideos": "Parent videos",
-      "familyVoice": "What guardians say"
+      "familyVoice": "What guardians say",
+      "teacherPay": "Teacher classes & pay"
     },
     "search": "Search menu",
     "clearSearch": "Clear search",
@@ -7421,7 +7425,8 @@
       "error": {
         "invalid": "Not saved: check the date (not in the future), the type and the amount.",
         "reason": "Write why the expense is being voided.",
-        "gone": "That expense was already voided."
+        "gone": "That expense was already voided.",
+        "teacher": "This was paid for a teacher's classes. Cancel it on the “Teacher classes & pay” page."
       },
       "cat": {
         "salary": "Teacher / staff salary",
@@ -7434,7 +7439,8 @@
       "repeatTitle": "Every month’s expenses",
       "repeatHelp": "Last month’s salaries, rent and bills not yet written this month. Keep the tick if it is paid, correct the amount, then save all at once.",
       "repeatButton": "Save ticked expenses",
-      "repeated": "{n, plural, one {# expense saved.} other {# expenses saved.}}"
+      "repeated": "{n, plural, one {# expense saved.} other {# expenses saved.}}",
+      "teacherPay": "See it in teacher pay"
     },
     "visits": {
       "title": "Website visits",
@@ -8189,7 +8195,8 @@
       "unpaid": "Unpaid this month",
       "lessons": "Taught in class",
       "today": "Today's classes",
-      "suggest": "Write to the owner"
+      "suggest": "Write to the owner",
+      "classTime": "Class time & pay"
     }
   },
   "weeklyReport": {
@@ -10098,6 +10105,11 @@
       "/admin/exports": [
         "Choose a list and download it as CSV.",
         "Before an import look at the changes first; nothing changes until then."
+      ],
+      "/admin/teacher-pay": [
+        "Today: the routine beside the real times. Press when a class begins or ends if the teacher did not scan.",
+        "Accounts: set each teacher's rate, decide the classes that wait, pay, then take the signature.",
+        "QR and rules: print the QR once, mark the centre's computer and its location."
       ]
     }
   },
@@ -10161,6 +10173,247 @@
       "requests": "New admission applications",
       "feeYear": "Fee year",
       "site": "Website work"
+    }
+  },
+  "teacherPay": {
+    "title": "Teacher classes and pay",
+    "intro": "For teachers paid by the class: when each class really began and ended, and what is to be paid.",
+    "tab": {
+      "today": "Today",
+      "accounts": "Accounts",
+      "settings": "QR and rules"
+    },
+    "before": "Day before",
+    "after": "Next day",
+    "everyone": "Show every teacher",
+    "onlyRated": "Only teachers paid by the class",
+    "everybody": "Every teacher",
+    "setupFirst": "The QR is not fully set up yet.",
+    "waitsToday": "Waiting for your answer: {n}. Choose full, half or none.",
+    "noClasses": "No classes here.",
+    "addClass": "Write an extra class",
+    "addHelp": "For a class that is not in the routine. One from the routine is already in the list.",
+    "teacher": "Teacher",
+    "choose": "Choose",
+    "day": "Date",
+    "extraClass": "Extra class",
+    "absent": "Did not come",
+    "notStarted": "Not started",
+    "taught": "{n} min taught",
+    "paid": "Paid",
+    "waiting": "To decide",
+    "flag": {
+      "running": "Running",
+      "noStart": "No start",
+      "noEnd": "End not scanned",
+      "late": "{n} min late",
+      "short": "{n} of {m} min taught",
+      "place": "Place did not match",
+      "extra": "Extra class",
+      "noRate": "No rate set",
+      "streak": "Late too many times in a row: one class is cut"
+    },
+    "mark": {
+      "start": "Class began",
+      "end": "Class ended",
+      "absent": "Did not come"
+    },
+    "decide": {
+      "full": "Full",
+      "half": "Half",
+      "none": "None"
+    },
+    "edit": "Edit",
+    "save": "Save",
+    "lockedHelp": "This class is paid. To change it, cancel its payment first.",
+    "byRules": "By the rules",
+    "yes": "Yes",
+    "no": "No",
+    "field": {
+      "label": "Class and subject",
+      "start": "Planned start",
+      "end": "Planned end",
+      "startedAt": "Really began",
+      "endedAt": "Really ended",
+      "pay": "Taka for this class",
+      "note": "Note",
+      "absent": "Did not come",
+      "void": "Taken out",
+      "perClass": "Taka per class",
+      "longClass": "Taka for a long class"
+    },
+    "via": {
+      "wall": "wall QR",
+      "screen": "screen QR",
+      "office": "written by the office"
+    },
+    "wifiYes": "centre's internet",
+    "wifiNo": "another internet",
+    "metres": "{n} metres away",
+    "void": "Take out this entry",
+    "voidWhy": "Why?",
+    "restore": "Put back",
+    "removed": "Taken out: {n}",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "sum": {
+      "classes": "Unpaid classes",
+      "waiting": "To decide",
+      "absent": "Did not come",
+      "amount": "Ready to pay"
+    },
+    "older": "{n} earlier classes are still unpaid.",
+    "olderShort": "+ {n} earlier",
+    "showAll": "Show them too",
+    "payTitle": "Pay the teacher",
+    "payHelp": "Classes still to decide are left out and stay unpaid. The payment is also written in the expenses.",
+    "paidOn": "Paid on",
+    "how": "How",
+    "method": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank": "Bank"
+    },
+    "adjust": "More or less (e.g. 50 or -50)",
+    "adjustWhy": "Note (needed when more or less)",
+    "pay": "Pay {amount}",
+    "payments": "Payments",
+    "classes": "{n} classes",
+    "cancelled": "Cancelled",
+    "cancel": "Cancel payment",
+    "cancelHelp": "The expense is cancelled too. The classes can then be edited and paid again.",
+    "unsigned": "No signature yet",
+    "unsignedTitle": "Signature missing: {n}",
+    "unsignedHelp": "The teacher got the money but has not signed. They can sign here with a finger, or in their own login.",
+    "signed": {
+      "screen": "Signed on this screen",
+      "login": "Signed from own login",
+      "paper": "Signed on paper"
+    },
+    "sign": {
+      "box": "Sign here",
+      "save": "Save signature",
+      "clear": "Clear",
+      "open": "Sign now",
+      "paper": "Signed on paper",
+      "remove": "Take the signature again",
+      "of": "Signature of {name}"
+    },
+    "rateTitle": "Rate",
+    "rateHelp": "You can change it any time. A new rate counts from the next class; classes already taught keep the old one.",
+    "sameRate": "Same as other classes",
+    "alsoUnpaid": "Use it for taught, unpaid classes too",
+    "saveRate": "Save rate",
+    "addRate": "Add a teacher paid by the class",
+    "noRates": "No teacher is paid by the class yet. Add one below.",
+    "open": "Open",
+    "printSheet": "Print the month's sheet",
+    "mobile": "Mobile",
+    "month": "Month",
+    "dateShort": "Day",
+    "total": "Total",
+    "totalClass": "Total classes",
+    "accountant": "Accountant",
+    "director": "Director",
+    "sheetRule": "Note: be at the office {early} minutes before each class. {streak} late classes in a row cost one class.",
+    "sheetWaiting": "? = still to be decided ({n}), not in the taka.",
+    "done": {
+      "ok": "Saved.",
+      "paidNow": "Payment saved. Now take the signature.",
+      "invalid": "Not saved. Check the times and the taka.",
+      "clash": "Not saved. This teacher already has a class at that time.",
+      "gone": "Not saved. It has changed meanwhile; look again.",
+      "paid": "Not saved. The class is already paid.",
+      "noRate": "Set the teacher's rate first.",
+      "reason": "Write why.",
+      "why": "Write a note: why more or less?",
+      "changed": "Not paid. The sum has changed meanwhile; look at it again.",
+      "nothing": "There is nothing to pay.",
+      "future": "The date cannot be in the future.",
+      "spot": "Not saved. Paste the two numbers from Google Maps, like 23.7806, 90.4070.",
+      "network": "The internet address could not be read."
+    },
+    "rule": {
+      "lateMinutes": "Late after (minutes)",
+      "shortMinutes": "A class may be shorter by (minutes)",
+      "longMinutes": "A long class is from (minutes)",
+      "streak": "Late classes in a row that cost one class (0 = off)",
+      "earlyMinutes": "Can start this early (minutes)",
+      "metres": "How near the centre (metres)",
+      "checkWifi": "The phone must use the centre's Wi-Fi",
+      "checkPlace": "The phone must be at the centre (location)",
+      "screenOn": "Also use a QR on an office screen"
+    },
+    "settings": {
+      "qrTitle": "QR code",
+      "qrHelp": "Print it once and put it on the wall. Teachers scan it when a class begins and when it ends.",
+      "printQr": "Print the QR",
+      "openScreen": "Open the screen QR",
+      "makeCode": "Make the QR",
+      "newCode": "Make a new QR",
+      "newCodeHelp": "With a new QR, the one on the wall stops working and must be printed again.",
+      "deviceTitle": "The centre's internet",
+      "deviceHelp": "Press this once, on a computer that never leaves the centre and uses its Wi-Fi. While an admin page is open there, it tells the website the new address by itself. When that computer is off for 20 minutes, the location alone is enough.",
+      "addDevice": "This is the centre's computer",
+      "dropDevice": "Remove",
+      "thisOne": "This computer",
+      "seen": "last seen {when}",
+      "placeTitle": "Where the centre is",
+      "placeHelp": "Stand in the centre with a phone and press the button. Or paste the numbers from Google Maps.",
+      "spot": "Location numbers",
+      "saveSpot": "Save numbers",
+      "here": "I am at the centre now",
+      "finding": "Finding…",
+      "hereFailed": "The location could not be read. Allow it in the browser, or paste the numbers.",
+      "rulesTitle": "Rules"
+    },
+    "poster": {
+      "help": "Print once. It works until you make a new QR.",
+      "title": "Scan when class begins and ends",
+      "steps": [
+        "Join the centre's Wi-Fi and turn on location.",
+        "Scan this with the phone's camera.",
+        "Press “Class began”. After class, scan again and press “Class ended”."
+      ]
+    },
+    "screen": {
+      "title": "QR of the office screen",
+      "help": "Keep this page open. The QR changes by itself.",
+      "lost": "No connection. The QR will come back by itself.",
+      "off": "The screen QR is off. Turn it on in the rules."
+    },
+    "phone": {
+      "title": "Class time and pay",
+      "scanFirst": "Scan the QR at the centre when a class begins and when it ends.",
+      "oldCode": "This QR is old. Scan the one at the centre again.",
+      "today": "Today's classes",
+      "none": "No class in the routine today.",
+      "again": "Try again",
+      "extra": "Begin an extra class",
+      "sending": "Checking…",
+      "privacy": "Your location is checked only at this tap. We keep only how far you are from the centre.",
+      "account": "My account",
+      "sum": "Unpaid classes: {classes} · Ready: {amount} · Office is checking: {waiting}",
+      "list": "Every class",
+      "signHelp": "If you got this money, sign here.",
+      "anyway": "Send without location; the office will check",
+      "answer": {
+        "ok": "Saved.",
+        "check": "The time is saved, but the Wi-Fi or location did not match. Turn both on and try again, or tell the office.",
+        "already": "Already saved.",
+        "early": "It is too early for this class.",
+        "over": "The time of this class is over. Tell the office.",
+        "none": "This class is not in today's routine.",
+        "office": "The office has already written this class.",
+        "scan": "Too much time has passed. Scan the QR again.",
+        "denied": "Location is off for this site. Allow it in the browser and try again.",
+        "error": "Not saved. Try again."
+      }
     }
   }
 }

@@ -7,7 +7,7 @@ export type PortalRole = 'student' | 'parent' | 'teacher';
 export type DoorKey =
   | 'home' | 'examRoutine' | 'results' | 'homework' | 'fees' | 'progress' | 'weekly' | 'history' | 'notices'
   | 'materials' | 'study' | 'modelTests' | 'practice' | 'ai' | 'meetings' | 'videos' | 'voice'
-  | 'lessons' | 'suggest' | 'today' | 'rollCall' | 'marks' | 'classResults' | 'routine' | 'tasks' | 'records' | 'unpaid' | 'visitors';
+  | 'lessons' | 'suggest' | 'today' | 'rollCall' | 'marks' | 'classResults' | 'routine' | 'tasks' | 'records' | 'unpaid' | 'visitors' | 'classTime';
 /** Colour says what kind of page it is: class work, results, money, talking to people. */
 export type DoorTone = 'class' | 'result' | 'money' | 'talk';
 export type PortalDoor = { key: DoorKey; href: string; tone: DoorTone; bar?: boolean };
@@ -53,6 +53,7 @@ export const PORTAL_DOORS: Record<PortalRole, PortalDoor[]> = {
     { key: 'homework', href: '/teacher/homework', tone: 'class', bar: true },
     { key: 'marks', href: '/teacher/exams', tone: 'result', bar: true },
     { key: 'routine', href: '/teacher/routine', tone: 'class', bar: true },
+    { key: 'classTime', href: '/teacher/class-time', tone: 'money' },
     { key: 'rollCall', href: '/teacher/attendance', tone: 'class' },
     { key: 'classResults', href: '/teacher/results', tone: 'result' },
     { key: 'progress', href: '/teacher/progress', tone: 'result' },

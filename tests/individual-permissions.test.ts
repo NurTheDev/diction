@@ -71,6 +71,10 @@ for(const key of reports){
   assert(!permitted(key,'teacher',{reports:'write'})&&!permitted(key,'teacher',{payments:'write'}),'never the teacher portal');
 }
 assert(!featureAccess('staff',{reports:'read'},'reports','write')&&featureAccess('staff',{reports:'write'},'reports','write'));
+// What teachers are paid: the same, and never the teacher's own login.
+assert(permitted('teacherPay','admin')&&!permitted('teacherPay','staff')&&!permitted('teacherPay','staff',{payments:'write',reports:'write'})&&permitted('teacherPay','staff',{teacherPay:'read'}));
+assert(!permitted('teacherPay','teacher',{teacherPay:'write'}));
+for(const page of ['','qr/','screen/','print/'])assert.match(readFileSync(`src/app/[locale]/admin/teacher-pay/${page}page.tsx`,'utf8'),/requireFeaturePage\('teacherPay'\)/);
 for(const page of ['','year/','monthly/','receipt-audit/','profit/','month-end/'])
   assert.match(readFileSync(`src/app/[locale]/admin/reports/${page}page.tsx`,'utf8'),/await requireFeaturePage\('reports'\)|requireFeaturePage\('reports'\)/);
 assert.match(readFileSync('src/app/[locale]/admin/reports/daily/page.tsx','utf8'),/!reader \? admin\.id/,'without the grant the day shows one drawer');

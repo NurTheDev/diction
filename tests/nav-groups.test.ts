@@ -62,11 +62,11 @@ assert.equal(
    the class roll call (Students ▸ Attendance), so it carried 55; roadmap #34 added the alumni wall
    (Website ▸ admin only), so it carried 56; roadmap #52 added the parent video library
    (Communication, same roles as portal notices), so it carried 57; individual call appointments add one more. 2026-12-29: WhatsApp groups is a new screen (55), and so is what families write to the owner (56).
-   The call schedule is gone (55): the follow-up day does that job. */
+   The call schedule is gone (55): the follow-up day does that job. 2027-01-01: the classes and pay of guest teachers (56). */
 assert.equal(
   keys.length,
-  55,
-  `the menu now carries all 55 screens (found ${keys.length})`,
+  56,
+  `the menu now carries all 56 screens (found ${keys.length})`,
 );
 assert.equal(
   keys.includes("academics"),
@@ -99,7 +99,7 @@ const groupOf = (key: string): string | undefined =>
 for (const [group, wanted] of Object.entries({
   visitors: ["leads", "followUps", "leadSchedules", "leadsFunnel", "importLeads", "admissions", "intake"],
   students: ["centerStudents", "attendance", "accounts"],
-  classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherCvs"],
+  classes: ["classes", "routineMaster", "routineDaily", "materials", "faculty", "teacherPay", "teacherCvs"],
   exams: ["centerExams", "examRoutine", "gradingScale", "modelTests", "practice"],
   finance: ["centerDailyCash", "centerDues", "centerSheetView", "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear"],
   communication: ["sms", "portalNotices", "whatsappGroups", "messages", "familyVoice", "parentVideos"],
@@ -155,7 +155,7 @@ const expected: Record<string, string[]> = {
     "centerSheetView",
     "centerDues",
     /* Owner, 2027-01-01: money reports are closed to staff until an admin gives a person "Money reports". */
-    "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear",
+    "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear", "teacherPay",
     "teacherCvs",
     "intake",
     "gradingScale",

@@ -91,6 +91,7 @@ export const navGroups = [
       ["/admin/materials", "materials", FileText],
       /* Every teacher once: website profile, login and classes. */
       ["/admin/faculty", "faculty", GraduationCap],
+      ["/admin/teacher-pay", "teacherPay", Timer],
       ["/admin/teacher-cvs", "teacherCvs", FolderSearch],
     ],
   },
@@ -205,6 +206,7 @@ const ADMIN_ONLY_SCREENS = [
   "classes",
   "whatsappGroups",
   "teacherCvs",
+  "teacherPay",
   "intake",
   "gradingScale",
   "leadSchedules",
@@ -215,7 +217,7 @@ export const featureForNav:Record<string,IndividualFeature>={
   blog:'blog',notice:'notice',video:'video',gallery:'gallery',otherContent:'otherContent',sheets:'sheets',hero:'hero',faculty:'faculty',
   centerExams:'centerExams',examRoutine:'examRoutine',modelTests:'modelTests',practice:'practice',
   classes:'classes',whatsappGroups:'classes',routineMaster:'schedule',routineDaily:'schedule',centerStudents:'students',
-  centerDailyCash:'payments',centerDues:'payments',centerSheetView:'payments',sms:'sms',
+  centerDailyCash:'payments',centerDues:'payments',centerSheetView:'payments',sms:'sms',teacherPay:'teacherPay',
   ...Object.fromEntries(MONEY_REPORTS.map(key=>[key,'reports' as const])),
 };
 export function permitted(key:string,role:string,overrides?:PermissionOverrides){

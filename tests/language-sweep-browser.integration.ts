@@ -67,7 +67,9 @@ const PORTAL_PAGES=['/teacher/exams'];
 const PORTAL_CHROME=['.portal-hero','.portal-card-head','.notice-box','.admin-pagination','.admin-test-banner'];
 const PAGES=adminRoutes();
 /** A mounted screen that cannot be swept, and why. An entry here is a decision, not an oversight. */
-const NOT_A_SCREEN=new Map<string,string>([]);
+const NOT_A_SCREEN=new Map<string,string>([
+  ['/admin/teacher-pay/print','one teacher\'s sheet: without ?teacher= it answers "not found"; tests/teacher-pay-browser.integration.ts opens it'],
+]);
 const SWEPT=PAGES.filter(page=>!NOT_A_SCREEN.has(page));
 const BN=/[\u0980-\u09ff]/;
 /** A catalog key path painted where a word should be: the sign of a client component reading a group its

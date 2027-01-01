@@ -40,9 +40,9 @@ assert.deepEqual(buildBriefing({...quiet,callbacks:0,atRisk:0,rolls:{count:0,hre
 for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of more)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 const moreSms=morningSummaryText(more,'2026-12-17');assert.ok(moreSms.length<=MORNING_SMS_MAX&&moreSms.includes('2 parents want a call'),moreSms);
 // Yesterday's uncounted drawers are a warning, this month's missing salaries and rent a reminder; neither shows at zero.
-const money=buildBriefing({...quiet,drawers:{count:2,href:'/admin/reports/daily?date=2026-12-31'},expenses:3});
-assert.deepEqual(money.map(i=>[i.key,i.tone,i.count,i.href]),[['drawers','warn',2,'/admin/reports/daily?date=2026-12-31'],['expenses','info',3,'/admin/reports/profit']]);
-assert.deepEqual(buildBriefing({...quiet,drawers:{count:0,href:'/x'},expenses:0}),[]);
+const money=buildBriefing({...quiet,drawers:{count:2,href:'/admin/reports/daily?date=2026-12-31'},teacherPay:{count:4,href:'/admin/teacher-pay?tab=accounts'},expenses:3});
+assert.deepEqual(money.map(i=>[i.key,i.tone,i.count,i.href]),[['drawers','warn',2,'/admin/reports/daily?date=2026-12-31'],['teacherPay','warn',4,'/admin/teacher-pay?tab=accounts'],['expenses','info',3,'/admin/reports/profit']]);
+assert.deepEqual(buildBriefing({...quiet,drawers:{count:0,href:'/x'},teacherPay:{count:0,href:'/x'},expenses:0}),[]);
 for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of money)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 // Old public notices ask to be removed, and link to the list that shows only them. Ready-made content is said last, and only while some is left.
 const site=buildBriefing({...quiet,oldNotices:3,starter:31,owingStudents:2});

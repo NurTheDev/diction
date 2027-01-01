@@ -11,7 +11,8 @@ import { monthBefore, regularExpenses, type RegularExpense } from './profit';
 type Row = { _id: unknown; category: string; payee?: string; amount: number; status: string };
 /** Last month's salaries, rent and bills not yet written in `month` (YYYY-MM). */
 export async function missingRegularExpenses(month: string, session?: ClientSession): Promise<RegularExpense[]> {
-  const read = async (of: string) => (await CenterExpense.find({ paidOn: { $regex: `^${of}-` } }).select('category payee amount status').sort({ paidOn: 1, _id: 1 }).limit(1000).session(session || null).lean<Row[]>())
+  // What a teacher was paid for their classes is counted afresh each time, never repeated.
+  const read = async (of: string) => (await CenterExpense.find({ paidOn: { $regex: `^${of}-` }, teacherPayment: null }).select('category payee amount status').sort({ paidOn: 1, _id: 1 }).limit(1000).session(session || null).lean<Row[]>())
     .map((row) => ({ id: String(row._id), category: row.category, payee: row.payee || '', amount: row.amount, status: row.status }));
   const last = await read(monthBefore(month));
   return last.length ? regularExpenses(last, await read(month)) : [];

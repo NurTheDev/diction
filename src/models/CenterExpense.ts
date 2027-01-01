@@ -19,6 +19,8 @@ const expenseSchema = new Schema(
     voidReason: { type: String, maxlength: 500 },
     voidedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     voidedAt: Date,
+    /** Written by paying a teacher for their classes: it is cancelled there, and never offered again as a monthly salary. */
+    teacherPayment: { type: Schema.Types.ObjectId, ref: 'TeacherPayment', default: null },
   },
   { timestamps: true },
 );

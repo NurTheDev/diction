@@ -35,7 +35,7 @@ export async function logRetentionMonths():Promise<number>{
 }
 
 /** What happened to money stays as long as the money records do: receipts, voids, fees, expenses, drawers, imports. */
-const MONEY_LOG={$or:[{action:/^(?:cash|expense|import\.batch|workbook|exam-only\.payment|student\.fee|class\.fee|due\.snapshot)(?:[.-]|$)/},
+const MONEY_LOG={$or:[{action:/^(?:cash|expense|import\.batch|workbook|exam-only\.payment|student\.fee|class\.fee|due\.snapshot|teacher-pay)(?:[.-]|$)/},
   {'after.monthlyFee':{$exists:true}},{'before.monthlyFee':{$exists:true}}]};
 export async function trimOldLogs(now:Date=new Date()):Promise<TrimReport>{
   const months=await logRetentionMonths();

@@ -1,6 +1,7 @@
 import {DayInput} from '@/components/admin/popover';
 import { getTranslations } from 'next-intl/server';
 import { AdminSectionTabs } from '@/components/admin/section-tabs';
+import { Link } from '@/i18n/navigation';
 import { addExpense, repeatExpenses, voidExpense } from '@/actions/center-expenses';
 import { dashboardDigits } from '@/lib/admin/digits';
 import { formatDigits, formatNumber } from '@/lib/admin/format';
@@ -21,7 +22,7 @@ const num = (raw: string | undefined, min: number, max: number, fallback: number
   return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 };
 
-type Row = { _id: unknown; paidOn: string; category: string; amount: number; payee?: string; note?: string; status: string; voidReason?: string };
+type Row = { _id: unknown; paidOn: string; category: string; amount: number; payee?: string; note?: string; status: string; voidReason?: string; teacherPayment?: unknown };
 
 /** Roadmap #7 · income (the monthly collection report's own total) minus money paid out = the month's profit. */
 export default async function ProfitReport({ params, searchParams }: {
@@ -46,7 +47,7 @@ export default async function ProfitReport({ params, searchParams }: {
   const currency = common('currency');
   const money = (value: number) => `${value < 0 ? '−' : ''}${currency}${formatNumber(Math.abs(value), digits)}`;
   const defaultDay = today.startsWith(prefix) ? today : `${prefix}-01`;
-  const notice = query.saved ? t('profit.saved') : query.repeated ? t('profit.repeated', { count: formatNumber(num(query.repeated, 0, 1000, 0), digits), n: num(query.repeated, 0, 1000, 0) }) : query.voided ? t('profit.voided') : query.error ? t(`profit.error.${query.error === 'reason' ? 'reason' : query.error === 'gone' ? 'gone' : 'invalid'}`) : '';
+  const notice = query.saved ? t('profit.saved') : query.repeated ? t('profit.repeated', { count: formatNumber(num(query.repeated, 0, 1000, 0), digits), n: num(query.repeated, 0, 1000, 0) }) : query.voided ? t('profit.voided') : query.error ? t(`profit.error.${query.error === 'reason' ? 'reason' : query.error === 'gone' ? 'gone' : query.error === 'teacher' ? 'teacher' : 'invalid'}`) : '';
   return (
     <><AdminSectionTabs section="reports" role={admin.role} pathname="/admin/reports/profit" />
       <div className="admin-heading"><div>
@@ -128,6 +129,7 @@ export default async function ProfitReport({ params, searchParams }: {
                       <td data-label={t('profit.amount')} className="expense-amount">{money(row.amount)}</td>
                       <td>{row.status === 'void'
                         ? <small>{t('profit.voidedLabel')}: {row.voidReason}</small>
+                        : row.teacherPayment ? <Link className="text-link" href="/admin/teacher-pay?tab=accounts">{t('profit.teacherPay')}</Link>
                         : mayWrite && <form action={voidExpense} className="profit-void">
                             <input type="hidden" name="id" value={String(row._id)} />
                             <input type="hidden" name="month" value={prefix} />

@@ -30,6 +30,7 @@ import {ParentVideo} from '../src/models/ParentVideo';
 import {CenterVoiceNote} from '../src/models/CenterVoiceNote';
 import {CenterExpense} from '../src/models/CenterExpense';
 import {CenterCashCount} from '../src/models/CenterCashCount';
+import {TeacherClass,TeacherPayment,TeacherRate} from '../src/models/TeacherPay';
 import {recycleKinds,archivableKinds,canArchiveKind} from '../src/lib/admin/recycle-kinds';
 import {recycleRegistry} from '../src/lib/admin/recycle';
 import {kindSchema} from '../src/lib/admin/recycle-kinds';
@@ -50,7 +51,7 @@ assert.deepEqual(participating.map(([n])=>n).sort(),recycleRegistry.map(entry=>(
 //    the rule cannot touch them. Students keep their own removed status; payments are voided.
 //    (Portal accounts — the User schema — joined the bin in the §E6 second wave, with staff-role
 //    accounts reference-blocked; every other auth-adjacent or money-adjacent type stays outside.)
-for(const [name,model] of [['CenterExpense',CenterExpense],['CenterCashCount',CenterCashCount],['CenterStudent',CenterStudent],['CenterPayment',CenterPayment],['CenterFeeWaiver',CenterFeeWaiver],['CenterActivityLog',CenterActivityLog],['AdminAudit',AdminAudit],['CenterSmsLog',CenterSmsLog],['CenterSmsBatch',CenterSmsBatch],['CenterDueSnapshot',CenterDueSnapshot],['CenterImportBatch',CenterImportBatch],['CenterWorkbookBatch',CenterWorkbookBatch],['CenterExamResult',CenterExamResult],['AcademicStudent',AcademicStudent],['Result',Result],['Attendance',Attendance],['TestAttempt',TestAttempt]] as const){
+for(const [name,model] of [['CenterExpense',CenterExpense],['CenterCashCount',CenterCashCount],['TeacherClass',TeacherClass],['TeacherPayment',TeacherPayment],['TeacherRate',TeacherRate],['CenterStudent',CenterStudent],['CenterPayment',CenterPayment],['CenterFeeWaiver',CenterFeeWaiver],['CenterActivityLog',CenterActivityLog],['AdminAudit',AdminAudit],['CenterSmsLog',CenterSmsLog],['CenterSmsBatch',CenterSmsBatch],['CenterDueSnapshot',CenterDueSnapshot],['CenterImportBatch',CenterImportBatch],['CenterWorkbookBatch',CenterWorkbookBatch],['CenterExamResult',CenterExamResult],['AcademicStudent',AcademicStudent],['Result',Result],['Attendance',Attendance],['TestAttempt',TestAttempt]] as const){
   assert.equal((model.schema as any).path('deletedAt'),undefined,`${name} must never be auto-hidden`);
 }
 

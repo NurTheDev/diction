@@ -1,0 +1,101 @@
+/* Teachers paid by the class: src/components/admin/teacher-pay, the teacher's own phone page, and the printed sheet. */
+.tp-tabs { display: flex; gap: 4px; margin: 0 0 18px; overflow-x: auto; border-bottom: 1px solid var(--rf-line); }
+.tp-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 3px solid transparent; color: var(--rf-muted); font-weight: 600; white-space: nowrap; }
+.tp-tabs a[aria-current="page"] { border-color: var(--rf-brand); color: var(--rf-brand); }
+.tp-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+.tp-days strong { color: var(--rf-ink); font-size: 1.08rem; }
+
+.tp-list, .tp-payments, .tp-changes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tp-list { margin: 14px 0; }
+.tp-line, .tp-payment { min-width: 0; padding: 14px 16px; border: 1px solid var(--rf-line); border-radius: var(--rf-radius-lg); background: var(--rf-surface); }
+.tp-line[data-waits] { border-color: var(--rf-part-line); }
+.tp-line-main { display: grid; grid-template-columns: minmax(130px, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(84px, auto); align-items: center; gap: 8px 18px; }
+.tp-when, .tp-what { display: grid; gap: 2px; min-width: 0; }
+.tp-when strong, .tp-what strong { color: var(--rf-ink); overflow-wrap: anywhere; }
+.tp-when span, .tp-what span, .tp-quiet, .tp-payment span, .tp-payment small { color: var(--rf-muted); font-size: 0.9rem; }
+.tp-real { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.tp-real svg { display: inline; margin-right: 5px; vertical-align: -2px; }
+.tp-pay { display: grid; justify-items: end; color: var(--rf-ink); font-size: 1.05rem; }
+.tp-pay small { color: var(--rf-paid); font-size: 0.85rem; font-weight: 600; }
+.tp-pay .tp-wait { color: var(--rf-part); }
+.tp-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tp-line > .tp-buttons { margin-top: 12px; }
+
+.tp-edit > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; color: var(--rf-brand); font-weight: 600; cursor: pointer; }
+.tp-edit > summary::-webkit-details-marker { display: none; }
+.tp-edit[open] > summary svg { rotate: 180deg; }
+.tp-edit > * + * { margin-top: 10px; }
+.tp-buttons > .tp-edit[open] { flex-basis: 100%; }
+.tp-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); align-items: end; gap: 14px; }
+.tp-form label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+.tp-form .tp-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.tp-check input { flex: none; width: 20px; height: 20px; }
+.tp-form > .button { justify-self: start; }
+.tp-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tp-inline .admin-input { flex: 1 1 200px; min-width: 0; }
+.tp-changes { gap: 6px; color: var(--rf-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.tp-changes form { display: inline; }
+.tp-person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+.tp-person h2 { flex: 1 1 auto; margin: 0; }
+.tp-settings { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tp-settings .tp-changes { margin: 10px 0; }
+
+.tp-payment { display: grid; gap: 10px; }
+.tp-payment > div:first-child { display: grid; gap: 2px; }
+.tp-payment > div:first-child strong { color: var(--rf-ink); font-size: 1.08rem; }
+.tp-payment[data-void] { opacity: 0.7; }
+.tp-payment > .admin-badge { justify-self: start; }
+.tp-signed { display: flex; align-items: center; gap: 12px; }
+.tp-signed img { width: 150px; height: 50px; object-fit: contain; border-radius: 6px; background: #fff; }
+.tp-sign { display: grid; gap: 10px; }
+.tp-sign canvas { width: min(100%, 480px); aspect-ratio: 3; border: 2px dashed var(--rf-line-strong); border-radius: var(--rf-radius); background: #fff; cursor: crosshair; touch-action: none; }
+
+.portal-card:has(> .tp-list, > .tp-edit, > .tp-payments) + .portal-card { margin-top: 16px; }
+/* The teacher's phone: one big button for the class of this hour. */
+.tp-tap { display: grid; gap: 10px; margin-top: 12px; }
+.tp-tap .button { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.tp-tap .notice-box { margin: 0; }
+
+/* The wall poster borrows the door poster; the office screen shows its QR as large as it fits. */
+.tp-poster ol { margin: 0; padding: 0; list-style: none; font-size: 1.15rem; line-height: 1.7; }
+.tp-poster li { counter-increment: tp-step; }
+.tp-poster li::before { content: counter(tp-step) ". "; font-weight: 700; }
+.tp-poster:lang(bn) li::before { content: counter(tp-step, bengali) ". "; }
+.tp-screen { display: grid; justify-items: center; gap: 12px; padding: 20px; border-radius: var(--rf-radius-lg); background: #fff; color: #14163c; text-align: center; }
+.tp-screen h1 { margin: 0; color: inherit; }
+.tp-screen svg { width: min(100%, 62vh); fill: #000; background: #fff; }
+
+/* The month's sheet, laid out like the paper one. */
+.tp-sheet { padding: 20px; border: 1px solid #d5d9e8; border-radius: 12px; background: #fff; color: #14163c; }
+.tp-sheet h2 { margin: 0 0 8px; color: inherit; text-align: center; }
+.tp-sheet-head, .tp-sheet-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.tp-sheet-wrap { margin: 10px 0; overflow-x: auto; }
+.tp-sheet table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.tp-sheet :is(th, td) { height: 26px; padding: 2px 4px; border: 1px solid #8f95b3; background: #fff; color: inherit; text-align: center; white-space: nowrap; }
+.tp-sheet td span { display: block; }
+.tp-sheet .is-absent { color: #b0141c; }
+.tp-sheet-foot { align-items: end; margin-top: 40px; }
+.tp-sheet-foot > span { min-width: 150px; padding-top: 6px; border-top: 1px solid #14163c; text-align: center; }
+.tp-sheet-foot img { display: block; width: 130px; height: 44px; margin: -50px auto 0; object-fit: contain; }
+
+@media (max-width: 760px) {
+  .tp-line-main { grid-template-columns: minmax(0, 1fr) auto; }
+  .tp-what { grid-row: 2; grid-column: 1 / -1; }
+  .tp-real { grid-column: 1 / -1; }
+  .tp-pay { grid-row: 1; grid-column: 2; }
+  .tp-buttons > form > .button { min-height: 48px; }
+}
+@media print {
+  .tp-poster article { height: 200mm; }
+  .tp-poster svg { width: 110mm; }
+  /* The admin print layer hides everything but named print blocks; the sheet is one. */
+  .tp-sheet, .tp-sheet * { visibility: visible !important; }
+  .tp-sheet { position: absolute; inset: 0 0 auto; padding: 0; border: 0; }
+  .tp-sheet-wrap { margin: 4px 0; overflow: visible; }
+  .tp-sheet table { font-size: 6.5pt; }
+  .tp-sheet :is(th, td) { height: 4.3mm; padding: 0 2px; }
+  .tp-sheet p { margin: 0; font-size: 7pt; }
+  .tp-sheet-head, .tp-sheet-foot { flex-wrap: nowrap; font-size: 9pt; }
+  .tp-sheet-foot { margin-top: 15mm; }
+  .tp-sheet-foot > span { min-width: 0; flex: 1; }
+}

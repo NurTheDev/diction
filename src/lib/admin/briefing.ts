@@ -29,6 +29,8 @@ export type BriefingInput = {
   drawers?: { count: number; href: string };
   /** Last month's salaries, rent and bills not written yet this month. */
   expenses?: number;
+  /** Classes of teachers paid by the class that wait for a decision, and payments nobody signed for. */
+  teacherPay?: { count: number; href: string };
   /** Children a parent cannot see until the office confirms the pair; only while confirmed pairs alone count. */
   parentLinks?: number;
   /** Public notices nobody touched for two months; the owner removes them or says they are still needed. */
@@ -56,6 +58,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.rolls?.count && { key: 'rolls', tone: 'warn', ...input.rolls },
     !!input.jobs && { key: 'jobs', tone: 'warn', count: input.jobs, href: '/admin/backup' },
     !!input.drawers?.count && { key: 'drawers', tone: 'warn', ...input.drawers },
+    !!input.teacherPay?.count && { key: 'teacherPay', tone: 'warn', ...input.teacherPay },
     !!classes?.fees && { key: 'classFees', tone: 'warn', count: classes.fees, href: '/admin/classes#class-fees' },
     !!classes?.deciding && { key: 'deciding', tone: 'warn', count: classes.deciding, href: '/admin/classes#new-year' },
     !!classes?.behind && { key: 'behind', tone: 'warn', count: classes.behind, href: `/admin/classes/${classes.behindId}` },
@@ -97,7 +100,7 @@ const SMS_LABELS: Record<string, string> = {
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
   dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', rolls: 'roll calls missed',
   jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close', oldNotices: 'old notices to remove',
-  drawers: 'cash drawers not counted', expenses: 'monthly expenses to enter', parentLinks: 'parent logins to confirm',
+  drawers: 'cash drawers not counted', expenses: 'monthly expenses to enter', parentLinks: 'parent logins to confirm', teacherPay: 'teacher classes to check',
 };
 export const MORNING_SMS_MAX = 160;
 

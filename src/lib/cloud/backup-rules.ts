@@ -8,5 +8,6 @@ export function stripSecrets<T extends Record<string, unknown>>(collection: stri
   if (collection === 'users') for (const key of ['passwordHash', 'resetTokenHash', 'resetExpiresAt', 'twoFactor']) delete row[key];
   if (collection === 'cloudfiles') delete row.key;
   if (collection === 'routinesheets') delete row.tokenHash;
+  if (collection === 'teacherpaysettings') delete row.devices;
   return row;
 }

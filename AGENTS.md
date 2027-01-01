@@ -49,6 +49,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
   - student money: `npm run test:s1:money`, `test:s1:db`
   - classes: `npm run test:s2:core`, `test:s2:db`, and for the automatic new year `test:new-year:db`
   - routine: `npm run test:r9:fields`, `test:r9:daytype`, `test:r9:maker`, `test:r9:sheet`
+  - teachers paid by the class: `npm run test:teacher-pay`, `test:teacher-pay:db`
   - recycle bin: `npm run test:recycle:coverage`, `test:recycle:db`
   - cloud backup, stored PDFs, old students: `npm run test:cloud:db`
   - admin nav / IA / section tabs: `npm run test:ux-g:ia` (also in `test:o1:rules` and `npm test`)

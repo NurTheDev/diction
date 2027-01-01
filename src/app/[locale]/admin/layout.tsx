@@ -1,4 +1,6 @@
 import '@/app/globals.css';
+import { CentrePulse } from "@/components/admin/teacher-pay/centre-pulse";
+import { DEVICE_COOKIE } from "@/lib/teacher-pay/device";
 import { RecycleToastHost } from "@/components/admin/recycle-toast-host";
 import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";
@@ -12,6 +14,7 @@ import { Admission, ContactMessage } from "@/models/Intake";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { dashboardDigits } from "@/lib/admin/digits";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { Metadata } from "next";
@@ -79,6 +82,7 @@ export default async function Layout({
         digits={digits}>
         {children}
         <RecycleToastHost />
+        {(await cookies()).has(DEVICE_COOKIE) && <CentrePulse />}
       </AdminShell>
     </NextIntlClientProvider>
   );

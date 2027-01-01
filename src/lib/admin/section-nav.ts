@@ -41,6 +41,7 @@ export const SECTION_TABS: Record<SectionKey, readonly SectionTab[]> = {
     { href: "/admin/routine/daily", key: "routineDaily" },
     { href: "/admin/materials", key: "materials", roles: ADMINS },
     { href: "/admin/faculty", key: "faculty", roles: [...ARCHIVERS, "content_editor"] },
+    { href: "/admin/teacher-pay", key: "teacherPay", roles: ADMINS },
     { href: "/admin/teacher-cvs", key: "teacherCvs", roles: ADMINS },
   ],
   exams: [

@@ -46,9 +46,10 @@ export async function voidExpense(form: FormData): Promise<void> {
   const month = /^\d{4}-\d{2}$/.test(String(form.get('month'))) ? String(form.get('month')) : dhakaDay().slice(0, 7);
   if (!parsed.success) return back(month, 'error=reason');
   await connectDB();
-  const before = await CenterExpense.findOneAndUpdate({ _id: parsed.data.id, status: 'valid' },
+  const before = await CenterExpense.findOneAndUpdate({ _id: parsed.data.id, status: 'valid', teacherPayment: null },
     { $set: { status: 'void', voidReason: parsed.data.reason, voidedBy: admin.id, voidedAt: new Date() } }, { new: false }).lean<{ amount: number; category: string; paidOn: string } | null>();
-  if (!before) return back(month, 'error=gone');
+  // A teacher's class payment is cancelled on its own page, so its classes come back with it.
+  if (!before) return back(month, await CenterExpense.exists({ _id: parsed.data.id, status: 'valid' }) ? 'error=teacher' : 'error=gone');
   await CenterActivityLog.create({ actor: admin.id, action: 'expense.void', target: parsed.data.id,
     before: { amount: before.amount, category: before.category, paidOn: before.paidOn, status: 'valid' }, after: { status: 'void', reason: parsed.data.reason } });
   return back(before.paidOn.slice(0, 7), 'voided=1');
