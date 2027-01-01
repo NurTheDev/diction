@@ -7,6 +7,7 @@ export const TYPE_LABEL_KEYS:Record<string,string>={
   monthly:'types.monthly',
   admission:'types.admission',
   exam_fee:'types.examFee',
+  exam_only:'types.examOnly',
   other:'types.other',
 };
 export const typeLabelKey=(code:string)=>TYPE_LABEL_KEYS[code]||'types.other';

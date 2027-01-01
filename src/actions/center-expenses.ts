@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
-import { requireAdmin } from '@/lib/admin/guard';
+import { requireFeaturePermission } from '@/lib/admin/guard';
 import { connectDB } from '@/lib/db';
 import { dhakaDay } from '@/lib/admin/today';
 import { repeatRegularExpenses } from '@/lib/reports/regular-expenses';
@@ -17,9 +17,9 @@ async function back(month: string, outcome: string): Promise<never> {
   redirect(`/${locale}/admin/reports/profit?year=${Number(year)}&month=${Number(m)}&${outcome}`);
 }
 
-/** Roadmap #7 · record money paid out. Admin and super admin only; audited; never in the future. */
+/** Roadmap #7 · record money paid out. Admins, and whoever an admin gave "Money reports" with edit; audited; never in the future. */
 export async function addExpense(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireFeaturePermission('reports');
   const parsed = expenseSchema.safeParse(Object.fromEntries(form));
   const month = String(form.get('paidOn') || dhakaDay()).slice(0, 7);
   if (!parsed.success || parsed.data.paidOn > dhakaDay()) return back(/^\d{4}-\d{2}$/.test(month) ? month : dhakaDay().slice(0, 7), 'error=invalid');
@@ -31,7 +31,7 @@ export async function addExpense(form: FormData): Promise<void> {
 
 /** Last month's salaries, rent and bills again, each one ticked by a person, with this month's amounts. */
 export async function repeatExpenses(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireFeaturePermission('reports');
   const paidOn = String(form.get('paidOn') || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) return back(dhakaDay().slice(0, 7), 'error=invalid');
   await connectDB();
@@ -41,7 +41,7 @@ export async function repeatExpenses(form: FormData): Promise<void> {
 
 /** A wrong expense is voided with a reason, never deleted: the row and the reason stay in the book. */
 export async function voidExpense(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireFeaturePermission('reports');
   const parsed = voidExpenseSchema.safeParse(Object.fromEntries(form));
   const month = /^\d{4}-\d{2}$/.test(String(form.get('month'))) ? String(form.get('month')) : dhakaDay().slice(0, 7);
   if (!parsed.success) return back(month, 'error=reason');

@@ -62,6 +62,18 @@ for (const [file,pattern] of [
 const action=readFileSync('src/actions/individual-permissions.ts','utf8');
 assert.match(action,/requireAdmin\(\)/);
 assert.match(action,/role:\{\$in:\['teacher','staff','content_editor','exam_manager'\]\}/,'admin accounts are not editable via this action');
+// Money reports: closed below admin, open to whoever is given them; a fee taker keeps only the daily page for their own drawer.
+const reports=['reportsHub','reportsDaily','reportsMonthly','reportsAudit','reportsYear','reportsProfit','reportsMonthEnd'];
+for(const key of reports){
+  assert(permitted(key,'admin')&&!permitted(key,'staff')&&!permitted(key,'exam_manager'),`${key} is an admin's page`);
+  assert(permitted(key,'staff',{reports:'read'})&&permitted(key,'content_editor',{reports:'read'}),`${key} opens with the grant`);
+  assert.equal(permitted(key,'staff',{payments:'write'}),key==='reportsDaily');
+  assert(!permitted(key,'teacher',{reports:'write'})&&!permitted(key,'teacher',{payments:'write'}),'never the teacher portal');
+}
+assert(!featureAccess('staff',{reports:'read'},'reports','write')&&featureAccess('staff',{reports:'write'},'reports','write'));
+for(const page of ['','year/','monthly/','receipt-audit/','profit/','month-end/'])
+  assert.match(readFileSync(`src/app/[locale]/admin/reports/${page}page.tsx`,'utf8'),/await requireFeaturePage\('reports'\)|requireFeaturePage\('reports'\)/);
+assert.match(readFileSync('src/app/[locale]/admin/reports/daily/page.tsx','utf8'),/!reader \? admin\.id/,'without the grant the day shows one drawer');
 assert.match(action,/individualFeatures\.includes\(feature\)/,'reject arbitrary field keys');
 assert.match(action,/id===actor\.id/,'no self escalation');
 const auth=readFileSync('src/lib/current-user.ts','utf8');

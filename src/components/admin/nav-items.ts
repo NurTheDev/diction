@@ -199,6 +199,8 @@ const CENTER_STUDENT_SCREENS = [
   "centerSheetView",
   "centerDues",
 ];
+/* The centre's totals. Nobody below admin sees them until an admin gives that person "Money reports" (owner, 2027-01-01). */
+const MONEY_REPORTS = ["reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear", "reportsProfit", "reportsMonthEnd"];
 const ADMIN_ONLY_SCREENS = [
   "classes",
   "whatsappGroups",
@@ -206,7 +208,6 @@ const ADMIN_ONLY_SCREENS = [
   "intake",
   "gradingScale",
   "leadSchedules",
-  "reportsProfit",
   "alumni",
 ];
 
@@ -215,16 +216,19 @@ export const featureForNav:Record<string,IndividualFeature>={
   centerExams:'centerExams',examRoutine:'examRoutine',modelTests:'modelTests',practice:'practice',
   classes:'classes',whatsappGroups:'classes',routineMaster:'schedule',routineDaily:'schedule',centerStudents:'students',
   centerDailyCash:'payments',centerDues:'payments',centerSheetView:'payments',sms:'sms',
+  ...Object.fromEntries(MONEY_REPORTS.map(key=>[key,'reports' as const])),
 };
 export function permitted(key:string,role:string,overrides?:PermissionOverrides){
   const feature=featureForNav[key];
+  /* Whoever takes fees closes their own drawer on the daily report; the page shows them only their own receipts. */
+  if(key==='reportsDaily'&&featureAccess(role,overrides,'payments','write')&&role!=='teacher')return true;
   if(feature&&overrides){
     const mode=overrides[feature];
     const group=feature==='blog'||['notice','video','gallery','otherContent','sheets','hero','faculty'].includes(feature)?overrides.content:
       ['centerExams','examRoutine','modelTests','practice'].includes(feature)?overrides.exams:undefined;
     if(mode&&mode!=='inherit'||group&&group!=='inherit')return featureAccess(role,overrides,feature,key==='centerDailyCash'?'write':'read');
   }
-  if(CENTER_STUDENT_SCREENS.includes(key)||ADMIN_ONLY_SCREENS.includes(key))return role==='admin'||role==='superadmin';
+  if(CENTER_STUDENT_SCREENS.includes(key)||MONEY_REPORTS.includes(key)||ADMIN_ONLY_SCREENS.includes(key))return role==='admin'||role==='superadmin';
   if(role==='content_editor')return ['workTasks','blog','sheets'].includes(key);
   if(role==='exam_manager')return ['workTasks','centerExams','examRoutine','modelTests','practice'].includes(key);
   if(key==='roles')return role==='admin'||role==='superadmin';

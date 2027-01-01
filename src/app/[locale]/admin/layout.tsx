@@ -10,7 +10,7 @@ import {managerTaskBadgeQuery} from "@/lib/work-task-board";
 import { Admission, ContactMessage } from "@/models/Intake";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
-import { cookies } from "next/headers";
+import { dashboardDigits } from "@/lib/admin/digits";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { Metadata } from "next";
@@ -33,10 +33,7 @@ export default async function Layout({
   const admin = await getStaff();
   if (!admin) redirect(`/${locale}/login?callbackUrl=/${locale}/admin`);
   const messages = clientMessages(await getMessages());
-  const digits =
-    (await cookies()).get(`diction_digits_${admin.id}`)?.value === "en"
-      ? "en"
-      : "bn";
+  const digits = await dashboardDigits(admin.id);
   let counts: Record<string, number> | undefined;
   if (admin.role === "admin" || admin.role === "superadmin") {
     after(() => oneClassEachToday(admin.id));

@@ -47,16 +47,10 @@ import { Admission, ContactMessage } from "@/models/Intake";
 import { MasterRoutine } from "@/models/Routine";
 import { SiteSettingsContent, TeacherContent } from "@/models/PublicContent";
 import { subjectValues } from "@/schemas/intake";
+import { dashboardDigits } from "@/lib/admin/digits";
 import { getTranslations } from "next-intl/server";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-
-/** Per-user digit preference (Bangla by default), stored in a cookie keyed by the user id. */
-const readDigits = (
-  store: Awaited<ReturnType<typeof cookies>>,
-  id: string,
-): Digits => (store.get(`diction_digits_${id}`)?.value === "en" ? "en" : "bn");
 
 export default async function AdminHome({
   params,
@@ -70,11 +64,10 @@ export default async function AdminHome({
 
   /* R3.11 (owner decision): the front desk's Overview is the visitor queue — today's follow-ups and the count of promises whose day has passed, which is exactly what LeadFollowUps renders. Nothing else on this page is theirs: the intake counters, the auto-SMS problems and the database usage all stay behind requireAdmin(), so a staff session returns here rather than falling into it and being refused. */
   const scope = overviewScope(staff?.role || "");
-  const cookieStore = await cookies();
   const language = locale === "bn" ? "bn" : "en";
 
   if (scope.followUps && !scope.intake) {
-    const sDigits = readDigits(cookieStore, staff?.id || "");
+    const sDigits = await dashboardDigits(staff?.id || "");
     const progress = await getTranslations("progress");
     const tasks = await myTaskBoard(staff!.id,staff!.role);
     const morningRead=loadMorningJobs({id:staff!.id,role:staff!.role,featurePermissions:staff!.featurePermissions},new Date(),tasks.remaining);

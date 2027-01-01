@@ -6,8 +6,9 @@ import {portalResultStudents} from '@/lib/exams/student-results';
 import {weeklyReportForUser} from '@/lib/portal/weekly-report';
 import {completedWeek,lastCompletedWeek,weekDay} from '@/lib/portal/completed-week';
 import {dashboardDigits} from '@/lib/admin/digits';
-import {formatDate,formatMonth,formatNumber} from '@/lib/admin/format';
+import {formatDate,formatNumber} from '@/lib/admin/format';
 import {dhakaDay} from '@/lib/admin/today';
+import {DueLines} from '@/components/fees/due-lines';
 import {PortalHero} from '@/components/portal/learner';
 
 export async function WeeklyReportScreen({role,locale,query}:{role:'parent'|'student';locale:string;query:{student?:string;week?:string}}){
@@ -44,7 +45,7 @@ export async function WeeklyReportScreen({role,locale,query}:{role:'parent'|'stu
         </section>
         <section className="portal-card" data-weekly-dues><h2>{t('dues')}</h2><p>{t('duesAsOf',{day:formatDate(dhakaDay(now),digits,language)})}</p>
           {report.dues?<><strong>{common('currency')}{new Intl.NumberFormat(language==='bn'?'bn-BD':'en-BD').format(report.dues.outstanding)}</strong>
-          <p>{report.dues.months.length?report.dues.months.map(month=>formatMonth(month,digits,language)).join(', '):t('noDues')}</p></>:<p>{t('duesUnknown')}</p>}
+          <p>{report.dues.outstanding>0?<DueLines dues={report.dues} digits={digits} language={language}/>:t('noDues')}</p></>:<p>{t('duesUnknown')}</p>}
           <Link href={`${base}/fees`}>{t('feeDetails')}</Link>
         </section>
       </div>

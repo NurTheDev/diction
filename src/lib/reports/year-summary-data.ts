@@ -6,11 +6,11 @@
 import 'server-only';
 import {CenterClassGroup,CenterFeeWaiver,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {yearSummary,type YearSummary} from './year-summary';
-import {classLabelOf} from './report-rows';
+import {classLabelOf,examOnlyPayments} from './report-rows';
 import {engineLeaveDate} from '@/lib/center/month-status';
 
 export async function loadYearSummary(year:number,locale:string,now=new Date()):Promise<YearSummary>{
-  const [students,groups,payments,waivers]=await Promise.all([
+  const [students,groups,payments,waivers,examOnly]=await Promise.all([
     CenterStudent.find({})
       .select('classGroup startMonth feeHistory holds removal')
       .lean<{_id:unknown;classGroup:unknown;startMonth:{year:number;month:number};
@@ -22,6 +22,7 @@ export async function loadYearSummary(year:number,locale:string,now=new Date()):
       .select('student type academicYear month amount paidOn')
       .lean<{_id:unknown;student:unknown;type:string;academicYear:number;month?:number|null;amount:number;paidOn?:string}[]>(),
     CenterFeeWaiver.find({status:'valid',year}).select('student month').lean<{_id:unknown;student:unknown;month:number}[]>(),
+    examOnlyPayments(`${year}-01-01`,`${year}-12-31`),
   ]);
   const groupById=new Map(groups.map(g=>[String(g._id),g]));
   const paymentsByStudent=new Map<string,{months:Record<string,number>;extras:number}>();
@@ -53,5 +54,5 @@ export async function loadYearSummary(year:number,locale:string,now=new Date()):
       extraPaid:paymentsByStudent.get(String(student._id))?.extras||0,
       leaveDate:engineLeaveDate(student.removal?.leaveDate),
     };
-  }),year,now);
+  }),year,now,undefined,examOnly.reduce((sum,row)=>sum+row.amount,0));
 }

@@ -47,12 +47,13 @@ assert.equal(monthBefore('2027-01'), '2026-12'); assert.equal(monthBefore('2026-
 
 // Wiring: admins only, audited, never deleted, income from the existing monthly report.
 const actions = readFileSync(new URL('../src/actions/center-expenses.ts', import.meta.url), 'utf8');
-assert.equal((actions.match(/await requireAdmin\(\)/g) || []).length, 3, 'all three actions are admin-only');
+assert.equal((actions.match(/await requireFeaturePermission\('reports'\)/g) || []).length, 3, 'all three actions need "Money reports" with edit, which only an admin gives');
 assert.doesNotMatch(actions, /delete(One|Many)|findOneAndDelete|softDelete/, 'expenses are voided, never deleted');
 assert.match(actions, /action: 'expense\.add'/); assert.match(actions, /action: 'expense\.void'/);
 assert.match(actions, /paidOn > dhakaDay\(\)/, 'no expense dated in the future');
 const page = readFileSync(new URL('../src/app/[locale]/admin/reports/profit/page.tsx', import.meta.url), 'utf8');
-assert.match(page, /requireAdminPage\(\)/);
+assert.match(page, /requireFeaturePage\('reports'\)/);
+assert.match(page, /mayWrite && <form action=\{voidExpense\}/, 'a read-only grant shows no way to change an expense');
 assert.match(page, /profitSummary\(matrix\.grand,/, 'income is the monthly collection report\'s own total');
 
 console.log('Profit: income is the monthly report\'s own total, expenses sum valid rows of the month only (voids and other months ignored), a loss shows as negative, inputs are whole taka with Bangla digits allowed, expenses are admin-only, audited and voided, never deleted.');

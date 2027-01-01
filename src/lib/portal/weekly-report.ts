@@ -4,9 +4,10 @@ import {loadStudentStatement} from '@/lib/reports/ledger-data';
 import {CenterAttendance} from '@/models/CenterAttendance';
 import {CenterHomework} from '@/models/CenterHomework';
 import {CenterStudent} from '@/models/CenterRecords';
+import type {NotYetDue} from './parent-home-dues';
 import {completedWeek} from './completed-week';
 
-export type WeeklyReport={student:{id:string;name:string};week:{start:string;end:string};attendance:{day:string;status:string}[];homework:{id:string;title:string;dueDate:string;done:boolean}[];homeworkKnown:boolean;marks:{id:string;name:string;date:string;total:number;fullTotal:number;grade:string}[];dues:{outstanding:number;months:string[]}|null};
+export type WeeklyReport={student:{id:string;name:string};week:{start:string;end:string};attendance:{day:string;status:string}[];homework:{id:string;title:string;dueDate:string;done:boolean}[];homeworkKnown:boolean;marks:{id:string;name:string;date:string;total:number;fullTotal:number;grade:string}[];dues:{outstanding:number;dueMonths:string[];notYet?:NotYetDue|null}|null};
 /** Account identity is rechecked before reading any child record, even when a URL supplies a student id. */
 export async function weeklyReportForUser(user:{id:string;role:'parent'|'student'},studentId:string,start:string,locale:string,now=new Date()):Promise<WeeklyReport|null>{
   const week=completedWeek(start,now);
@@ -31,6 +32,6 @@ export async function weeklyReportForUser(user:{id:string;role:'parent'|'student
     attendance:rolls.flatMap(row=>row.marks.filter(mark=>String(mark.student)===child.id).map(mark=>({day:row.day,status:mark.status}))),
     homework:assignments.map(row=>({id:String(row._id),title:row.title,dueDate:row.dueDate,done:row.submitted.some((id:unknown)=>String(id)===child.id)})),homeworkKnown,
     marks:(history?.results||[]).filter(result=>result.date>=week.start&&result.date<=week.end).map(result=>({id:result.examId,name:result.name,date:result.date,total:result.total,fullTotal:result.fullTotal,grade:result.grade})),
-    dues:statement?{outstanding:statement.statement.summary.outstanding,months:statement.statement.summary.dueMonths.map(row=>row.monthKey)}:null,
+    dues:statement?{outstanding:statement.statement.summary.outstanding,dueMonths:statement.statement.summary.dueMonths.map(row=>row.monthKey),notYet:statement.statement.summary.notYet}:null,
   };
 }

@@ -2,7 +2,8 @@ import {Link} from '@/i18n/navigation';
 import {getTranslations} from 'next-intl/server';
 import {CalendarRange,Phone,Wallet} from 'lucide-react';
 import {formatMonth,formatNumber} from '@/lib/admin/format';
-import {parentHomeRows} from '@/lib/portal/parent-home-dues';
+import {DueLines} from './due-lines';
+import {parentHomeRows,splitDues} from '@/lib/portal/parent-home-dues';
 import type {FamilyBriefingData} from '@/lib/portal/family-briefing';
 import {ParentCallbackButton} from '@/components/portal/parent-callback-button';
 import {lastCompletedWeek} from '@/lib/portal/completed-week';
@@ -19,11 +20,11 @@ export async function ParentHomeDues({locale,children,dues,phone,callbackPending
     :months.map(month=>formatMonth(month,digits,digits)).join(', ')||t('monthsUnavailable');
   return <section className="ph-panel parent-dues-home" data-parent-home-dues aria-labelledby="parent-dues-home-title">
     <h2 id="parent-dues-home-title">{t('title')}</h2>
-    {rows.length? <ul>{rows.map(child=><li key={child.id} data-amount-known={child.outstanding!==null} data-owes={!!child.outstanding}>
+    {rows.length? <ul>{rows.map(child=><li key={child.id} data-amount-known={child.outstanding!==null} data-owes={child.outstanding!==null&&splitDues({...child,outstanding:child.outstanding}).overdue>0}>
       <span className="parent-dues-child">{child.name}</span>
       <strong className="parent-dues-amount">{child.outstanding===null?t('unavailable'):
         child.outstanding>0?t('owed',{amount:`${common('currency')}${money(child.outstanding)}`}):t('clear')}</strong>
-      {!!child.outstanding&&child.outstanding>0&&<span className="parent-dues-months">{monthsText(child.dueMonths)}</span>}
+      {!!child.outstanding&&child.outstanding>0&&<span className="parent-dues-months"><DueLines dues={{...child,outstanding:child.outstanding}} digits={digits} language={digits} monthsText={monthsText}/></span>}
     </li>)}</ul>:<p>{t('noLinked')}</p>}
     <div className="parent-dues-actions">
       <Link className="is-main" href="/parent/fees"><Wallet size={18} aria-hidden="true"/>{t('details')}</Link>

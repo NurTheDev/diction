@@ -1487,7 +1487,8 @@
       "students": "Manage student records",
       "payments": "Collect & edit payments",
       "visitors": "Visitors and calls",
-      "sms": "Send SMS"
+      "sms": "Send SMS",
+      "reports": "Money reports"
     },
     "descriptions": {
       "blog": "Write, publish and withdraw blog posts.",
@@ -1507,7 +1508,8 @@
       "students": "View student records; write allows record changes (teachers: assigned-class contact and notes only).",
       "payments": "View payments; write allows collection and changes (teachers: monthly collection only).",
       "visitors": "See visitors and their numbers; write allows saving call results and notes. Opens in the teacher portal. Assigned visitor work turns it on by itself until that work is finished.",
-      "sms": "View message history; write allows sending (teachers: one assigned student at a time)."
+      "sms": "View message history; write allows sending (teachers: one assigned student at a time).",
+      "reports": "See the day, month and year totals, profit, the receipt check and the month-end page; write also allows entering expenses. Without it only admins see them."
     },
     "roles": {
       "teacher": "Teacher",
@@ -2405,7 +2407,9 @@
       "voices": "{count} guardians wrote to you",
       "deciding": "{n, plural, one {# new student: say the class} other {# new students: say the class}} for the new year",
       "oldNotices": "{n, plural, one {# notice is} other {# notices are}} over two months old; remove what is finished",
-      "starter": "{n, plural, one {# ready-made item} other {# ready-made articles, tests and sheets}} for the website; add with one press"
+      "starter": "{n, plural, one {# ready-made item} other {# ready-made articles, tests and sheets}} for the website; add with one press",
+      "drawers": "{n, plural, one {# person} other {# people}} took cash yesterday and did not count the drawer",
+      "expenses": "{n, plural, one {# regular expense} other {# regular expenses}} from last month not entered yet this month"
     },
     "start": {
       "new": "New",
@@ -3104,7 +3108,7 @@
       "xlsx": "Download Excel backup",
       "last": "Last backup: {date}",
       "lastNever": "No backup has been taken yet.",
-      "help": "A backup file carries the students, fees, receipts, exams and SMS history; it never carries password hashes. Keep the downloaded file somewhere safe, with its date."
+      "help": "A backup file holds every record of the site: students, fees, receipts, expenses, exams, attendance, visitors and SMS history. It never holds passwords. Pictures and PDFs are not inside; the automatic cloud backup keeps those. Keep the file somewhere safe, with its date."
     },
     "hold": "Hold",
     "unhold": "Lift hold",
@@ -5694,7 +5698,8 @@
       "receiptLineAlreadyUsed": "This receipt already has a line for the same month.",
       "requestIdConflict": "This request has changed. Start a new payment.",
       "validDiscount": "Write the discount as a whole number.",
-      "discountTooHigh": "A discount cannot be as large as the total."
+      "discountTooHigh": "A discount cannot be as large as the total.",
+      "examReceiptUsed": "This receipt number already has an exam-only fee. Check the number in the book and use another one."
     },
     "dayRange": "Give a day between 1 and 31.",
     "discountLabel": "Discount (taka)",
@@ -5732,7 +5737,8 @@
     "dueListFilter": "Filter this list: name, ID or phone",
     "dueListNoMatch": "Nobody with dues matches this filter.",
     "familyOpen": "Collect for family",
-    "familyBack": "Back to one student"
+    "familyBack": "Back to one student",
+    "todayExamOnly": "Exam-only fees: {count} receipts · {amount}"
   },
   "exams": {
     "groups": {
@@ -7352,7 +7358,8 @@
       "monthly": "Monthly fee",
       "admission": "Admission fee",
       "examFee": "Exam fee",
-      "other": "Other"
+      "other": "Other",
+      "examOnly": "Exam-only fee"
     },
     "profit": {
       "title": "Profit",
@@ -7721,7 +7728,8 @@
         "bulkFields": "{count} periods were changed together",
         "replaceTeacher": "{from} replaced by {to} — {count} periods",
         "restored": "An earlier version was restored — {count} periods",
-        "unknown": "A change was written"
+        "unknown": "A change was written",
+        "weekSheet": "The routine came from the sheet — {count} periods"
       }
     },
     "linked": {
@@ -7857,6 +7865,100 @@
       "allClasses": "All classes",
       "noSheets": "No routine is saved yet.",
       "printNote": "Note: the Saturday routine or time can change. Please check it every Thursday."
+    },
+    "sheet": {
+      "open": "Routine from a sheet",
+      "title": "Weekly routine from Google Sheets",
+      "sub": "Change the sheet as much as you like. When it is final, send it from there, look at it here and start it.",
+      "waitingTitle": "A new routine came from the sheet",
+      "sentAt": "Sent: {when}",
+      "none": "Nothing is waiting. Press “Send to the website” in the menu of the sheet and it shows here.",
+      "usedAt": "Last started: {when}",
+      "errorsTitle": "Correct these in the sheet and send it again ({count})",
+      "errorsHelp": "A routine with mistakes cannot be started. The present routine is unchanged.",
+      "clashTitle": "Two places at the same time ({count})",
+      "clashHelp": "This is only a warning. You can still start the routine.",
+      "cell": "Box {cell}",
+      "changesTitle": "What changes: {classes} classes, {days} days",
+      "noChange": "The sheet and the website have the same routine. There is nothing to start.",
+      "noTeacher": "{count} classes have no teacher",
+      "classDays": "{count} days",
+      "goes": "Out",
+      "comes": "New",
+      "toOff": "No class on this day",
+      "toExam": "Exam day",
+      "toClass": "A class day",
+      "use": "Start this routine",
+      "using": "Starting…",
+      "useHelp": "Teachers, students and parents then see the new routine. Every day can go back from its “History”.",
+      "drop": "Discard",
+      "answer": {"ok": "The new routine has started.", "none": "There is nothing to start.", "errors": "The sheet has mistakes. Correct them and send it again.", "changed": "The routine or the sheet changed in the meantime. Look at the list again and press once more.", "error": "It did not work. Please try again."},
+      "setup": {
+        "open": "Connect a Google Sheet",
+        "again": "Connect another sheet",
+        "linked": "The sheet is connected. Last contact: {when}",
+        "waiting": "The script is made, but the sheet has not made contact yet.",
+        "why": "You do this once, and it is free. Use a computer. The script can read that one sheet only.",
+        "againWarn": "A new script stops the sheet you have now from sending.",
+        "start": "Make the script",
+        "working": "Making…",
+        "error": "It did not work. Please try again.",
+        "script": "Your script (do not give it to anybody)",
+        "copy": "Copy the script",
+        "copied": "Copied",
+        "newSheet": "Open a new Google Sheet",
+        "steps": [
+          "Press “Copy the script”.",
+          "Press “Open a new Google Sheet” and name it, for example Class Routine 2027.",
+          "In the sheet open Extensions → Apps Script. Delete what is there, paste the script, and press Save.",
+          "Choose start at the top and press Run. When Google asks, choose your account and press Allow (if it says “Google hasn’t verified”, press Advanced, then Go to project).",
+          "Go back to the sheet. A “Routine” tab with the present routine is made, and a “Diction routine” menu appears at the top. If the menu is missing, refresh the sheet once."
+        ]
+      },
+      "howTitle": "How to write in the sheet",
+      "how": ["Write “Math (Z.M)” in a box: the subject, then the short name of the teacher in brackets. The short names are in the “Names” tab, where you can change them.", "When a day has another time, write it at the end: “Math (Z.M) 9:30”. For another room: “Math (Z.M) #1201”.", "Write “Exam” on an exam day. Leave a box empty when there is no class.", "When a teacher is in two classes at the same time, the boxes turn red by themselves. A name nobody knows turns yellow. The note on the box says why.", "To try things out, duplicate the “Routine” tab. Only the tab named “Routine” goes to the website.", "You do not need separate tabs for students. After you start the routine, print every class from “Print the routine”."],
+      "marks": {
+        "title": "The website has no class and shift named “{title}”",
+        "titleTwice": "“{title}” is in the sheet twice, or two classes have this name",
+        "time": "The time “{text}” is not clear. Write it like 9:20-10:10",
+        "noTime": "There is no time above “{text}”",
+        "dayTwice": "{day} is written twice",
+        "box": "“{text}” is not clear. Write it like Math (Z.M)",
+        "subject": "The subject “{text}” is not in the Names tab. Correct the spelling or add it there",
+        "teacher": "No teacher named “{text}” is in the Names tab",
+        "teacherTwice": "Two teachers have the short name “{text}”. Change one in the Names tab",
+        "teacherNew": "{text} is not on the website yet. Add them as a teacher first, then press Check in the menu of the sheet",
+        "overlap": "This class already has “{text}” at this time",
+        "clashTeacher": "{who} is in {other} at this time: {subject}, {time}",
+        "clashRoom": "Room {who} is taken by {other} at this time: {subject}, {time}"
+      },
+      "script": {
+        "menu": "Diction routine",
+        "fetch": "Bring the present routine of the website into a new tab",
+        "check": "Check",
+        "send": "Send to the website",
+        "tab": "Routine",
+        "names": "Names",
+        "old": "Routine old",
+        "fetched": "The present routine of the website is here.",
+        "clean": "All good. No teacher is in two classes at once.",
+        "found": "Look at {count} places. Red is two classes at the same time, yellow is not understood.",
+        "sent": "The routine was sent. Open this page, look at it and start it:",
+        "sentErrors": "The routine was sent, but it cannot start until the yellow boxes are corrected. Details:",
+        "failed": "The website did not answer. Please try again.",
+        "token": "The script of this sheet no longer works. Take a new one from the website.",
+        "noTab": "There is no tab named “Routine”.",
+        "head": [
+          "Short name",
+          "Teacher",
+          "ID (do not change)",
+          "Short name",
+          "Subject (Bangla)",
+          "Subject (English)"
+        ]
+      },
+      "back": "Class routine",
+      "print": "Print the routine"
     }
   },
   "classAdmin": {
@@ -8112,7 +8214,6 @@
   },
   "portalBriefing": {
     "duesTitle": "Monthly fees",
-    "duesOwed": "{amount} due: {months}",
     "duesClear": "Nothing due",
     "duesHint": "If this looks wrong, please contact the office.",
     "title": "Do next",
@@ -8124,7 +8225,10 @@
     "info": "Today",
     "examsSoon": "{n, plural, one {# exam in the next 7 days} other {# exams in the next 7 days}}",
     "fees": "{n, plural, one {# month of fees is due} other {# months of fees are due}}",
-    "homework": "{n, plural, one {# homework to hand in} other {# homeworks to hand in}}"
+    "homework": "{n, plural, one {# homework to hand in} other {# homeworks to hand in}}",
+    "duesLate": "{amount} overdue: {months}",
+    "duesPayBy": "{month} fee {amount}, payable by {day}",
+    "feeSoon": "This month’s fee is payable by day {count} of the month"
   },
   "portalHome": {
     "classes": "My classes",

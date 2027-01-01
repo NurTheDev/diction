@@ -54,6 +54,7 @@ const EXTRA_FEE_LABEL_KEYS: Record<string, string> = {
 const COLLECTION_ERROR_MESSAGE_KEYS: Record<string, string> = {
   INVALID_PAYMENT: "errors.invalidPayment",
   INVALID_RECEIPT: "errors.invalidReceipt",
+  EXAM_RECEIPT_USED: "errors.examReceiptUsed",
   FUTURE_PAYMENT_DATE: "errors.futurePaymentDate",
   STUDENT_UNAVAILABLE: "errors.studentUnavailable",
   ON_HOLD_ADVANCE_NOT_SUPPORTED: "errors.onHoldNotSupported",
@@ -1119,6 +1120,11 @@ export function DailyCollection({
             {currency}
             {money(today.total)} · {money(today.count)} {t("receiptsUnit")}
           </strong>
+          {today.examOnly.count > 0 && (
+            <div className="daily-today-line" data-today-exam-only={today.examOnly.total}>
+              <span>{t("todayExamOnly", { count: dg(today.examOnly.count), amount: `${currency}${money(today.examOnly.total)}` })}</span>
+            </div>
+          )}
           {today.entries.map((x) => (
             <div className="daily-today-line" key={x.id}>
               <span>

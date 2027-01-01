@@ -25,6 +25,10 @@ export type BriefingInput = {
   voices?: number;
   /** Scheduled jobs that failed, stopped or did not run. Super admin only. */
   jobs?: number;
+  /** People who took cash yesterday and did not count their drawer, and that day's report. */
+  drawers?: { count: number; href: string };
+  /** Last month's salaries, rent and bills not written yet this month. */
+  expenses?: number;
   /** Public notices nobody touched for two months; the owner removes them or says they are still needed. */
   oldNotices?: number;
   /** Ready-made website content waiting for one press. Dashboard only, never in the SMS. */
@@ -49,6 +53,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.atRisk && { key: 'atRisk', tone: 'warn', count: input.atRisk, href: '/admin/students/at-risk' },
     !!input.rolls?.count && { key: 'rolls', tone: 'warn', ...input.rolls },
     !!input.jobs && { key: 'jobs', tone: 'warn', count: input.jobs, href: '/admin/backup' },
+    !!input.drawers?.count && { key: 'drawers', tone: 'warn', ...input.drawers },
     !!classes?.fees && { key: 'classFees', tone: 'warn', count: classes.fees, href: '/admin/classes#class-fees' },
     !!classes?.deciding && { key: 'deciding', tone: 'warn', count: classes.deciding, href: '/admin/classes#new-year' },
     !!classes?.behind && { key: 'behind', tone: 'warn', count: classes.behind, href: `/admin/classes/${classes.behindId}` },
@@ -65,15 +70,17 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.examsAwaitingMarks && { key: 'marks', tone: 'info', count: input.examsAwaitingMarks, href: '/admin/center-exams' },
     !!intake.unreadMessages && { key: 'messages', tone: 'info', count: intake.unreadMessages, href: '/admin/messages' },
     !!input.owingStudents && { key: 'dues', tone: 'info', count: input.owingStudents, href: '/admin/students/dues' },
+    !!input.expenses && { key: 'expenses', tone: 'info', count: input.expenses, href: '/admin/reports/profit' },
     !!input.starter && { key: 'starter', tone: 'info', count: input.starter, href: '/admin/content?kind=blog' },
   ];
   return all.filter((item): item is BriefingItem => !!item);
 }
 
 /** Student and parent homes: fees owed, then homework to hand in, then exams in the coming week. `base` is '/dashboard' or '/parent'. */
-export function buildFamilyBriefing(input: { base: '/dashboard' | '/parent'; dueMonths?: number; homework?: number; examsSoon?: number }): BriefingItem[] {
+export function buildFamilyBriefing(input: { base: '/dashboard' | '/parent'; dueMonths?: number; /** This month's fee is unpaid but not late: the last day to pay it. */ payByDay?: number; homework?: number; examsSoon?: number }): BriefingItem[] {
   const all: (BriefingItem | false)[] = [
     !!input.dueMonths && { key: 'fees', tone: 'warn', count: input.dueMonths, href: `${input.base}/fees` },
+    !!input.payByDay && { key: 'feeSoon', tone: 'info', count: input.payByDay, href: `${input.base}/fees` },
     !!input.homework && { key: 'homework', tone: 'info', count: input.homework, href: `${input.base}/homework` },
     !!input.examsSoon && { key: 'examsSoon', tone: 'info', count: input.examsSoon, href: `${input.base}/exam-routine` },
   ];
@@ -87,6 +94,7 @@ const SMS_LABELS: Record<string, string> = {
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
   dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', rolls: 'roll calls missed',
   jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close', oldNotices: 'old notices to remove',
+  drawers: 'cash drawers not counted', expenses: 'monthly expenses to enter',
 };
 export const MORNING_SMS_MAX = 160;
 

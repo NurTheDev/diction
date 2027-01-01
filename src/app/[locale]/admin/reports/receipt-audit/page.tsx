@@ -2,7 +2,7 @@ import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatDigits, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import { loadReceiptAudit } from "@/lib/reports/receipt-audit-data";
 import {
   AlertTriangle,
@@ -21,7 +21,7 @@ export default async function ReceiptAudit({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('reports');
 
   // None of these depends on another, so they resolve together.
   const [{ locale }, t, common, digits, audit] = await Promise.all([
@@ -39,11 +39,11 @@ export default async function ReceiptAudit({
   const day = (value: Parameters<typeof formatDate>[0] | null | undefined) =>
     value ? formatDate(value, digits, language) : "";
 
-  const review = (studentId: string) => (
+  const review = (row: { studentId: string; studentName: string; examOnly?: boolean }) => (
     <Link
       className="text-link audit-review"
       data-audit-review
-      href={`/admin/reports/statement/${studentId}`}>
+      href={row.examOnly ? `/admin/center-exams/exam-only?q=${encodeURIComponent(row.studentName)}` : `/admin/reports/statement/${row.studentId}`}>
       {t("audit.review")}
       <ArrowRight size={14} aria-hidden="true" />
     </Link>
@@ -136,7 +136,7 @@ export default async function ReceiptAudit({
                               {row.studentName} · {day(row.paidOn)} · {currency}
                               {formatNumber(row.amount, digits)}
                             </span>{" "}
-                            {review(row.studentId)}
+                            {review(row)}
                           </li>
                         ))}
                       </ul>
@@ -184,13 +184,13 @@ export default async function ReceiptAudit({
                           <span className="audit-row-text">
                             {gap.after.studentName} · {day(gap.after.paidOn)}
                           </span>{" "}
-                          {review(gap.after.studentId)}
+                          {review(gap.after)}
                         </li>
                         <li>
                           <span className="audit-row-text">
                             {gap.before.studentName} · {day(gap.before.paidOn)}
                           </span>{" "}
-                          {review(gap.before.studentId)}
+                          {review(gap.before)}
                         </li>
                       </ul>
                     </div>
@@ -225,7 +225,7 @@ export default async function ReceiptAudit({
                     <span className="audit-row-text">
                       {row.receiptNo} · {row.studentName} · {day(row.paidOn)}
                     </span>{" "}
-                    {review(row.studentId)}
+                    {review(row)}
                   </li>
                 ))}
               </ul>

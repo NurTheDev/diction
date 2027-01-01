@@ -154,6 +154,8 @@ const expected: Record<string, string[]> = {
     "centerDailyCash",
     "centerSheetView",
     "centerDues",
+    /* Owner, 2027-01-01: money reports are closed to staff until an admin gives a person "Money reports". */
+    "reportsHub", "reportsDaily", "reportsMonthly", "reportsAudit", "reportsYear",
     "teacherCvs",
     "intake",
     "gradingScale",

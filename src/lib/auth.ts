@@ -6,7 +6,8 @@ import { authConfig } from './auth.config';
 import { connectDB } from './db';
 import { User } from '@/models/User';
 import { loginSchema } from '@/schemas/auth';
-import { checkRateLimit } from './rate-limit';
+import { addressOf } from './rate-limit';
+import { accountTry, loginTry, loginTryOk } from './login-limit';
 import { checkSecondStep } from './two-factor';
 import { after } from 'next/server';
 import { isDeviceId } from './login-agent';
@@ -34,8 +35,8 @@ const providers = [
       if (!parsed.success) return null;
       await connectDB();
       const identifier = parsed.data.identifier.toLowerCase();
-      if (!(await checkRateLimit('login-ip', 20)) || !(await checkRateLimit(`login:${identifier}`, 8)))
-        throw new LoginRateLimited();
+      const headers = request?.headers, ip = addressOf(headers);
+      if (!(await loginTry(identifier, ip))) throw new LoginRateLimited();
       /* Email, own phone, or the centre-issued loginId (student ID) when neither contact is available. */
       const user = await User.findOne({
         $or: [{ email: identifier }, { phone: identifier }, { loginId: identifier }],
@@ -43,19 +44,22 @@ const providers = [
       })
         .select('+passwordHash +twoFactor.secret +twoFactor.backupHashes')
         .lean();
+      const device = (credentials as { device?: unknown }).device;
+      const userId = user ? String(user._id) : undefined, account = userId || identifier;
+      if (!(await accountTry(account, userId, isDeviceId(device) ? device : undefined))) throw new LoginRateLimited();
       const matches = await bcrypt.compare(parsed.data.password, user?.passwordHash || (await dummyHash));
       if (!user || !matches) return null;
       if (user.twoFactor?.enabled) {
-        if (!parsed.data.code) throw new SecondStepNeeded();
+        if (!parsed.data.code) {
+          await loginTryOk(identifier, ip, account);
+          throw new SecondStepNeeded();
+        }
         if (!(await checkSecondStep(String(user._id), user.twoFactor, parsed.data.code))) throw new SecondStepWrong();
       }
+      await loginTryOk(identifier, ip, account);
       /* Roadmap #40: remember this sign-in for the person's own list, after the reply so it never slows it. */
-      const device = (credentials as { device?: unknown }).device;
-      if (isDeviceId(device)) {
-        const headers = request?.headers;
-        const ip = headers?.get('x-real-ip') || headers?.get('x-forwarded-for')?.split(',').at(-1)?.trim() || '';
+      if (isDeviceId(device))
         after(() => recordSignIn({ userId: String(user._id), deviceId: device, userAgent: headers?.get('user-agent') || '', ip }));
-      }
       return {
         id: String(user._id),
         name: user.name,

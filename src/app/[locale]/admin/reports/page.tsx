@@ -1,5 +1,5 @@
 import { Link } from "@/i18n/navigation";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import {
   ArrowRight,
   BarChart3,
@@ -23,7 +23,7 @@ type ReportCard = {
 };
 
 export default async function ReportsHub() {
-  const user = await requireArchiverPage();
+  const user = await requireFeaturePage('reports');
   const t = await getTranslations("reports");
 
   const cards: ReportCard[] = [
@@ -55,14 +55,11 @@ export default async function ReportsHub() {
       desc: t("year.desc"),
       Icon: BarChart3,
     },
-    /* Owner's month-end report has the same admin-only guard as the profit page. */
+    { key: "monthEnd", href: "/admin/reports/month-end", title: t("hub.monthEnd"), desc: t("monthEnd.hubDesc"), Icon: CalendarRange },
+    { key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet },
+    /* Website visits are not money: an admin's page. */
     ...(user.role === "superadmin" || user.role === "admin"
-      ? [{ key: "monthEnd", href: "/admin/reports/month-end", title: t("hub.monthEnd"), desc: t("monthEnd.hubDesc"), Icon: CalendarRange }]
-      : []),
-    /* Roadmap #7: money paid out is for admins only, the same guard as the profit page. */
-    ...(user.role === "superadmin" || user.role === "admin"
-      ? [{ key: "profit", href: "/admin/reports/profit", title: t("hub.profit"), desc: t("profit.desc"), Icon: Wallet },
-         { key: "visits", href: "/admin/reports/visits", title: t("hub.visits"), desc: t("visits.desc"), Icon: BarChart3 }]
+      ? [{ key: "visits", href: "/admin/reports/visits", title: t("hub.visits"), desc: t("visits.desc"), Icon: BarChart3 }]
       : []),
   ];
 

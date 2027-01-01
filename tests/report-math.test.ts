@@ -129,6 +129,7 @@ const pay=(over:Partial<PaymentRow>&{id:string;amount:number}):PaymentRow=>({
   assert.equal(statement.summary.extras,500);
   assert.equal(statement.summary.outstanding,1000,'March is unpaid and still before its due day');
   assert.deepEqual(statement.summary.dueMonths,[{monthKey:'2026-03',due:1000}]);
+  assert.deepEqual(statement.summary.notYet,{monthKey:'2026-03',due:1000,payBy:'2026-03-10'},'and a family is told the last day to pay it, not that it is late');
   assert.equal(statement.entries[statement.entries.length-1].runningDue,statement.summary.outstanding,
     'the walk ends where the summary stands');
 

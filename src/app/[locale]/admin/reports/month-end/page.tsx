@@ -2,7 +2,7 @@ import {getTranslations} from 'next-intl/server';
 import {AdminSectionTabs} from '@/components/admin/section-tabs';
 import {PrintButton} from '@/components/exams/print-button';
 import {Link} from '@/i18n/navigation';
-import {requireAdminPage} from '@/lib/admin/guard';
+import {requireFeaturePage} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDigits,formatNumber} from '@/lib/admin/format';
 import {monthNames,type MonthTable} from '@/lib/admin/months';
@@ -20,7 +20,7 @@ type Expense={category:string;amount:number;status:string;paidOn:string};
 
 /** Owner's one-page month-end read: frozen dues, live historic cash/expense ledgers. */
 export default async function MonthEndReport({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{year?:string;month?:string}>}){
- const admin=await requireAdminPage();
+ const admin=await requireFeaturePage('reports');
  const [{locale},query,t,common,digits]=await Promise.all([params,searchParams,getTranslations('reports.monthEnd'),getTranslations('common'),dashboardDigits(admin.id)]);
  const previous=previousCompletedMonth();
  const parsed={year:Number(query.year),month:Number(query.month)};

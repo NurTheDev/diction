@@ -1,10 +1,11 @@
 import "server-only";
 import { dhakaDay } from "@/lib/admin/today";
+import type { NotYetDue } from "@/lib/portal/parent-home-dues";
 import { portalResultStudents } from "@/lib/exams/student-results";
 import { loadStudentStatement } from "@/lib/reports/ledger-data";
 import { CenterExam, CenterStudent } from "@/models/CenterRecords";
 
-export type FamilyChildDues = { id: string; name: string; outstanding: number; dueMonths: string[] };
+export type FamilyChildDues = { id: string; name: string; outstanding: number; dueMonths: string[]; /** This month's fee while its due day has not passed: part of `outstanding`, but not late. */ notYet?: NotYetDue | null };
 export type FamilyBriefingData = { children: FamilyChildDues[]; examsSoon: number };
 
 /**
@@ -34,7 +35,7 @@ export async function familyBriefingData(user: { id: string; role: string }, loc
     : [];
   const children = linked.flatMap((child, i) => {
     const summary = statements[i]?.statement.summary;
-    return summary ? [{ id: child.id, name: child.name, outstanding: summary.outstanding, dueMonths: summary.dueMonths.map((m) => m.monthKey) }] : [];
+    return summary ? [{ id: child.id, name: child.name, outstanding: summary.outstanding, dueMonths: summary.dueMonths.map((m) => m.monthKey), notYet: summary.notYet }] : [];
   });
   return { children, examsSoon: exams.length };
 }

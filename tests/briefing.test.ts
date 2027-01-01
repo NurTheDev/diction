@@ -39,6 +39,11 @@ assert.equal(more.find(i=>i.key==='rolls')!.href,'/admin/students/attendance?cla
 assert.deepEqual(buildBriefing({...quiet,callbacks:0,atRisk:0,rolls:{count:0,href:'/x'},jobs:0}),[]);
 for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of more)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 const moreSms=morningSummaryText(more,'2026-12-17');assert.ok(moreSms.length<=MORNING_SMS_MAX&&moreSms.includes('2 parents want a call'),moreSms);
+// Yesterday's uncounted drawers are a warning, this month's missing salaries and rent a reminder; neither shows at zero.
+const money=buildBriefing({...quiet,drawers:{count:2,href:'/admin/reports/daily?date=2026-12-31'},expenses:3});
+assert.deepEqual(money.map(i=>[i.key,i.tone,i.count,i.href]),[['drawers','warn',2,'/admin/reports/daily?date=2026-12-31'],['expenses','info',3,'/admin/reports/profit']]);
+assert.deepEqual(buildBriefing({...quiet,drawers:{count:0,href:'/x'},expenses:0}),[]);
+for(const locale of ['bn','en']){const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).adminRedesign.briefing;for(const item of money)assert.equal(typeof t[item.key],'string',`${locale} briefing.${item.key}`)}
 // Old public notices ask to be removed, and link to the list that shows only them. Ready-made content is said last, and only while some is left.
 const site=buildBriefing({...quiet,oldNotices:3,starter:31,owingStudents:2});
 assert.deepEqual(site.map(i=>[i.key,i.count,i.href]),[['oldNotices',3,'/admin/content?kind=notice&status=old'],['dues',2,'/admin/students/dues'],['starter',31,'/admin/content?kind=blog']]);
@@ -50,12 +55,13 @@ console.log('briefing: ok');
 assert.deepEqual(buildFamilyBriefing({base:'/dashboard'}),[]);
 const family=buildFamilyBriefing({base:'/parent',dueMonths:2,homework:4,examsSoon:1});
 assert.deepEqual(family.map(i=>[i.key,i.href,i.count]),[['fees','/parent/fees',2],['homework','/parent/homework',4],['examsSoon','/parent/exam-routine',1]]);
+assert.deepEqual(buildFamilyBriefing({base:'/dashboard',payByDay:10}).map(i=>[i.key,i.tone,i.count]),[['feeSoon','info',10]],'a fee that can still be paid in time is not a warning');
 assert.equal(buildFamilyBriefing({base:'/dashboard',dueMonths:1})[0].href,'/dashboard/fees');
 
 for(const locale of ['bn','en']){
   const t=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8')).portalBriefing;
   for(const item of family)assert.equal(typeof t[item.key],'string',`${locale} portalBriefing.${item.key}`);
-  for(const key of ['title','allClear','more','open','urgent','warn','info','duesTitle','duesOwed','duesClear','duesHint'])assert.equal(typeof t[key],'string',`${locale} portalBriefing.${key}`);
+  for(const key of ['title','allClear','more','open','urgent','warn','info','duesTitle','duesLate','duesPayBy','feeSoon','duesClear','duesHint'])assert.equal(typeof t[key],'string',`${locale} portalBriefing.${key}`);
 }
 console.log('portal briefing: ok');
 

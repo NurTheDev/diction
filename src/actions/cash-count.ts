@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
-import { requireArchiver } from '@/lib/admin/guard';
+import { getFeaturePermission, requireFeaturePermission } from '@/lib/admin/guard';
 import { dhakaDay } from '@/lib/admin/today';
 import { watchAction } from '@/lib/admin/watch';
 import { connectDB } from '@/lib/db';
@@ -18,7 +18,7 @@ import { CenterActivityLog } from '@/models/CenterRecords';
  * here from today's valid receipts they took (the daily report's own math), never trusted from the form.
  */
 export async function saveCashCount(form: FormData): Promise<void> {
-  const user = await requireArchiver();
+  const user = await getFeaturePermission('payments', 'write') || await requireFeaturePermission('reports', 'read');
   const locale = (await getLocale()) === 'en' ? 'en' : 'bn';
   const day = dhakaDay();
   const counted = countedTaka(form.get('counted'));

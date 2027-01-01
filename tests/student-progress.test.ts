@@ -45,7 +45,7 @@ assert.doesNotMatch(portal,/\.select\('[^']*(feeHistory|guardianPhone|studentPho
 const purge=readFileSync('src/lib/center/student-purge.ts','utf8');
 assert.match(purge,/CenterProgress.deleteMany\(\{student:row._id\}\)/,'progress notes leave with a purged student');
 const backup=readFileSync('src/lib/admin/backup.ts','utf8');
-assert.match(backup,/name:'progressReports'/,'the full backup includes progress reports');
+assert.match(backup,/centerprogresses:'progressReports'/,'the full backup includes progress reports');
 const proxy = readFileSync('src/proxy.ts','utf8');
 assert.match(proxy, /'\/students\/progress'/, 'exam managers must reach the progress page');
 assert.match(proxy, /'\/students\/exam-routine'/, 'exam managers must reach the exam-routine page');
@@ -90,7 +90,7 @@ assert.match(data,/select\('month day mode studentAction teacherAction guardianA
 assert.match(data,/select\('student day kind visibility note'\)/);
 assert.doesNotMatch(data,/select\('[^']*(guardianPhone|feeHistory|payment|dues)/);
 for(const collection of ['progressReports','progressObservations','progressMeetings'])
-  assert.ok(backup.includes(`name:'${collection}'`));
+  assert.ok(backup.includes(`:'${collection}'`));
 assert.match(purge,/CenterProgressObservation.deleteMany/);
 assert.match(purge,/CenterProgressMeeting.deleteMany/);
 console.log('Progress A-Z: monthly totals, dated observations, component differences, concern cues, historical membership, changed exam evidence and privacy projections passed.');

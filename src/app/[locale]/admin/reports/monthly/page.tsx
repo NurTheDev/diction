@@ -2,7 +2,7 @@ import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { loadMonthlyReport } from "@/lib/reports/collections-data";
@@ -36,7 +36,7 @@ export default async function MonthlyReport({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('reports');
 
   // Independent of each other, so they resolve together.
   const [{ locale }, query, t, common, digits] = await Promise.all([

@@ -19,8 +19,8 @@
  * (`searchHitViews`): the rule layer matches on a normalized number and keeps it, and the browser gets
  * the mask plus the `tel:` and `wa.me` destinations, which is all a screen may hold.
  */
-import {cookies} from 'next/headers';
 import {getLocale,getTranslations} from 'next-intl/server';
+import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {revalidatePath} from 'next/cache';
 import {getFeaturePermission,requireArchiver} from '@/lib/admin/guard';
@@ -61,8 +61,6 @@ async function refused(error:unknown):Promise<LeadFormState>{
 }
 
 
-/** The acting user's digit preference, so a server-side sentence counts in the digits they chose. */
-async function leadDigits(userId:string):Promise<'bn'|'en'>{return (await cookies()).get(`diction_digits_${userId}`)?.value==='en'?'en':'bn'}
 
 /** The language a STORED sentence (a hand-off note) is written in: the operator's own. */
 async function leadLanguage():Promise<'bn'|'en'>{try{return (await getLocale())==='en'?'en':'bn'}catch{return 'bn'}}
@@ -91,7 +89,7 @@ const phoneBoxes=(form:FormData):LeadPhoneDraft[]=>{
 export async function searchLeadsByNumber(_:LeadSearchActionState|null,form:FormData):Promise<LeadSearchActionState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     // `staff.id`, not `_id`: getCurrentUser() hands back a projected session user.
     const result=await searchLeadsByPhone(form.get('phone'),new Date(),25,String(staff.id));
     return {status:result.status,hits:searchHitViews(result.hits),total:result.total,masked:result.masked,message:await leadMsg(result,digits)};
@@ -108,7 +106,7 @@ export async function searchLeadsByNumber(_:LeadSearchActionState|null,form:Form
 export async function lookUpFamily(phone:string):Promise<PhoneFamily>{
   try{
     const staff=await requireArchiver();
-    return await phoneFamily(String(phone||'').slice(0,40),String(staff.id),await leadLanguage(),!!await getFeaturePermission('students','read'),await leadDigits(String(staff.id)));
+    return await phoneFamily(String(phone||'').slice(0,40),String(staff.id),await leadLanguage(),!!await getFeaturePermission('students','read'),await dashboardDigits(String(staff.id)));
   }catch(error){
     // A help line, never a gate: when it fails, typing and saving go on without it.
     console.error('family lookup failed',{name:(error as Error)?.name||'unknown'});
@@ -124,7 +122,7 @@ export async function lookUpFamily(phone:string):Promise<PhoneFamily>{
 export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const followUp=text(form,'followUp');
     // R3.10: the duplicate question is answered by whichever button the operator pressed. A merge button
     // carries the lead it names; the sibling and separate buttons carry only the choice.
@@ -161,7 +159,7 @@ export async function quickAddLead(_:LeadFormState|null,form:FormData):Promise<L
 export async function mergeTwoLeads(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await mergeLeads(text(form,'targetId'),text(form,'sourceId'),String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();refreshLeadPage(result.id);
@@ -174,7 +172,7 @@ export async function mergeTwoLeads(_:LeadFormState|null,form:FormData):Promise<
 export async function tieLeadFamilies(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await tieLeadFamily(text(form,'id'),text(form,'otherId'),String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();refreshLeadPage(text(form,'id'));refreshLeadPage(text(form,'otherId'));
@@ -189,7 +187,7 @@ export async function saveVisitorCall(_:LeadFormState|null,form:FormData):Promis
     const outcome=text(form,'outcome');
     if(!['interested','again','not_interested'].includes(outcome))return {status:'error',message:await leadMsg({messageKey:'actionErrors.DID_NOT_GO_THROUGH'})};
     const result=await recordVisitorCall(text(form,'id'),outcome as 'interested'|'again'|'not_interested',String(staff.id),new Date(),text(form,'day'),text(form,'reason'));
-    if(result.ok===false)return {status:'error',message:await leadMsg(result,await leadDigits(String(staff.id))),field:result.code};
+    if(result.ok===false)return {status:'error',message:await leadMsg(result,await dashboardDigits(String(staff.id))),field:result.code};
     refreshLeads();
     const key=outcome==='interested'?'callQueue.success.interested':outcome==='again'?'callQueue.success.again':'callQueue.success.not_interested';
     return {status:'ok',message:await leadMsg({messageKey:key})};
@@ -200,7 +198,7 @@ export async function saveVisitorCall(_:LeadFormState|null,form:FormData):Promis
 export async function changeLeadStatus(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await updateLeadStatus(text(form,'id'),text(form,'status'),String(staff.id),new Date(),text(form,'note')||undefined);
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();
@@ -212,7 +210,7 @@ export async function changeLeadStatus(_:LeadFormState|null,form:FormData):Promi
 export async function chooseLeadFollowUp(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const key=text(form,'followUp')||FOLLOW_UP_CLEAR;
     const result=await setLeadFollowUp(text(form,'id'),key as FollowUpKey|typeof FOLLOW_UP_CLEAR,String(staff.id),new Date(),text(form,'customDay')||undefined);
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
@@ -225,7 +223,7 @@ export async function chooseLeadFollowUp(_:LeadFormState|null,form:FormData):Pro
 export async function writeLeadNote(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await addLeadNote(text(form,'id'),text(form,'text'),text(form,'outcome'),String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();
@@ -257,7 +255,7 @@ export async function loadLeadDetail(key:string):Promise<LeadDetailView|null>{
 export async function liftContactBlock(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await setContactPermission(text(form,'id'),text(form,'allowed')==='true',String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();
@@ -278,7 +276,7 @@ function subjectList(form:FormData):string[]{
 export async function submitLeadAdmission(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await convertLeadToAdmission(text(form,'id'),{
       studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),grade:text(form,'grade'),
       school:text(form,'school'),dob:text(form,'dob'),gender:text(form,'gender'),relation:text(form,'relation'),
@@ -294,7 +292,7 @@ export async function submitLeadAdmission(_:LeadFormState|null,form:FormData):Pr
 export async function submitLeadNotInterested(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await markLeadNotInterested(text(form,'id'),text(form,'reason'),String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();refreshLeadPage(text(form,'id'));
@@ -311,7 +309,7 @@ function refreshIntake():void{
 export async function updateLeadBasicsAction(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await updateLeadBasics({
       id:text(form,'id'),studentName:text(form,'studentName'),guardianName:text(form,'guardianName'),
       phones:phoneBoxes(form),school:text(form,'school'),interestedIn:text(form,'interestedIn'),
@@ -328,7 +326,7 @@ export async function updateLeadBasicsAction(_:LeadFormState|null,form:FormData)
 export async function bulkLeadStatus(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const ids=form.getAll('ids').map(String),status=text(form,'status');
     let done=0;
     for(const id of ids){const result=await updateLeadStatus(id,status,String(staff.id),new Date());if(result.ok!==false)done++}
@@ -343,7 +341,7 @@ export async function bulkLeadStatus(_:LeadFormState|null,form:FormData):Promise
 export async function bulkLeadFollowUp(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const ids=form.getAll('ids').map(String),key=text(form,'followUp')||FOLLOW_UP_CLEAR,custom=text(form,'customDay')||undefined;
     let done=0;
     for(const id of ids){const result=await setLeadFollowUp(id,key as FollowUpKey|typeof FOLLOW_UP_CLEAR,String(staff.id),new Date(),custom);if(result.ok!==false)done++}
@@ -361,7 +359,7 @@ export async function bulkLeadFollowUp(_:LeadFormState|null,form:FormData):Promi
 export async function bulkLeadRemove(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const ids=form.getAll('ids').map(String);
     const canDelete=staff.role==='admin'||staff.role==='superadmin';
     let done=0;
@@ -380,7 +378,7 @@ export async function bulkLeadRemove(_:LeadFormState|null,form:FormData):Promise
 export async function markLeadUninterested(_:LeadFormState|null,form:FormData):Promise<LeadFormState>{
   try{
     const staff=await requireArchiver();
-    const digits=await leadDigits(String(staff.id));
+    const digits=await dashboardDigits(String(staff.id));
     const result=await markLeadNotInterested(text(form,'id'),text(form,'reason'),String(staff.id));
     if(result.ok===false)return {status:'error',message:await leadMsg(result,digits),field:result.code};
     refreshLeads();

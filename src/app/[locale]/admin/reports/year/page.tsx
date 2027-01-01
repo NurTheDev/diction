@@ -2,7 +2,7 @@ import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { requireFeaturePage } from "@/lib/admin/guard";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { FileSpreadsheet, FileText } from "lucide-react";
@@ -41,7 +41,7 @@ export default async function YearSummaryPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ year?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await requireFeaturePage('reports');
 
   // Independent of each other, so they resolve together.
   const [{ locale }, query, t, common, digits] = await Promise.all([
@@ -175,6 +175,12 @@ export default async function YearSummaryPage({
                       </td>
                     </tr>
                   ))}
+                  {summary.examOnly > 0 && (
+                    <tr data-year-exam-only={summary.examOnly}>
+                      <td className="year-class" colSpan={7}>{t("types.examOnly")}</td>
+                      <td className="num" data-label={t("year.extras")}>{money(summary.examOnly)}</td>
+                    </tr>
+                  )}
                 </tbody>
                 <tfoot>
                   <tr data-year-totals>

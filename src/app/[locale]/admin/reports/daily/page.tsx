@@ -6,7 +6,7 @@ import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatDigits, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { dhakaCalendar } from "@/lib/center/month-status";
 import { loadDailyReport } from "@/lib/reports/collections-data";
@@ -36,7 +36,9 @@ export default async function DailyReport({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ date?: string; operator?: string; count?: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  // Without "Money reports", a person who takes fees still closes the day here: their own receipts, nobody else's.
+  const reader = await getFeaturePermission('reports');
+  const admin = reader || await requireFeaturePage('payments', 'write');
 
   // Independent of each other, so they resolve together.
   const [{ locale }, query, t, common, digits] = await Promise.all([
@@ -53,7 +55,7 @@ export default async function DailyReport({
   const date = isRealDay(query.date)
     ? query.date
     : `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`;
-  const operator =
+  const operator = !reader ? admin.id :
     query.operator && mongoose.isValidObjectId(query.operator)
       ? query.operator
       : null;
@@ -98,8 +100,8 @@ export default async function DailyReport({
             name="operator"
             data-operator-filter
             defaultValue={operator || ""}>
-            <option value="">{t("daily.operatorAll")}</option>
-            {options.map((option) => (
+            {reader && <option value="">{t("daily.operatorAll")}</option>}
+            {options.filter((option) => reader || option.id === admin.id).map((option) => (
               <option key={option.id} value={option.id}>
                 {option.name}
               </option>

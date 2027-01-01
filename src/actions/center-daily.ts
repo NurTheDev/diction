@@ -22,6 +22,7 @@ import {
   CenterStudent,
 } from "@/models/CenterRecords";
 import mongoose from "mongoose";
+import { examOnlyPayments } from "@/lib/reports/report-rows";
 import { liveCollectList } from "@/lib/center/dues-query";
 
 type Student = {
@@ -237,7 +238,9 @@ export async function todayCenterCash() {
       discount: rows.reduce((sum, row) => sum + (row.discount || 0), 0),
     };
   });
-  const total = entries.reduce((a, b) => a + b.amount, 0);
+  const examOnly = await examOnlyPayments(today, today),
+    examOnlyTotal = examOnly.reduce((sum, row) => sum + row.amount, 0);
+  const total = entries.reduce((a, b) => a + b.amount, 0) + examOnlyTotal;
   if (!Number.isSafeInteger(total)) throw Error("UNSAFE_SUM");
   const settings = await CenterSettings.findOne({ key: "main" })
     .select("dueDay siblingDiscountPercent")
@@ -246,7 +249,8 @@ export async function todayCenterCash() {
     today,
     entries,
     total,
-    count: entries.length,
+    count: entries.length + examOnly.length,
+    examOnly: { count: examOnly.length, total: examOnlyTotal },
     dueDay: settings?.dueDay ?? 10,
     siblingPercent: settings?.siblingDiscountPercent ?? 0,
   };

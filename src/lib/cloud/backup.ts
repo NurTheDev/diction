@@ -4,15 +4,12 @@ import mongoose from 'mongoose';
 import { gzipSync } from 'node:zlib';
 import { CenterSettings } from '@/models/CenterRecords';
 import { CloudFile, CloudRun, type StoreName } from '@/models/CloudFile';
+import { FILE_COLLECTIONS, SKIP, stripSecrets } from './backup-rules';
 import { lineOf, pack, parts, unpack } from './rows';
 import { putFile, readFile, removeFile } from './store';
 
 const DAY = 86_400_000;
 export const KEEP_RUNS = 4;
-/** Counters, sign-in traces and this job's own notes: nothing anybody would want back. */
-const SKIP = new Set(['ratelimits', 'pageviews', 'loginevents', 'pushledgers', 'jobruns', 'cloudruns', 'cloudlinks']);
-/** Files with a copy of their own (`file`): their bytes are not sent again every week. */
-export const FILE_COLLECTIONS = ['learningmaterials', 'publicsheets', 'mediafiles'] as const;
 
 export async function weeklyDue(now = new Date()): Promise<boolean> {
   const last = await CloudRun.findOne({}).sort({ startedAt: -1 }).lean();
@@ -55,14 +52,7 @@ async function dropOldRuns() {
   }
 }
 
-/** A copy that leaves on somebody's laptop carries no way to sign in: no password hash, no second-step secret. */
-function withoutSecrets(data: Buffer): Buffer {
-  return gzipSync(unpack(data).map(({ c, d }) => {
-    if (c === 'users') for (const key of ['passwordHash', 'resetTokenHash', 'resetExpiresAt', 'twoFactor']) delete d[key];
-    if (c === 'cloudfiles') delete d.key;
-    return lineOf(c, d);
-  }).join(''));
-}
+const withoutSecrets = (data: Buffer): Buffer => gzipSync(unpack(data).map(({ c, d }) => lineOf(c, stripSecrets(c, d))).join(''));
 /** One finished copy as one file, sent part by part. Gzip files put after each other are one gzip file. */
 export async function backupStream(runId: string): Promise<ReadableStream<Uint8Array> | null> {
   if (!mongoose.isValidObjectId(runId) || !await CloudRun.exists({ _id: runId, finishedAt: { $ne: null } })) return null;

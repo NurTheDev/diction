@@ -333,3 +333,7 @@ html {
 .weekly-report-grid ul { list-style:none; margin:0; padding:0; }
 .weekly-report-grid li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--palette-indigo); }
 .weekly-report-grid [data-weekly-dues] > strong { font-size:1.5rem; }
+
+.due-line {
+  display: block;
+}

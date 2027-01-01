@@ -27,6 +27,8 @@ export type LedgerEntry={
 export type LedgerSummary={
   assessed:number;waived:number;paidMonthly:number;extras:number;
   outstanding:number;advance:number;
+  /** The running month's unpaid fee before its due day: part of `outstanding`, not late yet. */
+  notYet:{monthKey:string;due:number;payBy:string}|null;
   dueMonths:{monthKey:string;due:number}[];
 };
 
@@ -119,17 +121,19 @@ export function ledgerStatement(input:{
   const paidMonthly=input.payments.filter(p=>p.type==='monthly').reduce((sum,p)=>sum+p.amount,0);
   const extras=input.payments.filter(p=>p.type!=='monthly').reduce((sum,p)=>sum+p.amount,0);
   const dueMonths:{monthKey:string;due:number}[]=[];
+  let notYet:LedgerSummary['notYet']=null;
   let outstanding=0,advance=0;
   for(let n=start;n<=Math.min(endOfNow,leave);n++){
     const {year,month}=fromKey(n),monthKey=monthKeyOf(year,month);
     const result=monthStatus({month:{year,month},startMonth:input.startMonth,feeHistory:input.feeHistory,
       holds:input.holds,paid:paidByMonth.get(monthKey)||0,waived:waived.has(monthKey),
       leaveDate:input.leaveDate||null,now,dueDay:input.dueDay});
-    if(result.due>0){outstanding+=result.due;dueMonths.push({monthKey,due:result.due})}
+    if(result.due>0){outstanding+=result.due;dueMonths.push({monthKey,due:result.due});
+      if(!result.overdue)notYet={monthKey,due:result.due,payBy:`${monthKey}-${String(Math.min(input.dueDay??10,new Date(Date.UTC(year,month,0)).getUTCDate())).padStart(2,'0')}`}}
     advance+=result.overpayment+result.advance;
   }
   return {
     entries,
-    summary:{assessed,waived:waivedTotal,paidMonthly,extras,outstanding,advance,dueMonths},
+    summary:{assessed,waived:waivedTotal,paidMonthly,extras,outstanding,advance,dueMonths,notYet},
   };
 }

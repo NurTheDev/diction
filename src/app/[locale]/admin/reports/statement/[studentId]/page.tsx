@@ -2,7 +2,7 @@ import { PrintButton } from "@/components/exams/print-button";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatDigits, formatNumber } from "@/lib/admin/format";
-import { requireArchiverPage } from "@/lib/admin/guard";
+import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { monthNames, type MonthTable } from "@/lib/admin/months";
 import { loadStudentStatement } from "@/lib/reports/ledger-data";
 import {
@@ -19,7 +19,7 @@ export default async function StudentStatement({
 }: {
   params: Promise<{ locale: string; studentId: string }>;
 }) {
-  const admin = await requireArchiverPage();
+  const admin = await getFeaturePermission('reports') || await requireFeaturePage('payments');
   const { locale, studentId } = await params;
   if (!mongoose.isValidObjectId(studentId)) notFound();
   const t = await getTranslations("reports");

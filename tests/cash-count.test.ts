@@ -32,7 +32,7 @@ assert.ok(new CenterCashCount({ day: '2026-12-16', operator: 'a'.repeat(24), exp
 assert.equal((CenterCashCount.schema as any).path('deletedAt'), undefined, 'an audit record, never binned');
 
 const action = readFileSync(new URL('../src/actions/cash-count.ts', import.meta.url), 'utf8');
-assert.match(action, /requireArchiver\(\)/);
+assert.match(action, /getFeaturePermission\('payments', 'write'\) \|\| await requireFeaturePermission\('reports', 'read'\)/, 'who takes fees, or who may read the reports');
 assert.match(action, /dailyBreakdown\(await joinPaymentRows\(await paymentsOn\(day\), locale\), user\.id\)/, 'expected comes from the daily report math, for the signed-in person only');
 assert.doesNotMatch(action, /form\.get\('expected'\)/, 'the form never supplies what was expected');
 assert.match(action, /const day = dhakaDay\(\)/, 'only today can be counted');

@@ -6,7 +6,7 @@
 import 'server-only';
 import mongoose from 'mongoose';
 import { CloudFile, type StoreName } from '@/models/CloudFile';
-import { FILE_COLLECTIONS } from './backup';
+import { FILE_COLLECTIONS } from './backup-rules';
 import { isLost, putFile, readFile, removeFile } from './store';
 import { sha256 } from './seal';
 

@@ -10,6 +10,8 @@
 export type ReceiptRow={
   id:string;receiptNo:string;paidOn:string;createdAt:string;
   studentId:string;studentName:string;amount:number;
+  /** Paid by somebody who comes only for exams: `studentId` is that admission, not a student. */
+  examOnly?:boolean;
 };
 
 export type DuplicateReceipt={receiptNo:string;count:number;rows:ReceiptRow[]};

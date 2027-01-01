@@ -27,11 +27,14 @@ export type YearMonthRow={
   month:number;reached:boolean;
   expected:number;collected:number;outstanding:number;pending:number;waived:number;
 };
-export type YearSummary={classes:YearClassRow[];totals:Omit<YearClassRow,'classLabel'>;months:YearMonthRow[]};
+export type YearSummary={
+  /** Taken from people who come only for exams: in `totals.extras`, in no class row. */
+  examOnly:number;
+  classes:YearClassRow[];totals:Omit<YearClassRow,'classLabel'>;months:YearMonthRow[]};
 
 const monthKeyOf=(year:number,month:number)=>`${year}-${String(month).padStart(2,'0')}`;
 
-export function yearSummary(students:YearStudentInput[],year:number,now=new Date(),dueDay=10):YearSummary{
+export function yearSummary(students:YearStudentInput[],year:number,now=new Date(),dueDay=10,examOnly=0):YearSummary{
   const today=dhakaCalendar(now);
   const rows=new Map<string,YearClassRow>();
   const totals={students:0,expected:0,collected:0,outstanding:0,pending:0,waived:0,extras:0};
@@ -72,5 +75,6 @@ export function yearSummary(students:YearStudentInput[],year:number,now=new Date
     totals.students+=row.students;totals.expected+=row.expected;totals.collected+=row.collected;
     totals.outstanding+=row.outstanding;totals.pending+=row.pending;totals.waived+=row.waived;totals.extras+=row.extras;
   }
-  return {classes,totals,months};
+  totals.extras+=examOnly;
+  return {examOnly,classes,totals,months};
 }

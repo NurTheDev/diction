@@ -2,7 +2,7 @@ import 'server-only';
 import mongoose from 'mongoose';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
-import {CenterActivityLog,CenterCashBatch,CenterFeeWaiver,CenterPayment,CenterSettings,CenterStudent} from '@/models/CenterRecords';
+import {CenterActivityLog,CenterCashBatch,CenterExamFeePayment,CenterFeeWaiver,CenterPayment,CenterSettings,CenterStudent} from '@/models/CenterRecords';
 import {acquireCenterLocks,normalizedReceipt,receiptLock,studentLock} from './import-locks';
 import {calculateStudentDues,monthKey,type DueInput} from './dues';
 import {dhakaCalendar} from './month-status';
@@ -68,7 +68,8 @@ export async function recordFamilyCash(input:unknown,actor:string){
    if(ids.some(id=>!eligible.has(id)))throw Error('FAMILY_CHANGED');
    for(const l of lines){const due=eligible.get(l.student.toLowerCase())?.get(monthKey(l.year,l.month));if(!due||l.amount>due)throw Error('MONTH_UNAVAILABLE')}
    // Unlike normal single-student collection, a family receipt never silently reuses a number outside this batch.
-   if(await CenterPayment.exists({status:'valid',$or:[{receiptKey:receiptNo},{receiptNo}]}).session(session))throw Error('INVALID_RECEIPT');
+   if(await CenterPayment.exists({status:'valid',$or:[{receiptKey:receiptNo},{receiptNo}]}).session(session)||
+    await CenterExamFeePayment.exists({$or:[{receiptKey:receiptNo},{receiptNo}]}).session(session))throw Error('INVALID_RECEIPT');
    const classes=new Map(members.map(m=>[String(m._id),m]));
    const docs=await CenterPayment.insertMany(lines.map(l=>({student:l.student,classGroupAtPayment:classes.get(l.student.toLowerCase())!.classGroup,type:'monthly',academicYear:l.year,month:l.month,amount:l.amount,discount:l.discount,receiptNo,receiptKey:receiptNo,paidOn:p.paidOn,receivedBy:actor,note:'',groupId:p.requestId,status:'valid'})),{session});
    await CenterCashBatch.create([{_id:batchId,requestId:p.requestId,planHash:digest,student:ids[0],receiptNo,receiptKey:receiptNo,paidOn:p.paidOn,actor,paymentIds:docs.map(d=>d._id),status:'valid'}],{session});

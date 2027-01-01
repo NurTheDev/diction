@@ -3,7 +3,7 @@
 export const individualFeatures = [
   'blog','notice','video','gallery','otherContent','sheets','hero','faculty',
   'centerExams','examRoutine','modelTests','practice',
-  'classes','schedule','students','payments','visitors','sms',
+  'classes','schedule','students','payments','reports','visitors','sms',
 ] as const;
 export type IndividualFeature = typeof individualFeatures[number];
 export type PermissionMode = 'inherit'|'none'|'read'|'write';
@@ -14,7 +14,7 @@ export function editorialFeature(kind:string):IndividualFeature {
 }
 export const featureGroups = {
   people: ['classes','students','schedule'] as const,
-  finance: ['payments'] as const,
+  finance: ['payments','reports'] as const,
   communication: ['visitors','sms'] as const,
   content: ['blog','notice','video','gallery','otherContent','sheets','hero','faculty'] as const,
   exams: ['centerExams','examRoutine','modelTests','practice'] as const,
@@ -30,7 +30,7 @@ export function baseFeatureAccess(role:string,feature:IndividualFeature|'content
   if(role==='teacher')return feature==='exams'||feature==='centerExams'||feature==='examRoutine'?'write':'none';
   if(role==='staff'){
     if(feature==='visitors')return 'write';
-    if(feature==='sms'||feature==='classes'||feature==='students'||feature==='payments')return 'none';
+    if(feature==='sms'||feature==='classes'||feature==='students'||feature==='payments'||feature==='reports')return 'none';
     if(feature==='schedule')return 'read';
     return 'read';
   }

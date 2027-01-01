@@ -5,6 +5,7 @@
  */
 import 'server-only';
 import {CenterPayment,CenterStudent} from '@/models/CenterRecords';
+import {EXAM_ONLY_FROM,examOnlyPayments,joinPaymentRows} from './report-rows';
 import {auditReceipts,type ReceiptAudit,type ReceiptRow} from './receipt-audit';
 
 export async function loadReceiptAudit():Promise<ReceiptAudit>{
@@ -15,6 +16,7 @@ export async function loadReceiptAudit():Promise<ReceiptAudit>{
   const ids=[...new Set(payments.map(p=>String(p.student)))];
   const students=await CenterStudent.find({_id:{$in:ids}}).select('studentId name').lean<{_id:unknown;studentId:string;name:{bn:string;en?:string}}[]>();
   const nameById=new Map(students.map(s=>[String(s._id),s.name.bn]));
+  const guests=await examOnlyPayments(EXAM_ONLY_FROM,'9999-12-31');
   const rows:ReceiptRow[]=payments.map(p=>({
     id:String(p._id),
     receiptNo:p.receiptNo,
@@ -24,5 +26,8 @@ export async function loadReceiptAudit():Promise<ReceiptAudit>{
     studentName:nameById.get(String(p.student))||'',
     amount:p.amount,
   }));
+  const made=new Map(guests.map(g=>[String(g._id),String(g.createdAt||'')]));
+  rows.push(...(await joinPaymentRows(guests,'bn')).map(g=>({id:g.id,receiptNo:g.receiptNo,paidOn:g.paidOn,createdAt:made.get(g.id)||'',
+    studentId:g.studentKey||'',studentName:g.studentName,amount:g.amount,examOnly:true})));
   return auditReceipts(rows);
 }

@@ -11,7 +11,7 @@
 import {NextResponse} from 'next/server';
 import {getTranslations} from 'next-intl/server';
 import mongoose from 'mongoose';
-import {getArchiver} from '@/lib/admin/guard';
+import {getFeaturePermission} from '@/lib/admin/guard';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {CSV_MIME,XLSX_MIME,csvOf,xlsxOf,type SheetCell} from '@/lib/reports/export';
 import {loadDailyReport} from '@/lib/reports/collections-data';
@@ -88,6 +88,7 @@ async function build(kind:string,url:URL,locale:string,t:Awaited<ReturnType<type
     const summary=await loadYearSummary(year,locale);
     const rows:SheetCell[][]=summary.classes.map(row=>[
       row.classLabel,row.students,row.expected,row.collected,row.outstanding,row.pending,row.waived,row.extras]);
+    if(summary.examOnly)rows.push([t('types.examOnly'),'','','','','','',summary.examOnly]);
     rows.push([t('year.totals'),summary.totals.students,summary.totals.expected,summary.totals.collected,
       summary.totals.outstanding,summary.totals.pending,summary.totals.waived,summary.totals.extras]);
     return {
@@ -101,10 +102,13 @@ async function build(kind:string,url:URL,locale:string,t:Awaited<ReturnType<type
 
 export async function GET(request:Request,{params}:{params:Promise<{locale:string}>}){
   const {locale}=await params;
-  const admin=await getArchiver();
-  if(!admin)return NextResponse.json({error:'UNAUTHORIZED'},{status:403});
   const url=new URL(request.url);
   const kind=url.searchParams.get('kind')||'';
+  /* The same doors as the pages: everything with "Money reports"; a fee taker's own day and one student's statement without it. */
+  let admin=await getFeaturePermission('reports');
+  if(!admin&&kind==='daily'){admin=await getFeaturePermission('payments','write');if(admin)url.searchParams.set('operator',admin.id)}
+  if(!admin&&kind==='statement')admin=await getFeaturePermission('payments');
+  if(!admin)return NextResponse.json({error:'UNAUTHORIZED'},{status:403});
   const format=url.searchParams.get('format')==='xlsx'?'xlsx':'csv';
   const t=await getTranslations({locale,namespace:'reports'});
   const built=await build(kind,url,locale,t);

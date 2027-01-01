@@ -16,7 +16,7 @@ export function daySheetReceipts(rows:PaymentRow[]):{receipts:DayReceipt[];total
     if(!receipt){receipt={id:row.id,receiptNo:row.receiptNo,studentName:row.studentName,studentId:row.studentId,
       classLabel:row.classLabel,operatorName:row.operatorName,months:[],extras:[],amount:0};receipts.set(key,receipt)}
     if(row.monthKey&&!receipt.months.includes(row.monthKey))receipt.months.push(row.monthKey);
-    if(!row.monthKey)receipt.extras.push({type:row.type,otherLabel:row.otherLabel});
+    if(!row.monthKey||row.type==='exam_only')receipt.extras.push({type:row.type,otherLabel:row.otherLabel});
     receipt.amount+=row.amount;
     if(!Number.isSafeInteger(receipt.amount))throw Error('DAY_SHEET_INVALID_AMOUNT');
   }

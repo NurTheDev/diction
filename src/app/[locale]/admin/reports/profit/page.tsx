@@ -4,12 +4,13 @@ import { AdminSectionTabs } from '@/components/admin/section-tabs';
 import { addExpense, repeatExpenses, voidExpense } from '@/actions/center-expenses';
 import { dashboardDigits } from '@/lib/admin/digits';
 import { formatDigits, formatNumber } from '@/lib/admin/format';
-import { requireAdminPage } from '@/lib/admin/guard';
+import { requireFeaturePage } from '@/lib/admin/guard';
 import { monthNames, type MonthTable } from '@/lib/admin/months';
 import { dhakaDay } from '@/lib/admin/today';
 import { connectDB } from '@/lib/db';
 import { loadMonthlyReport } from '@/lib/reports/collections-data';
 import { profitSummary } from '@/lib/reports/profit';
+import { featureAccess } from '@/lib/admin/individual-permissions';
 import { missingRegularExpenses } from '@/lib/reports/regular-expenses';
 import { CenterExpense, EXPENSE_CATEGORIES } from '@/models/CenterExpense';
 
@@ -27,7 +28,7 @@ export default async function ProfitReport({ params, searchParams }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ year?: string; month?: string; saved?: string; repeated?: string; voided?: string; error?: string }>;
 }) {
-  const admin = await requireAdminPage();
+  const admin = await requireFeaturePage('reports');
   const [{ locale }, query, t, common, digits] = await Promise.all([params, searchParams, getTranslations('reports'), getTranslations('common'), dashboardDigits(admin.id)]);
   const today = dhakaDay();
   const year = num(query.year, 1900, 2200, Number(today.slice(0, 4)));
@@ -39,6 +40,7 @@ export default async function ProfitReport({ params, searchParams }: {
     CenterExpense.find({ paidOn: { $regex: `^${prefix}-` } }).sort({ paidOn: 1, _id: 1 }).limit(1000).lean<Row[]>(),
     prefix <= today.slice(0, 7) ? missingRegularExpenses(prefix) : [],
   ]);
+  const mayWrite = featureAccess(admin.role, admin.featurePermissions, 'reports', 'write');
   const summary = profitSummary(matrix.grand, rows, year, month);
   const months = monthNames(common.raw('months') as MonthTable);
   const currency = common('currency');
@@ -76,7 +78,7 @@ export default async function ProfitReport({ params, searchParams }: {
         </ul>
       )}
 
-      <section className="admin-panel">
+      {mayWrite && <section className="admin-panel">
         <div className="admin-panel-body">
           <h2>{t('profit.addTitle')}</h2>
           <form action={addExpense} className="profit-form" data-expense-form>
@@ -92,9 +94,9 @@ export default async function ProfitReport({ params, searchParams }: {
             <button className="button button-navy" type="submit">{t('profit.add')}</button>
           </form>
         </div>
-      </section>
+      </section>}
 
-      {regular.length > 0 && <section className="admin-panel" data-regular-expenses>
+      {mayWrite && regular.length > 0 && <section className="admin-panel" data-regular-expenses>
         <div className="admin-panel-body">
           <h2>{t('profit.repeatTitle')}</h2>
           <p className="admin-help">{t('profit.repeatHelp')}</p>
@@ -126,7 +128,7 @@ export default async function ProfitReport({ params, searchParams }: {
                       <td data-label={t('profit.amount')} className="expense-amount">{money(row.amount)}</td>
                       <td>{row.status === 'void'
                         ? <small>{t('profit.voidedLabel')}: {row.voidReason}</small>
-                        : <form action={voidExpense} className="profit-void">
+                        : mayWrite && <form action={voidExpense} className="profit-void">
                             <input type="hidden" name="id" value={String(row._id)} />
                             <input type="hidden" name="month" value={prefix} />
                             <input className="admin-input" name="reason" required maxLength={500} placeholder={t('profit.voidReason')} aria-label={t('profit.voidReason')} />

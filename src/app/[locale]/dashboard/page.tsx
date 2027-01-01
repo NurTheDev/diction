@@ -7,6 +7,7 @@ import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { ClassGroupJoin } from "@/components/portal/class-group-join";
 import { TodayBriefing } from "@/components/admin/today-briefing";
 import { buildFamilyBriefing } from "@/lib/admin/briefing";
+import { splitDues } from "@/lib/portal/parent-home-dues";
 import { familyBriefingData } from "@/lib/portal/family-briefing";
 import { homeworkToHandIn } from "@/lib/homework/data";
 import { LessonList } from "@/components/family/lesson-list";
@@ -99,7 +100,7 @@ export default async function Dashboard({
       <PortalHero title={t("studentPortal")} name={pulse?.name || user.name} facts={facts} home />
       <section className="portal-area">
         <div className="wrap portal-container">
-          {family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/dashboard',dueMonths:family.children.reduce((sum,child)=>sum+child.dueMonths.length,0),homework,examsSoon:family.examsSoon})}/>}
+          {family&&<TodayBriefing namespace="portalBriefing" digits={digits} items={buildFamilyBriefing({base:'/dashboard',dueMonths:family.children.reduce((sum,child)=>sum+splitDues(child).months.length,0),payByDay:Number(family.children.find(child=>child.notYet)?.notYet?.payBy.slice(8))||undefined,homework,examsSoon:family.examsSoon})}/>}
           <ClassGroupJoin user={self} locale={locale} />
           {!view && !pulse?.studentId && (
             <div className="portal-card">
