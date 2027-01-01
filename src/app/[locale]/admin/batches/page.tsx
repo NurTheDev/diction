@@ -1,4 +1,4 @@
-import { BatchToggle } from "@/components/admin/batch-management";
+import { BatchToggle } from "@/components/admin/classes/batch-management";
 import { NameMark } from "@/components/admin/name-mark";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";

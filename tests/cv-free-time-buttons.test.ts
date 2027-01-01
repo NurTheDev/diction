@@ -11,7 +11,7 @@ for(const locale of ['bn','en']){
   const catalog=JSON.parse(readFileSync(`src/messages/${locale}.json`,'utf8'));
   assert.equal(Object.keys(catalog.teacherCvs.fields.freeTimeChoices).length,9);
 }
-const source=readFileSync('src/components/admin/teacher-cvs-ui.tsx','utf8');
+const source=readFileSync('src/components/admin/site/teacher-cvs-ui.tsx','utf8');
 assert.ok(source.includes('setAvailabilityText(current=>toggleFreeTime(current,choice))'));
 assert.ok(source.includes('aria-pressed={hasFreeTime(availabilityText,choice)}'));
 console.log('CV free-time shortcuts: eight choices, additive/removable, arbitrary text stays editable.');

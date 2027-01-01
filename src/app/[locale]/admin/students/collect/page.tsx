@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import {requireFeaturePage} from '@/lib/admin/guard';
 import {loadCashStudent,todayCenterCash} from '@/actions/center-daily';
-import {DailyCollection} from '@/components/admin/center-daily-collection';
+import {DailyCollection} from '@/components/admin/money/center-daily-collection';
 import {smsDialogData} from '@/lib/center/sms-dialog-data';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic='force-dynamic';

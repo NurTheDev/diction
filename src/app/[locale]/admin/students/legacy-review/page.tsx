@@ -4,7 +4,7 @@ import {requireAdminPage} from '@/lib/admin/guard';
 import {Student} from '@/models/Academic';
 import {User} from '@/models/User';
 import {CenterStudent,CenterLegacyLink} from '@/models/CenterRecords';
-import {LegacyLinkForm} from '@/components/admin/center-legacy-link';
+import {LegacyLinkForm} from '@/components/admin/data/center-legacy-link';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';import {getTranslations} from 'next-intl/server';
 export const dynamic='force-dynamic';

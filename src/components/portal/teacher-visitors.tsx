@@ -2,7 +2,7 @@
 import {startTransition,useActionState} from 'react';
 import {useTranslations} from 'next-intl';
 import {saveTeacherVisitorCall,saveTeacherVisitorNote,type TeacherVisitorState} from '@/actions/teacher-visitors';
-import {CallNumbers} from '@/components/admin/call-numbers';
+import {CallNumbers} from '@/components/admin/leads/call-numbers';
 import {DatePopover} from '@/components/admin/popover';
 import type {Digits} from '@/lib/admin/format';
 import type {LeadPhoneView} from '@/lib/leads/lead-ui';

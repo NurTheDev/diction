@@ -9,7 +9,7 @@ on:
       - 'src/models/Academic.ts'
       - 'src/schemas/academic.ts'
       - 'src/lib/academic/batch-teachers.ts'
-      - 'src/components/admin/batch-teacher-picker.tsx'
+      - 'src/components/admin/classes/batch-teacher-picker.tsx'
       - 'tests/batch-teachers.integration.ts'
       - 'package.json'
       - 'package-lock.json'

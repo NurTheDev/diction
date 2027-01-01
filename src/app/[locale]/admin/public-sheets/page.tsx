@@ -1,7 +1,7 @@
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
-import { PublicSheetManager } from "@/components/admin/public-sheet-manager";
+import { PublicSheetManager } from "@/components/admin/site/public-sheet-manager";
 import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
-import { StarterBox } from "@/components/admin/starter-box";
+import { StarterBox } from "@/components/admin/site/starter-box";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 export default async function Page({

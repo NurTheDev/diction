@@ -1,9 +1,9 @@
 import {WorkflowGuide} from "@/components/admin/workflow-guide";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
-import { PracticeManager } from "@/components/admin/practice-manager";
+import { PracticeManager } from "@/components/admin/exams/practice-manager";
 import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
-import { StarterBox } from "@/components/admin/starter-box";
+import { StarterBox } from "@/components/admin/site/starter-box";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic = "force-dynamic";
 export default async function Page({

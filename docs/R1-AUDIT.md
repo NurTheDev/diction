@@ -89,7 +89,7 @@ renders no destructive control.
    "লেনদেন বাতিল করুন", which exist **only** in the orphaned `components/admin/center-cash-form.tsx`;
    and fills `[name=paidOn]`, which is a hidden `BanglaDate` input in the live UI. It cannot pass.
    Retired with the reason in `docs/STALE-TESTS.md` §6; the cash flow itself is live in
-   `components/admin/center-daily-collection.tsx` and its server logic stays covered by
+   `components/admin/money/center-daily-collection.tsx` and its server logic stays covered by
    `tests/center-cash-batch.integration.ts` and `tests/center-daily-cash.integration.ts`.
    Browser coverage of the live collection screen is a gap to rewrite in R1/R2.
 2. **A second orphaned component.** `components/admin/center-cash-form.tsx` (like

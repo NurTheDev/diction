@@ -1,5 +1,5 @@
 import { getStaff, requireAdminPage } from '@/lib/admin/guard';
-import { MorningJobs } from '@/components/admin/morning-jobs';
+import { MorningJobs } from '@/components/admin/home/morning-jobs';
 import { loadMorningJobs } from '@/lib/admin/morning-jobs-data';
 import mongoose from 'mongoose';
 import { redirect } from 'next/navigation';
@@ -14,7 +14,7 @@ import { dashboardDigits } from '@/lib/admin/digits';
 import { formatNumber } from '@/lib/admin/format';
 import { canWriteScopedExam } from '@/lib/admin/individual-permissions';
 import { permitted } from '@/components/admin/nav-items';
-import { OverviewExams } from '@/components/admin/overview-exams';
+import { OverviewExams } from '@/components/admin/exams/overview-exams';
 import { loadWorkspacePulse } from '@/lib/admin/workspace-pulse';
 export const dynamic = 'force-dynamic';
 export default async function Tasks({ params, searchParams }: { params: Promise<{locale: string}>; searchParams: Promise<{ view?: string; page?: string; assignee?: string }> }) {

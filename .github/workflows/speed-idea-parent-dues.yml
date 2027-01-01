@@ -12,7 +12,7 @@ on:
       - 'src/models/ParentCallback.ts'
       - 'src/actions/parent-callback.ts'
       - 'src/components/portal/parent-callback-button.tsx'
-      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/components/admin/leads/visitor-call-queue.tsx'
       - 'src/app/[locale]/admin/leads/page.tsx'
       - 'tests/parent-callback.integration.ts'
       - 'src/styles/refresh/base.css'

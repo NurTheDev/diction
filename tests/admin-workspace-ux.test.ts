@@ -139,7 +139,7 @@ for (const hook of [
 }
 
 // ── 5. Single morning toolbar retains the four owner-named verbs plus creation links ────────────────────────────────────
-const dops = read("src/components/admin/daily-operations.tsx");
+const dops = read("src/components/admin/home/daily-operations.tsx");
 const verbsBlock = dops.slice(dops.indexOf("const verbs = ["), dops.indexOf("].filter((verb) => permitted"));
 const verbKeys = [...verbsBlock.matchAll(/key:\s*"([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(
@@ -165,7 +165,7 @@ assert.ok(studentForm.includes("classes.length === 1"), "a single running class 
 assert.ok(studentForm.includes("/admin/students/collect?student=${state.studentId}&fee=admission"), "one tap from saved student to first payment");
 assert.ok(studentForm.includes("onAddAnother"), "consecutive enrolments keep class, fee and date");
 
-const examForm = read("src/components/admin/center-exam-forms.tsx");
+const examForm = read("src/components/admin/exams/center-exam-forms.tsx");
 assert.ok(examForm.includes('href={`/admin/center-exams/${state.id}`}'), "one tap from created exam to its marks grid");
 assert.ok(examForm.includes("onReset"), "create-another remounts a fresh exam form");
 assert.ok(examForm.includes('data-exam-saved') && examForm.includes('data-exam-submit') && examForm.includes('data-scale-preview'), "existing exam-form hooks stay intact");

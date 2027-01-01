@@ -7,7 +7,7 @@ on:
       - '.github/workflows/speed-idea-visitor-calls.yml'
       - 'src/lib/leads/leads.ts'
       - 'src/actions/leads.ts'
-      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/components/admin/leads/visitor-call-queue.tsx'
       - 'src/app/**/admin/leads/page.tsx'
       - 'tests/visitor-call-queue*'
   workflow_dispatch:

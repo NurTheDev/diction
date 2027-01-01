@@ -8,9 +8,9 @@ import {jobRows,phoneReach} from '@/lib/admin/job-runs';
 import {needsHelp} from '@/lib/admin/job-health';
 import {CenterSettings} from '@/models/CenterRecords';
 import {previewExamClassFix} from '@/lib/leads/exam-class-fix';
-import {ExamClassFix} from '@/components/admin/exam-class-fix';
-import {CenterDatabaseUsage} from '@/components/admin/center-database-usage';
-import {CloudBackup} from '@/components/admin/cloud-backup';
+import {ExamClassFix} from '@/components/admin/exams/exam-class-fix';
+import {CenterDatabaseUsage} from '@/components/admin/data/center-database-usage';
+import {CloudBackup} from '@/components/admin/data/cloud-backup';
 export const dynamic='force-dynamic';
 export default async function BackupPage({params}:{params:Promise<{locale:string}>}){
   const {locale}=await params;

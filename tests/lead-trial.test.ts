@@ -69,12 +69,12 @@ assert.ok(validWeeklySchedule(ssc2028.trialWeekdays,ssc2028.trialStart,ssc2028.t
   'a batch linked to SSC 2028 accepts December 2026 and January 2027 dates');
 const trialPage=readFileSync('src/app/[locale]/admin/leads/[id]/trial/page.tsx','utf8');
 assert.ok(!/grade\b/.test(trialAction+program)&&!trialPage.includes('batch.grade'),'the linked class decides; no grade is compared, so New Year cannot refuse the batch');
-const trialForm=readFileSync('src/components/admin/trial-start.tsx','utf8');
+const trialForm=readFileSync('src/components/admin/leads/trial-start.tsx','utf8');
 assert.ok(trialForm.includes('name="classGroup"')&&trialForm.includes('name="batch"')&&trialForm.includes('max={MAX_TRIAL_DAYS}')&&trialForm.includes('useState(DEFAULT_TRIAL_DAYS)')&&trialForm.includes("suggested.length===1?suggested[0]:''"),
   'the class is chosen for staff only when exactly one fits; three days are filled in and at most 30 allowed');
 const funnel=readFileSync('src/lib/leads/funnel.ts','utf8');
 assert.ok(funnel.includes("hasReference('trialProgram')"),'visitor-to-trial funnel keeps multi-day trials after admission');
-const visitorMenu=readFileSync('src/components/admin/visitors-row.tsx','utf8');
+const visitorMenu=readFileSync('src/components/admin/leads/visitors-row.tsx','utf8');
 assert.ok(visitorMenu.includes('data-more-trial')&&visitorMenu.includes('href={`/admin/leads/${row.id}/trial`}'),
   'multi-day trial is reachable directly from each visitor row, not buried in the detail drawer');
 const imperativeCalls=[...visitorMenu.matchAll(/\b(?:action|liftAction|statusAction|followAction)\((?:form|all\()/g)];

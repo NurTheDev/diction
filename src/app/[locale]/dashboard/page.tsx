@@ -5,7 +5,7 @@ import { Learner, PortalHero } from "@/components/portal/learner";
 import { StudentHomePulse } from "@/components/portal/student-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
 import { ClassGroupJoin } from "@/components/portal/class-group-join";
-import { TodayBriefing } from "@/components/admin/today-briefing";
+import { TodayBriefing } from "@/components/admin/home/today-briefing";
 import { buildFamilyBriefing } from "@/lib/admin/briefing";
 import { splitDues } from "@/lib/portal/parent-home-dues";
 import { familyBriefingData } from "@/lib/portal/family-briefing";

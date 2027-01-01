@@ -1,11 +1,11 @@
 import {shownShift} from '@/lib/classes/class-shared';
 import { BanglaDate } from "@/components/admin/bangla-date";
 import { dayHeaders, type Language } from "@/components/admin/list-dates";
-import { RoutineDailySheet } from "@/components/admin/routine-daily";
+import { RoutineDailySheet } from "@/components/admin/routine/routine-daily";
 import {
   RoutineDispatch,
   type DispatchTeacher,
-} from "@/components/admin/routine-dispatch";
+} from "@/components/admin/routine/routine-dispatch";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";

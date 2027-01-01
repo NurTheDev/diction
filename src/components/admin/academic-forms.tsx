@@ -6,7 +6,7 @@ import { isPortalRole } from "@/lib/academic/portal-account";
 import { useTranslations } from "next-intl";
 import { use, useActionState, useEffect, useState } from "react";
 import { FormBoxContext } from "./form-box-context";
-import { StudentCredentialsCard } from "./student-credentials";
+import { StudentCredentialsCard } from "@/components/admin/students/student-credentials";
 
 const initial: ActionState = { status: "idle" };
 const STAFF_ROLES = [

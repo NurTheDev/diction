@@ -10,7 +10,7 @@ import {TeacherContent} from '@/models/PublicContent';
 import {TeacherCandidate} from '@/models/TeacherCandidate';
 import {PortalAccountForm} from '@/components/admin/academic-forms';
 import {AccountEdit,AccountToggle,NewPassword} from '@/components/admin/account-toggle';
-import {FacultyForm,KeepFirst,TeacherLoginLink} from '@/components/admin/faculty-form';
+import {FacultyForm,KeepFirst,TeacherLoginLink} from '@/components/admin/site/faculty-form';
 import {FormBox} from '@/components/admin/form-box';
 import {NameMark} from '@/components/admin/name-mark';
 import {Pagination} from '@/components/admin/pagination';

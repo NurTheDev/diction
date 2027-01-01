@@ -13,10 +13,10 @@ import {dhakaDay} from '@/lib/admin/today';
 import {validMonth} from '@/lib/exam-routine/rules';
 import {examShiftForRoutine,linkedExamsForMonth} from '@/lib/routine/linked-exams';
 import {dayTotals,scanSlots,type RoutineSlot} from '@/lib/routine/conflicts';
-import {RoutineMasterBoard} from '@/components/admin/routine-master';
+import {RoutineMasterBoard} from '@/components/admin/routine/routine-master';
 import {hasDepartments} from '@/lib/routine/subject-names';
 import {Sparkles} from 'lucide-react';
-import {RoutineAssignments} from '@/components/admin/routine-assignments';
+import {RoutineAssignments} from '@/components/admin/routine/routine-assignments';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 export const dynamic='force-dynamic';
 

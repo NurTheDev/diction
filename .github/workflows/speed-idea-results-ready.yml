@@ -8,7 +8,7 @@ on:
       - 'src/lib/exams/result-push.ts'
       - 'src/lib/exams/exam-state.ts'
       - 'src/actions/center-exams.ts'
-      - 'src/components/admin/center-exam-forms.tsx'
+      - 'src/components/admin/exams/center-exam-forms.tsx'
       - 'src/app/**/admin/center-exams/**/page.tsx'
       - 'src/messages/*.json'
       - 'tests/results-ready*'

@@ -866,7 +866,7 @@ Admins and super admins see a **Money this month** card on the overview. It show
 - **this month:** money collected, money paid out, and the profit or loss so far;
 - **drawers:** how many of today's cash drawers have been counted (#11), and how many don't match.
 
-Every figure is an existing report's own number (the daily report, the monthly report and the profit page), so the card can never disagree with them. Code: `src/lib/admin/money-today.ts`, `src/components/admin/money-today.tsx`. Test: `tests/money-today.test.ts`.
+Every figure is an existing report's own number (the daily report, the monthly report and the profit page), so the card can never disagree with them. Code: `src/lib/admin/money-today.ts`, `src/components/admin/money/money-today.tsx`. Test: `tests/money-today.test.ts`.
 
 ## End-of-day cash check (roadmap #11)
 
@@ -955,13 +955,13 @@ Code: `src/lib/attendance/streaks.ts` (pure rules), `src/lib/academic-read.ts` (
 
 Dues → **This month not paid** provides a per-class checklist. It reads the current **Dhaka** month, not all old arrears: active students with a remaining monthly balance (including partially paid) appear even before the configured due day. Valid monthly payments for that month are summed; void payments, waivers, held months, students not yet enrolled, fully paid students, and earlier arrears are excluded by the existing month-status rules. A paused or removed student is not on the active classroom roll. The columns show monthly fee, paid and remaining; boxes are blank **paper-only** checkboxes. Printing and ticking never record a payment. A failed or over-limit read reports an error instead of a partial list.
 
-Teachers with the **payments read** individual permission can open the same checklist from Teacher → Records; they may select only their currently assigned active centre classes. No teacher permission is granted by this feature. Admin workspace access remains behind the payments page guard. Code: `src/lib/center/this-month-unpaid.ts`, `src/components/admin/month-unpaid-list.tsx`, `src/app/[locale]/teacher/monthly-unpaid/page.tsx`.
+Teachers with the **payments read** individual permission can open the same checklist from Teacher → Records; they may select only their currently assigned active centre classes. No teacher permission is granted by this feature. Admin workspace access remains behind the payments page guard. Code: `src/lib/center/this-month-unpaid.ts`, `src/components/admin/money/month-unpaid-list.tsx`, `src/app/[locale]/teacher/monthly-unpaid/page.tsx`.
 
 ## Speed idea #6 — visitors to call today
 
 The Visitors screen starts with **Call today**: active, contactable visitors with a follow-up date on or before the current Dhaka day, sorted oldest promise first. Closed, binned and do-not-contact visitors are not dialed. A missing phone stays visible for correction, not silently omitted. A failed/over-limit read says so instead of showing a partial worklist. One-tap Call opens the phone dialer; it does not record a call.
 
-After a call: **Coming for admission** atomically marks Interested and clears the old follow-up, but does not claim an admission. **Call again on …** picks a future Dhaka day with the existing calendar and keeps the current status. **Not interested** asks for the existing required reason, records it in the timeline and closes the row. The action is guarded for office staff, checks the visitor is still due and contactable before updating, audits the outcome, and refuses stale/double submissions. No SMS or paid service is invoked. Code: `src/lib/leads/leads.ts`, `src/actions/leads.ts`, `src/components/admin/visitor-call-queue.tsx`.
+After a call: **Coming for admission** atomically marks Interested and clears the old follow-up, but does not claim an admission. **Call again on …** picks a future Dhaka day with the existing calendar and keeps the current status. **Not interested** asks for the existing required reason, records it in the timeline and closes the row. The action is guarded for office staff, checks the visitor is still due and contactable before updating, audits the outcome, and refuses stale/double submissions. No SMS or paid service is invoked. Code: `src/lib/leads/leads.ts`, `src/actions/leads.ts`, `src/components/admin/leads/visitor-call-queue.tsx`.
 
 Each row shows the number itself as the button (dial, copy, WhatsApp chat) and **Write a note**: a note with ready words, saved in the visitor's notes; the newest one stands on the row. The call stays until a result is chosen. The first six show; *Show more* opens the rest (the list no longer scrolls inside a box).
 

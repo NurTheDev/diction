@@ -120,7 +120,7 @@ assert.ok(!/export async function (?:createCenterClass|updateCenterClass)/.test(
   +'refusal that protects a roll has one home rather than two that can drift');
 
 /* ── 5. F-04 · one editor, and the fields it owns ─────────────────────────────────────────────────── */
-const EDITOR='src/components/admin/class-management.tsx';
+const EDITOR='src/components/admin/classes/class-management.tsx';
 const editor=read(EDITOR);
 assert.ok(editor.includes('export function ClassEditorForm'),
   'the class editor is one exported form, so a screen renders it rather than re-writing it');
@@ -133,7 +133,7 @@ assert.ok(editor.includes('data-teacher-check={option.id}')&&editor.includes('da
   'and it offers the teachers by the hooks the exam suite has always driven them by');
 assert.ok(editor.includes('data-class-archive-refused'),
   'the refusal is printed in its own place on the sheet, with the count in it');
-for(const surface of ['src/components/admin/center-class-edit.tsx','src/components/admin/center-forms.tsx']){
+for(const surface of ['src/components/admin/classes/center-class-edit.tsx','src/components/admin/center-forms.tsx']){
   const text=read(surface);
   assert.ok(text.includes('ClassEditorForm'),
     `${surface} renders the one editor rather than a form of its own (F-04)`);
@@ -144,7 +144,7 @@ for(const surface of ['src/components/admin/center-class-edit.tsx','src/componen
    summary, ticks a teacher inside `[data-class-edit="<id>"]` and clicks the first button in it, which is
    the save. A rewrite that moves the marker, or puts it inside the editor instead of around it, breaks a
    suite that has nothing to do with the class workflow — so the fold keeps it as the editor's ancestor. */
-assert.ok(read('src/components/admin/center-class-edit.tsx').includes('data-class-edit={item.id}'),
+assert.ok(read('src/components/admin/classes/center-class-edit.tsx').includes('data-class-edit={item.id}'),
   'the fold keeps the marker the teacher assignment is driven by, around the one editor');
 assert.ok(/teacherIds=\[\.\.\.new Set\(form\.getAll\('teacherIds'\)/.test(action)
   &&action.includes("role:'teacher',active:true"),
@@ -229,7 +229,7 @@ assert.ok(forms.includes('data-enroll-fee')&&has(forms,"t('feeFromClass')"),
   'saying where the number came from, so an operator knows it is a quote they may change');
 assert.ok(has(forms,'monthlyFee:number;feeFree:boolean'),
   'the class list an enrolment picks from carries the price and the two meanings of a zero');
-const list=read('src/components/admin/center-student-list.tsx');
+const list=read('src/components/admin/students/center-student-list.tsx');
 assert.ok(has(list,'const PER_PAGE=20;')&&has(list,'Math.ceil(next.total/PER_PAGE)'),
   'the pager and the read count a page by the same number (F-14)');
 assert.ok(/if\(!next\.items\.length&&next\.total>0&&target>lastPage\)\{target=lastPage;continue\}/.test(list),
@@ -239,7 +239,7 @@ assert.ok(has(list,'const touched=useRef(false)')&&has(list,'if(!touched.current
   +'without anybody reloading the page (F-11)');
 assert.ok(has(list,'search(result.page);'),
   'unless the operator has driven it somewhere else, in which case their own filters are re-read');
-const row=read('src/components/admin/students-row.tsx');
+const row=read('src/components/admin/students/students-row.tsx');
 assert.ok(has(row,"const needsClass=student.status==='removed'&&!student.classActive;")
   &&row.includes('data-restore-class'),
   'restoring a student whose class is closed or gone asks which running class they come back to (F-12)');
@@ -247,7 +247,7 @@ assert.ok(has(row,'disabled={restorePending||!resumeMonth||(needsClass&&!restore
   'and will not write until one has been picked');
 assert.ok(has(row,'value={restoreReason}'),
   'the reason is state, so a refusal leaves the sheet holding what the operator typed');
-const restoreForm=read('src/components/admin/center-restore-form.tsx');
+const restoreForm=read('src/components/admin/data/center-restore-form.tsx');
 assert.ok(restoreForm.includes('data-restore-class')&&restoreForm.includes('name="classGroup"'),
   'the removed list\u2019s own restore door asks the same question, because it is the same student');
 assert.ok(has(doors,"let target=targetId,targetName={bn:'',en:''},targetShifts:string[]=[];")
@@ -290,9 +290,9 @@ const walk=(file:string):void=>{
     walk(target.startsWith('@/')?`src/${target.slice(2)}`:`${base}/${target}`.replace('/./','/'));
   }
 };
-walk('src/components/admin/center-class-edit.tsx');
-walk('src/components/admin/center-restore-form.tsx');
-assert.ok(seen.has('src/components/admin/class-management.tsx'),
+walk('src/components/admin/classes/center-class-edit.tsx');
+walk('src/components/admin/data/center-restore-form.tsx');
+assert.ok(seen.has('src/components/admin/classes/class-management.tsx'),
   'the walk reached the one editor from the row that renders it');
 
 /* ── 11. F-13 · the month a restore may offer, and the two doors that were deleted ─────────────── */
@@ -331,7 +331,7 @@ assert.ok(removedPage.includes("leaveMonth={String(x.removal?.leaveDate||'').sli
 assert.ok(doors.includes("if(resumeN<=leaveN)throw Error('INVALID_RESUME')"),
   'the door behind it refuses the same months the picker has already switched off, so the two cannot '
   +'disagree about what a restore may say');
-const moneyDoors=read('src/components/admin/student-money-doors.tsx');
+const moneyDoors=read('src/components/admin/money/student-money-doors.tsx');
 assert.ok(has(moneyDoors,'notBefore={hold?undefined:monthAfterWord(holdFrom)||undefined}')
   &&!moneyDoors.includes('function nextMonthWord'),
   'the lift door reads the same helper it used to keep a private copy of, because one rule held in two '

@@ -3,7 +3,7 @@ import {
   BulkDeleteBar,
   BulkSelectAll,
 } from "@/components/admin/bulk-delete-bar";
-import { CourseForm } from "@/components/admin/course-form";
+import { CourseForm } from "@/components/admin/site/course-form";
 import {FormBox} from '@/components/admin/form-box';
 import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";

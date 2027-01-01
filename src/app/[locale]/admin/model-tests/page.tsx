@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { RowControls } from "@/components/admin/row-controls";
 import { ModelTest } from "@/models/ModelTest";
-import { TestBuilder, TestPublish } from "@/components/admin/model-test-builder";
+import { TestBuilder, TestPublish } from "@/components/admin/exams/model-test-builder";
 import { pageNumber } from "@/lib/admin/helpers";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";

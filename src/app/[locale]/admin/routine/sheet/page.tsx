@@ -2,7 +2,7 @@ import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {AdminSectionTabs} from '@/components/admin/section-tabs';
 import {DepartmentBadge} from '@/components/admin/department-badge';
-import {RoutineSheetSetup,RoutineSheetUse} from '@/components/admin/routine-sheet';
+import {RoutineSheetSetup,RoutineSheetUse} from '@/components/admin/routine/routine-sheet';
 import {dayHeaders,type Language} from '@/components/admin/list-dates';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDigits,formatNumber} from '@/lib/admin/format';

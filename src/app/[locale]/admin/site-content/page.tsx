@@ -4,7 +4,7 @@ import {requireAdminPage} from '@/lib/admin/guard';
 import {FAQContent,FacilityContent} from '@/models/PublicContent';
 import {idSchema} from '@/schemas/admin';
 import {pageNumber} from '@/lib/admin/helpers';
-import {SiteContentForm,type SiteContentValue} from '@/components/admin/site-content-form';
+import {SiteContentForm,type SiteContentValue} from '@/components/admin/site/site-content-form';
 import {FormBox} from '@/components/admin/form-box';
 import {listHref} from '@/lib/admin/form-box-href';
 import {Pagination} from '@/components/admin/pagination';

@@ -13,11 +13,11 @@ import {sessionUndoMs} from '@/lib/classes/new-year-rules';
 import {currentClasses} from '@/lib/classes/class-list';
 import {classNeeds} from '@/lib/classes/class-needs';
 import {newYearAsk} from '@/lib/classes/new-year-choices';
-import {NewYearAsk} from '@/components/admin/new-year-ask';
-import {ClassYearFees} from '@/components/admin/class-year-fees';
+import {NewYearAsk} from '@/components/admin/classes/new-year-ask';
+import {ClassYearFees} from '@/components/admin/money/class-year-fees';
 import {classBoard} from '@/lib/classes/class-view';
-import {ClassManagement} from '@/components/admin/class-management';
-import {ClassSessionMove} from '@/components/admin/class-session-move';
+import {ClassManagement} from '@/components/admin/classes/class-management';
+import {ClassSessionMove} from '@/components/admin/classes/class-session-move';
 import {CenterSessionMove} from '@/models/CenterSessionMove';
 import {AdminSectionTabs} from '@/components/admin/section-tabs';
 

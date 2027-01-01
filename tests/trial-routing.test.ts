@@ -7,9 +7,9 @@ const intake=read('actions/intake.ts');
 assert.ok(intake.includes("kind:'trial_request',trialGrade:request.grade,trialNote:request.note,consent:request.consent"));
 assert.ok(read('app/[locale]/trial-class/page.tsx').includes('<TrialRequestForm grade={'));
 assert.ok(read('app/[locale]/admin/messages/page.tsx').includes("m.kind==='trial_request'"));
-const handoff=read('components/admin/lead-handoff.tsx');
+const handoff=read('components/admin/leads/lead-handoff.tsx');
 assert.ok(handoff.includes('href={`/admin/leads/${leadId}/trial`}'));
-assert.ok(read('components/admin/visitors-row.tsx').includes('href={`/admin/leads/${row.id}/trial`}'));
+assert.ok(read('components/admin/leads/visitors-row.tsx').includes('href={`/admin/leads/${row.id}/trial`}'));
 assert.ok(read('app/[locale]/admin/students/page.tsx').includes('sourceLead.classGroup'),'admission form preselects saved trial class');
 
 /* Owner decision (2026-12): the one-off slots, their bookings and the portal invoices are gone from the

@@ -4,7 +4,7 @@ import {teacherCan} from '@/lib/portal/teacher-record-access';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
 import {classChoices} from '@/lib/classes/class-choices';
 import {liveThisMonthUnpaid} from '@/lib/center/this-month-unpaid';
-import {MonthUnpaidList} from '@/components/admin/month-unpaid-list';
+import {MonthUnpaidList} from '@/components/admin/money/month-unpaid-list';
 import {dashboardDigits} from '@/lib/admin/digits';
 export const dynamic='force-dynamic';
 type Group={_id:unknown;name:{bn:string;en?:string};academicYear:number;shift?:string};

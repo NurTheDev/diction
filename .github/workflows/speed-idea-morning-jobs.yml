@@ -6,8 +6,8 @@ on:
     paths:
       - '.github/workflows/speed-idea-morning-jobs.yml'
       - 'src/lib/admin/morning-jobs-*'
-      - 'src/components/admin/morning-jobs.tsx'
-      - 'src/components/admin/visitor-call-queue.tsx'
+      - 'src/components/admin/home/morning-jobs.tsx'
+      - 'src/components/admin/leads/visitor-call-queue.tsx'
       - 'src/lib/work-task-board.ts'
       - 'src/app/**/admin/page.tsx'
       - 'src/app/**/teacher/page.tsx'

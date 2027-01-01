@@ -114,7 +114,7 @@ credential appears in the served HTML or in any field, and nothing overflows at 
 
 ## 7. ONE reusable `SendSmsDialog` — R2.7 (browser) + R2.8 (contract)
 
-`src/components/admin/send-sms-dialog.tsx` is the only compose surface. It is opened by
+`src/components/admin/sms/send-sms-dialog.tsx` is the only compose surface. It is opened by
 `SmsDialogHost` (server: loads the catalog and the institute phone) → `SmsDialogTrigger` (client:
 button + dialog), and by the two client screens that already own their state.
 
@@ -225,7 +225,7 @@ So "did not go out" is now a stored, readable fact.
 | Vocabulary + storage | `src/lib/center/sms-auto-problems.ts` | the three triggers and their operator-facing names, one plain Bangla sentence per cause, the key that folds repeats, the model readers, resolve and note |
 | Recording | `src/lib/center/sms-dialog.ts` | each auto-send records its own failure; `retryAutoSmsProblem()` re-sends |
 | Model | `src/models/CenterRecords.ts` → `CenterSmsAutoProblem` | one open row per natural key (unique partial index on `key` where `resolved:false`), `attempts`, `lastAttemptAt`, `context` as JSON, optional `batch`/`student`/`classGroup`, resolution against a real user |
-| Card | `src/components/admin/sms-auto-problems.tsx` | count, the last failure in plain Bangla, the list, a Retry button; renders **nothing** when nothing is wrong |
+| Card | `src/components/admin/sms/sms-auto-problems.tsx` | count, the last failure in plain Bangla, the list, a Retry button; renders **nothing** when nothing is wrong |
 | Action | `src/actions/sms.ts` → `retryAutoSmsForm` | guarded, audited (`sms.autoretry`), revalidates the SMS page and the Overview |
 
 **Did not go out** means any of: an exception, a blocked plan, no recipient to send to, or a batch whose

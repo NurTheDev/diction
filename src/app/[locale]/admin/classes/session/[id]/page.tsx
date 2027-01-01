@@ -4,7 +4,7 @@ import {Link} from '@/i18n/navigation';
 import {requireFeaturePage} from '@/lib/admin/guard';
 import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {CenterSessionMove} from '@/models/CenterSessionMove';
-import {UndoSessionButton} from '@/components/admin/class-session-move';
+import {UndoSessionButton} from '@/components/admin/classes/class-session-move';
 import {formatNumber} from '@/lib/admin/format';
 import {sessionUndoMs} from '@/lib/classes/new-year-rules';
 import {dashboardDigits} from '@/lib/admin/digits';

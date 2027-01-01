@@ -1,4 +1,4 @@
-import { GradingScaleForm } from "@/components/admin/center-exam-forms";
+import { GradingScaleForm } from "@/components/admin/exams/center-exam-forms";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatNumber } from "@/lib/admin/format";

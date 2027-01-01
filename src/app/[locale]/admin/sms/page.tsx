@@ -1,14 +1,14 @@
 import {classChoices} from '@/lib/classes/class-choices';
 import {Fragment} from "react";
-import { SmsAutoProblems } from "@/components/admin/sms-auto-problems";
-import SmsNewMessage from "@/components/admin/sms-new-message";
+import { SmsAutoProblems } from "@/components/admin/sms/sms-auto-problems";
+import SmsNewMessage from "@/components/admin/sms/sms-new-message";
 import {
   SmsRetryButton,
   SmsSettingsForm,
   SmsTemplateEditor,
   SmsTemplateCreate,
   SmsTestForm,
-} from "@/components/admin/sms-panel";
+} from "@/components/admin/sms/sms-panel";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import {

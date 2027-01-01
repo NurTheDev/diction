@@ -351,12 +351,12 @@ things at 360 px and 1440 px so the layout can be reviewed before it is approved
 | Screen | Where | What it does |
 | --- | --- | --- |
 | Visitors list | `src/app/[locale]/admin/leads/page.tsx` | every lead, newest first, 20 a page: date, visitor (with guardian, id, and up to two of the doubts the importer or quick-add left), class as read plus the school, the number **as a mask** with Call and WhatsApp beside it, status, follow-up day, last note, and the row's controls |
-| Quick-add | `LeadQuickAdd` in `src/components/admin/leads-ui.tsx` | four fields (name, number, class, school) and a "more" toggle for the other seven; Enter saves; the panel clears itself and keeps the cursor on the name, so the next visitor is typed straight in |
+| Quick-add | `LeadQuickAdd` in `src/components/admin/leads/leads-ui.tsx` | four fields (name, number, class, school) and a "more" toggle for the other seven; Enter saves; the panel clears itself and keeps the cursor on the name, so the next visitor is typed straight in |
 | Detail drawer | `LeadDetailDrawer` / `LeadDetailBody` | a `<dialog>` sheet with every field, the masked numbers and their two destinations, the flags' own sentences, the notes timeline (newest first, with the writer's name and the outcome) and the rest of the family |
 | The lead's own page | `src/app/[locale]/admin/leads/[id]/page.tsx` | the same contents inline, so a link can be followed from an audit row or a message; `leadDetailByKey()` accepts the Mongo id **and** the readable `V-2026-0007` |
 | Search | `LeadSearch` | one box: a name, school or id becomes a shareable `?q=`; anything number-shaped — including a run too short to search by — is posted to `searchLeadsByNumber()`, so a short attempt is *answered* ("at least four digits") instead of returning an empty list. One handler decides, and it decides **before** it touches the submit: `preventDefault()` called first also cancels the action, which is how a number search once answered nothing at all |
 | Follow-up queue | `/admin/leads?followUp=today` (and `overdue`, `none`) | the same list, filtered and sorted oldest promise first |
-| Overview widget | `src/components/admin/lead-follow-ups.tsx` | "আজকের ফলো-আপ": today's count and the overdue count as **two numbers**, the six nearest leads, and the same row controls |
+| Overview widget | `src/components/admin/leads/lead-follow-ups.tsx` | "আজকের ফলো-আপ": today's count and the overdue count as **two numbers**, the six nearest leads, and the same row controls |
 | Sidebar | `nav-items.ts`, `sidebar.tsx` | a sixth group — **ভিজিটর** / "Admissions & leads" — with Visitors and Follow-ups; on a Visitors screen the mobile bottom bar's plus becomes "নতুন ভিজিটর" |
 
 ### The four things the owner asked the screens to be

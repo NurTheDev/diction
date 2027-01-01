@@ -6,8 +6,8 @@ import { dashboardDigits } from '@/lib/admin/digits';
 import { formatDate, formatDigits, formatNumber } from '@/lib/admin/format';
 import { studentFile, yearOf } from '@/lib/cloud/archive';
 import type { Line } from '@/lib/cloud/rows';
-import { OldStudentTools } from '@/components/admin/old-students';
-import { OldYearView } from '@/components/admin/old-year';
+import { OldStudentTools } from '@/components/admin/students/old-students';
+import { OldYearView } from '@/components/admin/classes/old-year';
 import { CloudFile } from '@/models/CloudFile';
 export const dynamic = 'force-dynamic';
 

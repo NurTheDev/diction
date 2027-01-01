@@ -5,9 +5,9 @@ on:
     paths:
       - '.github/workflows/speed-idea-visitor-admission.yml'
       - 'src/lib/leads/lead-ui.ts'
-      - 'src/components/admin/visitors-row.tsx'
-      - 'src/components/admin/leads-ui.tsx'
-      - 'src/components/admin/lead-handoff.tsx'
+      - 'src/components/admin/leads/visitors-row.tsx'
+      - 'src/components/admin/leads/leads-ui.tsx'
+      - 'src/components/admin/leads/lead-handoff.tsx'
       - 'src/messages/*.json'
       - 'tests/lead-handoff.test.ts'
       - 'tests/visitor-admission-one-tap-browser.integration.ts'

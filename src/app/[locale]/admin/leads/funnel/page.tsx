@@ -11,7 +11,7 @@ import {FUNNEL_NO_CLASS,leadFunnel} from '@/lib/leads/funnel';
 import {funnelFileName} from '@/lib/leads/funnel-csv';
 import {sourceLabel} from '@/lib/leads/lead-ui';
 import {LEAD_SOURCES,type LeadSource} from '@/lib/leads/vocab';
-import {LeadFunnelExport} from '@/components/admin/lead-funnel-export';
+import {LeadFunnelExport} from '@/components/admin/leads/lead-funnel-export';
 import {CalendarCheck,GraduationCap,TrendingUp,Users} from 'lucide-react';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";
 

@@ -8,7 +8,7 @@ import {
   CvSmsBar,
   CvSmsCheck,
   CvSmsPicker,
-} from "@/components/admin/teacher-cvs-ui";
+} from "@/components/admin/site/teacher-cvs-ui";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";
 import { formatDate, formatNumber } from "@/lib/admin/format";

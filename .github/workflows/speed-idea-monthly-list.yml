@@ -6,8 +6,8 @@ on:
     paths:
       - '.github/workflows/speed-idea-monthly-list.yml'
       - 'src/lib/center/this-month-unpaid.ts'
-      - 'src/components/admin/month-unpaid-list.tsx'
-      - 'src/components/admin/print-month-list.tsx'
+      - 'src/components/admin/money/month-unpaid-list.tsx'
+      - 'src/components/admin/money/print-month-list.tsx'
       - 'src/app/**/teacher/monthly-unpaid/page.tsx'
       - 'src/app/**/admin/students/dues/page.tsx'
       - 'tests/this-month-unpaid*'

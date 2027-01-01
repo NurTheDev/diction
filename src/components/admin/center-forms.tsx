@@ -1,6 +1,6 @@
 'use client';
 
-import { GuardianLogin } from '@/components/admin/family-logins';
+import { GuardianLogin } from '@/components/admin/students/family-logins';
 import {CLASS_SHIFT_KEYS,isShiftKey,shiftLabelsOf,shownShift} from '@/lib/classes/class-shared';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
@@ -11,10 +11,10 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { BanglaDate } from './bangla-date';
 import { createCenterStudent, updateCenterStudent, type CenterActionState } from '@/actions/center-students';
-import { ClassEditorForm, newClassDraft, type TeacherOption } from './class-management';
-import { StudentGroupFields } from './student-group-fields';
+import { ClassEditorForm, newClassDraft, type TeacherOption } from '@/components/admin/classes/class-management';
+import { StudentGroupFields } from '@/components/admin/students/student-group-fields';
 import type { GroupChoice, SubjectPlan } from '@/lib/exams/subject-groups';
-import { StudentCredentialsCard } from './student-credentials';
+import { StudentCredentialsCard } from '@/components/admin/students/student-credentials';
 import { formatNumber, type Digits } from '@/lib/admin/format';
 import { isClassPlace, nextPlace } from '@/lib/classes/class-catalog';
 

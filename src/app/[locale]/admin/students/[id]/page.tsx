@@ -11,7 +11,7 @@ import {history as progressHistory} from '@/lib/progress/data';
 import {liveMonths,monthsUpTo} from '@/lib/progress/live';
 import {ProgressLive} from '@/components/progress/live';
 import {ProgressReports} from '@/components/progress/report';
-import {OldYears} from '@/components/admin/old-year';
+import {OldYears} from '@/components/admin/classes/old-year';
 import {Link} from '@/i18n/navigation';
 import {FormBox} from '@/components/admin/form-box';
 import {SectionTabTrack} from '@/components/admin/section-tab-track';
@@ -23,8 +23,8 @@ import {dashboardDigits} from '@/lib/admin/digits';
 import {formatDate,formatDigits,formatNumber} from '@/lib/admin/format';
 import {dhakaCalendar} from '@/lib/center/month-status';
 import {CenterStudentForm} from '@/components/admin/center-forms';
-import {StudentRemoveButton,StudentStatusChip} from '@/components/admin/student-profile-actions';import {StudentAccountDoor} from '@/components/admin/student-credentials';
-import {StudentFeeButton,StudentTransferButton} from '@/components/admin/student-money-doors';import {AdminStudentResults} from '@/components/exams/admin-student-results';import SmsDialogHost from '@/components/admin/sms-dialog-host';import {loadCashStudent} from '@/actions/center-daily';import {PaymentHistory} from '@/components/admin/center-payment-history';
+import {StudentRemoveButton,StudentStatusChip} from '@/components/admin/students/student-profile-actions';import {StudentAccountDoor} from '@/components/admin/students/student-credentials';
+import {StudentFeeButton,StudentTransferButton} from '@/components/admin/money/student-money-doors';import {AdminStudentResults} from '@/components/exams/admin-student-results';import SmsDialogHost from '@/components/admin/sms/sms-dialog-host';import {loadCashStudent} from '@/actions/center-daily';import {PaymentHistory} from '@/components/admin/money/center-payment-history';
 export const dynamic='force-dynamic';
 
 /** Keep each fact as a real definition pair, not an orphaned dt in a generic div. */

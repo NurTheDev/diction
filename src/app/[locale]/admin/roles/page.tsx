@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
-import { StaffRoles } from "@/components/admin/staff-roles";
+import { StaffRoles } from "@/components/admin/settings/staff-roles";
 import { getAdmin } from "@/lib/admin/guard";
 import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";

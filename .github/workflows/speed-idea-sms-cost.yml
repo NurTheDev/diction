@@ -7,9 +7,9 @@ on:
       - 'src/lib/center/sms-retry-quote.ts'
       - 'src/lib/center/sms-dialog.ts'
       - 'src/actions/sms.ts'
-      - 'src/components/admin/sms-panel.tsx'
-      - 'src/components/admin/send-sms-dialog.tsx'
-      - 'src/components/admin/sms-auto-problems.tsx'
+      - 'src/components/admin/sms/sms-panel.tsx'
+      - 'src/components/admin/sms/send-sms-dialog.tsx'
+      - 'src/components/admin/sms/sms-auto-problems.tsx'
       - 'src/messages/*.json'
       - 'tests/sms-retry-quote.integration.ts'
   workflow_dispatch:

@@ -12,7 +12,7 @@ import {examListView,gradingScales} from '@/lib/exams/exam-view';
 import {planSubjects} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 import {EXAM_TYPES,EXAM_TYPE_LABEL_KEYS,EXAM_STATUSES,EXAM_STATUS_LABEL_KEYS} from '@/lib/exams/vocab';
-import {ExamShapeForm} from '@/components/admin/center-exam-forms';
+import {ExamShapeForm} from '@/components/admin/exams/center-exam-forms';
 import {DeleteRow} from '@/components/admin/delete-row';
 import {notFound} from 'next/navigation';
 import {dashboardDigits} from '@/lib/admin/digits';

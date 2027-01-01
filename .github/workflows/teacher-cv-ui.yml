@@ -5,8 +5,8 @@ on:
     branches: [arena/850663b4-diction]
     paths:
       - '.github/workflows/teacher-cv-ui.yml'
-      - 'src/components/admin/teacher-cvs-ui.tsx'
-      - 'src/components/admin/send-sms-dialog.tsx'
+      - 'src/components/admin/site/teacher-cvs-ui.tsx'
+      - 'src/components/admin/sms/send-sms-dialog.tsx'
       - 'src/components/admin/teacher-directory-note.tsx'
       - 'src/app/[locale]/admin/teacher-cvs/page.tsx'
       - 'src/app/[locale]/admin/teacher-cvs/find/page.tsx'

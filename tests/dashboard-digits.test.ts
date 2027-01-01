@@ -20,9 +20,9 @@ assert.equal(classShiftText({shift:'morning'},english),'Morning');
 assert.equal(classShiftText({shift:''},english),'');
 const enrolForm=readFileSync('src/components/admin/center-forms.tsx','utf8');
 assert.ok(enrolForm.includes('shiftLabelsOf(classAdmin)')&&enrolForm.includes('shownShift(value)'),'the student form names every shift in the page language');
-assert.doesNotMatch(readFileSync('src/components/admin/center-student-list.tsx','utf8'),/\bc\.shift/,'the class filter names the class only');
+assert.doesNotMatch(readFileSync('src/components/admin/students/center-student-list.tsx','utf8'),/\bc\.shift/,'the class filter names the class only');
 for(const form of ['center-import-commit','center-workbook-review']){
-  assert.ok(readFileSync(`src/components/admin/${form}.tsx`,'utf8').includes('classShiftText('),`${form} translates saved shift keys`);
+  assert.ok(readFileSync(`src/components/admin/data/${form}.tsx`,'utf8').includes('classShiftText('),`${form} translates saved shift keys`);
 }
 // A day typed by hand, in every way it is written at the desk.
 const today='2026-12-27';

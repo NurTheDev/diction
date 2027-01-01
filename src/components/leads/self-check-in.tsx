@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {ClassSelect} from '@/components/admin/class-select';
 import type {Digits} from '@/lib/admin/format';
-import {LeadTaps,NO_TAPS} from '@/components/admin/lead-taps';
+import {LeadTaps,NO_TAPS} from '@/components/admin/leads/lead-taps';
 import {SuggestInput} from '@/components/admin/suggest-input';
 import {SCHOOLS} from '@/lib/suggest/reference-lists';
 import {loadSavedNames} from '@/components/admin/saved-name-loader';

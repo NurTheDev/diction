@@ -135,7 +135,7 @@ assert.ok(action.includes('revalidatePath')&&action.includes('/admin/routine/mas
 
 // ── 5. The screen ────────────────────────────────────────────────────────────────────────────────
 const PAGE='src/app/[locale]/admin/classes/page.tsx';
-const VIEW='src/components/admin/class-management.tsx';
+const VIEW='src/components/admin/classes/class-management.tsx';
 const LIB='src/lib/classes/class-view.ts';
 for(const file of [PAGE,VIEW,LIB])assert.ok(existsSync(file),`${file} exists`);
 const page=read(PAGE);
@@ -187,11 +187,11 @@ const shared=read(SHARED);
 assert.ok(!/from\s+'mongoose'|models\//.test(shared),
   'the words and shapes the screen and its action share hold no database, so either may import them');
 
-const CLIENT_FILES=['src/components/admin/class-management.tsx','src/components/admin/submit-button.tsx',
+const CLIENT_FILES=['src/components/admin/classes/class-management.tsx','src/components/admin/submit-button.tsx',
   'src/components/admin/toast-bus.ts','src/components/exams/marks-grid.tsx',
-  'src/components/admin/send-sms-dialog.tsx','src/components/admin/routine-drawer.tsx',
-  'src/components/admin/routine-master.tsx','src/components/admin/routine-daily.tsx',
-  'src/components/admin/routine-tools.tsx','src/components/admin/center-exam-forms.tsx',
+  'src/components/admin/sms/send-sms-dialog.tsx','src/components/admin/routine/routine-drawer.tsx',
+  'src/components/admin/routine/routine-master.tsx','src/components/admin/routine/routine-daily.tsx',
+  'src/components/admin/routine/routine-tools.tsx','src/components/admin/exams/center-exam-forms.tsx',
   'src/components/admin/sidebar.tsx'];
 const IMPORT=/^\s*import\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gm;
 const resolveFrom=(from:string,spec:string):string|null=>{

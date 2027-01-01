@@ -1,7 +1,7 @@
 import {formatNumber} from '@/lib/admin/format';
 import {Pagination} from '@/components/admin/pagination';
 import mongoose from 'mongoose';import {Link} from '@/i18n/navigation';import {requireArchiverPage} from '@/lib/admin/guard';
-import {RowControls} from '@/components/admin/row-controls';import {CenterClassGroup} from '@/models/CenterRecords';import {User} from '@/models/User';import {CenterClassForm} from '@/components/admin/center-forms';import {CenterClassEdit} from '@/components/admin/center-class-edit';import {dashboardDigits} from '@/lib/admin/digits';import {dhakaCalendar} from '@/lib/center/month-status';import {getTranslations} from 'next-intl/server';
+import {RowControls} from '@/components/admin/row-controls';import {CenterClassGroup} from '@/models/CenterRecords';import {User} from '@/models/User';import {CenterClassForm} from '@/components/admin/center-forms';import {CenterClassEdit} from '@/components/admin/classes/center-class-edit';import {dashboardDigits} from '@/lib/admin/digits';import {dhakaCalendar} from '@/lib/center/month-status';import {getTranslations} from 'next-intl/server';
 export const dynamic='force-dynamic';type Group={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};academicYear:number;shift?:string;level?:string;room?:string;shifts?:string[];active:boolean;updatedAt:Date;teachers?:mongoose.Types.ObjectId[];monthlyFee?:number;feeFree?:boolean};
 /* R5: a teacher's whole exam scope is the `teachers` list on their class, and this inline editor is the
    frozen surface that writes and back-fills it (F-04/F-08). UX-G unlinks this legacy list from every

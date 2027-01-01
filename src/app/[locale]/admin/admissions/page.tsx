@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import {
   CopyReference,
   OverviewDetail,
-} from "@/components/admin/overview-detail";
+} from "@/components/admin/home/overview-detail";
 import { Pagination } from "@/components/admin/pagination";
 import { dashboardDigits } from "@/lib/admin/digits";
 import {

@@ -4,7 +4,7 @@ import {redirect} from 'next/navigation';
 import {getAdmin} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {cvImportHistory} from '@/lib/teachers/import-commit';
-import {CvImportWizard} from '@/components/admin/teacher-cv-import';
+import {CvImportWizard} from '@/components/admin/site/teacher-cv-import';
 
 /**
  * R4 · The CV import wizard's page.

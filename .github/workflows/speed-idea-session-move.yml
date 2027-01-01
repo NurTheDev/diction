@@ -8,7 +8,7 @@ on:
       - 'src/actions/center-session-move.ts'
       - 'src/lib/center/session-move-rules.ts'
       - 'src/models/CenterSessionMove.ts'
-      - 'src/components/admin/class-session-move.tsx'
+      - 'src/components/admin/classes/class-session-move.tsx'
       - 'src/actions/class-admin.ts'
       - 'src/app/**/admin/classes/**'
       - 'src/messages/*.json'

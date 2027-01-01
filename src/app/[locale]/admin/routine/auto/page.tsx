@@ -1,7 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {AdminSectionTabs} from '@/components/admin/section-tabs';
-import {RoutineCentre} from '@/components/admin/routine-centre';
+import {RoutineCentre} from '@/components/admin/routine/routine-centre';
 import {dayHeaders,type Language} from '@/components/admin/list-dates';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {requireFeaturePage} from '@/lib/admin/guard';

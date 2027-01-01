@@ -29,7 +29,7 @@ async function run(){
   assert.ok(!/CenterPayment/.test(setter),'changing the rule touches no payment');
   const cash=readFileSync('src/actions/center-cash.ts','utf8');
   assert.ok(!/sibling/i.test(cash),'the money write path does not know the rule: only the operator\'s typed discount is stored');
-  const ui=readFileSync('src/components/admin/center-daily-collection.tsx','utf8');
+  const ui=readFileSync('src/components/admin/money/center-daily-collection.tsx','utf8');
   assert.ok(ui.includes('onClick={() => { setDiscount(String(siblingHint.amount))'),'the suggestion is applied only by a click');
 
   await preflight({mongo:true,test:'tests/discount-rules.integration.ts — needs a MongoDB'});

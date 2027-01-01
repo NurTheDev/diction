@@ -2,7 +2,7 @@ import {offeredGrades} from '@/lib/classes/class-catalog';
 import {Link} from '@/i18n/navigation';
 import {ArrowLeft,CalendarClock,Eye,Send} from 'lucide-react';
 import {getTranslations} from 'next-intl/server';
-import {LeadScheduleCancel,LeadScheduleForm} from '@/components/admin/lead-schedule-form';
+import {LeadScheduleCancel,LeadScheduleForm} from '@/components/admin/leads/lead-schedule-form';
 import {listTableClass} from '@/components/admin/list-class';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatClass,formatDate,formatNumber} from '@/lib/admin/format';

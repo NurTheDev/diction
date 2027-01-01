@@ -1,7 +1,7 @@
 import type mongoose from 'mongoose';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
-import {StudentGroupsTable,SubjectPlanForm,type GroupRow} from '@/components/admin/student-groups';
+import {StudentGroupsTable,SubjectPlanForm,type GroupRow} from '@/components/admin/students/student-groups';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {formatNumber} from '@/lib/admin/format';
 import {getFeaturePermission,requireFeaturePage} from '@/lib/admin/guard';

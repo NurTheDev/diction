@@ -32,16 +32,16 @@ import {readFileSync} from 'node:fs';
 import {DailyRoutine,MasterRoutine,TeachingAssignment} from '../src/models/Routine';
 
 const FILES={
-  master:'src/components/admin/routine-master.tsx',
-  daily:'src/components/admin/routine-daily.tsx',
-  assignments:'src/components/admin/routine-assignments.tsx',
+  master:'src/components/admin/routine/routine-master.tsx',
+  daily:'src/components/admin/routine/routine-daily.tsx',
+  assignments:'src/components/admin/routine/routine-assignments.tsx',
   /* Slice 2's own surfaces: the bulk and replacement tools, a day's memory, and the dispatch panel. They
      post to the same action file, so the reverse claim below reads them too. */
   /* The drawer both boards open holds the fields they share, such as the department. */
-  drawer:'src/components/admin/routine-drawer.tsx',
-  tools:'src/components/admin/routine-tools.tsx',
-  history:'src/components/admin/routine-history.tsx',
-  dispatch:'src/components/admin/routine-dispatch.tsx',
+  drawer:'src/components/admin/routine/routine-drawer.tsx',
+  tools:'src/components/admin/routine/routine-tools.tsx',
+  history:'src/components/admin/routine/routine-history.tsx',
+  dispatch:'src/components/admin/routine/routine-dispatch.tsx',
   action:'src/actions/routine.ts',
   engine:'src/lib/routine/engine.ts',
 } as const;

@@ -8,7 +8,7 @@ import {Batch,Student} from '@/models/Academic';
 import {User} from '@/models/User';
 import {Link} from '@/i18n/navigation';
 import {Pagination} from '@/components/admin/pagination';
-import {BatchEdit,BatchToggle,Unenroll} from '@/components/admin/batch-management';
+import {BatchEdit,BatchToggle,Unenroll} from '@/components/admin/classes/batch-management';
 import {classChoices} from '@/lib/classes/class-choices';
 import {gradeOfGroup} from '@/lib/classes/class-catalog';
 import { AdminSectionTabs } from "@/components/admin/section-tabs";

@@ -290,7 +290,7 @@ assert.ok(feeDoor.includes('changedBy:stampOf(entry.changedBy),changedAt:entry.c
 /* A refusal has to leave what the operator typed in the sheet, and React resets an uncontrolled field
    the moment a form action settles — so all three doors hold the reason in state beside the month and
    the amount they already held. */
-const doors=readFileSync('src/components/admin/student-money-doors.tsx','utf8');
+const doors=readFileSync('src/components/admin/money/student-money-doors.tsx','utf8');
 assert.equal((doors.match(/value={reason}/g)||[]).length,3,
   'each of the three sheets keeps the reason the operator typed after a refusal');
 assert.equal((doors.match(/name="reason"/g)||[]).length,3,'one reason field per door, and no more');
@@ -317,7 +317,7 @@ assert.ok(engine.includes("if(s.status==='on_hold'&&!s.holds.some("),
 const search=readFileSync('src/actions/center-students.ts','utf8');
 assert.ok(search.includes('heldNoMonth')&&search.includes("s.status==='removed'||heldNoMonth")&&search.includes('!paymentAccess'),
   'a row the fee run cannot place reads "not counted" rather than "no dues", because the second reads as settled');
-const rowSource=readFileSync('src/components/admin/students-row.tsx','utf8');
+const rowSource=readFileSync('src/components/admin/students/students-row.tsx','utf8');
 assert.ok(rowSource.includes("'row.holdNoMonth'"),
   'and the row says why in its own sentence, with the way out of it: give the pause its month');
 const source=readFileSync('src/lib/center/sms-source.ts','utf8');
@@ -327,7 +327,7 @@ assert.equal((source.match(/\{held:false\}/g)||[]).length,2,
 /* F-01 is not finished when the arrears are visible: a number the desk will not take is a number the
    centre never receives. The gate on a month cell is the month's own status — a held month is never
    billed, so it stays closed — and the student's status no longer closes the whole form. */
-const desk=readFileSync('src/components/admin/center-daily-collection.tsx','utf8');
+const desk=readFileSync('src/components/admin/money/center-daily-collection.tsx','utf8');
 assert.match(desk,
   /disabled=\{\s*\[["']HELD["'],\s*["']WAIVED["'],\s*["']NOT_APPLICABLE["']\]\.includes\(\s*m\.status,?\s*\)\s*\}/,
   'a month cell on the cash desk is closed by its own status, so every month inside a pause stays closed');

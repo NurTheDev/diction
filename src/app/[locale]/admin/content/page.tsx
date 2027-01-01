@@ -4,12 +4,12 @@ import {
   BulkDeleteBar,
   BulkSelectAll,
 } from "@/components/admin/bulk-delete-bar";
-import { EditorialForm } from "@/components/admin/editorial-form";
+import { EditorialForm } from "@/components/admin/site/editorial-form";
 import {FormBox} from '@/components/admin/form-box';
 import {listHref} from '@/lib/admin/form-box-href';
 import { Pagination } from "@/components/admin/pagination";
 import { KeepNotice } from "@/components/admin/keep-notice";
-import { StarterBox } from "@/components/admin/starter-box";
+import { StarterBox } from "@/components/admin/site/starter-box";
 import { oldNoticeAge, oldNoticeFilter } from "@/lib/content/old-notices";
 import { RowControls } from "@/components/admin/row-controls";
 import { Link } from "@/i18n/navigation";

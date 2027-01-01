@@ -12,7 +12,7 @@ import {dhakaCalendar} from '@/lib/center/month-status';
 import {loadSmsTemplates,loadSmsSettings} from '@/lib/center/sms-send';
 import {CenterStudent,CenterPayment,CenterSmsLog,CenterClassGroup} from '@/models/CenterRecords';
 import {TeacherContactForm,TeacherPaymentForm} from '@/components/portal/teacher-record-forms';
-import SmsDialogTrigger from '@/components/admin/sms-dialog-trigger';
+import SmsDialogTrigger from '@/components/admin/sms/sms-dialog-trigger';
 export const dynamic='force-dynamic';
 type StudentRow={_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};studentId:string;classGroup:mongoose.Types.ObjectId;guardianName:string;guardianPhone:string;address:string;notes:string;revision:number};
 export default async function TeacherRecords({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{student?:string;page?:string}>}){

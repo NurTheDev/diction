@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-const form=readFileSync('src/components/admin/teacher-cvs-ui.tsx','utf8');
+const form=readFileSync('src/components/admin/site/teacher-cvs-ui.tsx','utf8');
 for(const [kind,items,field] of [['university','UNIVERSITIES','university'],['department','DEPARTMENTS','department'],['institute','INSTITUTES','currentInstitute']]){
   assert.equal(form.split(`loadSavedNames('${kind}')`).length-1,2,`${field} in both quick-add and edit`);
   assert.ok(form.includes(`items={${items}}`));

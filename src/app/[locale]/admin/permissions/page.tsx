@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { User } from '@/models/User';
-import { IndividualPermissionEditor } from '@/components/admin/individual-permission-editor';
+import { IndividualPermissionEditor } from '@/components/admin/settings/individual-permission-editor';
 import { featureGroups, featureOffered, type IndividualFeature, type ManagedPermissionRole } from '@/lib/admin/individual-permissions';
 export const dynamic='force-dynamic';
 const managed: ManagedPermissionRole[]=['teacher','staff','content_editor','exam_manager'];

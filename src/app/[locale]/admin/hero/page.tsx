@@ -1,5 +1,5 @@
 import { canChangeArchivedKind } from '@/lib/admin/individual-permissions';
-import { HeroForm } from "@/components/admin/hero-form";
+import { HeroForm } from "@/components/admin/site/hero-form";
 import { RowControls } from "@/components/admin/row-controls";
 import { getFeaturePermission, requireFeaturePage } from "@/lib/admin/guard";
 import { HeroBanner } from "@/models/HeroBanner";

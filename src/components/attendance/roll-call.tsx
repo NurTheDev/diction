@@ -7,7 +7,7 @@ import { formatNumber } from '@/lib/admin/format';
 import type { RollSheet } from '@/lib/attendance/data';
 import type { RollStatus } from '@/lib/attendance/rules';
 import {initialRollMarks} from '@/lib/attendance/roll-draft';
-import {StudentQuickPreview} from '@/components/admin/student-quick-preview';
+import {StudentQuickPreview} from '@/components/admin/students/student-quick-preview';
 
 const STATUSES: RollStatus[] = ['present', 'absent', 'late'];
 const idle: RollState = { status: 'idle' };

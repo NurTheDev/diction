@@ -187,7 +187,7 @@ Why it cannot pass:
    `paidOn` is the hidden input of the `BanglaDate` widget — the exact failure mode fixed in §1.
 
 What is still covered: the cash-collection feature is live in
-`src/components/admin/center-daily-collection.tsx` (rendered by `/admin/students/collect`), and its
+`src/components/admin/money/center-daily-collection.tsx` (rendered by `/admin/students/collect`), and its
 server logic is covered by `tests/center-cash-batch.integration.ts` and
 `tests/center-daily-cash.integration.ts` (atomic multi-month entry, receipt checks, replay
 protection, reasoned void).

@@ -1,5 +1,5 @@
 import { savedCards } from "@/lib/content/settings";
-import { SettingsScreen } from "@/components/admin/settings-screen";
+import { SettingsScreen } from "@/components/admin/settings/settings-screen";
 import { POLICY_DRAFTS } from "@/data/policy-drafts";
 import { siteSettings } from "@/data/seed-content";
 import type { PolicyKey } from "@/lib/content/policy-text";

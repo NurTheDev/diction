@@ -12,7 +12,7 @@ import { featureAccess } from "@/lib/admin/individual-permissions";
 import { pickedMessages } from "@/i18n/client-namespaces";
 import { TeacherHomePulse } from "@/components/portal/teacher-home-pulse";
 import { PortalHomeShortcuts } from "@/components/portal/home-shortcuts";
-import { MorningJobs } from "@/components/admin/morning-jobs";
+import { MorningJobs } from "@/components/admin/home/morning-jobs";
 import { loadMorningJobs } from "@/lib/admin/morning-jobs-data";
 import { aiStatus } from "@/lib/ai";
 import { formatNumber } from "@/lib/admin/format";

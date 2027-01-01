@@ -1,4 +1,4 @@
-import { LeadImportWizard } from "@/components/admin/lead-import-wizard";
+import { LeadImportWizard } from "@/components/admin/leads/lead-import-wizard";
 import { requireArchiverPage } from "@/lib/admin/guard";
 import { leadImportHistory } from "@/lib/leads/import-commit";
 import { AdminSectionTabs } from "@/components/admin/section-tabs";

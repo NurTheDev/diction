@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=(file:string)=>readFileSync(file,'utf8');
-const staff=['admin/leads-ui','admin/lead-edit-form','leads/self-check-in','admin/lead-handoff',
-  'admin/center-forms','admin/students-row'];
+const staff=['admin/leads/leads-ui','admin/leads/lead-edit-form','leads/self-check-in','admin/leads/lead-handoff',
+  'admin/center-forms','admin/students/students-row'];
 for(const file of staff){
   const source=read(`src/components/${file}.tsx`);
   assert.ok(source.includes('SuggestInput')&&source.includes('SCHOOLS')&&source.includes("loadSavedNames('school')"),

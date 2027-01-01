@@ -1,3 +1,4 @@
+import '@/app/globals.css';
 import {notFound} from 'next/navigation';
 import {StudyLab} from '@/components/study/study-lab';
 import {dhakaDay} from '@/lib/study-date';

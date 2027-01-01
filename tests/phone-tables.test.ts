@@ -22,7 +22,7 @@ for(const name of readdirSync('src',{recursive:true,encoding:'utf8'}).filter(fil
 }
 assert.ok(checked>=15,`the wide tables were found (${checked})`);
 
-const payments=readFileSync('src/components/admin/center-payment-history.tsx','utf8');
+const payments=readFileSync('src/components/admin/money/center-payment-history.tsx','utf8');
 for(const key of ['thFee','thMonth','thReceipt','thAmount','thDate','thStatus'])
   assert.ok(payments.includes(`<td data-label={h('${key}')}>`),`the payment list names ${key} on a phone`);
 console.log(`Phone tables: no cell hidden by position; ${checked} wide tables label their cells.`);

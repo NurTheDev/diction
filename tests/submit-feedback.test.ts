@@ -27,20 +27,20 @@ const read=(file:string):string=>readFileSync(file,'utf8');
 
 /* Every write the brief names, as the hook it is tested by and the file that holds it. */
 const WRITES:[file:string,hook:string,what:string][]=[
-  ['src/components/admin/routine-master.tsx','data-period-save','a period of the week'],
-  ['src/components/admin/routine-master.tsx','data-save-anyway','a period that clashes, saved anyway'],
-  ['src/components/admin/routine-master.tsx','data-day-save','a whole day of the week'],
-  ['src/components/admin/routine-daily.tsx','data-daily-save','one date\'s working sheet'],
-  ['src/components/admin/routine-daily.tsx','data-save-anyway','a date that clashes, saved anyway'],
-  ['src/components/admin/routine-tools.tsx','data-bulk-apply','many periods in one write'],
-  ['src/components/admin/routine-tools.tsx','data-replace-run','a teacher replaced everywhere'],
-  ['src/components/admin/routine-tools.tsx','data-dayop-run','a day moved or duplicated'],
-  ['src/components/admin/center-exam-forms.tsx','data-exam-submit','an exam created or changed'],
-  ['src/components/admin/center-exam-forms.tsx','data-publish-submit','results published'],
-  ['src/components/admin/center-exam-forms.tsx','data-scale-save','the grading scale'],
+  ['src/components/admin/routine/routine-master.tsx','data-period-save','a period of the week'],
+  ['src/components/admin/routine/routine-master.tsx','data-save-anyway','a period that clashes, saved anyway'],
+  ['src/components/admin/routine/routine-master.tsx','data-day-save','a whole day of the week'],
+  ['src/components/admin/routine/routine-daily.tsx','data-daily-save','one date\'s working sheet'],
+  ['src/components/admin/routine/routine-daily.tsx','data-save-anyway','a date that clashes, saved anyway'],
+  ['src/components/admin/routine/routine-tools.tsx','data-bulk-apply','many periods in one write'],
+  ['src/components/admin/routine/routine-tools.tsx','data-replace-run','a teacher replaced everywhere'],
+  ['src/components/admin/routine/routine-tools.tsx','data-dayop-run','a day moved or duplicated'],
+  ['src/components/admin/exams/center-exam-forms.tsx','data-exam-submit','an exam created or changed'],
+  ['src/components/admin/exams/center-exam-forms.tsx','data-publish-submit','results published'],
+  ['src/components/admin/exams/center-exam-forms.tsx','data-scale-save','the grading scale'],
   ['src/components/exams/marks-grid.tsx','data-grid-save','a batch of marks'],
-  ['src/components/admin/class-management.tsx','data-class-save','a class'],
-  ['src/components/admin/class-management.tsx','data-class-batch-save','the batches of a class'],
+  ['src/components/admin/classes/class-management.tsx','data-class-save','a class'],
+  ['src/components/admin/classes/class-management.tsx','data-class-batch-save','the batches of a class'],
 ];
 
 // ── 1. One button, and every write goes through it ────────────────────────────────────────────────
@@ -78,7 +78,7 @@ for(const file of [...new Set(WRITES.map(([path])=>path))]){
 
 /* The SMS dispatch already turned a spinner; what it lacked was a word that says sending rather than
    repeating how many were counted before the click. */
-const sms=read('src/components/admin/send-sms-dialog.tsx');
+const sms=read('src/components/admin/sms/send-sms-dialog.tsx');
 /* Source formatting (Prettier vs dense) is not behavior: compare ignoring whitespace and quote style. */
 assert.ok(/sending\s*\?\s*ts\(['"]dialog\.sending['"]\)/.test(sms),
   'the SMS send button says it is sending while it sends');
@@ -143,9 +143,9 @@ assert.ok(bnCommon.saveFailed.length>8&&enCommon.saveFailed.length>8,
 /* Every mutating screen raises that answer. The routine screens, the class screen and the exam forms
    raise it on the way back from the write — not in an effect waiting on a state a refresh may have
    unmounted — and the marks grid raises it for a save an operator pressed. */
-for(const file of ['src/components/admin/routine-master.tsx','src/components/admin/routine-daily.tsx',
-  'src/components/admin/routine-tools.tsx','src/components/admin/class-management.tsx',
-  'src/components/admin/center-exam-forms.tsx','src/components/exams/marks-grid.tsx'])
+for(const file of ['src/components/admin/routine/routine-master.tsx','src/components/admin/routine/routine-daily.tsx',
+  'src/components/admin/routine/routine-tools.tsx','src/components/admin/classes/class-management.tsx',
+  'src/components/admin/exams/center-exam-forms.tsx','src/components/exams/marks-grid.tsx'])
   assert.ok(/showRecycleToast|toastOnWrite|useWriteToast/.test(read(file)),
     `${file} answers its own write in the corner`);
 

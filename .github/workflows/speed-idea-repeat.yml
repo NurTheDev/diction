@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/speed-idea-repeat.yml'
       - 'src/actions/center-daily.ts'
-      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/components/admin/money/center-daily-collection.tsx'
       - 'src/lib/center/collect-list.ts'
       - 'tests/collect-list.test.ts'
       - 'tests/repeat-monthly-browser.integration.ts'

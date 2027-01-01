@@ -1,4 +1,4 @@
-import {AITest} from '@/components/admin/ai-test';
+import {AITest} from '@/components/admin/settings/ai-test';
 import {getLocale,getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {requireAdminPage} from '@/lib/admin/guard';

@@ -82,7 +82,7 @@ assert.ok(/left:\s*0;/.test(nameRule![1]), "sticky name column sits at left: 0")
 assert.ok(!nameRule![1].includes("--fg-no-w"), "sticky name column must not offset by --fg-no-w");
 
 /* 5. Model-test builder keeps every frozen form name and accessible label. */
-const builder = read("src/components/admin/model-test-builder.tsx");
+const builder = read("src/components/admin/exams/model-test-builder.tsx");
 for (const hook of [
   'className="admin-edit mtb"',
   'name="questions"',

@@ -1,3 +1,4 @@
+import '@/app/globals.css';
 import { AchievementEditor } from "@/components/achievements/editor";
 import { AdminShell } from "@/components/admin/shell";
 import { clientMessages } from "@/i18n/client-namespaces";

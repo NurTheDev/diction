@@ -17,8 +17,8 @@ import {isOpenTrial} from '@/lib/leads/trial-program-rules';
 import {whatsappHref} from '@/lib/leads/lead-phone';
 import {shortDate} from '@/components/admin/list-dates';
 import {validWeeklySchedule} from '@/lib/leads/trial-batch-rules';
-import {LeadTrialProgram} from '@/components/admin/lead-trial-program';
-import {TrialStart} from '@/components/admin/trial-start';
+import {LeadTrialProgram} from '@/components/admin/leads/lead-trial-program';
+import {TrialStart} from '@/components/admin/leads/trial-start';
 export const dynamic='force-dynamic';
 
 type Feedback={liked:boolean;comment:string;respondent:string;at:Date}|null;

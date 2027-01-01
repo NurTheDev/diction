@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { UsageAction } from '@/components/admin/family-usage';
+import { UsageAction } from '@/components/admin/students/family-usage';
 import { Pagination } from '@/components/admin/pagination';
 import { AdminSectionTabs } from '@/components/admin/section-tabs';
 import { Link } from '@/i18n/navigation';

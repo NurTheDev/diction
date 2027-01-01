@@ -9,7 +9,7 @@ import {Learner,PortalHero} from '@/components/portal/learner';
 import {PortalHomeShortcuts} from '@/components/portal/home-shortcuts';
 import {HomeNotices} from '@/components/portal/home-notices';
 import {ClassGroupJoin} from '@/components/portal/class-group-join';
-import {TodayBriefing} from '@/components/admin/today-briefing';
+import {TodayBriefing} from '@/components/admin/home/today-briefing';
 import {ParentHomeDues} from '@/components/fees/parent-home-dues';
 import {aiStatus} from '@/lib/ai';
 import {dashboardDigits} from '@/lib/admin/digits';

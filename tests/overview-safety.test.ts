@@ -50,7 +50,7 @@ async function main() {
       $or:[{status:{$in:['active','on_hold']}},visibleRemovedFilter],
     });
     assert.deepEqual(studentDirectoryStatusFilter('',false),{status:{$ne:'removed'}});
-    assert.match(readFileSync('src/components/admin/student-count-strip.tsx','utf8'),/\/admin\/students\?includeRemoved=1/);
+    assert.match(readFileSync('src/components/admin/students/student-count-strip.tsx','utf8'),/\/admin\/students\?includeRemoved=1/);
     assert.match(readFileSync('src/app/[locale]/admin/students/page.tsx','utf8'),/removed: showAll/);
     (CenterStudent as typeof CenterStudent & {countDocuments: typeof original}).countDocuments = (()=>Promise.reject(Error('db unavailable'))) as typeof original;
     assert.deepEqual(await readStudentCounts(),{total:0,active:0,held:0,removed:0,error:true});
@@ -64,9 +64,9 @@ async function main() {
   assert.match(guard,/if \(!hasChanges\(\)\) return;/);
   assert.doesNotMatch(guard,/admin-unsaved-warning|window\.confirm/,'typing must not display a banner or a browser alert');
   assert.match(guard,/editorial-form\[data-unsaved-dirty/);
-  const leadsUi=readFileSync('src/components/admin/leads-ui.tsx','utf8');
+  const leadsUi=readFileSync('src/components/admin/leads/leads-ui.tsx','utf8');
   assert.match(leadsUi,/onSubmit=\{onSubmit\}\s*role="search"/,'visitor search is a navigation tool, not an unsaved edit');
-  const editorial=readFileSync('src/components/admin/editorial-form.tsx','utf8');
+  const editorial=readFileSync('src/components/admin/site/editorial-form.tsx','utf8');
   assert.match(editorial,/data-unsaved-dirty=\{dirty\|\|undefined\}/);
   assert.doesNotMatch(editorial,/window\.confirm\(w\('unsaved'\)\)/);
   const styles=readFileSync('src/styles/admin/ux-focused-pages.css','utf8');

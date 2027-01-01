@@ -4,8 +4,8 @@ import {
   CenterClassForm,
   CenterStudentForm,
 } from "@/components/admin/center-forms";
-import { CenterStudentList } from "@/components/admin/center-student-list";
-import { StudentCountStrip } from "@/components/admin/student-count-strip";
+import { CenterStudentList } from "@/components/admin/students/center-student-list";
+import { StudentCountStrip } from "@/components/admin/students/student-count-strip";
 import { readStudentCounts } from "@/lib/center/student-counts";
 import { FormBox } from "@/components/admin/form-box";
 import { listHref } from "@/lib/admin/form-box-href";

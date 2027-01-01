@@ -8,7 +8,7 @@ import {leadDetailByKey} from '@/lib/leads/leads';
 import {detailView,statusBadge,statusLabel} from '@/lib/leads/lead-ui';
 import {formatDate,formatNumber} from '@/lib/admin/format';
 import {mayAdmit} from '@/lib/leads/may-admit';
-import {LeadDetailInline,LeadRowControls} from '@/components/admin/leads-ui';
+import {LeadDetailInline,LeadRowControls} from '@/components/admin/leads/leads-ui';
 import {visitorSmsDialogData} from '@/lib/center/sms-dialog-data';
 export const dynamic='force-dynamic';
 

@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/speed-idea-pay-ahead.yml'
       - 'src/lib/center/collect-list.ts'
-      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/components/admin/money/center-daily-collection.tsx'
       - 'src/messages/*.json'
       - 'tests/pay-ahead*'
   workflow_dispatch:

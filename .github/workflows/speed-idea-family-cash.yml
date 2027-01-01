@@ -10,8 +10,8 @@ on:
       - 'src/lib/center/receipt-verify.ts'
       - 'src/actions/center-family-cash.ts'
       - 'src/actions/center-daily.ts'
-      - 'src/components/admin/family-collection.tsx'
-      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/components/admin/money/family-collection.tsx'
+      - 'src/components/admin/money/center-daily-collection.tsx'
       - 'src/app/**/verify/page.tsx'
       - 'tests/family-cash*'
   workflow_dispatch:

@@ -1,17 +1,17 @@
 import { classFilterValues, examBatches, offeredGrades } from "@/lib/classes/class-catalog";
 import { classLabelText, classOptionText } from "@/lib/classes/class-text";
-import { LeadSmsBar, LeadSmsPicker } from "@/components/admin/lead-sms";
-import { LeadQuickAdd, LeadSearch } from "@/components/admin/leads-ui";
+import { LeadSmsBar, LeadSmsPicker } from "@/components/admin/leads/lead-sms";
+import { LeadQuickAdd, LeadSearch } from "@/components/admin/leads/leads-ui";
 import { listTableClass } from "@/components/admin/list-class";
 import { FilterToggle } from "@/components/admin/list-pattern";
 import { Pagination } from "@/components/admin/pagination";
 import {
   FilterDayField,
   LeadFilters,
-} from "@/components/admin/visitors-filters";
-import { VisitorCallQueue } from "@/components/admin/visitor-call-queue";
+} from "@/components/admin/leads/visitors-filters";
+import { VisitorCallQueue } from "@/components/admin/leads/visitor-call-queue";
 import {parentCallbackQueue,type CallbackRow} from "@/lib/portal/parent-callback";
-import { LeadBulkBar, VisitorRows } from "@/components/admin/visitors-row";
+import { LeadBulkBar, VisitorRows } from "@/components/admin/leads/visitors-row";
 import { mayAdmit } from "@/lib/leads/may-admit";
 import { Link } from "@/i18n/navigation";
 import { dashboardDigits } from "@/lib/admin/digits";

@@ -5,7 +5,7 @@ import {getExamScope} from '@/lib/exams/exam-actor';
 import {getFeaturePermission} from '@/lib/admin/guard';
 import {dashboardDigits} from '@/lib/admin/digits';
 import {examAdmissionRows,examAdmissionCount,currentExamMonth} from '@/lib/center/exam-admissions';
-import {ExamFeePanel} from '@/components/admin/exam-participants';
+import {ExamFeePanel} from '@/components/admin/exams/exam-participants';
 import {examOnlyClasses} from '@/lib/exams/exam-only-roster';
 
 export const dynamic='force-dynamic';

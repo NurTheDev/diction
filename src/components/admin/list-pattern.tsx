@@ -26,7 +26,7 @@ import {MessageCircle,MoreHorizontal,Phone} from 'lucide-react';
 import {Popover} from './popover';
 import {showRecycleToast} from './recycle-toast-host';
 import {attr} from './list-class';
-import {StudentQuickPreview} from './student-quick-preview';
+import {StudentQuickPreview} from '@/components/admin/students/student-quick-preview';
 import type {Digits} from '@/lib/admin/format';
 
 export type Language='bn'|'en';

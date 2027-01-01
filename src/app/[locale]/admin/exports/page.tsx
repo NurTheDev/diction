@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { FileDown } from "lucide-react";
-import { CsvImportPanel } from "@/components/admin/csv-import-panel";
+import { CsvImportPanel } from "@/components/admin/data/csv-import-panel";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { classChoices } from "@/lib/classes/class-choices";
 import { Link } from "@/i18n/navigation";

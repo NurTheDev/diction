@@ -1,3 +1,4 @@
+import '@/app/globals.css';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';

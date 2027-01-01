@@ -4,7 +4,7 @@ on:
     branches: [arena/8649801b-diction]
     paths:
       - '.github/workflows/speed-idea-collect-shortcuts.yml'
-      - 'src/components/admin/center-daily-collection.tsx'
+      - 'src/components/admin/money/center-daily-collection.tsx'
       - 'src/lib/center/collect-shortcuts.ts'
       - 'src/lib/center/desk-keypad.ts'
       - 'tests/desk-keypad.test.ts'
