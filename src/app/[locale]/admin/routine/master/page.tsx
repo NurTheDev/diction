@@ -107,6 +107,7 @@ export default async function RoutineMasterPage({params,searchParams}:{
       </div>
       <div className="center-student-actions">
         {canWrite&&<Link href="/admin/routine/auto" className="button button-navy" data-master-to-auto><Sparkles size={17} aria-hidden="true"/> {t('centre.open')}</Link>}
+        {canWrite&&<Link href="/admin/routine/sheet" className="button button-outline" data-master-to-sheet>{t('sheet.open')}</Link>}
         <Link href="/admin/routine/print" className="button button-outline" data-master-to-print>{t('centre.print')}</Link>
         <Link href={dailyHref} className="button button-outline" data-master-to-daily>{t('master.toDaily')}</Link>
       </div>

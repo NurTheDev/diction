@@ -101,6 +101,19 @@ export async function makeCentre({plans,away,make,seed}:MakeCentreInput):Promise
   return {...week,seed,taken};
 }
 
+/** Who teaches what in a class and how often a week, from its lessons. */
+export async function saveJobs({classId,label,lessons,teachers,actor,session}:{classId:string;label:{bn:string;en:string};
+  lessons:readonly {teacher:string;subjectBn:string;subjectEn:string}[];teachers:ReadonlyMap<string,string>;actor:string;session:mongoose.ClientSession}):Promise<void>{
+  const jobs=new Map<string,number>();
+  for(const lesson of lessons)if(lesson.teacher)count(jobs,JSON.stringify([lesson.teacher,lesson.subjectBn,lesson.subjectEn]));
+  for(const [key,periodsPerWeek] of jobs){
+    const [teacher,bn,en]=JSON.parse(key) as string[];
+    await TeachingAssignment.updateOne({teacher,classGroup:classId,'subject.bn':bn},
+      {$set:{teacherLabel:teachers.get(teacher)||'',classLabel:label,'subject.en':en,periodsPerWeek:Math.min(60,periodsPerWeek),active:true},
+        $setOnInsert:{createdBy:actor}},{upsert:true,session,runValidators:true});
+  }
+}
+
 export type SaveClassOutcome={status:'ok';periods:number}|{status:'invalid';fields:string[]}|{status:'clash';clashes:RoutineClash[]}|{status:'missing'};
 
 /** Write one class of the week that was shown: every shift, all seven days, in one transaction. */
@@ -143,14 +156,7 @@ export async function saveCentreClass({classId,pending,lessons,actor}:SaveCentre
         }
       }
       // Who teaches what here, for the lists that ask for it. One sitting of all shifts is one period of work.
-      const jobs=new Map<string,number>();
-      for(const lesson of lessons)if(lesson.teacher)count(jobs,JSON.stringify([lesson.teacher,lesson.subjectBn,lesson.subjectEn]));
-      for(const [key,periodsPerWeek] of jobs){
-        const [teacher,bn,en]=JSON.parse(key) as string[];
-        await TeachingAssignment.updateOne({teacher,classGroup:classId,'subject.bn':bn},
-          {$set:{teacherLabel:teachers.get(teacher)||'',classLabel:label,'subject.en':en,periodsPerWeek:Math.min(60,periodsPerWeek),active:true},
-            $setOnInsert:{createdBy:actor}},{upsert:true,session,runValidators:true});
-      }
+      await saveJobs({classId,label,lessons,teachers,actor,session});
     });
   }finally{await session.endSession()}
   await audit(actor,'routine.week.make',classId);

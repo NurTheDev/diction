@@ -1616,3 +1616,22 @@ html[lang="en"] .rcm-steps li::before { content: counter(step); }
   color: var(--rm-muted);
   font-size: 0.9rem;
 }
+
+/* The routine that came from the office's spreadsheet. */
+.rs-marks { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.rs-clashes, .rs-class { margin: 12px 0; padding: 0 16px; border: 1px solid var(--palette-line-soft); border-radius: 12px; }
+.rs-clashes > summary, .rs-class > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.rs-clashes[open], .rs-class[open] { padding-bottom: 14px; }
+.rs-class dl { display: grid; gap: 10px; margin: 0; }
+.rs-class dl > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding-top: 10px; border-top: 1px solid var(--palette-line-soft); }
+.rs-class dt { font-weight: 700; }
+.rs-class dd { margin: 0; }
+.rs-class dd p { margin: 0 0 6px; font-weight: 600; }
+.rs-class ul { display: grid; gap: 4px; margin: 0 0 6px; padding: 0; list-style: none; }
+.rs-in ins { text-decoration: none; font-weight: 600; }
+.rs-in li::before { content: '+ '; font-weight: 700; }
+.rs-out li::before { content: '− '; font-weight: 700; }
+.rs-panel { padding: 18px 20px; }
+.rs-use { margin: 14px 0 22px; }
+.rs-how { list-style: disc; }
+@media (max-width: 560px) { .rs-class dl > div { grid-template-columns: 1fr; gap: 4px; } }
