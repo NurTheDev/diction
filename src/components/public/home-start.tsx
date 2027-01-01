@@ -18,6 +18,7 @@ import { SAVED_SHIFT_WORDS, WHOLE_CLASS, shiftIn, shiftLabelsOf } from "@/lib/cl
 import { QUIZ_LETTERS, QUIZ_LEVELS, QUIZ_RIGHT, quizDay, type QuizLevel } from "@/lib/content/home-quiz";
 import { subjectPlan } from "@/lib/exams/subject-plan";
 import { DEFAULT_SUBJECT_PLAN, planSubjects, subjectKey } from "@/lib/exams/subject-groups";
+import { cachedRead } from "@/lib/content/cached-read";
 import { publicClassTimes } from "@/lib/routine/public-times";
 import { siteOrigin } from "@/lib/seo/site-url";
 import { clock12Word } from "@/lib/routine/time";
@@ -91,7 +92,7 @@ const SUBJECT_ICONS: Record<string, LucideIcon> = {
 export async function HomeSubjects({ locale }: { locale: string }) {
   const [t, plan] = await Promise.all([
     getTranslations("homeStart"),
-    connectDB().then(() => subjectPlan()).catch(() => DEFAULT_SUBJECT_PLAN),
+    cachedRead("home-subjects", "", () => connectDB().then(() => subjectPlan())).catch(() => DEFAULT_SUBJECT_PLAN),
   ]);
   const names = planSubjects(plan), half = Math.ceil(names.length / 2);
   const count = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en").format(names.length);
@@ -185,7 +186,7 @@ export async function HomeNotices({ notices, locale }: { notices: { id: string; 
 /** The question before "how much?": "is there a class after school?" Straight from the saved routine, so it is never out of date. */
 export async function HomeTimes({ locale }: { locale: string }) {
   const language = locale === "bn" ? "bn" : "en";
-  const rows = await publicClassTimes(language);
+  const rows = await cachedRead("home-times", language, () => publicClassTimes(language));
   if (rows.length < 3) return null;
   const [t, admin] = await Promise.all([getTranslations("homeStart.times"), getTranslations("classAdmin")]);
   const labels = shiftLabelsOf(admin);

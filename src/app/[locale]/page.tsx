@@ -8,6 +8,7 @@ import { TeacherGrid } from "@/components/public/teacher-grid";
 import { JsonLd, homeJsonLd } from "@/components/public/json-ld";
 import { Link } from "@/i18n/navigation";
 import { publicAiReady } from "@/lib/ai";
+import { cachedRead } from "@/lib/content/cached-read";
 import { publicEditorial } from "@/lib/content/editorial";
 import { getPublicFaculty } from "@/lib/content/faculty";
 import { getPublicHero } from "@/lib/content/hero";
@@ -34,7 +35,6 @@ import { publicAlternates, siteOrigin } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
-export const revalidate = 3600;
 export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{
   const {locale}=await params;
   return {alternates:publicAlternates(locale)};
@@ -44,6 +44,7 @@ export default async function Home({
 }: {
   params: Promise<{ locale: string }>;
 }) {
+  // Live, so the countdown and the question are today's; what it reads is cached (lib/content/cached-read.ts).
   await connection();
   const { locale } = await params;
   setRequestLocale(locale);
@@ -59,7 +60,7 @@ export default async function Home({
     videos,
     notices,
     photos,
-  ] = await Promise.all([
+  ] = await cachedRead("home", locale, () => Promise.all([
     getPublicFaculty(locale),
     publicEditorial("blog", locale),
     publicEditorial("topper", locale),
@@ -71,7 +72,7 @@ export default async function Home({
     publicEditorial("video", locale),
     publicEditorial("notice", locale),
     publicEditorial("gallery", locale),
-  ]);
+  ]));
   const h = await getTranslations("hero");
   const s = await getTranslations("stats");
   const p = await getTranslations("pages");

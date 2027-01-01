@@ -62,5 +62,6 @@ export async function saveSubjectPlanAction(_:GroupState,form:FormData):Promise<
   const saved=await CenterSettings.findOneAndUpdate({key:'main'},plan?{$set:{subjectGroups:plan}}:{$unset:{subjectGroups:1}},{upsert:true,new:true,runValidators:true}).select('_id').lean<{_id:mongoose.Types.ObjectId}>();
   await CenterActivityLog.create({actor:scope.userId,action:'exam.subjectGroups',target:saved!._id,before:before?.subjectGroups??null,after:plan});
   refresh();
+  for(const lang of ['bn','en'])revalidatePath(`/${lang}`);
   return {status:'ok'};
 }
