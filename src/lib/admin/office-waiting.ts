@@ -5,6 +5,7 @@ import { parentCallbackQueue } from '@/lib/portal/parent-callback';
 import { oldNoticeFilter } from '@/lib/content/old-notices';
 import { Editorial } from '@/models/Editorial';
 import { FamilyVoice } from '@/models/FamilyVoice';
+import { unconfirmedLinks } from '@/lib/family/links';
 import { missingRegularExpenses } from '@/lib/reports/regular-expenses';
 import { paymentsOn } from '@/lib/reports/report-rows';
 import { CenterCashCount } from '@/models/CenterCashCount';
@@ -21,12 +22,12 @@ async function uncountedDrawers(now: Date): Promise<{ count: number; href: strin
   return { count: took.size, href: `/admin/reports/daily?date=${day}` };
 }
 
-type Waiting = Pick<BriefingInput, 'rolls' | 'atRisk' | 'callbacks' | 'jobs' | 'classes' | 'voices' | 'oldNotices' | 'drawers' | 'expenses'>;
+type Waiting = Pick<BriefingInput, 'rolls' | 'atRisk' | 'callbacks' | 'jobs' | 'classes' | 'voices' | 'oldNotices' | 'drawers' | 'expenses' | 'parentLinks'>;
 /** The "Do next" lines no other card reads. A failed read is left out and reported, never shown as zero. */
 export async function officeWaiting(superadmin: boolean, classes: boolean, now = new Date()): Promise<{ waiting: Waiting; incomplete: boolean }> {
   let incomplete = false;
   const read = <T>(work: Promise<T>) => work.catch(() => { incomplete = true; return undefined; });
-  const [rolls, atRisk, callbacks, jobs, needs, voices, oldNotices, drawers, expenses] = await Promise.all([
+  const [rolls, atRisk, callbacks, jobs, needs, voices, oldNotices, drawers, expenses, parentLinks] = await Promise.all([
     read(missedRollWork(now)),
     read(atRiskStudents(now).then((rows) => rows.length)),
     read(parentCallbackQueue(now).then((rows) => rows.length)),
@@ -36,8 +37,9 @@ export async function officeWaiting(superadmin: boolean, classes: boolean, now =
     read(Editorial.countDocuments(oldNoticeFilter(now))),
     read(uncountedDrawers(now)),
     read(missingRegularExpenses(dhakaDay(now).slice(0, 7)).then((rows) => rows.length)),
+    read(unconfirmedLinks()),
   ]);
-  return { waiting: { rolls, atRisk, callbacks, jobs, voices, oldNotices, drawers, expenses, classes: needs && {
+  return { waiting: { rolls, atRisk, callbacks, jobs, voices, oldNotices, drawers, expenses, parentLinks, classes: needs && {
     fees: needs.fees.rows.length, finished: needs.finished.length, finishedId: needs.finished[0]?.id || '',
     behind: needs.behind.count, behindId: needs.behind.id, deciding: needs.deciding, moved: needs.moved } }, incomplete };
 }

@@ -29,6 +29,8 @@ export type BriefingInput = {
   drawers?: { count: number; href: string };
   /** Last month's salaries, rent and bills not written yet this month. */
   expenses?: number;
+  /** Children a parent cannot see until the office confirms the pair; only while confirmed pairs alone count. */
+  parentLinks?: number;
   /** Public notices nobody touched for two months; the owner removes them or says they are still needed. */
   oldNotices?: number;
   /** Ready-made website content waiting for one press. Dashboard only, never in the SMS. */
@@ -70,6 +72,7 @@ export function buildBriefing(input: BriefingInput): BriefingItem[] {
     !!input.examsAwaitingMarks && { key: 'marks', tone: 'info', count: input.examsAwaitingMarks, href: '/admin/center-exams' },
     !!intake.unreadMessages && { key: 'messages', tone: 'info', count: intake.unreadMessages, href: '/admin/messages' },
     !!input.owingStudents && { key: 'dues', tone: 'info', count: input.owingStudents, href: '/admin/students/dues' },
+    !!input.parentLinks && { key: 'parentLinks', tone: 'warn', count: input.parentLinks, href: '/admin/accounts/links' },
     !!input.expenses && { key: 'expenses', tone: 'info', count: input.expenses, href: '/admin/reports/profit' },
     !!input.starter && { key: 'starter', tone: 'info', count: input.starter, href: '/admin/content?kind=blog' },
   ];
@@ -94,7 +97,7 @@ const SMS_LABELS: Record<string, string> = {
   admissions: 'new admissions', tasksReported: 'tasks to check', marks: 'exams need marks', messages: 'unread messages',
   dues: 'students owe', callbacks: 'parents want a call', voices: 'parents wrote to you', atRisk: 'students absent 3+ times', rolls: 'roll calls missed',
   jobs: 'automatic jobs failed', classFees: 'classes have no fee', behind: 'students in old class', deciding: 'new students need a class', moved: 'students moved up', finished: 'exam batches to close', oldNotices: 'old notices to remove',
-  drawers: 'cash drawers not counted', expenses: 'monthly expenses to enter',
+  drawers: 'cash drawers not counted', expenses: 'monthly expenses to enter', parentLinks: 'parent logins to confirm',
 };
 export const MORNING_SMS_MAX = 160;
 

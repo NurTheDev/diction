@@ -779,6 +779,8 @@ const settingsSchema = new Schema(
     morningSummary: { type: Boolean, default: false },
     ownerPhone: { type: String, default: "" },
     disabledRoles: { type: [String], default: [] },
+    /* A parent sees only children the office confirmed, never one by a matching number alone. */
+    confirmedParentsOnly: { type: Boolean, default: false },
     institutePhone: { type: String, default: "" },
     dailySmsLimitPerUser: { type: Number, min: 0, default: 30 },
     purgeRetentionDays: { type: Number, min: 1, default: 365 },

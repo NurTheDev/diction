@@ -1188,3 +1188,9 @@ The page shows recorded attendance, homework **due in that week** with the lates
 - **Do next, two more lines.** Yesterday's cash that nobody counted, and last month's salaries, rent and bills when nothing is written yet.
 - **Sign-in limits (`src/lib/login-limit.ts`).** Forty tries in ten minutes from one address and eight on one account from one address, so a whole centre behind one internet line can sign in. A correct password gives its try back, and a device the account has used before is never locked out by somebody else's wrong tries. Test: `npm run test:login:db`.
 - **The backup a person downloads** holds every collection, like the weekly cloud copy. Passwords, sign-in secrets and keys are left out (`src/lib/cloud/backup-rules.ts`).
+
+## Who sees which child, and what the log keeps (2027-01-01)
+
+- **Confirmed children.** `/admin/accounts/links` lists every parent login with the students its mobile number matches. A tick and **Confirm** writes the pair on the login (`User.centerChildren`). While the switch on that page is off, a matching number is enough, as before. Once the owner turns it on (`CenterSettings.confirmedParentsOnly`), a parent sees only confirmed children, and *Do next* counts the pairs still waiting. One rule answers for the portal, pushes and absence messages: `src/lib/family/links.ts`. Test: `npm run test:parent-links:db`.
+- **Money lines are never trimmed.** The monthly clean-up of the activity log leaves out everything about fees, payments, expenses, salaries and cash counts (`MONEY_LOG` in `src/lib/admin/cron.ts`).
+- **Before and after.** A changed role or permission is written with the old and the new value, and the activity log shows both.

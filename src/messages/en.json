@@ -1650,7 +1650,43 @@
       "one": "Make the guardian's login too",
       "hasOne": "This guardian already has a login. The child shows there too."
     },
-    "usageLink": "Who is not using it"
+    "usageLink": "Who is not using it",
+    "links": {
+      "open": "Confirm children",
+      "back": "Logins",
+      "title": "Which child belongs to which parent",
+      "help": "Check and confirm which students a parent login shows.",
+      "offTitle": "Now a matching mobile number is enough",
+      "offHelp": "One wrong digit in a student’s record can show fees, attendance and results to somebody else. Confirm the list below, then turn on “confirmed children only”.",
+      "offWaiting": "Parents who stop seeing a child not yet confirmed if you turn it on now: {count}",
+      "onTitle": "Only confirmed children are shown",
+      "onHelp": "Even with a matching number, a parent sees nobody and gets no news until the child is confirmed.",
+      "onWaiting": "Parents waiting to be confirmed: {count}",
+      "turnOn": "Show confirmed children only",
+      "turnOff": "Let a matching number be enough again",
+      "working": "Working…",
+      "failed": "It did not work. Please try again.",
+      "saved": "Saved.",
+      "show": {
+        "waiting": "To confirm",
+        "done": "Confirmed",
+        "all": "All"
+      },
+      "search": "Name, number or ID",
+      "find": "Find",
+      "all": "Choose all on this page",
+      "clear": "Clear",
+      "confirm": "Confirm ({count})",
+      "parent": "Parent",
+      "children": "Students",
+      "guardian": "Guardian in the record: {name}",
+      "otherNumber": "The number no longer matches",
+      "confirmed": "Confirmed",
+      "remove": "Remove",
+      "noWaiting": "Nobody is waiting to be confirmed.",
+      "none": "No parent login matches a student yet.",
+      "noMatch": "Nobody was found with this name or number."
+    }
   },
   "audit": {
     "subjects": {
@@ -1684,7 +1720,8 @@
       "student": "Student",
       "site-content": "Website text",
       "course": "Course",
-      "teacher-cv": "Teacher CV"
+      "teacher-cv": "Teacher CV",
+      "parent-link": "Parent and child"
     },
     "verbs": {
       "activate": "turned on",
@@ -1737,7 +1774,8 @@
       "unpublish": "unpublished",
       "update": "updated",
       "upload": "uploaded",
-      "void": "voided"
+      "void": "voided",
+      "confirm": "confirmed"
     },
     "section": "Accountability",
     "title": "Activity log",
@@ -2409,7 +2447,8 @@
       "oldNotices": "{n, plural, one {# notice is} other {# notices are}} over two months old; remove what is finished",
       "starter": "{n, plural, one {# ready-made item} other {# ready-made articles, tests and sheets}} for the website; add with one press",
       "drawers": "{n, plural, one {# person} other {# people}} took cash yesterday and did not count the drawer",
-      "expenses": "{n, plural, one {# regular expense} other {# regular expenses}} from last month not entered yet this month"
+      "expenses": "{n, plural, one {# regular expense} other {# regular expenses}} from last month not entered yet this month",
+      "parentLinks": "Confirm the parent login of {count} students"
     },
     "start": {
       "new": "New",

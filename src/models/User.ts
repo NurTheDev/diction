@@ -17,6 +17,8 @@ export interface IUser {
   mustChangePassword?: boolean;
   /** Direct link to the centre student record this student login belongs to. */
   centerStudent?: mongoose.Types.ObjectId;
+  /** A parent login: the children the office confirmed (src/lib/family/links.ts). */
+  centerChildren?: mongoose.Types.ObjectId[];
   featurePermissions?: PermissionOverrides;
   /** Teachers: the weekly hours they cannot come. The routine maker never books them then. */
   offTimes?: { weekday: number; start: string; end: string }[];
@@ -39,6 +41,7 @@ const userSchema = new Schema<IUser>(
     active: { type: Boolean, default: true },
     mustChangePassword: { type: Boolean, default: false },
     centerStudent: { type: Schema.Types.ObjectId, ref: 'CenterStudent' },
+    centerChildren: { type: [{ type: Schema.Types.ObjectId, ref: 'CenterStudent' }], default: undefined },
     featurePermissions: Object.fromEntries(
       [...individualFeatures,'content','exams'].map(key=>[key,{type:String,enum:['inherit','none','read','write'],default:'inherit'}])
     ),
@@ -69,6 +72,8 @@ userSchema.index(
   { centerStudent: 1 },
   { unique: true, partialFilterExpression: { centerStudent: { $type: 'objectId' } } },
 );
+
+userSchema.index({ centerChildren: 1 }, { sparse: true });
 
 dropStale('User', userSchema);
 export const User = (models.User as mongoose.Model<IUser>) || model<IUser>('User', userSchema);

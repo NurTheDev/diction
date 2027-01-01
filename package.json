@@ -84,6 +84,7 @@
     "test:r9:screens": "tsx --conditions=react-server tests/routine-edit-anything-browser.integration.ts",
     "test:r9:daytype": "tsx --conditions=react-server tests/routine-day-type.integration.ts",
     "test:r9:maker": "tsx tests/routine-centre.test.ts && tsx --conditions=react-server tests/routine-centre-db.integration.ts",
+    "test:parent-links:db": "tsx --conditions=react-server tests/parent-links.integration.ts",
     "test:r9:sheet": "tsx tests/routine-sheet.test.ts && tsx --conditions=react-server tests/routine-sheet-db.integration.ts",
     "test:r9:tools": "tsx --conditions=react-server tests/routine-tools-browser.integration.ts",
     "test:teacher": "npm run test:teacher:rules && npm run test:teacher:sheet",

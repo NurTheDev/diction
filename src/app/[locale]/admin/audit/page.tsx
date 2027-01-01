@@ -123,6 +123,9 @@ export default async function Audit({
                         ) : (
                           "—"
                         )}
+                        {(e.before || e.after) && (
+                          <span className="aud-change" data-audit-change>{[e.before || "—", e.after || "—"].join(" → ")}</span>
+                        )}
                       </td>
                     </tr>
                   );

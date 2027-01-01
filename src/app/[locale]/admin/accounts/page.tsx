@@ -75,6 +75,7 @@ export default async function Accounts({
         {canDelete && (
           <div className="wa-chips">
             <Link href="/admin/accounts/usage" className="button button-white" data-usage-link>{t("usageLink")}</Link>
+            <Link href="/admin/accounts/links" className="button button-white" data-parent-links-link>{t("links.open")}</Link>
             <Link href="/admin/accounts/families" className="button button-white" data-family-logins-link>{t("familyLogins")}</Link>
             <Link href={listHref("/admin/accounts", query, { new: "1" })} className="button button-navy">
               + {t("createLink")}

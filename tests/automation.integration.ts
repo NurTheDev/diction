@@ -56,7 +56,7 @@ async function main() {
     await ParentCallback.create({ parent: teacher._id, name: 'Parent', phone: '01711000998', nextFollowUp: back(0), open: true });
     await Admission.collection.insertOne({ reference: 'AU', status: 'pending' }); await ContactMessage.collection.insertOne({ reference: 'AU', read: false });
     const waiting = await officeWaiting(true, false, now);
-    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, jobs: 0, voices: 0, oldNotices: 0, drawers: { count: 0, href: `/admin/reports/daily?date=${back(1)}` }, expenses: 0, classes: undefined }, incomplete: false });
+    assert.deepEqual(waiting, { waiting: { rolls: { count: 1, href: office }, atRisk: 1, callbacks: 1, jobs: 0, voices: 0, oldNotices: 0, drawers: { count: 0, href: `/admin/reports/daily?date=${back(1)}` }, expenses: 0, parentLinks: 0, classes: undefined }, incomplete: false });
     assert.equal((await officeWaiting(false, false, now)).waiting.jobs, undefined, 'only a super admin hears about the jobs');
     const list = async (id: unknown, role: string) => Object.fromEntries((await loadMorningJobs({ id: String(id), role }, now)).items.map((item) => [item.key, item.count]));
     assert.deepEqual(await list(owner._id, 'staff'), { callbacks: 1, rolls: 1, admissions: 1, messages: 1 }, 'the front desk sees who is waiting');

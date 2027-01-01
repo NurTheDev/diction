@@ -19,6 +19,7 @@ import mongoose from 'mongoose';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
 import {normalizePhone} from '@/lib/center/phone';
+import {childrenFilter} from '@/lib/family/links';
 import {trendOf,type TrendExam,type TrendSeries} from './result-trend';
 
 export interface ResultSubject{name:string;obtained:number|null;full:number;pass:number;absent:boolean}
@@ -110,8 +111,8 @@ export async function studentReportCard(studentId:string,examId:string,locale:st
  * a centre student — the identity evidence this product already trusts is the phone number: it is what the
  * result SMS is sent to, and what the operator typed for that child. So the same number answers here.
  *
- * A student account matches their own number; a guardian account matches the guardian or alternative number
- * on the child's record. The comparison is an exact one on the normalized number and nothing looser: a
+ * A student account matches their own number; a parent account has the children the office confirmed and, unless
+ * the owner asks for confirmed ones only, those with its number as guardian or alternative (`childrenFilter`). The comparison is an exact one on the normalized number and nothing looser: a
  * student record's three phone fields are validated as `01[3-9]XXXXXXXX` when they are written, so there is
  * no `+880` spelling to catch, and a partial or pattern match would be a way to read somebody else's child.
  * Each row is re-checked through `normalizePhone` after the query anyway, because a rule this load-bearing
@@ -124,7 +125,7 @@ export async function studentReportCard(studentId:string,examId:string,locale:st
  */
 export async function portalResultStudents(user:{id:string;role:string}):Promise<PortalStudent[]>{
   if(user.role!=='student'&&user.role!=='parent')return [];
-  const account=await User.findById(user.id).select('phone centerStudent').lean<{phone?:string;centerStudent?:mongoose.Types.ObjectId}>();
+  const account=await User.findById(user.id).select('phone centerStudent centerChildren').lean<{phone?:string;centerStudent?:mongoose.Types.ObjectId;centerChildren?:mongoose.Types.ObjectId[]}>();
   /* Auto-provisioned student logins carry an exact `centerStudent` ref. Reading it first means a
      shared family phone never points a child at a sibling's marks; older accounts still match by phone. */
   if(user.role==='student'&&account?.centerStudent){
@@ -132,18 +133,18 @@ export async function portalResultStudents(user:{id:string;role:string}):Promise
       .select('name').lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}|null>();
     return linked?[{id:String(linked._id),name:localName(linked.name,'bn'),relation:'self'}]:[];
   }
+  if(user.role==='parent'){
+    const mine=await childrenFilter(account);
+    if(!mine)return [];
+    const children=await CenterStudent.find(mine).select('name').limit(20).lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string}}[]>();
+    return children.map(student=>({id:String(student._id),name:localName(student.name,'bn'),relation:'child' as const}));
+  }
   const normalized=normalizePhone(String(account?.phone||''));
   if(!normalized)return [];
-  const fields=user.role==='student'?['studentPhone']:['guardianPhone','altPhone'];
-  const query=user.role==='student'
-    ? {studentPhone:normalized,status:{$ne:'removed'}}
-    : {$or:[{guardianPhone:normalized},{altPhone:normalized}],status:{$ne:'removed'}};
-  const found=await CenterStudent.find(query).select('name studentPhone guardianPhone altPhone').limit(20)
-    .lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};studentPhone?:string;guardianPhone?:string;altPhone?:string}[]>();
-  const matches=(value:unknown):boolean=>normalizePhone(String(value||''))===normalized;
-  return found
-    .filter(student=>fields.some(field=>matches((student as Record<string,unknown>)[field])))
-    .map(student=>({id:String(student._id),name:localName(student.name,'bn'),relation:user.role==='student'?'self' as const:'child' as const}));
+  const found=await CenterStudent.find({studentPhone:normalized,status:{$ne:'removed'}}).select('name studentPhone').limit(20)
+    .lean<{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};studentPhone?:string}[]>();
+  return found.filter(student=>normalizePhone(String(student.studentPhone||''))===normalized)
+    .map(student=>({id:String(student._id),name:localName(student.name,'bn'),relation:'self' as const}));
 }
 
 /* The class as the student profile itself writes it: the name and the shift. The academic year is left off

@@ -34,12 +34,15 @@ export async function logRetentionMonths():Promise<number>{
   return Number.isFinite(months)&&months>0?months:LOG_RETENTION_MONTHS;
 }
 
+/** What happened to money stays as long as the money records do: receipts, voids, fees, expenses, drawers, imports. */
+const MONEY_LOG={$or:[{action:/^(?:cash|expense|import\.batch|workbook|exam-only\.payment|student\.fee|class\.fee|due\.snapshot)(?:[.-]|$)/},
+  {'after.monthlyFee':{$exists:true}},{'before.monthlyFee':{$exists:true}}]};
 export async function trimOldLogs(now:Date=new Date()):Promise<TrimReport>{
   const months=await logRetentionMonths();
   const cutoff=new Date(now.getTime()-months*30*24*60*60*1000);
   const [smsLog,activityLog]=await Promise.all([
     CenterSmsLog.deleteMany({createdAt:{$lt:cutoff}}),
-    CenterActivityLog.deleteMany({createdAt:{$lt:cutoff}}),
+    CenterActivityLog.deleteMany({createdAt:{$lt:cutoff},$nor:MONEY_LOG.$or}),
   ]);
   return {smsLog:smsLog.deletedCount,activityLog:activityLog.deletedCount};
 }

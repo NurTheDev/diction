@@ -1,6 +1,6 @@
 import 'server-only';
 import type { FilterQuery } from 'mongoose';
-import { normalizePhone } from '@/lib/center/phone';
+import { parentsOf } from '@/lib/family/links';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { CenterStudent } from '@/models/CenterRecords';
@@ -28,23 +28,19 @@ export const subscribedFamilies = async (filter: FilterQuery<unknown>) =>
 
 /** The same matching for every student and parent login, or for the ones `accounts` picks. */
 export async function familiesOf(filter: FilterQuery<unknown>, accounts: FilterQuery<unknown> = {}): Promise<Family[]> {
-  const users = await User.find({ ...accounts, role: { $in: ['student', 'parent'] }, active: true })
-    .select('role phone centerStudent').lean<{ _id: unknown; role: 'student' | 'parent'; phone?: string; centerStudent?: unknown }[]>();
-  if (!users.length) return [];
-  const byPhone = new Map<string, string[]>(), byStudent = new Map<string, string[]>();
-  const put = (map: Map<string, string[]>, key: string, id: string) => map.set(key, [...(map.get(key) || []), id]);
-  for (const user of users) {
-    const phone = user.role === 'parent' && normalizePhone(String(user.phone || ''));
-    if (phone) put(byPhone, phone, String(user._id));
-    if (user.role === 'student' && user.centerStudent) put(byStudent, String(user.centerStudent), String(user._id));
-  }
   const students = await CenterStudent.find(filter).select('name classGroup examShift group guardianPhone altPhone').limit(5000)
     .lean<{ _id: unknown; name: Name; classGroup?: unknown; examShift?: string; group?: string; guardianPhone?: string; altPhone?: string }[]>();
+  if (!students.length) return [];
+  const [users, parentIds] = await Promise.all([
+    User.find({ ...accounts, role: 'student', active: true, centerStudent: { $exists: true } }).select('centerStudent').lean<{ _id: unknown; centerStudent?: unknown }[]>(),
+    parentsOf(students, accounts),
+  ]);
+  const byStudent = new Map<string, string[]>();
+  for (const user of users) byStudent.set(String(user.centerStudent), [...(byStudent.get(String(user.centerStudent)) || []), String(user._id)]);
   return students.flatMap((student) => {
-    const parents = [student.guardianPhone, student.altPhone].flatMap((raw) => byPhone.get(normalizePhone(String(raw || '')) || '') || []);
     const people: FamilyMember[] = [
       ...(byStudent.get(String(student._id)) || []).map((id) => ({ id, role: 'student' as const })),
-      ...[...new Set(parents)].map((id) => ({ id, role: 'parent' as const })),
+      ...(parentIds.get(String(student._id)) || []).map((id) => ({ id, role: 'parent' as const })),
     ];
     return people.length ? [{ id: String(student._id), name: student.name, classGroup: String(student.classGroup || ''), examShift: student.examShift || '', group: student.group || '', people }] : [];
   });

@@ -10,6 +10,7 @@ import {centerStudentSchema,centerStudentEditSchema,optEmail,
   centerStudentFeeSchema,centerStudentHoldSchema,centerStudentTransferSchema} from '@/schemas/center';
 import {createPortalAccountRecord} from '@/lib/academic/portal-account-create';
 import {audit} from '@/lib/admin/helpers';
+import {linkNewParent} from '@/lib/family/links';
 import {normalizePhone} from '@/lib/center/phone';
 import {CenterActivityLog,CenterClassGroup,CenterPayment,CenterStudent} from '@/models/CenterRecords';
 import {User} from '@/models/User';
@@ -382,7 +383,7 @@ export async function makeFamilyLogins(ids:unknown,who:unknown):Promise<FamilyLo
     if(holder){answers.push({id,status:holder.role==='parent'?'has':'phone'});continue}
     const password=generateTemporaryPassword(),name=(student.guardianName||'').trim()||(await getTranslations({locale:'bn',namespace:'accounts.families'}))('guardianOf',{name:student.name.bn});
     const made=await createPortalAccountRecord({name:name.slice(0,120),email:'',phone,role:'parent',passwordHash:await bcrypt.hash(password,12)});
-    if(made.status==='ok')await audit(admin.id,'portal.user.create',made.userId);
+    if(made.status==='ok'){await linkNewParent(String(made.userId),phone);await audit(admin.id,'portal.user.create',made.userId)}
     answers.push(made.status==='ok'?{id,status:'ok',login:{value:phone,password}}:{id,status:made.status==='error'&&made.message==='errPhoneTaken'?'phone':'error'});
   }
   return answers;

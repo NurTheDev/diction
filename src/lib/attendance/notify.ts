@@ -2,27 +2,20 @@ import 'server-only';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { connectDB } from '@/lib/db';
-import { normalizePhone } from '@/lib/center/phone';
 import { dhakaDay } from '@/lib/admin/today';
 import { leavesOn } from '@/lib/family/leave';
+import { parentsOf } from '@/lib/family/links';
 import { pushConfigured, pushToUsers } from '@/lib/push/send';
 import { CenterClassGroup, CenterStudent } from '@/models/CenterRecords';
-import { User } from '@/models/User';
 
-/** Parent logins of one student: the guardian or alternate number, the same match the parent portal uses. */
-export async function parentUserIds(student: { guardianPhone?: string; altPhone?: string }): Promise<string[]> {
-  const phones = [student.guardianPhone, student.altPhone].map((p) => normalizePhone(String(p || ''))).filter((p): p is string => !!p);
-  if (!phones.length) return [];
-  // shortcut: matches parent phones stored as 01…, +8801… or 8801…; widen if accounts store other shapes.
-  const variants = phones.flatMap((p) => [p, `+88${p}`, `88${p}`]);
-  const parents = await User.find({ role: 'parent', active: true, phone: { $in: variants } }).select('_id').limit(20).lean();
-  return parents.map((p) => String(p._id));
+/** Parent logins of one student, by the same rule the parent portal uses to show the child. */
+export async function parentUserIds(student: { _id?: unknown; guardianPhone?: string; altPhone?: string }): Promise<string[]> {
+  return (await parentsOf([student])).get(String(student._id)) || [];
 }
 
 /**
  * Tell each newly-absent student's parents, by free web push only (never SMS: that costs money). A parent
- * is a parent login whose phone is the student's guardian or alternate number, the same match the parent
- * portal uses to show the child. Nobody subscribed, nobody told; failures are logged, never thrown.
+ * is a login the parent portal shows this child to (`parentsOf`). Nobody subscribed, nobody told; failures are logged, never thrown.
  */
 export async function notifyAbsences(studentIds: string[], classId: string): Promise<void> {
   if (!studentIds.length || !pushConfigured()) return;
