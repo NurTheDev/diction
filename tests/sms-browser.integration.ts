@@ -119,7 +119,8 @@ async function run(){
     await boss.page.locator('input[name="quietEnd"]').fill('06:00');
     await boss.page.locator('input[name="institutePhone"]').fill('01811222333');
     await boss.page.locator('input[name="autoDueDay"]').fill('12');
-    await boss.page.locator('input[name="autoReceipt"]').check();
+    // Automatic paid SMS is paused (src/lib/center/sms-send.ts): no one can tick it, and saving keeps it off.
+    for(const name of ['autoReceipt','autoResult','autoDue'])assert.equal(await boss.page.locator(`input[name="${name}"]`).isDisabled(),true,`${name} is paused`);
     await boss.page.locator('form:has(input[name="smsUnitCost"]) button').click();
     await boss.page.locator('p.smp-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
     const saved=await CenterSettings.findOne({key:'main'}).lean<any>();
@@ -128,7 +129,7 @@ async function run(){
     assert.equal(saved.quietEnd,'06:00');
     assert.equal(saved.institutePhone,'01811222333','the institute number is normalized and stored');
     assert.equal(saved.autoDueDay,12);
-    assert.equal(saved.autoReceipt,true,'the ticked toggle turned on');
+    assert.equal(saved.autoReceipt,false,'a paused toggle stays OFF');
     assert.equal(saved.autoResult,false,'an unticked toggle stays OFF');
     assert.equal(saved.autoDue,false,'an unticked toggle stays OFF');
     assert.equal(saved.morningSummary,false,'the morning summary SMS stays OFF unless ticked');
@@ -140,25 +141,13 @@ async function run(){
     await boss.page.locator('p.smp-feedback[data-state="error"]').first().waitFor({state:'visible',timeout:60000});
     assert.equal((await CenterSettings.findOne({key:'main'}).lean<any>()).institutePhone,'01811222333','a refused save changes nothing');
 
-    // 5. The test message goes to the operator's own number and is logged.
+    // 5. A right value is saved again.
     await boss.page.locator('input[name="institutePhone"]').fill('01811222333');
     await boss.page.locator('form:has(input[name="smsUnitCost"]) button').click();
     await boss.page.locator('p.smp-feedback:has-text("Saved.")').first().waitFor({state:'visible',timeout:60000});
-    await boss.page.locator('input[name="phone"]').fill('01711000000');
-    await boss.page.locator('form:has(input[name="phone"]) button').click();
-    await boss.page.locator('p.smp-feedback:has-text("Test message submitted.")').first().waitFor({state:'visible',timeout:60000});
-    const testLog=await CenterSmsLog.findOne({templateKey:'test'}).lean<any>();
-    assert.ok(testLog,'the test message is logged');
-    assert.equal(testLog.phone,'01711000000');
-    assert.equal(testLog.status,'sent');
-    assert.ok(!testLog.student,'a test message is not attached to any student');
-    assert.equal(await audits('sms.test'),1);
-
-    // 6. An invalid number is refused and logs nothing.
-    await boss.page.locator('input[name="phone"]').fill('12345');
-    await boss.page.locator('form:has(input[name="phone"]) button').click();
-    await boss.page.locator('form:has(input[name="phone"]) p.smp-feedback[data-state="error"]').first().waitFor({state:'visible',timeout:60000});
-    assert.equal(await CenterSmsLog.countDocuments({templateKey:'test'}),1,'a refused test message logs nothing');
+    // The test message is paused with the automatic ones: every SMS needs an approved preview first.
+    assert.equal(await boss.page.locator('form:has(input[name="phone"]) button').isDisabled(),true,'the test message is paused');
+    assert.equal(await CenterSmsLog.countDocuments({templateKey:'test'}),0,'no test message is logged');
 
     // 7. A template edit is stored, marked edited, and the chips are listed for the operator.
     await boss.page.locator('[data-sms-tab="templates"]').click();
@@ -186,6 +175,10 @@ async function run(){
     await boss.page.locator('.smx-subnav a[href*="view=batches"]').click();
     const retryButton=boss.page.locator('[data-sms-card="history"] form:has(input[name="batchId"]) button');
     await retryButton.waitFor({state:'visible',timeout:60000});
+    await retryButton.click();
+    // The first press shows the count and the price; only the second one sends.
+    await boss.page.locator('[data-retry-cost]').waitFor({state:'visible',timeout:60000});
+    assert.equal((await CenterSmsLog.findOne({phone:'01722222222'}).lean<any>()).status,'failed','nothing is sent before the price is accepted');
     await retryButton.click();
     // A successful retry removes the button entirely — the batch has no failures left — and the
     // client component unmounts with it, so there is no feedback span to wait for. The button
@@ -247,7 +240,7 @@ async function run(){
     await mongo.stop();
   }
 
-  console.log('SMS centre: the settings form saves and unticked auto-send stays off, an invalid institute number is refused without changing anything, a test message reaches only the operator’s own number and is logged, a template edit is stored with derived chips and marked edited, the history filter isolates failed rows, an explicit retry re-sends only those rows and then disappears, the Bangla page matches, nothing overflows at 360 or 1440, staff see no SMS link or form, and no credential appears in the served HTML.');
+  console.log('SMS centre: the settings form saves and unticked auto-send stays off, an invalid institute number is refused without changing anything, automatic and test messages stay paused, a template edit is stored with derived chips and marked edited, the history filter isolates failed rows, an explicit retry re-sends only those rows and then disappears, the Bangla page matches, nothing overflows at 360 or 1440, staff see no SMS link or form, and no credential appears in the served HTML.');
 }
 
 run().catch(error=>{console.error(error);process.exit(1)});

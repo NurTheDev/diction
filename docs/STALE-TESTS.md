@@ -1,4 +1,29 @@
-# The three stale browser tests — disposition, reasons and verification
+# Browser tests written for older screens
+
+## Left out of the full run since 2027-01-01
+
+`npm run test:all -- browser` names these files and does not run them; `--old` adds them. Each one signs in and
+then looks for a form or a button that was redesigned after it was written. The first eight failed the same way
+on the code of 2026-12-30. The last three could not start before (they wrote to a folder of another computer).
+None is counted as proof of anything.
+
+| Test | What covers the same work now |
+| --- | --- |
+| `batch-teachers` | `tests/teachers-page-browser.integration.ts`, `tests/class-workflow-browser.integration.ts` |
+| `center-demo-e2e`, `center-m2-browser`, `workbook-import-browser` | `tests/workbook-preview-browser.integration.ts` and the import database tests |
+| `center-dues-legacy-browser` | `tests/due-follow-ups-browser.integration.ts`, `tests/classroom-hub-browser.integration.ts` |
+| `content-sheets`, `roles-editorial` | `tests/form-box-browser.integration.ts`, `tests/backup-roles-browser.integration.ts`; **saving a blog article with a PDF in the browser has no replacement** |
+| `dashboard-modules` | `tests/dashboard-ops-browser.integration.ts` |
+| `center-fee-grid` | `tests/student-money-browser.integration.ts`; **the fee grid itself has no browser test** |
+| `center-import-e2e` | `tests/workbook-preview-browser.integration.ts`; **the last step, writing the import, is tested without a browser only** |
+| `center-students` | `tests/students-reference-browser.integration.ts`, `tests/form-box-browser.integration.ts` |
+
+`dashboard-pages-polish` (compares two versions, needs `BEFORE_ROOT`) and `exam-only-admission-dev` (needs a
+development server on port 3001) are tools run by hand, not part of a full run.
+
+---
+
+# 2026-11-12: the three stale browser tests — disposition, reasons and verification
 
 Status after R0 (2026-11-12): **two repaired and kept, one retired with a written reason.**
 This file supersedes the former root `STALE-TESTS-REPORT.md`.

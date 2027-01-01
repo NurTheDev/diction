@@ -203,7 +203,10 @@ async function run(){
     assert.equal(await staffBn.page.locator('.daily-save').count(),0,'staff are refused the cash desk');
     assert.ok(!staffBn.page.url().includes('/students/collect'),`and the refusal is a door closing, not an empty page (${staffBn.page.url()})`);
     await goto(staffBn.page,'/bn/admin/reports/daily?date=2026-02-10');
-    assert.equal(await staffBn.page.locator('[data-daily-report]').count(),1,'but staff read the day’s report — the accountant’s screen');
+    assert.equal(await staffBn.page.locator('[data-daily-report]').count(),0,'money reports are closed to staff until an admin opens them (owner, 2027-01-01)');
+    await User.updateOne({_id:staff._id},{$set:{featurePermissions:{reports:'read'}}});
+    await goto(staffBn.page,'/bn/admin/reports/daily?date=2026-02-10');
+    assert.equal(await staffBn.page.locator('[data-daily-report]').count(),1,'and one tick on the permissions page opens the day’s report');
     await goto(teacherBn.page,'/bn/admin/reports/daily?date=2026-02-10');
     assert.equal(await teacherBn.page.locator('[data-daily-report]').count(),0,'and a teacher reads none of it');
 

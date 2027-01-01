@@ -42,7 +42,7 @@ import { formatNumber } from "../src/lib/admin/format";
 import { dhakaCalendar } from "../src/lib/center/month-status";
 import { autoProblemText } from "../src/lib/center/sms-auto-problems";
 import { createQuickLead } from "../src/lib/leads/leads";
-import { loadYearSummary } from "../src/lib/reports/year-summary-data";
+import { liveClassDueSummary } from "../src/lib/center/dues-query";
 import bn from "../src/messages/bn.json";
 import en from "../src/messages/en.json";
 import {
@@ -351,13 +351,12 @@ async function run() {
     resolved: false,
   });
 
-  /* What the year's own arithmetic says is outstanding — the number the dues card is defined to paint.
-     The arithmetic is R6's proof (test:report:math); this suite proves the card paints it. */
-  const summary = await loadYearSummary(today.year, "bn");
-  const OUTSTANDING = summary.totals.outstanding;
+  /* The card paints the dues screen's own total: every unpaid month, last year's included. In January
+     that is more than this year's outstanding, which the year report answers with. */
+  const OUTSTANDING = (await liveClassDueSummary()).total;
   assert.ok(
     OUTSTANDING > 0,
-    `the seeded centre owes something this year (got ${OUTSTANDING})`,
+    `the seeded centre owes something (got ${OUTSTANDING})`,
   );
   const ACTIVE = await CenterStudent.countDocuments({ status: "active" });
   const HELD_COUNT = await CenterStudent.countDocuments({ status: "on_hold" });
@@ -729,13 +728,13 @@ async function run() {
       "a Bangla dashboard reads Bangla digits",
     );
 
-    /* What is owed: the year summary's own total, amber because it is not zero, with the running and
+    /* What is owed: the dues screen's own total, amber because it is not zero, with the running and
        held counts under it. */
     assert.equal(card("dues").label, O.outstanding);
     assert.equal(
       card("dues").number,
       `${CURRENCY_BN}${formatNumber(OUTSTANDING, "bn")}`,
-      `the dues card reads the year's own outstanding total (${OUTSTANDING}), the number the year report answers with`,
+      `the dues card reads the dues screen's own total (${OUTSTANDING})`,
     );
     assert.equal(
       card("dues").tone,

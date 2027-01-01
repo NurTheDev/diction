@@ -35,6 +35,9 @@ async function main(){
   const [studentPhone,guardianPhone]=[phone(),phone()];
   const student=await CenterStudent.create({studentId:`XM-${tag}`,name:{bn:'Rahim Test',en:'Rahim Test'},classGroup:ten._id,examShift:'morning',group:'science',guardianPhone,studentPhone,
     startMonth:{year,month:1},feeHistory:[{effectiveFrom:{year,month:1},amount:1000}]});
+  // A shift with nobody in it gets no exam day by itself, so the day shift needs a student too.
+  await CenterStudent.create({studentId:`XD-${tag}`,name:{bn:'Karim Test',en:'Karim Test'},classGroup:ten._id,examShift:'day',group:'science',guardianPhone:phone(),studentPhone:phone(),
+    startMonth:{year,month:1},feeHistory:[{effectiveFrom:{year,month:1},amount:1000}]});
   const child=await person('child','student',{phone:studentPhone,centerStudent:student._id});
   // The office has set Monday as the exam day of Class 6 in the morning.
   await MasterRoutine.create({classGroup:(before[0]||six)._id,classLabel:{bn:'ষষ্ঠ শ্রেণি'},shift:'সকাল',weekday:1,dayType:'exam',periods:[]}); // i18n-scan-allow

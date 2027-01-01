@@ -232,7 +232,7 @@ async function run(){
     await page.locator('[data-sms-result]').waitFor({state:'visible',timeout:120000});
     const resultText=ascii(await page.locator('[data-sms-result]').innerText());
     assert.match(resultText,/পাঠানো হয়েছে/,'the result says it was sent');
-    assert.match(resultText,/সফল: 2 · ব্যর্থ: 0 · বাদ: 3/,'with the real counts');
+    assert.match(resultText,/এসএমএস পাঠানো হয়েছে: 2 · ব্যর্থ: 0 · বাদ: 3/,'with the real counts');
     assert.equal(sendRequests.length,1,'one send request for two clicks');
     assert.equal(await page.locator('[data-sms-retry]').count(),0,'a send with no failures offers no retry');
     assert.equal(await CenterSmsBatch.countDocuments(),1,'one batch');
@@ -290,9 +290,11 @@ async function run(){
 
     // 7. The payment success screen offers the receipt message, pre-filled with that receipt.
     await page.goto(`${origin}/bn/admin/students/collect?student=${payer._id}`,{waitUntil:'domcontentloaded',timeout:180000});
-    const dueMonth=page.locator('.daily-months button.daily-due').first();
-    await dueMonth.waitFor({state:'visible',timeout:60000});
-    await dueMonth.click();
+    // Early in January the owed months belong to last year: one button opens that year with the oldest month ticked.
+    const older=page.locator('[data-older-due] button'),dueMonth=page.locator('.daily-months button.daily-due').first();
+    await older.or(dueMonth).first().waitFor({state:'visible',timeout:60000});
+    await (await older.count()?older:dueMonth).click();
+    await page.locator('.daily-months button.chosen').waitFor({state:'visible',timeout:60000});
     await page.locator('input[aria-label="রসিদ নম্বর (ক্যাশবুক পৃষ্ঠা)"]').fill('9001');
     await page.locator('.daily-save').click();
     await page.locator('.daily-success').waitFor({state:'visible',timeout:120000});
@@ -309,7 +311,7 @@ async function run(){
     await toStep(4);
     await page.locator('[data-sms-send]').click();
     await page.locator('[data-sms-result]').waitFor({state:'visible',timeout:120000});
-    assert.match(ascii(await page.locator('[data-sms-result]').innerText()),/সফল: 1/,'one receipt message');
+    assert.match(ascii(await page.locator('[data-sms-result]').innerText()),/এসএমএস পাঠানো হয়েছে: 1 · ব্যর্থ: 0/,'one receipt message');
     const receiptRow=await CenterSmsLog.findOne({status:'sent',phone:'01733333331',templateKey:'payment_receipt'}).lean<any>();
     assert.ok(receiptRow,'the receipt message is durable');
     assert.match(ascii(receiptRow.message),/9001/,'the number the operator typed, in the digits the screen shows');
@@ -387,7 +389,7 @@ async function run(){
     const overflow=await narrow.page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
     assert.ok(overflow.scroll<=overflow.client+1,`the open dialog does not overflow 360px (${overflow.scroll} vs ${overflow.client})`);
     assert.ok(await narrow.page.locator('[data-sms-next]').isVisible(),'and its controls stay reachable');
-    await narrow.page.screenshot({path:'/home/user/.cache/screenshots/sms-dialog-360.png',fullPage:false}).catch(()=>{});
+    await narrow.page.screenshot({path:(process.env.TMPDIR||'/tmp')+'/diction-screenshots/sms-dialog-360.png',fullPage:false}).catch(()=>{});
     await narrow.context.close();
 
     const html=await page.content();
@@ -428,9 +430,9 @@ async function run(){
       console.error(`DIAG probe dues-as-staff status=${probe?probe.status():'timeout-or-refused'} bytes=${probeHtml.length} final=${probe?probe.url():''} smsOpen=${probeHtml.includes('data-sms-open')}`);
       const browserHtml=await worker.page.content().catch(()=>'');
       const fs=await import('node:fs');
-      fs.mkdirSync('test-results/ci-latest/logs',{recursive:true});
-      fs.writeFileSync('test-results/ci-latest/logs/diag-dues-probe.html',probeHtml);
-      fs.writeFileSync('test-results/ci-latest/logs/diag-dues-browser.html',browserHtml);
+      fs.mkdirSync('verify-output/logs',{recursive:true});
+      fs.writeFileSync('verify-output/logs/diag-dues-probe.html',probeHtml);
+      fs.writeFileSync('verify-output/logs/diag-dues-browser.html',browserHtml);
       console.error(`DIAG probe head=${probeHtml.slice(0,700).replace(/\s+/g,' ')}`);
       console.error(`DIAG probe bodystart=${probeHtml.slice(probeHtml.indexOf('<body'),probeHtml.indexOf('<body')+700).replace(/\s+/g,' ')}`);
       console.error(`DIAG browser bodystart=${browserHtml.slice(browserHtml.indexOf('<body'),browserHtml.indexOf('<body')+700).replace(/\s+/g,' ')}`);

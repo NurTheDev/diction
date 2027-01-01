@@ -72,9 +72,7 @@ const actionLog=(line:string):void=>{
      file in the working directory is not. */
   if(process.env.CENTER_DATA_MODE!=='test')return;
   const text=`${new Date().toISOString()} ${line}\n`;
-  for(const dir of ['verify-output/logs','test-results/ci-latest/logs']){
-    try{mkdirSync(dir,{recursive:true});appendFileSync(`${dir}/class-admin-action.txt`,text)}catch{void 0}
-  }
+  try{mkdirSync('verify-output/logs',{recursive:true});appendFileSync('verify-output/logs/class-admin-action.txt',text)}catch{void 0}
 };
 
 export type ClassActionState={

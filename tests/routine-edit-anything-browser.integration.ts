@@ -207,7 +207,7 @@ async function run(){
       +'[data-assignment-refused]').first().innerText().catch(()=>'')).replace(/\s+/g,' ').slice(0,160);
     let traced='no trace file';
     try{
-      traced=readFileSync('test-results/ci-latest/logs/routine-trace.txt','utf8').trim().split('\n')
+      traced=readFileSync('verify-output/logs/routine-trace.txt','utf8').trim().split('\n')
         .slice(-6).join(' | ');
     }catch{/* the trace is a bonus, never a requirement */}
     return `url=${page.url()} open drawers=${await open.count().catch(()=>-1)}`

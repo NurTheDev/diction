@@ -75,7 +75,7 @@ async function run(){
     // ── R1.6 milestones: named dialog, 30-day bin, Undo, restore from the bin ────────────────
     const su=await signIn('superadmin');
     await su.page.goto(`${origin}/en/admin/site-settings`,{waitUntil:'domcontentloaded',timeout:180000});
-    await su.page.getByRole('tab').last().click();
+    await su.page.locator('[role=tab][id$="-tab-proof"]').click();
     const fieldsets=su.page.locator('fieldset.proof-milestone');
     await fieldsets.first().waitFor({timeout:60000});
     assert.equal(await fieldsets.count(),2,'both seeded milestones are live to start with');

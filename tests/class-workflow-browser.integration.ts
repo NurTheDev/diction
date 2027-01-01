@@ -272,8 +272,12 @@ async function run(){
     const boss=await signIn();
     const page=boss.page;
     await goto(page,'/bn/admin/classes','[data-class-board]');
-    assert.equal(ascii(await page.locator('[data-class-count]').innerText()),'5',
-      'the board counts every class the centre has, live ones first');
+    assert.equal(ascii(await page.locator('[data-class-count]').innerText()),'4',
+      'the board counts this year\'s classes: last year\'s closed one has left by itself');
+    await goto(page,'/bn/admin/classes?old=1','[data-class-board]');
+    assert.equal(ascii(await page.locator('[data-class-count]').innerText()),'5','and the button under the board still shows it');
+    await goto(page,'/bn/admin/classes','[data-class-board]');
+    assert.equal(await page.locator('[data-old-classes]').count(),1);
     await noOverflow(page,'the class board');
 
     /* F-16 · three facts, three sentences, on the cards the owner reads without opening anything. */
@@ -327,7 +331,7 @@ async function run(){
     assert.equal(made!.active,true,'a class is created running');
     const newId=String(made!._id);
     await until(async()=>await card(newId).count()===1,'the new card on the board',TOAST_MS);
-    assert.equal(ascii(await page.locator('[data-class-count]').innerText()),'6',
+    assert.equal(ascii(await page.locator('[data-class-count]').innerText()),'5',
       'and the board counts it without a reload');
     assert.equal((await feeOfCard(newId)).state,'set','its card reads the price back');
 

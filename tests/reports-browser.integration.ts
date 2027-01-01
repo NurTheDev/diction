@@ -131,7 +131,7 @@ async function run(){
 
     // ── 1. the hub and the day page ───────────────────────────────────────────────────────────────
     await goto(adminBn.page,'/bn/admin/reports');
-    assert.equal(await adminBn.page.locator('[data-reports-hub] a').count(),8,'four reports, each with a title link and an open button');
+    assert.equal(await adminBn.page.locator('[data-reports-hub] a').count(),14,'seven reports, each with a title link and an open button');
     assert.ok((await adminBn.page.locator('[data-reports-hub]').innerText()).includes(t.hub.daily));
 
     await goto(adminBn.page,'/bn/admin/reports/daily?date=2026-02-10');
@@ -268,6 +268,9 @@ async function run(){
     assert.ok(status===403||(status>=300&&status<400),`the export door turns a teacher away before or at the threshold, got ${status}`);
     assert.ok(!(teacherExport.headers()['content-type']||'').includes('text/csv'),'and whatever answered, it answered with no file');
     await goto(staffBn.page,'/bn/admin/reports/daily?date=2026-02-10');
+    assert.equal(await staffBn.page.locator('[data-daily-row]').count(),0,'money reports are closed to staff by default');
+    await User.updateOne({_id:cashier._id},{$set:{featurePermissions:{reports:'read'}}});
+    await goto(staffBn.page,'/bn/admin/reports/daily?date=2026-02-10');
     assert.equal(await staffBn.page.locator('[data-daily-row]').count(),3,'the accountant at the desk reads the day');
 
     // ── 8. English reads English, and nothing overflows or leaks a key path ────────────────────────
@@ -278,7 +281,7 @@ async function run(){
     const enChrome=(await adminEn.page.locator('.admin-heading, [data-daily-report] thead').allInnerTexts()).join('\n');
     assert.equal(BN.test(enChrome),false,'the English day page’s own words carry no Bangla');
     assert.ok(enChrome.includes(en_t.daily.receipt)&&enChrome.includes(en_t.daily.operator));
-    assert.equal((await adminEn.page.locator('.report-filters button').innerText()).trim(),en_t.daily.apply,'and the filter’s button reads English');
+    assert.equal((await adminEn.page.locator('.report-filters button[type=submit]').innerText()).trim(),en_t.daily.apply,'and the filter’s button reads English');
     assert.equal((await adminEn.page.locator('[data-operator-filter] option').first().innerText()).trim(),en_t.daily.operatorAll,'with English for the one option the catalog owns');
     assert.ok((await adminEn.page.locator('[data-daily-total]').innerText()).includes('1800'),'and its digits are English');
     await shot(adminEn.page,'reports-daily-en-1440');

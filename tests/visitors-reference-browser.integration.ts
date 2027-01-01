@@ -183,9 +183,9 @@ async function run(){
       const browserHtml=await boss.page.content().catch(()=>'');
       console.error(`DIAG browser readyState=${await boss.page.evaluate(()=>document.readyState).catch(()=>'?')} scripts=${(browserHtml.match(/<script/g)||[]).length} bytes=${browserHtml.length} rowsInDom=${(browserHtml.match(/data-visitor-row/g)||[]).length}`);
       const fs=await import('node:fs');
-      fs.mkdirSync('test-results/ci-latest/logs',{recursive:true});
-      fs.writeFileSync('test-results/ci-latest/logs/diag-leads-probe.html',probeHtml);
-      fs.writeFileSync('test-results/ci-latest/logs/diag-leads-browser.html',browserHtml);
+      fs.mkdirSync('verify-output/logs',{recursive:true});
+      fs.writeFileSync('verify-output/logs/diag-leads-probe.html',probeHtml);
+      fs.writeFileSync('verify-output/logs/diag-leads-browser.html',browserHtml);
       console.error(`DIAG probe head=${probeHtml.slice(0,700).replace(/\s+/g,' ')}`);
       console.error(`DIAG probe bodystart=${probeHtml.slice(probeHtml.indexOf('<body'),probeHtml.indexOf('<body')+700).replace(/\s+/g,' ')}`);
       console.error(`DIAG browser bodystart=${browserHtml.slice(browserHtml.indexOf('<body'),browserHtml.indexOf('<body')+700).replace(/\s+/g,' ')}`);

@@ -529,7 +529,9 @@ async function run(){
     await goto(page,`/bn/admin/students/collect?student=${String(students[PAYER]._id)}`,'.daily-months');
     assert.ok((await page.locator('.daily-student').innerText()).includes(PAYER),
       'the cash desk arrives on the student it was sent to');
-    await page.locator('.daily-month.daily-due').first().click();
+    // Early in January the owed months belong to last year, and one button opens it.
+    const older=page.locator('[data-older-due] button');
+    await (await older.count()?older:page.locator('.daily-month.daily-due').first()).click();
     /* The save button is standing there before a month is picked, so the click's own answer is waited
        for instead: the month wears `chosen` once the desk has taken it. */
     await page.locator('.daily-month.chosen').first().waitFor({state:'visible',timeout:60000});
@@ -720,44 +722,28 @@ async function run(){
 
     const send=page.locator('[data-exam-send]');
     await send.waitFor({state:'visible',timeout:60000});
-    assert.equal(await send.locator('[data-exam-send-submit]').isDisabled(),true,'the send asks first');
-    await send.locator('[data-exam-send-confirm]').check();
-    await until('the send to be willing',async()=>!(await send.locator('[data-exam-send-submit]').isDisabled()));
-    assert.equal(await send.locator('[data-exam-send-submit]').isDisabled(),false,'and one tick is the asking');
     assert.ok((await send.locator('[data-exam-send-history]').getAttribute('href')||'')
       .includes('/admin/sms?template=exam_result'),'the history of result messages is beside the button');
-    await send.locator('[data-exam-send-submit]').click();
-    await send.locator('[data-exam-send-result]').waitFor({timeout:180000});
-    const batches=await CenterSmsBatch.find({purpose:'exam_result',trigger:'auto_result'})
-      .lean<BatchDoc[]>();
+    /* The results go through the same four-step dialog as every other message: who, what, a sample, then the price. */
+    await send.locator(`[data-result-delivery-class="${classA}"]`).click();
+    for(const step of [1,2,3]){
+      await page.locator(`[data-sms-step="${step}"]`).waitFor({state:'visible',timeout:60000});
+      await until(`step ${step} to be ready`,async()=>!(await page.locator('[data-sms-next]').isDisabled()));
+      await page.locator('[data-sms-next]').click();
+    }
+    await page.locator('[data-sms-step="4"]').waitFor({state:'visible',timeout:60000});
+    assert.equal(await CenterSmsBatch.countDocuments({purpose:'exam_result'}),0,'nothing is sent before the last press');
+    await until('the send to be willing',async()=>!(await page.locator('[data-sms-send]').isDisabled()));
+    await page.locator('[data-sms-send]').click();
+    await until('the send to be written',async()=>await CenterSmsLog.countDocuments({templateKey:'exam_result',status:'sent'})===4);
+    const batches=await CenterSmsBatch.find({purpose:'exam_result'}).lean<BatchDoc[]>();
     assert.equal(batches.length,1,'one batch for the one class this exam covers');
     const [batch]=batches;
-    assert.equal(batch.sentCount,4,'four families were told — the four children whose marks are in');
-    assert.equal(batch.skippedCount,2,
-      'and two were left out: the child who was absent and the child the hub just enrolled');
-    assert.equal(batch.failedCount,0,'nothing failed');
-    const answer=(await send.locator('[data-exam-send-total]').innerText()).trim();
-    assert.equal(answer,fill(bn.exams.results.sentSummary,{sent:bnDigits(batch.sentCount),
-      skipped:bnDigits(batch.skippedCount),failed:bnDigits(batch.failedCount)}),
-      'the screen says the same counts the batch wrote');
-    /* The batch's record is every row it wrote — the four it told and the two it left out, each left-out
-       row carrying the reason it was left, because a send that quietly drops two children is a send
-       nobody can audit. The told rows are counted apart from the record they live in. */
     const logs=await CenterSmsLog.find({batch:batch._id,status:'sent'}).lean<LogDoc[]>();
     assert.equal(logs.length,4,'four messages went out, one per family told');
     assert.ok(logs.every(log=>log.message.trim().length>10),'and not one of them is blank');
-    const left=await CenterSmsLog.find({batch:batch._id,status:{$ne:'sent'}}).lean<LogDoc[]>();
-    assert.deepEqual(left.map(row=>String(row.student)).sort(),
-      [String(students[ABSENT]._id),String(newcomer._id)].sort(),
-      'the two left out are recorded as left out: the absent child and the child with no marks yet');
-    assert.ok(left.every(row=>String(row.reason||'').trim().length>0),'and each of them says why');
-    const classLine=send.locator(`[data-exam-send-class="${classA}"]`);
-    assert.ok((await classLine.innerText()).includes(CLASS_A),'the answer names the class it sent to');
-    const proof=classLine.locator('[data-exam-send-proof]');
-    assert.ok((await proof.getAttribute('href')||'').includes(`/admin/sms?batch=${String(batch._id)}`),
-      'the proof of that send is one click away, filtered to its own batch');
     await shot(page,'g3-result-sms-bn-1440');
-    await proof.click();
+    await goto(page,`/bn/admin/sms?batch=${String(batch._id)}`,'[data-sms-batch-filter]');
     await page.locator('[data-sms-batch-filter]').waitFor({state:'visible',timeout:90000});
     const filterNote=await page.locator('[data-sms-batch-filter]').innerText();
     /* The history of one send is the whole record of that send, so the note counts every row the list

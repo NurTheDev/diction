@@ -178,7 +178,7 @@ async function run() {
 
     // Staff may save a sibling's draft but cannot publish; an exam manager may publish.
     row = staffPage.locator('.progress-row').filter({ hasText: 'Sample PROG-2' });
-    await row.locator('summary').click();
+    await row.locator('summary.progress-row-head').click();
     await row.locator('[name=held]').fill('20');
     await row.locator('[name=attended]').fill('17');
     for (const key of ['homework', 'focus', 'behavior', 'writing'])

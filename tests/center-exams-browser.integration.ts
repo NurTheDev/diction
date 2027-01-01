@@ -202,7 +202,7 @@ async function run(){
        demand, so a suite that means to fill the form has to ask for it. */
     await page.goto(origin+'/bn/admin/center-exams?new=1',{waitUntil:'domcontentloaded',timeout:180000});
     assert.ok(page.url().includes('center-exams'),'an exam manager was not let in; landed on '+page.url());
-    await page.locator('h1').filter({hasText:t.list.createHeading}).waitFor({timeout:60000});
+    await page.locator('dialog[data-form-box] h2').filter({hasText:t.list.createHeading}).waitFor({timeout:60000});
     const form=page.locator('[data-exam-form="create"]');
     await form.waitFor({timeout:60000});
     await form.locator('[name=classId]').first().check();
@@ -273,8 +273,7 @@ async function run(){
     assert.equal(exam.subjects[0].fullMarks,100,'a full mark typed in Bangla digits was read as the number it says');
     const examId=String(exam._id);
     const subjectIds=exam.subjects.map(subject=>String(subject._id));
-    assert.equal(await page.locator('[data-exam-row]').count(),0,
-      'the create workspace keeps the exam list on its own page');
+    await page.locator('[data-exam-row]').first().waitFor({timeout:60000}); // the box opens over the list, so the new exam is already there
     await page.goto(origin+'/bn/admin/center-exams',{waitUntil:'domcontentloaded',timeout:180000});
     await page.locator(`[data-exam-row="${examId}"]`).waitFor({timeout:60000});
     await shot(page,'exams-list-bn-1440');
@@ -516,8 +515,8 @@ async function run(){
     assert.equal(await serverOf('students'),bnDigits(5),'the stored summary counts every student of the exam');
     assert.equal(await serverOf('counted'),bnDigits(4),'four have a result');
     assert.equal(await serverOf('absent'),bnDigits(1),'one of them is an absence, and it is not a zero');
-    assert.equal(await serverOf('highest'),bnDigits(148),'the sheet that overwrote the typed row is the highest total now');
-    assert.equal(await serverOf('lowest'),bnDigits(85));
+    assert.equal(await serverOf('highest'),bnDigits(98.7),'148 of 150, the sheet that overwrote the typed row, is the highest percent now');
+    assert.equal(await serverOf('lowest'),bnDigits(56.7),'85 of 150 is the lowest');
     const publishedPreview=(await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim();
     assert.equal(publishedPreview,publishMessage,'the post-publish preview uses the published results');
     await shot(page,'exam-published-bn-1440');
@@ -568,22 +567,31 @@ async function run(){
        again, so the rest of the suite reads the same draft it always has. */
     await page.locator('[data-publish-open]').click();
     await dialog.waitFor({state:'visible',timeout:60000});
-    await dialog.locator('[data-publish-sms]').check();
-    await dialog.locator('[data-publish-confirm]').check();
-    await dialog.locator('[data-publish-submit]').click();
-    await page.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
-    assert.equal((await page.locator('[data-publish-status]').innerText()).trim(),t.publish.smsSent,'the screen says the messages went out');
-    assert.equal((await page.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim(),publishMessage,
+    assert.equal(await dialog.locator('[data-publish-sms]').isDisabled(),true,'an exam manager cannot spend money on SMS; an admin does that');
+    await dialog.locator('[data-publish-cancel]').click();
+    const payer=await session('r5-owner@example.test',String(owner._id)),payerPage=payer.page,payerDialog=payerPage.locator('[data-publish-dialog]');
+    await payerPage.goto(`${origin}/bn/admin/center-exams/${examId}`,{waitUntil:'domcontentloaded',timeout:180000});
+    await payerPage.locator('[data-publish-open]').click();
+    await payerDialog.waitFor({state:'visible',timeout:60000});
+    await payerDialog.locator('[data-publish-sms]').check();
+    await payerDialog.locator('input[name=smsApproval]').waitFor({state:'attached',timeout:60000}); // who, what and the price are on screen first
+    await payerDialog.locator('[data-publish-confirm]').check();
+    await payerDialog.locator('[data-publish-submit]').click();
+    await payerPage.locator('[data-exam-publish="unpublish"]').waitFor({timeout:90000});
+    assert.equal((await payerPage.locator('[data-publish-status]').innerText()).trim(),t.publish.smsSent,'the screen says the messages went out');
+    assert.equal((await payerPage.locator('[data-exam-send] [data-exam-sms-message]').innerText()).trim(),publishMessage,
       'the separate send also previews the exact rendered message before confirmation');
     assert.ok(await CenterSmsLog.exists({templateKey:'exam_result',message:publishMessage,status:'sent'}),
       'the previewed message is one of the messages the publish action actually sent');
-    const batches=await CenterSmsBatch.find({purpose:'exam_result',trigger:'auto_result'}).lean();
+    const batches=await CenterSmsBatch.find({purpose:'exam_result'}).lean();
     assert.equal(batches.length,2,'one batch per class, because a result message quotes a class’s own students and their own positions');
     assert.equal(batches.reduce((total,batch)=>total+(batch.sentCount||0),0),quotable,`and the send wrote the ${quotable} messages the prompt had promised`);
-    await page.locator('[data-exam-publish="unpublish"]').locator('[name=confirm]').check();
-    await page.locator('[data-exam-publish="unpublish"]').getByRole('button',{name:t.publish.unpublishButton}).click();
-    await page.locator('[data-exam-publish="publish"]').waitFor({timeout:90000});
+    await payerPage.locator('[data-exam-publish="unpublish"]').locator('[name=confirm]').check();
+    await payerPage.locator('[data-exam-publish="unpublish"]').getByRole('button',{name:t.publish.unpublishButton}).click();
+    await payerPage.locator('[data-exam-publish="publish"]').waitFor({timeout:90000});
     assert.equal((await CenterExam.findById(examId).lean()).status,'draft','the exam is a draft again for the screens that follow');
+    await payer.context.close();
+    await page.reload({waitUntil:'domcontentloaded',timeout:180000});
 
     // ── 9. A teacher on no class sees nothing at all ────────────────────────────────────────────
     /* The classes exist and the exam exists, and no teacher is assigned to either. An empty scope has to
@@ -663,7 +671,7 @@ async function run(){
     ]);
     // Exam-only admission must be discoverable from New student, even before an exam exists.
     await ownerPage.goto(`${origin}/bn/admin/students?new=1`,{waitUntil:'domcontentloaded',timeout:180000});
-    await ownerPage.locator('[data-student-admission-types] [data-create-exam-only-student]').click();
+    await ownerPage.locator('dialog[data-form-box] [data-create-exam-only-student]').click();
     const standalone=ownerPage.locator('[data-exam-only-create]');
     await standalone.waitFor({timeout:60000});
     await standalone.locator('[name=classGroup]').selectOption(String(repairClass._id));

@@ -35,6 +35,7 @@ import {chromium} from 'playwright';
 import type {Locator,Page} from 'playwright';
 import {preflight,testDbName} from './helpers/env-preflight';
 import {User} from '../src/models/User';
+import {dhakaCalendar} from '../src/lib/center/month-status';
 import {Batch} from '../src/models/Academic';
 import {CenterClassGroup,CenterExam,CenterExamResult,CenterStudent} from '../src/models/CenterRecords';
 import bn from '../src/messages/bn.json';
@@ -94,7 +95,8 @@ async function run():Promise<void>{
   const teacher=await User.create({name:'নমুনা শিক্ষক',email:TEACHER,passwordHash:hash,role:'teacher',
     active:true});
 
-  const group=await CenterClassGroup.create({name:{bn:CLASS_BN,en:CLASS_EN},academicYear:2026,
+  const group=await CenterClassGroup.create({name:{bn:CLASS_BN,en:CLASS_EN},academicYear:dhakaCalendar(new Date()).year, // a year that is over leaves the board
+   
     shift:SHIFT_WORD,shifts:['morning','evening'],room:ROOM,monthlyFee:1200,active:true,
     teachers:[teacher._id]});
   const classId=String(group._id);
