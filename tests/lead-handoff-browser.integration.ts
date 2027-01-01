@@ -156,7 +156,10 @@ async function run(){
         throw error;
       }
       await rows(page).filter({hasText:name}).first().waitFor({timeout:90000});
-      await rows(page).filter({hasText:name}).first().locator('[data-visitor-open]').first().click();
+      const open=rows(page).filter({hasText:name}).first().locator('[data-visitor-open]').first();
+      // The page is drawn before its scripts run; a click before React holds the button is lost on a slow computer.
+      await open.evaluate(async button=>{while(!Object.keys(button).some(key=>key.startsWith('__reactProps')))await new Promise(ok=>setTimeout(ok,50))});
+      await open.click();
       const drawer=page.locator('dialog.overview-drawer[open]');
       await drawer.waitFor({state:'visible',timeout:60000});
       // The strip arrives with the detail, so waiting for it is waiting for what the row really holds.
