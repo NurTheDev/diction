@@ -24,7 +24,7 @@ import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { HomeNotices } from "./home-notices";
 
 /**
- * The teacher's home: today's classes and marks to enter first, then `children` (all pages, tasks), then
+ * The teacher's home: today's classes and marks to enter first, then `children` (waiting work, tasks), then
  * coming exams, results and notices. A card with nothing in it is not drawn. Renders only academic data already returned by `getTeacherPulse` (assigned classes, own routine,
  * draft exams awaiting marks, published class performance, notices). Never renders money/guardian data.
  */
@@ -115,6 +115,7 @@ export async function TeacherHomePulse({
                         </span>
                       </div>
                       {r.daily && <span className="ph-chip">{rt("portal.daily")}</span>}
+                      {isToday && <Link href={`/teacher/attendance?class=${r.classId}`} className="ph-link ph-row-cta" data-take-roll={r.classId}>{t("takeRoll")}</Link>}
                     </li>
                   );
                 })}

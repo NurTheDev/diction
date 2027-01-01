@@ -90,6 +90,7 @@
 .ph-link {
   display: inline-flex;
   align-items: center;
+  min-height: 28px;
   gap: 4px;
   font-size: 0.82rem;
   font-weight: 650;

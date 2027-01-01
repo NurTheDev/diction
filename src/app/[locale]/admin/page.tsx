@@ -9,7 +9,7 @@ import { DashboardWorkTabs } from "@/components/admin/dashboard-work-tabs";
 import { FeeYearLine } from "@/components/admin/fee-year-line";
 import { loadYearSummary } from "@/lib/reports/year-summary-data";
 import { printNotice, type DayNotice } from "@/lib/routine/read";
-import { Suspense } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import { dhakaDay } from "@/lib/admin/today";
 import { readBackupStale } from "@/lib/admin/backup-stale";
 import { TodayBriefing } from "@/components/admin/today-briefing";
@@ -37,8 +37,9 @@ import {
   type Digits,
 } from "@/lib/admin/format";
 import { getStaff, requireAdmin, getFeaturePermission, getArchiver } from "@/lib/admin/guard";
+import { HOME_CARDS, homeCards, type HomeCard } from "@/lib/admin/home-layout";
+import { HomeLayout } from "@/components/admin/home-layout";
 import { overviewScope } from "@/lib/admin/overview-access";
-import { dhakaToday } from "@/lib/admin/today";
 import { currentStore } from "@/lib/cloud/store";
 import { CenterClassGroup } from "@/models/CenterRecords";
 import { Editorial } from "@/models/Editorial";
@@ -75,14 +76,12 @@ export default async function AdminHome({
       <div className="ov-page">
         <div className="ov-block">
           <OverviewHeading name={staff?.name || ""} digits={sDigits} />
-        </div>
-        <div className="ov-block"><Suspense fallback={null}><MorningJobs read={morningRead} digits={sDigits}/></Suspense></div>
-        <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={sDigits}/></Suspense></div>
-        <div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>
-        <div className="ov-block">
           <p><Link className="admin-mini-button" href="/admin/students/progress">{progress("entry")}</Link></p>
-          <LeadFollowUps digits={sDigits} language={language} />
         </div>
+        <div className="ov-block"><LeadFollowUps digits={sDigits} language={language} addNew /></div>
+        <div className="ov-block"><Suspense fallback={null}><MorningJobs read={morningRead} digits={sDigits}/></Suspense></div>
+        {tasks.active.length>0&&<div className="ov-block"><MyTaskBoard {...tasks} compact allHref="/admin/tasks" role={staff!.role} /></div>}
+        <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={sDigits}/></Suspense></div>
         {!!await getFeaturePermission('payments','read')&&<div className="ov-block"><Suspense fallback={null}><DueFollowUpNotice digits={sDigits} language={language}/></Suspense></div>}
       </div>
     );
@@ -97,6 +96,13 @@ export default async function AdminHome({
     getTranslations("pages"),
     getTranslations("common"),
   ]);
+  // Each admin keeps their own cards (home-layout.ts); a card that is not shown is not read either.
+  const [archiver, mine] = await Promise.all([
+    getArchiver(),
+    User.findById(admin.id).select("homeLayout").lean<{ homeLayout?: string[] }>(),
+  ]);
+  const may = (card: HomeCard) => card !== "feeYear" || !!archiver;
+  const cards = homeCards(mine?.homeLayout, may);
   // Start independent existing reads together; each card streams with its own skeleton.
   const absencesRead = absenceWork().catch(()=>undefined);
   const operationsRead = loadDailyOperations(language).catch(():OperationsData=>({
@@ -109,54 +115,15 @@ export default async function AdminHome({
   const examsRead = loadWorkspacePulse(language);
   // One read of the team's task counts, shared by the briefing and the tasks tab.
   const tasksRead = adminTaskPulse().catch(() => undefined);
-  const routineRead = printNotice(dhakaDay(),language).catch(()=>undefined);
   const subjects = p.raw("subjects") as string[];
   const subject = (s: string) =>
     subjects[subjectValues.indexOf(s as (typeof subjectValues)[number])] ||
     s ||
     "";
 
-  const { start, end } = dhakaToday();
-  const requestsRead = Admission.find({ status: "pending" })
-    .sort({ createdAt: -1 })
-    .limit(5)
-    .lean()
-    .catch(() => null);
-  /* The day's four numbers ride in the same pass as the intake counters: one round trip, not two. */
-  const [
-    pending,
-    newToday,
-    unread,
-    settings,
-    teacher,
-    editorialNotice,
-    anyTrialTimes,
-    unpriced,
-    anyClass,
-    teacherLogin,
-    photos,
-    store,
-  ] = await Promise.all([
+  const [pending, unread] = await Promise.all([
     Admission.countDocuments({ status: "pending" }),
-    Admission.countDocuments({
-      status: "pending",
-      createdAt: { $gte: start, $lt: end },
-    }),
     ContactMessage.countDocuments({ read: false }),
-    SiteSettingsContent.exists({
-      key: "main",
-      "name.bn": { $type: "string", $ne: "" },
-      "address.bn": { $type: "string", $ne: "" },
-    }),
-    TeacherContent.exists({ photoUrl: { $type: "string", $ne: "" } }),
-    Editorial.exists({ kind: "notice", published: true }),
-    MasterRoutine.exists({}),
-    // Zero without the "free" mark means nobody has set the fee yet.
-    CenterClassGroup.exists({ active: true, monthlyFee: { $not: { $gt: 0 } }, feeFree: { $ne: true } }),
-    CenterClassGroup.exists({ active: true }),
-    User.exists({ role: "teacher", active: true }),
-    Editorial.countDocuments({ kind: "gallery", published: true }),
-    admin.role === "superadmin" ? currentStore() : null,
   ]);
 
   const f = (k: string, v: unknown): [string, string] => [
@@ -165,7 +132,7 @@ export default async function AdminHome({
   ];
 
   async function RequestsRead(){
-    const admissions=await requestsRead;
+    const admissions=await Admission.find({ status: "pending" }).sort({ createdAt: -1 }).limit(5).lean().catch(() => null);
     if(!admissions)return <section className="ov-panel db-state" role="alert">{t("dashboard.readError")} <CardRetry label={t("dashboard.retry")}/></section>;
     return (
       <RecentAdmissions digits={digits} total={pending}
@@ -203,10 +170,34 @@ export default async function AdminHome({
     );
   }
 
+  const loading=<CardSkeleton label={t("loadingHelp")}/>;
+  const drawn:Record<HomeCard,()=>ReactNode>={
+    trial:()=><div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>,
+    // The one toolbar of the page: not repeated in the command bar or farther down.
+    numbers:()=><div className="ov-block db-actions"><Suspense fallback={loading}><ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/></Suspense></div>,
+    classes:()=><div className="ov-block"><PhoneFold title={t("dashboard.folds.classes")} body="db-duo">
+      <div className="ov-block db-today"><Suspense fallback={loading}><ClassesRead read={printNotice(dhakaDay(),language).catch(()=>undefined)} digits={digits} language={language}/></Suspense></div>
+      {/* Roadmap #37: the owner's money glance (this page is admin and super admin only). */}
+      <div className="ov-block db-money"><Suspense fallback={loading}><MoneyTodayCard locale={language} digits={digits} currency={c("currency")}/></Suspense></div>
+    </PhoneFold></div>,
+    exams:()=><div className="ov-block"><PhoneFold title={t("dashboard.folds.exams")} body="db-exams"><Suspense fallback={loading}>
+      <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/></Suspense><MonthlyEvaluationCard digits={digits}/></PhoneFold></div>,
+    dues:()=><div className="ov-block"><PhoneFold title={t("dashboard.folds.dueCalls")}><Suspense fallback={loading}><DueFollowUpNotice digits={digits} language={language}/></Suspense></PhoneFold></div>,
+    work:()=><div className="ov-block"><PhoneFold title={t("dashboard.folds.work")}><DashboardWorkTabs title={t("dashboard.todayWork")}
+      leadLabel={t("dashboard.leadTab")} taskLabel={t("dashboard.taskTab")}
+      leads={<Suspense fallback={loading}><LeadFollowUps digits={digits} language={language}/></Suspense>}
+      tasks={<Suspense fallback={loading}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></PhoneFold></div>,
+    requests:()=>pending>0&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.requests")}><Suspense fallback={loading}><RequestsRead/></Suspense></PhoneFold></div>,
+    // Metro Line signature: the fee year as stations; same gate as the year report it links to.
+    feeYear:()=><div className="ov-block"><PhoneFold title={t("dashboard.folds.feeYear")}><Suspense fallback={loading}><FeeYearRead locale={locale} digits={digits} currency={c("currency")}/></Suspense></PhoneFold></div>,
+    // The public site's own work and what is still to be set up.
+    site:()=><div className="ov-block"><Suspense fallback={loading}><SiteRead role={admin.role} digits={digits} userId={admin.id}/></Suspense></div>,
+  };
+
   return (
     <div className="ov-page db-page">
       <div className="db-top">
-        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /></div>
+        <div className="ov-block"><OverviewHeading name={admin.name} digits={digits} /><HomeLayout shown={cards} all={HOME_CARDS.filter(may)}/></div>
       </div>
       {new Date(`${dhakaDay()}T00:00:00Z`).getUTCDay()===6&&<div className="ov-block" data-weekly-visitors-shortcut>
         <Link className="admin-mini-button" href="/admin/leads/weekly">{(await getTranslations('leads.weekly'))('shortcut')}</Link>
@@ -217,70 +208,35 @@ export default async function AdminHome({
       <div className="ov-block"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
         <BriefingRead operations={operationsRead} exams={examsRead} tasks={tasksRead} absences={absencesRead} intake={{pendingAdmissions:pending,unreadMessages:unread}} superadmin={admin.role==="superadmin"} classes={!!await getFeaturePermission('classes','write')} digits={digits}/>
       </Suspense></div>
-      <div className="ov-block"><Suspense fallback={null}><TrialReviewNotice digits={digits}/></Suspense></div>
-      {/* The four live morning numbers and their doors lead the intake summary. Keep the one
-          toolbar here rather than duplicating it in the command bar or farther down the page. */}
-      <div className="ov-block db-actions"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <ActionsRead read={operationsRead} digits={digits} role={admin.role} currency={c("currency")}/>
-      </Suspense></div>
-      <div className="ov-block"><PhoneFold title={t("dashboard.folds.classes")} body="db-duo">
-        <div className="ov-block db-today"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-          <ClassesRead read={routineRead} digits={digits} language={language}/>
-        </Suspense></div>
-        {/* Roadmap #37: the owner's money glance (this page is admin and super admin only). */}
-        <div className="ov-block db-money"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><MoneyTodayCard locale={language} digits={digits} currency={c("currency")}/></Suspense></div>
-      </PhoneFold></div>
-      <div className="ov-block"><PhoneFold title={t("dashboard.folds.dueCalls")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><DueFollowUpNotice digits={digits} language={language}/></Suspense></PhoneFold></div>
-      <div className="ov-block"><PhoneFold title={t("dashboard.folds.exams")} body="db-exams"><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <ExamsRead read={examsRead} digits={digits} canCreate={permitted("centerExams",admin.role)}/>
-      </Suspense><MonthlyEvaluationCard digits={digits}/></PhoneFold></div>
-      <div className="ov-block"><PhoneFold title={t("dashboard.folds.work")}><DashboardWorkTabs title={t("dashboard.todayWork")}
-        leadLabel={t("dashboard.leadTab")} taskLabel={t("dashboard.taskTab")}
-        leads={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><LeadFollowUps digits={digits} language={language}/></Suspense>}
-        tasks={<Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><TaskRead read={tasksRead} digits={digits}/></Suspense>}/></PhoneFold></div>
-      {pending>0&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.requests")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}><RequestsRead/></Suspense></PhoneFold></div>}
-      {/* Metro Line signature: the fee year as stations; same gate as the year report it links to. */}
-      {!!await getArchiver()&&<div className="ov-block"><PhoneFold title={t("dashboard.folds.feeYear")}><Suspense fallback={<CardSkeleton label={t("loadingHelp")}/>}>
-        <FeeYearRead locale={locale} digits={digits} currency={c("currency")}/>
-      </Suspense></PhoneFold></div>}
-      <section className="ov-block db-more"><h2>{t("dashboard.more")}</h2>
-      {/* G2 · tier 2: the public site's own work — banner, testimonials, the lecture sheet, the blog — folded under one heading below the day's work, because it is real work that is not today's. */}
-      <div className="ov-block">
-        <SiteManagement
-          role={admin.role}
-          digits={digits}
-          userId={admin.id}
-          checklist={{
-            site: !!settings,
-            fees: !!anyClass && !unpriced,
-            routine: !!anyTrialTimes,
-            teacherLogin: !!teacherLogin,
-            teacherPhoto: !!teacher,
-            notice: !!editorialNotice,
-            gallery: photos >= 3,
-            // The backup page opens for a super admin only.
-            ...(admin.role === "superadmin" ? { backup: !!store } : {}),
-          }}
-        />
-      </div>
-
-      {scope.smsProblems && (
-        <div className="ov-block">
-          <SmsAutoProblems digits={digits} />
-        </div>
-      )}
-      {scope.database && admin.role === "superadmin" && (
-        <div className="ov-block">
-          <CenterDatabaseUsage digits={digits} onlyWhenFull />
-        </div>
-      )}
-      </section>
+      {cards.map(card=><Fragment key={card}>{drawn[card]()}</Fragment>)}
+      {/* Both are silent while nothing is wrong. */}
+      {scope.smsProblems&&<div className="ov-block"><SmsAutoProblems digits={digits}/></div>}
+      {scope.database&&admin.role==="superadmin"&&<div className="ov-block"><CenterDatabaseUsage digits={digits} onlyWhenFull/></div>}
     </div>
   );
 }
 
 function CardSkeleton({label}:{label:string}){
   return <div className="ov-panel db-skeleton" aria-busy="true" aria-label={label}><div className="mec-skeleton"/></div>;
+}
+async function SiteRead({role,digits,userId}:{role:string;digits:Digits;userId:string}){
+  const superadmin=role==="superadmin";
+  const [site,teacherPhoto,notice,routine,unpriced,anyClass,teacherLogin,photos,store]=await Promise.all([
+    SiteSettingsContent.exists({key:"main","name.bn":{$type:"string",$ne:""},"address.bn":{$type:"string",$ne:""}}),
+    TeacherContent.exists({photoUrl:{$type:"string",$ne:""}}),
+    Editorial.exists({kind:"notice",published:true}),
+    MasterRoutine.exists({}),
+    // Zero without the "free" mark means nobody has set the fee yet.
+    CenterClassGroup.exists({active:true,monthlyFee:{$not:{$gt:0}},feeFree:{$ne:true}}),
+    CenterClassGroup.exists({active:true}),
+    User.exists({role:"teacher",active:true}),
+    Editorial.countDocuments({kind:"gallery",published:true}),
+    superadmin?currentStore():null,
+  ]);
+  return <SiteManagement role={role} digits={digits} userId={userId} checklist={{site:!!site,fees:!!anyClass&&!unpriced,routine:!!routine,
+    teacherLogin:!!teacherLogin,teacherPhoto:!!teacherPhoto,notice:!!notice,gallery:photos>=3,
+    // The backup page opens for a super admin only.
+    ...(superadmin?{backup:!!store}:{})}}/>;
 }
 async function ActionsRead({read,digits,role,currency}:{read:Promise<OperationsData>;digits:Digits;role:string;currency:string}){
   return <DailyOperations data={await read} digits={digits} role={role} currency={currency}

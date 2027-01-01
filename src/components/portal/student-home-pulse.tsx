@@ -18,8 +18,8 @@ import { dayHeading, rangeWord } from "@/lib/routine/time";
 import { HomeNotices } from "./home-notices";
 
 /**
- * The student's home: the day's classes and the next exams first, then `children` (all pages, attendance),
- * then the last result with its trend, and notices. A card with nothing in it is not drawn.
+ * The student's home: the day's classes, the next exams and the last result first, then `children`
+ * (all pages, attendance), then the trend of the results, and notices. A card with nothing in it is not drawn.
  */
 export async function StudentHomePulse({
   pulse,
@@ -151,11 +151,6 @@ export async function StudentHomePulse({
               ))}
             </ul>
         </section>}
-      </div>
-
-      {children}
-
-      <div className="ph-grid">
 
         {latest && pulse.history && <section className="ph-panel" data-student-latest-result>
           <header className="ph-panel-head">
@@ -212,7 +207,11 @@ export async function StudentHomePulse({
                 )}
               </div>
         </section>}
+      </div>
 
+      {children}
+
+      <div className="ph-grid">
         {pulse.history && pulse.history.trend.points.length > 1 && (
           <div className="ph-panel-host">
             <ResultTrend history={pulse.history} digits={digits} language={language} />

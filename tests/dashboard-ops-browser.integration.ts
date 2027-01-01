@@ -27,6 +27,7 @@
  *
  * Photographed into screenshots/g2 at both widths and in both languages.
  */
+import {HOME_CARDS} from '../src/lib/admin/home-layout';
 import bcrypt from "bcryptjs";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
@@ -154,6 +155,7 @@ async function run() {
     await User.create({
       name: role === "admin" ? "গ২ অ্যাডমিন" : "গ২ ফ্রন্ট ডেস্ক",
       email: accounts[role],
+      homeLayout: [...HOME_CARDS],
       passwordHash: hash,
       role,
       active: true,

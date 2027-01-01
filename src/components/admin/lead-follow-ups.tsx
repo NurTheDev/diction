@@ -36,10 +36,13 @@ export async function LeadFollowUps({
   digits = "bn",
   language = "bn",
   limit = 6,
+  addNew = false,
 }: {
   digits?: Digits;
   language?: "bn" | "en";
   limit?: number;
+  /** The front desk starts here: the button that writes down a new visitor. */
+  addNew?: boolean;
 }) {
   const t = await getTranslations("leads");
   const board = await followUpBoard(new Date(), limit).catch(()=>null);
@@ -51,6 +54,7 @@ export async function LeadFollowUps({
           <h2 id="lf-title">{t("followUpsTitle")}</h2>
           <p>{t("followUpsDesc")}</p>
         </div>
+        {addNew && <Link className="button button-navy" href="/admin/leads?new=1" data-new-visitor>{t("add")}</Link>}
         <Link className="lf-link" href="/admin/leads?followUp=today">
           {t("viewAll")}
           <ArrowRight size={14} aria-hidden="true" />

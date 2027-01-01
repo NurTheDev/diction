@@ -12,6 +12,10 @@ import { Link } from '@/i18n/navigation';
 import { getTranslations } from 'next-intl/server';
 import { dashboardDigits } from '@/lib/admin/digits';
 import { formatNumber } from '@/lib/admin/format';
+import { canWriteScopedExam } from '@/lib/admin/individual-permissions';
+import { permitted } from '@/components/admin/nav-items';
+import { OverviewExams } from '@/components/admin/overview-exams';
+import { loadWorkspacePulse } from '@/lib/admin/workspace-pulse';
 export const dynamic = 'force-dynamic';
 export default async function Tasks({ params, searchParams }: { params: Promise<{locale: string}>; searchParams: Promise<{ view?: string; page?: string; assignee?: string }> }) {
   const [{ locale }, query, t, roles] = await Promise.all([params, searchParams, getTranslations('workTasks'), getTranslations('individualPermissions.roles')]);
@@ -22,7 +26,9 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
     const board = await myTaskBoard(staff.id,staff.role);
     const read=loadMorningJobs({id:staff.id,role:staff.role,featurePermissions:staff.featurePermissions},new Date(),board.remaining);
     const digits=await dashboardDigits(staff.id);
-    return <div className="task-page"><MorningJobs read={read} digits={digits}/><MyTaskBoard {...board} allHref="/admin/tasks" role={staff.role}/></div>;
+    const pulse=staff.role==='exam_manager'&&permitted('centerExams',staff.role,staff.featurePermissions)?await loadWorkspacePulse(locale):null;
+    return <div className="task-page"><header className="admin-heading"><div><h1>{t('myPage')}</h1></div></header>
+      {pulse&&<div className="db-page"><OverviewExams pulse={pulse} digits={digits} canCreate={canWriteScopedExam(staff.role,staff.featurePermissions)}/></div>}<MorningJobs read={read} digits={digits}/><MyTaskBoard {...board} allHref="/admin/tasks" role={staff.role}/></div>;
   }
   await requireAdminPage();
   const view = query.view === 'reported' || query.view === 'verified' || query.view === 'blocked' ? query.view : 'active';

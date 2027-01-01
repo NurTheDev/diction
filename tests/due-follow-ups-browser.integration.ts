@@ -1,3 +1,4 @@
+import {HOME_CARDS} from '../src/lib/admin/home-layout';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
@@ -47,7 +48,7 @@ async function run(){
     await CenterSettings.updateOne({key:'main'},{$set:{dueDay:1}},{upsert:true});
     const group=await CenterClassGroup.create({name:{bn:'ফলো-আপ ক্লাস',en:'Follow-up class'},academicYear:start.year,active:true});
     const password=randomBytes(20).toString('base64url'),hash=await bcrypt.hash(password,12);
-    const actor=await User.create({name:'বকেয়া অ্যাডমিন',email:'due-work-admin@example.test',passwordHash:hash,role:'admin',active:true});
+    const actor=await User.create({name:'বকেয়া অ্যাডমিন',email:'due-work-admin@example.test',passwordHash:hash,role:'admin',active:true,homeLayout:[...HOME_CARDS]});
     const readOnly=await User.create({name:'পড়ার স্টাফ',email:'due-work-read@example.test',passwordHash:hash,role:'staff',active:true,
       featurePermissions:{payments:'read'}});
     const studentViewer=await User.create({name:'শিক্ষার্থী পাঠক',email:'due-work-students-read@example.test',passwordHash:hash,role:'staff',active:true,

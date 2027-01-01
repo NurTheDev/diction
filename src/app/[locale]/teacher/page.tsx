@@ -28,8 +28,8 @@ import { User } from "@/models/User";
 export const dynamic = "force-dynamic";
 
 /**
- * Teacher home: the work that waits, today's classes and marks to enter, then every page as a small tile,
- * then the office's tasks, coming exams, class results and notices. Old batches show only to a teacher who has one.
+ * Teacher home: today's classes with the roll call, marks to enter, the work that waits, the office's tasks,
+ * coming exams, class results and notices, then every page as a small tile. Old batches show only to a teacher who has one.
  */
 export default async function Teacher({
   params,
@@ -111,12 +111,12 @@ export default async function Teacher({
       <PortalHero title={t("teacherPortal")} name={user.name} facts={facts} home />
       <section className="portal-area">
         <div className="wrap portal-container">
-          <MorningJobs read={morningRead} digits={digits}/>
           <TeacherHomePulse pulse={pulse} digits={digits} language={language} canExams={canExams} canWriteExams={canWriteExams}>
-            <PortalHomeShortcuts role="teacher" hidden={hidden}
-              counts={{ visitors: visitorsDue, tasks: tasks.remaining, marks: canWriteExams ? pulse.awaitingMarks.length : 0 }} />
+            <MorningJobs read={morningRead} digits={digits}/>
             {tasks.active.length > 0 && <NextIntlClientProvider messages={taskMessages}><MyTaskBoard {...tasks} compact /></NextIntlClientProvider>}
           </TeacherHomePulse>
+          <PortalHomeShortcuts role="teacher" hidden={hidden}
+            counts={{ visitors: visitorsDue, tasks: tasks.remaining, marks: canWriteExams ? pulse.awaitingMarks.length : 0 }} />
           {/* Old batches only: a teacher without one works from the classes above. */}
           {batches.length > 0 && <><div className="notice-box">{t("teacherNote")}</div>
 

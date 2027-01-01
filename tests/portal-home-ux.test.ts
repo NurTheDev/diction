@@ -182,6 +182,8 @@ assert.ok(
     teacherPage.indexOf("<TeacherHomePulse") < teacherPage.indexOf("<TeacherForms"),
   "teacher pulse sits above #courses and TeacherForms",
 );
+assert.ok(teacherPage.indexOf('<PortalHomeShortcuts role="teacher"') > teacherPage.indexOf("</TeacherHomePulse>") && teacherViewSrc.includes("data-take-roll"),
+  "a teacher starts with today's classes and their roll call; the tiles come last");
 for (const hook of [
   'id="courses"',
   "<TeacherForms",
@@ -195,9 +197,9 @@ assert.ok(!teacherPage.includes("locale==='bn'?"), "no compact locale ternaries 
 const studentPage = read("src/app/[locale]/dashboard/page.tsx");
 assert.ok(
   /<StudentHomePulse [^>]*>\{pages\}<\/StudentHomePulse>/.test(studentPage) &&
-    studentViewSrc.indexOf("data-student-today") < studentViewSrc.indexOf("{children}") &&
-    studentViewSrc.indexOf("{children}") < studentViewSrc.indexOf("data-student-latest-result"),
-  "the day's classes come first, then every page as a tile, then the last result",
+    studentViewSrc.indexOf("data-student-today") < studentViewSrc.indexOf("data-student-latest-result") &&
+    studentViewSrc.indexOf("data-student-latest-result") < studentViewSrc.indexOf("{children}"),
+  "the day's classes come first, then the last result, then every page as a tile",
 );
 assert.ok(/canStudy = !!profile && intakeEnabled\(\)/.test(studentPage) && studentPage.includes('canStudy ? [] : ["study", "modelTests"]'), "no tile leads to a page that is locked");
 /* Every page of a portal is one tile: a new page nobody can reach fails here, and so does a tile to nowhere. */

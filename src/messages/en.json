@@ -2402,7 +2402,8 @@
       "marks": "Exam ID from the URL",
       "exam": "Exam ID from the URL",
       "fee": "Receipt number or payment ID"
-    }
+    },
+    "myPage": "Today’s work"
   },
   "adminRedesign": {
     "install": {
@@ -8315,7 +8316,8 @@
     "classesCount": "{count} classes",
     "weekPeriods": "{count} periods this week",
     "examToday": "Today",
-    "examDaysLeft": "days left"
+    "examDaysLeft": "days left",
+    "takeRoll": "Take attendance"
   },
   "progress": {
     "live": {
@@ -10146,6 +10148,28 @@
     "people": {
       "teachers": "{count} teachers by your side",
       "meet": "Meet them all"
+    }
+  },
+  "homeLayout": {
+    "open": "Arrange page",
+    "title": "Arrange your overview",
+    "help": "Tick what you want to see and use the arrows to move it. Only your own page changes. “Do next” always stays.",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "save": "Save",
+    "saving": "Saving…",
+    "reset": "Back to usual",
+    "failed": "Not saved. Try again.",
+    "cards": {
+      "trial": "Trial students",
+      "numbers": "Today’s four numbers",
+      "classes": "Today’s classes and this month’s money",
+      "exams": "Exams and evaluation",
+      "dues": "Due calls",
+      "work": "Visitor follow-ups and team work",
+      "requests": "New admission applications",
+      "feeYear": "Fee year",
+      "site": "Website work"
     }
   }
 }

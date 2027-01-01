@@ -20,6 +20,8 @@ export interface IUser {
   /** A parent login: the children the office confirmed (src/lib/family/links.ts). */
   centerChildren?: mongoose.Types.ObjectId[];
   featurePermissions?: PermissionOverrides;
+  /** An admin's own home page: the cards shown, in order (src/lib/admin/home-layout.ts). */
+  homeLayout?: string[];
   /** Teachers: the weekly hours they cannot come. The routine maker never books them then. */
   offTimes?: { weekday: number; start: string; end: string }[];
   sessionVersion?: number;
@@ -49,6 +51,7 @@ const userSchema = new Schema<IUser>(
     authMutationRevision: { type: Number, default: 0, min: 0 },
     resetTokenHash: { type: String, select: false },
     resetExpiresAt: { type: Date, select: false },
+    homeLayout: { type: [String], default: undefined },
     offTimes: { type: [{ _id: false, weekday: { type: Number, min: 0, max: 6 }, start: String, end: String }], default: undefined },
     twoFactor: {
       enabled: { type: Boolean, default: false },

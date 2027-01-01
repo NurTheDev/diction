@@ -21,6 +21,7 @@
  * from `src/messages/bn.json` — the same catalogue the screens read, so a reworded button cannot make
  * this suite pass against a screen the owner would not recognise.
  */
+import {HOME_CARDS} from '../src/lib/admin/home-layout';
 import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -85,7 +86,7 @@ async function run(){
   const names={admin:'লিড বস',staff:'ফ্রন্ট ডেস্ক',content_editor:'কনটেন্ট শিক্ষক'};
   for(const role of ['admin','staff','content_editor'] as const){
     await User.deleteOne({email:accounts[role]});
-    await User.create({name:names[role],email:accounts[role],passwordHash:hash,role,active:true});
+    await User.create({name:names[role],email:accounts[role],passwordHash:hash,role,active:true,homeLayout:[...HOME_CARDS]});
   }
   const bossId=String((await User.findOne({email:accounts.admin}).lean<{_id:unknown}>())!._id);
 

@@ -32,8 +32,8 @@ import { StudentGoal } from "@/models/StudentGoal";
 export const dynamic = "force-dynamic";
 
 /**
- * Student home: who you are, what to do next, the day's classes and next exams, then every page as a
- * small tile, attendance, the last result and notices. A part with nothing to say is not drawn.
+ * Student home: who you are, what to do next, the day's classes, next exams and the last result, then
+ * every page as a small tile, attendance and notices. A part with nothing to say is not drawn.
  */
 export default async function Dashboard({
   params,
