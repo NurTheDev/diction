@@ -499,7 +499,7 @@ async function run(){
         await trialCard.locator('.pop-more .pop-anchor').click();
         const editItem=trialCard.locator('[data-more-edit]');
         await editItem.waitFor({state:'visible'});
-        assert.ok((await editItem.boundingBox())!.height>=44,'Edit is a thumb-sized line of the ⋯ menu');
+        assert.ok(await editItem.evaluate(node=>(node as HTMLElement).offsetHeight)>=44,'Edit is a thumb-sized line of the ⋯ menu');
         await boss.page.keyboard.press('Escape');
         await shot(boss.page,'r8-visitors-card-360');
       }
