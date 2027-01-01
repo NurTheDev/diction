@@ -36,7 +36,7 @@ const reader=readFileSync('src/lib/exam-routine/data.ts','utf8');
 assert.match(reader,/\.select\('date subject syllabus fullMarks passMarks exam revision history'\)/);
 assert.match(reader,/portalResultStudents\(\{id:userId,role\}\)/);
 assert.doesNotMatch(reader,/\.select\('[^']*(guardianPhone|fees|payments|dues)/);
-assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/name:'examRoutines'/);
+assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/centerexamroutines:'examRoutines'/);
 assert.match(readFileSync('src/lib/admin/recycle.ts','utf8'),/bin:id=>CenterExamRoutine.deleteMany\(\{exam:id\}\)/,
   'recycling an exam takes its public schedule line with it, so no student is sent to a deleted exam');
 const marksEngine=readFileSync('src/lib/center/exam-batch.ts','utf8');

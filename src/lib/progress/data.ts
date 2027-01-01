@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import {CenterExam, CenterExamResult, CenterSettings, CenterStudent} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
+import {CenterExam, CenterExamResult, CenterStudent} from '@/models/CenterRecords';
 import { classChoices } from '@/lib/classes/class-choices';
 import { classDuring, type Membership } from './membership';
 import { CenterProgress, CenterProgressObservation, CenterProgressMeeting } from '@/models/CenterProgress';
@@ -16,11 +17,7 @@ export async function progressScope(): Promise<ProgressScope | null> {
   if (!user || user.mustChangePassword) return null;
   const scope = await getExamScope();
   if (!scope) return null;
-  // Progress has family-visible data: a settings read failure must not grant a disabled role.
-  try {
-    const settings = await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?: string[]} | null;
-    if (settings?.disabledRoles?.includes(scope.role)) return null;
-  } catch { return null; }
+  if (await roleDisabled(scope.role)) return null;
   return { userId: scope.userId, role: scope.role, classes: scope.classGroups,
     publish: ['admin', 'superadmin', 'exam_manager'].includes(scope.role) };
 }
@@ -132,8 +129,7 @@ export async function portalHistory(user: { id: string; role: string }, requeste
   const live = await getCurrentUser();
   if (!live || live.mustChangePassword || live.id !== user.id || live.role !== user.role ||
       !['student', 'parent'].includes(live.role)) return { linked: [], selected: null, reports: [] as Awaited<ReturnType<typeof publishedHistory>> };
-  const settings = await CenterSettings.findOne({}).select('disabledRoles').lean() as { disabledRoles?: string[] } | null;
-  if (settings?.disabledRoles?.includes(user.role)) return { linked: [], selected: null, reports: [] as Awaited<ReturnType<typeof publishedHistory>> };
+  if (await roleDisabled(user.role)) return { linked: [], selected: null, reports: [] as Awaited<ReturnType<typeof publishedHistory>> };
   const resolved = await portalResultStudents(user);
   // Legacy student phone matching may be ambiguous on a shared family number. Never guess which child.
   const linked = user.role === 'student' && resolved.length !== 1 ? [] : resolved;

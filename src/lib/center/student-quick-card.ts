@@ -3,7 +3,8 @@ import {getFeaturePermission} from '@/lib/admin/guard';
 import {getPortalUser} from '@/lib/portal-guard';
 import {featureAccess} from '@/lib/admin/individual-permissions';
 import {teacherClassGroups} from '@/lib/exams/exam-scope';
-import {CenterClassGroup,CenterStudent,CenterSettings} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
+import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {CenterAttendance} from '@/models/CenterAttendance';
 import {Lead} from '@/models/Lead';
 import {liveClassDues} from './dues-query';
@@ -19,7 +20,7 @@ export async function studentQuickCard(kind:string,id:string):Promise<StudentQui
  // Both the live Students grant and the role-disable switch are checked before any private read.
  const teacher=staff?null:await getPortalUser('teacher');
  const teacherAllowed=teacher&&featureAccess('teacher',teacher.featurePermissions,'students','read')&&
-  !(await CenterSettings.exists({disabledRoles:'teacher'}));
+  !(await roleDisabled('teacher'));
  const viewer=staff||(teacherAllowed?teacher:null);
  if(!viewer)return null;
  const studentId=kind==='lead'?String((await Lead.findOne({_id:id,student:{$ne:null}}).select('student').lean<{student:unknown}|null>())?.student||''):id;

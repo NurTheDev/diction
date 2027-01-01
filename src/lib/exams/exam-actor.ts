@@ -11,20 +11,12 @@
  */
 import {getCurrentUser} from '../current-user';
 import {canWriteScopedExam,featureAccess} from '@/lib/admin/individual-permissions';
-import {CenterSettings} from '../../models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
 import {teacherClassGroups,type ExamScope} from './exam-scope';
 
 const MANAGE_ROLES=['superadmin','admin','exam_manager'];
 const PUBLISH_ROLES=['superadmin','admin','exam_manager'];
 const ARCHIVE_ROLES=['superadmin','admin','staff'];
-
-/** True when Role Management has switched this role off, which removes access even from a live session. */
-async function roleDisabled(role:string):Promise<boolean>{
-  try{
-    const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
-    return !!settings&&(settings.disabledRoles||[]).includes(role);
-  }catch{return false}
-}
 
 /**
  * The live actor's exam scope, or `null` when they have none.

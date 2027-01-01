@@ -10,7 +10,8 @@ import { notSitting } from '@/lib/exams/subject-plan';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { CenterHomework } from '@/models/CenterHomework';
-import { CenterCashBatch, CenterExam, CenterPayment, CenterSettings } from '@/models/CenterRecords';
+import { CenterCashBatch, CenterExam, CenterPayment } from '@/models/CenterRecords';
+import { disabledRoles } from '@/lib/admin/role-switch';
 import { PushSubscription } from '@/models/PushSubscription';
 import { User } from '@/models/User';
 import { clip, familyUrl, fillText, pickName, pushText, sendAll, subscribedFamilies, type Locale, type Name, type PushJob } from './family';
@@ -104,7 +105,7 @@ export async function runStaffMorning({ now = new Date(), deadline = Infinity }:
   if (!pushConfigured()) return { ran: false };
   await connectDB();
   const today = dhakaDay(now);
-  const disabled = (await CenterSettings.findOne({ key: 'main' }).select('disabledRoles').lean<{ disabledRoles?: string[] } | null>())?.disabledRoles || [];
+  const disabled = await disabledRoles();
   const staff = await User.find({ _id: { $in: await PushSubscription.distinct('user', { active: true }) }, active: true, mustChangePassword: { $ne: true },
     role: { $in: ['superadmin', 'admin', 'staff', 'teacher', 'exam_manager', 'content_editor'].filter((role) => !disabled.includes(role)) } })
     .select('role featurePermissions').limit(200).lean<{ _id: unknown; role: string; featurePermissions?: PermissionOverrides }[]>();

@@ -1,7 +1,8 @@
 import {classChoices} from '@/lib/classes/class-choices';
 import mongoose from 'mongoose';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
-import {CenterClassGroup,CenterSettings,CenterStudent} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
+import {CenterClassGroup,CenterStudent} from '@/models/CenterRecords';
 import {getCurrentUser} from '@/lib/current-user';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {portalResultStudents} from '@/lib/exams/student-results';
@@ -11,8 +12,7 @@ import {subjectPlan} from '@/lib/exams/subject-plan';
 import {assignedShift,shiftsOf,validMonth} from './rules';
 export function currentMonth(){const now=dhakaCalendar(new Date());return `${now.year}-${String(now.month).padStart(2,'0')}`}
 export async function operatorScope(){const user=await getCurrentUser(),scope=await getExamScope('examRoutine');if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))return null;
-  const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
-  return settings?.disabledRoles?.includes(scope.role)?null:scope;
+  return await roleDisabled(scope.role)?null:scope;
 }
 /** The classes of that month's own year: January is made in December for the classes that start then. */
 export async function groupsFor(scope:{classGroups:string[]|null},month:string,keep?:string){
@@ -35,8 +35,7 @@ export async function scheduleFor(classId:string,shift:string,month:string){
 export async function familySchedule(userId:string,role:'student'|'parent',month:string,requested?:string){
   const user=await getCurrentUser();
   if(!user||user.id!==userId||user.role!==role||user.mustChangePassword||!validMonth(month))return {linked:[],data:null};
-  const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
-  if(settings?.disabledRoles?.includes(role))return {linked:[],data:null};
+  if(await roleDisabled(role))return {linked:[],data:null};
   const resolved=await portalResultStudents({id:userId,role});
   // A legacy student phone shared by siblings does not identify a particular child.
   const linked=role==='student'&&resolved.length!==1?[]:resolved;

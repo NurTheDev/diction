@@ -2,7 +2,7 @@ import 'server-only';
 import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import { connectDB } from '@/lib/db';
-import { CenterSettings } from '@/models/CenterRecords';
+import { disabledRoles } from '@/lib/admin/role-switch';
 import { User } from '@/models/User';
 import { pushConfigured, pushToUsers } from './send';
 
@@ -18,7 +18,7 @@ export async function notifyOffice(event: OfficeEvent): Promise<void> {
   if (!pushConfigured()) return;
   try {
     await connectDB();
-    const disabled = (await CenterSettings.findOne({ key: 'main' }).select('disabledRoles').lean<{ disabledRoles?: string[] } | null>())?.disabledRoles || [];
+    const disabled = await disabledRoles();
     const staff = await User.find({ role: { $in: ['superadmin', 'admin', 'staff'].filter((role) => !disabled.includes(role)) }, active: true, mustChangePassword: { $ne: true } })
       .select('_id').limit(100).lean();
     await pushToUsers(staff.map((person) => String(person._id)), (locale) => {

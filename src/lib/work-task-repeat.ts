@@ -2,7 +2,7 @@ import 'server-only';
 import {audit} from '@/lib/admin/helpers';
 import {dhakaDay} from '@/lib/admin/today';
 import {nextRepeatDay} from '@/lib/work-tasks';
-import {CenterSettings} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
 import {User} from '@/models/User';
 import {WorkTask} from '@/models/WorkTask';
 
@@ -11,8 +11,7 @@ export async function eligibleAssignee(id:unknown){
   const user=await User.findOne({_id:id,active:true,deletedAt:null,mustChangePassword:false,
     role:{$in:['teacher','staff','content_editor','exam_manager']}}).select('role').lean();
   if(!user)return false;
-  const settings=await CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}>();
-  return !(settings?.disabledRoles||[]).includes(user.role);
+  return !(await roleDisabled(user.role));
 }
 
 /**

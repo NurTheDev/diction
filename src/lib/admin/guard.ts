@@ -1,11 +1,9 @@
 import {redirect} from 'next/navigation';
 import {getLocale} from 'next-intl/server';
 import {getCurrentUser} from '@/lib/current-user';
-import {CenterSettings} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
 import {featureAccess,type IndividualFeature} from '@/lib/admin/individual-permissions';
 
-/** A managed role can be switched off as a whole (R1 §E6 third wave): nobody holding it keeps admin access. */
-async function roleDisabled(role:string):Promise<boolean>{try{const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;return !!settings&&(settings.disabledRoles||[]).includes(role)}catch{return false}}
 /** Always check the live role and session version rather than trusting the JWT alone. */
 export async function getAdmin(){const user=await getCurrentUser();if(!user||user.mustChangePassword||(user.role!=='admin'&&user.role!=='superadmin'))return null;return (await roleDisabled(user.role))?null:user;}
 export async function requireAdmin(){const admin=await getAdmin();if(!admin)throw new Error('UNAUTHORIZED');return admin;}

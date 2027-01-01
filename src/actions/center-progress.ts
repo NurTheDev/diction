@@ -7,7 +7,7 @@ import { CenterAttendance } from '@/models/CenterAttendance';
 import { CenterProgress, CenterProgressObservation, CenterProgressMeeting } from '@/models/CenterProgress';
 import { getPortalUser } from '@/lib/portal-guard';
 import { portalResultStudents } from '@/lib/exams/student-results';
-import { CenterSettings } from '@/models/CenterRecords';
+import { roleDisabled } from '@/lib/admin/role-switch';
 import { classDuring, type Membership } from '@/lib/progress/membership';
 import { asciiDigits } from '@/lib/admin/format';
 import { progressScope, covers, publishedExams, publishedExamsForClass, roster, currentMonth, todayDhaka, asOfFor, score, type ProgressScope } from '@/lib/progress/data';
@@ -311,8 +311,7 @@ export async function acknowledgeProgressMeeting(form:FormData):Promise<void>{
   try{
     const user=await getPortalUser('parent');
     if(!user||!mongoose.isValidObjectId(studentId))throw Error('UNAUTHORIZED');
-    const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
-    if(settings?.disabledRoles?.includes('parent'))throw Error('UNAUTHORIZED');
+    if(await roleDisabled('parent'))throw Error('UNAUTHORIZED');
     const allowed=await portalResultStudents({id:user.id,role:user.role});
     if(!allowed.some(item=>item.id===studentId))throw Error('UNAUTHORIZED');
     const id=read(form,'meetingId');

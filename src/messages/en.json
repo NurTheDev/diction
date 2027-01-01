@@ -3584,7 +3584,9 @@
         "other": "The main work",
         "cloud": "Sending copies to the cloud",
         "space": "The database is nearly full",
-        "bookedCalls": "Move old booked calls to follow-up"
+        "bookedCalls": "Move old booked calls to follow-up",
+        "tasks": "Making the next copy of repeating tasks",
+        "notices": "Sending notices set for a day"
       },
       "phones": "Free phone notifications",
       "phonesOn": "On. Each person taps “Turn on” once on their own phone to get free messages.",

@@ -3,7 +3,7 @@ import { MorningJobs } from '@/components/admin/morning-jobs';
 import { loadMorningJobs } from '@/lib/admin/morning-jobs-data';
 import mongoose from 'mongoose';
 import { redirect } from 'next/navigation';
-import { CenterSettings } from '@/models/CenterRecords';
+import { disabledRoles } from '@/lib/admin/role-switch';
 import { User } from '@/models/User';
 import { dhakaDay } from '@/lib/admin/today';
 import { adminTaskBoard, adminTaskPulse, myTaskBoard } from '@/lib/work-task-board';
@@ -35,16 +35,16 @@ export default async function Tasks({ params, searchParams }: { params: Promise<
   const assignee = query.assignee && mongoose.isValidObjectId(query.assignee) ? query.assignee : '';
   const tabHref = (next: string, nextPage?: number) => { const params = new URLSearchParams(); if (next !== 'active') params.set('view', next); if (assignee) params.set('assignee', assignee); if (nextPage) params.set('page', String(nextPage)); return `/admin/tasks${params.size ? `?${params}` : ''}`; };
   const page = Math.max(1, Math.min(10000, Number.isSafeInteger(Number(query.page)) ? Number(query.page) : 1));
-  const [pulse, board, users, settings] = await Promise.all([
+  const [pulse, board, users, switchedOff] = await Promise.all([
     adminTaskPulse(), adminTaskBoard(view, page, assignee),
     User.find({ active: true, deletedAt: null, mustChangePassword: false,
       role: { $in: ['teacher','staff','content_editor','exam_manager'] } })
       .select('name role').sort({ name: 1 }).limit(500).lean(),
-    CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}>(),
+    disabledRoles(),
   ]);
   const digits = await dashboardDigits(staff.id), n = (count: number) => formatNumber(count, digits);
   // role is shown, never compared, past this point: give the operator its translated name.
-  const assignees = users.filter(u => !(settings?.disabledRoles || []).includes(u.role)).map(u => ({id:String(u._id),name:u.name,role:roles.has(u.role) ? roles(u.role) : u.role}));
+  const assignees = users.filter(u => !switchedOff.includes(u.role)).map(u => ({id:String(u._id),name:u.name,role:roles.has(u.role) ? roles(u.role) : u.role}));
   return <div className="task-page" data-admin-tasks>
     <header className="admin-heading"><div><h1>{t('adminTitle')}</h1><p>{t('adminIntro')}</p></div></header>
     <div className="task-summary"><Link href={tabHref('active')} data-zero={pulse.overdue === 0 || undefined}>{t('overdueCount', {count:n(pulse.overdue)})}</Link><Link href={tabHref('active')}>{t('dueCount', {count:n(pulse.due)})}</Link><Link href={tabHref('reported')}>{t('reportedCount', {count:n(pulse.reported)})}</Link><Link href={tabHref('blocked')}>{t('blockedCount', {count:n(pulse.blocked)})}</Link></div>

@@ -6,7 +6,8 @@ import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
 import {getCurrentUser} from '@/lib/current-user';
 import {getExamScope} from '@/lib/exams/exam-actor';
-import {CenterActivityLog,CenterClassGroup,CenterExam,CenterExamResult,CenterSettings} from '@/models/CenterRecords';
+import {roleDisabled} from '@/lib/admin/role-switch';
+import {CenterActivityLog,CenterClassGroup,CenterExam,CenterExamResult} from '@/models/CenterRecords';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
 import {rangesToBands,DEFAULT_GRADING_RANGES} from '@/lib/exams/vocab';
 import {keyOf,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
@@ -21,8 +22,7 @@ async function actor(){
   const user=await getCurrentUser(),scope=await getExamScope('examRoutine');
   if(!user||user.mustChangePassword||!scope||!scope.write||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))throw Error('INVALID_SCOPE');
   // A disabled role cannot write even when the session is still valid.
-  const settings=await CenterSettings.findOne({}).select('disabledRoles').lean() as {disabledRoles?:string[]}|null;
-  if(settings?.disabledRoles?.includes(scope.role))throw Error('INVALID_SCOPE');
+  if(await roleDisabled(scope.role))throw Error('INVALID_SCOPE');
   return scope;
 }
 function refresh(){for(const locale of ['en','bn'])for(const path of ['/admin/students/exam-routine','/teacher/exam-routine','/dashboard','/dashboard/exam-routine','/parent/exam-routine','/teacher/exams','/admin/center-exams'])revalidatePath(`/${locale}${path}`)}
