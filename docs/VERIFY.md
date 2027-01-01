@@ -80,7 +80,6 @@ nothing had failed — and a green check that means "nothing complained" is not 
 | `tests/verify-report.test.ts` | Proves the harness itself: no PASS without evidence, one line per requirement, escaping, valid ZIP, every registered requirement points at a real proof. |
 | `tests/helpers/env-preflight.ts` | Shared prerequisites (`preflight`) and `testDbName()` — the database name attached tests must use. |
 | `verify-report.md`, `screenshots/` | Kept in the repository as evidence. |
-| `test-results/ci-latest/` | The most recent GitHub Actions run: its report and the last 400 lines of every step log, committed back to the branch so the evidence survives even where artifact download is blocked. |
 | `verify-output/`, `verify-output.zip` | Transfer artefacts, git-ignored. |
 
 ## Adding requirements for a new milestone (for the next agent)
@@ -118,44 +117,27 @@ the brief asks for and what is actually proven.
 | CI red with `0 FAIL` and some NOT TESTED | `VERIFY_STRICT=1`: unproven is not passed | Read the NOT TESTED lines — usually test mode died early; check `logs/test-mode-stdout.txt` |
 | A suite passes locally and fails only in CI | It reads an environment variable CI sets (`VERIFY_STRICT`, `TEST_MONGO_URI`, `CENTER_*`) | Pass the value explicitly, or set and restore `process.env` inside the test — the first strict run failed exactly this way: `tests/verify-report.test.ts` asserted the lenient exit code while CI exported `VERIFY_STRICT=1` into every child process |
 
-## Continuous verification (GitHub Actions)
+## Checks on GitHub
 
-`.github/workflows/verify.yml` runs the same protocol on **every push to the session branch**
-(`arena/c33e6ed1-diction`) and on demand:
+| Workflow | When | What |
+| --- | --- | --- |
+| `checks.yml` | every push to `main` and `arena/8649801b-diction`, or by hand | typecheck, translations, styles, every unit test and every database test; the browser tests run on `main` or by hand, in four parts |
+| `verify.yml` | by hand (Actions → verify → Run workflow) | `npm run verify` with `VERIFY_STRICT=1`; the report and screenshots are kept 30 days as an artifact |
+| `offsite-backup.yml` | every Monday 02:30 (Asia/Dhaka), or by hand | the locked backup (`RESTORE-DRILL.md`) |
 
-1. `npm ci`
-2. `npx playwright install --with-deps chromium`
-3. `npm run verify` with `VERIFY_STRICT=1`
-4. **Fails unless the report says PASS** — a second, independent gate that re-reads
-   `verify-report.md` and rejects a missing report, a Result line that is not `**PASS**`, or any count
-   other than `0 NOT TESTED`. It does not trust the exit code alone, and the evidence steps below run on
-   `always()`, so the report explaining a red run is still committed to the branch.
-5. Prints `verify-report.md` into the job log **and** the job summary.
-6. Commits the evidence back to this branch: `verify-report.md` plus
-   `test-results/ci-latest/` (the report and the last 400 lines of each step log). The commit
-   carries the skip-ci directive so it does not start another run.
-7. Uploads `verify-report.md`, `verify-output.zip`, `screenshots/` and `verify-output/logs/` as the
-   `verify-output` artifact (uploaded even when the run fails, kept 30 days).
-
-Step 6 exists because a sandbox or a locked-down network can read a run's *status* but not its
-*artifacts*: with the evidence on the branch, `git pull` is enough to see why a run failed.
-
-The workflow has `permissions: contents: write` **only** so it can push that evidence commit to this
-one branch. It never opens a pull request, never merges, never deploys and never runs on `main`.
-Dispatching it manually with `publish_screenshots` also commits `screenshots/<milestone>/`:
+None of them writes to the repository. The same tests run on a computer with:
 
 ```bash
-gh workflow run verify.yml --ref arena/c33e6ed1-diction -f publish_screenshots=true
+npm run test:all -- unit        # no database
+npm run test:all -- db          # a throwaway database for each test
+npm run test:all -- browser     # tests that start their own app
+npm run test:all -- attached    # tests that get a fresh test-mode app each
+npm run test:all -- attached --only=routine   # only the files with this word in the name
 ```
 
-That is how the 360 px / 1440 px review shots get onto the branch instead of only into an artifact this
-sandbox cannot download — run it after the push run has finished, because the concurrency group cancels
-whatever is in flight.
-MongoDB and Chromium caches are kept between runs so a repeat run takes a few minutes instead of ten.
-
-Value: GitHub's runners have normal internet access, so the two downloads this agent sandbox cannot
-make (`fastdl.mongodb.org`, Playwright's Chromium) work there. A green run with 11/11 PASS is real
-end-to-end evidence, including the 360/1440 screenshots, without the owner running anything.
+Every run ignores `.env.local`, so no test can reach a real database, Cloudinary or the SMS company.
+Logs are in `verify-output/tests/`. Tests that look for a screen that has changed are skipped by name and
+listed in `STALE-TESTS.md`.
 
 **Tags:** after the owner approves a milestone, that commit is tagged (for example `r1-verified`) so
 the approved version can always be returned to. No tag is created before approval.
@@ -209,5 +191,4 @@ the folder reviewable instead of merely large:
 The **review pack** (`review-pack/`) is the derivative a person flips through: seventeen pages at
 JPEG quality 80, never wider than 1440 px, named to sort in review order, with `contact-sheet.jpg`
 and an `INDEX.md` that says what to look for on each. `scripts/make-review-pack.py` rebuilds it
-from the milestone folders after any milestone whose screens changed; CI uploads the folder as the
-`review-pack` artifact on every run.
+from the milestone folders after any milestone whose screens changed.

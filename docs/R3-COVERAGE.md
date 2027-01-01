@@ -6,9 +6,9 @@ wave-B rule layer); `npm run verify` reports all 34 requirements (R0 + R1 + R2 +
 
 Proven, not claimed: wave A at **32 PASS / 0 FAIL / 0 NOT TESTED** (run 43381282853, evidence
 `4e6473c`) and R3.6 at **33 PASS / 0 FAIL / 0 NOT TESTED** (run 43385394912 on `494dbbd`, evidence
-`49c01de`), with `unit-test-lead-rules.txt` exit 0 in `test-results/ci-latest/logs/`.
+`49c01de`), with `unit-test-lead-rules.txt` exit 0 in its step log (kept in git history).
 
-Nothing below is a claim from reading code: each row names a suite that runs in CI on every push.
+Nothing below is a claim from reading code: each row names a suite that still runs (`docs/VERIFY.md`, Checks on GitHub).
 
 | Suite | Runs as | Needs |
 | --- | --- | --- |

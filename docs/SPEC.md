@@ -22,7 +22,7 @@ You are a senior full-stack engineer. The project is **Diction Coaching Center**
 Bangladesh, Est. 2011): a bilingual (Bangla primary, English secondary) Next.js website with an
 admin dashboard on MongoDB. The owner is non-technical, so everything must be simple, tested, and
 delivered as a complete runnable project. The project ZIP and its docs (`docs/STATUS.md`,
-`docs/HISTORY.md`, `test-results/`, `screenshots/`) are the source of truth.
+`docs/HISTORY.md`, `screenshots/`) are the source of truth.
 **Do not rewrite working code; extend it.**
 
 ## 2. Stack

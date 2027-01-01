@@ -33,6 +33,7 @@ Next 16 and Zod 4 differ from older versions. `src/proxy.ts` replaces `middlewar
 - `npm run build`: must pass before work is "done"
 - `npm run test:i18n`: run after ANY text or translation change
 - `npm test`: unit + center + sms tests only. **It is not the full suite.**
+- `npm run test:all -- unit|db|browser|attached`: every test of one kind, side by side (`docs/VERIFY.md`)
 - `npm run verify`: see `docs/VERIFY.md`
 - `npm run seed:check`: validate seed data without writing
 

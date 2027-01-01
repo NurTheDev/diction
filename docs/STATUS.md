@@ -1,6 +1,6 @@
 # STATUS — Diction Coaching Center
 
-Last updated: **2026-12-30** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
+Last updated: **2027-01-01** (first written 2026-11-12) (R0 — stabilize and document, plus the owner's verification protocol).
 
 **Status vocabulary (agreed with the owner):** *code complete, awaiting owner verification* until the
 owner runs `npm run verify` and sends back an all-PASS report; *verified* only after that. Never
@@ -10,6 +10,8 @@ Legend: **working** (demonstrated) · **partial** (works with limits) · **missi
 
 Read `docs/SPEC.md` for requirements. Read this file before changing code: it says what is actually
 true today, and what is only claimed by older documents.
+
+> **Update 2027-01-01 (routine sheet, money rules, shorter homes, lighter public pages):** The weekly routine can come from the office's own Google Sheet: it is shown first and starts on one press. Exam-only fees count as income from this year on, staff need a permission for money reports, and a year that is over leaves the class lists by itself. The Overview and the portal homes are shorter and each admin arranges the Overview. Tasks can repeat, a class notice can wait for its day, and each parent's children can be confirmed (FEATURES, the 2027-01-01 sections). Closed classes no longer hold a teacher or a room in the routine. Public pages load about half the styles. Code complete, awaiting owner verification.
 
 > **Update 2026-12-30 (website content, old notices):** Articles with pictures, notices, practice tests and PDF sheets are ready in the code; an admin puts them on the website with one press. Website notices older than 60 days ask to be removed (FEATURES, "Ready-made website content" and "Old notices ask to be removed"). Code complete, awaiting owner verification.
 
