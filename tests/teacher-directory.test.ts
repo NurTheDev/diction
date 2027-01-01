@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {joinTeachers} from '../src/lib/teachers/directory';
+import bn from '../src/messages/bn.json';
+import en from '../src/messages/en.json';
 const profile=(id:string,nameBn:string,nameEn='',user='')=>({id,user,nameBn,nameEn}),login=(id:string,name:string)=>({id,name});
 const read=(rows:ReturnType<typeof joinTeachers>)=>rows.map(row=>`${row.profile?.id||'-'}+${row.login?.id||'-'}`);
 assert.deepEqual(read(joinTeachers([profile('p1','রহিম উদ্দিন','Rahim Uddin')],[login('u1','rahim  uddin'),login('u2','Karim')])),['p1+u1','-+u2'],'the same name is the same person; a login alone is still a teacher');
@@ -8,4 +10,5 @@ assert.deepEqual(read(joinTeachers([profile('p1','Rahim'),profile('p2','Rahim')]
 assert.deepEqual(read(joinTeachers([profile('p1','Rahim')],[login('u1','Rahim'),login('u2','Rahim')])),['p1+-','-+u1','-+u2'],'nor two logins');
 assert.deepEqual(read(joinTeachers([profile('p1','Rahim','','gone')],[login('u1','Rahim')])),['p1+u1'],'a link to a deleted login does not hide the person');
 assert.deepEqual(read(joinTeachers([profile('p1','A','','u1'),profile('p2','B','','u1')],[login('u1','A')])),['p1+u1','p2+-'],'one login is shown once');
+assert.deepEqual([bn.pages.faculty,en.pages.faculty],['শিক্ষক','Teacher'],'the word on the card of one teacher is for one person');
 console.log('Teacher directory: saved link first, then one clear name match, never a guess between two people.');
