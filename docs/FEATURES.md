@@ -23,6 +23,7 @@ Consolidated from the former root files `ACHIEVEMENT-WORKFLOW.md`, `ADMIN-ROLES-
 The home page follows the order a family asks its questions.
 
 - **Which class?** `ClassPicker` (`src/components/public/home-start.tsx`) shows Class 4–12 and the two model tests as buttons in the first screen. One tap opens `/courses?grade=…` with that class chosen; "Free trial class" there opens `/trial-class?grade=…` with the class already filled in. An unknown value is ignored and the form asks.
+- **Speed.** What the front page reads from the database is kept for five minutes (`src/lib/content/cached-read.ts`) and dropped at once when an admin saves content; the routine can be up to five minutes old there. The countdown and the question of the day are worked out at every visit. An answer given while the database is away is never kept. Admin, portal and money pages are never cached.
 - **Quick links.** `HomeDoors`: results, fees and homework (opens the family's own portal, or the login page), notices, practice tests, lecture sheets, the AI helper and admission.
 - **New notices.** `HomeNotices` shows the three newest published notices; with none, nothing is drawn.
 - **One trip through the page (`src/components/public/home-scenes.tsx`, `src/styles/public/home-scenes.css`).** The yellow bus of the About page starts on the road under the first screen (`HeroRoad`), climbs a hill with the four stops from the free class to the good result (`HomePath`), and waits at the bus stop in front of the center at the end (`HomeStop`). The four reasons are drawn: a board, an answer sheet, a rising line, a corrected sum (`HomeReasons`). Everything is SVG and CSS and follows the scroll (`view-timeline`); a browser without that, or *reduce motion*, shows the finished drawings standing still. On a phone the hill passes by like a film and the four stops are a list under it.
@@ -330,6 +331,7 @@ portal-account form was needed before a student could sign in, and the two recor
 
 ## One class list, year setup and batches
 
+- **Science, Commerce and Arts are not classes.** From class 9 up each student is in one department, given on the admission form or for a whole class at once on `/admin/students/groups?class=…`. The class card says how many are in each and how many have none, and opens that page. Fee, room and class teacher belong to the class.
 - **One class list (`src/lib/classes/class-list.ts`, `class-choices.ts`, `class-catalog.ts`).** A student is admitted to one of eleven fixed classes: Class 4–12 (what the center teaches; `TAUGHT_GRADES`, `offeredGrades()`), **SSC Model Test** and **HSC Model Test**, then a shift. No box shows the same class for two years: before 1 January the list holds the running year's classes, after it the new year's. A class the center added itself (Spoken) is listed after them. Visitor boxes read the same names. Students already admitted for January sit in next year's class and are found in the student list; that class shows only in the new-student form (start month in the new year), on the Classes page, or when a link names it (`keep`).
 - **Class 1–3.** Not offered anywhere since 2026-12-28. Old records are kept: a form that already holds an older class still shows it. Once, after the first admin page, the site closes the empty Class 1–3 of this and next year (`closeUntaught`); one with students stays open.
 - **One order, one name.** Class 4 to 12, the Model Tests, then the center's own classes (`tidyClassList`, `inClassOrder`). A class under an ordinary name is called by its fixed name ("SSC 2027" of 2026 is Class 10), also in the record (`tidyClassNames`). When the two languages say different classes, the Bangla name counts and the English one is corrected. A section such as "Class 9 A" keeps its name.
@@ -584,6 +586,19 @@ for an absence (waits for free web push, roadmap #1).
 - **Routine on paper (`/admin/routine/print`).** One small sheet for each shift and department, four on an A4 page.
 - **Busy teachers.** The teacher menu of a period says which class has the person at that time.
 - Tests: `npm run test:r9:maker`, `npm run test:r9:daytype`.
+
+## Teachers paid by the class
+
+For guest teachers who come for one class and are paid for it (owner's request, 2027-01-01). Admin page `/admin/teacher-pay` with three tabs: today, accounts, QR and rules. Teacher page `/teacher/class-time`.
+
+- **Count.** One QR stays on the wall, printed once. The teacher scans it with the phone's camera, signs in the first time, and taps *Class started* and later *Class ended*. The server's clock is used, never the phone's. The class comes from the weekly routine, so the routine must name the teacher; a class outside it is saved as an extra class and waits for an admin.
+- **Is the phone at the centre?** Two checks: the phone's public internet address must be the centre's, and its location must be within the set distance. An office computer marked once in *QR and rules* reports the centre's address by itself every 5 minutes while an admin page is open (`/api/centre-network`), so a router that gets a new address needs no work. If it has been silent for 20 minutes, the location alone decides. A scan that does not match is still saved and waits for an admin. Only the distance is kept, never where the phone was.
+- **Pay.** Each teacher has a rate for a class and, if wanted, another for a long one; the class keeps the rate of its own day. On time, taught in full and at the right place: ready to pay by itself. Late, short, no end, wrong place, extra or too many late in a row: an admin chooses full, half, none or an amount. Every time, amount and note can be edited, with who changed what. All rules are in `src/lib/teacher-pay/rules.ts`.
+- **Payment and proof.** Paying writes an expense too, so reports stay right. The teacher signs on the office screen, from their own login, or on the printed sheet (`/admin/teacher-pay/print`). A paid class is locked; cancelling the payment cancels its expense and opens the classes again. That expense cannot be cancelled from the expense list. Nothing is deleted, only voided with a reason.
+- **QR on a screen.** `/admin/teacher-pay/screen` shows a QR that changes by itself, for a monitor or tablet later. It needs no internet address check.
+- **Who.** Admins; staff only with the *Teacher classes and pay* permission.
+- **Limits.** A phone can fake its location, and a few internet companies give two devices on one router different addresses: then switch the Wi-Fi check off in the rules.
+- Tests: `npm run test:teacher-pay`, `test:teacher-pay:db`, `tests/teacher-pay-browser.integration.ts` (attached).
 
 ## Free phone notifications (roadmap #1)
 
