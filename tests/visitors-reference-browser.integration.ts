@@ -451,8 +451,11 @@ async function run(){
     assert.match(enMonth,/[A-Z][a-z]+ \d{4}/,`the English calendar names its month in English (${enMonth})`);
     await pickDay(boss.page.locator('.pop-calendar').first(),day(9),'[data-cal-forward]');
     await until(async()=>(await stored(OVERDUE))?.nextFollowUp===day(9),'the English pick to be written');
+    // The row is redrawn a moment after the write lands, so the chip is waited for, not read at once.
+    const readsDay=/\d{1,2} [A-Z][a-z]{2} \d{4}/;
+    await rowOf(boss.page,OVERDUE).locator('[data-follow-chip]',{hasText:readsDay}).waitFor({timeout:60000}).catch(()=>{});
     const enChip=await rowOf(boss.page,OVERDUE).locator('[data-follow-chip]').innerText();
-    assert.match(enChip,/\d{1,2} [A-Z][a-z]{2} \d{4}/,`an English row reads its day as "15 Nov 2026" (${enChip})`);
+    assert.match(enChip,readsDay,`an English row reads its day as "15 Nov 2026" (${enChip})`);
     await shot(boss.page,'r8-visitors-list-en-1440');
     assert.deepEqual(boss.errors,[],`page errors while driving the reference row: ${boss.errors.join(' | ')}`);
 

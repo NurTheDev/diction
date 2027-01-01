@@ -625,7 +625,19 @@ async function run(){
     await boss.page.goto(`${origin}/bn/admin`,{waitUntil:'domcontentloaded',timeout:180000});
     const followupWidget=(page:Page)=>page.locator('section.lf[aria-labelledby="lf-title"]');
     const widget=followupWidget(boss.page);
-    await widget.locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    try{
+      await widget.locator('h2',{hasText:t.followUpsTitle}).waitFor({state:'visible',timeout:60000});
+    }catch(error){
+      // Seen once on GitHub (2027-01-01): in the page, never shown. Say which parent hides it.
+      console.error('DIAG the follow-ups stayed hidden:',JSON.stringify(await boss.page.evaluate(()=>{
+        const parents:string[]=[];
+        for(let node=document.getElementById('lf-title') as HTMLElement|null;node;node=node.parentElement)
+          parents.push(`${node.tagName}#${node.id}.${node.className} ${getComputedStyle(node).display}${node.hidden?' hidden':''}${node instanceof HTMLDetailsElement?` open=${node.open}`:''}`);
+        const late=window as unknown as {$RT?:number;$RB?:unknown[]};
+        return {url:location.href,width:innerWidth,seen:document.visibilityState,now:performance.now(),lastReveal:late.$RT,waiting:late.$RB?.length,parents};
+      })),JSON.stringify(boss.errors));
+      throw error;
+    }
     await widget.locator('.lf-row').first().waitFor({timeout:60000});
     const widgetText=await widget.innerText();
     assert.ok(widgetText.includes(t.todayBadge.replace('{n}',formatNumber(2,'bn'))),
