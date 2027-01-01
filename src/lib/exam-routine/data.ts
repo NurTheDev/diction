@@ -7,13 +7,15 @@ import {getCurrentUser} from '@/lib/current-user';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {portalResultStudents} from '@/lib/exams/student-results';
 import {dhakaCalendar} from '@/lib/center/month-status';
-import {isStudentGroup,takesSubject,type GroupChoice} from '@/lib/exams/subject-groups';
+import {isStudentGroup,takesSubject,type GroupChoice,type StudentGroup} from '@/lib/exams/subject-groups';
 import {subjectPlan} from '@/lib/exams/subject-plan';
 import {assignedShift,shiftsOf,validMonth} from './rules';
 export function currentMonth(){const now=dhakaCalendar(new Date());return `${now.year}-${String(now.month).padStart(2,'0')}`}
 export async function operatorScope(){const user=await getCurrentUser(),scope=await getExamScope('examRoutine');if(!user||user.mustChangePassword||!scope||!['teacher','staff','admin','superadmin','exam_manager'].includes(scope.role))return null;
   return await roleDisabled(scope.role)?null:scope;
 }
+/** Who may use the exam spreadsheet: it holds every class, so not a teacher with classes of their own. */
+export async function examSheetScope(){const scope=await operatorScope();return scope&&scope.write&&scope.role!=='teacher'&&!scope.classGroups?scope:null}
 /** The classes of that month's own year: January is made in December for the classes that start then. */
 export async function groupsFor(scope:{classGroups:string[]|null},month:string,keep?:string){
   const year=Number(month.slice(0,4)),past=year<dhakaCalendar(new Date()).year;
@@ -26,8 +28,8 @@ export async function groupsFor(scope:{classGroups:string[]|null},month:string,k
 export async function scheduleFor(classId:string,shift:string,month:string){
   if(!mongoose.isValidObjectId(classId)||!shift||!validMonth(month))return [];
   const rows=await CenterExamRoutine.find({classGroup:classId,shift,month})
-    .select('date subject syllabus fullMarks passMarks exam revision history').sort({date:1,subjectKey:1}).limit(100).lean();
-  return rows.map(row=>({id:String(row._id),date:String(row.date),subject:String(row.subject),syllabus:String(row.syllabus||''),
+    .select('date subject groups syllabus fullMarks passMarks exam revision history').sort({date:1,subjectKey:1}).limit(100).lean();
+  return rows.map(row=>({id:String(row._id),date:String(row.date),subject:String(row.subject),groups:[...(row.groups||[])] as StudentGroup[],syllabus:String(row.syllabus||''),
     fullMarks:Number(row.fullMarks),passMarks:Number(row.passMarks),examId:String(row.exam),revision:Number(row.revision),historyCount:(row.history||[]).length}));
 }
 /** Fail closed when a student in a multi-shift class has not been assigned to one shift. */
@@ -47,10 +49,10 @@ export async function familySchedule(userId:string,role:'student'|'parent',month
   if(!group?.active)return {linked,data:null};
   const shift=assignedShift(group,student.examShift||'');
   // Science, Commerce and Arts share the dates; a child sees only what they sit.
-  const sits=isStudentGroup(student.group)?takesSubject(await subjectPlan(),student):()=>true;
+  const takes=isStudentGroup(student.group)?takesSubject(await subjectPlan(),student):null;
   return {linked,data:{className:group.name,studentName:student.name,shift,needsShift:!shift,
-    entries:shift?(await scheduleFor(String(student.classGroup),shift,month)).filter(row=>sits(row.subject)).map(({date,subject,syllabus,fullMarks,passMarks})=>
-      ({date,subject,syllabus,fullMarks,passMarks})):[]}};
+    entries:shift?(await scheduleFor(String(student.classGroup),shift,month)).filter(row=>!takes||takes(row.subject,row.groups)).map(({date,subject,syllabus,fullMarks,passMarks,groups})=>
+      ({date,subject,syllabus,fullMarks,passMarks,groups:takes?[]:groups})):[]}};
 }
 export async function studentSchedule(userId:string,month:string){
   return (await familySchedule(userId,'student',month)).data;

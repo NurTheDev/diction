@@ -26,14 +26,14 @@ assert.equal(assignedShift({shifts:['morning']},''),'morning','legacy single-shi
 assert.deepEqual(shiftsOf({}),['general']);
 assert.equal(plannedDayType('exam','2026-11-20'),'exam','retained historical exam days');
 assert.equal(plannedDayType('exam','2027-02-25'),'exam','a recurring exam weekday remains available alongside dated exams');
-const action=readFileSync('src/actions/exam-routine.ts','utf8');
+const action=readFileSync('src/actions/exam-routine.ts','utf8')+readFileSync('src/lib/exam-routine/write.ts','utf8');
 assert.match(action,/session\.withTransaction/);
 assert.match(action,/CenterExam\.create\(/);
 assert.match(action,/status:'draft'/);
 assert.match(action,/examShift:shift/);
 assert.doesNotMatch(action,/status:'published'/);
 const reader=readFileSync('src/lib/exam-routine/data.ts','utf8');
-assert.match(reader,/\.select\('date subject syllabus fullMarks passMarks exam revision history'\)/);
+assert.match(reader,/\.select\('date subject groups syllabus fullMarks passMarks exam revision history'\)/);
 assert.match(reader,/portalResultStudents\(\{id:userId,role\}\)/);
 assert.doesNotMatch(reader,/\.select\('[^']*(guardianPhone|fees|payments|dues)/);
 assert.match(readFileSync('src/lib/admin/backup.ts','utf8'),/centerexamroutines:'examRoutines'/);

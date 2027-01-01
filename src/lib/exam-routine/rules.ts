@@ -5,6 +5,8 @@ export function validDate(date:string,month:string){
   const parsed=new Date(date+'T00:00:00Z');return !Number.isNaN(+parsed)&&parsed.toISOString().slice(0,10)===date;
 }
 export const keyOf=(subject:string)=>subject.normalize('NFKC').trim().toLowerCase();
+/** One line of a day: the subject, and the departments when only some of them sit it. */
+export const lineKey=(subject:string,groups:readonly string[]=[])=>keyOf(subject)+(groups.length?`|${[...groups].sort().join('+')}`:'');
 export type ShiftGroup={shift?:string;shifts?:string[]};
 /** Existing single-shift records remain readable. A multi-shift child needs an explicit assignment. */
 export function shiftsOf(group:ShiftGroup){return [...new Set((group.shifts?.length?group.shifts:[group.shift||'general']).filter(Boolean))];}

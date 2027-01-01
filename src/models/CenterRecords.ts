@@ -397,6 +397,8 @@ const subject = new Schema(
     fullMarks: { ...money, min: 1, max: 10000 },
     passMarks: { ...money, max: 10000 },
     parts: { type: [subjectPart], default: [] },
+    /* Science and Commerce may sit Mathematics on different days: only these departments sit this one. */
+    groups: { type: [{ type: String, enum: ["science", "commerce", "arts"] }], default: undefined },
   },
   { _id: true },
 );

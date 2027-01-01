@@ -11,19 +11,21 @@ export type ExamClash =
   | { kind: 'holiday'; date: string; subject: string; reason: string }
   | { kind: 'offDay'; date: string; subject: string };
 
+export interface ClashEntry { date: string; subject: string; groups?: readonly string[] }
+
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
 /** The centre's usual exam day has three subjects. */
 export const USUAL_A_DAY = 3;
 
 /** `sits` is the most papers one student has among these subjects: departments sit side by side. */
-export function examClashes(entries: { date: string; subject: string }[], holidays: Map<string, string>, offWeekdays: Set<number>, sits = (subjects: string[]) => subjects.length): ExamClash[] {
-  const byDate = new Map<string, string[]>();
-  for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) || []), e.subject]);
+export function examClashes(entries: readonly ClashEntry[], holidays: Map<string, string>, offWeekdays: Set<number>, sits = (day: ClashEntry[]) => day.length): ExamClash[] {
+  const byDate = new Map<string, ClashEntry[]>();
+  for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) || []), e]);
   const out: ExamClash[] = [];
-  for (const [date, subjects] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) {
-    if (sits(subjects) > USUAL_A_DAY) out.push({ kind: 'sameDay', date, subjects });
-    for (const subject of subjects) {
+  for (const [date, day] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) {
+    if (sits(day) > USUAL_A_DAY) out.push({ kind: 'sameDay', date, subjects: day.map((e) => e.subject) });
+    for (const { subject } of day) {
       if (holidays.has(date)) out.push({ kind: 'holiday', date, subject, reason: holidays.get(date) || '' });
       else if (offWeekdays.has(weekdayOf(date))) out.push({ kind: 'offDay', date, subject });
     }

@@ -5,7 +5,7 @@ import { CenterClassGroup } from '@/models/CenterRecords';
 import { splitsIntoGroups } from '@/lib/classes/class-catalog';
 import { STUDENT_GROUPS, takesSubject } from '@/lib/exams/subject-groups';
 import { subjectPlan } from '@/lib/exams/subject-plan';
-import { examClashes, type ExamClash } from './clashes';
+import { examClashes, type ClashEntry, type ExamClash } from './clashes';
 
 /** Days a class does not meet: its weekly days off (Friday when the routine says nothing about Friday) and its holidays from `from` on. */
 export async function classDaysOff(classIds: string[], from: string): Promise<Map<string, { offDays: number[]; holidays: string[] }>> {
@@ -28,7 +28,7 @@ export async function classDaysOff(classIds: string[], from: string): Promise<Ma
 }
 
 /** Roadmap #50 · read the class's holidays and weekly day off for the month, then apply the pure rule. */
-export async function examClashesFor(classId: string, shift: string, month: string, entries: { date: string; subject: string }[]): Promise<ExamClash[]> {
+export async function examClashesFor(classId: string, shift: string, month: string, entries: ClashEntry[]): Promise<ExamClash[]> {
   if (!entries.length || !mongoose.isValidObjectId(classId)) return [];
   const [group, plan, holidays, offDays] = await Promise.all([
     CenterClassGroup.findById(classId).select('name level academicYear').lean<{ _id: unknown; name: { bn: string; en?: string }; level?: string; academicYear: number } | null>(),
@@ -39,5 +39,5 @@ export async function examClashesFor(classId: string, shift: string, month: stri
   const split = !!group && splitsIntoGroups({ id: classId, name: group.name, level: group.level, year: group.academicYear }) === true;
   const takes = STUDENT_GROUPS.map((part) => takesSubject(plan, { group: part }));
   return examClashes(entries, new Map(holidays.map((h) => [h.date, h.holidayReason || ''])), new Set(offDays.map((d) => d.weekday)),
-    split ? (subjects) => Math.max(...takes.map((sits) => subjects.filter(sits).length)) : undefined);
+    split ? (day) => Math.max(...takes.map((sits) => day.filter((e) => sits(e.subject, e.groups)).length)) : undefined);
 }

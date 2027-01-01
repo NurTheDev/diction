@@ -24,15 +24,15 @@ export async function guestGroups(guests:readonly {_id:Id;admission?:Id}[],sessi
 export async function notSitting(examIds:readonly Id[],classIds:readonly (Id|string)[]):Promise<Map<string,string[]>>{
   const away=new Map<string,string[]>();
   if(!examIds.length||!classIds.length)return away;
-  const [plan,exams]=await Promise.all([subjectPlan(),CenterExam.find({_id:{$in:examIds}}).select('classGroups movedStudents subjects._id subjects.name subjectSelections.student excludedStudents.student')
-    .lean<{_id:Id;movedStudents?:MovedStudent[];classGroups:Id[];subjects:{_id:Id;name:{bn:string}}[];subjectSelections?:{student:Id}[];excludedStudents?:{student:Id}[]}[]>()]);
+  const [plan,exams]=await Promise.all([subjectPlan(),CenterExam.find({_id:{$in:examIds}}).select('classGroups movedStudents subjects._id subjects.name subjects.groups subjectSelections.student excludedStudents.student')
+    .lean<{_id:Id;movedStudents?:MovedStudent[];classGroups:Id[];subjects:{_id:Id;name:{bn:string};groups?:string[]}[];subjectSelections?:{student:Id}[];excludedStudents?:{student:Id}[]}[]>()]);
   const asked=new Set(classIds.map(String)),moved=exams.flatMap(exam=>(exam.movedStudents||[]).filter(row=>asked.has(String(row.classGroup))).map(row=>row.student));
   const students=await CenterStudent.find({status:'active',group:{$in:STUDENT_GROUPS},$or:[{classGroup:{$in:classIds}},...(moved.length?[{_id:{$in:moved}}]:[])]}).select('classGroup group subjectsOff subjectsOn').limit(5001).lean<(GroupChoice&{_id:Id;classGroup:Id})[]>();
   if(!students.length)return away;
   const out=exams.map(exam=>{
     const sat=new Set((exam.movedStudents||[]).filter(row=>asked.has(String(row.classGroup))).map(row=>String(row.student)));
     const classes=new Set(exam.classGroups.map(String)),decided=new Set([...(exam.subjectSelections||[]),...(exam.excludedStudents||[])].map(row=>String(row.student)));
-    const subjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));
+    const subjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn,groups:subject.groups}));
     return {exam:exam._id,students:students.filter(student=>(classes.has(String(student.classGroup))||sat.has(String(student._id)))&&!decided.has(String(student._id))&&!groupSubjectIds(plan,student,subjects)?.length).map(student=>student._id)};
   }).filter(row=>row.students.length);
   if(!out.length)return away;

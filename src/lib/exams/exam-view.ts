@@ -44,7 +44,7 @@ export interface ExamListView{id:string;name:string;type:string;date:string;stat
 interface ExamDoc{
   _id:mongoose.Types.ObjectId;name:{bn:string;en?:string};type:string;date:string;status:string;
   scaleName?:string;examShift?:string;classGroups:mongoose.Types.ObjectId[];requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];
-  subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
+  subjects:{_id:mongoose.Types.ObjectId;name:{bn:string;en?:string};groups?:string[];fullMarks:number;passMarks:number;parts?:{name:{bn:string;en?:string};marks:number}[]}[];
   gradeBands:{min:number;label:string;point?:number}[];
   excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;result?:unknown}[];
   pastClasses?:ClassDoc[];
@@ -152,8 +152,8 @@ export async function examDetailView(examId:string,scope:ExamScope,locale:string
   }));
   const byResult=new Map(results.map(row=>[String(row.student),row]));
   const guestIds=new Set(guests.map(guest=>String(guest._id)));
-  const selections=choicesOf(exam),examSubjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn}));
-  const subjectNames=examSubjects.map(subject=>subject.name),matters=groupMatters(plan,subjectNames);
+  const selections=choicesOf(exam),examSubjects=exam.subjects.map(subject=>({id:String(subject._id),name:subject.name.bn,groups:subject.groups}));
+  const subjectNames=examSubjects.map(subject=>subject.name),matters=groupMatters(plan,subjectNames)||examSubjects.some(subject=>subject.groups?.length);
   const senior=new Set(groups.filter(group=>splitsIntoGroups({id:String(group._id),name:group.name,level:group.level,year:group.academicYear})).map(group=>String(group._id)));
   const everyone:ViewStudent[]=[...students].sort((a,b)=>compareRoster(
     {roll:String(a.roll||''),name:localName(a.name,locale)},{roll:String(b.roll||''),name:localName(b.name,locale)}),

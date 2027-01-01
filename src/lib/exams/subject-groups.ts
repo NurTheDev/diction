@@ -13,7 +13,8 @@ export const PLAN_PARTS=['common',...STUDENT_GROUPS] as const;
 export type SubjectPlan=Record<typeof PLAN_PARTS[number],string[]>;
 /** What is saved on a student: the group, and only where they differ from it. */
 export interface GroupChoice{group?:string;subjectsOff?:string[];subjectsOn?:string[]}
-export interface NamedSubject{id:string;name:string}
+/** `groups` on an exam's subject: only these departments sit it, whatever the list says. */
+export interface NamedSubject{id:string;name:string;groups?:readonly string[]}
 
 /* i18n-scan-allow-start: subject names as the centre writes them on an exam, and the other ways people write them. */
 /** The owner's own list (December 2026). Settings can change it. */
@@ -64,10 +65,10 @@ export function planSubjects(plan:SubjectPlan):string[]{
 }
 
 /** Does this student sit this subject? A subject the list does not know is for everybody, as before. */
-export function takesSubject(plan:SubjectPlan,person:GroupChoice):(name:string)=>boolean{
+export function takesSubject(plan:SubjectPlan,person:GroupChoice):(name:string,groups?:readonly string[])=>boolean{
   const mine=keysOf([...plan.common,...plan[person.group as StudentGroup]]),known=keysOf(planSubjects(plan)),
     off=keysOf(person.subjectsOff),on=keysOf(person.subjectsOn);
-  return name=>{const key=subjectKey(name);return on.has(key)||!off.has(key)&&(mine.has(key)||!known.has(key))};
+  return (name,groups)=>{const key=subjectKey(name);return on.has(key)||!off.has(key)&&(groups?.length?groups.includes(person.group||''):mine.has(key)||!known.has(key))};
 }
 
 /** The group half of a saved student form. undefined when the form did not ask, so nothing is written. */
@@ -85,7 +86,7 @@ export function groupFromForm(form:FormData,plan:SubjectPlan,before?:GroupChoice
 export function groupSubjectIds(plan:SubjectPlan,person:GroupChoice|null|undefined,subjects:readonly NamedSubject[]):string[]|undefined{
   if(!person||!isStudentGroup(person.group))return undefined;
   const takes=takesSubject(plan,person);
-  return subjects.filter(subject=>takes(subject.name)).map(subject=>subject.id);
+  return subjects.filter(subject=>takes(subject.name,subject.groups)).map(subject=>subject.id);
 }
 
 /** Remember a hand choice: what the ticks say differently from the group, for the subjects that were on the screen. */

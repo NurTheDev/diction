@@ -55,7 +55,7 @@ const partShape=z.object({name:z.string().trim().min(1).max(200),obtained:score.
 const markShape=z.object({subject:id,obtained:score.nullable(),absent:z.boolean(),parts:z.array(partShape).max(12).optional()});
 const markInput=z.object({examId:id,studentId:id,version:z.number().int().min(-1),allowedClasses:allowed,marks:z.array(markShape).min(1).max(24)});
 const batchInput=z.object({examId:id,allowedClasses:allowed,rows:z.array(z.object({studentId:id,version:z.number().int().min(-1),marks:z.array(markShape).min(1).max(24)})).min(1).max(500)});
-type Ex={_id:mongoose.Types.ObjectId;examShift?:string;movedStudents?:MovedStudent[];requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
+type Ex={_id:mongoose.Types.ObjectId;examShift?:string;movedStudents?:MovedStudent[];requestId?:string;createdBy?:mongoose.Types.ObjectId;name:{bn:string};type:string;date:string;scaleName?:string;classGroups:mongoose.Types.ObjectId[];gradeBands:{min:number;label:string;point?:number}[];subjects:{_id:mongoose.Types.ObjectId;name:{bn:string};groups?:string[];fullMarks:number;passMarks:number;parts?:{name:{bn:string};marks:number}[]}[];status:string;requireSubjectSelection?:boolean;subjectSelections?:{student:mongoose.Types.ObjectId;subjects:mongoose.Types.ObjectId[];offered?:mongoose.Types.ObjectId[]}[];excludedStudents?:{student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;guest?:boolean;result?:(Row&Record<string,unknown>)|null}[]};
 type Row={_id:mongoose.Types.ObjectId;student:mongoose.Types.ObjectId;classGroup?:mongoose.Types.ObjectId;revision?:number;marks?:{subject:string;obtained:number|null;absent:boolean;parts?:{name:string;obtained:number|null;absent?:boolean}[]}[];total?:number;grade?:string;percentage?:number;position?:number};
 /** An exam may be asked for one class at a time (the old single-class form) or several at once (R5). */
 export function classIdsOf(input:unknown):string[]{const raw=(input as {classIds?:unknown;classId?:unknown})||{};const list=Array.isArray(raw.classIds)?raw.classIds:raw.classId?[raw.classId]:[];return [...new Set(list.map(x=>String(x).toLowerCase()))]}
@@ -113,7 +113,7 @@ function applyMarks(exam:Ex,studentId:string,version:number,marks:{subject:strin
 }
 type Person={defaultExamSubjects?:string[]}&GroupChoice;
 const PERSON_FIELDS='_id classGroup defaultExamSubjects group subjectsOff subjectsOn';
-const namedSubjects=(exam:Ex)=>exam.subjects.map(s=>({id:String(s._id),name:s.name.bn}));
+const namedSubjects=(exam:Ex)=>exam.subjects.map(s=>({id:String(s._id),name:s.name.bn,groups:s.groups}));
 function subjectsFor(exam:Ex,plan:SubjectPlan,studentId:string,person:Person|null|undefined,savedMarks:string[]=[]):string[]{
   const subjects=namedSubjects(exam);
   return applicableSubjects(subjects,studentId,choicesOf(exam),person?.defaultExamSubjects,savedMarks,groupSubjectIds(plan,person,subjects));

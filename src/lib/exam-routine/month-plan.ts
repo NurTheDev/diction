@@ -17,7 +17,7 @@ const ORDER:Record<string,string>={'4':'bangla science bgs math religion english
 const SENIOR='bangla english2 physics/accounting/history math chemistry/finance/geography bgs/science/science '
   +'biology/business/civics english1 higher_math/accounting/history physics/finance/geography math religion';
 // i18n-scan-allow-start: how the centre writes the two papers on an exam.
-const PAPERS=['১ম পত্র','২য় পত্র'];
+export const PAPERS=['১ম পত্র','২য় পত্র'];
 // i18n-scan-allow-end
 
 /** The order for one class. A class without one of its own takes the centre's subject list as it stands. */

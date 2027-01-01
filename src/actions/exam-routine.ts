@@ -7,16 +7,14 @@ import {revalidatePath} from 'next/cache';
 import {getCurrentUser} from '@/lib/current-user';
 import {getExamScope} from '@/lib/exams/exam-actor';
 import {roleDisabled} from '@/lib/admin/role-switch';
-import {CenterActivityLog,CenterClassGroup,CenterExam,CenterExamResult} from '@/models/CenterRecords';
+import {CenterActivityLog,CenterClassGroup,CenterExam} from '@/models/CenterRecords';
 import {CenterExamRoutine} from '@/models/CenterExamRoutine';
-import {rangesToBands,DEFAULT_GRADING_RANGES} from '@/lib/exams/vocab';
-import {keyOf,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
+import {keyOf,lineKey,shiftsOf,validateEntry,validMonth} from '@/lib/exam-routine/rules';
 import {numbered} from '@/lib/exam-routine/month-plan';
 import {asciiDigits} from '@/lib/admin/format';
 import {acquireCenterLocks} from '@/lib/center/import-locks';
-import {registerExamAdmissionsForNewDraft} from '@/lib/exams/exam-only-roster';
+import {changeEntry,createEntry,openEntry} from '@/lib/exam-routine/write';
 const get=(f:FormData,k:string)=>String(f.get(k)||'').trim();
-const yearMonth=(d:string)=>d.slice(0,7);
 const errors=new Set(['INVALID_ENTRY','INVALID_SCOPE','STALE','RESULTS_LOCKED','DUPLICATE','UNAVAILABLE','FAILED']);
 async function actor(){
   const user=await getCurrentUser(),scope=await getExamScope('examRoutine');
@@ -26,15 +24,6 @@ async function actor(){
   return scope;
 }
 function refresh(){for(const locale of ['en','bn'])for(const path of ['/admin/students/exam-routine','/teacher/exam-routine','/dashboard','/dashboard/exam-routine','/parent/exam-routine','/teacher/exams','/admin/center-exams'])revalidatePath(`/${locale}${path}`)}
-interface NewEntry{requestId:string;classId:string;shift:string;date:string;subject:string;syllabus:string;fullMarks:number;passMarks:number}
-/** One exam on the routine, with the draft exam its marks are written in. Inside a transaction that holds the class's lock. */
-async function createEntry({requestId,classId,shift,date,subject,syllabus,fullMarks,passMarks}:NewEntry,userId:string,session:mongoose.ClientSession){
-  const [exam]=await CenterExam.create([{requestId:randomUUID(),createdBy:userId,name:{bn:`${subject} · ${shift}`,en:''},date,type:'monthly',
-    classGroups:[classId],examShift:shift,subjects:[{name:{bn:subject,en:''},fullMarks,passMarks}],gradeBands:rangesToBands(DEFAULT_GRADING_RANGES).map(b=>({min:b.min,label:b.label,point:b.point})),scaleName:'default',status:'draft'}],{session});
-  await registerExamAdmissionsForNewDraft(exam,userId,session);
-  const [created]=await CenterExamRoutine.create([{requestId,classGroup:classId,shift,month:yearMonth(date),date,subject,subjectKey:keyOf(subject),syllabus,fullMarks,passMarks,exam:exam._id,createdBy:userId,updatedBy:userId}],{session});
-  await CenterActivityLog.create([{actor:userId,action:'exam.routine.published',target:created._id,after:{classId,shift,month:yearMonth(date),date,subject,exam:exam._id}}],{session});
-}
 export async function saveExamRoutine(form:FormData):Promise<void>{
   const locale=get(form,'locale')==='en'?'en':'bn',role=get(form,'section')==='teacher'?'teacher':'admin/students';
   const classId=get(form,'classId'),shift=get(form,'shift'),month=get(form,'month');let failure='';
@@ -51,30 +40,16 @@ export async function saveExamRoutine(form:FormData):Promise<void>{
     const session=await mongoose.startSession();
     try{await session.withTransaction(async()=>{
       if(id){
-        if(!mongoose.isValidObjectId(id))throw Error('STALE');
-        const row=await CenterExamRoutine.findOne({_id:id,classGroup:classId,shift,month}).session(session);
-        if(!row||Number(get(form,'revision'))!==row.revision)throw Error('STALE');
-        const exam=await CenterExam.findById(row.exam).session(session);
-        if(!exam)throw Error('UNAVAILABLE');
-        const hasResults=!!await CenterExamResult.exists({exam:exam._id}).session(session);
+        const entry=await openEntry(id,{classId,shift,month},Number(get(form,'revision')),session),{row,exam,locked}=entry;
         if(op==='delete'){
-          if(hasResults||exam.status!=='draft')throw Error('RESULTS_LOCKED');
+          if(locked)throw Error('RESULTS_LOCKED');
           await CenterExamRoutine.deleteOne({_id:row._id,revision:row.revision},{session});
           await CenterExam.deleteOne({_id:exam._id,status:'draft'},{session});
           await CenterActivityLog.create([{actor:scope.userId,action:'exam.routine.removed',target:row._id,after:{classId,shift,month,date:row.date,subject:row.subject}}],{session});
           return;
         }
         if(op!=='save')throw Error('INVALID_ENTRY');
-        const shapeChanged=row.date!==date||row.subject!==subject||row.fullMarks!==fullMarks||row.passMarks!==passMarks;
-        if(shapeChanged&&(hasResults||exam.status!=='draft'))throw Error('RESULTS_LOCKED');
-        if(row.date===date&&row.subject===subject&&row.syllabus===syllabus&&row.fullMarks===fullMarks&&row.passMarks===passMarks)return;
-        const collision=await CenterExamRoutine.exists({_id:{$ne:row._id},classGroup:classId,shift,date,subjectKey:keyOf(subject)}).session(session);
-        if(collision)throw Error('DUPLICATE');
-        const version={date:row.date,subject:row.subject,syllabus:row.syllabus,fullMarks:row.fullMarks,passMarks:row.passMarks,at:new Date(),by:scope.userId,reason:get(form,'reason').slice(0,500)};
-        if(shapeChanged){exam.date=date;exam.name={bn:`${subject} · ${shift}`,en:''};exam.subjects=[{name:{bn:subject,en:''},fullMarks,passMarks}] as typeof exam.subjects;await exam.save({session})}
-        const changed=await CenterExamRoutine.updateOne({_id:row._id,revision:row.revision},{$set:{date,subject,subjectKey:keyOf(subject),syllabus,fullMarks,passMarks,updatedBy:scope.userId},$push:{history:version},$inc:{revision:1}},{session,runValidators:true});
-        if(changed.modifiedCount!==1)throw Error('STALE');
-        await CenterActivityLog.create([{actor:scope.userId,action:'exam.routine.changed',target:row._id,before:version,after:{date,subject,syllabus,fullMarks,passMarks}}],{session});
+        await changeEntry(entry,{date,subject,syllabus,fullMarks,passMarks,reason:get(form,'reason')},scope.userId,session);
       }else{
         if(op!=='save')throw Error('INVALID_ENTRY');
         const requestId=get(form,'requestId');if(!/^[a-f0-9-]{36}$/.test(requestId))throw Error('INVALID_ENTRY');
@@ -109,7 +84,7 @@ export async function saveExamMonth(input:unknown):Promise<MonthReply>{
     try{await session.withTransaction(async()=>{
       made=0;
       await acquireCenterLocks([`exam-class:${classId.toLowerCase()}`],session);
-      const had=new Set((await CenterExamRoutine.find({classGroup:classId,shift,month}).select('date subjectKey').session(session).lean<{date:string;subjectKey:string}[]>()).map(row=>`${row.date}:${row.subjectKey}`));
+      const had=new Set((await CenterExamRoutine.find({classGroup:classId,shift,month}).select('date subject').session(session).lean<{date:string;subject:string}[]>()).map(row=>`${row.date}:${keyOf(row.subject)}`));
       for(const row of rows){
         const key=`${row.date}:${keyOf(row.subject)}`;
         if(had.has(key))continue;
@@ -135,8 +110,8 @@ export async function saveSyllabuses(form:FormData):Promise<void>{
     if((scope.role==='teacher')!==(role==='teacher')||!mongoose.isValidObjectId(classId)||!validMonth(month)||(scope.classGroups&&!scope.classGroups.includes(classId)))throw Error('INVALID_SCOPE');
     const written=new Map([...form.entries()].flatMap(([name,value])=>name.startsWith('syllabus:')&&String(value).trim()?[[name.slice(9),String(value).trim().replace(/\r\n/g,'\n')] as const]:[]));
     if([...written.values()].some(text=>text.length>1200))throw Error('INVALID_ENTRY');
-    const rows=await CenterExamRoutine.find({classGroup:classId,month}).select('date shift subject syllabus fullMarks passMarks revision').lean<{_id:mongoose.Types.ObjectId;date:string;shift:string;subject:string;syllabus?:string;fullMarks:number;passMarks:number;revision:number}[]>();
-    const byShift=[...new Set(rows.map(row=>row.shift))].flatMap(word=>numbered(rows.filter(row=>row.shift===word).map(row=>({...row,name:row.subject}))));
+    const rows=await CenterExamRoutine.find({classGroup:classId,month}).select('date shift subject groups syllabus fullMarks passMarks revision').lean<{_id:mongoose.Types.ObjectId;date:string;shift:string;subject:string;groups?:string[];syllabus?:string;fullMarks:number;passMarks:number;revision:number}[]>();
+    const byShift=[...new Set(rows.map(row=>row.shift))].flatMap(word=>numbered(rows.filter(row=>row.shift===word).map(row=>({...row,name:lineKey(row.subject,row.groups)}))));
     const texts=new Map(byShift.flatMap(row=>row.shift===shift&&written.has(String(row._id))?[[row.key,written.get(String(row._id))!] as const]:[]));
     const everywhere=form.has('everyShift');
     for(const row of byShift){

@@ -100,11 +100,11 @@ async function upcomingExams(
       name: { bn: string; en?: string };
       type: string;
       date: string;
-      subjects: { name: { bn: string }; fullMarks: number }[];
+      subjects: { name: { bn: string }; groups?: string[]; fullMarks: number }[];
     }[]>();
   // The departments of Class 9 and up sit side by side: show what this student sits. Three subjects a day is usual.
   const sits = isStudentGroup(student.group) && all.length ? takesSubject(await subjectPlan(), student) : null;
-  const docs = all.filter((exam) => !sits || !exam.subjects?.length || exam.subjects.some((subject) => sits(subject.name.bn))).slice(0, 6);
+  const docs = all.filter((exam) => !sits || !exam.subjects?.length || exam.subjects.some((subject) => sits(subject.name.bn, subject.groups))).slice(0, 6);
   const plans = docs.length
     ? await CenterExamRoutine.find({ exam: { $in: docs.map((d) => d._id) }, classGroup: student.classGroup })
         .select("exam syllabus")
