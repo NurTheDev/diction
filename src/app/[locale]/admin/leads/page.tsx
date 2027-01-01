@@ -223,7 +223,6 @@ export default async function Leads({
           <p>{t("desc")}</p>
         </div>
         <div className="list-row-actions">
-          <Link className="text-link" href="/admin/leads/check-in" data-lead-check-in="">{t("checkIn.open")}</Link>
           {isAdmin&&<Link className="admin-mini-button" href="/admin/exports" data-lead-all-export="">
             <FileDown size={15} aria-hidden="true"/>{tx('link')}
           </Link>}

@@ -502,14 +502,14 @@ School fields offer an instant local list (also on the public admission form). S
 
 - Every published practice test (`/practice-tests/<slug>`) works as a free admission test. After the result, the taker sees **Want a teacher to call you?** with name and phone (both required).
 - `POST /api/practice-tests/<slug>/lead`: same-origin only, 5 per 10 minutes per IP, 4 KB body, Zod-checked. The score is computed again on the server from the stored answer key; the browser never sends a score and never receives the key before submitting.
-- A new number becomes one visitor with source `other`, the test's grade as class, and a note "Online test: <title> — score x/y". A number already on file gets that note on the existing visitor instead (as the desk check-in does). No SMS is sent.
+- A new number becomes one visitor with source `other`, the test's grade as class, and a note "Online test: <title> — score x/y". A number already on file gets that note on the existing visitor instead . No SMS is sent.
 - Notes from the website have no staff author.
 - Test: `npm run test:practice-lead:db`.
 
 ## Referrals (roadmap #24)
 
 - A visitor (lead) has an optional **Referred by**: a phone (stored as 01XXXXXXXXX) or a centre student ID (upper case). Anything else is dropped, not stored (`src/lib/leads/referral.ts`).
-- Staff fill it in the quick-add panel (under more fields); the desk check-in form (#23) asks "Who told you about us?" and, when answered, saves the visitor with source `referral`.
+- Staff fill it in the quick-add panel (under more fields); the separate desk check-in form (#23) was removed on 2027-01-01 as a duplicate of it, and `/admin/leads/check-in` opens **New visitor**.
 - `/admin/leads/referrals` (same guard as the funnel, linked from the funnel page) lists each referrer, the student it matches, visitors sent, and how many were admitted (same admitted evidence as the funnel).
 - Counts only. A reward that touches fees waits for the owner's discount rules (#10).
 - Tests: `tests/referral.test.ts` (in `npm test`), `npm run test:referral:db`.
@@ -752,15 +752,6 @@ Since 2026-12-29 the page is "families to check on": a long absence alone (as be
 days' rolls, at least five of them), falling marks (15 points under the three exams before, or under 33%) and two or more
 unpaid months together. The rules are pure (`src/lib/attendance/risk.ts`), the readers in `risk-data.ts`. Unpaid months are
 read and shown only for staff who may see payments.
-
-## Front-desk self check-in (roadmap #23)
-
-Visitors list → "Self check-in" opens `/admin/leads/check-in`: a large form for a desk tablet that staff
-have signed in to (same guard as the visitors screens). The visitor writes the student's name and phone
-(required, the owner's rule) and optionally guardian, class and what they want. A new number becomes a
-walk-in visitor through the normal lead writer; a number already on file adds a "Visited again (self
-check-in)" note to that visitor instead of a duplicate. The visitor only ever sees "thank you" or
-"welcome back", never another record. The form clears itself after a success.
 
 ## Website visits counter (roadmap #31)
 
@@ -1187,6 +1178,7 @@ The page shows recorded attendance, homework **due in that week** with the lates
 - **Exam-only fees are income.** From 2027-01-01 a fee paid by an exam-only student counts in the daily and monthly reports, the year, the receipt check and the profit page, as its own line (*exam only*). Months before that date keep the totals they were reported with (`EXAM_ONLY_FROM` in `src/lib/reports/report-rows.ts`). Tuition and exam-only receipts share one book, so a number used in one is refused in the other. Test: `npm run test:exam-income:db`.
 - **What a family reads about fees.** An amount is *due* only after its pay-by day. Before that the home, the fees page and the weekly report say how much this month's fee is and until when it can be paid (`src/components/fees/due-lines.tsx`).
 - **Money reports are closed to staff.** The reports hub, month, year, profit, receipt check and month end need the individual permission *Money reports* (`reports`), which an admin can give to anybody under Roles. Without it a person who takes fees sees only their own receipts of the day.
+- **Last year's dues on the fee desk.** The desk opens on this year. When a student's oldest owed month belongs to an earlier year, a button above the months says so; it opens that year with that month ticked.
 - **Do next, two more lines.** Yesterday's cash that nobody counted, and last month's salaries, rent and bills when nothing is written yet.
 - **Sign-in limits (`src/lib/login-limit.ts`).** Forty tries in ten minutes from one address and eight on one account from one address, so a whole centre behind one internet line can sign in. A correct password gives its try back, and a device the account has used before is never locked out by somebody else's wrong tries. Test: `npm run test:login:db`.
 - **The backup a person downloads** holds every collection, like the weekly cloud copy. Passwords, sign-in secrets and keys are left out (`src/lib/cloud/backup-rules.ts`).

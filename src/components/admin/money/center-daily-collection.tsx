@@ -716,6 +716,15 @@ export function DailyCollection({
               {student.status === "on_hold" && (
                 <p className="admin-feedback">{t("heldNote")}</p>
               )}
+              {student.nextUnpaid && student.nextUnpaid.year < student.year && !receiptOpen && (
+                <div className="daily-repeat-offer" data-older-due>
+                  <button type="button" className="admin-mini-button"
+                    onClick={() => void choose(student.id, student.nextUnpaid!.year, student.nextUnpaid!.month)}>
+                    {t("olderDueButton", {year: dg(student.nextUnpaid.year)})}
+                  </button>
+                  <p>{t("olderDueHelp", {month: months[student.nextUnpaid.month - 1], year: dg(student.nextUnpaid.year)})}</p>
+                </div>
+              )}
               {repeatOffer && !receiptOpen && (
                 <div className="daily-repeat-offer" data-repeat-monthly>
                   <button type="button" className="admin-mini-button"

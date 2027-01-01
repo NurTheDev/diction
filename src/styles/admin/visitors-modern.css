@@ -835,33 +835,6 @@ form.list-filter > button.admin-mini-button[aria-expanded="true"] {
   }
 }
 
-/* Front-desk visitor entry (not a visitor-facing kiosk on a signed-in admin session). */
-.check-in-page {max-width: 960px;min-width: 0;}
-.check-in-page .admin-heading {align-items: flex-start;}
-.check-in-page .admin-panel {margin-top: 16px;}
-.check-in-page .admin-panel-body {padding: 24px;}
-.check-in {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 18px;
-  max-width: 820px;
-}
-.check-in label {display:grid;align-content:start;gap:7px;min-width:0;font-weight:700;}
-.check-in input {
-  width:100%;min-width:0;min-height:46px;padding:10px 12px;
-  border:1px solid var(--rf-line-strong,#dcdfea);border-radius:10px;
-  background:var(--rf-surface,#fff);color:var(--rf-ink,#171a33);font:inherit;
-}
-.check-in input:focus-visible {outline:2px solid var(--rf-brand,#2e3192);outline-offset:2px;}
-.check-in button {justify-self:start;min-height:46px;min-width:170px;}
-.check-in-note {grid-column:1/-1;margin:0;padding:14px 16px;border-radius:10px;font-weight:600;}
-.check-in-note.is-ok {background:#e6f6ee;color:var(--palette-green-deep);}
-.check-in-note.is-error {background:#fdecec;color:var(--palette-red);}
-@media (max-width: 650px) {
-  .check-in-page .admin-panel-body {padding:16px;}
-  .check-in {grid-template-columns:minmax(0,1fr);}
-}
-
 /* Idea #6: actionable calls above the general visitor book. */
 .vc-queue { margin: 18px 0; padding: 18px; border: 1px solid #cbd5e1; border-radius: 14px; background: var(--surface, #fff); color: var(--foreground, #172033); }
 .vc-queue h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }

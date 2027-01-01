@@ -4370,27 +4370,6 @@
     "multiDayTrial": "Trial classes & feedback",
     "profileAbout": "Visitor & class",
     "profileJourney": "Interest",
-    "checkIn": {
-      "open": "Front-desk form",
-      "title": "Add a visitor at the front desk",
-      "lede": "For staff only. A new number adds a visitor to the list; a number already on file records a return visit on that visitor. Do not hand a signed-in admin screen to a visitor.",
-      "studentName": "Student's name",
-      "phone": "Phone number",
-      "guardianName": "Guardian's name (optional)",
-      "classLabel": "Class (optional)",
-      "school": "School (optional)",
-      "interestedIn": "What are you looking for? (optional)",
-      "submit": "Save visitor",
-      "saving": "Saving…",
-      "thanks": "Visitor added to the list.",
-      "welcomeBack": "Return visit added to the existing visitor’s notes.",
-      "againNote": "Returned to the front desk: {name} · {interest}",
-      "needName": "Please write the student's name.",
-      "needPhone": "Please write a correct phone number.",
-      "failed": "Could not save. Please try again.",
-      "referredBy": "Who told you about us? (phone or student ID, optional)",
-      "back": "← Visitors"
-},
     "referredBy": "Referred by (phone or student ID)",
     "referrals": {
       "title": "Referrals",
@@ -5792,7 +5771,9 @@
     "dueListNoMatch": "Nobody with dues matches this filter.",
     "familyOpen": "Collect for family",
     "familyBack": "Back to one student",
-    "todayExamOnly": "Exam-only fees: {count} receipts · {amount}"
+    "todayExamOnly": "Exam-only fees: {count} receipts · {amount}",
+    "olderDueButton": "Show what is owed for {year}",
+    "olderDueHelp": "Money is owed from {month} {year}. Pressing this ticks that month."
   },
   "exams": {
     "groups": {
@@ -9816,10 +9797,6 @@
         "Press New visitor when somebody asks about the center. A name and a mobile number are enough.",
         "Press a person: their details open beside the list, and you write the result of the call and a note there.",
         "Give the next call a day and they come back to the call list on that day by themselves."
-      ],
-      "/admin/leads/check-in": [
-        "Write the name and mobile number of whoever came to the office, and save.",
-        "A number we already know makes no second row: the visit is added to that person’s notes."
       ],
       "/admin/leads/schedules": [
         "Choose on which day which visitors get an SMS.",

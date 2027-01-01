@@ -44,7 +44,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 40 | Login alerts + sign out other devices | done | `/account/security`: last 10 sign-ins, sign out everywhere; push on a new device. |
 | 41 | Unusual-activity alerts (big void, after-hours delete, big SMS) | done | push to other super admins; thresholds in `src/lib/admin/watch-rules.ts` |
 | 42 | Backups go off-site + restore drill doc | done (owner: add 2 GitHub secrets) | weekly encrypted GitHub Actions copy, restore-tested each run; `docs/RESTORE-DRILL.md` |
-| 43 | Sentry DSN + UptimeRobot | blocked | UptimeRobot needs no code: the owner adds a free monitor on `/api/health` (steps in `docs/DEPLOYMENT.md`, Health check). Sentry needs the `@sentry/nextjs` package, which was not approved. |
+| 43 | Sentry DSN + UptimeRobot | owner | The code is ready. The owner adds a free monitor on `/api/health`, and if wanted the Sentry DSN; `@sentry/nextjs` is installed and stays off without it (both in `docs/DEPLOYMENT.md`). |
 | 7 | Expenses + teacher salaries → profit report | done | `/admin/reports/profit`; expenses voided never deleted; income = monthly report total |
 | 8 | Receipt verification (code + URL, no QR) | done | code printed on the receipt; public `/verify` page |
 | 10 | Rules-based discounts (sibling/merit/staff) | done | Sibling discount SUGGESTION on the collect screen; admin sets % (default 0 = off, max 50); never auto-applied; `test:discount:db`. Merit/staff rules need owner decisions. |
@@ -58,7 +58,7 @@ small group, each tested. **Any agent picking this up: read this file first, the
 | 21 | Parent–teacher meeting booking | done | `/teacher/meetings` + `/parent/meetings`; atomic booking; `test:meetings:db` |
 | 22 | WhatsApp Business | skipped | Costs money. |
 | 4 | Online fee payment | skipped | Until merchant account. |
-| 23 | Front-desk self check-in page for visitors | done | `/admin/leads/check-in` desk tablet form → walk-in visitor; repeat number adds a note (commit 24ce4921) |
+| 23 | Front-desk self check-in page for visitors | removed 2027-01-01 (duplicate of New visitor) | `/admin/leads/check-in` desk tablet form → walk-in visitor; repeat number adds a note (commit 24ce4921) |
 | 24 | Referral rewards | done | `referredBy` on visitors (phone or student ID), `/admin/leads/referrals` counts; no money (reward waits for #10) |
 | 25 | Free online admission test → lead | done | Public practice test result offers "have a teacher call me" → visitor (source other, score note); `test:practice-lead:db` |
 | 26 | Live seats left per batch on the site | done | course form: seats + linked class; card shows seats left / full |
