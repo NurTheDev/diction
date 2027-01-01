@@ -1387,7 +1387,7 @@
   display: grid;
   gap: 7px;
 }
-.account-more-items :is(form, .rc-inline, .rc-inline > *) {
+.account-more-items :is(form, .rc-inline, .rc-inline > :not(dialog)) {
   width: 100%;
 }
 .account-more-items :is(button, summary) {

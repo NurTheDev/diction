@@ -289,6 +289,14 @@
   width: auto;
 }
 
+/* A desktop shows the whole filter form, so its button has nothing to do there. It stays when the form is
+   folded, and on phones, where the form starts folded. */
+@media (min-width: 900px) {
+  .admin-shell .list-filters[data-always-open][open] > summary {
+    display: none;
+  }
+}
+
 /* ---------- Dashboard ---------- */
 /* The operations cards and the quick-action toolbar were flush (gap: 0); give them air. */
 .admin-shell .db-page .dops {
@@ -1137,12 +1145,14 @@
   background: #fff;
   box-shadow: 0 18px 40px -12px rgb(23 26 51 / 0.28), 0 2px 6px rgb(23 26 51 / 0.06);
 }
-.admin-shell .account-more-items :is(form, .rc-inline, .rc-inline > *, .admin-edit > summary) {
+/* Not the confirm dialog that sits inside the menu: it keeps its own width and its place in the middle. */
+.admin-shell .account-more-items :is(form, .rc-inline, .rc-inline > :not(dialog), .admin-edit > summary) {
   width: 100%;
   margin: 0;
 }
 .admin-shell .account-more-items .rc-inline {
   display: grid;
+  justify-content: stretch;
   gap: 2px;
   margin-top: 4px;
   padding-top: 6px;
@@ -1178,6 +1188,11 @@
   .admin-shell .account-more-items {
     width: min(280px, 86vw);
   }
+}
+/* The last rows of a long list open their menu upwards, so it never runs off the bottom of the page. */
+.admin-shell .admin-table tbody tr:nth-last-child(-n + 2):nth-child(n + 5) .account-more-items {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 /* An open menu floats past the table's scroll box instead of being clipped by it */
 .admin-shell :is(.admin-table-wrap, .admin-panel):has(.account-more[open]) {

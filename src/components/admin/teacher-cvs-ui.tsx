@@ -319,13 +319,15 @@ export function CvDetailDrawer({seed,initial=null,autoOpen=false,language='bn',d
   const t=useTranslations('teacherCvs');
   const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
   const [detail,setDetail]=useState<CandidateDetailView|null>(initial);
-  const [loading,setLoading]=useState(false);
+  const [loading,setLoading]=useState(false),[problem,setProblem]=useState('');
   const load=useCallback(async()=>{
-    setLoading(true);
-    const answer=await reloadCvDetail(seed.id);
-    if(answer.ok)setDetail(answer.detail);
-    setLoading(false);
-  },[seed.id]);
+    setLoading(true);setProblem('');
+    try{
+      const answer=await reloadCvDetail(seed.id);
+      if(answer.ok)setDetail(answer.detail);else setProblem(answer.message);
+    }catch{setProblem(t('errors.READ_FAILED'))}
+    finally{setLoading(false)}
+  },[seed.id,t]);
   const open=useCallback(()=>{dialog.current?.showModal();dialog.current?.scrollTo(0,0);if(!detail)void load()},[detail,load]);
   useEffect(()=>{if(autoOpen)open()},[]);// eslint-disable-line react-hooks/exhaustive-deps
   return <>
@@ -338,6 +340,7 @@ export function CvDetailDrawer({seed,initial=null,autoOpen=false,language='bn',d
           <X size={18} aria-hidden="true"/></button>
       </header>
       {loading&&<p className="admin-help" role="status">{t('loading')}</p>}
+      {!loading&&problem&&<div className="admin-feedback error" role="alert" data-cv-problem="">{problem} <button type="button" className="admin-mini-button" onClick={()=>void load()}>{t('tryAgain')}</button></div>}
       <CvDetailBody seed={seed} detail={detail} reload={load} language={language} digits={digits} kit={kit} close={()=>dialog.current?.close()}/>
     </dialog>
   </>;
@@ -358,9 +361,8 @@ function CvDetailBody({seed,detail,reload,language,digits,kit,close}:{
     void reload();
   },[fieldState,noteState,whenState,hireState,reload]);
   const message=([fieldState,noteState,whenState,hireState] as CvFormState[]).filter(state=>state.status!=='idle').slice(-1)[0];
-  if(!detail||!row){
-    return <p className="admin-help">{detail?t('loading'):t('errors.MISSING')}</p>;
-  }
+  // Until the record is here the drawer itself says "loading" or what went wrong.
+  if(!detail||!row)return null;
   return <>
     {message&&<p role="status" className={`admin-feedback ${message.status==='ok'?'':'error'}`} data-cv-drawer-message="">{message.message}</p>}
     <div className="cv-drawer-overview">

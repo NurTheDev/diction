@@ -4355,6 +4355,7 @@
     }
   },
   "teacherCvs": {
+    "tryAgain": "Try again",
     "teaching": {
       "title": "Confirmed class–subject eligibility",
       "hint": "Pick classes and subjects below to add them together. Matching classes group automatically, and you can adjust any single class anytime.",
@@ -4730,6 +4731,7 @@
     "errors": {
       "BAD_TEACHING_ASSIGNMENTS": "Invalid class and subject selection. Please select again.",
       "FORBIDDEN": "Only an admin can do this.",
+      "READ_FAILED": "This CV could not be opened. Check the internet and try again.",
       "MISSING": "That CV is no longer here.",
       "NO_NAME": "A name is needed before a CV can be saved.",
       "NAME_TOO_LONG": "That name is longer than 120 letters.",
@@ -7858,6 +7860,10 @@
     }
   },
   "classAdmin": {
+    "oldClasses": {
+      "show": "Show closed classes of past years ({count})",
+      "hide": "Hide closed classes of past years"
+    },
     "oldBatches": "Old batches",
     "yearFees": {
       "title": "Class fees for {year}",

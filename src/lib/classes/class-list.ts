@@ -37,3 +37,9 @@ export function tidyClassList<T extends ListedClass>(groups:readonly T[],year:nu
 /** The list a new student chooses from when they start in `year`: that year's classes, and a class only another year has. */
 export const classListOf=<T extends ListedClass>(groups:readonly T[],year:number,names:Record<ClassPlace,{bn:string;en:string}>,shifts:{bn:ShiftLabels;en:ShiftLabels}):T[]=>
   tidyClassList(groups.filter(group=>group.year===year||!group.place||!groups.some(other=>other.year===year&&other.place===group.place)),year,names,shifts,()=>true);
+
+/** The Classes page: a closed class of a past year leaves the board by itself. It is kept, because old fees, marks and rolls name it. */
+export const currentClasses=<T extends {academicYear:number;active:boolean}>(cards:readonly T[],year:number):{shown:T[];old:T[]}=>{
+  const past=(card:T)=>!card.active&&card.academicYear<year;
+  return {shown:cards.filter(card=>!past(card)),old:cards.filter(past)};
+};

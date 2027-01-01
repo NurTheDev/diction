@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {inClassOrder,shiftInName,isPlainClass,isPlainName,placeOf,batchesFor,namesClash,classKeyOf,classKeyOfGroup,cohortOf,examBatches,gradeOfKey,matchClasses} from '../src/lib/classes/class-catalog';
+import {currentClasses} from '../src/lib/classes/class-list';
 import {normalizeClassLabel} from '../src/lib/leads/lead-class';
 const dec=new Date('2026-12-22T06:00:00Z'),jan=new Date('2027-01-05T06:00:00Z');
 const same:Record<string,string|null>={'9':'c9','৯':'c9','Class 9':'c9','Class 11 (XI)':'c11','XII':'c12','Class 9 BS':'c9','Class 9 Science':'c9','নবম শ্রেণি':'c9','পঞ্চম':'c5','অষ্টম শ্রেণি':'c8','ক্লাস ৭':'c7',
@@ -52,4 +53,7 @@ assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','চ
 assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','Class 4 Morning','Class 9 (Day Shift)'].map(name=>classKeyOf(name)),['c4','c4','c9']);
 assert.deepEqual(['চতুর্থ শ্রেণি (দুপুর)','Class 4 Evening','চতুর্থ শ্রেণি','Class 4 Holiday'].map(shiftInName),[1,2,-1,-1]);
 assert.equal(isPlainName('Class 9 (Girls) Day'),false,'a section stays a section');
+const board=[{id:'now',academicYear:2027,active:true},{id:'closed',academicYear:2027,active:false},{id:'left',academicYear:2026,active:true},{id:'gone',academicYear:2026,active:false}];
+assert.deepEqual(currentClasses(board,2027).shown.map(c=>c.id),['now','closed','left'],'a closed class of a past year leaves the board; one that still runs stays');
+assert.deepEqual(currentClasses(board,2027).old.map(c=>c.id),['gone']);
 console.log('class catalog ok');

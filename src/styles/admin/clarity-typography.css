@@ -598,6 +598,9 @@
   align-items: center;
   gap: 12px;
 }
+.content-table-title :is(strong, small) {
+  display: block;
+}
 .content-table-title img {
   height: 56px;
   width: 72px;

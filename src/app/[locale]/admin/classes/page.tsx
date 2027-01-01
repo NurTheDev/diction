@@ -10,6 +10,7 @@ import {classKeyOfGroup} from '@/lib/classes/class-catalog';
 import {formatNumber} from '@/lib/admin/format';
 import {runNewYear} from '@/lib/classes/new-year';
 import {sessionUndoMs} from '@/lib/classes/new-year-rules';
+import {currentClasses} from '@/lib/classes/class-list';
 import {classNeeds} from '@/lib/classes/class-needs';
 import {newYearAsk} from '@/lib/classes/new-year-choices';
 import {NewYearAsk} from '@/components/admin/new-year-ask';
@@ -35,7 +36,7 @@ export const dynamic='force-dynamic';
  * The gate is the administrator's: a class is what a fee, a roll and a timetable all hang from, so the
  * screens that write one are the same ones that may — and the menu offers this door to nobody else.
  */
-export default async function Classes({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{setup?:string}>}){
+export default async function Classes({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{setup?:string;old?:string}>}){
   const admin=await requireFeaturePage('classes');
   const {locale}=await params,today=dhakaCalendar(new Date());
   const t=await getTranslations('classAdmin');
@@ -58,6 +59,7 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
     .lean<{_id:unknown;createdAt:Date;status:string;source:unknown;target:unknown}[]>():[];
   const oldBatches=!!await Batch.exists({}).catch(()=>null);
   const sessionText=await getTranslations('center.sessionMove');
+  const query=await searchParams,{shown,old}=currentClasses(board?.cards||[],today.year),showOld=query.old==='1';
   return <>
     <AdminSectionTabs section="classes" role={admin.role} pathname="/admin/classes"/>
     <div className="admin-heading">
@@ -77,13 +79,15 @@ export default async function Classes({params,searchParams}:{params:Promise<{loc
       name:(locale==='en'?row.name.en:row.name.bn)||row.name.bn}))}/>}
     {board&&!board.cards.some(c=>c.active&&c.academicYear===today.year)&&<p className="notice-box" data-class-year-missing>
       {t('setup.missing',{year:formatNumber(today.year,digits)})}</p>}
-    <ClassManagement cards={board?.cards||[]} batchOptions={board?.batchOptions||[]}
+    <ClassManagement cards={showOld?board?.cards||[]:shown} batchOptions={board?.batchOptions||[]}
       teacherOptions={board?.teacherOptions||[]}
-      year={today.year} digits={digits} canEdit={canEdit} setupNextYear={today.month>10} setupOpen={(await searchParams).setup==='1'}
+      year={today.year} digits={digits} canEdit={canEdit} setupNextYear={today.month>10} setupOpen={query.setup==='1'}
       canOpenHub={!!await getFeaturePermission('students','read')&&!!await getFeaturePermission('payments','read')}
       canOpenRoutine={!!await getFeaturePermission('schedule','read')}
       canDelete={admin.role==='admin'||admin.role==='superadmin'}
       canArchive={['admin','superadmin','staff'].includes(admin.role)&&canChangeArchivedKind(admin.role,admin.featurePermissions,'classGroup')}/>
+    {old.length>0&&<p><Link className="admin-mini-button" href={showOld?'/admin/classes':'/admin/classes?old=1'} data-old-classes>
+      {t(showOld?'oldClasses.hide':'oldClasses.show',{count:formatNumber(old.length,digits)})}</Link></p>}
     {canMove&&board&&<>
       <ClassSessionMove classes={board.cards.map(c=>({id:c.id,name:c.name,year:c.academicYear,
         active:c.active,fee:c.monthlyFee,free:c.feeFree,key:classKeyOfGroup({id:c.id,name:{bn:c.nameBn,en:c.nameEn},level:c.level,year:c.academicYear})}))} today={`${today.year}-${String(today.month).padStart(2,'0')}`} digits={digits}/>
