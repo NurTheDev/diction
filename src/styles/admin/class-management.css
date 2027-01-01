@@ -320,6 +320,13 @@
 .cm-fact-wide {
   grid-column: 1 / -1;
 }
+.cm-fact-link {
+  position: relative;
+  z-index: 1;
+  padding: 4px 0;
+  margin: -4px 0;
+  color: var(--cm-primary);
+}
 .cm-fee {
   justify-content: flex-end;
   font-weight: 600;

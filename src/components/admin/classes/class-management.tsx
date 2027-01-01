@@ -20,6 +20,7 @@ import {
   Pencil,
   Plus,
   School,
+  Shapes,
   Users,
   Wallet,
   X,
@@ -304,6 +305,7 @@ function ClassCard({
   onEdit: () => void;
 }) {
   const t = useTranslations("classAdmin");
+  const groupWords = useTranslations("exams.groups");
   /* A shift key is shown through the catalog; a word the owner typed themselves is shown as it stands,
      because it is theirs — see `shiftWordsOf`. */
   const words = shiftWordsOf(card);
@@ -311,6 +313,12 @@ function ClassCard({
   const clash = namesClash({ bn: card.nameBn, en: card.nameEn });
   const feeState =
     card.monthlyFee > 0 ? "set" : card.feeFree ? "free" : "unset";
+
+  const none = card.departments ? card.students - card.departments.science - card.departments.commerce - card.departments.arts : 0;
+  const departments = card.departments && [
+    ...(["science", "commerce", "arts"] as const).map((key) => `${groupWords(key)} ${formatNumber(card.departments![key], digits)}`),
+    ...(none > 0 ? [groupWords("classMissing", { count: formatNumber(none, digits) })] : []),
+  ].join(" · ");
 
   const badge = classBadge({ id: card.id, name: { bn: card.nameBn, en: card.nameEn }, level: card.level, year: card.academicYear });
 
@@ -393,6 +401,11 @@ function ClassCard({
               ? t("feeFreeWord")
               : t("feeNone")}
         </li>
+        {/* Science, Commerce and Arts are not classes of their own: a student of class 9 and up is given one. */}
+        {card.departments && <li className="cm-fact-wide" data-class-departments>
+          <Shapes size={15} aria-hidden="true" />
+          {canOpenHub ? <Link className="cm-fact-link" href={`/admin/students/groups?class=${card.id}`}>{departments}</Link> : <span>{departments}</span>}
+        </li>}
         {card.coming > 0 && <li className="cm-fact-wide" data-class-coming><ArrowUp size={15} aria-hidden="true" />{t("comingCount", { count: formatNumber(card.coming, digits) })}</li>}
         <li className={card.teachers.length ? "cm-fact-wide" : "cm-fact-wide cm-dim"} data-class-teachers>
           <GraduationCap size={15} aria-hidden="true" />

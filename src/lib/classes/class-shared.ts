@@ -166,6 +166,8 @@ export interface ClassCardView{
   feeFree:boolean;
   /** Children enrolled on this class right now — `active`, not held, not removed. */
   students:number;
+  /** Class 9 and up: how many of them are in Science, Commerce and Arts. Null below class 9. */
+  departments:{science:number;commerce:number;arts:number}|null;
   /** In December, on a class of next year: the students who move up into it on 1 January. */
   coming:number;
   /** Batches assigned to this class that are still running. */

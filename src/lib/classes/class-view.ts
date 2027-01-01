@@ -19,7 +19,7 @@ import {CenterClassGroup,CenterStudent} from '../../models/CenterRecords';
 import {Batch} from '../../models/Academic';
 import {User} from '../../models/User';
 import {dhakaCalendar} from '../center/month-status';
-import {CLASS_PLACES,gradeOfGroup,placeOf} from './class-catalog';
+import {CLASS_PLACES,gradeOfGroup,placeOf,splitsIntoGroups} from './class-catalog';
 import {newYearArrivals} from './new-year';
 import {CLASS_SHIFT_KEYS,feeStateOf,feeUnset,isShiftKey,shiftKeyOfWord,shiftWordsOf,
   type BatchOption,type ClassBoardView,type ClassCardView,type ClassFeeState,type ClassShiftKey,
@@ -38,6 +38,8 @@ interface GroupDoc{
   updatedAt:Date;
 }
 interface CountRow{_id:mongoose.Types.ObjectId;n:number}
+interface StudentRow extends CountRow{science:number;commerce:number;arts:number}
+const inGroup=(group:string)=>({$sum:{$cond:[{$eq:['$group',group]},1,0]}});
 interface BatchDoc{_id:mongoose.Types.ObjectId;titleBn:string;titleEn:string;grade:string;
   classGroup?:mongoose.Types.ObjectId|null;active?:boolean}
 interface TeacherDoc{_id:mongoose.Types.ObjectId;name:string}
@@ -61,8 +63,8 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
   const [studentRows,batchRows,batches,teacherRows,coming]=await Promise.all([
     CenterStudent.aggregate([
       {$match:{classGroup:{$in:ids},status:'active',deletedAt:null}},
-      {$group:{_id:'$classGroup',n:{$sum:1}}},
-    ]) as Promise<CountRow[]>,
+      {$group:{_id:'$classGroup',n:{$sum:1},science:inGroup('science'),commerce:inGroup('commerce'),arts:inGroup('arts')}},
+    ]) as Promise<StudentRow[]>,
     Batch.aggregate([
       {$match:{classGroup:{$in:ids},active:true,deletedAt:null}},
       {$group:{_id:'$classGroup',n:{$sum:1}}},
@@ -74,7 +76,7 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
     User.find({role:'teacher',active:true}).select('name').sort({name:1,_id:1}).limit(300).lean<TeacherDoc[]>(),
     newYearArrivals(),
   ]);
-  const studentCount=new Map(studentRows.map(row=>[String(row._id),row.n]));
+  const studentCount=new Map(studentRows.map(row=>[String(row._id),row]));
   const batchCount=new Map(batchRows.map(row=>[String(row._id),row.n]));
   const teacherName=new Map(teacherRows.map(row=>[String(row._id),row.name]));
   const {year}=dhakaCalendar(new Date());
@@ -85,14 +87,17 @@ export async function classBoard(language:string):Promise<ClassBoardView>{
   const ordered=groups.map(group=>({group,at:rank(group)}))
     .sort((a,b)=>a.at.map((value,i)=>value-b.at[i]).find(Boolean)||0).map(row=>row.group);
   const cards:ClassCardView[]=ordered.map(group=>{
-    const id=String(group._id);
+    const id=String(group._id),count=studentCount.get(id);
     return {
       id,nameBn:group.name.bn,nameEn:group.name.en||'',name:localName(group.name,language),
       level:String(group.level||''),shift:String(group.shift||''),
       shifts:(group.shifts||[]).map(value=>String(value)).filter(Boolean),
       room:String(group.room||''),academicYear:Number(group.academicYear)||0,
       active:group.active!==false,monthlyFee:Number(group.monthlyFee)||0,feeFree:group.feeFree===true,
-      students:studentCount.get(id)??0,coming:coming.get(id)??0,batches:batchCount.get(id)??0,
+      students:count?.n??0,
+      departments:splitsIntoGroups({id,name:group.name,level:group.level,year:Number(group.academicYear)})===true
+        ?{science:count?.science??0,commerce:count?.commerce??0,arts:count?.arts??0}:null,
+      coming:coming.get(id)??0,batches:batchCount.get(id)??0,
       teachers:(group.teachers||[]).map(value=>teacherName.get(String(value))||'').filter(Boolean),
       /* F-04 · the teachers the boxes have to open with, already ticked: names are what a card reads
          and ids are what a write posts back, and a form that guesses one from the other assigns the

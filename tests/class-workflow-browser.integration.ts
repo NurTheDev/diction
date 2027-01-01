@@ -295,6 +295,9 @@ async function run(){
     const nineCount=(await card(nineId).locator('[data-class-students]').innerText()).trim();
     assert.equal(ascii(nineCount).includes(String(await CenterStudent.countDocuments({classGroup:nineId,status:'active'}))),true,
       'a card counts the children running on the class, read in the same pass as the card itself');
+    const nineGroups=card(nineId).locator('[data-class-departments]');
+    assert.ok((await nineGroups.innerText()).includes('বিজ্ঞান')&&(await nineGroups.locator('a').getAttribute('href'))?.endsWith(`/admin/students/groups?class=${nineId}`),
+      'class 9 and up says how many are in each department and leads to where they are given');
     assert.ok(nineCount.includes('জন শিক্ষার্থী'),'in the sentence the catalog holds for a count of children');
     await shot(page,'s2-class-board-bn-1440',true);
 
