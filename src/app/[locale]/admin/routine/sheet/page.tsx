@@ -11,14 +11,11 @@ import {requireFeaturePage} from '@/lib/admin/guard';
 import {shiftIn,shiftLabelsOf} from '@/lib/classes/class-shared';
 import {WEEK_ORDER} from '@/lib/routine/centre-plan';
 import {sheetState} from '@/lib/routine/sheet';
-import type {DayChange,SheetLesson,SheetMark} from '@/lib/routine/sheet-grid';
+import {cellName,type DayChange,type SheetLesson,type SheetMark} from '@/lib/routine/sheet-grid';
 import {clock12Word} from '@/lib/routine/time';
 
 export const dynamic='force-dynamic';
 export const maxDuration=60;
-
-/** "B7" from a row and a column counted from zero. */
-const cellName=({row,col}:SheetMark):string=>{let name='',left=col+1;for(;left>0;left=Math.floor((left-1)/26))name=String.fromCharCode(65+(left-1)%26)+name;return `${name}${row+1}`};
 
 /** The weekly routine from the office's own spreadsheet: what it sent, what that changes, and one button to start it. */
 export default async function RoutineSheetPage({params}:{params:Promise<{locale:string}>}){

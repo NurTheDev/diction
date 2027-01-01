@@ -5,7 +5,7 @@ import bn from '@/messages/bn.json';
 import en from '@/messages/en.json';
 import {CenterClassGroup} from '@/models/CenterRecords';
 import {MasterRoutine} from '@/models/Routine';
-import {RoutineSheet} from '@/models/RoutineSheet';
+import {RoutineSheet,type SheetKey} from '@/models/RoutineSheet';
 import {purgeAtFor} from '@/models/recycle';
 import {audit} from '@/lib/admin/helpers';
 import {CLASS_SHIFT_KEYS,SAVED_SHIFT_WORDS,WHOLE_CLASS,routineShiftWords,shiftIn,shiftLabelsOf} from '@/lib/classes/class-shared';
@@ -120,21 +120,21 @@ export const sheetSummary=(check:SheetCheck)=>{
 
 /* ── the link and the draft ── */
 
-export async function linkSheet(actor:string):Promise<string>{
+export async function linkSheet(actor:string,key:SheetKey='sheet'):Promise<string>{
   const token=randomBytes(24).toString('hex');
-  await RoutineSheet.updateOne({key:'sheet'},{$set:{tokenHash:hashOf(token),linkedBy:actor,seenAt:null}},{upsert:true});
-  await audit(actor,'routine.sheet.link','sheet');
+  await RoutineSheet.updateOne({key},{$set:{tokenHash:hashOf(token),linkedBy:actor,seenAt:null}},{upsert:true});
+  await audit(actor,'routine.sheet.link',key);
   return token;
 }
-export async function sheetKnows(token:string):Promise<boolean>{
-  return !!await RoutineSheet.findOneAndUpdate({key:'sheet',tokenHash:hashOf(token)},{$set:{seenAt:new Date()}}).select('_id').lean();
+export async function sheetKnows(token:string,key:SheetKey='sheet'):Promise<boolean>{
+  return !!await RoutineSheet.findOneAndUpdate({key,tokenHash:hashOf(token)},{$set:{seenAt:new Date()}}).select('_id').lean();
 }
-export async function keepDraft(grid:Grid,names:Grid):Promise<void>{
-  await RoutineSheet.updateOne({key:'sheet'},{$set:{draft:{grid:JSON.stringify(grid),names:JSON.stringify(names),sentAt:new Date()}}});
+export async function keepDraft(grid:Grid,names:Grid,key:SheetKey='sheet'):Promise<void>{
+  await RoutineSheet.updateOne({key},{$set:{draft:{grid:JSON.stringify(grid),names:JSON.stringify(names),sentAt:new Date()}}});
 }
-export async function dropDraft(actor:string):Promise<void>{
-  await RoutineSheet.updateOne({key:'sheet'},{$set:{draft:null}});
-  await audit(actor,'routine.sheet.drop','sheet');
+export async function dropDraft(actor:string,key:SheetKey='sheet'):Promise<void>{
+  await RoutineSheet.updateOne({key},{$set:{draft:null}});
+  await audit(actor,'routine.sheet.drop',key);
 }
 /** What was on the screen: the same changes give the same word. */
 const signOf=(plan:SheetPlan)=>createHash('sha256').update(JSON.stringify(plan.changes)).digest('hex');

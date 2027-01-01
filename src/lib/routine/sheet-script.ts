@@ -3,6 +3,39 @@
  * that one spreadsheet only, and knows one address: this website. It cannot change the routine by itself; it
  * sends the tab, and somebody presses "use" on the website. Free.
  */
+/** What both spreadsheets share: a word to the person, a tab filled with text, and boxes coloured with a note. */
+export const SHEET_TOOLS=`var SIGN = '\\u26A0 ';
+function say_(text) { SpreadsheetApp.getActive().toast(text, T.menu, 12); }
+function fill_(tab, rows) {
+  var wide = rows.reduce(function (most, row) { return Math.max(most, row.length); }, 1);
+  if (tab.getMaxRows() < rows.length) tab.insertRowsAfter(tab.getMaxRows(), rows.length - tab.getMaxRows());
+  if (tab.getMaxColumns() < wide) tab.insertColumnsAfter(tab.getMaxColumns(), wide - tab.getMaxColumns());
+  tab.getRange(1, 1, tab.getMaxRows(), tab.getMaxColumns()).setNumberFormat('@');
+  if (rows.length) tab.getRange(1, 1, rows.length, wide).setValues(rows);
+}
+// A box gets its own colour back when it is corrected.
+function paint_(tab, marks) {
+  var range = tab.getDataRange(), notes = range.getNotes(), old = [], red = [], yellow = [], byCell = {};
+  var store = PropertiesService.getDocumentProperties(), key = 'colour:' + tab.getSheetId(), colours = JSON.parse(store.getProperty(key) || '{}');
+  notes.forEach(function (line, row) { line.forEach(function (note, col) { if (note.indexOf(SIGN) === 0) old.push(tab.getRange(row + 1, col + 1).getA1Notation()); }); });
+  if (old.length) tab.getRangeList(old).setBackground(null).clearNote();
+  old.forEach(function (name) { if (colours[name]) tab.getRange(name).setBackground(colours[name]); });
+  colours = {};
+  marks.forEach(function (mark) {
+    var box = tab.getRange(mark.row + 1, mark.col + 1), name = box.getA1Notation(), colour;
+    if (!byCell[name]) {
+      byCell[name] = []; (mark.kind === 'clash' ? red : yellow).push(name);
+      colour = box.getBackground();
+      if (colour && colour !== '#ffffff') colours[name] = colour;
+    }
+    byCell[name].push(SIGN + mark.note);
+  });
+  try { store.setProperty(key, JSON.stringify(colours)); } catch (error) { console.error(error); }
+  if (red.length) tab.getRangeList(red).setBackground('#f4b6b6');
+  if (yellow.length) tab.getRangeList(yellow).setBackground('#ffe08a');
+  Object.keys(byCell).forEach(function (name) { tab.getRange(name).setNote(byCell[name].join('\\n')); });
+}
+`;
 export interface SheetWords{menu:string;fetch:string;check:string;send:string;tab:string;names:string;old:string;fetched:string;clean:string;found:string;sent:string;sentErrors:string;failed:string;token:string;noTab:string;
   head:[string,string,string,string,string,string]}
 
@@ -11,8 +44,7 @@ var TOKEN = ${JSON.stringify(token)};
 var SITE = ${JSON.stringify(url)};
 var LANG = ${JSON.stringify(locale)};
 var T = ${JSON.stringify(words,null,2)};
-var SIGN = '\\u26A0 ';
-
+${SHEET_TOOLS}
 // Press Run once on this function: Google asks for permission for this one spreadsheet.
 function start() {
   ScriptApp.getProjectTriggers().forEach(function (one) { ScriptApp.deleteTrigger(one); });
@@ -25,7 +57,6 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu(T.menu)
     .addItem(T.check, 'checkRoutine').addItem(T.send, 'sendRoutine').addSeparator().addItem(T.fetch, 'fetchRoutine').addToUi();
 }
-function say_(text) { SpreadsheetApp.getActive().toast(text, T.menu, 12); }
 function values_(name) {
   var tab = SpreadsheetApp.getActive().getSheetByName(name);
   return tab ? tab.getDataRange().getDisplayValues() : [];
@@ -39,13 +70,6 @@ function ask_(action) {
   if (code === 401) throw new Error(T.token);
   if (code !== 200) throw new Error(T.failed);
   return JSON.parse(answer.getContentText());
-}
-function fill_(tab, rows) {
-  var wide = rows.reduce(function (most, row) { return Math.max(most, row.length); }, 1);
-  if (tab.getMaxRows() < rows.length) tab.insertRowsAfter(tab.getMaxRows(), rows.length - tab.getMaxRows());
-  if (tab.getMaxColumns() < wide) tab.insertColumnsAfter(tab.getMaxColumns(), wide - tab.getMaxColumns());
-  tab.getRange(1, 1, tab.getMaxRows(), tab.getMaxColumns()).setNumberFormat('@');
-  if (rows.length) tab.getRange(1, 1, rows.length, wide).setValues(rows);
 }
 function names_(rows) {
   var book = SpreadsheetApp.getActive(), tab = book.getSheetByName(T.names) || book.insertSheet(T.names, book.getNumSheets());
@@ -77,19 +101,6 @@ function fetchRoutine() {
     say_(T.fetched);
   } catch (error) { say_(String(error.message || error)); }
 }
-function paint_(marks) {
-  var tab = SpreadsheetApp.getActive().getSheetByName(T.tab), range = tab.getDataRange(), notes = range.getNotes(), old = [], red = [], yellow = [], byCell = {};
-  notes.forEach(function (line, row) { line.forEach(function (note, col) { if (note.indexOf(SIGN) === 0) old.push(tab.getRange(row + 1, col + 1).getA1Notation()); }); });
-  if (old.length) tab.getRangeList(old).setBackground(null).clearNote();
-  marks.forEach(function (mark) {
-    var key = tab.getRange(mark.row + 1, mark.col + 1).getA1Notation();
-    if (!byCell[key]) { byCell[key] = []; (mark.kind === 'clash' ? red : yellow).push(key); }
-    byCell[key].push(SIGN + mark.note);
-  });
-  if (red.length) tab.getRangeList(red).setBackground('#f4b6b6');
-  if (yellow.length) tab.getRangeList(yellow).setBackground('#ffe08a');
-  Object.keys(byCell).forEach(function (key) { tab.getRange(key).setNote(byCell[key].join('\\n')); });
-}
 // After every change: a teacher in two classes at once turns red, a name nobody knows turns yellow.
 function changed(event) {
   var name = event && event.range ? event.range.getSheet().getName() : '';
@@ -97,7 +108,7 @@ function changed(event) {
   var store = PropertiesService.getDocumentProperties(), mine = Utilities.getUuid(), lock = LockService.getDocumentLock();
   store.setProperty('last', mine);
   if (!lock.tryLock(25000)) return;
-  try { if (store.getProperty('last') === mine && SpreadsheetApp.getActive().getSheetByName(T.tab)) paint_(ask_('check').marks); }
+  try { if (store.getProperty('last') === mine && SpreadsheetApp.getActive().getSheetByName(T.tab)) paint_(SpreadsheetApp.getActive().getSheetByName(T.tab), ask_('check').marks); }
   catch (error) { console.error(error); }
   finally { lock.releaseLock(); }
 }
@@ -105,7 +116,7 @@ function run_(action) {
   try {
     if (!SpreadsheetApp.getActive().getSheetByName(T.tab)) return say_(T.noTab);
     var answer = ask_(action);
-    paint_(answer.marks);
+    paint_(SpreadsheetApp.getActive().getSheetByName(T.tab), answer.marks);
     names_(answer.names);
     if (action === 'check') return say_(answer.marks.length ? T.found.replace('{count}', answer.marks.length) : T.clean);
     var box = HtmlService.createHtmlOutput('<p style="font:15px sans-serif">' + (answer.errors ? T.sentErrors : T.sent) + '</p><p style="font:15px sans-serif"><a target="_blank" href="' + answer.url + '">' + answer.url + '</a></p>').setWidth(460).setHeight(170);

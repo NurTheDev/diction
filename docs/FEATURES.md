@@ -840,6 +840,20 @@ and the pass-rate change in points against the previous exam. Each exam links to
 - Next year's classes read the exam day of the same class this year until they have a routine of their own.
 Code: `src/lib/exam-routine/month-{plan,data}.ts`, `saveExamMonth` and `saveSyllabuses` in `src/actions/exam-routine.ts`. Tests: `npm run test:exam:routine`, `tests/exam-month-browser.integration.ts`.
 
+### The month from the office's own Google Sheet (`/admin/students/exam-routine/sheet`, owner's request, 2027-01-01)
+
+The office keeps making the exam routine in the spreadsheet it already has. A script with a token of its own is pasted in once; a *Diction exams* menu then checks or sends the tab that is open, or brings a month into a new tab.
+
+- The tables are read the way the office draws them: `Class- 9 (Morning)BS` above, then Date, Subject, Syllabus. Short names (GS, HM, BE), first and second papers, Bangla and day-first dates are understood. A heading without a shift (`Class- 9-10 Arts`) is for every shift of both classes.
+- Nothing written means 30 full marks and 10 to pass; `Math 100/33` says otherwise.
+- **Departments.** Where Science, BS and Arts have the same date and syllabus it is one exam; where they differ there is one exam each, and only that department sits it (`groups` on the exam's subject and on the routine line). Students and parents see only their own.
+- A month without any exam comes filled with the usual subjects on the exam days of each class; a month that has begun comes exactly as it is.
+- *Send* leaves a draft. The page lists what is new, changed or gone for each class, the mistakes (yellow in the sheet; they stop the start) and the warnings (red: holiday, day off, past day, too many exams, unknown subject, a department without a table). **Start this routine** writes class by class; if it stops halfway the page shows what is left.
+- An empty box never erases a syllabus or marks of the website. A class without a table stays. A row that is gone sends that exam to the recycle bin; an exam with marks or a published result never moves or goes.
+- Only people who may write the exam routine of every class can use it, so not a class teacher. The token can read the routine and leave a draft, nothing else.
+
+Code: `src/lib/exam-routine/{sheet-grid,sheet,sheet-script,write}.ts`, `src/app/api/exam-sheet/route.ts`, `src/actions/exam-sheet.ts`. Tests: `npm run test:exam:sheet`, `tests/exam-month-browser.integration.ts`.
+
 ## Timetable clash checker (roadmap #50)
 
 The **class routine** already warned when a teacher or a room is booked twice at the same time (R9, `src/lib/routine/conflicts.ts`). The **monthly exam routine** now warns too, above the exam sheet, when one class and shift has:

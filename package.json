@@ -166,6 +166,7 @@
     "test:s2:shifts": "tsx tests/class-shifts-db.integration.ts",
     "test:progress:browser": "tsx --conditions=react-server tests/student-progress-browser.integration.ts",
     "test:exam:routine": "tsx --conditions=react-server tests/exam-routine.test.ts && tsx tests/exam-month.test.ts",
+    "test:exam:sheet": "tsx tests/exam-sheet.test.ts && tsx --conditions=react-server tests/exam-sheet-db.integration.ts",
     "test:exam:routine:browser": "tsx tests/exam-routine-browser.integration.ts"
   },
   "dependencies": {

@@ -23,6 +23,7 @@ Last checked: 2027-01-01. The steps themselves are in `GO-LIVE.md` (for the owne
 | A free uptime monitor on `/api/health` | `DEPLOYMENT.md`, Health check | Nobody is told when the site is down. |
 | A Sentry DSN (optional) | `DEPLOYMENT.md`, Optional: error monitoring | The package is installed and stays off. |
 | Paste the routine script into the Google Sheet | `/admin/routine/sheet` | The routine is edited on the website. The script has not been tried inside a real Google Sheet. |
+| Paste the exam script into the exam spreadsheet | `/admin/students/exam-routine/sheet` | The exam routine is made on the website. The script has not been tried inside a real Google Sheet. |
 | Set up teachers' class counting: make and print the QR, mark one office computer that stays at the centre, save the place while standing there, give each guest teacher a login and a rate | `/admin/teacher-pay?tab=settings` and `?tab=accounts` | Classes are written by hand on the same page. It has not been tried on the centre's own Wi-Fi. |
 | Check that the database and the website run in the same region | Atlas → cluster; Vercel → Settings → Functions (`DEPLOYMENT.md` §1.2, §3) | If they differ, every page that reads the database is slower. |
 | Confirm each parent's children, then turn the switch on | `/admin/accounts/links` | A parent sees every student whose number matches theirs. |

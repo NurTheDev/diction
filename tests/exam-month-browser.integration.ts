@@ -102,6 +102,32 @@ async function main(){
     assert.ok(seen.includes('physics')&&!seen.includes('accounting')&&!seen.includes('history'),seen.join());
     await shot('exam-student',home);
 
+    // The office's own spreadsheet: a script, a tab that is sent, a look, and one press.
+    await page.goto(`${origin}/bn/admin/students/exam-routine`,{waitUntil:'networkidle'});await page.locator('[data-exam-sheet-open]').click();
+    await page.locator('[data-sheet-start]').click();
+    const script=await page.locator('[data-sheet-script]').inputValue(),token=/var TOKEN = "([a-f0-9]{48})"/.exec(script)![1];assert.match(script,/\/api\/exam-sheet"/);
+    const on=(number:number)=>`${number}/${Number(month.slice(5))}/${year}`;
+    const grid=[['Class 6 (Morning)','','','','Class 10 (Morning) Arts','',''],['Date','Subject','Syllabus','','Date','Subject','Syllabus'],[on(8),'Bangla','Poem 9','',on(9),'History','Chapter 3'],[on(15),'Math 100/33','','',on(16),'Bangla','Story']];
+    const sent=await page.request.post(`${origin}/api/exam-sheet`,{data:{token,action:'send',locale:'bn',month:'',grid}});
+    assert.deepEqual([sent.status(),(await sent.json()).errors],[200,0]);
+    const sixBefore=await CenterExamRoutine.countDocuments({classGroup:six._id,shift:'morning',month});assert.ok(sixBefore>2);
+    await page.goto(`${origin}/bn/admin/students/exam-routine/sheet`,{waitUntil:'networkidle'});
+    await page.locator('[data-sheet-draft="ready"]').waitFor();assert.equal(await page.locator('[data-sheet-class]').count(),2);assert.match(await page.locator('[data-sheet-class] summary').first().innerText(),/সকাল/); // i18n-scan-allow
+   await shot('exam-sheet');
+    assert.equal(await CenterExamRoutine.countDocuments({classGroup:six._id,shift:'morning',month}),sixBefore,'sending alone changes nothing');
+    await page.locator('[data-sheet-use]').click();await page.locator('[data-sheet-answer="ok"]').waitFor({timeout:60000});await page.locator('[data-sheet-draft="none"]').waitFor();
+    const now6=await CenterExamRoutine.find({classGroup:six._id,shift:'morning',month}).sort({date:1}).lean<{date:string;fullMarks:number;syllabus:string}[]>();
+    assert.deepEqual(now6.map(row=>[row.date.slice(8),row.fullMarks]),[['08',30],['15',100]]);
+    assert.equal(now6[0].syllabus,'Poem 9');
+    assert.ok(await CenterExamRoutine.exists({classGroup:ten._id,shift:'morning',month,groups:['arts'],syllabus:'Story'}));
+    await home.goto(`${origin}/bn/dashboard/exam-routine?month=${month}`,{waitUntil:'networkidle'});
+    assert.ok(!(await home.locator('.exam-routine-sheet > table').innerText()).includes('Story'),'the Bangla of Arts is not for a Science student');
+    await page.goto(`${origin}/bn/admin/students/exam-routine?class=${ids[1]}&shift=morning&month=${month}`,{waitUntil:'networkidle'});
+    assert.ok(await page.locator('.exam-routine-sheet > table [data-department="arts"]').count()>=1);await shot('exam-editor-departments');
+    await desk.goto(`${origin}/bn/admin/students/exam-routine/sheet`,{waitUntil:'networkidle'});
+    assert.equal(await desk.locator('[data-sheet-setup]').count(),0,'a class teacher does not get the sheet of every class');
+    assert.deepEqual(errors,[]);
+
     await page.goto(`${origin}/bn/admin/students/exam-routine/print?month=${month}`,{waitUntil:'networkidle'});
     assert.ok(await page.locator('[data-exam-sheet]').count()>=4);assert.ok(await wide()<=0);await shot('exam-print');
     await page.emulateMedia({media:'print'});

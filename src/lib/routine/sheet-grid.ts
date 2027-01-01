@@ -302,3 +302,5 @@ export function planSheet(grid:Grid,tables:readonly Pick<SheetTable,'classId'|'s
 export const GROUP_WORDS:Record<Department,string[]>={'':[''],science:['Science','Sci','বিজ্ঞান'],commerce:['Commerce','BS','Business Studies','ব্যবসায় শিক্ষা','ব্যবসা','কমার্স'],arts:['Arts','Humanities','মানবিক','আর্টস']};
 // i18n-scan-allow-end
 export const GROUP_LIST:readonly Department[]=['',...STUDENT_GROUPS];
+/** "B7" from a row and a column counted from zero. */
+export const cellName=({row,col}:{row:number;col:number}):string=>{let name='',left=col+1;for(;left>0;left=Math.floor((left-1)/26))name=String.fromCharCode(65+(left-1)%26)+name;return `${name}${row+1}`};
