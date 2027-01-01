@@ -137,6 +137,12 @@
   min-width: 0;
 }
 
+/* Narrow columns (a tablet, or an open sidebar): the search box never lies over the box beside it. */
+.list-filter > label > .admin-input {
+  min-width: 0;
+  width: 100%;
+}
+
 /* Standard Dropdowns */
 .list-filter .admin-select {
   width: 100%;

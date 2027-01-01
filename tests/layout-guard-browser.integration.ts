@@ -75,6 +75,8 @@ async function run(){
     // One after the other: the login limit answers "busy" to a crowd.
     const boss=await signIn('admin'),tutor=await signIn('teacher');
     const jobs=LANGUAGES.flatMap(language=>[...ADMIN_PAGES,TEACHER_PAGE].flatMap(path=>WIDTHS.map(width=>({language,path,width}))));
+    // Three narrow columns: the search box once lay over the class box here.
+    jobs.push({language:'bn',path:'/admin/students',width:820});
 
     const look=async({language,path,width}:typeof jobs[number])=>{
       const page=await (path===TEACHER_PAGE?tutor:boss).newPage(),where=`${language} ${path} at ${width}px`;
