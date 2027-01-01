@@ -1,5 +1,6 @@
 import {getTranslations} from 'next-intl/server';
 import {FormBox} from '@/components/admin/form-box';
+import {shortDate} from '@/components/admin/list-dates';
 import {Pagination} from '@/components/admin/pagination';
 import {Link} from '@/i18n/navigation';
 import {MessageCircle} from 'lucide-react';
@@ -25,7 +26,7 @@ export async function NoticeLibrary({user,locale,page,adding=false,classId,close
   const filter=admin?classId?{classGroup:classId}:{}:{$and:[user.role==='teacher'?{$or:[{published:true},{createdBy:user.id}]}:{published:true},await readablePosts(user)]};
   const [total,items,classes]=await Promise.all([
     PortalNotice.countDocuments(filter),
-    PortalNotice.find(filter).select('title body batch classGroup shift published createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
+    PortalNotice.find(filter).select('title body batch classGroup shift published sendOn createdBy createdAt').sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).lean(),
     writes&&adding?postClasses(user,locale).then(all=>classId?all.filter(item=>item.id===classId):all):[],
   ]);
   /* Roadmap #20: a portal reader's visit marks what it shows as seen; the office sees how far each notice reached. */
@@ -52,12 +53,12 @@ export async function NoticeLibrary({user,locale,page,adding=false,classId,close
         const id=String(item._id),seen=reach?.get(id),mine=admin||user.role==='teacher'&&String(item.createdBy)===user.id&&!!item.classGroup;
         return <article key={id} className="private-notice">
           <div className="private-notice-heading"><h3>{item.title[lang]}</h3>
-            {writes&&!item.published&&<span className="admin-badge disabled">{t('draft')}</span>}</div>
+            {writes&&!item.published&&<span className={`admin-badge ${item.sendOn?'pending':'disabled'}`} data-notice-send-on={item.sendOn||undefined}>{item.sendOn?t('goesOn',{day:shortDate(item.sendOn,lang,lang)}):t('draft')}</span>}</div>
           <p className="private-notice-meta"><span data-notice-audience>{audience(item)}</span> · <time dateTime={item.createdAt.toISOString()}>{formatDate(item.createdAt,locale)}</time>
             {seen&&<> · <span data-notice-reach>{t('seenBy',seen)}</span></>}</p>
           <p className="private-notice-body">{item.body[lang]}</p>
           {mine&&<div className="private-notice-actions">
-            {!item.published&&<NoticeEditor id={id} values={{titleBn:item.title.bn,titleEn:item.title.en,bodyBn:item.body.bn,bodyEn:item.body.en}}/>}
+            {!item.published&&<NoticeEditor id={id} values={{sendOn:item.sendOn||'',titleBn:item.title.bn,titleEn:item.title.en,bodyBn:item.body.bn,bodyEn:item.body.en}}/>}
             {item.published&&<a className="admin-mini-button" style={{justifySelf:"start"}} href={whatsappShare(`*${item.title[lang]}*\n\n${item.body[lang]}`)} target="_blank" rel="noreferrer" data-notice-whatsapp><MessageCircle size={15} aria-hidden="true"/>{t('whatsapp')}</a>}
             <NoticeControls id={id} published={item.published} canDelete={admin} name={item.title[lang]||item.title.bn}/>
           </div>}

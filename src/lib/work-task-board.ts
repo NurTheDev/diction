@@ -3,7 +3,7 @@ import { WorkTask } from '@/models/WorkTask';
 import { User } from '@/models/User';
 import { dhakaDay } from '@/lib/admin/today';
 import { workRecordHref } from '@/lib/work-task-record';
-import type { TaskView, TaskStatus, TaskKind, TaskPriority } from '@/lib/work-tasks';
+import type { TaskView, TaskStatus, TaskKind, TaskPriority, TaskRepeat } from '@/lib/work-tasks';
 
 const live = { archivedAt: { $exists: false } };
 const active = { status: { $in: ['open','in_progress','blocked'] } };
@@ -13,7 +13,7 @@ type Raw = { _id: unknown; title: string; instructions: string; kind: TaskKind; 
   requiresEvidence?: boolean; evidence?: string; reviewNote?: string; verificationNote?: string; note: string;
   recordId?: unknown; recordKey?: string; recordTarget?: string; recordDay?: string; recordShift?: string; recordMatch?: 'performed'|'saved'; linkedAt?: Date;
   assignee: unknown; assignedBy: unknown; startedAt?: Date;
-  reportedAt?: Date; verifiedAt?: Date; assignedAt?: Date; createdAt: Date; updatedAt: Date };
+  repeat?: TaskRepeat; reportedAt?: Date; verifiedAt?: Date; assignedAt?: Date; createdAt: Date; updatedAt: Date };
 async function views(rows: Raw[], role: string): Promise<TaskView[]> {
   const ids = [...new Set(rows.flatMap(row => [String(row.assignee), String(row.assignedBy)]))];
   const users = await User.find({ _id: { $in: ids } }).select('name').lean();
@@ -33,7 +33,7 @@ async function views(rows: Raw[], role: string): Promise<TaskView[]> {
     assignedByName: names.get(String(row.assignedBy)) || '—',
     startedAt: row.startedAt?.toISOString() || '', reportedAt: row.reportedAt?.toISOString() || '',
     verifiedAt: row.verifiedAt?.toISOString() || '', createdAt: (row.assignedAt || row.createdAt).toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(), repeat: row.repeat || '',
   }));
 }
 export async function myDueTaskCount(userId:string,day=dhakaDay()){return WorkTask.countDocuments({...live,assignee:userId,...active,dueDay:{$lte:day}})}

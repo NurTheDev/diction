@@ -8,7 +8,7 @@ import { Link } from '@/i18n/navigation';
 import { formatNumber } from '@/lib/admin/format';
 import { createWorkTask, editWorkTask, reportWorkTask, startWorkTask, toggleWorkStep,
   manageWorkTask, linkWorkRecord, type TaskActionState } from '@/actions/work-tasks';
-import { taskBucket, taskKinds, taskLinks, taskPriorities, type TaskStepView, type TaskView } from '@/lib/work-tasks';
+import { taskBucket, taskKinds, taskLinks, taskPriorities, taskRepeats, type TaskStepView, type TaskView } from '@/lib/work-tasks';
 
 const initial: TaskActionState = { status: 'idle' };
 type Person = { id: string; name: string; role: string };
@@ -56,7 +56,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
   return <article className={`task-card task-card--${bucket}${task.status === 'blocked' ? ' task-card--blocked' : ''}`} data-task-id={task.id}>
     <div className="task-card-head"><strong>{task.title}</strong><span className="task-badge">{task.status === 'blocked' ? `${t('blocked')} · ` : ''}{t(bucket)}</span></div>
     <p className="task-meta">{t('due')}: {task.dueDay} · {t('assignedTo')}: {task.assigneeName} · {t('assignedAt')}: {dateTime(task.createdAt)}</p>
-    <p className="task-meta"><span className={`task-priority task-priority--${task.priority}`}>{t(`priorities.${task.priority}`)}</span> · {t(`statuses.${task.status}`)} · {t('assignedBy')}: {task.assignedByName}</p>
+    <p className="task-meta"><span className={`task-priority task-priority--${task.priority}`}>{t(`priorities.${task.priority}`)}</span> · {t(`statuses.${task.status}`)} · {t('assignedBy')}: {task.assignedByName}{task.repeat && <> · <span data-task-repeat={task.repeat}>↻ {t(`repeats.${task.repeat}`)}</span></>}</p>
     {task.instructions && <p>{task.instructions}</p>}
     {!!task.steps.length && <div className="task-steps"><strong>{t('checklist')} ({task.steps.filter(step => step.doneAt).length}/{task.steps.length})</strong>{task.status === 'open' && !admin && <small>{t('startFirst')}</small>}<ul>{task.steps.map(step => <StepRow key={step.id} task={task} step={step} readOnly={admin}/>)}</ul></div>}
     {task.reviewNote && <p className="task-review" role="status">{t('adminFeedback')}: {task.reviewNote}</p>}
@@ -88,6 +88,7 @@ function TaskCard({ task, today, admin, role = 'teacher', assignees = [] }: { ta
           {task.status === 'reported' && <button className="admin-mini-button" name="action" value="verify" disabled={managePending}>{t('verify')}</button>}
           {task.status !== 'open' && <><label>{task.status === 'reported' ? t('verifyOrReturnNote') : t('reviewNote')}<input name="reviewNote" maxLength={500} placeholder={t('reviewPlaceholder')}/></label>
             <button className="admin-mini-button" name="action" value="reopen" disabled={managePending} onClick={e => { if (task.status !== 'blocked' && !((e.currentTarget.form?.elements.namedItem('reviewNote') as HTMLInputElement | null)?.value.trim())) { e.preventDefault(); (e.currentTarget.form?.elements.namedItem('reviewNote') as HTMLInputElement | null)?.focus(); } }}>{t('reopen')}</button></>}
+          {task.repeat && <button className="admin-mini-button" name="action" value="stopRepeat" formNoValidate disabled={managePending}>{t('stopRepeat')}</button>}
           <button className="admin-mini-button" name="action" value="archive" formNoValidate disabled={managePending} onClick={e => { if (!window.confirm(t('archiveConfirm'))) e.preventDefault(); }}>{t('remove')}</button>
         </form><Feedback state={managed}/>
         {unfinished && <details className="task-edit"><summary>{t('edit')}</summary><p>{t('reassignWarning')}</p><form action={edit} className="task-create-form">
@@ -148,6 +149,7 @@ export function TaskCreate({ assignees, today }: { assignees: Person[]; today: s
       </select></label>
       <label>{t('due')}<DayInput name="dueDay" required defaultValue={today}/></label>
       <label>{t('priority')}<select name="priority" defaultValue="normal">{taskPriorities.map(priority => <option key={priority} value={priority}>{t(`priorities.${priority}`)}</option>)}</select></label>
+      <label>{t('repeat')}<select name="repeat" defaultValue="">{taskRepeats.map(repeat => <option key={repeat} value={repeat}>{t(`repeats.${repeat || 'none'}`)}</option>)}</select><small>{t('repeatHint')}</small></label>
       <label>{t('kind')}<select name="kind" defaultValue="other">{taskKinds.map(kind => <option key={kind} value={kind}>{t(`kinds.${kind}`)}</option>)}</select></label>
       <label className="task-check"><input type="checkbox" name="requiresEvidence" defaultChecked/>{t('requireEvidence')}</label>
       <label className="task-wide">{t('instructions')}<textarea name="instructions" maxLength={1000} rows={3}/></label>

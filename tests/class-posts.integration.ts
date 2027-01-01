@@ -5,6 +5,7 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {preflight, testDbName} from './helpers/env-preflight';
 import {ownPosts, postAudienceNames, postClasses, postTarget, readablePosts} from '../src/lib/portal/class-posts';
 import {noticeReachFor} from '../src/lib/portal/notice-reads';
+import {sendDueNotices} from '../src/lib/portal/scheduled-notices';
 import {latestPortalNotices} from '../src/lib/portal/portal-notices';
 import {Batch, Student} from '../src/models/Academic';
 import {CenterClassGroup, CenterStudent} from '../src/models/CenterRecords';
@@ -42,13 +43,25 @@ async function run() {
     assert.deepEqual(await sees(amUser, 'staff'), [], 'any other role reads nothing');
     assert.deepEqual((await latestPortalNotices({id: String(amUser._id), role: 'student'}, 'en', 5)).map((n) => n.batchName).sort(), ['Class Seven', 'Class Seven · Morning']);
 
+    // A notice written for a later day: unseen until that morning, then sent once and dated by the day it went out.
+    const later = await PortalNotice.create({classGroup: c8._id, title: {bn: 'ছুটি', en: 'holiday'}, body: {bn: 'বন্ধ', en: 'Closed'}, published: false, sendOn: '2099-01-05', createdBy: office._id, idempotencyKey: 'later'});
+    const morningOf = (day: string) => new Date(`${day}T07:05:00+06:00`);
+    assert.deepEqual(await sendDueNotices({now: morningOf('2099-01-04')}), {sent: 0});
+    assert.deepEqual(await sees(otUser, 'student'), ['eight', 'old']);
+    const runs = await Promise.all([sendDueNotices({now: morningOf('2099-01-06')}), sendDueNotices({now: morningOf('2099-01-06')})]);
+    assert.equal(runs[0].sent + runs[1].sent, 1, 'two runs send it once, and a missed morning sends it on the next');
+    assert.deepEqual(await sees(otUser, 'student'), ['eight', 'holiday', 'old']);
+    const went = (await PortalNotice.findById(later._id).lean())!;
+    assert.deepEqual([went.sendOn, went.createdAt.toISOString()], ['', morningOf('2099-01-06').toISOString()]);
+    assert.equal((await PortalNotice.findOne({'title.en': 'draft'}).lean())!.published, false, 'a plain draft never goes out by itself');
+
     const asSeven = {id: String(seven._id), role: 'teacher'}, asOffice = {id: String(office._id), role: 'admin'};
     assert.deepEqual(await postTarget(asSeven, String(c7._id), 'morning'), {classGroup: String(c7._id), shift: 'morning'});
     assert.equal(await postTarget(asSeven, String(c8._id), ''), null, 'a teacher cannot send to a class they do not teach');
     assert.equal(await postTarget(asOffice, String(c7._id), 'night'), null, 'a shift the class does not run is refused');
     assert.ok(await postTarget(asOffice, String(c8._id), ''));
     assert.equal(await postTarget(asOffice, 'nonsense', ''), null);
-    assert.deepEqual((await postClasses(asSeven, 'en')).map((c) => [c.name, c.shifts.map((s) => s.name)]), [['Class Seven', ['Morning', 'Afternoon']]]);
+    assert.deepEqual((await postClasses(asSeven, 'en')).map((c) => [c.name, c.shifts.map((s) => s.name)]), [['Class 7', ['Morning', 'Afternoon']]]);
     assert.equal((await postClasses(asOffice, 'en')).length, 2);
     const mayChange = async (id: unknown) => PortalNotice.exists({$and: [{_id: id}, await ownPosts(asSeven)]});
     assert.equal(await mayChange(everyone._id), null, "a teacher cannot change the office's notice");

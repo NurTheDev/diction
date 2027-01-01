@@ -28,6 +28,11 @@ const workTaskSchema = new Schema({
   assignedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   dueDay: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }, // Dhaka calendar day
   status: { type: String, enum: ['open','in_progress','blocked','reported','verified'], default: 'open' },
+  /** The newest copy of a repeating task carries the repeat (src/lib/work-task-repeat.ts). */
+  repeat: { type: String, enum: ['','daily','weekly','monthly'], default: '' },
+  /** Monthly: the date it was first set for, so the 31st comes back after a short month. */
+  repeatDate: { type: Number, min: 1, max: 31 },
+  repeatOf: { type: Schema.Types.ObjectId },
   note: { type: String, default: '', trim: true, maxlength: 500 },
   startedAt: { type: Date },
   reportedAt: { type: Date },
@@ -38,6 +43,7 @@ const workTaskSchema = new Schema({
 }, { timestamps: true });
 workTaskSchema.index({ assignee: 1, archivedAt: 1, dueDay: 1 });
 workTaskSchema.index({ archivedAt: 1, status: 1, dueDay: 1 });
+workTaskSchema.index({ repeatOf: 1 }, { unique: true, partialFilterExpression: { repeatOf: { $type: 'objectId' } } });
 export const WorkTask = (models.WorkTask as mongoose.Model<WorkTaskRecord>) || model<WorkTaskRecord>('WorkTask', workTaskSchema);
 
 export interface WorkTaskRecord extends mongoose.Document {
@@ -51,5 +57,6 @@ export interface WorkTaskRecord extends mongoose.Document {
   dueDay: string; status: 'open'|'in_progress'|'blocked'|'reported'|'verified'; note: string;
   startedAt?: Date; reportedAt?: Date; verifiedAt?: Date; verifiedBy?: mongoose.Types.ObjectId;
   archivedAt?: Date; archivedBy?: mongoose.Types.ObjectId;
+  repeat?: ''|'daily'|'weekly'|'monthly'; repeatDate?: number; repeatOf?: mongoose.Types.ObjectId;
   createdAt: Date; updatedAt: Date;
 }

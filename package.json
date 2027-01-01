@@ -71,6 +71,7 @@
     "test:public:start": "tsx tests/public-start-browser.integration.ts",
     "test:launch": "tsx --conditions=react-server tests/launch-browser.integration.ts",
     "test:class-posts:db": "tsx --conditions=react-server tests/class-posts.integration.ts",
+    "test:tasks:db": "tsx --conditions=react-server tests/work-tasks.integration.ts",
     "test:form-box": "tsx tests/form-box-browser.integration.ts",
     "test:teachers:page": "tsx tests/teachers-page-browser.integration.ts",
     "test:students:reference": "tsx tests/students-reference-browser.integration.ts",

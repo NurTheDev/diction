@@ -2,13 +2,14 @@
 import {use,useActionState,useEffect,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {createPortalNotice,editPortalNotice,setPortalNoticePublished} from '@/actions/portal-notices';
+import {DayInput} from '@/components/admin/popover';
 import {DeleteRow} from '@/components/admin/delete-row';
 import {FormBoxContext} from '@/components/admin/form-box-context';
 import type {ActionState} from '@/actions/admin';
 import type {PostClass} from '@/lib/portal/class-posts';
 import {ClassShiftPick} from './class-shift-pick';
 
-type Values={titleBn:string;titleEn:string;bodyBn:string;bodyEn:string};
+type Values={sendOn:string;titleBn:string;titleEn:string;bodyBn:string;bodyEn:string};
 const initial:ActionState={status:'idle'};
 
 function Message({state}:{state:ActionState}){
@@ -25,6 +26,7 @@ function Fields({values}:{values?:Values}){
       <label className="form-full">{t('titleEn')}<input className="admin-input" name="titleEn" defaultValue={values?.titleEn} maxLength={160}/></label>
       <label className="form-full">{t('bodyEn')}<textarea className="admin-textarea" name="bodyEn" rows={4} defaultValue={values?.bodyEn} maxLength={3000}/></label>
     </div></details>
+    <label className="form-full">{t('sendOn')}<DayInput name="sendOn" defaultValue={values?.sendOn}/><small>{t('sendOnHelp')}</small></label>
   </>;
 }
 

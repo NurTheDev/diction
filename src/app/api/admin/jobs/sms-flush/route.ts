@@ -3,6 +3,7 @@ import {cronAuthorized} from '@/lib/admin/cron';
 import {recordJob} from '@/lib/admin/job-runs';
 import {flushQueuedSms} from '@/lib/center/sms-send';
 import {reconcileLeadSchedules,runDueLeadSchedules} from '@/lib/leads/lead-schedule-db';
+import {sendDueNotices} from '@/lib/portal/scheduled-notices';
 import {runWeeklySummary} from '@/lib/push/weekly';
 import {runBirthdays} from '@/lib/push/birthday';
 import {runDuePush} from '@/lib/push/dues';
@@ -30,7 +31,7 @@ export const maxDuration=60;
  * Roadmap #51: every morning, free birthday wishes by push. Roadmap #19: on Fridays the free weekly push summary for families runs last, here at 07:05 rather than in
  * the 01:00 job, so nobody is woken. It never sends SMS and never fails the SMS work before it.
  *
- * The other free morning messages (staff to-do list, exam tomorrow, homework due tomorrow, fee received)
+ * Class notices written for today go out first. The other free morning messages (staff to-do list, exam tomorrow, homework due tomorrow, fee received)
  * run between them. One that fails is named under `pushFailed` and in the job's record; the rest still run.
  *
  * Same bearer-secret policy as the daily job: no valid `CRON_SECRET`, no work.
@@ -51,6 +52,7 @@ async function runMorning(){
     if(schedules.failed||schedules.sent)console.log(`Visitor schedules: ${schedules.due} due, ${schedules.sent} sent, ${schedules.failed} failed, ${schedules.skipped} skipped.`);
     const pushFailed:string[]=[];
     const push=<T,>(name:string,work:()=>Promise<T>)=>work().catch(error=>{console.error(`Morning push: ${name} failed.`,error);pushFailed.push(name);return {ran:false as const,reason:'failed'};});
+    const notices=await push('notices',()=>sendDueNotices({deadline}));
     const exams=await push('exams',()=>runExamReminders({deadline}));
     const homework=await push('homework',()=>runHomeworkReminders({deadline}));
     const fees=await push('fees',()=>runFeeReceived({deadline}));
@@ -62,7 +64,7 @@ async function runMorning(){
     // Last, because on Fridays it is the longest: it stops at the deadline rather than being cut off.
     const weekly=await push('weekly',()=>runWeeklySummary({deadline}));
     if(weekly.ran)console.log(`Weekly push: ${weekly.people} people, ${weekly.sent} sent, ${weekly.skipped} skipped, ${weekly.failed} failed.`);
-    return NextResponse.json({ok:true,...outcome,schedules,reconciled,staff,exams,homework,fees,whatsapp,weekly,birthdays,duesPush,pushFailed});
+    return NextResponse.json({ok:true,...outcome,schedules,reconciled,notices,staff,exams,homework,fees,whatsapp,weekly,birthdays,duesPush,pushFailed});
   }catch(error){
     console.error('SMS flush failed.',error);
     return NextResponse.json({error:'unavailable'},{status:503});

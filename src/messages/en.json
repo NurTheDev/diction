@@ -1940,7 +1940,10 @@
     "english": "English version (optional)",
     "send": "Send",
     "saveDraft": "Save as draft",
-    "noClass": "You have no running class to send to. Ask the office to add you to a class."
+    "noClass": "You have no running class to send to. Ask the office to add you to a class.",
+    "sendOn": "Send on (optional)",
+    "sendOnHelp": "Empty sends it now. With a day, it goes out by itself that morning, after 7.",
+    "goesOn": "Goes out {day}"
   },
   "history": {
     "section": "Academic history",
@@ -2403,7 +2406,16 @@
       "exam": "Exam ID from the URL",
       "fee": "Receipt number or payment ID"
     },
-    "myPage": "Today’s work"
+    "myPage": "Today’s work",
+    "repeat": "Repeat",
+    "repeats": {
+      "none": "Only once",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "repeatHint": "It comes back by itself on its next day, once the last one is reported done.",
+    "stopRepeat": "Stop repeating"
   },
   "adminRedesign": {
     "install": {

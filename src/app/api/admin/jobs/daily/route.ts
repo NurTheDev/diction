@@ -12,6 +12,7 @@ import {runAutoDue} from '@/lib/center/sms-dialog';
 import {runDailySteps} from '@/lib/admin/daily-job-steps';
 import {bookedCallsToFollowUps} from '@/lib/leads/booked-calls';
 import {runNewYear} from '@/lib/classes/new-year';
+import {repeatTasks} from '@/lib/work-task-repeat';
 import {runMorningSummary} from '@/lib/admin/morning-summary';
 
 export const dynamic='force-dynamic';
@@ -53,12 +54,13 @@ async function runDaily(){
     routine:()=>routineRetention(),
     students:()=>purgeRemovedStudents(new Date(),keepStudent),
     indexes:()=>syncClassIndexes(),
+    tasks:()=>repeatTasks(),
     bookedCalls:()=>bookedCallsToFollowUps(),
     morningSummary:()=>runMorningSummary(),
   });
   const flushed=await runDailySteps({flush:()=>flushQueuedSms()});
   const failed:string[]=[...newYear.failures,...failures,...flushed.failures].map(String);
-  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,morningSummary}=results;
+  const {purge,trim,proofMilestones,autoDue,routine,students,indexes,tasks,morningSummary}=results;
   const purged=purge?.reduce((sum,report)=>sum+report.purged,0)??null;
   const assetFailures=purge?.reduce((sum,report)=>sum+report.assetFailures,0)??null;
   if(assetFailures){
@@ -74,6 +76,6 @@ async function runDaily(){
     ...(failed.length ? {error:'partial_failure',failed} : {}),
     purged,assetFailures,
     trim:trim?{...trim,proofMilestones}:null,
-    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,classYears:newYear.results.classYears,
+    sms:{autoDue,morningSummary,flush:flushed.results.flush},routine,students,indexes,tasks,classYears:newYear.results.classYears,
   },{status:failed.length?503:200});
 }

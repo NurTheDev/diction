@@ -10,6 +10,7 @@ import { CenterClassGroup, CenterExam, CenterExamResult, CenterPayment } from '.
 import { DailyRoutine } from '../src/models/Routine';
 import { checkWorkRecord, workRecordHref } from '../src/lib/work-task-record';
 import { myTaskBoard, adminTaskBoard, adminTaskPulse } from '../src/lib/work-task-board';
+import { repeatTasks } from '../src/lib/work-task-repeat';
 import { dhakaDay } from '../src/lib/admin/today';
 
 async function run() {
@@ -107,7 +108,23 @@ async function run() {
     const routineProof=await call('routine',String(routine._id),staff,'admin');
     assert.equal(routineProof.record.match,'saved');
     assert.match(workRecordHref('routine',routineProof.record,'admin'),/classId=.*&shift=morning/);
-    console.log('Task isolation, role-safe record lookup, stale/ambiguous proof, review and archival passed.');
+    // A repeating task comes back once, after it was reported, on its next day and as new work.
+    const at = (iso) => new Date(`${iso}T01:00:00+06:00`);
+    const weekly = await WorkTask.create({title:'Count the books',assignee:staff._id,assignedBy:owner._id,dueDay:'2027-01-01',status:'open',kind:'other',repeat:'weekly',steps:[{label:'Shelf',doneAt:new Date()}]});
+    assert.deepEqual(await repeatTasks(at('2027-01-08')),{made:0,skipped:0},'an unfinished one stays the only one');
+    await WorkTask.updateOne({_id:weekly._id},{$set:{status:'reported',note:'done'}});
+    assert.deepEqual(await repeatTasks(at('2027-01-07')),{made:0,skipped:0},'its day has not come');
+    const twice = await Promise.all([repeatTasks(at('2027-01-08')),repeatTasks(at('2027-01-08'))]);
+    assert.equal(twice[0].made+twice[1].made,1,'two runs make one copy');
+    const copies = await WorkTask.find({title:'Count the books'}).sort({dueDay:1}).lean();
+    assert.deepEqual(copies.map(t=>[t.dueDay,t.status,t.repeat,t.note,!!t.steps[0].doneAt]),[['2027-01-01','reported','','done',true],['2027-01-08','open','weekly','',false]]);
+    await WorkTask.updateOne({_id:copies[1]._id},{$set:{status:'verified'}});
+    await User.updateOne({_id:staff._id},{$set:{active:false}});
+    assert.deepEqual(await repeatTasks(at('2027-01-15')),{made:0,skipped:1},'nobody works for a closed login');
+    await User.updateOne({_id:staff._id},{$set:{active:true}});
+    await WorkTask.updateOne({_id:copies[1]._id},{$set:{archivedAt:new Date()}});
+    assert.deepEqual(await repeatTasks(at('2027-01-15')),{made:0,skipped:0},'a removed task does not come back');
+    console.log('Task isolation, repeats, role-safe record lookup, stale/ambiguous proof, review and archival passed.');
   } finally { await mongoose.disconnect(); await mongo.stop(); }
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

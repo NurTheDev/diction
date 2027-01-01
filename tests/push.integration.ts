@@ -115,7 +115,7 @@ async function run(){
     sent.length=0;
     const kidLogin=await User.create({name:'Push Kid',email:'push-kid@example.test',passwordHash:'x',role:'student',active:true,centerStudent:child._id});
     await PushSubscription.create({user:kidLogin._id,endpoint:'https://push.example.test/kid',keys,locale:'en'});
-    await CenterStudent.create({...base,studentId:'P-2',name:{bn:'অন্য',en:'Other'},roll:'2',guardianPhone:'01911000299',dob:'2013-01-01'});
+    await CenterStudent.create({...base,studentId:'P-2',name:{bn:'অন্য',en:'Other'},roll:'2',guardianPhone:'01911000299',dob:today.endsWith('-06-15')?'2013-06-16':'2013-06-15'});
     await CenterStudent.updateOne({_id:child._id},{$set:{dob:`2014-${today.slice(5)}`}});
     const wishes=await runBirthdays({now});
     assert.ok(wishes.ran&&wishes.students===1,'only today\'s birthday');

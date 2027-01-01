@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { validDueDay, taskBucket, taskLinks, parseTaskSteps, taskPriorities, workKeyFromInput } from '../src/lib/work-tasks';
+import { nextRepeatDay, validDueDay, taskBucket, taskLinks, parseTaskSteps, taskPriorities, workKeyFromInput } from '../src/lib/work-tasks';
 import { readFileSync } from 'node:fs';
 
 for (const day of ['2026-02-29','2026-13-01','2026-04-31','26-01-01','2026-01-00']) assert.equal(validDueDay(day), false, day);
@@ -18,11 +18,24 @@ assert.deepEqual(parseTaskSteps(' Call visitor  \n  Record outcome \n'),['Call v
 assert.equal(parseTaskSteps('x\n'.repeat(9)),null,'bounded checklist');
 assert.equal(parseTaskSteps('x'.repeat(121)),null,'bounded step length');
 assert.deepEqual(taskPriorities,['normal','high','urgent']);
+// The next day of a repeating task: its latest day up to today, never the day it already had.
+assert.equal(nextRepeatDay('daily','2027-01-01','2027-01-01'),null);
+assert.equal(nextRepeatDay('daily','2027-01-01','2027-01-05'),'2027-01-05','days nobody worked are not made up for');
+assert.equal(nextRepeatDay('weekly','2027-01-01','2027-01-07'),null);
+assert.equal(nextRepeatDay('weekly','2027-01-01','2027-01-08'),'2027-01-08');
+assert.equal(nextRepeatDay('weekly','2026-12-28','2027-01-13'),'2027-01-11');
+assert.equal(nextRepeatDay('monthly','2026-12-10','2027-01-09'),null);
+assert.equal(nextRepeatDay('monthly','2026-12-10','2027-01-10'),'2027-01-10');
+assert.equal(nextRepeatDay('monthly','2027-01-31','2027-02-28',31),'2027-02-28','a short month uses its last day');
+assert.equal(nextRepeatDay('monthly','2027-02-28','2027-03-30',31),null);
+assert.equal(nextRepeatDay('monthly','2027-02-28','2027-03-31',31),'2027-03-31','and the 31st comes back');
+assert.equal(nextRepeatDay('','2026-12-10','2027-01-10'),null);
 const action = readFileSync('src/actions/work-tasks.ts','utf8');
 assert.match(action, /await requireAdmin\(\)/);
 assert.match(action, /assignee: actor\.id, archivedAt:/, 'assignee-only mutation');
 assert.match(action, /status: 'reported'/, 'confirmation requires a reported task');
-assert.match(action, /mustChangePassword: false/, 'cannot assign to locked account');
+assert.match(readFileSync('src/lib/work-task-repeat.ts','utf8'), /mustChangePassword:\s*false/, 'cannot assign to locked account');
+assert.equal(action.split('await eligibleAssignee(assignee)').length,3,'adding and editing both check the person');
 assert.match(action, /assignedAt: new Date\(\)/, 'reassignment restarts the proof window');
 assert.match(action, /assignedAt: task.assignedAt \|\| task.createdAt/, 'legacy tasks use their original creation time');
 assert.match(action, /checkWorkRecord\(/, 'server checks linked records instead of trusting a URL');

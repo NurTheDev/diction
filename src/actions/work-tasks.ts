@@ -5,11 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin, getStaff } from '@/lib/admin/guard';
 import { getPortalUser } from '@/lib/portal-guard';
 import { audit } from '@/lib/admin/helpers';
-import { parseTaskSteps, taskKinds, taskPriorities, validDueDay, workKeyFromInput } from '@/lib/work-tasks';
+import { parseTaskSteps, taskKinds, taskPriorities, taskRepeats, validDueDay, workKeyFromInput } from '@/lib/work-tasks';
+import { eligibleAssignee } from '@/lib/work-task-repeat';
 import { checkWorkRecord } from '@/lib/work-task-record';
 import { WorkTask } from '@/models/WorkTask';
-import { User } from '@/models/User';
-import { CenterSettings } from '@/models/CenterRecords';
 
 export type TaskActionState = { status: 'idle'|'ok'|'error'|'conflict'; message?: string };
 const error = (message: string): TaskActionState => ({ status: 'error', message });
@@ -29,14 +28,6 @@ const versionOf = (form: FormData) => {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
-async function eligibleAssignee(id: string) {
-  if (!mongoose.isValidObjectId(id)) return false;
-  const user = await User.findOne({ _id: id, active: true, deletedAt: null, mustChangePassword: false,
-    role: { $in: ['teacher','staff','content_editor','exam_manager'] } }).select('role').lean();
-  if (!user) return false;
-  const settings = await CenterSettings.findOne({}).select('disabledRoles').lean<{disabledRoles?:string[]}>();
-  return !(settings?.disabledRoles || []).includes(user.role);
-}
 async function assigneeActor() { return await getStaff() || await getPortalUser('teacher'); }
 
 export async function createWorkTask(_: TaskActionState, form: FormData): Promise<TaskActionState> {
@@ -45,14 +36,16 @@ export async function createWorkTask(_: TaskActionState, form: FormData): Promis
     const title = text(form,'title'), instructions = text(form,'instructions');
     const dueDay = text(form,'dueDay'), assignee = text(form,'assignee');
     const kind = text(form,'kind'), priority = text(form,'priority');
+    const repeat = text(form,'repeat') as typeof taskRepeats[number];
     const rawSteps = text(form,'steps');
     const steps = rawSteps.length <= 1000 ? parseTaskSteps(rawSteps) : null;
     if (!title || title.length > 160 || instructions.length > 1000 || !validDueDay(dueDay) ||
         !taskKinds.includes(kind as typeof taskKinds[number]) ||
-        !taskPriorities.includes(priority as typeof taskPriorities[number]) || !steps) return error('invalid');
-    if (!await eligibleAssignee(assignee)) return error('assignee');
+        !taskPriorities.includes(priority as typeof taskPriorities[number]) || !taskRepeats.includes(repeat) || !steps) return error('invalid');
+    if (!mongoose.isValidObjectId(assignee) || !await eligibleAssignee(assignee)) return error('assignee');
     const task = await WorkTask.create({ title, instructions, dueDay, kind, priority, assignee,
-      steps: steps.map(label => ({label})), requiresEvidence: form.get('requiresEvidence') === 'on', assignedBy: admin.id });
+      steps: steps.map(label => ({label})), requiresEvidence: form.get('requiresEvidence') === 'on', assignedBy: admin.id,
+      ...(repeat ? { repeat, repeatDate: Number(dueDay.slice(8)) } : {}) });
     await audit(admin.id, 'work-task.create', String(task._id));
     refresh();
     return { status: 'ok' };
@@ -68,7 +61,7 @@ export async function editWorkTask(_: TaskActionState, form: FormData): Promise<
     const assignee = text(form,'assignee'), dueDay = text(form,'dueDay'), priority = text(form,'priority');
     if (!id || !version || !title || title.length > 160 || instructions.length > 1000 || !validDueDay(dueDay) ||
         !taskPriorities.includes(priority as typeof taskPriorities[number])) return error('invalid');
-    if (!await eligibleAssignee(assignee)) return error('assignee');
+    if (!mongoose.isValidObjectId(assignee) || !await eligibleAssignee(assignee)) return error('assignee');
     const prior = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version,
       status: { $in: ['open','in_progress','blocked'] } }).select('assignee steps').lean();
     if (!prior) return { status: 'conflict' };
@@ -180,7 +173,7 @@ export async function manageWorkTask(_: TaskActionState, form: FormData): Promis
   try {
     const admin = await requireAdmin(), id = idOf(form), version = versionOf(form);
     const action = text(form,'action'), reviewNote = text(form,'reviewNote');
-    if (!id || !version || !['verify','reopen','archive'].includes(action) || reviewNote.length > 500) return error('invalid');
+    if (!id || !version || !['verify','reopen','archive','stopRepeat'].includes(action) || reviewNote.length > 500) return error('invalid');
     const task = await WorkTask.findOne({ _id: id, archivedAt: { $exists: false }, updatedAt: version })
       .select('status requiresEvidence evidence steps kind assignee assignedAt createdAt recordId').lean();
     if (!task) return { status: 'conflict' };
@@ -196,7 +189,7 @@ export async function manageWorkTask(_: TaskActionState, form: FormData): Promis
     } else if (action === 'verify' && task.kind !== 'other' && !reviewNote) return error('manualReason');
     if (action === 'reopen' && !['reported','verified','blocked'].includes(task.status)) return { status: 'conflict' };
     if (action === 'reopen' && task.status !== 'blocked' && !reviewNote) return error('feedback');
-    const update = action === 'archive' ? { $set: { archivedAt: new Date(), archivedBy: admin.id } } :
+    const update = action === 'stopRepeat' ? { $set: { repeat: '' as const } } : action === 'archive' ? { $set: { archivedAt: new Date(), archivedBy: admin.id } } :
       action === 'verify' ? { $set: { status: 'verified', verifiedAt: new Date(), verifiedBy: admin.id, reviewNote: '', verificationNote: reviewNote,
         ...(verifiedMatch ? { recordMatch: verifiedMatch } : {}) } } :
       { $set: { status: 'open', reviewNote, note: '' }, $unset: { reportedAt: 1, verifiedAt: 1, verifiedBy: 1 } };

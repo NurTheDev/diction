@@ -2,6 +2,8 @@ import { dhakaDay } from '@/lib/admin/today';
 
 export const taskKinds = ['other','visitor','routine','marks','exam','fee'] as const;
 export const taskPriorities = ['normal','high','urgent'] as const;
+export const taskRepeats = ['','daily','weekly','monthly'] as const;
+export type TaskRepeat = typeof taskRepeats[number];
 export type TaskKind = typeof taskKinds[number];
 export type TaskPriority = typeof taskPriorities[number];
 export type TaskStatus = 'open'|'in_progress'|'blocked'|'reported'|'verified';
@@ -30,6 +32,20 @@ export function validDueDay(day: string) {
   const date = new Date(`${day}T00:00:00+06:00`);
   return !Number.isNaN(date.valueOf()) && dhakaDay(date) === day;
 }
+/** The latest day after `day` on which the task comes round again, up to and including `today`; null when it has not come yet. */
+export function nextRepeatDay(repeat: TaskRepeat, day: string, today: string, date = Number(day.slice(8))): string | null {
+  const iso = (value: Date) => value.toISOString().slice(0, 10), start = new Date(`${day}T00:00:00Z`);
+  if (today <= day || !repeat) return null;
+  if (repeat === 'daily') return today;
+  if (repeat === 'weekly') {
+    const weeks = Math.floor((Date.parse(`${today}T00:00:00Z`) - start.getTime()) / (7 * 86400000));
+    return weeks ? iso(new Date(start.getTime() + weeks * 7 * 86400000)) : null;
+  }
+  // A month without that date uses its last day.
+  const on = (year: number, month: number) => iso(new Date(Date.UTC(year, month, Math.min(date, new Date(Date.UTC(year, month + 1, 0)).getUTCDate()))));
+  const [year, month] = today.split('-').map(Number), here = on(year, month - 1), last = here <= today ? here : on(year, month - 2);
+  return last > day ? last : null;
+}
 /** Checklist lines are deliberately bounded: this is a small daily job, not an unbounded document. */
 export function parseTaskSteps(input: string): string[] | null {
   const lines = input.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -48,5 +64,5 @@ export interface TaskView {
   linkedRecord: { id: string; key: string; match: 'performed'|'saved'; href: string; linkedAt: string } | null;
   assignee: string; assigneeName: string; assignedByName: string;
   reportedAt: string; verifiedAt: string; startedAt: string; createdAt: string;
-  updatedAt: string;
+  updatedAt: string; repeat: TaskRepeat;
 }
